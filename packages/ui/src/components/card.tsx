@@ -73,7 +73,8 @@ export function CardContent({ className, ...props }: ComponentProps<'div'>): Rea
 }
 
 /**
- * The card's action bar, actions at the inline end.
+ * The card's action bar, actions at the inline end. It stays at the bottom when the card is
+ * stretched (e.g. in a grid row with a taller neighbour).
  *
  * Uses the surface classes from `lib/surfaces.ts` (footer shared with Dialog).
  *
@@ -81,5 +82,7 @@ export function CardContent({ className, ...props }: ComponentProps<'div'>): Rea
  * @returns The footer.
  */
 export function CardFooter({ className, ...props }: ComponentProps<'div'>): React.JSX.Element {
-  return <div className={mergeClassNames(SURFACE_FOOTER_CLASSES, className)} {...props} />;
+  return (
+    <div className={mergeClassNames(SURFACE_FOOTER_CLASSES, 'mt-auto', className)} {...props} />
+  );
 }

@@ -93,13 +93,13 @@ CardContent({ className, ...props }: ComponentProps<'div'>): React.JSX.Element
 
 ### `CardFooter`
 
-The card's action bar, actions at the inline end.
+The card's action bar, actions at the inline end. It stays at the bottom when the card is stretched (e.g. in a grid row with a taller neighbour).
 
 ```ts
 CardFooter({ className, ...props }: ComponentProps<'div'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/card.tsx:83`
+- **File:** `packages/ui/src/components/card.tsx:84`
 - **Param `props`:** Native div props, usually buttons as children.
 - **Returns:** The footer.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -721,13 +721,13 @@ ToastProvider({ children, ...props }: ToastProviderProps): React.JSX.Element
 
 ### `Tooltip`
 
-Wraps an element so a primary-coloured hint (6px/12px padding, radius 8) appears on hover and focus, and closes with Esc. `side="right"`/`"left"` follow the page direction in Radix.
+Wraps an element so a primary-coloured hint (6px/12px padding, radius 8) appears on hover and focus, and closes with Esc. `side="right"`/`"left"` follow the page direction in Radix. Radix also closes it when the page scrolls, so a tooltip may not show when keyboard focus scrolls its trigger into view: never put information that is needed only in a tooltip.
 
 ```ts
 Tooltip({ content, children, className, sideOffset = 4, ...props }: TooltipProps): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/tooltip.tsx:31`
+- **File:** `packages/ui/src/components/tooltip.tsx:33`
 - **Param `props`:** Hint content, the trigger element and Radix content props (`side`…).
 - **Returns:** The trigger with its tooltip.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)

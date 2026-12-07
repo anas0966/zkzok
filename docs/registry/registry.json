@@ -1922,9 +1922,9 @@
       "name": "CardFooter",
       "module": "ui",
       "file": "packages/ui/src/components/card.tsx",
-      "line": 83,
+      "line": 84,
       "signature": "({ className, ...props }: ComponentProps<'div'>): React.JSX.Element",
-      "summary": "The card's action bar, actions at the inline end.",
+      "summary": "The card's action bar, actions at the inline end. It stays at the bottom when the card is stretched (e.g. in a grid row with a taller neighbour).",
       "params": [
         {
           "name": "props",
@@ -2968,9 +2968,9 @@
       "name": "Tooltip",
       "module": "ui",
       "file": "packages/ui/src/components/tooltip.tsx",
-      "line": 31,
+      "line": 33,
       "signature": "({ content, children, className, sideOffset = 4, ...props }: TooltipProps): React.JSX.Element",
-      "summary": "Wraps an element so a primary-coloured hint (6px/12px padding, radius 8) appears on hover and focus, and closes with Esc. `side=\"right\"`/`\"left\"` follow the page direction in Radix.",
+      "summary": "Wraps an element so a primary-coloured hint (6px/12px padding, radius 8) appears on hover and focus, and closes with Esc. `side=\"right\"`/`\"left\"` follow the page direction in Radix. Radix also closes it when the page scrolls, so a tooltip may not show when keyboard focus scrolls its trigger into view: never put information that is needed only in a tooltip.",
       "params": [
         {
           "name": "props",

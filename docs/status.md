@@ -11,6 +11,7 @@
 - P0-02 · `CLAUDE.md` وقوالب `docs/` و ADR-0001، 0002، 0007
 - P0-03 · قواعد الكود: ESLint (TSDoc + أسماء بفعل) و Prettier، ADR-0004
 - P0-04 · مولّد سجل الكود `tools/registry` (31 دالة، 7 اختبارات)، ADR-0003
+- P0-10e · معرض المكوّنات (`packages/ui/gallery`، عربي/إنجليزي، فاتح/داكن) واختبارات Playwright: الاتجاه، المظهر، axe، فحوص RTL بالمواضع الفعلية، Dialog/Dropdown/Tooltip، 16 لقطة مرجعية، ومقارنة بصرية مع Figma؛ أصلح تذييل Card
 - P0-10d · التنقل والحاويات: Tabs، Dropdown menu (أيقونة، اختصار، Destructive)، Dialog (حبس التركيز، Esc، مسمّى بعنوانه)، Sidebar item (`aria-current`، يلفّ رابط الموجّه)، Card، Empty state، Table (`text-start`)؛ أصناف الأسطح المشتركة في `lib/surfaces.ts`
 - P0-10c · العرض والتنبيه: Badge (8 أنماط)، Avatar (صورة مع بديل الأحرف)، Alert (`alert`/`status` حسب الخطورة)، Toast (السحب للإغلاق باتجاه الصفحة)، Tooltip، Skeleton، Progress (يمتلئ بـ `inline-size` في الاتجاهين)؛ ألوان الحالات موحّدة في `STATUS_TONE_CLASSES`
 - P0-10b · عناصر النماذج: Button وIconButton (6 أنماط Figma، `asChild` للروابط)، FormField (ربط التسمية والمساعدة والخطأ بـ ARIA عبر context)، Input وTextarea وSelect وCheckbox (مع indeterminate) وRadio وSwitch (ينعكس في RTL)؛ السجل صار يسجّل الثوابت القابلة للاستدعاء مثل `cva(...)`
@@ -23,16 +24,19 @@
 
 ## الجاري
 
-- P0-10e · معرض المكوّنات واختبارات Playwright/axe والمقارنة مع Figma
+- P0-11 · الترجمة (ICU)
 
 ## التالي
 
-- P0-11 · الترجمة (ICU)
+- P0-12 · هياكل التطبيقات (api، admin، db)
 
 ## ملاحظات مفتوحة
 
 - OSV-Scanner محجوب في بيئة العمل (ghcr.io)، فيعمل في CI فقط؛ محليًا `pnpm audit`.
 - غطاء Dialog يستخدم `bg-black/50` مؤقتًا: يُضاف متغير `overlay` في Figma ثم `pnpm tokens`.
+- Tooltip لا يظهر إن نقل التركيز زرَّه من خارج الشاشة (Radix يغلقه عند التمرير). موثّق؛ لا معلومة ضرورية في تلميح.
+- Toast فيه زر إغلاق غير موجود في Figma (مقصود): يُضاف إلى Figma.
+- اللقطات المرجعية وُلّدت في حاوية العمل؛ إن اختلف رسم الخطوط في CI تُولَّد هناك (P0-13).
 - واجهة `toast(...)` البرمجية (طابور) مؤجّلة إلى P0-12 مع أول تطبيق.
 - Docker في بيئة العمل يحتاج تشغيل `dockerd` في بداية كل جلسة.
 

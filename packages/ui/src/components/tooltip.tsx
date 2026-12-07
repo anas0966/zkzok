@@ -23,6 +23,8 @@ export interface TooltipProps extends Omit<
 /**
  * Wraps an element so a primary-coloured hint (6px/12px padding, radius 8) appears on hover
  * and focus, and closes with Esc. `side="right"`/`"left"` follow the page direction in Radix.
+ * Radix also closes it when the page scrolls, so a tooltip may not show when keyboard focus
+ * scrolls its trigger into view: never put information that is needed only in a tooltip.
  *
  * @param props - Hint content, the trigger element and Radix content props (`side`…).
  * @returns The trigger with its tooltip.

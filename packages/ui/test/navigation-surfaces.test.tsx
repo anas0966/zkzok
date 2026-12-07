@@ -162,7 +162,7 @@ describe('Card', () => {
       'text-muted-foreground',
     );
     const footer = screen.getByRole('button', { name: 'Save' }).parentElement;
-    expect(footer).toHaveClass('justify-end', 'border-t');
+    expect(footer).toHaveClass('justify-end', 'border-t', 'mt-auto');
     expect(footer?.parentElement).toHaveClass('rounded-xl', 'bg-card', 'shadow-xs');
   });
 });
