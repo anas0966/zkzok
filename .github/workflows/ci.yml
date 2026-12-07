@@ -75,7 +75,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'schedule' || inputs.full_matrix) && '["chromium","webkit","firefox","pixel","iphone"]' || '["chromium"]') }}
+        # All five browsers on main, nightly, on demand, or for a commit whose message contains
+        # `[full-matrix]` (used for phase gates); Chromium alone otherwise, to save minutes.
+        browser: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'schedule' || inputs.full_matrix || contains(github.event.head_commit.message, '[full-matrix]')) && '["chromium","webkit","firefox","pixel","iphone"]' || '["chromium"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
