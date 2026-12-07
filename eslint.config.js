@@ -139,6 +139,30 @@ const FUNCTION_VERBS = [
 const PHYSICAL_DIRECTION_CLASSES =
   '/(^|[\\s:])(-?(m[lr]|p[lr]|scroll-[mp][lr]|left|right)-|(border-[lr]|rounded-([lr]|tl|tr|bl|br)|text-(left|right)|float-(left|right)|clear-(left|right))(-|\\s|$))/';
 
+/** Rejects Tailwind classes tied to left/right (RTL). */
+const PHYSICAL_DIRECTION_RULE = {
+  selector: `Literal[value=${PHYSICAL_DIRECTION_CLASSES}], TemplateElement[value.raw=${PHYSICAL_DIRECTION_CLASSES}]`,
+  message:
+    'Physical-direction class (ml-, pr-, left-, text-left, rounded-l…) breaks RTL. Use the logical class (ms-, pe-, start-, text-start, rounded-s…).',
+};
+
+/** Props whose value is read by people or screen readers, so it must come from translations. */
+const TEXT_PROPS =
+  'label|title|placeholder|alt|aria-label|description|closeLabel|content|helper|error';
+
+/** Rejects UI text written in components instead of coming from @zkzok/i18n (ADR-0005). */
+const HARD_CODED_TEXT_RULES = [
+  {
+    selector: 'JSXText[value=/\\p{L}/u]',
+    message: 'Hard-coded UI text. Take it from the translations (useI18n().t) — see ADR-0005.',
+  },
+  {
+    selector: `JSXAttribute[name.name=/^(${TEXT_PROPS})$/] > Literal[value=/\\p{L}/u]`,
+    message:
+      'Hard-coded text in a text prop. Take it from the translations (useI18n().t) — see ADR-0005.',
+  },
+];
+
 /** Function names: verb-first camelCase, or PascalCase for React components. */
 const FUNCTION_NAME_PATTERN = `^((${FUNCTION_VERBS.join('|')})([A-Z0-9].*)?|[A-Z][A-Za-z0-9]*)$`;
 
@@ -207,6 +231,13 @@ export default tseslint.config(
           custom: { regex: FUNCTION_NAME_PATTERN, match: true },
         },
         {
+          // The one exception: `t`, the translate function from `useI18n()` (ADR-0005).
+          selector: 'variable',
+          types: ['function'],
+          filter: { regex: '^t$', match: true },
+          format: null,
+        },
+        {
           selector: 'variable',
           types: ['function'],
           format: ['camelCase', 'PascalCase'],
@@ -227,19 +258,10 @@ export default tseslint.config(
     },
   },
   {
-    // RTL: physical-direction Tailwind classes break Arabic layouts. Use logical ones
-    // (ms-/me-/ps-/pe-/start-/end-/text-start/rounded-s…). See CLAUDE.md and ADR-0006.
+    // RTL classes and hard-coded UI text in components, the gallery and apps.
+    // See CLAUDE.md, ADR-0005 and ADR-0006.
     files: ['packages/ui/**/*.{ts,tsx}', 'apps/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: `Literal[value=${PHYSICAL_DIRECTION_CLASSES}], TemplateElement[value.raw=${PHYSICAL_DIRECTION_CLASSES}]`,
-          message:
-            'Physical-direction class (ml-, pr-, left-, text-left, rounded-l…) breaks RTL. Use the logical class (ms-, pe-, start-, text-start, rounded-s…).',
-        },
-      ],
-    },
+    rules: { 'no-restricted-syntax': ['error', PHYSICAL_DIRECTION_RULE, ...HARD_CODED_TEXT_RULES] },
   },
   {
     // Tests: descriptive `it(...)` names replace TSDoc.
@@ -247,6 +269,8 @@ export default tseslint.config(
     rules: {
       'jsdoc/require-jsdoc': 'off',
       '@typescript-eslint/naming-convention': 'off',
+      // Tests render sample text on purpose; the RTL class rule still applies.
+      'no-restricted-syntax': ['error', PHYSICAL_DIRECTION_RULE],
     },
   },
   {

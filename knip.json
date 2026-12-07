@@ -30,6 +30,10 @@
         "tailwindcss",
         "react-dom"
       ]
+    },
+    "packages/i18n": {
+      "entry": ["src/index.ts", "src/react.tsx"],
+      "project": ["src/**/*.{ts,tsx}"]
     }
   },
   "rules": {

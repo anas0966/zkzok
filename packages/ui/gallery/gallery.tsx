@@ -52,7 +52,17 @@ import {
   Toast,
   Tooltip,
 } from '../src/index.ts';
-import type { GalleryCopy } from './copy.ts';
+import { useI18n } from '@zkzok/i18n/react';
+import type { GalleryCatalog } from './messages.ts';
+import {
+  SAMPLE_CURRENCIES,
+  SAMPLE_EMAIL,
+  SAMPLE_INITIALS,
+  SAMPLE_ORDER_NUMBER,
+  SAMPLE_ORDERS,
+  SAMPLE_PHONE,
+  SAMPLE_SHORTCUT,
+} from './sample-data.ts';
 
 /** Props of `GallerySection`. */
 interface GallerySectionProps {
@@ -83,146 +93,151 @@ function GallerySection({ id, title, children }: GallerySectionProps): React.JSX
 
 /** Props of `Gallery`. */
 export interface GalleryProps {
-  /** Text in the current language. */
-  readonly copy: GalleryCopy;
   /** Whether the dark theme is on. */
   readonly darkTheme: boolean;
-  /** Switches to the other language. */
-  readonly onToggleLocale: () => void;
   /** Turns the dark theme on or off. */
   readonly onToggleTheme: (dark: boolean) => void;
 }
 
 /**
- * Renders all P0-10 components with the given text.
+ * Renders all P0-10 components, with text from the gallery and shared translations.
  *
- * @param props - The text dictionary, the theme and the two switches.
+ * @param props - The theme and its switch.
  * @returns The gallery page.
  */
-export function Gallery({
-  copy,
-  darkTheme,
-  onToggleLocale,
-  onToggleTheme,
-}: GalleryProps): React.JSX.Element {
+export function Gallery({ darkTheme, onToggleTheme }: GalleryProps): React.JSX.Element {
+  const { t, locale, setLocale, formatCurrency } = useI18n<GalleryCatalog>();
+  const otherLocale = locale === 'ar' ? 'en' : 'ar';
   return (
     <main className="mx-auto flex max-w-5xl flex-col divide-y divide-border">
       <header className="flex flex-wrap items-end justify-between gap-4 p-6">
         <div className="flex flex-col gap-1">
-          <h1 className="text-heading-h2 text-foreground">{copy.pageTitle}</h1>
-          <p className="text-body-default text-muted-foreground">{copy.pageIntro}</p>
+          <h1 className="text-heading-h2 text-foreground">{t('gallery.pageTitle')}</h1>
+          <p className="text-body-default text-muted-foreground">{t('gallery.pageIntro')}</p>
         </div>
         <div className="flex items-center gap-4">
-          <Switch label={copy.darkTheme} checked={darkTheme} onCheckedChange={onToggleTheme} />
+          <Switch
+            label={t('gallery.darkTheme')}
+            checked={darkTheme}
+            onCheckedChange={onToggleTheme}
+          />
           <Button
             variant="outline"
             icon="languages"
-            lang={copy.otherLanguageCode}
-            onClick={onToggleLocale}
+            lang={otherLocale}
+            onClick={() => {
+              setLocale(otherLocale);
+            }}
           >
-            {copy.otherLanguage}
+            {t('gallery.otherLanguage')}
           </Button>
         </div>
       </header>
 
-      <GallerySection id="buttons" title={copy.buttons}>
+      <GallerySection id="buttons" title={t('gallery.buttons')}>
         <div className="flex flex-wrap items-center gap-3">
-          <Button>{copy.save}</Button>
-          <Button variant="secondary">{copy.secondary}</Button>
-          <Button variant="outline">{copy.outline}</Button>
-          <Button variant="ghost">{copy.ghost}</Button>
+          <Button>{t('common.save')}</Button>
+          <Button variant="secondary">{t('gallery.secondary')}</Button>
+          <Button variant="outline">{t('gallery.outline')}</Button>
+          <Button variant="ghost">{t('gallery.ghost')}</Button>
           <Button variant="destructive" icon="trash">
-            {copy.delete}
+            {t('common.delete')}
           </Button>
           <Button variant="ai" icon="sparkles">
-            {copy.askAi}
+            {t('gallery.askAi')}
           </Button>
-          <Button variant="brand">{copy.start}</Button>
-          <Button disabled>{copy.save}</Button>
+          <Button variant="brand">{t('gallery.start')}</Button>
+          <Button disabled>{t('common.save')}</Button>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" data-testid="directional-button">
-            {copy.next}
+            {t('common.next')}
             <Icon name="arrowR" data-testid="directional-icon" />
           </Button>
-          <IconButton icon="bell" label={copy.notifications} size="sm" />
-          <IconButton icon="bell" label={copy.notifications} variant="outline" />
-          <IconButton icon="sparkles" label={copy.askAi} variant="ai" size="lg" />
-          <IconButton icon="plus" label={copy.save} variant="default" />
+          <IconButton icon="bell" label={t('gallery.notifications')} size="sm" />
+          <IconButton icon="bell" label={t('gallery.notifications')} variant="outline" />
+          <IconButton icon="sparkles" label={t('gallery.askAi')} variant="ai" size="lg" />
+          <IconButton icon="plus" label={t('common.save')} variant="default" />
         </div>
       </GallerySection>
 
-      <GallerySection id="forms" title={copy.forms}>
+      <GallerySection id="forms" title={t('gallery.forms')}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={copy.email} helper={copy.emailHelper}>
-            <Input type="email" placeholder="name@example.com" dir="ltr" />
+          <FormField label={t('gallery.email')} helper={t('gallery.emailHelper')}>
+            <Input type="email" placeholder={SAMPLE_EMAIL} dir="ltr" />
           </FormField>
-          <FormField label={copy.phone} error={copy.phoneError}>
-            <Input type="tel" defaultValue="0912" dir="ltr" />
+          <FormField label={t('gallery.phone')} error={t('gallery.phoneError')}>
+            <Input type="tel" defaultValue={SAMPLE_PHONE} dir="ltr" />
           </FormField>
-          <FormField label={copy.search}>
+          <FormField label={t('gallery.search')}>
             <Input icon="search" data-testid="search-input" />
           </FormField>
-          <FormField label={copy.currency}>
-            <Select defaultValue="syp">
+          <FormField label={t('gallery.currency')}>
+            <Select defaultValue="SYP">
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="syp">SYP</SelectItem>
-                <SelectItem value="sar">SAR</SelectItem>
-                <SelectItem value="usd">USD</SelectItem>
+                {SAMPLE_CURRENCIES.map((code) => (
+                  <SelectItem key={code} value={code}>
+                    {code}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label={copy.note} className="sm:col-span-2">
+          <FormField label={t('gallery.note')} className="sm:col-span-2">
             <Textarea />
           </FormField>
         </div>
         <div className="flex flex-wrap items-start gap-8">
           <div className="flex flex-col gap-3">
-            <Checkbox label={copy.remember} defaultChecked />
-            <Checkbox label={copy.remember} checked="indeterminate" />
-            <Checkbox label={copy.remember} disabled />
+            <Checkbox label={t('gallery.remember')} defaultChecked />
+            <Checkbox label={t('gallery.remember')} checked="indeterminate" />
+            <Checkbox label={t('gallery.remember')} disabled />
           </div>
-          <RadioGroup aria-label={copy.plan} defaultValue="pro">
-            <Radio value="basic" label={copy.basic} />
-            <Radio value="pro" label={copy.pro} />
+          <RadioGroup aria-label={t('gallery.plan')} defaultValue="pro">
+            <Radio value="basic" label={t('gallery.basic')} />
+            <Radio value="pro" label={t('gallery.pro')} />
           </RadioGroup>
           <div className="flex flex-col gap-3">
-            <Switch label={copy.cod} defaultChecked data-testid="switch-on" />
-            <Switch label={copy.cod} />
+            <Switch
+              label={t('payment.method', { method: 'cash_on_delivery' })}
+              defaultChecked
+              data-testid="switch-on"
+            />
+            <Switch label={t('payment.method', { method: 'cash_on_delivery' })} />
           </div>
         </div>
       </GallerySection>
 
-      <GallerySection id="display" title={copy.display}>
+      <GallerySection id="display" title={t('gallery.display')}>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge>{copy.newLabel}</Badge>
-          <Badge variant="secondary">{copy.secondary}</Badge>
-          <Badge variant="outline">{copy.outline}</Badge>
+          <Badge>{t('gallery.newLabel')}</Badge>
+          <Badge variant="secondary">{t('gallery.secondary')}</Badge>
+          <Badge variant="outline">{t('gallery.outline')}</Badge>
           <Badge variant="success" icon="check">
-            {copy.paid}
+            {t('order.status', { status: 'paid' })}
           </Badge>
-          <Badge variant="warning">{copy.pending}</Badge>
-          <Badge variant="destructive">{copy.failed}</Badge>
-          <Badge variant="info">{copy.refunded}</Badge>
+          <Badge variant="warning">{t('order.status', { status: 'pending' })}</Badge>
+          <Badge variant="destructive">{t('gallery.failed')}</Badge>
+          <Badge variant="info">{t('order.status', { status: 'refunded' })}</Badge>
           <Badge variant="ai" icon="sparkles">
-            {copy.aiDraft}
+            {t('gallery.aiDraft')}
           </Badge>
         </div>
         <div className="flex items-center gap-3">
-          <Avatar initials="AS" size="sm" />
-          <Avatar initials="AS" />
-          <Avatar initials="AS" size="lg" />
+          <Avatar initials={SAMPLE_INITIALS} size="sm" />
+          <Avatar initials={SAMPLE_INITIALS} />
+          <Avatar initials={SAMPLE_INITIALS} size="lg" />
         </div>
-        <Alert variant="warning" title={copy.alertTitle}>
-          {copy.alertBody}
+        <Alert variant="warning" title={t('gallery.alertTitle')}>
+          {t('gallery.alertBody', { number: SAMPLE_ORDER_NUMBER })}
         </Alert>
-        <Alert variant="ai" title={copy.aiTitle}>
-          {copy.aiBody}
+        <Alert variant="ai" title={t('gallery.aiTitle')}>
+          {t('gallery.aiBody')}
         </Alert>
-        <Progress value={60} aria-label={copy.upload} data-testid="progress" />
+        <Progress value={60} aria-label={t('gallery.upload')} data-testid="progress" />
         <div className="flex items-center gap-3" aria-busy="true">
           <Skeleton shape="circle" />
           <div className="flex flex-1 flex-col gap-2">
@@ -231,135 +246,136 @@ export function Gallery({
           </div>
         </div>
         <div>
-          <Tooltip content={copy.tooltip}>
-            <Button variant="outline">{copy.tooltipTrigger}</Button>
+          <Tooltip content={t('gallery.tooltip')}>
+            <Button variant="outline">{t('gallery.tooltipTrigger')}</Button>
           </Tooltip>
         </div>
         <Toast
           variant="success"
-          title={copy.toastTitle}
-          description={copy.toastBody}
-          action={{ label: copy.undo, altText: copy.undoAlt, onClick: () => undefined }}
-          closeLabel={copy.close}
+          title={t('gallery.toastTitle', { number: SAMPLE_ORDER_NUMBER })}
+          description={t('gallery.toastBody')}
+          action={{
+            label: t('common.undo'),
+            altText: t('gallery.undoAlt'),
+            onClick: () => undefined,
+          }}
+          closeLabel={t('common.close')}
           duration={Number.POSITIVE_INFINITY}
         />
       </GallerySection>
 
-      <GallerySection id="navigation" title={copy.navigation}>
+      <GallerySection id="navigation" title={t('gallery.navigation')}>
         <Tabs defaultValue="overview">
-          <TabsList aria-label={copy.storeTabs}>
-            <TabsTrigger value="overview">{copy.overview}</TabsTrigger>
-            <TabsTrigger value="orders">{copy.orders}</TabsTrigger>
-            <TabsTrigger value="products">{copy.products}</TabsTrigger>
+          <TabsList aria-label={t('gallery.storeTabs')}>
+            <TabsTrigger value="overview">{t('gallery.overview')}</TabsTrigger>
+            <TabsTrigger value="orders">{t('gallery.orders')}</TabsTrigger>
+            <TabsTrigger value="products">{t('gallery.products')}</TabsTrigger>
           </TabsList>
           <TabsContent value="overview" className="pt-3 text-body-default">
-            {copy.overviewPanel}
+            {t('gallery.overviewPanel')}
           </TabsContent>
           <TabsContent value="orders" className="pt-3 text-body-default">
-            {copy.ordersPanel}
+            {t('gallery.ordersPanel')}
           </TabsContent>
           <TabsContent value="products" className="pt-3 text-body-default">
-            {copy.productsPanel}
+            {t('gallery.productsPanel')}
           </TabsContent>
         </Tabs>
         <div className="flex flex-wrap gap-3">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" icon="more">
-                {copy.actions}
+                {t('common.actions')}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuItem icon="copy" shortcut="⌘D">
-                {copy.duplicate}
+              <DropdownMenuItem icon="copy" shortcut={SAMPLE_SHORTCUT}>
+                {t('gallery.duplicate')}
               </DropdownMenuItem>
-              <DropdownMenuItem icon="link">{copy.share}</DropdownMenuItem>
-              <DropdownMenuItem icon="box">{copy.archive}</DropdownMenuItem>
+              <DropdownMenuItem icon="link">{t('gallery.share')}</DropdownMenuItem>
+              <DropdownMenuItem icon="box">{t('gallery.archive')}</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem icon="trash" destructive>
-                {copy.delete}
+                {t('common.delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="destructive">{copy.closeStore}</Button>
+              <Button variant="destructive">{t('gallery.closeStore')}</Button>
             </DialogTrigger>
             <DialogContent
-              title={copy.closeStoreTitle}
-              description={copy.closeStoreBody}
-              closeLabel={copy.close}
+              title={t('gallery.closeStoreTitle')}
+              description={t('gallery.closeStoreBody')}
+              closeLabel={t('common.close')}
               footer={
                 <>
-                  <Button variant="outline">{copy.cancel}</Button>
-                  <Button variant="destructive">{copy.closeStore}</Button>
+                  <Button variant="outline">{t('common.cancel')}</Button>
+                  <Button variant="destructive">{t('gallery.closeStore')}</Button>
                 </>
               }
             />
           </Dialog>
         </div>
         <nav
-          aria-label={copy.sidebar}
+          aria-label={t('gallery.sidebar')}
           className="flex w-60 flex-col gap-0.5 rounded-lg bg-sidebar p-2"
         >
           <SidebarItem icon="home" href="#home" active>
-            {copy.home}
+            {t('gallery.home')}
           </SidebarItem>
           <SidebarItem icon="cart" href="#orders" count={8}>
-            {copy.orders}
+            {t('gallery.orders')}
           </SidebarItem>
           <SidebarItem icon="tag" href="#products">
-            {copy.products}
+            {t('gallery.products')}
           </SidebarItem>
           <SidebarItem icon="settings" href="#settings">
-            {copy.settings}
+            {t('gallery.settings')}
           </SidebarItem>
         </nav>
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
-            <CardHeader title={copy.cardTitle} description={copy.cardBody} />
+            <CardHeader title={t('gallery.cardTitle')} description={t('gallery.cardBody')} />
             <CardContent>
-              <Switch label={copy.cod} defaultChecked />
+              <Switch label={t('payment.method', { method: 'cash_on_delivery' })} defaultChecked />
             </CardContent>
             <CardFooter>
-              <Button variant="outline">{copy.cancel}</Button>
-              <Button>{copy.save}</Button>
+              <Button variant="outline">{t('common.cancel')}</Button>
+              <Button>{t('common.save')}</Button>
             </CardFooter>
           </Card>
           <EmptyState
-            title={copy.emptyTitle}
-            description={copy.emptyBody}
+            title={t('gallery.emptyTitle')}
+            description={t('gallery.emptyBody')}
             actions={
               <>
-                <Button variant="outline">{copy.importOrders}</Button>
-                <Button>{copy.createOrder}</Button>
+                <Button variant="outline">{t('gallery.importOrders')}</Button>
+                <Button>{t('gallery.createOrder')}</Button>
               </>
             }
           />
         </div>
-        <Table aria-label={copy.customers}>
+        <Table aria-label={t('gallery.customers')}>
           <TableHeader>
             <TableRow>
-              <TableHead>{copy.customer}</TableHead>
-              <TableHead>{copy.total}</TableHead>
-              <TableHead>{copy.status}</TableHead>
+              <TableHead>{t('gallery.customer')}</TableHead>
+              <TableHead>{t('gallery.total')}</TableHead>
+              <TableHead>{t('gallery.status')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            <TableRow>
-              <TableCell>Ahmad Saleh</TableCell>
-              <TableCell>$49.00</TableCell>
-              <TableCell>
-                <Badge variant="success">{copy.paid}</Badge>
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell>Sara Khoury</TableCell>
-              <TableCell>$120.00</TableCell>
-              <TableCell>
-                <Badge variant="warning">{copy.pending}</Badge>
-              </TableCell>
-            </TableRow>
+            {SAMPLE_ORDERS.map((order) => (
+              <TableRow key={order.customer}>
+                <TableCell>{order.customer}</TableCell>
+                <TableCell>{formatCurrency(order.total, 'USD')}</TableCell>
+                <TableCell>
+                  <Badge variant={order.status === 'paid' ? 'success' : 'warning'}>
+                    {t('order.status', { status: order.status })}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </GallerySection>

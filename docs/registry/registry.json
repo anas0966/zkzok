@@ -713,6 +713,467 @@
       "calledBy": []
     },
     {
+      "id": "i18n.applyDocumentLocale",
+      "name": "applyDocumentLocale",
+      "module": "i18n",
+      "file": "packages/i18n/src/document.ts",
+      "line": 16,
+      "signature": "(locale: SupportedLocale, root: HTMLElement = document.documentElement): 'rtl' | 'ltr'",
+      "summary": "Sets `lang` and `dir` on the root element, so CSS logical properties, the `rtl:` variant and screen readers follow the language.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "root",
+          "description": "The element to update; defaults to `<html>`."
+        }
+      ],
+      "returns": "The direction that was applied.",
+      "throws": [],
+      "see": [
+        {
+          "target": "getTextDirection",
+          "reason": "the direction of each language."
+        }
+      ],
+      "calls": [
+        "i18n.getTextDirection"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.compareCatalogs",
+      "name": "compareCatalogs",
+      "module": "i18n",
+      "file": "packages/i18n/src/catalog.ts",
+      "line": 64,
+      "signature": "(reference: MessageCatalog, other: MessageCatalog): CatalogProblem[]",
+      "summary": "Compares a catalog with the reference: keys missing or extra, messages whose arguments differ (plural branches may differ, e.g. Arabic has six), and messages that do not parse. Use it in each app's tests for its own catalogs.",
+      "params": [
+        {
+          "name": "reference",
+          "description": "The reference catalog (English)."
+        },
+        {
+          "name": "other",
+          "description": "The catalog to check."
+        }
+      ],
+      "returns": "Problems sorted by key; empty when the catalogs match.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "i18n.createTranslator",
+      "name": "createTranslator",
+      "module": "i18n",
+      "file": "packages/i18n/src/translator.ts",
+      "line": 97,
+      "signature": "(locale: SupportedLocale, catalog: C, options: TranslatorOptions = {}): Translator<C>",
+      "summary": "Creates a translator for one language and catalog. Messages are compiled once and cached; numbers inside messages use Western digits. Never throws: a missing or broken message returns its key and is reported to `onError`.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "catalog",
+          "description": "Its messages (the shared ones, an app's own, or both merged)."
+        },
+        {
+          "name": "options",
+          "description": "Isolation, error reporting and region."
+        }
+      ],
+      "returns": "The translate function.",
+      "throws": [],
+      "see": [
+        {
+          "target": "wrapBidiIsolate",
+          "reason": "applied to text arguments that are printed."
+        },
+        {
+          "target": "toIntlLocale",
+          "reason": "the locale used for numbers and dates in messages."
+        }
+      ],
+      "calls": [
+        "i18n.toIntlLocale",
+        "i18n.wrapBidiIsolate"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.formatCurrency",
+      "name": "formatCurrency",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 37,
+      "signature": "(locale: SupportedLocale, amount: number, currency: string, region?: string): string",
+      "summary": "Formats an amount of money with the currency's own number of decimals (from CLDR): none for SYP and IQD, two for SAR, three for JOD and KWD.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "amount",
+          "description": "The amount in major units (e.g. 49.5 riyals)."
+        },
+        {
+          "name": "currency",
+          "description": "ISO 4217 code, e.g. `SAR`."
+        },
+        {
+          "name": "region",
+          "description": "Optional country, e.g. `SA`."
+        }
+      ],
+      "returns": "The formatted amount, e.g. `SAR 49.00`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatNumber",
+          "reason": "the general number formatter."
+        }
+      ],
+      "calls": [
+        "i18n.formatNumber"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.formatDate",
+      "name": "formatDate",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 56,
+      "signature": "(locale: SupportedLocale, date: Date, options?: Intl.DateTimeFormatOptions, region?: string): string",
+      "summary": "Formats a date (and optionally time) in the Gregorian calendar with Western digits.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "date",
+          "description": "The date."
+        },
+        {
+          "name": "options",
+          "description": "`Intl.DateTimeFormat` options; pass `timeZone` for the store's zone."
+        },
+        {
+          "name": "region",
+          "description": "Optional country, e.g. `SA`."
+        }
+      ],
+      "returns": "The formatted date, e.g. `7 ديسمبر 2026`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "toIntlLocale",
+          "reason": "digits and calendar."
+        }
+      ],
+      "calls": [
+        "i18n.toIntlLocale"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.formatList",
+      "name": "formatList",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 73,
+      "signature": "(locale: SupportedLocale, items: readonly string[], options?: Intl.ListFormatOptions): string",
+      "summary": "Joins items into a sentence-style list: \"a, b, and c\" or \"أ وب\".",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "items",
+          "description": "The items."
+        },
+        {
+          "name": "options",
+          "description": "`Intl.ListFormat` options (conjunction or disjunction)."
+        }
+      ],
+      "returns": "The joined list.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.toIntlLocale"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.formatNumber",
+      "name": "formatNumber",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 17,
+      "signature": "(locale: SupportedLocale, value: number, options?: Intl.NumberFormatOptions, region?: string): string",
+      "summary": "Formats a number in the language's conventions, with Western digits.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "value",
+          "description": "The number."
+        },
+        {
+          "name": "options",
+          "description": "`Intl.NumberFormat` options (percent, compact…)."
+        },
+        {
+          "name": "region",
+          "description": "Optional country, e.g. `SA`."
+        }
+      ],
+      "returns": "The formatted number, e.g. `1,234.5`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "toIntlLocale",
+          "reason": "digits and calendar."
+        }
+      ],
+      "calls": [
+        "i18n.toIntlLocale"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider",
+        "i18n.formatCurrency"
+      ]
+    },
+    {
+      "id": "i18n.getTextDirection",
+      "name": "getTextDirection",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 35,
+      "signature": "(locale: SupportedLocale): 'rtl' | 'ltr'",
+      "summary": "Returns the text direction of a language.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "`rtl` for Arabic, `ltr` otherwise.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "i18n.I18nProvider",
+        "i18n.applyDocumentLocale"
+      ]
+    },
+    {
+      "id": "i18n.I18nProvider",
+      "name": "I18nProvider",
+      "module": "i18n",
+      "file": "packages/i18n/src/react.tsx",
+      "line": 72,
+      "signature": "({ initialLocale, catalogs, region, applyToDocument = true, onError, children, }: I18nProviderProps<C>): React.JSX.Element",
+      "summary": "Holds the current language and gives the tree a translator and formatters for it.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Starting language, catalogs, region and options."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useI18n",
+          "reason": "reads it."
+        },
+        {
+          "target": "createTranslator",
+          "reason": "builds the translator."
+        },
+        {
+          "target": "applyDocumentLocale",
+          "reason": "updates `<html>`."
+        }
+      ],
+      "calls": [
+        "i18n.applyDocumentLocale",
+        "i18n.createTranslator",
+        "i18n.formatCurrency",
+        "i18n.formatDate",
+        "i18n.formatList",
+        "i18n.formatNumber",
+        "i18n.getTextDirection"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "i18n.isSupportedLocale",
+      "name": "isSupportedLocale",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 25,
+      "signature": "(value: string): value is SupportedLocale",
+      "summary": "Tells whether a value is one of the supported languages.",
+      "params": [
+        {
+          "name": "value",
+          "description": "A language code such as `ar`."
+        }
+      ],
+      "returns": "True for a supported language.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "i18n.resolveLocale"
+      ]
+    },
+    {
+      "id": "i18n.parseAcceptLanguage",
+      "name": "parseAcceptLanguage",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 58,
+      "signature": "(header: string): string[]",
+      "summary": "Reads the language tags of an `Accept-Language` header, highest weight first.",
+      "params": [
+        {
+          "name": "header",
+          "description": "The header value, e.g. `en-US, ar;q=0.9`."
+        }
+      ],
+      "returns": "The tags in preference order; tags with weight 0 are dropped.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "i18n.resolveLocale",
+      "name": "resolveLocale",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 79,
+      "signature": "(preferences: readonly string[]): SupportedLocale",
+      "summary": "Picks the first supported language from preferences, matching on the base language (`ar-SY` → `ar`), and falls back to Arabic.",
+      "params": [
+        {
+          "name": "preferences",
+          "description": "Tags in preference order (user setting, store default, header…)."
+        }
+      ],
+      "returns": "The language to use.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseAcceptLanguage",
+          "reason": "turns a header into preferences."
+        }
+      ],
+      "calls": [
+        "i18n.isSupportedLocale"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "i18n.toIntlLocale",
+      "name": "toIntlLocale",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 48,
+      "signature": "(locale: SupportedLocale, region?: string): string",
+      "summary": "Builds the `Intl` locale tag every formatter uses: Western digits (`nu-latn`) and the Gregorian calendar (`ca-gregory`) in all languages, since some Arabic regions default to Arabic-Indic digits or the Hijri calendar.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "region",
+          "description": "Optional ISO 3166 country of the store or customer, e.g. `SA`."
+        }
+      ],
+      "returns": "The tag, e.g. `ar-SA-u-ca-gregory-nu-latn`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "i18n.createTranslator",
+        "i18n.formatDate",
+        "i18n.formatList",
+        "i18n.formatNumber"
+      ]
+    },
+    {
+      "id": "i18n.useI18n",
+      "name": "useI18n",
+      "module": "i18n",
+      "file": "packages/i18n/src/react.tsx",
+      "line": 111,
+      "signature": "(): I18nValue<C>",
+      "summary": "Returns the language, translator and formatters of the nearest `I18nProvider`. Pass the catalog type for typed keys: `useI18n<typeof en>()`.",
+      "params": [],
+      "returns": "The i18n value.",
+      "throws": [
+        "Error when there is no `I18nProvider` above."
+      ],
+      "see": [
+        {
+          "target": "I18nProvider",
+          "reason": "provides it."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "i18n.wrapBidiIsolate",
+      "name": "wrapBidiIsolate",
+      "module": "i18n",
+      "file": "packages/i18n/src/translator.ts",
+      "line": 52,
+      "signature": "(text: string): string",
+      "summary": "Wraps text in Unicode isolates so it keeps its own direction inside a sentence, e.g. an order number or an English product name in an Arabic sentence.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The text to isolate."
+        }
+      ],
+      "returns": "The text between FSI and PDI (invisible characters).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "i18n.createTranslator"
+      ]
+    },
+    {
       "id": "registry.buildDeclarationKey",
       "name": "buildDeclarationKey",
       "module": "registry",
@@ -3032,6 +3493,7 @@
   ],
   "moduleDependencies": {
     "design-tokens": [],
+    "i18n": [],
     "registry": [],
     "testing": [],
     "ui": []

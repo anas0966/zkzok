@@ -8,6 +8,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | Module | Functions | Files | Calls into |
 | --- | --- | --- | --- |
 | [design-tokens](design-tokens.md) | 23 | 5 | — |
+| [i18n](i18n.md) | 15 | 6 | — |
 | [registry](registry.md) | 32 | 7 | — |
 | [testing](testing.md) | 5 | 2 | — |
 | [ui](ui.md) | 54 | 21 | — |
