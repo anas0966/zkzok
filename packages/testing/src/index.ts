@@ -1,0 +1,16 @@
+/**
+ * Public entry of @zkzok/testing.
+ * @module testing
+ */
+export {
+  TEST_BROWSERS,
+  TEST_COLOR_SCHEMES,
+  TEST_LOCALES,
+  buildTestMatrixProjects,
+  readTestMatrix,
+  type TestBrowser,
+  type TestColorScheme,
+  type TestLocale,
+  type TestMatrixCell,
+} from './matrix.ts';
+export { expectDocumentDirection, expectNoAccessibilityViolations } from './assertions.ts';

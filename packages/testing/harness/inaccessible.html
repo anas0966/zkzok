@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Deliberately inaccessible</title>
+  </head>
+  <body>
+    <main>
+      <h1>Broken on purpose</h1>
+      <!-- A button with no accessible name: axe must flag it as critical. -->
+      <button type="button"><svg width="16" height="16" aria-hidden="true"></svg></button>
+    </main>
+  </body>
+</html>

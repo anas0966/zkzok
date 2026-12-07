@@ -889,9 +889,147 @@
       "calledBy": [
         "registry.runRegistryCli"
       ]
+    },
+    {
+      "id": "testing.buildTestMatrixProjects",
+      "name": "buildTestMatrixProjects",
+      "module": "testing",
+      "file": "packages/testing/src/matrix.ts",
+      "line": 88,
+      "signature": "(browsers: readonly TestBrowser[] = TEST_BROWSERS): Project[]",
+      "summary": "Builds one Playwright project per matrix cell for the given browsers.",
+      "params": [
+        {
+          "name": "browsers",
+          "description": "Browsers to include; CI passes all, local runs pass the installed ones."
+        }
+      ],
+      "returns": "Playwright projects named `<browser>-<locale>-<scheme>`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readTestMatrix",
+          "reason": "reads a cell back from a project name."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "testing.expectDocumentDirection",
+      "name": "expectDocumentDirection",
+      "module": "testing",
+      "file": "packages/testing/src/assertions.ts",
+      "line": 24,
+      "signature": "(page: Page, testInfo: TestInfo): Promise<void>",
+      "summary": "Checks that `<html>` carries the `lang` and `dir` of the running matrix project, e.g. `lang=\"ar\" dir=\"rtl\"` for `chromium-ar-light`.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The page under test."
+        },
+        {
+          "name": "testInfo",
+          "description": "Playwright test info, used for the project name."
+        }
+      ],
+      "returns": "Resolves when both attributes match.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readTestMatrix",
+          "reason": "derives the expected values."
+        }
+      ],
+      "calls": [
+        "testing.readTestMatrix"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "testing.expectNoAccessibilityViolations",
+      "name": "expectNoAccessibilityViolations",
+      "module": "testing",
+      "file": "packages/testing/src/assertions.ts",
+      "line": 39,
+      "signature": "(page: Page, testInfo: TestInfo): Promise<void>",
+      "summary": "Runs axe on the page and fails on critical or serious WCAG 2.1 AA violations. Minor and moderate ones are attached to the report so they are not lost.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The page under test."
+        },
+        {
+          "name": "testInfo",
+          "description": "Playwright test info, used to attach the full report."
+        }
+      ],
+      "returns": "Resolves when no blocking violation is found.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "testing.isOneOf",
+      "name": "isOneOf",
+      "module": "testing",
+      "file": "packages/testing/src/matrix.ts",
+      "line": 50,
+      "signature": "(options: readonly T[], value: string | undefined): value is T",
+      "summary": "Tells whether a value is one of the allowed options.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Allowed values."
+        },
+        {
+          "name": "value",
+          "description": "Value to test."
+        }
+      ],
+      "returns": "True when the value is in the list.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "testing.readTestMatrix"
+      ]
+    },
+    {
+      "id": "testing.readTestMatrix",
+      "name": "readTestMatrix",
+      "module": "testing",
+      "file": "packages/testing/src/matrix.ts",
+      "line": 66,
+      "signature": "(projectName: string): TestMatrixCell",
+      "summary": "Reads the matrix cell from a project name of the form `<browser>-<locale>-<scheme>`, e.g. `webkit-ar-dark`.",
+      "params": [
+        {
+          "name": "projectName",
+          "description": "Name of the running Playwright project."
+        }
+      ],
+      "returns": "The browser, locale, direction and colour scheme.",
+      "throws": [
+        "Error when the name is not a matrix project name."
+      ],
+      "see": [
+        {
+          "target": "buildTestMatrixProjects",
+          "reason": "creates the names this function reads."
+        }
+      ],
+      "calls": [
+        "testing.isOneOf"
+      ],
+      "calledBy": [
+        "testing.expectDocumentDirection"
+      ]
     }
   ],
   "moduleDependencies": {
-    "registry": []
+    "registry": [],
+    "testing": []
   }
 }

@@ -50,6 +50,7 @@ const FUNCTION_VERBS = [
   'encode',
   'enqueue',
   'ensure',
+  'expect',
   'export',
   'extract',
   'fetch',
@@ -220,7 +221,7 @@ export default tseslint.config(
   },
   {
     // Tests: descriptive `it(...)` names replace TSDoc.
-    files: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/test/**'],
+    files: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/*.e2e.ts', '**/test/**', '**/e2e/**'],
     rules: {
       'jsdoc/require-jsdoc': 'off',
       '@typescript-eslint/naming-convention': 'off',
