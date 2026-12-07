@@ -28,7 +28,12 @@
     "security": "pnpm security:secrets && pnpm security:history && pnpm security:code && pnpm security:deps",
     "prepare": "lefthook install",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "dev:env": "test -f .env || cp .env.example .env",
+    "dev:up": "pnpm dev:env && docker compose up -d --wait",
+    "dev:down": "docker compose down",
+    "dev:reset": "docker compose down -v && pnpm dev:up",
+    "dev:verify": "set -a && . ./.env && set +a && sh infra/docker/verify.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -11,17 +11,18 @@
 - P0-02 · `CLAUDE.md` وقوالب `docs/` و ADR-0001، 0002، 0007
 - P0-03 · قواعد الكود: ESLint (TSDoc + أسماء بفعل) و Prettier، ADR-0004
 - P0-04 · مولّد سجل الكود `tools/registry` (31 دالة، 7 اختبارات)، ADR-0003
+- P0-08 · بيئة التطوير: Docker Compose (PostgreSQL 17 بدوري owner/app بدون BYPASSRLS، Valkey، Meilisearch، Mailpit)، `dev:up` و`dev:verify` (11 فحصًا)
 - P0-07 · بنية الاختبارات: Vitest جذري بتغطية ≥80% (حاليًا 99.5% أسطر، 82.6% فروع)، Playwright بمصفوفة 20 مشروعًا (محليًا Chromium)، حزمة `@zkzok/testing` (axe + الاتجاه)
 - P0-06 · فحوص الأمان: gitleaks (خطاف pre-commit + التاريخ)، Semgrep بقواعد المشروع، `pnpm audit`، Renovate؛ `pnpm security`
 - P0-05 · فحوص التكرار (jscpd: أي كتلة مكررة ≥10 أسطر تفشل)، knip، حدود الوحدات (dependency-cruiser)، `pnpm check`
 
 ## الجاري
 
-- P0-08 · بيئة التطوير المحلية (Docker Compose)
+- P0-09 · متغيرات التصميم من Figma إلى Tailwind
 
 ## التالي
 
-- P0-09 · متغيرات التصميم من Figma
+- P0-10 · مكوّنات نظام التصميم
 
 ## ملاحظات مفتوحة
 
