@@ -42,3 +42,21 @@ pnpm --filter @zkzok/ui gallery   # معرض المكوّنات على http://12
 ```bash
 docker build -f apps/api/Dockerfile -t zkzok-api .
 ```
+
+## CI (GitHub Actions)
+
+`.github/workflows/ci.yml` على كل push إلى `main` و`phase-*` وعلى كل pull request:
+
+| المهمة    | المحتوى                                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Checks    | نفس `pnpm check`: الأنواع، ESLint، التنسيق، actionlint، الاختبارات بخدمات حقيقية، السجل، jscpd، الحدود، knip، `deps:fresh` |
+| Security  | gitleaks (الملفات والتاريخ)، Semgrep، `pnpm audit`، OSV-Scanner                                                            |
+| E2E       | Chromium على كل push؛ المتصفحات الخمسة على `main` وليلًا وعند الطلب                                                         |
+| Visual    | مقارنة اللقطات المرجعية لـ CI                                                                                              |
+| API image | بناء صورة الـ API وانتظار `healthy`                                                                                        |
+
+اللقطات المرجعية:
+
+- **`__screenshots__/ci/`:** تُنشأ وتُحفظ من CI.
+- **`__screenshots__/local/`:** لكل جهاز، ولا تدخل git. أنشئها أول مرة بـ `pnpm test:visual:update`.
+- **تغيير مقصود في الواجهة:** احذف اللقطة من `ci/`، أو شغّل الـ workflow يدويًا بخيار `update_snapshots`.
