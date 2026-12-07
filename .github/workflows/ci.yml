@@ -166,4 +166,7 @@ jobs:
       - name: Scan the image for known vulnerabilities (Trivy)
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
-            image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress zkzok-api:ci
+            image --severity HIGH,CRITICAL --ignore-unfixed --no-progress --quiet --format json zkzok-api:ci > trivy.json
+          # Each finding becomes an annotation on the check, readable without the logs.
+          jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "::error title=\(.VulnerabilityID) (\(.Severity))::\(.PkgName) \(.InstalledVersion) → \(.FixedVersion) in \($t)"' trivy.json
+          test "$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy.json)" -eq 0
