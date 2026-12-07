@@ -124,10 +124,11 @@ jobs:
       - name: Commit new reference screenshots
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
-          if [ -n "$(git status --porcelain -- '**/__screenshots__/ci')" ]; then
+          # `:(glob)` makes git expand `**` in the pathspec.
+          git add -A -- ':(glob)**/__screenshots__/ci/**'
+          if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add -- '**/__screenshots__/ci'
             git commit -m 'test: CI reference screenshots'
             git push
           fi
