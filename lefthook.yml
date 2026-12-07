@@ -9,4 +9,4 @@ pre-commit:
       run: npx prettier --check {staged_files}
     lint:
       glob: '*.{ts,tsx}'
-      run: npx eslint {staged_files}
+      run: npx eslint --no-warn-ignored {staged_files}
