@@ -1,0 +1,161 @@
+/**
+ * Finds every version the repository pins: npm packages, pnpm, Node and Docker images.
+ * @module dependency-freshness
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { listWorkspacePackageFolders } from '@zkzok/registry/workspace';
+import semver from 'semver';
+import { parse as parseYaml } from 'yaml';
+import type { DependencyException, TrackedDependency } from './types.ts';
+
+/** Dependency fields whose versions we pin (peer ranges are a contract, not a pin). */
+const PINNED_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
+
+/** Files whose `docker run` commands pin images. */
+const DOCKER_COMMAND_FILES = ['package.json', 'lefthook.yml'] as const;
+
+/** `docker run … image:tag` in a command. */
+const DOCKER_RUN_IMAGE = /docker run\b[^&|;]*?\s([a-z0-9][a-z0-9._/-]*):([A-Za-z0-9._-]+)(?=\s)/g;
+
+/** The parts of package.json this tool reads. */
+interface PackageManifest {
+  readonly packageManager?: string;
+  readonly dependencies?: Readonly<Record<string, string>>;
+  readonly devDependencies?: Readonly<Record<string, string>>;
+  readonly optionalDependencies?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Reads a JSON file.
+ *
+ * @param path - Absolute path.
+ * @returns The parsed value, to be checked or typed by the caller.
+ */
+function readJsonFile(path: string): unknown {
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+/**
+ * Lists the root and workspace package manifests that exist.
+ *
+ * @param repoRoot - Absolute repository root.
+ * @returns Absolute paths of `package.json` files.
+ * @see listWorkspacePackageFolders - the shared workspace definition.
+ */
+function listManifestPaths(repoRoot: string): string[] {
+  return [repoRoot, ...listWorkspacePackageFolders(repoRoot)]
+    .map((folder) => join(folder, 'package.json'))
+    .filter((path) => existsSync(path));
+}
+
+/**
+ * Lists every pinned npm dependency of the root and workspace packages, plus pnpm from
+ * `packageManager`. Workspace links and non-version specs are skipped; a range counts as
+ * its lowest version. Each name and version appears once, sorted by name then version.
+ *
+ * @param repoRoot - Absolute repository root.
+ * @returns The npm dependencies.
+ */
+export function listDirectDependencies(repoRoot: string): TrackedDependency[] {
+  const found = new Map<string, TrackedDependency>();
+  for (const path of listManifestPaths(repoRoot)) {
+    const manifest = readJsonFile(path) as PackageManifest;
+    const source = relative(repoRoot, path) || 'package.json';
+    const entries = PINNED_FIELDS.flatMap((field) => Object.entries(manifest[field] ?? {}));
+    if (manifest.packageManager) {
+      const [name = '', version = ''] = manifest.packageManager.split('+')[0]?.split('@') ?? [];
+      entries.push([name, version]);
+    }
+    for (const [name, spec] of entries) {
+      const version = semver.validRange(spec) ? semver.minVersion(spec)?.version : undefined;
+      // Keyed by name and version: the same package pinned differently in two packages is
+      // reported twice instead of hiding the second pin.
+      const key = `${name}@${version ?? ''}`;
+      if (version && !found.has(key)) {
+        found.set(key, { name, kind: 'npm', current: version, source });
+      }
+    }
+  }
+  return [...found.values()].sort(
+    (a, b) => a.name.localeCompare(b.name) || a.current.localeCompare(b.current),
+  );
+}
+
+/**
+ * Lists the Docker images pinned in `compose.yaml` and in `docker run` commands of the
+ * root `package.json` and `lefthook.yml`, sorted by name then tag. Each image and tag
+ * appears once.
+ *
+ * @param repoRoot - Absolute repository root.
+ * @returns The images with their tags.
+ */
+export function listDockerImages(repoRoot: string): TrackedDependency[] {
+  const images = new Map<string, TrackedDependency>();
+  const add = (reference: string, source: string): void => {
+    const at = reference.lastIndexOf(':');
+    if (at <= 0) return;
+    const name = reference.slice(0, at);
+    if (!images.has(reference)) {
+      images.set(reference, { name, kind: 'docker', current: reference.slice(at + 1), source });
+    }
+  };
+  const composePath = join(repoRoot, 'compose.yaml');
+  if (existsSync(composePath)) {
+    const compose = parseYaml(readFileSync(composePath, 'utf8')) as {
+      services?: Record<string, { image?: string }>;
+    };
+    for (const service of Object.values(compose.services ?? {})) {
+      if (service.image) add(service.image, 'compose.yaml');
+    }
+  }
+  for (const file of DOCKER_COMMAND_FILES) {
+    const path = join(repoRoot, file);
+    if (!existsSync(path)) continue;
+    for (const match of readFileSync(path, 'utf8').matchAll(DOCKER_RUN_IMAGE)) {
+      add(`${match[1] ?? ''}:${match[2] ?? ''}`, file);
+    }
+  }
+  return [...images.values()].sort(
+    (a, b) => a.name.localeCompare(b.name) || a.current.localeCompare(b.current),
+  );
+}
+
+/**
+ * Reads the Node version pinned in `.nvmrc`.
+ *
+ * @param repoRoot - Absolute repository root.
+ * @returns The Node dependency, or undefined without `.nvmrc`.
+ */
+export function readNodeVersion(repoRoot: string): TrackedDependency | undefined {
+  const path = join(repoRoot, '.nvmrc');
+  if (!existsSync(path)) return undefined;
+  const current = readFileSync(path, 'utf8').trim().replace(/^v/, '');
+  return { name: 'node', kind: 'node', current, source: '.nvmrc' };
+}
+
+/**
+ * Reads `dependency-exceptions.json` (an array); none when the file is absent.
+ *
+ * @param repoRoot - Absolute repository root.
+ * @returns The exceptions by name.
+ * @throws Error when the file is not an array of complete exceptions.
+ */
+export function loadDependencyExceptions(repoRoot: string): Map<string, DependencyException> {
+  const path = join(repoRoot, 'dependency-exceptions.json');
+  if (!existsSync(path)) return new Map();
+  const list = readJsonFile(path);
+  const fields = ['name', 'range', 'reason', 'decision', 'reviewBy'] as const;
+  if (
+    !Array.isArray(list) ||
+    !list.every(
+      (item): item is DependencyException =>
+        typeof item === 'object' &&
+        item !== null &&
+        fields.every((f) => typeof (item as Record<string, unknown>)[f] === 'string'),
+    )
+  ) {
+    throw new Error(`dependency-exceptions.json must be an array of { ${fields.join(', ')} }.`);
+  }
+  return new Map(list.map((e) => [e.name, e]));
+}

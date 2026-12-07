@@ -269,9 +269,18 @@ export default tseslint.config(
     rules: {
       'jsdoc/require-jsdoc': 'off',
       '@typescript-eslint/naming-convention': 'off',
-      // Tests render sample text on purpose; the RTL class rule still applies.
-      'no-restricted-syntax': ['error', PHYSICAL_DIRECTION_RULE],
+      'no-restricted-syntax': 'off',
     },
+  },
+  {
+    // UI and app tests render sample text on purpose, but the RTL class rule still applies.
+    files: [
+      'packages/ui/**/*.{test,spec}.{ts,tsx}',
+      'packages/ui/{test,e2e}/**',
+      'apps/**/*.{test,spec}.{ts,tsx}',
+      'apps/**/{test,e2e}/**',
+    ],
+    rules: { 'no-restricted-syntax': ['error', PHYSICAL_DIRECTION_RULE] },
   },
   {
     files: ['**/*.{js,mjs,cjs}'],

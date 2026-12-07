@@ -34,6 +34,9 @@
     "packages/i18n": {
       "entry": ["src/index.ts", "src/react.tsx"],
       "project": ["src/**/*.{ts,tsx}"]
+    },
+    "tools/dependency-freshness": {
+      "project": ["src/**/*.ts"]
     }
   },
   "rules": {

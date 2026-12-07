@@ -1,0 +1,9 @@
+[
+  {
+    "name": "typescript",
+    "range": "<5.1.0",
+    "reason": "Sample: a linter supports only TypeScript 5.0.",
+    "decision": "ADR-0010",
+    "reviewBy": "2026-12-31"
+  }
+]

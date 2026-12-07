@@ -3,3 +3,15 @@ packages:
   - 'packages/*'
   - 'tools/*'
   - 'first-party-apps/*'
+
+# Refuse an engine (Node) outside package.json `engines` (ADR-0009).
+engineStrict: true
+autoInstallPeers: true
+
+# Supply-chain cooldown (ADR-0010): never install a version published less than 3 days ago,
+# direct or transitive. 4320 minutes = 3 days. Security fixes: see ADR-0010.
+minimumReleaseAge: 4320
+
+# Only these packages may run install scripts (pnpm refuses all others).
+allowBuilds:
+  lefthook: true

@@ -1,16 +1,35 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Latest secure versions, daily, after a 3-day cooldown (ADR-0010). `pnpm deps:fresh` fails on anything Renovate has not brought in yet.",
   "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
   "timezone": "Asia/Amman",
-  "schedule": ["before 6am on monday"],
+  "schedule": ["at any time"],
   "rangeStrategy": "pin",
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
   "packageRules": [
     { "matchUpdateTypes": ["minor", "patch"], "groupName": "minor and patch updates" },
     {
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<6.1",
-      "description": "typescript-eslint supports <6.1 (ADR-0002)"
+      "description": "typescript-eslint supports <6.1 (dependency-exceptions.json, ADR-0010)"
     }
   ],
-  "vulnerabilityAlerts": { "enabled": true, "schedule": ["at any time"], "labels": ["security"] }
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Docker images run from package.json scripts (gitleaks, semgrep)",
+      "managerFilePatterns": ["/^package\\.json$/"],
+      "matchStrings": [
+        "docker run [^\"]*?\\s(?<depName>[a-z0-9][a-z0-9._/-]*):(?<currentValue>v?[0-9][A-Za-z0-9._-]*)\\s"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "minimumReleaseAge": null,
+    "schedule": ["at any time"],
+    "labels": ["security"]
+  }
 }

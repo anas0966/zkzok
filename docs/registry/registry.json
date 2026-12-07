@@ -1,6 +1,361 @@
 {
   "entries": [
     {
+      "id": "dependency-freshness.checkDependencyFreshness",
+      "name": "checkDependencyFreshness",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/check.ts",
+      "line": 107,
+      "signature": "(repoRoot: string, readers: RegistryReaders, options: FreshnessOptions): Promise<FreshnessReport>",
+      "summary": "Checks npm packages, pnpm, Node and Docker images against their latest secure versions, applying `dependency-exceptions.json`. An exception narrows the target to its range and fails once its review date has passed.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        },
+        {
+          "name": "readers",
+          "description": "Registry readers (real or fake)."
+        },
+        {
+          "name": "options",
+          "description": "Time and cooldown."
+        }
+      ],
+      "returns": "Findings sorted by name, version and status, and how many versions were checked.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listDirectDependencies",
+          "reason": "npm and pnpm."
+        },
+        {
+          "target": "listDockerImages",
+          "reason": "Docker."
+        },
+        {
+          "target": "readNodeVersion",
+          "reason": "Node."
+        },
+        {
+          "target": "loadDependencyExceptions",
+          "reason": "exceptions."
+        }
+      ],
+      "calls": [
+        "dependency-freshness.listDirectDependencies",
+        "dependency-freshness.listDockerImages",
+        "dependency-freshness.loadDependencyExceptions",
+        "dependency-freshness.readNodeVersion"
+      ],
+      "calledBy": [
+        "dependency-freshness.runDependencyFreshnessCli"
+      ]
+    },
+    {
+      "id": "dependency-freshness.createRegistryReaders",
+      "name": "createRegistryReaders",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 78,
+      "signature": "(): RegistryReaders",
+      "summary": "Builds the readers that talk to the real registries.",
+      "params": [],
+      "returns": "The registry readers.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchNpmReleases",
+          "reason": "npm."
+        },
+        {
+          "target": "fetchDockerTags",
+          "reason": "Docker Hub."
+        },
+        {
+          "target": "fetchNodeReleases",
+          "reason": "Node.js."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.runDependencyFreshnessCli"
+      ]
+    },
+    {
+      "id": "dependency-freshness.fetchDockerTags",
+      "name": "fetchDockerTags",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 41,
+      "signature": "(image: string): Promise<string[]>",
+      "summary": "Lists the tags of a Docker Hub image (most recently pushed first, up to 500).",
+      "params": [
+        {
+          "name": "image",
+          "description": "The image, e.g. `postgres` or `valkey/valkey`."
+        }
+      ],
+      "returns": "The tag names.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.fetchNodeReleases",
+      "name": "fetchNodeReleases",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 59,
+      "signature": "(): Promise<NodeRelease[]>",
+      "summary": "Lists Node.js releases from nodejs.org.",
+      "params": [],
+      "returns": "Releases with their LTS flag.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.fetchNpmReleases",
+      "name": "fetchNpmReleases",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 27,
+      "signature": "(name: string): Promise<Release[]>",
+      "summary": "Lists every published version of an npm package with its publish time.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The package, e.g. `react` or `@types/node`."
+        }
+      ],
+      "returns": "The releases; empty when the package does not exist.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.formatFinding",
+      "name": "formatFinding",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/cli.ts",
+      "line": 20,
+      "signature": "(finding: FreshnessFinding): string",
+      "summary": "Formats one finding as a line of the report.",
+      "params": [
+        {
+          "name": "finding",
+          "description": "The finding."
+        }
+      ],
+      "returns": "The line.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.runDependencyFreshnessCli"
+      ]
+    },
+    {
+      "id": "dependency-freshness.isStableVersion",
+      "name": "isStableVersion",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/versions.ts",
+      "line": 17,
+      "signature": "(version: string): boolean",
+      "summary": "Tells whether a version is a stable release (no `-rc`, `-beta`, `-dev`…).",
+      "params": [
+        {
+          "name": "version",
+          "description": "A semver version."
+        }
+      ],
+      "returns": "True for a valid version without a pre-release part.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.selectNewestStableRelease"
+      ]
+    },
+    {
+      "id": "dependency-freshness.listDirectDependencies",
+      "name": "listDirectDependencies",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 60,
+      "signature": "(repoRoot: string): TrackedDependency[]",
+      "summary": "Lists every pinned npm dependency of the root and workspace packages, plus pnpm from `packageManager`. Workspace links and non-version specs are skipped; a range counts as its lowest version. Each name and version appears once, sorted by name then version.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        }
+      ],
+      "returns": "The npm dependencies.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
+    },
+    {
+      "id": "dependency-freshness.listDockerImages",
+      "name": "listDockerImages",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 93,
+      "signature": "(repoRoot: string): TrackedDependency[]",
+      "summary": "Lists the Docker images pinned in `compose.yaml` and in `docker run` commands of the root `package.json` and `lefthook.yml`, sorted by name then tag. Each image and tag appears once.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        }
+      ],
+      "returns": "The images with their tags.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
+    },
+    {
+      "id": "dependency-freshness.loadDependencyExceptions",
+      "name": "loadDependencyExceptions",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 144,
+      "signature": "(repoRoot: string): Map<string, DependencyException>",
+      "summary": "Reads `dependency-exceptions.json` (an array); none when the file is absent.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        }
+      ],
+      "returns": "The exceptions by name.",
+      "throws": [
+        "Error when the file is not an array of complete exceptions."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
+    },
+    {
+      "id": "dependency-freshness.readNodeVersion",
+      "name": "readNodeVersion",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 130,
+      "signature": "(repoRoot: string): TrackedDependency | undefined",
+      "summary": "Reads the Node version pinned in `.nvmrc`.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        }
+      ],
+      "returns": "The Node dependency, or undefined without `.nvmrc`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
+    },
+    {
+      "id": "dependency-freshness.runDependencyFreshnessCli",
+      "name": "runDependencyFreshnessCli",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/cli.ts",
+      "line": 38,
+      "signature": "(repoRoot = process.cwd()): Promise<number>",
+      "summary": "Runs the check on a repository and prints the report.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Repository root (default: current directory)."
+        }
+      ],
+      "returns": "The process exit code: 0 when everything is current, 1 otherwise.",
+      "throws": [],
+      "see": [
+        {
+          "target": "checkDependencyFreshness",
+          "reason": "the check."
+        }
+      ],
+      "calls": [
+        "dependency-freshness.checkDependencyFreshness",
+        "dependency-freshness.createRegistryReaders",
+        "dependency-freshness.formatFinding"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.selectNewestMatchingTag",
+      "name": "selectNewestMatchingTag",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/versions.ts",
+      "line": 78,
+      "signature": "(current: string, tags: readonly string[]): string | undefined",
+      "summary": "Picks the newest Docker tag with the same shape as the current one: same `v` prefix, same number of version parts (major, major.minor or full) and same suffix.",
+      "params": [
+        {
+          "name": "current",
+          "description": "The pinned tag, e.g. `9.2-alpine`."
+        },
+        {
+          "name": "tags",
+          "description": "All tags of the image."
+        }
+      ],
+      "returns": "The newest matching tag, or undefined when the current tag has no version shape.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.selectNewestStableRelease",
+      "name": "selectNewestStableRelease",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/versions.ts",
+      "line": 40,
+      "signature": "(releases: readonly Release[], selection: ReleaseSelection): string | undefined",
+      "summary": "Picks the highest stable version (by semver, not by date) published at least `minAgeDays` ago and inside the optional range.",
+      "params": [
+        {
+          "name": "releases",
+          "description": "Published releases."
+        },
+        {
+          "name": "selection",
+          "description": "Time, cooldown and range."
+        }
+      ],
+      "returns": "The version, or undefined when none qualifies.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isStableVersion",
+          "reason": "filters pre-releases."
+        }
+      ],
+      "calls": [
+        "dependency-freshness.isStableVersion"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "design-tokens.buildColorVariables",
       "name": "buildColorVariables",
       "module": "design-tokens",
@@ -1642,7 +1997,7 @@
       "name": "listSourceFiles",
       "module": "registry",
       "file": "tools/registry/src/workspace.ts",
-      "line": 52,
+      "line": 73,
       "signature": "(repoRoot: string): string[]",
       "summary": "Lists every source file of every workspace package, using each package's `src` folder.",
       "params": [
@@ -1655,15 +2010,42 @@
       "throws": [],
       "see": [
         {
+          "target": "listWorkspacePackageFolders",
+          "reason": "the packages."
+        },
+        {
           "target": "collectSourceFilesInFolder",
           "reason": "walks each `src` folder."
         }
       ],
       "calls": [
-        "registry.collectSourceFilesInFolder"
+        "registry.collectSourceFilesInFolder",
+        "registry.listWorkspacePackageFolders"
       ],
       "calledBy": [
         "registry.buildRegistry"
+      ]
+    },
+    {
+      "id": "registry.listWorkspacePackageFolders",
+      "name": "listWorkspacePackageFolders",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 52,
+      "signature": "(repoRoot: string): string[]",
+      "summary": "Lists the folder of every workspace package (`apps/*`, `packages/*`, `tools/*`, `first-party-apps/*`), so tools share one definition of the workspace.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        }
+      ],
+      "returns": "Absolute package folders, sorted.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.listSourceFiles"
       ]
     },
     {
@@ -1924,7 +2306,7 @@
       "name": "resolveModuleName",
       "module": "registry",
       "file": "tools/registry/src/workspace.ts",
-      "line": 77,
+      "line": 94,
       "signature": "(repoRoot: string, filePath: string): string",
       "summary": "Works out which module owns a file. Files under a `modules/<name>/` folder belong to that domain module (for example `packages/core/src/modules/orders/service.ts` → `orders`); any other file belongs to its package folder (`apps/admin/...` → `admin`).",
       "params": [
@@ -2010,7 +2392,7 @@
       "name": "toRepoPath",
       "module": "registry",
       "file": "tools/registry/src/workspace.ts",
-      "line": 93,
+      "line": 110,
       "signature": "(repoRoot: string, filePath: string): string",
       "summary": "Converts an absolute path to a repo-relative path with forward slashes, so the registry reads the same on every operating system.",
       "params": [
@@ -3492,6 +3874,7 @@
     }
   ],
   "moduleDependencies": {
+    "dependency-freshness": [],
     "design-tokens": [],
     "i18n": [],
     "registry": [],

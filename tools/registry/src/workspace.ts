@@ -43,22 +43,39 @@ export function collectSourceFilesInFolder(folder: string): string[] {
 }
 
 /**
- * Lists every source file of every workspace package, using each package's `src` folder.
+ * Lists the folder of every workspace package (`apps/*`, `packages/*`, `tools/*`,
+ * `first-party-apps/*`), so tools share one definition of the workspace.
  *
  * @param repoRoot - Absolute path of the repository root.
- * @returns Absolute file paths, sorted for stable output.
- * @see collectSourceFilesInFolder - walks each `src` folder.
+ * @returns Absolute package folders, sorted.
  */
-export function listSourceFiles(repoRoot: string): string[] {
-  const files: string[] = [];
+export function listWorkspacePackageFolders(repoRoot: string): string[] {
+  const folders: string[] = [];
   for (const workspaceRoot of WORKSPACE_ROOTS) {
     const rootPath = join(repoRoot, workspaceRoot);
     if (!existsSync(rootPath)) continue;
     for (const packageName of readdirSync(rootPath).sort()) {
-      const srcPath = join(rootPath, packageName, 'src');
-      if (existsSync(srcPath) && statSync(srcPath).isDirectory()) {
-        files.push(...collectSourceFilesInFolder(srcPath));
-      }
+      const folder = join(rootPath, packageName);
+      if (statSync(folder).isDirectory()) folders.push(folder);
+    }
+  }
+  return folders;
+}
+
+/**
+ * Lists every source file of every workspace package, using each package's `src` folder.
+ *
+ * @param repoRoot - Absolute path of the repository root.
+ * @returns Absolute file paths, sorted for stable output.
+ * @see listWorkspacePackageFolders - the packages.
+ * @see collectSourceFilesInFolder - walks each `src` folder.
+ */
+export function listSourceFiles(repoRoot: string): string[] {
+  const files: string[] = [];
+  for (const folder of listWorkspacePackageFolders(repoRoot)) {
+    const srcPath = join(folder, 'src');
+    if (existsSync(srcPath) && statSync(srcPath).isDirectory()) {
+      files.push(...collectSourceFilesInFolder(srcPath));
     }
   }
   return files;

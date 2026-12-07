@@ -2,7 +2,7 @@
 
 # Module `registry`
 
-32 functions · calls into: —
+33 functions · calls into: —
 
 ### `buildDeclarationKey`
 
@@ -256,12 +256,27 @@ Lists every source file of every workspace package, using each package's `src` f
 listSourceFiles(repoRoot: string): string[]
 ```
 
-- **File:** `tools/registry/src/workspace.ts:52`
+- **File:** `tools/registry/src/workspace.ts:73`
 - **Param `repoRoot`:** Absolute path of the repository root.
 - **Returns:** Absolute file paths, sorted for stable output.
-- **Calls:** [`registry.collectSourceFilesInFolder`](registry.md#collectsourcefilesinfolder)
+- **Calls:** [`registry.collectSourceFilesInFolder`](registry.md#collectsourcefilesinfolder), [`registry.listWorkspacePackageFolders`](registry.md#listworkspacepackagefolders)
 - **Called by:** [`registry.buildRegistry`](registry.md#buildregistry)
+- **See:** `listWorkspacePackageFolders` — the packages.
 - **See:** `collectSourceFilesInFolder` — walks each `src` folder.
+
+### `listWorkspacePackageFolders`
+
+Lists the folder of every workspace package (`apps/*`, `packages/*`, `tools/*`, `first-party-apps/*`), so tools share one definition of the workspace.
+
+```ts
+listWorkspacePackageFolders(repoRoot: string): string[]
+```
+
+- **File:** `tools/registry/src/workspace.ts:52`
+- **Param `repoRoot`:** Absolute path of the repository root.
+- **Returns:** Absolute package folders, sorted.
+- **Calls:** —
+- **Called by:** [`registry.listSourceFiles`](registry.md#listsourcefiles)
 
 ### `normalizeCommentText`
 
@@ -406,7 +421,7 @@ Works out which module owns a file. Files under a `modules/<name>/` folder belon
 resolveModuleName(repoRoot: string, filePath: string): string
 ```
 
-- **File:** `tools/registry/src/workspace.ts:77`
+- **File:** `tools/registry/src/workspace.ts:94`
 - **Param `repoRoot`:** Absolute path of the repository root.
 - **Param `filePath`:** Absolute path of the file.
 - **Returns:** The module name.
@@ -452,7 +467,7 @@ Converts an absolute path to a repo-relative path with forward slashes, so the r
 toRepoPath(repoRoot: string, filePath: string): string
 ```
 
-- **File:** `tools/registry/src/workspace.ts:93`
+- **File:** `tools/registry/src/workspace.ts:110`
 - **Param `repoRoot`:** Absolute path of the repository root.
 - **Param `filePath`:** Absolute path to convert.
 - **Returns:** The repo-relative POSIX path.

@@ -1,0 +1,157 @@
+/**
+ * Compares every pinned version with its latest secure version (ADR-0010).
+ * @module dependency-freshness
+ */
+import semver from 'semver';
+import {
+  listDirectDependencies,
+  listDockerImages,
+  loadDependencyExceptions,
+  readNodeVersion,
+} from './sources.ts';
+import type {
+  FreshnessFinding,
+  FreshnessOptions,
+  FreshnessReport,
+  RegistryReaders,
+  TrackedDependency,
+} from './types.ts';
+import { selectNewestMatchingTag, selectNewestStableRelease } from './versions.ts';
+
+/** How many registry requests run at once. */
+const CONCURRENCY = 8;
+
+/**
+ * Runs an async function over items with limited concurrency, keeping the input order.
+ *
+ * @param items - The inputs.
+ * @param work - The async work per item.
+ * @returns The results in input order.
+ */
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  work: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array<R>(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(CONCURRENCY, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await work(items[index] as T);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+/**
+ * Finds the latest secure version of one pinned dependency.
+ *
+ * @param dependency - The pinned dependency.
+ * @param readers - Registry readers.
+ * @param options - Time and cooldown.
+ * @param range - Optional range from an exception.
+ * @returns The latest secure version or tag, or undefined when the registry has none.
+ * @see selectNewestStableRelease - npm and Node.
+ * @see selectNewestMatchingTag - Docker.
+ */
+async function findLatestSecureVersion(
+  dependency: TrackedDependency,
+  readers: RegistryReaders,
+  options: FreshnessOptions,
+  range: string | undefined,
+): Promise<string | undefined> {
+  const selection = { ...options, ...(range ? { range } : {}) };
+  if (dependency.kind === 'npm') {
+    return selectNewestStableRelease(await readers.readNpmReleases(dependency.name), selection);
+  }
+  if (dependency.kind === 'node') {
+    const lts = (await readers.readNodeReleases()).filter((r) => r.lts);
+    return selectNewestStableRelease(lts, selection);
+  }
+  // Docker tags have no reliable release date (images are rebuilt), so no cooldown here.
+  return selectNewestMatchingTag(dependency.current, await readers.readDockerTags(dependency.name));
+}
+
+/**
+ * Compares the pinned version with the latest secure one.
+ *
+ * @param dependency - The pinned dependency.
+ * @param latest - The latest secure version or tag.
+ * @returns `outdated` when behind, `too-new` when ahead (inside the cooldown), or undefined
+ *   when equal. Docker tags are only compared for equality.
+ */
+function compareWithLatest(
+  dependency: TrackedDependency,
+  latest: string,
+): 'outdated' | 'too-new' | undefined {
+  if (dependency.current === latest) return undefined;
+  if (dependency.kind === 'docker') return 'outdated';
+  return semver.lt(dependency.current, latest) ? 'outdated' : 'too-new';
+}
+
+/**
+ * Checks npm packages, pnpm, Node and Docker images against their latest secure versions,
+ * applying `dependency-exceptions.json`. An exception narrows the target to its range and
+ * fails once its review date has passed.
+ *
+ * @param repoRoot - Absolute repository root.
+ * @param readers - Registry readers (real or fake).
+ * @param options - Time and cooldown.
+ * @returns Findings sorted by name, version and status, and how many versions were checked.
+ * @see listDirectDependencies - npm and pnpm.
+ * @see listDockerImages - Docker.
+ * @see readNodeVersion - Node.
+ * @see loadDependencyExceptions - exceptions.
+ */
+export async function checkDependencyFreshness(
+  repoRoot: string,
+  readers: RegistryReaders,
+  options: FreshnessOptions,
+): Promise<FreshnessReport> {
+  const node = readNodeVersion(repoRoot);
+  const tracked = [
+    ...listDirectDependencies(repoRoot),
+    ...listDockerImages(repoRoot),
+    ...(node ? [node] : []),
+  ];
+  const exceptions = loadDependencyExceptions(repoRoot);
+  const results = await mapWithConcurrency(
+    tracked,
+    async (dependency): Promise<FreshnessFinding[]> => {
+      const exception = exceptions.get(dependency.name);
+      const base = {
+        name: dependency.name,
+        kind: dependency.kind,
+        current: dependency.current,
+        source: dependency.source,
+      };
+      const findings: FreshnessFinding[] = [];
+      if (exception && new Date(exception.reviewBy).getTime() < options.now.getTime()) {
+        findings.push({
+          ...base,
+          status: 'exception-expired',
+          detail: `review was due ${exception.reviewBy}: ${exception.reason} (${exception.decision})`,
+        });
+      }
+      const latest = await findLatestSecureVersion(dependency, readers, options, exception?.range);
+      if (latest === undefined) findings.push({ ...base, status: 'unknown' });
+      else {
+        const status = compareWithLatest(dependency, latest);
+        if (status) findings.push({ ...base, status, latest });
+      }
+      return findings;
+    },
+  );
+  return {
+    findings: results
+      .flat()
+      .sort(
+        (a, b) =>
+          a.name.localeCompare(b.name) ||
+          a.current.localeCompare(b.current) ||
+          a.status.localeCompare(b.status),
+      ),
+    checked: tracked.length,
+  };
+}
