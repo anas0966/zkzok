@@ -1,0 +1,16 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
+  "timezone": "Asia/Amman",
+  "schedule": ["before 6am on monday"],
+  "rangeStrategy": "pin",
+  "packageRules": [
+    { "matchUpdateTypes": ["minor", "patch"], "groupName": "minor and patch updates" },
+    {
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1",
+      "description": "typescript-eslint supports <6.1 (ADR-0002)"
+    }
+  ],
+  "vulnerabilityAlerts": { "enabled": true, "schedule": ["at any time"], "labels": ["security"] }
+}

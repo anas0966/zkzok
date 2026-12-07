@@ -1,0 +1,12 @@
+# Git hooks (docs/tasks/P0-06-security-checks.md). Installed by `pnpm install`.
+pre-commit:
+  parallel: true
+  commands:
+    secrets:
+      run: docker run --rm -v "$PWD:/repo" -w /repo --entrypoint sh zricethezav/gitleaks:v8.28.0 -c "git config --global --add safe.directory /repo && gitleaks git /repo --pre-commit --staged --config /repo/.gitleaks.toml --redact --no-banner"
+    format:
+      glob: '*.{ts,tsx,js,json,md,yml,yaml}'
+      run: npx prettier --check {staged_files}
+    lint:
+      glob: '*.{ts,tsx}'
+      run: npx eslint {staged_files}

@@ -1,0 +1,44 @@
+# Project rules (docs/tasks/P0-06-security-checks.md). Run with `pnpm security:code`.
+rules:
+  - id: zkzok-no-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: eval / new Function run arbitrary code. Use a parser or a lookup table instead.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: zkzok-no-raw-sql-interpolation
+    languages: [typescript]
+    severity: ERROR
+    message: SQL built from a template string can be injected. Use Drizzle query builders or sql`` with parameters.
+    pattern-either:
+      - pattern: $DB.execute(`...${$X}...`)
+      - pattern: $DB.query(`...${$X}...`)
+      - pattern: sql.raw(`...${$X}...`)
+      - pattern: $DB.execute(`...${$X}...` + $Y)
+      - pattern: $DB.query(`...${$X}...` + $Y)
+      - pattern: $DB.execute("..." + $X)
+      - pattern: $DB.query("..." + $X)
+
+  - id: zkzok-no-dangerous-html
+    languages: [typescript]
+    severity: ERROR
+    message: dangerouslySetInnerHTML renders unescaped HTML. Sanitize with the shared helper and allow the file explicitly.
+    pattern: <$EL dangerouslySetInnerHTML={...} />
+    paths:
+      exclude: ['**/sanitized-html.tsx']
+
+  - id: zkzok-no-disabled-tls
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: TLS verification must never be turned off.
+    pattern-either:
+      - pattern: 'rejectUnauthorized: false'
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+
+  - id: zkzok-no-math-random-for-secrets
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: Math.random is not cryptographically secure. Use crypto.randomUUID or crypto.getRandomValues for tokens and codes.
+    pattern: Math.random()
