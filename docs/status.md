@@ -6,6 +6,7 @@
 
 ## المنجز
 
+- P0-13 · CI على GitHub Actions: Checks (نفس `pnpm check` بخدمات حقيقية)، Security (+ OSV-Scanner)، E2E (Chromium دائمًا، الخمسة على main وليلًا)، Visual (لقطات CI المرجعية محفوظة من CI)، API image (healthy)؛ Actions مثبّتة بالـ SHA ومفحوصة بـ `deps:fresh`؛ أول تشغيل أخضر بالكامل
 - P0-12 · هياكل التطبيقات: `@zkzok/config` (Zod بلا قيم في الأخطاء)، `@zkzok/db` (Drizzle، دور التطبيق، ترحيلات بالمالك)، `apps/api` (Fastify، helmet، CORS بقائمة، صحة live/ready، إغلاق نظيف، صورة Docker healthy بلا root)، `apps/admin` (React + Vite + TanStack، القائمة والرأس وحالة الـ API، بالعربية والإنجليزية)، `useToast`؛ ADR-0011
 - P0-16 · أحدث إصدار آمن (ADR-0010): `pnpm deps:fresh` في `pnpm check` (npm، Node، pnpm، Docker، أدوات الأمان)، مدة تهدئة 3 أيام في pnpm و Renovate؛ ترقية PostgreSQL 19، Valkey 9.2، Meilisearch 1.59، Mailpit 1.34، gitleaks 8.30.1، Semgrep 1.188، pnpm 12، TypeScript 6.0.3، Playwright 1.65.2؛ ملف القفل يجتاز سياسة سلسلة التوريد
 - P0-11 · الترجمة `@zkzok/i18n`: ICU عبر FormatJS (الجمع العربي الست)، أرقام غربية وتقويم ميلادي في كل الأسواق، منازل العملات من CLDR، عزل اتجاه تلقائي للمتغيرات، `resolveLocale` و`Accept-Language`، `compareCatalogs`، ربط React؛ قاعدة ESLint تمنع النص الثابت؛ المعرض على ملفات الترجمة؛ ADR-0005
@@ -28,7 +29,7 @@
 
 ## الجاري
 
-- P0-13 · CI على GitHub Actions
+- P0-15 · بوابة المرحلة 0 (أمان، توافق، اكتمال، جودة، أداء)
 
 ## التالي
 
@@ -36,11 +37,13 @@
 
 ## ملاحظات مفتوحة
 
-- OSV-Scanner محجوب في بيئة العمل (ghcr.io)، فيعمل في CI فقط؛ محليًا `pnpm audit`.
+- OSV-Scanner محجوب في بيئة العمل (ghcr.io)، فيعمل في CI (مهمة Security).
+- على صاحب المستودع:
+  - تفعيل branch protection على `main`: تشترط Checks و Security و E2E و Visual و API image.
+  - تثبيت تطبيق Renovate على المستودع.
 - غطاء Dialog يستخدم `bg-black/50` مؤقتًا: يُضاف متغير `overlay` في Figma ثم `pnpm tokens`.
 - Tooltip لا يظهر إن نقل التركيز زرَّه من خارج الشاشة (Radix يغلقه عند التمرير). موثّق؛ لا معلومة ضرورية في تلميح.
 - Toast فيه زر إغلاق غير موجود في Figma (مقصود): يُضاف إلى Figma.
-- اللقطات المرجعية وُلّدت في حاوية العمل؛ إن اختلف رسم الخطوط في CI تُولَّد هناك (P0-13).
 - pnpm 12 يُثبَّت عامًّا (`npm install -g pnpm@12.26.0`)، لا عبر التحويل التلقائي من pnpm 10.
 - بيئة العمل السحابية `zkzok` (شخصية) تثبّت Node 26 وتتحقق منه بالـ checksum، ثم `pnpm install`، في بداية كل جلسة. إن ظهر `node -v` غير 26 فالجلسة على بيئة أخرى (Default).
 - بناء صورة الـ API في بيئة العمل السحابية يحتاج `--network host --build-arg HTTPS_PROXY --secret id=ca_bundle,src=/root/.ccr/ca-bundle.crt` (proxy بشهادة خاصة). على الأجهزة الأخرى و CI: `docker build -f apps/api/Dockerfile .` فقط.
