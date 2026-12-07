@@ -2,7 +2,7 @@
 
 # Module `ui`
 
-30 functions · calls into: —
+54 functions · calls into: —
 
 ### `Alert`
 
@@ -62,6 +62,63 @@ Button({ variant, icon, asChild = false, className, children, type = 'button', .
 - **Called by:** —
 - **See:** `getButtonClasses` — its classes.
 
+### `Card`
+
+The card container: radius 12, card fill, border, xs shadow.
+
+```ts
+Card({ className, ...props }: ComponentProps<'div'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/card.tsx:20`
+- **Param `props`:** Native div props.
+- **Returns:** The card.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `CardHeader` — its title area.
+
+### `CardContent`
+
+The card body: 24px padding.
+
+```ts
+CardContent({ className, ...props }: ComponentProps<'div'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/card.tsx:71`
+- **Param `props`:** Native div props.
+- **Returns:** The content area.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `CardFooter`
+
+The card's action bar, actions at the inline end.
+
+```ts
+CardFooter({ className, ...props }: ComponentProps<'div'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/card.tsx:83`
+- **Param `props`:** Native div props, usually buttons as children.
+- **Returns:** The footer.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `CardHeader`
+
+The card's title area: 24px padding without the bottom, 4px gap. Extra children (e.g. an action button) follow the description.
+
+```ts
+CardHeader({ title, description, className, children, ...props }: CardHeaderProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/card.tsx:49`
+- **Param `props`:** Title, description and native div props.
+- **Returns:** The header.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
 ### `Checkbox`
 
 A 16px checkbox: off → ring border; on → primary with a check; `checked="indeterminate"` → primary with a minus.
@@ -89,6 +146,125 @@ ChoiceLabel({ htmlFor, children }: ChoiceLabelProps): React.JSX.Element
 - **Param `props`:** Target id and text.
 - **Returns:** The label.
 - **Calls:** —
+- **Called by:** —
+
+### `Dialog`
+
+Dialog root: holds the open state (`open`/`defaultOpen`, `onOpenChange`).
+
+```ts
+Dialog(props): React.ReactNode | Promise<React.ReactNode>
+```
+
+- **File:** `packages/ui/src/components/dialog.tsx:16`
+- **Calls:** —
+- **Called by:** —
+
+### `DialogContent`
+
+The modal: 480px (narrower on small screens), radius 12, popover fill, lg shadow, over a 50% black overlay. Focus is trapped inside, Esc closes it, and focus returns to the trigger.
+
+```ts
+DialogContent({ title, description, closeLabel, footer, className, children, ...props }: DialogContentProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/dialog.tsx:45`
+- **Param `props`:** Title, description, close label, footer, body and Radix content props.
+- **Returns:** The dialog in a portal.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `DialogTrigger`
+
+The element that opens the dialog; use `asChild` with a `Button`.
+
+```ts
+DialogTrigger(props): React.ReactNode
+```
+
+- **File:** `packages/ui/src/components/dialog.tsx:19`
+- **Calls:** —
+- **Called by:** —
+
+### `DropdownMenu`
+
+Menu root: holds the open state.
+
+```ts
+DropdownMenu(props): React.ReactNode | Promise<React.ReactNode>
+```
+
+- **File:** `packages/ui/src/components/dropdown-menu.tsx:11`
+- **Calls:** —
+- **Called by:** —
+
+### `DropdownMenuContent`
+
+The menu panel: 236px wide, 4px padding, 2px gap, radius 10, popover fill, border, md shadow.
+
+```ts
+DropdownMenuContent({ className, sideOffset = 4, ...props }: ComponentProps<typeof MenuPrimitive.Content>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/dropdown-menu.tsx:23`
+- **Param `props`:** Radix menu content props (`align`, `side`…).
+- **Returns:** The menu in a portal.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `DropdownMenuItem` — its items.
+
+### `DropdownMenuItem`
+
+One menu item: 32px high, 6px/8px padding, 8px gap, radius 6, Body/Default; highlighted with the accent fill; destructive items use the destructive colour.
+
+```ts
+DropdownMenuItem({ icon, shortcut, destructive = false, className, children, ...props }: DropdownMenuItemProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/dropdown-menu.tsx:59`
+- **Param `props`:** Icon, shortcut, destructive flag and Radix item props (`onSelect`…).
+- **Returns:** The menu item.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `DropdownMenuSeparator`
+
+A 1px border-coloured line between groups of items.
+
+```ts
+DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof MenuPrimitive.Separator>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/dropdown-menu.tsx:93`
+- **Param `props`:** Radix separator props.
+- **Returns:** The separator.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `DropdownMenuTrigger`
+
+The element that opens the menu; use `asChild` with a `Button` or `IconButton`.
+
+```ts
+DropdownMenuTrigger(props): React.ReactNode
+```
+
+- **File:** `packages/ui/src/components/dropdown-menu.tsx:14`
+- **Calls:** —
+- **Called by:** —
+
+### `EmptyState`
+
+Renders a centred, dashed-border block: 40px/32px padding, 12px gap, radius 12.
+
+```ts
+EmptyState({ icon = 'box', title, description, actions, className, ...props }: EmptyStateProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/empty-state.tsx:30`
+- **Param `props`:** Icon, title, description, actions and native div props.
+- **Returns:** The empty state.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 
 ### `FormField`
@@ -200,7 +376,7 @@ mergeClassNames(...inputs: ClassValue[]): string
 - **Param `inputs`:** Class values in increasing priority.
 - **Returns:** One class string.
 - **Calls:** —
-- **Called by:** [`ui.Alert`](ui.md#alert), [`ui.Avatar`](ui.md#avatar), [`ui.Badge`](ui.md#badge), [`ui.Button`](ui.md#button), [`ui.Checkbox`](ui.md#checkbox), [`ui.FormField`](ui.md#formfield), [`ui.Icon`](ui.md#icon), [`ui.IconButton`](ui.md#iconbutton), [`ui.Input`](ui.md#input), [`ui.Progress`](ui.md#progress), [`ui.Radio`](ui.md#radio), [`ui.RadioGroup`](ui.md#radiogroup), [`ui.SelectContent`](ui.md#selectcontent), [`ui.SelectItem`](ui.md#selectitem), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.Skeleton`](ui.md#skeleton), [`ui.Switch`](ui.md#switch), [`ui.Textarea`](ui.md#textarea), [`ui.Toast`](ui.md#toast), [`ui.Tooltip`](ui.md#tooltip)
+- **Called by:** [`ui.Alert`](ui.md#alert), [`ui.Avatar`](ui.md#avatar), [`ui.Badge`](ui.md#badge), [`ui.Button`](ui.md#button), [`ui.Card`](ui.md#card), [`ui.CardContent`](ui.md#cardcontent), [`ui.CardFooter`](ui.md#cardfooter), [`ui.CardHeader`](ui.md#cardheader), [`ui.Checkbox`](ui.md#checkbox), [`ui.DialogContent`](ui.md#dialogcontent), [`ui.DropdownMenuContent`](ui.md#dropdownmenucontent), [`ui.DropdownMenuItem`](ui.md#dropdownmenuitem), [`ui.DropdownMenuSeparator`](ui.md#dropdownmenuseparator), [`ui.EmptyState`](ui.md#emptystate), [`ui.FormField`](ui.md#formfield), [`ui.Icon`](ui.md#icon), [`ui.IconButton`](ui.md#iconbutton), [`ui.Input`](ui.md#input), [`ui.Progress`](ui.md#progress), [`ui.Radio`](ui.md#radio), [`ui.RadioGroup`](ui.md#radiogroup), [`ui.SelectContent`](ui.md#selectcontent), [`ui.SelectItem`](ui.md#selectitem), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.SidebarItem`](ui.md#sidebaritem), [`ui.Skeleton`](ui.md#skeleton), [`ui.Switch`](ui.md#switch), [`ui.Table`](ui.md#table), [`ui.TableCell`](ui.md#tablecell), [`ui.TableHead`](ui.md#tablehead), [`ui.TableRow`](ui.md#tablerow), [`ui.TabsContent`](ui.md#tabscontent), [`ui.TabsList`](ui.md#tabslist), [`ui.TabsTrigger`](ui.md#tabstrigger), [`ui.Textarea`](ui.md#textarea), [`ui.Toast`](ui.md#toast), [`ui.Tooltip`](ui.md#tooltip)
 
 ### `Progress`
 
@@ -313,6 +489,20 @@ SelectValue(props): React.ReactNode
 - **Calls:** —
 - **Called by:** —
 
+### `SidebarItem`
+
+Renders a 32px sidebar link with 8px padding and gap, radius 6. Hover and active use the sidebar accent fill; inactive text is secondary-foreground.
+
+```ts
+SidebarItem({ icon, active = false, count, asChild = false, className, children, ...props }: SidebarItemProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/sidebar-item.tsx:29`
+- **Param `props`:** Icon, active state, count, `asChild` and native anchor props.
+- **Returns:** The link.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
 ### `Skeleton`
 
 Renders a pulsing placeholder (pulse only when motion is allowed). It is hidden from screen readers; mark the loading region with `aria-busy` instead.
@@ -341,6 +531,147 @@ Switch({ label, className, id, ...props }: SwitchProps): React.JSX.Element
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 - **See:** `ChoiceLabel` — the label.
+
+### `Table`
+
+The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens.
+
+```ts
+Table({ className, ...props }: ComponentProps<'table'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/table.tsx:18`
+- **Param `props`:** Native table props.
+- **Returns:** The wrapped table.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `TableHead` — header cells.
+- **See:** `TableCell` — body cells.
+
+### `TableBody`
+
+The table body section.
+
+```ts
+TableBody(props: ComponentProps<'tbody'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/table.tsx:45`
+- **Param `props`:** Native tbody props.
+- **Returns:** The tbody.
+- **Calls:** —
+- **Called by:** —
+
+### `TableCell`
+
+A body cell: 52px, 16px inline padding, Body/Default.
+
+```ts
+TableCell({ className, ...props }: ComponentProps<'td'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/table.tsx:91`
+- **Param `props`:** Native td props.
+- **Returns:** The cell.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `TableHead`
+
+A header cell: 40px, 16px inline padding, 50% muted fill, Label/Default muted, start-aligned.
+
+```ts
+TableHead({ className, ...props }: ComponentProps<'th'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/table.tsx:73`
+- **Param `props`:** Native th props.
+- **Returns:** The header cell.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `TableHeader`
+
+The table head section.
+
+```ts
+TableHeader(props: ComponentProps<'thead'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/table.tsx:35`
+- **Param `props`:** Native thead props.
+- **Returns:** The thead.
+- **Calls:** —
+- **Called by:** —
+
+### `TableRow`
+
+A row with a bottom border (none on the last body row, the wrapper border closes it).
+
+```ts
+TableRow({ className, ...props }: ComponentProps<'tr'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/table.tsx:55`
+- **Param `props`:** Native tr props.
+- **Returns:** The row.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `Tabs`
+
+Tabs root: holds the selected value (`value`/`defaultValue`, `onValueChange`).
+
+```ts
+Tabs(props): React.ReactNode
+```
+
+- **File:** `packages/ui/src/components/tabs.tsx:10`
+- **Calls:** —
+- **Called by:** —
+
+### `TabsContent`
+
+The panel shown for the selected tab.
+
+```ts
+TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/tabs.tsx:62`
+- **Param `props`:** Radix tab content props (`value` is required).
+- **Returns:** The panel.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `TabsList`
+
+The tab bar: muted fill, 2px padding, radius 10. Give it an `aria-label`.
+
+```ts
+TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/tabs.tsx:19`
+- **Param `props`:** Radix tab list props.
+- **Returns:** The tab list.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `TabsTrigger` — its items.
+
+### `TabsTrigger`
+
+One tab: 4px/12px padding, radius 6, Label/Default. Active → background fill, xs shadow, foreground text; inactive → muted text.
+
+```ts
+TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/tabs.tsx:41`
+- **Param `props`:** Radix tab trigger props (`value` is required).
+- **Returns:** The tab.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
 
 ### `Textarea`
 

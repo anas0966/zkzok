@@ -52,3 +52,40 @@ export {
 export { Tooltip, TooltipProvider, type TooltipProps } from './components/tooltip.tsx';
 export { Skeleton, type SkeletonProps } from './components/skeleton.tsx';
 export { Progress, type ProgressProps } from './components/progress.tsx';
+export {
+  SURFACE_DESCRIPTION_CLASSES,
+  SURFACE_FOOTER_CLASSES,
+  SURFACE_TITLE_CLASSES,
+} from './lib/surfaces.ts';
+export { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs.tsx';
+export {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  type DropdownMenuItemProps,
+} from './components/dropdown-menu.tsx';
+export {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+  type DialogContentProps,
+} from './components/dialog.tsx';
+export { SidebarItem, type SidebarItemProps } from './components/sidebar-item.tsx';
+export {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  type CardHeaderProps,
+} from './components/card.tsx';
+export { EmptyState, type EmptyStateProps } from './components/empty-state.tsx';
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './components/table.tsx';

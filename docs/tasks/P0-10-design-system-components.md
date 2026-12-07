@@ -114,3 +114,40 @@
 - Tooltip: يظهر عند التركيز بلوحة المفاتيح.
 - Skeleton: الشكل و`aria-hidden`.
 - Progress: `aria-valuenow`، وعرض المؤشر، وحصر القيمة بين 0 و100.
+
+## P0-10d · التنقل والحاويات
+
+### المواصفات من Figma
+
+| المكوّن        | المواصفات                                                                                                                                                                                |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tabs          | الحاوية: خلفية `muted`، حشوة 2، زوايا `radius/lg`. العنصر: حشوة 4/12، زوايا sm، Label/Default. النشط: خلفية `background` وظل xs ونص `foreground`؛ غير النشط نص `muted-foreground`        |
+| Dropdown menu | الحاوية 236px، حشوة 4، فراغ 2، زوايا lg، خلفية `popover`، إطار `border`، ظل md، فاصل 1px `border`                                                                                        |
+| Dropdown item | ارتفاع 32، حشوة 6/8، فراغ 8، زوايا sm، Body/Default؛ التمرير `accent`؛ Destructive بلون `destructive`؛ اختصار اختياري Body/Small باهت في النهاية                                         |
+| Dialog        | 480px، زوايا xl، خلفية `popover`، إطار، ظل lg. الرأس حشوة 24 (السفلية 8): عنوان Heading/H5 ووصف Body/Default باهت وزر إغلاق `x`. المحتوى 16/24. التذييل كتذييل Card. الغطاء أسود 50%     |
+| Sidebar item  | 240×32، حشوة 0/8، فراغ 8، زوايا sm. Default شفاف، Hover و Active خلفية `sidebar-accent`. النشط Body/Medium `foreground`، غيره Body/Default `secondary-foreground`. عدّاد Label/Small باهت |
+| Card          | زوايا xl، خلفية `card`، إطار، ظل xs. الرأس حشوة 24 بلا سفلية، فراغ 4: عنوان H5 ووصف. المحتوى حشوة 24. التذييل: `muted` 40%، خط علوي، حشوة 16/24، فراغ 8، الأزرار في النهاية              |
+| Table cell    | الرأس 40px، خلفية `muted` 50%، Label/Default باهت. الخلية 52px، Body/Default. حشوة أفقية 16 وخط سفلي `border`. الحاوية زوايا lg وإطار                                                    |
+| Empty state   | 420px، حشوة 40/32، فراغ 12، زوايا xl، إطار متقطع، محاذاة وسط. دائرة أيقونة 48 `muted` بأيقونة 20. عنوان H5، وصف Body/Default باهت، وأزرار اختيارية                                       |
+
+### القرارات
+
+- **لا تكرار بين الأسطح:** Card و Dialog و Empty state تشترك في أصناف العنوان والوصف، و Card و Dialog في التذييل. تُجمع في `lib/surfaces.ts` (`SURFACE_TITLE_CLASSES`، `SURFACE_DESCRIPTION_CLASSES`، `SURFACE_FOOTER_CLASSES`).
+- **Radix للسلوك:** Tabs (الأسهم تتبع الاتجاه)، Dropdown menu (لوحة المفاتيح، Esc، الموضع)، Dialog (حبس التركيز، Esc، إرجاع التركيز، `aria-labelledby` للعنوان).
+- **Sidebar item:** رابط في الغالب، فيدعم `asChild` مع `Slot.Slottable` ليُلفّ رابط الموجّه (router) دون فقد الأيقونة والعدّاد. النشط يحمل `aria-current="page"`.
+- **Table:** مكوّنات بنيوية فقط (Table، TableHeader، TableBody، TableRow، TableHead، TableCell) بمحاذاة `text-start`. الفرز والصفحات في Data table مؤجّلة للمرحلة 1 كما تقرّر.
+- **النصوص:** زر إغلاق Dialog يأخذ `closeLabel` من المستدعي.
+- **انحراف مؤقت عن قاعدة الألوان:** غطاء Dialog أسود 50% كما في وصف Figma، ولا متغير له في Figma. يُستخدم `bg-black/50` الآن، ويُضاف متغير `overlay` إلى Figma ثم يُعاد توليد `tokens.css` (ملاحظة مفتوحة في الحالة).
+
+### فحص السجل (90 دالة)
+
+`IconButton` لزر إغلاق Dialog، و`getButtonClasses` غير مطلوبة (الأزرار يمرّرها المستدعي)، و`Icon` و`mergeClassNames` كما هي. لا مكوّنات تنقل أو أسطح سابقة.
+
+### الاختبارات
+
+- Tabs: التبديل بالنقر وبالأسهم، و`aria-selected`، وأصناف النشط.
+- Dropdown: الفتح بالزر، وتنفيذ العنصر، والاختصار، ونمط Destructive.
+- Dialog: الفتح، والعنوان اسمًا للحوار، والإغلاق بـ Esc وبالزر المسمّى، والتذييل.
+- Sidebar item: `aria-current` للنشط، والعدّاد، و`asChild` يحتفظ بالأيقونة.
+- Card و Empty state: العنوان والوصف والتذييل/الأزرار.
+- Table: الأدوار (table، columnheader، cell) ومحاذاة `text-start`.

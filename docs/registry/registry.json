@@ -1869,6 +1869,99 @@
       "calledBy": []
     },
     {
+      "id": "ui.Card",
+      "name": "Card",
+      "module": "ui",
+      "file": "packages/ui/src/components/card.tsx",
+      "line": 20,
+      "signature": "({ className, ...props }: ComponentProps<'div'>): React.JSX.Element",
+      "summary": "The card container: radius 12, card fill, border, xs shadow.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native div props."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [
+        {
+          "target": "CardHeader",
+          "reason": "its title area."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.CardContent",
+      "name": "CardContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/card.tsx",
+      "line": 71,
+      "signature": "({ className, ...props }: ComponentProps<'div'>): React.JSX.Element",
+      "summary": "The card body: 24px padding.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native div props."
+        }
+      ],
+      "returns": "The content area.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.CardFooter",
+      "name": "CardFooter",
+      "module": "ui",
+      "file": "packages/ui/src/components/card.tsx",
+      "line": 83,
+      "signature": "({ className, ...props }: ComponentProps<'div'>): React.JSX.Element",
+      "summary": "The card's action bar, actions at the inline end.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native div props, usually buttons as children."
+        }
+      ],
+      "returns": "The footer.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.CardHeader",
+      "name": "CardHeader",
+      "module": "ui",
+      "file": "packages/ui/src/components/card.tsx",
+      "line": 49,
+      "signature": "({ title, description, className, children, ...props }: CardHeaderProps): React.JSX.Element",
+      "summary": "The card's title area: 24px padding without the bottom, 4px gap. Extra children (e.g. an action button) follow the description.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Title, description and native div props."
+        }
+      ],
+      "returns": "The header.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "ui.Checkbox",
       "name": "Checkbox",
       "module": "ui",
@@ -1913,6 +2006,181 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Dialog",
+      "name": "Dialog",
+      "module": "ui",
+      "file": "packages/ui/src/components/dialog.tsx",
+      "line": 16,
+      "signature": "(props): React.ReactNode | Promise<React.ReactNode>",
+      "summary": "Dialog root: holds the open state (`open`/`defaultOpen`, `onOpenChange`).",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DialogContent",
+      "name": "DialogContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/dialog.tsx",
+      "line": 45,
+      "signature": "({ title, description, closeLabel, footer, className, children, ...props }: DialogContentProps): React.JSX.Element",
+      "summary": "The modal: 480px (narrower on small screens), radius 12, popover fill, lg shadow, over a 50% black overlay. Focus is trapped inside, Esc closes it, and focus returns to the trigger.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Title, description, close label, footer, body and Radix content props."
+        }
+      ],
+      "returns": "The dialog in a portal.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DialogTrigger",
+      "name": "DialogTrigger",
+      "module": "ui",
+      "file": "packages/ui/src/components/dialog.tsx",
+      "line": 19,
+      "signature": "(props): React.ReactNode",
+      "summary": "The element that opens the dialog; use `asChild` with a `Button`.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenu",
+      "name": "DropdownMenu",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 11,
+      "signature": "(props): React.ReactNode | Promise<React.ReactNode>",
+      "summary": "Menu root: holds the open state.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenuContent",
+      "name": "DropdownMenuContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 23,
+      "signature": "({ className, sideOffset = 4, ...props }: ComponentProps<typeof MenuPrimitive.Content>): React.JSX.Element",
+      "summary": "The menu panel: 236px wide, 4px padding, 2px gap, radius 10, popover fill, border, md shadow.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix menu content props (`align`, `side`…)."
+        }
+      ],
+      "returns": "The menu in a portal.",
+      "throws": [],
+      "see": [
+        {
+          "target": "DropdownMenuItem",
+          "reason": "its items."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenuItem",
+      "name": "DropdownMenuItem",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 59,
+      "signature": "({ icon, shortcut, destructive = false, className, children, ...props }: DropdownMenuItemProps): React.JSX.Element",
+      "summary": "One menu item: 32px high, 6px/8px padding, 8px gap, radius 6, Body/Default; highlighted with the accent fill; destructive items use the destructive colour.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon, shortcut, destructive flag and Radix item props (`onSelect`…)."
+        }
+      ],
+      "returns": "The menu item.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenuSeparator",
+      "name": "DropdownMenuSeparator",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 93,
+      "signature": "({ className, ...props }: ComponentProps<typeof MenuPrimitive.Separator>): React.JSX.Element",
+      "summary": "A 1px border-coloured line between groups of items.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix separator props."
+        }
+      ],
+      "returns": "The separator.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenuTrigger",
+      "name": "DropdownMenuTrigger",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 14,
+      "signature": "(props): React.ReactNode",
+      "summary": "The element that opens the menu; use `asChild` with a `Button` or `IconButton`.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.EmptyState",
+      "name": "EmptyState",
+      "module": "ui",
+      "file": "packages/ui/src/components/empty-state.tsx",
+      "line": 30,
+      "signature": "({ icon = 'box', title, description, actions, className, ...props }: EmptyStateProps): React.JSX.Element",
+      "summary": "Renders a centred, dashed-border block: 40px/32px padding, 12px gap, radius 12.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon, title, description, actions and native div props."
+        }
+      ],
+      "returns": "The empty state.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
       "calledBy": []
     },
     {
@@ -2104,7 +2372,16 @@
         "ui.Avatar",
         "ui.Badge",
         "ui.Button",
+        "ui.Card",
+        "ui.CardContent",
+        "ui.CardFooter",
+        "ui.CardHeader",
         "ui.Checkbox",
+        "ui.DialogContent",
+        "ui.DropdownMenuContent",
+        "ui.DropdownMenuItem",
+        "ui.DropdownMenuSeparator",
+        "ui.EmptyState",
         "ui.FormField",
         "ui.Icon",
         "ui.IconButton",
@@ -2115,8 +2392,16 @@
         "ui.SelectContent",
         "ui.SelectItem",
         "ui.SelectTrigger",
+        "ui.SidebarItem",
         "ui.Skeleton",
         "ui.Switch",
+        "ui.Table",
+        "ui.TableCell",
+        "ui.TableHead",
+        "ui.TableRow",
+        "ui.TabsContent",
+        "ui.TabsList",
+        "ui.TabsTrigger",
         "ui.Textarea",
         "ui.Toast",
         "ui.Tooltip"
@@ -2301,6 +2586,28 @@
       "calledBy": []
     },
     {
+      "id": "ui.SidebarItem",
+      "name": "SidebarItem",
+      "module": "ui",
+      "file": "packages/ui/src/components/sidebar-item.tsx",
+      "line": 29,
+      "signature": "({ icon, active = false, count, asChild = false, className, children, ...props }: SidebarItemProps): React.JSX.Element",
+      "summary": "Renders a 32px sidebar link with 8px padding and gap, radius 6. Hover and active use the sidebar accent fill; inactive text is secondary-foreground.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon, active state, count, `asChild` and native anchor props."
+        }
+      ],
+      "returns": "The link.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "ui.Skeleton",
       "name": "Skeleton",
       "module": "ui",
@@ -2344,6 +2651,229 @@
           "reason": "the label."
         }
       ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Table",
+      "name": "Table",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 18,
+      "signature": "({ className, ...props }: ComponentProps<'table'>): React.JSX.Element",
+      "summary": "The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native table props."
+        }
+      ],
+      "returns": "The wrapped table.",
+      "throws": [],
+      "see": [
+        {
+          "target": "TableHead",
+          "reason": "header cells."
+        },
+        {
+          "target": "TableCell",
+          "reason": "body cells."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableBody",
+      "name": "TableBody",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 45,
+      "signature": "(props: ComponentProps<'tbody'>): React.JSX.Element",
+      "summary": "The table body section.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native tbody props."
+        }
+      ],
+      "returns": "The tbody.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableCell",
+      "name": "TableCell",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 91,
+      "signature": "({ className, ...props }: ComponentProps<'td'>): React.JSX.Element",
+      "summary": "A body cell: 52px, 16px inline padding, Body/Default.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native td props."
+        }
+      ],
+      "returns": "The cell.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableHead",
+      "name": "TableHead",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 73,
+      "signature": "({ className, ...props }: ComponentProps<'th'>): React.JSX.Element",
+      "summary": "A header cell: 40px, 16px inline padding, 50% muted fill, Label/Default muted, start-aligned.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native th props."
+        }
+      ],
+      "returns": "The header cell.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableHeader",
+      "name": "TableHeader",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 35,
+      "signature": "(props: ComponentProps<'thead'>): React.JSX.Element",
+      "summary": "The table head section.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native thead props."
+        }
+      ],
+      "returns": "The thead.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableRow",
+      "name": "TableRow",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 55,
+      "signature": "({ className, ...props }: ComponentProps<'tr'>): React.JSX.Element",
+      "summary": "A row with a bottom border (none on the last body row, the wrapper border closes it).",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native tr props."
+        }
+      ],
+      "returns": "The row.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Tabs",
+      "name": "Tabs",
+      "module": "ui",
+      "file": "packages/ui/src/components/tabs.tsx",
+      "line": 10,
+      "signature": "(props): React.ReactNode",
+      "summary": "Tabs root: holds the selected value (`value`/`defaultValue`, `onValueChange`).",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TabsContent",
+      "name": "TabsContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/tabs.tsx",
+      "line": 62,
+      "signature": "({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>): React.JSX.Element",
+      "summary": "The panel shown for the selected tab.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix tab content props (`value` is required)."
+        }
+      ],
+      "returns": "The panel.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TabsList",
+      "name": "TabsList",
+      "module": "ui",
+      "file": "packages/ui/src/components/tabs.tsx",
+      "line": 19,
+      "signature": "({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>): React.JSX.Element",
+      "summary": "The tab bar: muted fill, 2px padding, radius 10. Give it an `aria-label`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix tab list props."
+        }
+      ],
+      "returns": "The tab list.",
+      "throws": [],
+      "see": [
+        {
+          "target": "TabsTrigger",
+          "reason": "its items."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TabsTrigger",
+      "name": "TabsTrigger",
+      "module": "ui",
+      "file": "packages/ui/src/components/tabs.tsx",
+      "line": 41,
+      "signature": "({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>): React.JSX.Element",
+      "summary": "One tab: 4px/12px padding, radius 6, Label/Default. Active → background fill, xs shadow, foreground text; inactive → muted text.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix tab trigger props (`value` is required)."
+        }
+      ],
+      "returns": "The tab.",
+      "throws": [],
+      "see": [],
       "calls": [
         "ui.mergeClassNames"
       ],
