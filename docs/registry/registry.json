@@ -1,6 +1,683 @@
 {
   "entries": [
     {
+      "id": "design-tokens.buildColorVariables",
+      "name": "buildColorVariables",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 130,
+      "signature": "(figma: FigmaExport): Record<keyof typeof THEME_MODES, Record<string, string>>",
+      "summary": "Resolves every semantic colour for both themes.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "`{ light: { background: '#ffffff', … }, dark: { … } }`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveVariableValue",
+          "reason": "follows aliases into Primitives."
+        }
+      ],
+      "calls": [
+        "design-tokens.findCollection",
+        "design-tokens.resolveVariableValue"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss",
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.buildRadiusVariables",
+      "name": "buildRadiusVariables",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 179,
+      "signature": "(figma: FigmaExport): Record<string, string>",
+      "summary": "Reads the corner radii (`radius/*` in the Spacing collection), skipping `none` and `full` which Tailwind already provides.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "Radius name to pixel value, e.g. `{ md: '8px' }`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "design-tokens.findCollection",
+        "design-tokens.resolveVariableValue"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.buildShadowVariables",
+      "name": "buildShadowVariables",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 207,
+      "signature": "(figma: FigmaExport): Record<string, string>",
+      "summary": "Converts the `Shadow/*` effect styles to CSS `box-shadow` values.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "Shadow name to value, e.g. `{ md: '0 4px 6px -1px …, …' }`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatShadowLayer",
+          "reason": "each layer."
+        }
+      ],
+      "calls": [
+        "design-tokens.formatStyleSlug"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.buildTextStyleUtilities",
+      "name": "buildTextStyleUtilities",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 227,
+      "signature": "(figma: FigmaExport): TextStyleUtility[]",
+      "summary": "Converts every Figma text style to CSS values. A bound font size becomes a variable, so it follows the Arabic sizes automatically.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "One utility per text style, in Figma order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertLineHeight",
+          "reason": "line height."
+        },
+        {
+          "target": "convertLetterSpacing",
+          "reason": "letter spacing."
+        },
+        {
+          "target": "mapFontWeight",
+          "reason": "weight."
+        }
+      ],
+      "calls": [
+        "design-tokens.convertLetterSpacing",
+        "design-tokens.convertLineHeight",
+        "design-tokens.formatPixelsAsRem",
+        "design-tokens.formatStyleSlug",
+        "design-tokens.mapFontWeight"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.buildTypographyVariables",
+      "name": "buildTypographyVariables",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 153,
+      "signature": "(figma: FigmaExport): Record<keyof typeof LANGUAGE_MODES, LanguageTypography>",
+      "summary": "Builds the font family and font sizes for each interface language.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "Typography per language (`en`, `ar`).",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatPixelsAsRem",
+          "reason": "size conversion."
+        }
+      ],
+      "calls": [
+        "design-tokens.findCollection",
+        "design-tokens.formatPixelsAsRem",
+        "design-tokens.resolveVariableValue"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.calculateContrastRatio",
+      "name": "calculateContrastRatio",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/contrast.ts",
+      "line": 67,
+      "signature": "(first: string, second: string): number",
+      "summary": "Computes the WCAG contrast ratio between two colours.",
+      "params": [
+        {
+          "name": "first",
+          "description": "First colour."
+        },
+        {
+          "name": "second",
+          "description": "Second colour."
+        }
+      ],
+      "returns": "Ratio from 1 (same colour) to 21 (black on white).",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateRelativeLuminance",
+          "reason": "luminance of each colour."
+        }
+      ],
+      "calls": [
+        "design-tokens.calculateRelativeLuminance"
+      ],
+      "calledBy": [
+        "design-tokens.checkContrastPairs"
+      ]
+    },
+    {
+      "id": "design-tokens.calculateRelativeLuminance",
+      "name": "calculateRelativeLuminance",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/contrast.ts",
+      "line": 49,
+      "signature": "(hex: string): number",
+      "summary": "Computes the relative luminance of a `#rrggbb` colour (WCAG 2.1 definition).",
+      "params": [
+        {
+          "name": "hex",
+          "description": "Colour as `#rrggbb` (an alpha suffix is ignored)."
+        }
+      ],
+      "returns": "Luminance between 0 (black) and 1 (white).",
+      "throws": [
+        "Error when the colour is not a hex colour."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.calculateContrastRatio"
+      ]
+    },
+    {
+      "id": "design-tokens.checkContrastPairs",
+      "name": "checkContrastPairs",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/contrast.ts",
+      "line": 82,
+      "signature": "(themes: Readonly<Record<string, Readonly<Record<string, string>>>>, pairs: readonly (readonly [string, string])[] = CONTRAST_PAIRS): ContrastFailure[]",
+      "summary": "Checks every pair in `CONTRAST_PAIRS` in every theme.",
+      "params": [
+        {
+          "name": "themes",
+          "description": "Resolved colours per theme, e.g. `{ light: { background: '#ffffff', … } }`."
+        },
+        {
+          "name": "pairs",
+          "description": "Pairs to check; defaults to the design system pairs."
+        }
+      ],
+      "returns": "Failures below `MIN_TEXT_CONTRAST`; empty when all pass.",
+      "throws": [
+        "Error when a pair names a colour that does not exist."
+      ],
+      "see": [
+        {
+          "target": "calculateContrastRatio",
+          "reason": "ratio of each pair."
+        }
+      ],
+      "calls": [
+        "design-tokens.calculateContrastRatio"
+      ],
+      "calledBy": [
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.convertLetterSpacing",
+      "name": "convertLetterSpacing",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 90,
+      "signature": "(letterSpacing: FigmaMeasure, fontSize: number): string",
+      "summary": "Converts a Figma letter spacing to em, so it scales with the font size.",
+      "params": [
+        {
+          "name": "letterSpacing",
+          "description": "Figma letter spacing."
+        },
+        {
+          "name": "fontSize",
+          "description": "Font size in pixels."
+        }
+      ],
+      "returns": "e.g. `-0.025em`, or `0` when there is no spacing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatRounded",
+          "reason": "rounding."
+        }
+      ],
+      "calls": [
+        "design-tokens.formatRounded"
+      ],
+      "calledBy": [
+        "design-tokens.buildTextStyleUtilities"
+      ]
+    },
+    {
+      "id": "design-tokens.convertLineHeight",
+      "name": "convertLineHeight",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 75,
+      "signature": "(lineHeight: FigmaMeasure, fontSize: number): string",
+      "summary": "Converts a Figma line height to a unitless CSS value relative to the font size.",
+      "params": [
+        {
+          "name": "lineHeight",
+          "description": "Figma line height."
+        },
+        {
+          "name": "fontSize",
+          "description": "Font size in pixels."
+        }
+      ],
+      "returns": "e.g. `1.1`, or `normal` for AUTO.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatRounded",
+          "reason": "rounding."
+        }
+      ],
+      "calls": [
+        "design-tokens.formatRounded"
+      ],
+      "calledBy": [
+        "design-tokens.buildTextStyleUtilities"
+      ]
+    },
+    {
+      "id": "design-tokens.findCollection",
+      "name": "findCollection",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/figma-export.ts",
+      "line": 142,
+      "signature": "(figma: FigmaExport, name: string): FigmaCollection",
+      "summary": "Finds a collection by name.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        },
+        {
+          "name": "name",
+          "description": "Collection name."
+        }
+      ],
+      "returns": "The collection.",
+      "throws": [
+        "Error when it does not exist."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildColorVariables",
+        "design-tokens.buildRadiusVariables",
+        "design-tokens.buildTypographyVariables",
+        "design-tokens.parseFigmaExport"
+      ]
+    },
+    {
+      "id": "design-tokens.formatCssDeclarations",
+      "name": "formatCssDeclarations",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/render.ts",
+      "line": 28,
+      "signature": "(values: Readonly<Record<string, string>>, prefix: string, valueOf: (name: string, value: string) => string = (_name, value) => value): string[]",
+      "summary": "Formats a map as indented CSS declarations with a name prefix.",
+      "params": [
+        {
+          "name": "values",
+          "description": "Name to value."
+        },
+        {
+          "name": "prefix",
+          "description": "Prefix for each property, e.g. `--` or `--color-`."
+        },
+        {
+          "name": "valueOf",
+          "description": "Builds the value from the entry, for `var()` indirection."
+        }
+      ],
+      "returns": "One declaration per line.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.formatTypographyDeclarations",
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.formatPixelsAsRem",
+      "name": "formatPixelsAsRem",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 52,
+      "signature": "(pixels: number): string",
+      "summary": "Formats pixels as rem on a 16px root, trimming trailing zeros.",
+      "params": [
+        {
+          "name": "pixels",
+          "description": "Size in pixels."
+        }
+      ],
+      "returns": "e.g. `0.8125rem`, or `0` for zero.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildTextStyleUtilities",
+        "design-tokens.buildTypographyVariables"
+      ]
+    },
+    {
+      "id": "design-tokens.formatRounded",
+      "name": "formatRounded",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 63,
+      "signature": "(value: number, digits = 3): string",
+      "summary": "Rounds a number to at most `digits` decimals and returns it as text.",
+      "params": [
+        {
+          "name": "value",
+          "description": "The number."
+        },
+        {
+          "name": "digits",
+          "description": "Maximum decimals."
+        }
+      ],
+      "returns": "The rounded number as a string.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.convertLetterSpacing",
+        "design-tokens.convertLineHeight"
+      ]
+    },
+    {
+      "id": "design-tokens.formatShadowLayer",
+      "name": "formatShadowLayer",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 195,
+      "signature": "(shadow: FigmaShadow): string",
+      "summary": "Formats one shadow layer as CSS.",
+      "params": [
+        {
+          "name": "shadow",
+          "description": "Figma drop shadow."
+        }
+      ],
+      "returns": "e.g. `0 4px 6px -1px #0000001a`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "design-tokens.formatStyleSlug",
+      "name": "formatStyleSlug",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 116,
+      "signature": "(name: string): string",
+      "summary": "Turns a Figma style name into a CSS-friendly slug.",
+      "params": [
+        {
+          "name": "name",
+          "description": "e.g. `Body/Small Medium`."
+        }
+      ],
+      "returns": "e.g. `body-small-medium`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildShadowVariables",
+        "design-tokens.buildTextStyleUtilities"
+      ]
+    },
+    {
+      "id": "design-tokens.formatTypographyDeclarations",
+      "name": "formatTypographyDeclarations",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/render.ts",
+      "line": 45,
+      "signature": "(typography: LanguageTypography): string[]",
+      "summary": "Formats the typography variables of one language.",
+      "params": [
+        {
+          "name": "typography",
+          "description": "Family and sizes of the language."
+        }
+      ],
+      "returns": "Declarations for `--font-sans-family` and `--font-size-*`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatCssDeclarations",
+          "reason": "formats the sizes."
+        }
+      ],
+      "calls": [
+        "design-tokens.formatCssDeclarations"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.mapFontWeight",
+      "name": "mapFontWeight",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 103,
+      "signature": "(fontStyle: string): number",
+      "summary": "Maps a Figma font style name to a CSS font weight.",
+      "params": [
+        {
+          "name": "fontStyle",
+          "description": "e.g. `Regular`, `Semi Bold`, `SemiBold`, `Bold`."
+        }
+      ],
+      "returns": "The numeric weight.",
+      "throws": [
+        "Error for an unknown style."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildTextStyleUtilities"
+      ]
+    },
+    {
+      "id": "design-tokens.parseFigmaExport",
+      "name": "parseFigmaExport",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/figma-export.ts",
+      "line": 104,
+      "signature": "(input: unknown): FigmaExport",
+      "summary": "Checks that a parsed JSON value has the shape of a Figma export and returns it typed. Only the fields the generator relies on are checked, so a renamed collection or a missing mode fails loudly instead of producing broken CSS.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The parsed JSON."
+        }
+      ],
+      "returns": "The typed export.",
+      "throws": [
+        "Error naming the first missing collection, mode or list."
+      ],
+      "see": [
+        {
+          "target": "findCollection",
+          "reason": "looks up each required collection."
+        }
+      ],
+      "calls": [
+        "design-tokens.findCollection"
+      ],
+      "calledBy": [
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.renderTokensCss",
+      "name": "renderTokensCss",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/render.ts",
+      "line": 66,
+      "signature": "(figma: FigmaExport): string",
+      "summary": "Renders the complete `tokens.css`. Light colours and English typography sit on `:root`; dark colours on `[data-theme=\"dark\"]`; Arabic typography on `:lang(ar)`, where letter spacing is zero because spacing breaks the joins between Arabic letters.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "The stylesheet text, ending with a newline.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildColorVariables",
+          "reason": "colours."
+        },
+        {
+          "target": "buildTypographyVariables",
+          "reason": "fonts and sizes."
+        },
+        {
+          "target": "buildRadiusVariables",
+          "reason": "radii."
+        },
+        {
+          "target": "buildShadowVariables",
+          "reason": "shadows."
+        },
+        {
+          "target": "buildTextStyleUtilities",
+          "reason": "text styles."
+        }
+      ],
+      "calls": [
+        "design-tokens.buildColorVariables",
+        "design-tokens.buildRadiusVariables",
+        "design-tokens.buildShadowVariables",
+        "design-tokens.buildTextStyleUtilities",
+        "design-tokens.buildTypographyVariables",
+        "design-tokens.formatCssDeclarations",
+        "design-tokens.formatTypographyDeclarations"
+      ],
+      "calledBy": [
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.resolveVariableValue",
+      "name": "resolveVariableValue",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/figma-export.ts",
+      "line": 158,
+      "signature": "(figma: FigmaExport, variable: FigmaVariable, mode: string): string | number",
+      "summary": "Resolves a variable's value in a mode, following aliases to a literal. Aliases may point into another collection; a single-mode target uses its only mode.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        },
+        {
+          "name": "variable",
+          "description": "The variable to resolve."
+        },
+        {
+          "name": "mode",
+          "description": "Mode name in the variable's own collection."
+        }
+      ],
+      "returns": "The literal value.",
+      "throws": [
+        "Error on a missing mode, a missing alias target or an alias cycle."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildColorVariables",
+        "design-tokens.buildRadiusVariables",
+        "design-tokens.buildTypographyVariables"
+      ]
+    },
+    {
+      "id": "design-tokens.runDesignTokensCli",
+      "name": "runDesignTokensCli",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/cli.ts",
+      "line": 30,
+      "signature": "(argv: readonly string[]): number",
+      "summary": "Runs the design-tokens command.",
+      "params": [
+        {
+          "name": "argv",
+          "description": "Arguments; `--check` compares instead of writing, `--root <dir>` sets the repo root."
+        }
+      ],
+      "returns": "Exit code: 0 on success, 1 on low contrast or an outdated stylesheet.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseFigmaExport",
+          "reason": "reads the export."
+        },
+        {
+          "target": "renderTokensCss",
+          "reason": "builds the stylesheet."
+        },
+        {
+          "target": "checkContrastPairs",
+          "reason": "contrast check."
+        }
+      ],
+      "calls": [
+        "design-tokens.buildColorVariables",
+        "design-tokens.checkContrastPairs",
+        "design-tokens.parseFigmaExport",
+        "design-tokens.renderTokensCss"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "registry.buildDeclarationKey",
       "name": "buildDeclarationKey",
       "module": "registry",
@@ -1029,6 +1706,7 @@
     }
   ],
   "moduleDependencies": {
+    "design-tokens": [],
     "registry": [],
     "testing": []
   }

@@ -2,3 +2,5 @@ pnpm-lock.yaml
 dist
 coverage
 docs/registry
+packages/ui/src/tokens/tokens.css
+packages/ui/src/tokens/figma-export.json

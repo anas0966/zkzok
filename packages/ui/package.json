@@ -1,0 +1,10 @@
+{
+  "name": "@zkzok/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Design system: tokens generated from Figma (P0-09) and components (P0-10).",
+  "exports": {
+    "./tokens.css": "./src/tokens/tokens.css"
+  }
+}
