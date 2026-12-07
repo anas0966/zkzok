@@ -11,6 +11,7 @@
 - P0-02 · `CLAUDE.md` وقوالب `docs/` و ADR-0001، 0002، 0007
 - P0-03 · قواعد الكود: ESLint (TSDoc + أسماء بفعل) و Prettier، ADR-0004
 - P0-04 · مولّد سجل الكود `tools/registry` (31 دالة، 7 اختبارات)، ADR-0003
+- P0-10c · العرض والتنبيه: Badge (8 أنماط)، Avatar (صورة مع بديل الأحرف)، Alert (`alert`/`status` حسب الخطورة)، Toast (السحب للإغلاق باتجاه الصفحة)، Tooltip، Skeleton، Progress (يمتلئ بـ `inline-size` في الاتجاهين)؛ ألوان الحالات موحّدة في `STATUS_TONE_CLASSES`
 - P0-10b · عناصر النماذج: Button وIconButton (6 أنماط Figma، `asChild` للروابط)، FormField (ربط التسمية والمساعدة والخطأ بـ ARIA عبر context)، Input وTextarea وSelect وCheckbox (مع indeterminate) وRadio وSwitch (ينعكس في RTL)؛ السجل صار يسجّل الثوابت القابلة للاستدعاء مثل `cva(...)`
 - P0-10a · أساس حزمة الواجهة: React 19، الخطوط ذاتية الاستضافة، `mergeClassNames` (يعرف أنماط النص)، مكوّن `Icon` بأسماء Figma الـ 79، قاعدة ESLint تمنع أصناف الاتجاه الفيزيائية
 - P0-09 · متغيرات التصميم: لقطة Figma (39 لونًا × وضعين، خطوط بلغتين، 17 نمط نص، 3 ظلال) → `tokens.css` لـ Tailwind 4، فحص تباين 34 زوجًا، ADR-0006
@@ -21,17 +22,17 @@
 
 ## الجاري
 
-- P0-10c · مكوّنات العرض والتنبيه (Badge، Avatar، Alert، Toast، Skeleton، Progress، Tooltip)
+- P0-10d · التنقل والحاويات (Tabs، Dropdown، Dialog، Sidebar item، Card، Table، Empty state)
 
 ## التالي
 
-- P0-10d · التنقل والحاويات (Tabs، Dropdown، Dialog، Sidebar item، Card، Table، Empty state)
 - P0-10e · معرض المكوّنات واختبارات Playwright/axe والمقارنة مع Figma
 - P0-11 · الترجمة (ICU)
 
 ## ملاحظات مفتوحة
 
 - OSV-Scanner محجوب في بيئة العمل (ghcr.io)، فيعمل في CI فقط؛ محليًا `pnpm audit`.
+- واجهة `toast(...)` البرمجية (طابور) مؤجّلة إلى P0-12 مع أول تطبيق.
 - Docker في بيئة العمل يحتاج تشغيل `dockerd` في بداية كل جلسة.
 
 - الاستضافة: Docker الآن و AWS عند الإطلاق (ADR-0008). P0-14 (Terraform) مؤجّلة لما قبل الإطلاق.

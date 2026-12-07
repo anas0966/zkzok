@@ -2,7 +2,50 @@
 
 # Module `ui`
 
-20 functions · calls into: —
+30 functions · calls into: —
+
+### `Alert`
+
+Renders an inline message: 16px padding, 12px gap, radius 10. Destructive alerts use `role="alert"` so screen readers announce them at once; the others use `role="status"`.
+
+```ts
+Alert({ variant = 'default', title, icon, className, children, ...props }: AlertProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/alert.tsx:40`
+- **Param `props`:** Variant, title, optional icon and details.
+- **Returns:** The alert.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `Avatar`
+
+Shows a person's or store's picture in a circle on the muted fill, falling back to the initials if the picture is missing or fails to load.
+
+```ts
+Avatar({ initials, src, alt = '', size = 'md', className, ...props }: AvatarProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/avatar.tsx:35`
+- **Param `props`:** Initials, optional picture and size.
+- **Returns:** The avatar.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `Badge`
+
+Renders a status label. Use the status variants (success, warning, destructive, info) for order and payment states, and `ai` for assistant output.
+
+```ts
+Badge({ variant, icon, className, children, ...props }: BadgeProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/badge.tsx:41`
+- **Param `props`:** Variant, optional icon and native span props.
+- **Returns:** The badge.
+- **Calls:** [`ui.getBadgeClasses`](ui.md#getbadgeclasses), [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `getBadgeClasses` — its classes.
 
 ### `Button`
 
@@ -63,6 +106,18 @@ FormField({ label, helper, error, children, className, }: FormFieldProps): React
 - **Called by:** —
 - **See:** `useFormFieldControl` — how controls read the wiring.
 
+### `getBadgeClasses`
+
+Badge classes: 2px/8px padding, 4px gap, radius 6, Label/Small text; colours per variant.
+
+```ts
+getBadgeClasses(props): string
+```
+
+- **File:** `packages/ui/src/components/badge.tsx:12`
+- **Calls:** —
+- **Called by:** [`ui.Badge`](ui.md#badge)
+
 ### `getButtonClasses`
 
 Button classes: 36px high, 16px horizontal padding, 8px gap, Label/Default text.
@@ -73,7 +128,7 @@ getButtonClasses(props): string
 
 - **File:** `packages/ui/src/components/button.tsx:31`
 - **Calls:** —
-- **Called by:** [`ui.Button`](ui.md#button)
+- **Called by:** [`ui.Button`](ui.md#button), [`ui.Toast`](ui.md#toast)
 
 ### `getIconButtonClasses`
 
@@ -145,7 +200,21 @@ mergeClassNames(...inputs: ClassValue[]): string
 - **Param `inputs`:** Class values in increasing priority.
 - **Returns:** One class string.
 - **Calls:** —
-- **Called by:** [`ui.Button`](ui.md#button), [`ui.Checkbox`](ui.md#checkbox), [`ui.FormField`](ui.md#formfield), [`ui.Icon`](ui.md#icon), [`ui.IconButton`](ui.md#iconbutton), [`ui.Input`](ui.md#input), [`ui.Radio`](ui.md#radio), [`ui.RadioGroup`](ui.md#radiogroup), [`ui.SelectContent`](ui.md#selectcontent), [`ui.SelectItem`](ui.md#selectitem), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.Switch`](ui.md#switch), [`ui.Textarea`](ui.md#textarea)
+- **Called by:** [`ui.Alert`](ui.md#alert), [`ui.Avatar`](ui.md#avatar), [`ui.Badge`](ui.md#badge), [`ui.Button`](ui.md#button), [`ui.Checkbox`](ui.md#checkbox), [`ui.FormField`](ui.md#formfield), [`ui.Icon`](ui.md#icon), [`ui.IconButton`](ui.md#iconbutton), [`ui.Input`](ui.md#input), [`ui.Progress`](ui.md#progress), [`ui.Radio`](ui.md#radio), [`ui.RadioGroup`](ui.md#radiogroup), [`ui.SelectContent`](ui.md#selectcontent), [`ui.SelectItem`](ui.md#selectitem), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.Skeleton`](ui.md#skeleton), [`ui.Switch`](ui.md#switch), [`ui.Textarea`](ui.md#textarea), [`ui.Toast`](ui.md#toast), [`ui.Tooltip`](ui.md#tooltip)
+
+### `Progress`
+
+Renders a progress bar: muted track, primary indicator. The indicator is sized with `inline-size`, so it fills from the start of the line in both LTR and RTL.
+
+```ts
+Progress({ value, max = 100, className, ...props }: ProgressProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/progress.tsx:25`
+- **Param `props`:** Value, optional `max` (default 100) and Radix progress props.
+- **Returns:** The progress bar.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
 
 ### `Radio`
 
@@ -244,6 +313,20 @@ SelectValue(props): React.ReactNode
 - **Calls:** —
 - **Called by:** —
 
+### `Skeleton`
+
+Renders a pulsing placeholder (pulse only when motion is allowed). It is hidden from screen readers; mark the loading region with `aria-busy` instead.
+
+```ts
+Skeleton({ shape = 'line', className, ...props }: SkeletonProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/skeleton.tsx:28`
+- **Param `props`:** Shape and native div props.
+- **Returns:** The placeholder.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
 ### `Switch`
 
 A 36×20 switch: input-coloured track when off, primary when on; the 16px thumb slides toward the inline end, so it moves left in Arabic.
@@ -274,6 +357,63 @@ Textarea({ className, ...props }: ComponentProps<'textarea'>): React.JSX.Element
 - **Called by:** —
 - **See:** `FormField` — label, helper and error wiring.
 - **See:** `useFormFieldControl` — reads that wiring.
+
+### `Toast`
+
+Renders one toast: 16px padding, 12px gap, radius 10, popover fill, lg shadow. The loading icon spins only when the user allows motion.
+
+```ts
+Toast({ variant = 'info', title, description, action, closeLabel, className, ...props }: ToastProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/toast.tsx:74`
+- **Param `props`:** Variant, texts, optional action, close label and Radix toast props.
+- **Returns:** The toast; place it inside `ToastProvider`.
+- **Calls:** [`ui.getButtonClasses`](ui.md#getbuttonclasses), [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `ToastProvider` — required ancestor.
+- **See:** `getButtonClasses` — the action button style.
+
+### `ToastProvider`
+
+Holds the toasts and their viewport (bottom, inline end). Swiping to dismiss goes toward the inline end, so it is rightward in English and leftward in Arabic, read from the nearest Radix `Direction.Provider`.
+
+```ts
+ToastProvider({ children, ...props }: ToastProviderProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/toast.tsx:31`
+- **Param `props`:** Radix provider props (`duration`, `swipeDirection`…) and the toasts.
+- **Returns:** The provider with its viewport.
+- **Calls:** —
+- **Called by:** —
+
+### `Tooltip`
+
+Wraps an element so a primary-coloured hint (6px/12px padding, radius 8) appears on hover and focus, and closes with Esc. `side="right"`/`"left"` follow the page direction in Radix.
+
+```ts
+Tooltip({ content, children, className, sideOffset = 4, ...props }: TooltipProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/tooltip.tsx:31`
+- **Param `props`:** Hint content, the trigger element and Radix content props (`side`…).
+- **Returns:** The trigger with its tooltip.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `TooltipProvider` — required ancestor.
+
+### `TooltipProvider`
+
+Shares the open delay between tooltips; place it once near the app root.
+
+```ts
+TooltipProvider(props): React.ReactNode | Promise<React.ReactNode>
+```
+
+- **File:** `packages/ui/src/components/tooltip.tsx:10`
+- **Calls:** —
+- **Called by:** —
 
 ### `useFormFieldControl`
 

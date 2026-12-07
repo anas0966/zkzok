@@ -76,3 +76,41 @@
   - `lang` و `dir`.
   - axe بلا مخالفات حرجة.
   - لقطة مرجعية لكل قسم، بالوضعين واللغتين.
+
+## P0-10c · العرض والتنبيه
+
+### المواصفات من Figma
+
+| المكوّن   | المواصفات                                                                                                                                                                                            |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Badge    | حشوة 2/8، فراغ 4، زوايا `radius/sm` (6px)، نص Label/Small، أيقونة 12px اختيارية في البداية. الألوان لكل نمط: خلفية `*-subtle` ونص اللون وإطار `*-border`                                             |
+| Avatar   | sm 24 · md 32 · lg 40، دائري، خلفية `muted`، الأحرف Label/Small (Label/Default للكبير)                                                                                                               |
+| Alert    | عرض كامل، حشوة 16، فراغ 12، زوايا `radius/lg`، إطار 1px. عنوان Body/Semibold ووصف Body/Default. الأيقونات: Default/Info → `info`، Success → `ccheck`، Warning/Destructive → `alert`، AI → `sparkles` |
+| Toast    | 360px، حشوة 16، فراغ 12، `radius/lg`، خلفية `popover`، إطار `border`، ظل lg. عنوان Body/Semibold ووصف Body/Small باهت. زر إجراء 28px بإطار `input`. Success/Error/Info/Loading                       |
+| Tooltip  | حشوة 6/12، `radius/md`، خلفية `primary`، نص Body/Small بلون `primary-foreground`                                                                                                                     |
+| Skeleton | Line 12px بزوايا sm · Circle دائري · Block بزوايا lg؛ اللون `skeleton`                                                                                                                               |
+| Progress | ارتفاع 8، دائري، المسار `muted` والمؤشر `primary`                                                                                                                                                    |
+
+### القرارات
+
+- **لا تكرار للألوان الدلالية:** Badge و Alert يستخدمان نفس الأنماط (success، warning، destructive، info، ai). تُجمع في ثابت واحد `STATUS_TONE_CLASSES` في `lib/tones.ts` ويستخدمه الاثنان.
+- **Radix للسلوك:** Avatar (صورة مع بديل الأحرف عند فشل التحميل)، Toast (المنطقة الحية، السحب للإغلاق، المهلة)، Tooltip (التأخير، Esc، الموضع)، Progress (`role="progressbar"` و`aria-valuenow`).
+- **Progress في RTL:** المؤشر يُرسم بالعرض (`inline-size`) لا بـ `translateX`، فيمتلئ من بداية السطر في الاتجاهين دون صنف خاص.
+- **Toast Loading:** الأيقونة تدور فقط مع `motion-safe`، احترامًا لإعداد تقليل الحركة.
+- **النصوص:** لا نص ثابت داخل المكوّنات (قاعدة i18n). زر إغلاق Toast يأخذ `closeLabel` من المستدعي.
+- **Skeleton:** `aria-hidden` لأنه زخرفي؛ الحاوية هي التي تعلن `aria-busy`.
+- **مؤجّل:** واجهة استدعاء Toast برمجيًا (`toast(...)` مع طابور) تأتي مع أول تطبيق يحتاجها في P0-12. هنا المكوّنات فقط.
+
+### فحص السجل (80 دالة)
+
+لا مكوّنات عرض ولا خرائط ألوان دلالية. `BUTTON_VARIANT_CLASSES` خاص بالأزرار (خلفيات صلبة) ولا يصلح للأنماط الهادئة، فلا يُعاد استخدامه هنا. `mergeClassNames` و `Icon` يُستخدمان كما هما.
+
+### الاختبارات
+
+- Badge: كل نمط بألوانه، والأيقونة زخرفية.
+- Avatar: الأحرف عند غياب الصورة، والمقاس.
+- Alert: `role="alert"` للنمط Destructive و`role="status"` لغيره، والأيقونة الافتراضية لكل نمط.
+- Toast: يظهر العنوان والوصف، والإغلاق باسمه، وزر الإجراء يستدعي الدالة.
+- Tooltip: يظهر عند التركيز بلوحة المفاتيح.
+- Skeleton: الشكل و`aria-hidden`.
+- Progress: `aria-valuenow`، وعرض المؤشر، وحصر القيمة بين 0 و100.

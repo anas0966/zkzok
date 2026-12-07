@@ -1769,6 +1769,78 @@
       ]
     },
     {
+      "id": "ui.Alert",
+      "name": "Alert",
+      "module": "ui",
+      "file": "packages/ui/src/components/alert.tsx",
+      "line": 40,
+      "signature": "({ variant = 'default', title, icon, className, children, ...props }: AlertProps): React.JSX.Element",
+      "summary": "Renders an inline message: 16px padding, 12px gap, radius 10. Destructive alerts use `role=\"alert\"` so screen readers announce them at once; the others use `role=\"status\"`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Variant, title, optional icon and details."
+        }
+      ],
+      "returns": "The alert.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Avatar",
+      "name": "Avatar",
+      "module": "ui",
+      "file": "packages/ui/src/components/avatar.tsx",
+      "line": 35,
+      "signature": "({ initials, src, alt = '', size = 'md', className, ...props }: AvatarProps): React.JSX.Element",
+      "summary": "Shows a person's or store's picture in a circle on the muted fill, falling back to the initials if the picture is missing or fails to load.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Initials, optional picture and size."
+        }
+      ],
+      "returns": "The avatar.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Badge",
+      "name": "Badge",
+      "module": "ui",
+      "file": "packages/ui/src/components/badge.tsx",
+      "line": 41,
+      "signature": "({ variant, icon, className, children, ...props }: BadgeProps): React.JSX.Element",
+      "summary": "Renders a status label. Use the status variants (success, warning, destructive, info) for order and payment states, and `ai` for assistant output.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Variant, optional icon and native span props."
+        }
+      ],
+      "returns": "The badge.",
+      "throws": [],
+      "see": [
+        {
+          "target": "getBadgeClasses",
+          "reason": "its classes."
+        }
+      ],
+      "calls": [
+        "ui.getBadgeClasses",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "ui.Button",
       "name": "Button",
       "module": "ui",
@@ -1871,6 +1943,23 @@
       "calledBy": []
     },
     {
+      "id": "ui.getBadgeClasses",
+      "name": "getBadgeClasses",
+      "module": "ui",
+      "file": "packages/ui/src/components/badge.tsx",
+      "line": 12,
+      "signature": "(props): string",
+      "summary": "Badge classes: 2px/8px padding, 4px gap, radius 6, Label/Small text; colours per variant.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "ui.Badge"
+      ]
+    },
+    {
       "id": "ui.getButtonClasses",
       "name": "getButtonClasses",
       "module": "ui",
@@ -1884,7 +1973,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "ui.Button"
+        "ui.Button",
+        "ui.Toast"
       ]
     },
     {
@@ -2010,20 +2100,49 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "ui.Alert",
+        "ui.Avatar",
+        "ui.Badge",
         "ui.Button",
         "ui.Checkbox",
         "ui.FormField",
         "ui.Icon",
         "ui.IconButton",
         "ui.Input",
+        "ui.Progress",
         "ui.Radio",
         "ui.RadioGroup",
         "ui.SelectContent",
         "ui.SelectItem",
         "ui.SelectTrigger",
+        "ui.Skeleton",
         "ui.Switch",
-        "ui.Textarea"
+        "ui.Textarea",
+        "ui.Toast",
+        "ui.Tooltip"
       ]
+    },
+    {
+      "id": "ui.Progress",
+      "name": "Progress",
+      "module": "ui",
+      "file": "packages/ui/src/components/progress.tsx",
+      "line": 25,
+      "signature": "({ value, max = 100, className, ...props }: ProgressProps): React.JSX.Element",
+      "summary": "Renders a progress bar: muted track, primary indicator. The indicator is sized with `inline-size`, so it fills from the start of the line in both LTR and RTL.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Value, optional `max` (default 100) and Radix progress props."
+        }
+      ],
+      "returns": "The progress bar.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
     },
     {
       "id": "ui.Radio",
@@ -2182,6 +2301,28 @@
       "calledBy": []
     },
     {
+      "id": "ui.Skeleton",
+      "name": "Skeleton",
+      "module": "ui",
+      "file": "packages/ui/src/components/skeleton.tsx",
+      "line": 28,
+      "signature": "({ shape = 'line', className, ...props }: SkeletonProps): React.JSX.Element",
+      "summary": "Renders a pulsing placeholder (pulse only when motion is allowed). It is hidden from screen readers; mark the loading region with `aria-busy` instead.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Shape and native div props."
+        }
+      ],
+      "returns": "The placeholder.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "ui.Switch",
       "name": "Switch",
       "module": "ui",
@@ -2238,6 +2379,100 @@
         "ui.mergeClassNames",
         "ui.useFormFieldControl"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Toast",
+      "name": "Toast",
+      "module": "ui",
+      "file": "packages/ui/src/components/toast.tsx",
+      "line": 74,
+      "signature": "({ variant = 'info', title, description, action, closeLabel, className, ...props }: ToastProps): React.JSX.Element",
+      "summary": "Renders one toast: 16px padding, 12px gap, radius 10, popover fill, lg shadow. The loading icon spins only when the user allows motion.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Variant, texts, optional action, close label and Radix toast props."
+        }
+      ],
+      "returns": "The toast; place it inside `ToastProvider`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ToastProvider",
+          "reason": "required ancestor."
+        },
+        {
+          "target": "getButtonClasses",
+          "reason": "the action button style."
+        }
+      ],
+      "calls": [
+        "ui.getButtonClasses",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.ToastProvider",
+      "name": "ToastProvider",
+      "module": "ui",
+      "file": "packages/ui/src/components/toast.tsx",
+      "line": 31,
+      "signature": "({ children, ...props }: ToastProviderProps): React.JSX.Element",
+      "summary": "Holds the toasts and their viewport (bottom, inline end). Swiping to dismiss goes toward the inline end, so it is rightward in English and leftward in Arabic, read from the nearest Radix `Direction.Provider`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix provider props (`duration`, `swipeDirection`…) and the toasts."
+        }
+      ],
+      "returns": "The provider with its viewport.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Tooltip",
+      "name": "Tooltip",
+      "module": "ui",
+      "file": "packages/ui/src/components/tooltip.tsx",
+      "line": 31,
+      "signature": "({ content, children, className, sideOffset = 4, ...props }: TooltipProps): React.JSX.Element",
+      "summary": "Wraps an element so a primary-coloured hint (6px/12px padding, radius 8) appears on hover and focus, and closes with Esc. `side=\"right\"`/`\"left\"` follow the page direction in Radix.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Hint content, the trigger element and Radix content props (`side`…)."
+        }
+      ],
+      "returns": "The trigger with its tooltip.",
+      "throws": [],
+      "see": [
+        {
+          "target": "TooltipProvider",
+          "reason": "required ancestor."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TooltipProvider",
+      "name": "TooltipProvider",
+      "module": "ui",
+      "file": "packages/ui/src/components/tooltip.tsx",
+      "line": 10,
+      "signature": "(props): React.ReactNode | Promise<React.ReactNode>",
+      "summary": "Shares the open delay between tooltips; place it once near the app root.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
