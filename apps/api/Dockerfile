@@ -32,6 +32,9 @@ FROM node:26-alpine
 ENV NODE_ENV=production \
     API_HOST=0.0.0.0 \
     API_PORT=3000
+# The API never runs npm, so it is removed with its bundled packages: less to attack and
+# no inherited vulnerabilities (Trivy found npm's bundled tar in P0-15).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 # Files stay owned by root and read-only for the unprivileged `node` user that runs the API.
 COPY --from=install /repo /repo
 USER node
