@@ -8,7 +8,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import type { GitTag, NodeRelease, RegistryReaders, Release } from './types.ts';
+import type { DockerTag, GitTag, NodeRelease, RegistryReaders, Release } from './types.ts';
 
 /** `execFile` returning a promise of its output. */
 const runCommand = promisify(execFile);
@@ -44,16 +44,24 @@ export async function fetchNpmReleases(name: string): Promise<Release[]> {
  * Lists the tags of a Docker Hub image (most recently pushed first, up to 500).
  *
  * @param image - The image, e.g. `postgres` or `valkey/valkey`.
- * @returns The tag names.
+ * @returns The tags with their last push time.
  */
-export async function fetchDockerTags(image: string): Promise<string[]> {
+export async function fetchDockerTags(image: string): Promise<DockerTag[]> {
   const repository = image.includes('/') ? image : `library/${image}`;
-  const tags: string[] = [];
+  const tags: DockerTag[] = [];
   let url: string | null =
     `https://hub.docker.com/v2/repositories/${repository}/tags?page_size=100&ordering=last_updated`;
   for (let page = 0; url && page < 5; page += 1) {
-    const body: { next: string | null; results: { name: string }[] } = await fetchJson(url);
-    tags.push(...body.results.map((t) => t.name));
+    const body: {
+      next: string | null;
+      results: { name: string; tag_last_pushed?: string; last_updated?: string }[];
+    } = await fetchJson(url);
+    tags.push(
+      ...body.results.map((t) => ({
+        name: t.name,
+        pushedAt: new Date(t.tag_last_pushed ?? t.last_updated ?? 0),
+      })),
+    );
     url = body.next;
   }
   return tags;

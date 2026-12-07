@@ -12,7 +12,7 @@ Checks npm packages, pnpm, Node, Docker images and GitHub Actions against their 
 checkDependencyFreshness(repoRoot: string, readers: RegistryReaders, options: FreshnessOptions): Promise<FreshnessReport>
 ```
 
-- **File:** `tools/dependency-freshness/src/check.ts:169`
+- **File:** `tools/dependency-freshness/src/check.ts:174`
 - **Param `repoRoot`:** Absolute repository root.
 - **Param `readers`:** Registry readers (real or fake).
 - **Param `options`:** Time and cooldown.
@@ -33,7 +33,7 @@ Builds the readers that talk to the real registries.
 createRegistryReaders(): RegistryReaders
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:158`
+- **File:** `tools/dependency-freshness/src/registries.ts:166`
 - **Returns:** The registry readers.
 - **Calls:** —
 - **Called by:** [`dependency-freshness.runDependencyFreshnessCli`](dependency-freshness.md#rundependencyfreshnesscli)
@@ -48,12 +48,12 @@ createRegistryReaders(): RegistryReaders
 Lists the tags of a Docker Hub image (most recently pushed first, up to 500).
 
 ```ts
-fetchDockerTags(image: string): Promise<string[]>
+fetchDockerTags(image: string): Promise<DockerTag[]>
 ```
 
 - **File:** `tools/dependency-freshness/src/registries.ts:49`
 - **Param `image`:** The image, e.g. `postgres` or `valkey/valkey`.
-- **Returns:** The tag names.
+- **Returns:** The tags with their last push time.
 - **Calls:** —
 - **Called by:** —
 
@@ -65,7 +65,7 @@ Reads a commit's date by fetching that one commit (depth 1) into a scratch repos
 fetchGitCommitDate(repository: string, sha: string): Promise<Date>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:121`
+- **File:** `tools/dependency-freshness/src/registries.ts:129`
 - **Param `repository`:** `owner/repo`.
 - **Param `sha`:** The commit.
 - **Returns:** The commit date.
@@ -81,7 +81,7 @@ Lists the tags of a public GitHub repository with `git ls-remote` (no API token 
 fetchGitHubActionTags(repository: string): Promise<GitTag[]>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:85`
+- **File:** `tools/dependency-freshness/src/registries.ts:93`
 - **Param `repository`:** `owner/repo`.
 - **Returns:** The tags and their commit SHAs.
 - **Calls:** —
@@ -95,7 +95,7 @@ Lists Node.js releases from nodejs.org.
 fetchNodeReleases(): Promise<NodeRelease[]>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:67`
+- **File:** `tools/dependency-freshness/src/registries.ts:75`
 - **Returns:** Releases with their LTS flag.
 - **Calls:** —
 - **Called by:** —

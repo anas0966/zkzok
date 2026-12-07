@@ -616,7 +616,7 @@
       "name": "checkDependencyFreshness",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/check.ts",
-      "line": 169,
+      "line": 174,
       "signature": "(repoRoot: string, readers: RegistryReaders, options: FreshnessOptions): Promise<FreshnessReport>",
       "summary": "Checks npm packages, pnpm, Node, Docker images and GitHub Actions against their latest secure versions, applying `dependency-exceptions.json`. An exception narrows the target to its range and fails once its review date has passed.",
       "params": [
@@ -673,7 +673,7 @@
       "name": "createRegistryReaders",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 158,
+      "line": 166,
       "signature": "(): RegistryReaders",
       "summary": "Builds the readers that talk to the real registries.",
       "params": [],
@@ -712,7 +712,7 @@
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
       "line": 49,
-      "signature": "(image: string): Promise<string[]>",
+      "signature": "(image: string): Promise<DockerTag[]>",
       "summary": "Lists the tags of a Docker Hub image (most recently pushed first, up to 500).",
       "params": [
         {
@@ -720,7 +720,7 @@
           "description": "The image, e.g. `postgres` or `valkey/valkey`."
         }
       ],
-      "returns": "The tag names.",
+      "returns": "The tags with their last push time.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -731,7 +731,7 @@
       "name": "fetchGitCommitDate",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 121,
+      "line": 129,
       "signature": "(repository: string, sha: string): Promise<Date>",
       "summary": "Reads a commit's date by fetching that one commit (depth 1) into a scratch repository. Calls are queued, since git cannot fetch into one repository in parallel, and cached.",
       "params": [
@@ -757,7 +757,7 @@
       "name": "fetchGitHubActionTags",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 85,
+      "line": 93,
       "signature": "(repository: string): Promise<GitTag[]>",
       "summary": "Lists the tags of a public GitHub repository with `git ls-remote` (no API token needed), resolving annotated tags to the commit they point to.",
       "params": [
@@ -777,7 +777,7 @@
       "name": "fetchNodeReleases",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 67,
+      "line": 75,
       "signature": "(): Promise<NodeRelease[]>",
       "summary": "Lists Node.js releases from nodejs.org.",
       "params": [],

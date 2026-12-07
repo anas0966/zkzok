@@ -39,10 +39,19 @@ describe('registry readers', () => {
     const first =
       'https://hub.docker.com/v2/repositories/library/postgres/tags?page_size=100&ordering=last_updated';
     stubFetch({
-      [first]: { next: 'https://hub.docker.com/page2', results: [{ name: '19-alpine' }] },
-      'https://hub.docker.com/page2': { next: null, results: [{ name: '18-alpine' }] },
+      [first]: {
+        next: 'https://hub.docker.com/page2',
+        results: [{ name: '19-alpine', tag_last_pushed: '2026-11-23T16:08:34Z' }],
+      },
+      'https://hub.docker.com/page2': {
+        next: null,
+        results: [{ name: '18-alpine', last_updated: '2026-11-21T16:08:09Z' }],
+      },
     });
-    expect(await fetchDockerTags('postgres')).toEqual(['19-alpine', '18-alpine']);
+    expect(await fetchDockerTags('postgres')).toEqual([
+      { name: '19-alpine', pushedAt: new Date('2026-11-23T16:08:34Z') },
+      { name: '18-alpine', pushedAt: new Date('2026-11-21T16:08:09Z') },
+    ]);
   });
 
   it('reads Node releases and their LTS flag', async () => {

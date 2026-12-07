@@ -129,7 +129,12 @@ const readers: RegistryReaders = {
           'valkey/valkey': ['9.2-alpine', '9.1-alpine'],
           'tool/scanner': ['v2.1.0', 'v2.2.0'],
         } as Record<string, string[]>
-      )[image] ?? [],
+      )[image]
+        ?.map((name) => ({ name, pushedAt: daysAgo(30) }))
+        // valkey 9.3 was pushed an hour ago: inside the cooldown, so not required yet.
+        .concat(
+          image === 'valkey/valkey' ? [{ name: '9.3-alpine', pushedAt: daysAgo(0.04) }] : [],
+        ) ?? [],
     ),
   readGitHubActionTags: (repository) =>
     Promise.resolve(

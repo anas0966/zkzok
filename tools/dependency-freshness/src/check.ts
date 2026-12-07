@@ -119,8 +119,13 @@ async function findLatestSecureVersion(
     const lts = (await readers.readNodeReleases()).filter((r) => r.lts);
     return selectNewestStableRelease(lts, selection);
   }
-  // Docker tags have no reliable release date (images are rebuilt), so no cooldown here.
-  let tags = await readers.readDockerTags(dependency.name);
+  // A newer Docker tag counts once its last push is older than the cooldown. Rebuilds move
+  // that date, which can only delay an upgrade, never rush one; the pinned tag itself is
+  // never called too new for the same reason.
+  const cutoff = options.now.getTime() - options.minAgeDays * 86_400_000;
+  let tags = (await readers.readDockerTags(dependency.name))
+    .filter((tag) => tag.name === dependency.current || tag.pushedAt.getTime() <= cutoff)
+    .map((tag) => tag.name);
   if (dependency.name === NODE_IMAGE) {
     // The Node image follows Node LTS lines only (ADR-0009), like `.nvmrc`.
     const ltsMajors = new Set(

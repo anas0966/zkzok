@@ -20,6 +20,14 @@ export interface NodeRelease extends Release {
 /** Where a tracked version comes from. */
 export type DependencyKind = 'npm' | 'node' | 'docker' | 'action';
 
+/** A Docker image tag and when it was last pushed (rebuilds move this date). */
+export interface DockerTag {
+  /** Tag name, e.g. `19-alpine`. */
+  readonly name: string;
+  /** Last push time. */
+  readonly pushedAt: Date;
+}
+
 /** A git tag and the commit it points to (peeled for annotated tags). */
 export interface GitTag {
   /** Tag name, e.g. `v7.0.1`. */
@@ -61,7 +69,7 @@ export interface RegistryReaders {
   /** All releases of an npm package. */
   readonly readNpmReleases: (name: string) => Promise<Release[]>;
   /** All tags of a Docker image. */
-  readonly readDockerTags: (image: string) => Promise<string[]>;
+  readonly readDockerTags: (image: string) => Promise<DockerTag[]>;
   /** All Node.js releases. */
   readonly readNodeReleases: () => Promise<NodeRelease[]>;
   /** Tags of a GitHub repository with the commit each points to. */
