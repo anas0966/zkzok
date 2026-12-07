@@ -1,7 +1,7 @@
 # ADR-0002 · TypeScript صارم بصيغة ESM على Node 22
 
 - **التاريخ:** 2026-12-07
-- **الحالة:** معتمد
+- **الحالة:** معتمد، وبند Node فيه مستبدل بـ [ADR-0009](0009-node-26-lts.md) (Node 26 LTS)
 
 ## السياق
 
@@ -11,7 +11,7 @@
 
 - TypeScript **5.9.3** مثبّت في الجذر، مع `strict` و`noUncheckedIndexedAccess` و`exactOptionalPropertyTypes` و`verbatimModuleSyntax`.
 - ESM فقط (`"type": "module"`، `module: NodeNext`).
-- Node 22 LTS (`.nvmrc`, `engines`).
+- ~~Node 22 LTS~~ → Node 26 LTS، انظر ADR-0009.
 
 ## البدائل التي رُفضت
 

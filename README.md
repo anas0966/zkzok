@@ -4,7 +4,7 @@
 
 ## التشغيل محليًا
 
-المتطلبات: Node 22، pnpm 10، Docker.
+المتطلبات: Node 26 LTS (`.nvmrc`)، pnpm 10، Docker.
 
 ```bash
 pnpm install        # الحزم وخطافات git
