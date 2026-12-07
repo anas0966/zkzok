@@ -2,26 +2,27 @@
 
 # Module `dependency-freshness`
 
-14 functions · calls into: registry
+17 functions · calls into: registry
 
 ### `checkDependencyFreshness`
 
-Checks npm packages, pnpm, Node and Docker images against their latest secure versions, applying `dependency-exceptions.json`. An exception narrows the target to its range and fails once its review date has passed.
+Checks npm packages, pnpm, Node, Docker images and GitHub Actions against their latest secure versions, applying `dependency-exceptions.json`. An exception narrows the target to its range and fails once its review date has passed.
 
 ```ts
 checkDependencyFreshness(repoRoot: string, readers: RegistryReaders, options: FreshnessOptions): Promise<FreshnessReport>
 ```
 
-- **File:** `tools/dependency-freshness/src/check.ts:120`
+- **File:** `tools/dependency-freshness/src/check.ts:169`
 - **Param `repoRoot`:** Absolute repository root.
 - **Param `readers`:** Registry readers (real or fake).
 - **Param `options`:** Time and cooldown.
 - **Returns:** Findings sorted by name, version and status, and how many versions were checked.
-- **Calls:** [`dependency-freshness.listDirectDependencies`](dependency-freshness.md#listdirectdependencies), [`dependency-freshness.listDockerImages`](dependency-freshness.md#listdockerimages), [`dependency-freshness.loadDependencyExceptions`](dependency-freshness.md#loaddependencyexceptions), [`dependency-freshness.readNodeVersion`](dependency-freshness.md#readnodeversion)
+- **Calls:** [`dependency-freshness.listDirectDependencies`](dependency-freshness.md#listdirectdependencies), [`dependency-freshness.listDockerImages`](dependency-freshness.md#listdockerimages), [`dependency-freshness.listGitHubActions`](dependency-freshness.md#listgithubactions), [`dependency-freshness.loadDependencyExceptions`](dependency-freshness.md#loaddependencyexceptions), [`dependency-freshness.readNodeVersion`](dependency-freshness.md#readnodeversion)
 - **Called by:** [`dependency-freshness.runDependencyFreshnessCli`](dependency-freshness.md#rundependencyfreshnesscli)
 - **See:** `listDirectDependencies` — npm and pnpm.
 - **See:** `listDockerImages` — Docker.
 - **See:** `readNodeVersion` — Node.
+- **See:** `listGitHubActions` — GitHub Actions.
 - **See:** `loadDependencyExceptions` — exceptions.
 
 ### `createRegistryReaders`
@@ -32,13 +33,15 @@ Builds the readers that talk to the real registries.
 createRegistryReaders(): RegistryReaders
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:78`
+- **File:** `tools/dependency-freshness/src/registries.ts:158`
 - **Returns:** The registry readers.
 - **Calls:** —
 - **Called by:** [`dependency-freshness.runDependencyFreshnessCli`](dependency-freshness.md#rundependencyfreshnesscli)
 - **See:** `fetchNpmReleases` — npm.
 - **See:** `fetchDockerTags` — Docker Hub.
 - **See:** `fetchNodeReleases` — Node.js.
+- **See:** `fetchGitHubActionTags` — GitHub Actions tags.
+- **See:** `fetchGitCommitDate` — their dates.
 
 ### `fetchDockerTags`
 
@@ -48,9 +51,39 @@ Lists the tags of a Docker Hub image (most recently pushed first, up to 500).
 fetchDockerTags(image: string): Promise<string[]>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:41`
+- **File:** `tools/dependency-freshness/src/registries.ts:49`
 - **Param `image`:** The image, e.g. `postgres` or `valkey/valkey`.
 - **Returns:** The tag names.
+- **Calls:** —
+- **Called by:** —
+
+### `fetchGitCommitDate`
+
+Reads a commit's date by fetching that one commit (depth 1) into a scratch repository. Calls are queued, since git cannot fetch into one repository in parallel, and cached.
+
+```ts
+fetchGitCommitDate(repository: string, sha: string): Promise<Date>
+```
+
+- **File:** `tools/dependency-freshness/src/registries.ts:121`
+- **Param `repository`:** `owner/repo`.
+- **Param `sha`:** The commit.
+- **Returns:** The commit date.
+- **Throws:** Error when the commit cannot be fetched.
+- **Calls:** —
+- **Called by:** —
+
+### `fetchGitHubActionTags`
+
+Lists the tags of a public GitHub repository with `git ls-remote` (no API token needed), resolving annotated tags to the commit they point to.
+
+```ts
+fetchGitHubActionTags(repository: string): Promise<GitTag[]>
+```
+
+- **File:** `tools/dependency-freshness/src/registries.ts:85`
+- **Param `repository`:** `owner/repo`.
+- **Returns:** The tags and their commit SHAs.
 - **Calls:** —
 - **Called by:** —
 
@@ -62,7 +95,7 @@ Lists Node.js releases from nodejs.org.
 fetchNodeReleases(): Promise<NodeRelease[]>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:59`
+- **File:** `tools/dependency-freshness/src/registries.ts:67`
 - **Returns:** Releases with their LTS flag.
 - **Calls:** —
 - **Called by:** —
@@ -75,7 +108,7 @@ Lists every published version of an npm package with its publish time.
 fetchNpmReleases(name: string): Promise<Release[]>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:27`
+- **File:** `tools/dependency-freshness/src/registries.ts:35`
 - **Param `name`:** The package, e.g. `react` or `@types/node`.
 - **Returns:** The releases; empty when the package does not exist.
 - **Calls:** —
@@ -137,6 +170,20 @@ listDockerImages(repoRoot: string): TrackedDependency[]
 - **Calls:** [`registry.listWorkspacePackageFolders`](registry.md#listworkspacepackagefolders)
 - **Called by:** [`dependency-freshness.checkDependencyFreshness`](dependency-freshness.md#checkdependencyfreshness)
 
+### `listGitHubActions`
+
+Lists the GitHub Actions used by the workflows (`.github/workflows/*.yml`) and local actions (`.github/actions/<name>/action.yml`). Local (`./…`) and `docker://` uses are skipped. A use pinned by SHA carries the tag from its `# vX.Y.Z` comment; one pinned by tag has no `pin`, which the check reports. Sorted by name, each name and version once.
+
+```ts
+listGitHubActions(repoRoot: string): TrackedDependency[]
+```
+
+- **File:** `tools/dependency-freshness/src/sources.ts:203`
+- **Param `repoRoot`:** Absolute repository root.
+- **Returns:** The actions, as `owner/repo` with the version and pin.
+- **Calls:** —
+- **Called by:** [`dependency-freshness.checkDependencyFreshness`](dependency-freshness.md#checkdependencyfreshness)
+
 ### `loadDependencyExceptions`
 
 Reads `dependency-exceptions.json` (an array); none when the file is absent.
@@ -174,7 +221,7 @@ Runs the check on a repository and prints the report.
 runDependencyFreshnessCli(repoRoot = process.cwd()): Promise<number>
 ```
 
-- **File:** `tools/dependency-freshness/src/cli.ts:38`
+- **File:** `tools/dependency-freshness/src/cli.ts:42`
 - **Param `repoRoot`:** Repository root (default: current directory).
 - **Returns:** The process exit code: 0 when everything is current, 1 otherwise.
 - **Calls:** [`dependency-freshness.checkDependencyFreshness`](dependency-freshness.md#checkdependencyfreshness), [`dependency-freshness.createRegistryReaders`](dependency-freshness.md#createregistryreaders), [`dependency-freshness.formatFinding`](dependency-freshness.md#formatfinding)

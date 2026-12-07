@@ -1,7 +1,12 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkDependencyFreshness } from '../src/check.ts';
-import { listDirectDependencies, listDockerImages, readNodeVersion } from '../src/sources.ts';
+import {
+  listDirectDependencies,
+  listDockerImages,
+  listGitHubActions,
+  readNodeVersion,
+} from '../src/sources.ts';
 import type { RegistryReaders, Release } from '../src/types.ts';
 import {
   isStableVersion,
@@ -89,6 +94,15 @@ describe('sources', () => {
     ]);
   });
 
+  it('lists pinned GitHub Actions with their tag comment, skipping local actions', () => {
+    expect(listGitHubActions(REPO).map((d) => `${d.name}@${d.current} ${d.pin ?? ''}`)).toEqual([
+      'actions/checkout@v6.0.0 1111111111111111111111111111111111111111',
+      'actions/setup-node@v7.2.0 2222222222222222222222222222222222222222',
+      'some/thing@v1 ',
+      'tool/scan@v2.0.0 3333333333333333333333333333333333333333',
+    ]);
+  });
+
   it('reads the Node version from .nvmrc', () => {
     expect(readNodeVersion(REPO)?.current).toBe('26.1.0');
   });
@@ -117,6 +131,25 @@ const readers: RegistryReaders = {
         } as Record<string, string[]>
       )[image] ?? [],
     ),
+  readGitHubActionTags: (repository) =>
+    Promise.resolve(
+      (
+        {
+          'actions/checkout': [
+            { tag: 'v6.0.0', sha: '1111111111111111111111111111111111111111' },
+            { tag: 'v7.0.1', sha: 'aaaa000000000000000000000000000000000000' },
+            { tag: 'v7.1.0', sha: 'bbbb000000000000000000000000000000000000' },
+            { tag: 'v8.0.0-beta.1', sha: 'cccc000000000000000000000000000000000000' },
+          ],
+          'actions/setup-node': [
+            { tag: 'v7.2.0', sha: 'ffff000000000000000000000000000000000000' },
+          ],
+          'tool/scan': [{ tag: 'v2.0.0', sha: '3333333333333333333333333333333333333333' }],
+        } as Record<string, { tag: string; sha: string }[]>
+      )[repository] ?? [],
+    ),
+  readGitCommitDate: (_repository, sha) =>
+    Promise.resolve(sha.startsWith('bbbb') ? daysAgo(1) : daysAgo(30)),
   readNodeReleases: () =>
     Promise.resolve([
       { version: '26.1.0', publishedAt: daysAgo(200), lts: true },
@@ -131,17 +164,20 @@ describe('checkDependencyFreshness', () => {
     expect(
       report.findings.map((f) => `${f.status} ${f.name} ${f.current} → ${f.latest ?? ''}`),
     ).toEqual([
+      'outdated actions/checkout v6.0.0 → v7.0.1',
+      'pin-mismatch actions/setup-node v7.2.0 → v7.2.0',
       'outdated node 24-alpine → 26-alpine',
       'outdated node 26.1.0 → 26.14.0',
       'outdated pnpm 10.0.0 → 12.26.0',
       'outdated postgres 17-alpine → 19-alpine',
       'outdated react 18.3.1 → 19.3.1',
       'outdated react 19.0.0 → 19.3.1',
+      'unpinned some/thing v1 → ',
       'outdated tool/scanner v2.0.0 → v2.2.0',
       'outdated tool/scanner v2.1.0 → v2.2.0',
       'outdated typescript 5.0.0 → 5.0.4',
     ]);
-    expect(report.checked).toBe(11);
+    expect(report.checked).toBe(15);
   });
 
   it('fails an exception whose review date has passed', async () => {

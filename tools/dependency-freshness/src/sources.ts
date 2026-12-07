@@ -2,7 +2,7 @@
  * Finds every version the repository pins: npm packages, pnpm, Node and Docker images.
  * @module dependency-freshness
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { listWorkspacePackageFolders } from '@zkzok/registry/workspace';
 import semver from 'semver';
@@ -168,4 +168,67 @@ export function loadDependencyExceptions(repoRoot: string): Map<string, Dependen
     throw new Error(`dependency-exceptions.json must be an array of { ${fields.join(', ')} }.`);
   }
   return new Map(list.map((e) => [e.name, e]));
+}
+
+/** `uses: owner/repo[/path]@ref # tag` in a workflow or action file. */
+const ACTION_USE =
+  /uses:\s*['"]?([\w.-]+\/[\w.-]+)(?:\/[^@\s'"]*)?@([\w.-]+)['"]?(?:\s*#\s*(v?\d+(?:\.\d+){0,2}))?/g;
+
+/** 40-character commit SHA. */
+const COMMIT_SHA = /^[0-9a-f]{40}$/;
+
+/**
+ * Lists the YAML files of a folder, or none when it does not exist.
+ *
+ * @param folder - Absolute folder.
+ * @returns Absolute paths of `.yml`/`.yaml` files, sorted.
+ */
+function listYamlFiles(folder: string): string[] {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder)
+    .filter((name) => /\.ya?ml$/.test(name))
+    .sort()
+    .map((name) => join(folder, name));
+}
+
+/**
+ * Lists the GitHub Actions used by the workflows (`.github/workflows/*.yml`) and local
+ * actions (`.github/actions/<name>/action.yml`). Local (`./…`) and `docker://` uses are
+ * skipped. A use pinned by SHA carries the tag from its `# vX.Y.Z` comment; one pinned by tag
+ * has no `pin`, which the check reports. Sorted by name, each name and version once.
+ *
+ * @param repoRoot - Absolute repository root.
+ * @returns The actions, as `owner/repo` with the version and pin.
+ */
+export function listGitHubActions(repoRoot: string): TrackedDependency[] {
+  const actionsFolder = join(repoRoot, '.github', 'actions');
+  const files = [
+    ...listYamlFiles(join(repoRoot, '.github', 'workflows')),
+    ...(existsSync(actionsFolder)
+      ? readdirSync(actionsFolder)
+          .sort()
+          .flatMap((name) => listYamlFiles(join(actionsFolder, name)))
+      : []),
+  ];
+  const found = new Map<string, TrackedDependency>();
+  for (const file of files) {
+    for (const [, name = '', ref = '', comment] of readFileSync(file, 'utf8').matchAll(
+      ACTION_USE,
+    )) {
+      const pinned = COMMIT_SHA.test(ref);
+      const current = pinned ? (comment ?? '?') : ref;
+      const key = `${name}@${current}@${pinned ? ref : ''}`;
+      if (found.has(key)) continue;
+      found.set(key, {
+        name,
+        kind: 'action',
+        current,
+        source: relative(repoRoot, file),
+        ...(pinned ? { pin: ref } : {}),
+      });
+    }
+  }
+  return [...found.values()].sort(
+    (a, b) => a.name.localeCompare(b.name) || a.current.localeCompare(b.current),
+  );
 }

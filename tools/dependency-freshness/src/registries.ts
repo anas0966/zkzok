@@ -1,9 +1,17 @@
 /**
- * Reads releases from npm, Docker Hub and nodejs.org.
+ * Reads releases from npm, Docker Hub, nodejs.org and GitHub (via git).
  * Run Node with `--use-env-proxy` behind an HTTPS proxy (the `deps:fresh` script does).
  * @module dependency-freshness
  */
-import type { NodeRelease, RegistryReaders, Release } from './types.ts';
+import { execFile } from 'node:child_process';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import type { GitTag, NodeRelease, RegistryReaders, Release } from './types.ts';
+
+/** `execFile` returning a promise of its output. */
+const runCommand = promisify(execFile);
 
 /**
  * Fetches a JSON document and fails with the address on a bad status.
@@ -68,17 +76,91 @@ export async function fetchNodeReleases(): Promise<NodeRelease[]> {
 }
 
 /**
+ * Lists the tags of a public GitHub repository with `git ls-remote` (no API token needed),
+ * resolving annotated tags to the commit they point to.
+ *
+ * @param repository - `owner/repo`.
+ * @returns The tags and their commit SHAs.
+ */
+export async function fetchGitHubActionTags(repository: string): Promise<GitTag[]> {
+  const { stdout } = await runCommand('git', [
+    'ls-remote',
+    '--tags',
+    `https://github.com/${repository}`,
+  ]);
+  const commits = new Map<string, string>();
+  for (const line of stdout.split('\n')) {
+    const [sha = '', ref = ''] = line.split('\t');
+    const name = ref.replace('refs/tags/', '');
+    if (!sha || !name) continue;
+    // `tag^{}` is the commit an annotated tag points to; it wins over the tag object.
+    if (name.endsWith('^{}')) commits.set(name.slice(0, -3), sha);
+    else if (!commits.has(name)) commits.set(name, sha);
+  }
+  return [...commits.entries()].map(([tag, sha]) => ({ tag, sha }));
+}
+
+/** A scratch git repository for reading commit dates, created on first use. */
+let scratchRepository: Promise<string> | undefined;
+
+/** Git operations on the scratch repository, one at a time (git locks the repository). */
+let gitQueue: Promise<unknown> = Promise.resolve();
+
+/** Commit dates already read, by `repository@sha`. */
+const commitDates = new Map<string, Promise<Date>>();
+
+/**
+ * Reads a commit's date by fetching that one commit (depth 1) into a scratch repository.
+ * Calls are queued, since git cannot fetch into one repository in parallel, and cached.
+ *
+ * @param repository - `owner/repo`.
+ * @param sha - The commit.
+ * @returns The commit date.
+ * @throws Error when the commit cannot be fetched.
+ */
+export function fetchGitCommitDate(repository: string, sha: string): Promise<Date> {
+  const key = `${repository}@${sha}`;
+  const cached = commitDates.get(key);
+  if (cached) return cached;
+  const result = gitQueue.then(async () => {
+    scratchRepository ??= mkdtemp(join(tmpdir(), 'zkzok-deps-')).then(async (folder) => {
+      await runCommand('git', ['init', '-q', folder]);
+      return folder;
+    });
+    const folder = await scratchRepository;
+    await runCommand('git', [
+      '-C',
+      folder,
+      'fetch',
+      '-q',
+      '--depth=1',
+      `https://github.com/${repository}`,
+      sha,
+    ]);
+    const { stdout } = await runCommand('git', ['-C', folder, 'log', '-1', '--format=%cI', sha]);
+    return new Date(stdout.trim());
+  });
+  gitQueue = result.catch(() => undefined);
+  commitDates.set(key, result);
+  return result;
+}
+
+/**
  * Builds the readers that talk to the real registries.
  *
  * @returns The registry readers.
  * @see fetchNpmReleases - npm.
  * @see fetchDockerTags - Docker Hub.
  * @see fetchNodeReleases - Node.js.
+ * @see fetchGitHubActionTags - GitHub Actions tags.
+ * @see fetchGitCommitDate - their dates.
  */
 export function createRegistryReaders(): RegistryReaders {
   return {
     readNpmReleases: fetchNpmReleases,
     readDockerTags: fetchDockerTags,
     readNodeReleases: fetchNodeReleases,
+    readGitHubActionTags: fetchGitHubActionTags,
+    readGitCommitDate: fetchGitCommitDate,
   };
 }

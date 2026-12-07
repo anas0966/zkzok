@@ -153,7 +153,7 @@ test.describe('component gallery', () => {
   });
 
   for (const section of SECTIONS) {
-    test(`matches the reference screenshot of "${section}"`, async ({ page }, testInfo) => {
+    test(`matches the reference screenshot of "${section}" @visual`, async ({ page }, testInfo) => {
       test.skip(
         readTestMatrix(testInfo.project.name).browser !== 'chromium',
         'Font rendering differs between engines; screenshots are taken on Chromium only.',

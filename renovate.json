@@ -1,14 +1,21 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "Latest secure versions, daily, after a 3-day cooldown (ADR-0010). `pnpm deps:fresh` fails on anything Renovate has not brought in yet.",
-  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
+  "extends": [
+    "config:recommended",
+    ":semanticCommitTypeAll(chore)",
+    "helpers:pinGitHubActionDigests"
+  ],
   "timezone": "Asia/Amman",
   "schedule": ["at any time"],
   "rangeStrategy": "pin",
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
   "packageRules": [
-    { "matchUpdateTypes": ["minor", "patch"], "groupName": "minor and patch updates" },
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "minor and patch updates"
+    },
     {
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<6.1",

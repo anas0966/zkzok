@@ -18,7 +18,15 @@ export interface NodeRelease extends Release {
 }
 
 /** Where a tracked version comes from. */
-export type DependencyKind = 'npm' | 'node' | 'docker';
+export type DependencyKind = 'npm' | 'node' | 'docker' | 'action';
+
+/** A git tag and the commit it points to (peeled for annotated tags). */
+export interface GitTag {
+  /** Tag name, e.g. `v7.0.1`. */
+  readonly tag: string;
+  /** 40-character commit SHA. */
+  readonly sha: string;
+}
 
 /** A version the repository pins. */
 export interface TrackedDependency {
@@ -28,6 +36,8 @@ export interface TrackedDependency {
   readonly kind: DependencyKind;
   /** The pinned version or tag. */
   readonly current: string;
+  /** For GitHub Actions: the commit SHA after `@` (absent when not pinned by SHA). */
+  readonly pin?: string;
   /** Repo-relative file that pins it. */
   readonly source: string;
 }
@@ -54,6 +64,10 @@ export interface RegistryReaders {
   readonly readDockerTags: (image: string) => Promise<string[]>;
   /** All Node.js releases. */
   readonly readNodeReleases: () => Promise<NodeRelease[]>;
+  /** Tags of a GitHub repository with the commit each points to. */
+  readonly readGitHubActionTags: (repository: string) => Promise<GitTag[]>;
+  /** Commit date of a commit in a GitHub repository. */
+  readonly readGitCommitDate: (repository: string, sha: string) => Promise<Date>;
 }
 
 /** One problem the check found. */
@@ -70,9 +84,12 @@ export interface FreshnessFinding {
   readonly source: string;
   /**
    * `outdated` (behind), `too-new` (published inside the cooldown, so not yet trusted), an
-   * expired exception, or not found in the registry.
+   * expired exception, not found in the registry, a GitHub Action not pinned by commit SHA
+   * (`unpinned`), or one whose SHA is not the commit of the tag its comment names
+   * (`pin-mismatch`).
    */
-  readonly status: 'outdated' | 'too-new' | 'exception-expired' | 'unknown';
+  readonly status:
+    'outdated' | 'too-new' | 'exception-expired' | 'unknown' | 'unpinned' | 'pin-mismatch';
   /** Extra explanation (exception reason, review date). */
   readonly detail?: string;
 }

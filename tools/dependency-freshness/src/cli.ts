@@ -23,6 +23,10 @@ export function formatFinding(finding: FreshnessFinding): string {
     return `✗ ${finding.name} ${finding.current} → ${finding.latest ?? '?'} ${where}`;
   if (finding.status === 'too-new')
     return `✗ ${finding.name} ${finding.current} is younger than ${String(MIN_RELEASE_AGE_DAYS)} days → use ${finding.latest ?? '?'} ${where}`;
+  if (finding.status === 'unpinned')
+    return `✗ ${finding.name}@${finding.current} is not pinned by commit SHA ${where}`;
+  if (finding.status === 'pin-mismatch')
+    return `✗ ${finding.name}: the pinned SHA is not the commit of ${finding.current} ${where}`;
   if (finding.status === 'unknown')
     return `✗ ${finding.name} ${finding.current}: not found in the registry ${where}`;
   return `✗ ${finding.name}: exception expired, ${finding.detail ?? ''} ${where}`;

@@ -34,7 +34,9 @@ export default defineConfig({
     ...(localChromium ? { launchOptions: { executablePath: LOCAL_CHROMIUM_PATH } } : {}),
   },
   // Reference screenshots live next to each test file, one folder per matrix project.
-  snapshotPathTemplate: '{testFileDir}/__screenshots__/{testFileName}/{projectName}/{arg}{ext}',
+  // `ci/` is the committed reference, made on CI's machine; `local/` is each developer's own
+  // (font rendering differs between machines) and is not committed. See P0-13.
+  snapshotPathTemplate: `{testFileDir}/__screenshots__/${isCi ? 'ci' : 'local'}/{testFileName}/{projectName}/{arg}{ext}`,
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' } },
   // The gallery (P0-10e), the API and the admin (P0-12), served like production.
   webServer: [
