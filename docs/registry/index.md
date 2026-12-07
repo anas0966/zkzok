@@ -7,9 +7,13 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 
 | Module | Functions | Files | Calls into |
 | --- | --- | --- | --- |
-| [dependency-freshness](dependency-freshness.md) | 14 | 5 | — |
+| [admin](admin.md) | 10 | 5 | [i18n](i18n.md), [ui](ui.md) |
+| [api](api.md) | 8 | 5 | [config](config.md), [db](db.md), [i18n](i18n.md) |
+| [config](config.md) | 1 | 1 | — |
+| [db](db.md) | 5 | 3 | [config](config.md) |
+| [dependency-freshness](dependency-freshness.md) | 14 | 5 | [registry](registry.md) |
 | [design-tokens](design-tokens.md) | 23 | 5 | — |
 | [i18n](i18n.md) | 15 | 6 | — |
 | [registry](registry.md) | 33 | 7 | — |
 | [testing](testing.md) | 5 | 2 | — |
-| [ui](ui.md) | 54 | 21 | — |
+| [ui](ui.md) | 59 | 24 | — |

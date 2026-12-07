@@ -12,6 +12,9 @@ import type { DependencyException, TrackedDependency } from './types.ts';
 /** Dependency fields whose versions we pin (peer ranges are a contract, not a pin). */
 const PINNED_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
 
+/** `FROM image:tag` in a Dockerfile (an optional `--platform` first). */
+const DOCKERFILE_FROM = /^FROM\s+(?:--platform=\S+\s+)?([a-z0-9][a-z0-9._/-]*):([A-Za-z0-9._-]+)/gm;
+
 /** Files whose `docker run` commands pin images. */
 const DOCKER_COMMAND_FILES = ['package.json', 'lefthook.yml'] as const;
 
@@ -83,8 +86,8 @@ export function listDirectDependencies(repoRoot: string): TrackedDependency[] {
 }
 
 /**
- * Lists the Docker images pinned in `compose.yaml` and in `docker run` commands of the
- * root `package.json` and `lefthook.yml`, sorted by name then tag. Each image and tag
+ * Lists the Docker images pinned in `compose.yaml`, in `docker run` commands of the root
+ * `package.json` and `lefthook.yml`, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag
  * appears once.
  *
  * @param repoRoot - Absolute repository root.
@@ -114,6 +117,13 @@ export function listDockerImages(repoRoot: string): TrackedDependency[] {
     if (!existsSync(path)) continue;
     for (const match of readFileSync(path, 'utf8').matchAll(DOCKER_RUN_IMAGE)) {
       add(`${match[1] ?? ''}:${match[2] ?? ''}`, file);
+    }
+  }
+  for (const folder of [repoRoot, ...listWorkspacePackageFolders(repoRoot)]) {
+    const path = join(folder, 'Dockerfile');
+    if (!existsSync(path)) continue;
+    for (const match of readFileSync(path, 'utf8').matchAll(DOCKERFILE_FROM)) {
+      add(`${match[1] ?? ''}:${match[2] ?? ''}`, relative(repoRoot, path));
     }
   }
   return [...images.values()].sort(

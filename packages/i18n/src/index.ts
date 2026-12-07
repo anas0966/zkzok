@@ -1,5 +1,6 @@
 /**
- * Public entry of @zkzok/i18n (framework-free). React binding: `@zkzok/i18n/react`.
+ * Public entry of @zkzok/i18n: no React and no DOM, so the server and mobile can use it.
+ * React binding: `@zkzok/i18n/react`. Browser `<html>` helper: `@zkzok/i18n/document`.
  * Messages: `@zkzok/i18n/messages/<locale>.json`.
  * @module i18n
  */
@@ -24,4 +25,3 @@ export {
 } from './translator.ts';
 export { formatCurrency, formatDate, formatList, formatNumber } from './format.ts';
 export { compareCatalogs, type CatalogProblem } from './catalog.ts';
-export { applyDocumentLocale } from './document.ts';

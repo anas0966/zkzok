@@ -24,7 +24,7 @@
     "security:secrets": "docker run --rm -v \"$PWD:/repo\" -w /repo zricethezav/gitleaks:v8.30.1 dir /repo --config /repo/.gitleaks.toml --redact --no-banner",
     "security:history": "docker run --rm -v \"$PWD:/repo\" -w /repo --entrypoint sh zricethezav/gitleaks:v8.30.1 -c \"git config --global --add safe.directory /repo && gitleaks git /repo --config /repo/.gitleaks.toml --redact --no-banner\"",
     "security:code": "docker run --rm -v \"$PWD:/src\" -w /src semgrep/semgrep:1.188.0 semgrep scan --config .semgrep --error --metrics=off --quiet --exclude node_modules --exclude test/fixtures",
-    "security:deps": "pnpm audit --audit-level high",
+    "security:deps": "pnpm audit --audit-level low",
     "security": "pnpm security:secrets && pnpm security:history && pnpm security:code && pnpm security:deps",
     "prepare": "lefthook install",
     "test:coverage": "vitest run --coverage",

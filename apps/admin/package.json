@@ -1,0 +1,36 @@
+{
+  "name": "@zkzok/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Merchant admin (React + Vite + TanStack). P0-12: the shell — navigation, language, theme, live API status.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-router": "1.170.46",
+    "@zkzok/i18n": "workspace:*",
+    "@zkzok/ui": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@zkzok/testing": "workspace:*",
+    "jsdom": "31.0.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.1"
+  }
+}

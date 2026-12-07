@@ -2,7 +2,7 @@
 
 # Module `ui`
 
-54 functions · calls into: —
+59 functions · calls into: —
 
 ### `Alert`
 
@@ -17,6 +17,21 @@ Alert({ variant = 'default', title, icon, className, children, ...props }: Alert
 - **Returns:** The alert.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
+
+### `applyColorTheme`
+
+Applies a colour theme by setting `data-theme`, which switches every token in tokens.css.
+
+```ts
+applyColorTheme(theme: ColorTheme, root: HTMLElement = document.documentElement): void
+```
+
+- **File:** `packages/ui/src/lib/theme.ts:16`
+- **Param `theme`:** The theme.
+- **Param `root`:** Element to update; defaults to `<html>`.
+- **Returns:** Nothing.
+- **Calls:** —
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell)
 
 ### `Avatar`
 
@@ -422,6 +437,20 @@ RadioGroup({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Ro
 - **Called by:** —
 - **See:** `Radio` — its items.
 
+### `readPreferredColorTheme`
+
+Reads the system's preferred theme (`prefers-color-scheme`); light where it cannot be read (no `matchMedia`, as on a server or in jsdom).
+
+```ts
+readPreferredColorTheme(queryMedia: ((query: string) => { matches: boolean }) | undefined = globalThis.matchMedia): ColorTheme
+```
+
+- **File:** `packages/ui/src/lib/theme.ts:30`
+- **Param `queryMedia`:** `matchMedia`, replaceable in tests.
+- **Returns:** `dark` when the system prefers dark, otherwise `light`.
+- **Calls:** —
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell)
+
 ### `Select`
 
 Root of a select: holds the value and open state.
@@ -719,6 +748,22 @@ ToastProvider({ children, ...props }: ToastProviderProps): React.JSX.Element
 - **Calls:** —
 - **Called by:** —
 
+### `ToastQueueProvider`
+
+Holds the shown toasts and renders them in the toast viewport; place it once near the app root. Each toast is removed when it closes (timeout, swipe, Esc or its close button).
+
+```ts
+ToastQueueProvider({ closeLabel, children, ...providerProps }: ToastQueueProviderProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/toast-queue.tsx:45`
+- **Param `props`:** Close label, Radix provider props (`duration`…) and the app.
+- **Returns:** The provider.
+- **Calls:** —
+- **Called by:** —
+- **See:** `useToast` — shows toasts.
+- **See:** `ToastProvider` — the viewport.
+
 ### `Tooltip`
 
 Wraps an element so a primary-coloured hint (6px/12px padding, radius 8) appears on hover and focus, and closes with Esc. `side="right"`/`"left"` follow the page direction in Radix. Radix also closes it when the page scrolls, so a tooltip may not show when keyboard focus scrolls its trigger into view: never put information that is needed only in a tooltip.
@@ -746,6 +791,22 @@ TooltipProvider(props): React.ReactNode | Promise<React.ReactNode>
 - **Calls:** —
 - **Called by:** —
 
+### `UiProviders`
+
+Wraps an app in Radix's direction, the tooltip delay and the toast queue.
+
+```ts
+UiProviders({ dir, closeLabel, children }: UiProvidersProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/providers.tsx:28`
+- **Param `props`:** Direction, close label and the app.
+- **Returns:** The wrapped tree.
+- **Calls:** —
+- **Called by:** —
+- **See:** `ToastQueueProvider` — `useToast`.
+- **See:** `TooltipProvider` — shared tooltip delay.
+
 ### `useFormFieldControl`
 
 Returns the id and ARIA attributes the surrounding `FormField` assigns to its control. Input, Textarea and SelectTrigger spread these first, so explicit props still win.
@@ -759,3 +820,18 @@ useFormFieldControl(): FormFieldControlProps
 - **Calls:** —
 - **Called by:** [`ui.Input`](ui.md#input), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.Textarea`](ui.md#textarea)
 - **See:** `FormField` — provides the values.
+
+### `useToast`
+
+Returns `showToast` and `dismissToast` of the nearest `ToastQueueProvider`.
+
+```ts
+useToast(): ToastQueue
+```
+
+- **File:** `packages/ui/src/components/toast-queue.tsx:87`
+- **Returns:** The toast queue.
+- **Throws:** Error outside a `ToastQueueProvider`.
+- **Calls:** —
+- **Called by:** —
+- **See:** `ToastQueueProvider` — provides it.

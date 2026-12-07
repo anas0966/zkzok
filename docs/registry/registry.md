@@ -276,7 +276,7 @@ listWorkspacePackageFolders(repoRoot: string): string[]
 - **Param `repoRoot`:** Absolute path of the repository root.
 - **Returns:** Absolute package folders, sorted.
 - **Calls:** —
-- **Called by:** [`registry.listSourceFiles`](registry.md#listsourcefiles)
+- **Called by:** [`dependency-freshness.listDockerImages`](dependency-freshness.md#listdockerimages), [`registry.listSourceFiles`](registry.md#listsourcefiles)
 
 ### `normalizeCommentText`
 

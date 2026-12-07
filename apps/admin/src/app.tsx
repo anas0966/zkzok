@@ -1,0 +1,56 @@
+/**
+ * The admin app: translations, UI providers, server-state cache and router.
+ * @module admin
+ */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RouterProvider, type RouterHistory } from '@tanstack/react-router';
+import type { SupportedLocale } from '@zkzok/i18n';
+import { I18nProvider, useI18n } from '@zkzok/i18n/react';
+import { UiProviders } from '@zkzok/ui';
+import { useState, type ReactNode } from 'react';
+import { ADMIN_CATALOGS, type AdminCatalog } from './messages.ts';
+import { createAdminRouter } from './router.tsx';
+
+/**
+ * Gives the tree the shared UI providers in the current language's direction.
+ *
+ * @param props - The tree to wrap.
+ * @returns The wrapped tree.
+ */
+function AdminUiProviders({ children }: { readonly children: ReactNode }): React.JSX.Element {
+  const { dir, t } = useI18n<AdminCatalog>();
+  return (
+    <UiProviders dir={dir} closeLabel={t('common.close')}>
+      {children}
+    </UiProviders>
+  );
+}
+
+/** Props of `AdminApp`. */
+export interface AdminAppProps {
+  /** Language at start, already applied to `<html>`. */
+  readonly initialLocale: SupportedLocale;
+  /** History for the router; browser history when omitted. */
+  readonly history?: RouterHistory;
+}
+
+/**
+ * The whole admin app.
+ *
+ * @param props - Starting language and optional router history.
+ * @returns The app.
+ * @see createAdminRouter - the routes.
+ */
+export function AdminApp({ initialLocale, history }: AdminAppProps): React.JSX.Element {
+  const [queryClient] = useState(() => new QueryClient());
+  const [router] = useState(() => createAdminRouter(history));
+  return (
+    <I18nProvider initialLocale={initialLocale} catalogs={ADMIN_CATALOGS}>
+      <AdminUiProviders>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </AdminUiProviders>
+    </I18nProvider>
+  );
+}

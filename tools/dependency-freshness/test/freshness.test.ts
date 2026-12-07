@@ -71,8 +71,9 @@ describe('sources', () => {
     ]);
   });
 
-  it('lists Docker images in compose.yaml, package.json and lefthook.yml, each pin once', () => {
+  it('lists Docker images in compose.yaml, package.json, lefthook.yml and Dockerfiles, each pin once', () => {
     expect(listDockerImages(REPO).map((d) => `${d.name}:${d.current} ${d.source}`)).toEqual([
+      'node:24-alpine packages/web/Dockerfile',
       'postgres:17-alpine compose.yaml',
       'tool/scanner:v2.0.0 lefthook.yml',
       'tool/scanner:v2.1.0 package.json',
@@ -109,6 +110,7 @@ const readers: RegistryReaders = {
     Promise.resolve(
       (
         {
+          node: ['24-alpine', '26-alpine', '27-alpine', '26.14-alpine'],
           postgres: ['17-alpine', '19-alpine', '19.0-alpine'],
           'valkey/valkey': ['9.2-alpine', '9.1-alpine'],
           'tool/scanner': ['v2.1.0', 'v2.2.0'],
@@ -129,6 +131,7 @@ describe('checkDependencyFreshness', () => {
     expect(
       report.findings.map((f) => `${f.status} ${f.name} ${f.current} → ${f.latest ?? ''}`),
     ).toEqual([
+      'outdated node 24-alpine → 26-alpine',
       'outdated node 26.1.0 → 26.14.0',
       'outdated pnpm 10.0.0 → 12.26.0',
       'outdated postgres 17-alpine → 19-alpine',
@@ -138,7 +141,7 @@ describe('checkDependencyFreshness', () => {
       'outdated tool/scanner v2.1.0 → v2.2.0',
       'outdated typescript 5.0.0 → 5.0.4',
     ]);
-    expect(report.checked).toBe(10);
+    expect(report.checked).toBe(11);
   });
 
   it('fails an exception whose review date has passed', async () => {

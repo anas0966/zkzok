@@ -14,7 +14,7 @@ pnpm dev:verify     # يتحقق من كل خدمة فعليًا
 
 | الخدمة                        | العنوان                                          |
 | ----------------------------- | ------------------------------------------------ |
-| PostgreSQL 17                 | `127.0.0.1:5432` — قاعدتا `zkzok` و `zkzok_test` |
+| PostgreSQL 19                 | `127.0.0.1:5432` — قاعدتا `zkzok` و `zkzok_test` |
 | Valkey (متوافق مع Redis)      | `127.0.0.1:6379`                                 |
 | Meilisearch                   | http://127.0.0.1:7700                            |
 | Mailpit (البريد المرسل محليًا) | http://127.0.0.1:8025                            |
@@ -26,3 +26,19 @@ pnpm dev:verify     # يتحقق من كل خدمة فعليًا
 | `pnpm dev:down`  | إيقاف الخدمات مع الإبقاء على البيانات  |
 | `pnpm dev:reset` | حذف كل البيانات وإعادة البناء من الصفر |
 | `pnpm check`     | كل الفحوص قبل أي commit                |
+
+## التطبيقات
+
+```bash
+pnpm --filter @zkzok/api dev      # الـ API على http://127.0.0.1:3000 (يقرأ .env)
+pnpm --filter @zkzok/admin dev    # لوحة التاجر على http://127.0.0.1:4320 (/api يمر إلى الـ API)
+pnpm --filter @zkzok/ui gallery   # معرض المكوّنات على http://127.0.0.1:4310
+```
+
+صحة الـ API: `/health/live` (العملية حيّة)، و`/health/ready` (PostgreSQL و Valkey يجيبان).
+
+صورة الـ API:
+
+```bash
+docker build -f apps/api/Dockerfile -t zkzok-api .
+```

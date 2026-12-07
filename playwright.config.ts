@@ -36,12 +36,29 @@ export default defineConfig({
   // Reference screenshots live next to each test file, one folder per matrix project.
   snapshotPathTemplate: '{testFileDir}/__screenshots__/{testFileName}/{projectName}/{arg}{ext}',
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' } },
-  // The design-system gallery (packages/ui/gallery), built and served like production files.
-  webServer: {
-    command: 'pnpm --filter @zkzok/ui gallery:build && pnpm --filter @zkzok/ui gallery:preview',
-    url: GALLERY_URL,
-    reuseExistingServer: !isCi,
-    timeout: 120_000,
-  },
+  // The gallery (P0-10e), the API and the admin (P0-12), served like production.
+  webServer: [
+    {
+      command: 'pnpm --filter @zkzok/ui gallery:build && pnpm --filter @zkzok/ui gallery:preview',
+      url: GALLERY_URL,
+      reuseExistingServer: !isCi,
+      timeout: 120_000,
+    },
+    {
+      // The API, against the services of `pnpm dev:up` (CI provides them, P0-13).
+      command: 'node --env-file-if-exists=.env apps/api/src/main.ts',
+      url: 'http://127.0.0.1:3000/health/live',
+      reuseExistingServer: !isCi,
+      timeout: 60_000,
+      env: { LOG_LEVEL: 'warn' },
+    },
+    {
+      // The admin build, served like production with `/api` proxied to the API.
+      command: 'pnpm --filter @zkzok/admin build && pnpm --filter @zkzok/admin preview',
+      url: 'http://127.0.0.1:4320',
+      reuseExistingServer: !isCi,
+      timeout: 120_000,
+    },
+  ],
   projects: buildTestMatrixProjects(isCi ? TEST_BROWSERS : ['chromium']),
 });

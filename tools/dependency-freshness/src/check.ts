@@ -18,6 +18,9 @@ import type {
 } from './types.ts';
 import { selectNewestMatchingTag, selectNewestStableRelease } from './versions.ts';
 
+/** The official Node.js image, which must stay on an LTS line. */
+const NODE_IMAGE = 'node';
+
 /** How many registry requests run at once. */
 const CONCURRENCY = 8;
 
@@ -70,7 +73,17 @@ async function findLatestSecureVersion(
     return selectNewestStableRelease(lts, selection);
   }
   // Docker tags have no reliable release date (images are rebuilt), so no cooldown here.
-  return selectNewestMatchingTag(dependency.current, await readers.readDockerTags(dependency.name));
+  let tags = await readers.readDockerTags(dependency.name);
+  if (dependency.name === NODE_IMAGE) {
+    // The Node image follows Node LTS lines only (ADR-0009), like `.nvmrc`.
+    const ltsMajors = new Set(
+      (await readers.readNodeReleases())
+        .filter((r) => r.lts)
+        .map((r) => String(semver.major(r.version))),
+    );
+    tags = tags.filter((tag) => ltsMajors.has(/^v?(\d+)/.exec(tag)?.[1] ?? ''));
+  }
+  return selectNewestMatchingTag(dependency.current, tags);
 }
 
 /**

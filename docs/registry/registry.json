@@ -1,11 +1,622 @@
 {
   "entries": [
     {
+      "id": "admin.AdminApp",
+      "name": "AdminApp",
+      "module": "admin",
+      "file": "apps/admin/src/app.tsx",
+      "line": 44,
+      "signature": "({ initialLocale, history }: AdminAppProps): React.JSX.Element",
+      "summary": "The whole admin app.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Starting language and optional router history."
+        }
+      ],
+      "returns": "The app.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createAdminRouter",
+          "reason": "the routes."
+        }
+      ],
+      "calls": [
+        "admin.createAdminRouter"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.AdminShell",
+      "name": "AdminShell",
+      "module": "admin",
+      "file": "apps/admin/src/shell.tsx",
+      "line": 70,
+      "signature": "(): React.JSX.Element",
+      "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.",
+      "params": [],
+      "returns": "The shell around the current route.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ApiStatusBadge",
+          "reason": "the header status."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "ui.applyColorTheme",
+        "ui.readPreferredColorTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ApiStatusBadge",
+      "name": "ApiStatusBadge",
+      "module": "admin",
+      "file": "apps/admin/src/shell.tsx",
+      "line": 40,
+      "signature": "(): React.JSX.Element",
+      "summary": "Shows whether the API answers: checking, connected or unavailable.",
+      "params": [],
+      "returns": "The status badge.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchApiHealth",
+          "reason": "the check."
+        }
+      ],
+      "calls": [
+        "admin.fetchApiHealth",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.createAdminRouter",
+      "name": "createAdminRouter",
+      "module": "admin",
+      "file": "apps/admin/src/router.tsx",
+      "line": 55,
+      "signature": "(history?: RouterHistory): AdminRouter",
+      "summary": "Creates the admin router: the shell as root and one route per section.",
+      "params": [
+        {
+          "name": "history",
+          "description": "Browser history by default; memory history in tests."
+        }
+      ],
+      "returns": "The router.",
+      "throws": [],
+      "see": [
+        {
+          "target": "AdminShell",
+          "reason": "the root layout."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.AdminApp"
+      ]
+    },
+    {
+      "id": "admin.CustomersPage",
+      "name": "CustomersPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 89,
+      "signature": "(): React.JSX.Element",
+      "summary": "Customers (phase 1).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchApiHealth",
+      "name": "fetchApiHealth",
+      "module": "admin",
+      "file": "apps/admin/src/api.ts",
+      "line": 19,
+      "signature": "(fetchImpl: typeof fetch = fetch): Promise<ApiHealth>",
+      "summary": "Asks the API whether it is ready. A 503 is a valid answer (`not_ready`).",
+      "params": [
+        {
+          "name": "fetchImpl",
+          "description": "`fetch`, replaceable in tests."
+        }
+      ],
+      "returns": "The readiness.",
+      "throws": [
+        "Error when the API cannot be reached or answers something unexpected."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ApiStatusBadge"
+      ]
+    },
+    {
+      "id": "admin.HomePage",
+      "name": "HomePage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 44,
+      "signature": "(): React.JSX.Element",
+      "summary": "Home: a welcome until the dashboard arrives.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.OrdersPage",
+      "name": "OrdersPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 59,
+      "signature": "(): React.JSX.Element",
+      "summary": "Orders (phase 1).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ProductsPage",
+      "name": "ProductsPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 74,
+      "signature": "(): React.JSX.Element",
+      "summary": "Products (phase 1).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.SettingsPage",
+      "name": "SettingsPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 104,
+      "signature": "(): React.JSX.Element",
+      "summary": "Settings (phase 1).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "api.buildServer",
+      "name": "buildServer",
+      "module": "api",
+      "file": "apps/api/src/server.ts",
+      "line": 42,
+      "signature": "({ config, probes }: ServerDependencies): FastifyInstance",
+      "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Configuration and readiness probes."
+        }
+      ],
+      "returns": "The Fastify instance (plugins load on `ready`, `listen` or `inject`).",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerHealthRoutes",
+          "reason": "the health endpoints."
+        },
+        {
+          "target": "resolveLocale",
+          "reason": "the request language."
+        }
+      ],
+      "calls": [
+        "api.registerHealthRoutes",
+        "i18n.parseAcceptLanguage",
+        "i18n.resolveLocale"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.checkDependencyHealth",
+      "name": "checkDependencyHealth",
+      "module": "api",
+      "file": "apps/api/src/health.ts",
+      "line": 27,
+      "signature": "(probe: DependencyProbe, timeoutMs: number): Promise<DependencyCheck>",
+      "summary": "Runs a probe with a timeout and measures it. Never throws.",
+      "params": [
+        {
+          "name": "probe",
+          "description": "The dependency probe."
+        },
+        {
+          "name": "timeoutMs",
+          "description": "Give up after this long."
+        }
+      ],
+      "returns": "Up or down, with latency, and the error when down.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerHealthRoutes"
+      ]
+    },
+    {
+      "id": "api.checkValkeyConnection",
+      "name": "checkValkeyConnection",
+      "module": "api",
+      "file": "apps/api/src/valkey.ts",
+      "line": 31,
+      "signature": "(client: Valkey): Promise<void>",
+      "summary": "Sends `PING`, connecting first when needed.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The client."
+        }
+      ],
+      "returns": "Resolves when Valkey answered.",
+      "throws": [
+        "Error when Valkey is unreachable."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.closeValkeyClient",
+      "name": "closeValkeyClient",
+      "module": "api",
+      "file": "apps/api/src/valkey.ts",
+      "line": 42,
+      "signature": "(client: Valkey): Promise<void>",
+      "summary": "Closes the connection, sending `QUIT` when connected.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The client."
+        }
+      ],
+      "returns": "Resolves when closed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.createValkeyClient",
+      "name": "createValkeyClient",
+      "module": "api",
+      "file": "apps/api/src/valkey.ts",
+      "line": 15,
+      "signature": "(url: string): Valkey",
+      "summary": "Creates a Valkey client that connects on first use and fails fast instead of queueing commands while disconnected (so health checks see outages immediately).",
+      "params": [
+        {
+          "name": "url",
+          "description": "`redis://` or `rediss://` URL."
+        }
+      ],
+      "returns": "The client.",
+      "throws": [],
+      "see": [
+        {
+          "target": "closeValkeyClient",
+          "reason": "closes it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.readApiConfig",
+      "name": "readApiConfig",
+      "module": "api",
+      "file": "apps/api/src/config.ts",
+      "line": 43,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
+      "summary": "Reads and validates the API configuration.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The configuration with defaults applied.",
+      "throws": [
+        "ConfigError naming every missing or invalid variable, without values."
+      ],
+      "see": [
+        {
+          "target": "loadConfig",
+          "reason": "validation and error format."
+        }
+      ],
+      "calls": [
+        "config.loadConfig"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.registerHealthRoutes",
+      "name": "registerHealthRoutes",
+      "module": "api",
+      "file": "apps/api/src/health.ts",
+      "line": 59,
+      "signature": "(app: FastifyInstance, probes: Readonly<Record<string, DependencyProbe>>, timeoutMs: number): void",
+      "summary": "Adds `GET /health/live` (the process answers; never checks dependencies, so a database outage does not get the API restarted) and `GET /health/ready` (every dependency answers in time: 200, else 503). Responses carry statuses and latencies only; errors go to the log.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify instance."
+        },
+        {
+          "name": "probes",
+          "description": "Dependency name → probe."
+        },
+        {
+          "name": "timeoutMs",
+          "description": "Per-probe timeout."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "checkDependencyHealth",
+          "reason": "runs each probe."
+        }
+      ],
+      "calls": [
+        "api.checkDependencyHealth"
+      ],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "api.startApiServer",
+      "name": "startApiServer",
+      "module": "api",
+      "file": "apps/api/src/main.ts",
+      "line": 19,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
+      "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "Resolves once listening.",
+      "throws": [
+        "ConfigError when the configuration is invalid."
+      ],
+      "see": [
+        {
+          "target": "buildServer",
+          "reason": "the server."
+        }
+      ],
+      "calls": [
+        "api.buildServer",
+        "api.checkValkeyConnection",
+        "api.closeValkeyClient",
+        "api.createValkeyClient",
+        "api.readApiConfig",
+        "db.checkDatabaseConnection",
+        "db.closeDatabaseClient",
+        "db.createDatabaseClient"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "config.loadConfig",
+      "name": "loadConfig",
+      "module": "config",
+      "file": "packages/config/src/index.ts",
+      "line": 39,
+      "signature": "(schema: S, environment: Readonly<Record<string, string | undefined>>): z.infer<S>",
+      "summary": "Parses environment variables with a Zod object schema: coerces types, applies defaults, and collects every problem before failing.",
+      "params": [
+        {
+          "name": "schema",
+          "description": "Zod object describing the variables."
+        },
+        {
+          "name": "environment",
+          "description": "The variables, usually `process.env`."
+        }
+      ],
+      "returns": "The typed configuration.",
+      "throws": [
+        "ConfigError listing each invalid or missing variable by name, without values."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.readApiConfig",
+        "db.readDatabaseConfig"
+      ]
+    },
+    {
+      "id": "db.checkDatabaseConnection",
+      "name": "checkDatabaseConnection",
+      "module": "db",
+      "file": "packages/db/src/client.ts",
+      "line": 67,
+      "signature": "(client: DatabaseClient): Promise<void>",
+      "summary": "Runs `SELECT 1` to prove the database answers. Callers add their own timeout.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The client."
+        }
+      ],
+      "returns": "Resolves when the database answered.",
+      "throws": [
+        "Error when the database cannot be reached or refuses the query."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "db.closeDatabaseClient",
+      "name": "closeDatabaseClient",
+      "module": "db",
+      "file": "packages/db/src/client.ts",
+      "line": 56,
+      "signature": "(client: DatabaseClient): Promise<void>",
+      "summary": "Closes the pool, waiting up to 5 seconds for running queries.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The client to close."
+        }
+      ],
+      "returns": "Resolves when closed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer",
+        "db.runMigrations"
+      ]
+    },
+    {
+      "id": "db.createDatabaseClient",
+      "name": "createDatabaseClient",
+      "module": "db",
+      "file": "packages/db/src/client.ts",
+      "line": 36,
+      "signature": "(url: string, options: DatabaseClientOptions = {}): DatabaseClient",
+      "summary": "Opens a connection pool and wraps it in Drizzle. Connections open lazily on first query.",
+      "params": [
+        {
+          "name": "url",
+          "description": "`postgres://` URL (the app role's for apps)."
+        },
+        {
+          "name": "options",
+          "description": "Name, pool size and connect timeout."
+        }
+      ],
+      "returns": "The client.",
+      "throws": [],
+      "see": [
+        {
+          "target": "closeDatabaseClient",
+          "reason": "closes it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer",
+        "db.runMigrations"
+      ]
+    },
+    {
+      "id": "db.readDatabaseConfig",
+      "name": "readDatabaseConfig",
+      "module": "db",
+      "file": "packages/db/src/config.ts",
+      "line": 28,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): DatabaseConfig",
+      "summary": "Reads and validates the database URLs.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The URLs.",
+      "throws": [
+        "ConfigError naming the missing or invalid variables."
+      ],
+      "see": [
+        {
+          "target": "loadConfig",
+          "reason": "validation and error format."
+        }
+      ],
+      "calls": [
+        "config.loadConfig"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "db.runMigrations",
+      "name": "runMigrations",
+      "module": "db",
+      "file": "packages/db/src/migrate.ts",
+      "line": 18,
+      "signature": "(ownerUrl: string, migrationsFolder: string): Promise<void>",
+      "summary": "Applies the migrations in a folder that have not run yet, in one transaction each, connected as the owner role (the app role cannot create tables).",
+      "params": [
+        {
+          "name": "ownerUrl",
+          "description": "`postgres://` URL of `zkzok_owner`."
+        },
+        {
+          "name": "migrationsFolder",
+          "description": "Folder with `meta/_journal.json` and the `.sql` files."
+        }
+      ],
+      "returns": "Resolves when the database is up to date.",
+      "throws": [
+        "Error when a migration fails; earlier ones stay applied."
+      ],
+      "see": [
+        {
+          "target": "createDatabaseClient",
+          "reason": "the connection used."
+        }
+      ],
+      "calls": [
+        "db.closeDatabaseClient",
+        "db.createDatabaseClient"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "dependency-freshness.checkDependencyFreshness",
       "name": "checkDependencyFreshness",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/check.ts",
-      "line": 107,
+      "line": 120,
       "signature": "(repoRoot: string, readers: RegistryReaders, options: FreshnessOptions): Promise<FreshnessReport>",
       "summary": "Checks npm packages, pnpm, Node and Docker images against their latest secure versions, applying `dependency-exceptions.json`. An exception narrows the target to its range and fails once its review date has passed.",
       "params": [
@@ -186,7 +797,7 @@
       "name": "listDirectDependencies",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 60,
+      "line": 63,
       "signature": "(repoRoot: string): TrackedDependency[]",
       "summary": "Lists every pinned npm dependency of the root and workspace packages, plus pnpm from `packageManager`. Workspace links and non-version specs are skipped; a range counts as its lowest version. Each name and version appears once, sorted by name then version.",
       "params": [
@@ -208,9 +819,9 @@
       "name": "listDockerImages",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 93,
+      "line": 96,
       "signature": "(repoRoot: string): TrackedDependency[]",
-      "summary": "Lists the Docker images pinned in `compose.yaml` and in `docker run` commands of the root `package.json` and `lefthook.yml`, sorted by name then tag. Each image and tag appears once.",
+      "summary": "Lists the Docker images pinned in `compose.yaml`, in `docker run` commands of the root `package.json` and `lefthook.yml`, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag appears once.",
       "params": [
         {
           "name": "repoRoot",
@@ -220,7 +831,9 @@
       "returns": "The images with their tags.",
       "throws": [],
       "see": [],
-      "calls": [],
+      "calls": [
+        "registry.listWorkspacePackageFolders"
+      ],
       "calledBy": [
         "dependency-freshness.checkDependencyFreshness"
       ]
@@ -230,7 +843,7 @@
       "name": "loadDependencyExceptions",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 144,
+      "line": 154,
       "signature": "(repoRoot: string): Map<string, DependencyException>",
       "summary": "Reads `dependency-exceptions.json` (an array); none when the file is absent.",
       "params": [
@@ -254,7 +867,7 @@
       "name": "readNodeVersion",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 130,
+      "line": 140,
       "signature": "(repoRoot: string): TrackedDependency | undefined",
       "summary": "Reads the Node version pinned in `.nvmrc`.",
       "params": [
@@ -1426,7 +2039,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "api.buildServer"
+      ]
     },
     {
       "id": "i18n.resolveLocale",
@@ -1453,7 +2068,9 @@
       "calls": [
         "i18n.isSupportedLocale"
       ],
-      "calledBy": []
+      "calledBy": [
+        "api.buildServer"
+      ]
     },
     {
       "id": "i18n.toIntlLocale",
@@ -1504,7 +2121,11 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.AdminShell",
+        "admin.ApiStatusBadge",
+        "admin.HomePage"
+      ]
     },
     {
       "id": "i18n.wrapBidiIsolate",
@@ -2045,6 +2666,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "dependency-freshness.listDockerImages",
         "registry.listSourceFiles"
       ]
     },
@@ -2632,6 +3254,32 @@
         "ui.mergeClassNames"
       ],
       "calledBy": []
+    },
+    {
+      "id": "ui.applyColorTheme",
+      "name": "applyColorTheme",
+      "module": "ui",
+      "file": "packages/ui/src/lib/theme.ts",
+      "line": 16,
+      "signature": "(theme: ColorTheme, root: HTMLElement = document.documentElement): void",
+      "summary": "Applies a colour theme by setting `data-theme`, which switches every token in tokens.css.",
+      "params": [
+        {
+          "name": "theme",
+          "description": "The theme."
+        },
+        {
+          "name": "root",
+          "description": "Element to update; defaults to `<html>`."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.AdminShell"
+      ]
     },
     {
       "id": "ui.Avatar",
@@ -3327,6 +3975,28 @@
       "calledBy": []
     },
     {
+      "id": "ui.readPreferredColorTheme",
+      "name": "readPreferredColorTheme",
+      "module": "ui",
+      "file": "packages/ui/src/lib/theme.ts",
+      "line": 30,
+      "signature": "(queryMedia: ((query: string) => { matches: boolean }) | undefined = globalThis.matchMedia): ColorTheme",
+      "summary": "Reads the system's preferred theme (`prefers-color-scheme`); light where it cannot be read (no `matchMedia`, as on a server or in jsdom).",
+      "params": [
+        {
+          "name": "queryMedia",
+          "description": "`matchMedia`, replaceable in tests."
+        }
+      ],
+      "returns": "`dark` when the system prefers dark, otherwise `light`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.AdminShell"
+      ]
+    },
+    {
       "id": "ui.Select",
       "name": "Select",
       "module": "ui",
@@ -3807,6 +4477,35 @@
       "calledBy": []
     },
     {
+      "id": "ui.ToastQueueProvider",
+      "name": "ToastQueueProvider",
+      "module": "ui",
+      "file": "packages/ui/src/components/toast-queue.tsx",
+      "line": 45,
+      "signature": "({ closeLabel, children, ...providerProps }: ToastQueueProviderProps): React.JSX.Element",
+      "summary": "Holds the shown toasts and renders them in the toast viewport; place it once near the app root. Each toast is removed when it closes (timeout, swipe, Esc or its close button).",
+      "params": [
+        {
+          "name": "props",
+          "description": "Close label, Radix provider props (`duration`…) and the app."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useToast",
+          "reason": "shows toasts."
+        },
+        {
+          "target": "ToastProvider",
+          "reason": "the viewport."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "ui.Tooltip",
       "name": "Tooltip",
       "module": "ui",
@@ -3849,6 +4548,35 @@
       "calledBy": []
     },
     {
+      "id": "ui.UiProviders",
+      "name": "UiProviders",
+      "module": "ui",
+      "file": "packages/ui/src/components/providers.tsx",
+      "line": 28,
+      "signature": "({ dir, closeLabel, children }: UiProvidersProps): React.JSX.Element",
+      "summary": "Wraps an app in Radix's direction, the tooltip delay and the toast queue.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Direction, close label and the app."
+        }
+      ],
+      "returns": "The wrapped tree.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ToastQueueProvider",
+          "reason": "`useToast`."
+        },
+        {
+          "target": "TooltipProvider",
+          "reason": "shared tooltip delay."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "ui.useFormFieldControl",
       "name": "useFormFieldControl",
       "module": "ui",
@@ -3871,10 +4599,47 @@
         "ui.SelectTrigger",
         "ui.Textarea"
       ]
+    },
+    {
+      "id": "ui.useToast",
+      "name": "useToast",
+      "module": "ui",
+      "file": "packages/ui/src/components/toast-queue.tsx",
+      "line": 87,
+      "signature": "(): ToastQueue",
+      "summary": "Returns `showToast` and `dismissToast` of the nearest `ToastQueueProvider`.",
+      "params": [],
+      "returns": "The toast queue.",
+      "throws": [
+        "Error outside a `ToastQueueProvider`."
+      ],
+      "see": [
+        {
+          "target": "ToastQueueProvider",
+          "reason": "provides it."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
     }
   ],
   "moduleDependencies": {
-    "dependency-freshness": [],
+    "admin": [
+      "i18n",
+      "ui"
+    ],
+    "api": [
+      "config",
+      "db",
+      "i18n"
+    ],
+    "config": [],
+    "db": [
+      "config"
+    ],
+    "dependency-freshness": [
+      "registry"
+    ],
     "design-tokens": [],
     "i18n": [],
     "registry": [],

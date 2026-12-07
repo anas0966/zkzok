@@ -2,7 +2,7 @@
 
 # Module `dependency-freshness`
 
-14 functions · calls into: —
+14 functions · calls into: registry
 
 ### `checkDependencyFreshness`
 
@@ -12,7 +12,7 @@ Checks npm packages, pnpm, Node and Docker images against their latest secure ve
 checkDependencyFreshness(repoRoot: string, readers: RegistryReaders, options: FreshnessOptions): Promise<FreshnessReport>
 ```
 
-- **File:** `tools/dependency-freshness/src/check.ts:107`
+- **File:** `tools/dependency-freshness/src/check.ts:120`
 - **Param `repoRoot`:** Absolute repository root.
 - **Param `readers`:** Registry readers (real or fake).
 - **Param `options`:** Time and cooldown.
@@ -117,7 +117,7 @@ Lists every pinned npm dependency of the root and workspace packages, plus pnpm 
 listDirectDependencies(repoRoot: string): TrackedDependency[]
 ```
 
-- **File:** `tools/dependency-freshness/src/sources.ts:60`
+- **File:** `tools/dependency-freshness/src/sources.ts:63`
 - **Param `repoRoot`:** Absolute repository root.
 - **Returns:** The npm dependencies.
 - **Calls:** —
@@ -125,16 +125,16 @@ listDirectDependencies(repoRoot: string): TrackedDependency[]
 
 ### `listDockerImages`
 
-Lists the Docker images pinned in `compose.yaml` and in `docker run` commands of the root `package.json` and `lefthook.yml`, sorted by name then tag. Each image and tag appears once.
+Lists the Docker images pinned in `compose.yaml`, in `docker run` commands of the root `package.json` and `lefthook.yml`, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag appears once.
 
 ```ts
 listDockerImages(repoRoot: string): TrackedDependency[]
 ```
 
-- **File:** `tools/dependency-freshness/src/sources.ts:93`
+- **File:** `tools/dependency-freshness/src/sources.ts:96`
 - **Param `repoRoot`:** Absolute repository root.
 - **Returns:** The images with their tags.
-- **Calls:** —
+- **Calls:** [`registry.listWorkspacePackageFolders`](registry.md#listworkspacepackagefolders)
 - **Called by:** [`dependency-freshness.checkDependencyFreshness`](dependency-freshness.md#checkdependencyfreshness)
 
 ### `loadDependencyExceptions`
@@ -145,7 +145,7 @@ Reads `dependency-exceptions.json` (an array); none when the file is absent.
 loadDependencyExceptions(repoRoot: string): Map<string, DependencyException>
 ```
 
-- **File:** `tools/dependency-freshness/src/sources.ts:144`
+- **File:** `tools/dependency-freshness/src/sources.ts:154`
 - **Param `repoRoot`:** Absolute repository root.
 - **Returns:** The exceptions by name.
 - **Throws:** Error when the file is not an array of complete exceptions.
@@ -160,7 +160,7 @@ Reads the Node version pinned in `.nvmrc`.
 readNodeVersion(repoRoot: string): TrackedDependency | undefined
 ```
 
-- **File:** `tools/dependency-freshness/src/sources.ts:130`
+- **File:** `tools/dependency-freshness/src/sources.ts:140`
 - **Param `repoRoot`:** Absolute repository root.
 - **Returns:** The Node dependency, or undefined without `.nvmrc`.
 - **Calls:** —

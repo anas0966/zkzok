@@ -15,3 +15,11 @@ minimumReleaseAge: 4320
 # Only these packages may run install scripts (pnpm refuses all others).
 allowBuilds:
   lefthook: true
+  # esbuild's binary comes from its per-platform optional package; its script only re-checks it.
+  esbuild: false
+
+# Security overrides (ADR-0010). Each names the advisory it closes and is removed once the
+# parent package ships the fix.
+overrides:
+  # GHSA-67mh-4wv8-2f99: esbuild <=0.24.2, reached via drizzle-kit > @esbuild-kit/core-utils.
+  '@esbuild-kit/core-utils>esbuild': 0.25.12

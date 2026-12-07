@@ -1,0 +1,81 @@
+/**
+ * Merchant admin across the matrix (browser × language × theme), talking to the real API.
+ */
+import { expect, test } from '@playwright/test';
+import {
+  expectDocumentDirection,
+  expectNoAccessibilityViolations,
+  readTestMatrix,
+} from '@zkzok/testing';
+
+/** Where Playwright serves the built admin (playwright.config.ts). */
+const ADMIN_URL = 'http://127.0.0.1:4320';
+
+/** Text the tests look for, per language. */
+const TEXT = {
+  ar: {
+    nav: 'التنقل الرئيسي',
+    orders: 'الطلبات',
+    products: 'المنتجات',
+    ready: 'الخادم متصل',
+    noOrders: 'لا طلبات بعد',
+    other: 'English',
+  },
+  en: {
+    nav: 'Main navigation',
+    orders: 'Orders',
+    products: 'Products',
+    ready: 'Server connected',
+    noOrders: 'No orders yet',
+    other: 'العربية',
+  },
+} as const;
+
+test.describe('merchant admin', () => {
+  test('opens in the browser language and theme, passes axe, and reaches the API', async ({
+    page,
+  }, testInfo) => {
+    const { locale, colorScheme } = readTestMatrix(testInfo.project.name);
+    await page.goto(`${ADMIN_URL}/orders`);
+    await expectDocumentDirection(page, testInfo);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    const text = TEXT[locale];
+    const nav = page.getByRole('navigation', { name: text.nav });
+    await expect(nav.getByRole('link', { name: text.orders })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(page.getByRole('heading', { name: text.noOrders })).toBeVisible();
+    // The first check can meet a cold API; the badge retries every 5 s while down.
+    await expect(page.getByRole('status').filter({ hasText: text.ready })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expectNoAccessibilityViolations(page, testInfo);
+  });
+
+  test('navigates with the sidebar and switches language without reloading', async ({
+    page,
+  }, testInfo) => {
+    const { locale } = readTestMatrix(testInfo.project.name);
+    const text = TEXT[locale];
+    await page.goto(ADMIN_URL);
+    await page
+      .getByRole('navigation', { name: text.nav })
+      .getByRole('link', { name: text.products })
+      .click();
+    await expect(page).toHaveURL(`${ADMIN_URL}/products`);
+    await page.getByRole('button', { name: text.other }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'ltr' : 'rtl');
+    await expect(page).toHaveURL(`${ADMIN_URL}/products`);
+  });
+
+  test('keeps the sidebar at the inline start of the page', async ({ page }, testInfo) => {
+    const { dir } = readTestMatrix(testInfo.project.name);
+    await page.goto(ADMIN_URL);
+    const sidebar = await page.locator('aside').boundingBox();
+    const width = page.viewportSize()?.width ?? 0;
+    expect(sidebar).not.toBeNull();
+    const center = (sidebar?.x ?? 0) + (sidebar?.width ?? 0) / 2;
+    expect(dir === 'rtl' ? center > width / 2 : center < width / 2).toBe(true);
+  });
+});

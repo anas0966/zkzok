@@ -89,3 +89,12 @@ export {
   TableHeader,
   TableRow,
 } from './components/table.tsx';
+export {
+  ToastQueueProvider,
+  useToast,
+  type ToastOptions,
+  type ToastQueue,
+  type ToastQueueProviderProps,
+} from './components/toast-queue.tsx';
+export { UiProviders, type UiProvidersProps } from './components/providers.tsx';
+export { applyColorTheme, readPreferredColorTheme, type ColorTheme } from './lib/theme.ts';
