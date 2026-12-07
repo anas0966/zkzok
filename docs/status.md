@@ -1,11 +1,12 @@
 # الحالة
 
-- **المرحلة الحالية:** 0 · الأساس والقواعد
+- **المرحلة الحالية:** 0 · الأساس والقواعد (البوابة ناجحة، `docs/gates/phase-0.md`)
 - **الفرع:** `phase-0`
 - **آخر تحديث:** 2026-12-07
 
 ## المنجز
 
+- P0-15 · بوابة المرحلة 0 ناجحة: 17/17 مخالفة مقصودة رُفضت، المصفوفة الكاملة في CI خضراء، أمان (Trivy، OSV، تراخيص، طلبات عدائية)، أداء (ready p99 19ms، LCP جوال 1.8s)؛ أُصلح أثناءها: قاعدة الألوان الحرفية، اتصال Valkey تحت الضغط، npm في صورة الـ API
 - P0-13 · CI على GitHub Actions: Checks (نفس `pnpm check` بخدمات حقيقية)، Security (+ OSV-Scanner)، E2E (Chromium دائمًا، الخمسة على main وليلًا)، Visual (لقطات CI المرجعية محفوظة من CI)، API image (healthy)؛ Actions مثبّتة بالـ SHA ومفحوصة بـ `deps:fresh`؛ أول تشغيل أخضر بالكامل
 - P0-12 · هياكل التطبيقات: `@zkzok/config` (Zod بلا قيم في الأخطاء)، `@zkzok/db` (Drizzle، دور التطبيق، ترحيلات بالمالك)، `apps/api` (Fastify، helmet، CORS بقائمة، صحة live/ready، إغلاق نظيف، صورة Docker healthy بلا root)، `apps/admin` (React + Vite + TanStack، القائمة والرأس وحالة الـ API، بالعربية والإنجليزية)، `useToast`؛ ADR-0011
 - P0-16 · أحدث إصدار آمن (ADR-0010): `pnpm deps:fresh` في `pnpm check` (npm، Node، pnpm، Docker، أدوات الأمان)، مدة تهدئة 3 أيام في pnpm و Renovate؛ ترقية PostgreSQL 19، Valkey 9.2، Meilisearch 1.59، Mailpit 1.34، gitleaks 8.30.1، Semgrep 1.188، pnpm 12، TypeScript 6.0.3، Playwright 1.65.2؛ ملف القفل يجتاز سياسة سلسلة التوريد
@@ -29,7 +30,7 @@
 
 ## الجاري
 
-- P0-15 · بوابة المرحلة 0 (أمان، توافق، اكتمال، جودة، أداء)
+- لا شيء: المرحلة 0 مكتملة، بانتظار قرار صاحب المشروع لبدء المرحلة 1 (ودمج `phase-0` في `main`).
 
 ## التالي
 
