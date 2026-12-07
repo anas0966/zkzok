@@ -50,6 +50,20 @@ describe('UI lint rules (ADR-0005, ADR-0006)', () => {
     expect(messages).toEqual([]);
   }, 60_000);
 
+  it('rejects literal colours in classes and styles, but not a sample order number', async () => {
+    const messages = await lintComponent(
+      [
+        '/** Sample. @returns The sample. */',
+        'export function Sample(): React.JSX.Element {',
+        "  const order = '#1042';",
+        "  return <span className=\"bg-[#ff0000]\" style={{ color: '#fff', backgroundColor: 'rgb(0 0 0)' }}>{order}</span>;",
+        '}',
+      ].join('\n'),
+    );
+    expect(messages).toHaveLength(3);
+    expect(messages.every((m) => m.includes('ADR-0006'))).toBe(true);
+  }, 60_000);
+
   it('rejects physical-direction classes', async () => {
     const messages = await lintComponent(
       [

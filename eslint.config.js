@@ -148,6 +148,21 @@ const PHYSICAL_DIRECTION_RULE = {
     'Physical-direction class (ml-, pr-, left-, text-left, rounded-l…) breaks RTL. Use the logical class (ms-, pe-, start-, text-start, rounded-s…).',
 };
 
+/** Rejects colours written in components instead of the design tokens (ADR-0006). */
+const LITERAL_COLOR_RULES = [
+  {
+    selector:
+      'Literal[value=/\\[#[0-9a-fA-F]{3,8}\\]/], TemplateElement[value.raw=/\\[#[0-9a-fA-F]{3,8}\\]/]',
+    message:
+      'Arbitrary colour in a class (e.g. bg-[#fff]). Use a design token class (bg-primary…) — see ADR-0006.',
+  },
+  {
+    selector:
+      'Property[key.name=/color|background|fill|stroke|border|shadow/i] > Literal[value=/^\\s*(#|rgba?\\(|hsla?\\(|oklch\\()/]',
+    message: 'Literal colour in a style. Use var(--token) from tokens.css — see ADR-0006.',
+  },
+];
+
 /** Props whose value is read by people or screen readers, so it must come from translations. */
 const TEXT_PROPS =
   'label|title|placeholder|alt|aria-label|description|closeLabel|content|helper|error';
@@ -260,10 +275,17 @@ export default tseslint.config(
     },
   },
   {
-    // RTL classes and hard-coded UI text in components, the gallery and apps.
+    // RTL classes, hard-coded UI text and literal colours in components, the gallery and apps.
     // See CLAUDE.md, ADR-0005 and ADR-0006.
     files: ['packages/ui/**/*.{ts,tsx}', 'apps/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', PHYSICAL_DIRECTION_RULE, ...HARD_CODED_TEXT_RULES] },
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        PHYSICAL_DIRECTION_RULE,
+        ...HARD_CODED_TEXT_RULES,
+        ...LITERAL_COLOR_RULES,
+      ],
+    },
   },
   {
     // Tests: descriptive `it(...)` names replace TSDoc.
