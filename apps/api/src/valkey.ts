@@ -21,6 +21,34 @@ export function createValkeyClient(url: string): Valkey {
   });
 }
 
+/** The connection being opened for each client, shared by concurrent checks. */
+const connecting = new WeakMap<Valkey, Promise<void>>();
+
+/**
+ * Makes sure the client is connected. Calls made while a connection is opening wait for
+ * that same connection instead of failing (the offline queue is off on purpose).
+ *
+ * @param client - The client.
+ * @returns Resolves once the client is ready.
+ * @throws Error when the connection cannot be opened.
+ */
+async function ensureValkeyConnected(client: Valkey): Promise<void> {
+  if (client.status === 'ready') return;
+  let opening = connecting.get(client);
+  if (!opening) {
+    opening =
+      client.status === 'wait' || client.status === 'end' || client.status === 'close'
+        ? client.connect()
+        : new Promise<void>((resolve, reject) => {
+            client.once('ready', resolve);
+            client.once('error', reject);
+          });
+    connecting.set(client, opening);
+    opening.finally(() => connecting.delete(client)).catch(() => undefined);
+  }
+  await opening;
+}
+
 /**
  * Sends `PING`, connecting first when needed.
  *
@@ -29,7 +57,7 @@ export function createValkeyClient(url: string): Valkey {
  * @throws Error when Valkey is unreachable.
  */
 export async function checkValkeyConnection(client: Valkey): Promise<void> {
-  if (client.status === 'wait' || client.status === 'end') await client.connect();
+  await ensureValkeyConnected(client);
   await client.ping();
 }
 

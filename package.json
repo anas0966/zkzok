@@ -39,13 +39,15 @@
     "deps:fresh": "node --use-env-proxy tools/dependency-freshness/src/cli.ts",
     "security:staged": "docker run --rm -v \"$PWD:/repo\" -w /repo --entrypoint sh zricethezav/gitleaks:v8.30.1 -c \"git config --global --add safe.directory /repo && gitleaks git /repo --pre-commit --staged --config /repo/.gitleaks.toml --redact --no-banner\"",
     "lint:workflows": "docker run --rm -v \"$PWD:/repo\" -w /repo rhysd/actionlint:1.7.12 -color",
-    "test:visual:update": "playwright test --grep @visual --update-snapshots=missing"
+    "test:visual:update": "playwright test --grep @visual --update-snapshots=missing",
+    "perf:api": "autocannon -c 50 -d 10 http://127.0.0.1:3000/health/ready"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
+    "autocannon": "9.0.0",
     "dependency-cruiser": "18.9.0",
     "eslint": "10.16.0",
     "eslint-plugin-jsdoc": "65.7.0",

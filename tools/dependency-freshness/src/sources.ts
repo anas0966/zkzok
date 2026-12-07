@@ -15,6 +15,9 @@ const PINNED_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'
 /** `FROM image:tag` in a Dockerfile (an optional `--platform` first). */
 const DOCKERFILE_FROM = /^FROM\s+(?:--platform=\S+\s+)?([a-z0-9][a-z0-9._/-]*):([A-Za-z0-9._-]+)/gm;
 
+/** Images this repository builds itself (e.g. `zkzok-api`), which no registry versions. */
+const OWN_IMAGE = /^zkzok(-|$)/;
+
 /** Files whose `docker run` commands pin images. */
 const DOCKER_COMMAND_FILES = ['package.json', 'lefthook.yml'] as const;
 
@@ -87,7 +90,7 @@ export function listDirectDependencies(repoRoot: string): TrackedDependency[] {
 
 /**
  * Lists the Docker images pinned in `compose.yaml`, in `docker run` commands of the root
- * `package.json` and `lefthook.yml`, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag
+ * `package.json`, `lefthook.yml` and the workflows, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag
  * appears once.
  *
  * @param repoRoot - Absolute repository root.
@@ -99,6 +102,7 @@ export function listDockerImages(repoRoot: string): TrackedDependency[] {
     const at = reference.lastIndexOf(':');
     if (at <= 0) return;
     const name = reference.slice(0, at);
+    if (OWN_IMAGE.test(name)) return; // built by this repository, not pulled from a registry
     if (!images.has(reference)) {
       images.set(reference, { name, kind: 'docker', current: reference.slice(at + 1), source });
     }
@@ -112,7 +116,10 @@ export function listDockerImages(repoRoot: string): TrackedDependency[] {
       if (service.image) add(service.image, 'compose.yaml');
     }
   }
-  for (const file of DOCKER_COMMAND_FILES) {
+  const workflows = listYamlFiles(join(repoRoot, '.github', 'workflows')).map((path) =>
+    relative(repoRoot, path),
+  );
+  for (const file of [...DOCKER_COMMAND_FILES, ...workflows]) {
     const path = join(repoRoot, file);
     if (!existsSync(path)) continue;
     for (const match of readFileSync(path, 'utf8').matchAll(DOCKER_RUN_IMAGE)) {

@@ -43,7 +43,7 @@ Sends `PING`, connecting first when needed.
 checkValkeyConnection(client: Valkey): Promise<void>
 ```
 
-- **File:** `apps/api/src/valkey.ts:31`
+- **File:** `apps/api/src/valkey.ts:59`
 - **Param `client`:** The client.
 - **Returns:** Resolves when Valkey answered.
 - **Throws:** Error when Valkey is unreachable.
@@ -58,7 +58,7 @@ Closes the connection, sending `QUIT` when connected.
 closeValkeyClient(client: Valkey): Promise<void>
 ```
 
-- **File:** `apps/api/src/valkey.ts:42`
+- **File:** `apps/api/src/valkey.ts:70`
 - **Param `client`:** The client.
 - **Returns:** Resolves when closed.
 - **Calls:** —

@@ -54,6 +54,11 @@ describe('registry readers', () => {
     ]);
   });
 
+  it('returns no tags for an image the registry does not know', async () => {
+    stubFetch({});
+    expect(await fetchDockerTags('nobody/nothing')).toEqual([]);
+  });
+
   it('reads Node releases and their LTS flag', async () => {
     stubFetch({
       'https://nodejs.org/dist/index.json': [

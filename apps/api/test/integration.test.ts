@@ -23,3 +23,15 @@ describe('API with the real services (pnpm dev:up)', () => {
     await closeValkeyClient(valkey);
   });
 });
+
+describe('Valkey check under concurrency', () => {
+  it('answers 50 simultaneous checks on a fresh client, sharing one connection', async () => {
+    const config = readApiConfig({ ...process.env, LOG_LEVEL: 'silent' });
+    const valkey = createValkeyClient(config.REDIS_URL);
+    const results = await Promise.allSettled(
+      Array.from({ length: 50 }, () => checkValkeyConnection(valkey)),
+    );
+    expect(results.filter((r) => r.status === 'rejected')).toEqual([]);
+    await closeValkeyClient(valkey);
+  });
+});

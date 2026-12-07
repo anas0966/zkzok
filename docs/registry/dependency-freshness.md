@@ -33,7 +33,7 @@ Builds the readers that talk to the real registries.
 createRegistryReaders(): RegistryReaders
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:166`
+- **File:** `tools/dependency-freshness/src/registries.ts:175`
 - **Returns:** The registry readers.
 - **Calls:** —
 - **Called by:** [`dependency-freshness.runDependencyFreshnessCli`](dependency-freshness.md#rundependencyfreshnesscli)
@@ -51,7 +51,7 @@ Lists the tags of a Docker Hub image (most recently pushed first, up to 500).
 fetchDockerTags(image: string): Promise<DockerTag[]>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:49`
+- **File:** `tools/dependency-freshness/src/registries.ts:59`
 - **Param `image`:** The image, e.g. `postgres` or `valkey/valkey`.
 - **Returns:** The tags with their last push time.
 - **Calls:** —
@@ -65,7 +65,7 @@ Reads a commit's date by fetching that one commit (depth 1) into a scratch repos
 fetchGitCommitDate(repository: string, sha: string): Promise<Date>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:129`
+- **File:** `tools/dependency-freshness/src/registries.ts:138`
 - **Param `repository`:** `owner/repo`.
 - **Param `sha`:** The commit.
 - **Returns:** The commit date.
@@ -81,7 +81,7 @@ Lists the tags of a public GitHub repository with `git ls-remote` (no API token 
 fetchGitHubActionTags(repository: string): Promise<GitTag[]>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:93`
+- **File:** `tools/dependency-freshness/src/registries.ts:102`
 - **Param `repository`:** `owner/repo`.
 - **Returns:** The tags and their commit SHAs.
 - **Calls:** —
@@ -95,7 +95,7 @@ Lists Node.js releases from nodejs.org.
 fetchNodeReleases(): Promise<NodeRelease[]>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:75`
+- **File:** `tools/dependency-freshness/src/registries.ts:84`
 - **Returns:** Releases with their LTS flag.
 - **Calls:** —
 - **Called by:** —
@@ -108,7 +108,7 @@ Lists every published version of an npm package with its publish time.
 fetchNpmReleases(name: string): Promise<Release[]>
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:35`
+- **File:** `tools/dependency-freshness/src/registries.ts:39`
 - **Param `name`:** The package, e.g. `react` or `@types/node`.
 - **Returns:** The releases; empty when the package does not exist.
 - **Calls:** —
@@ -150,7 +150,7 @@ Lists every pinned npm dependency of the root and workspace packages, plus pnpm 
 listDirectDependencies(repoRoot: string): TrackedDependency[]
 ```
 
-- **File:** `tools/dependency-freshness/src/sources.ts:63`
+- **File:** `tools/dependency-freshness/src/sources.ts:66`
 - **Param `repoRoot`:** Absolute repository root.
 - **Returns:** The npm dependencies.
 - **Calls:** —
@@ -158,13 +158,13 @@ listDirectDependencies(repoRoot: string): TrackedDependency[]
 
 ### `listDockerImages`
 
-Lists the Docker images pinned in `compose.yaml`, in `docker run` commands of the root `package.json` and `lefthook.yml`, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag appears once.
+Lists the Docker images pinned in `compose.yaml`, in `docker run` commands of the root `package.json`, `lefthook.yml` and the workflows, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag appears once.
 
 ```ts
 listDockerImages(repoRoot: string): TrackedDependency[]
 ```
 
-- **File:** `tools/dependency-freshness/src/sources.ts:96`
+- **File:** `tools/dependency-freshness/src/sources.ts:99`
 - **Param `repoRoot`:** Absolute repository root.
 - **Returns:** The images with their tags.
 - **Calls:** [`registry.listWorkspacePackageFolders`](registry.md#listworkspacepackagefolders)
@@ -178,7 +178,7 @@ Lists the GitHub Actions used by the workflows (`.github/workflows/*.yml`) and l
 listGitHubActions(repoRoot: string): TrackedDependency[]
 ```
 
-- **File:** `tools/dependency-freshness/src/sources.ts:203`
+- **File:** `tools/dependency-freshness/src/sources.ts:210`
 - **Param `repoRoot`:** Absolute repository root.
 - **Returns:** The actions, as `owner/repo` with the version and pin.
 - **Calls:** —
@@ -192,7 +192,7 @@ Reads `dependency-exceptions.json` (an array); none when the file is absent.
 loadDependencyExceptions(repoRoot: string): Map<string, DependencyException>
 ```
 
-- **File:** `tools/dependency-freshness/src/sources.ts:154`
+- **File:** `tools/dependency-freshness/src/sources.ts:161`
 - **Param `repoRoot`:** Absolute repository root.
 - **Returns:** The exceptions by name.
 - **Throws:** Error when the file is not an array of complete exceptions.
@@ -207,7 +207,7 @@ Reads the Node version pinned in `.nvmrc`.
 readNodeVersion(repoRoot: string): TrackedDependency | undefined
 ```
 
-- **File:** `tools/dependency-freshness/src/sources.ts:140`
+- **File:** `tools/dependency-freshness/src/sources.ts:147`
 - **Param `repoRoot`:** Absolute repository root.
 - **Returns:** The Node dependency, or undefined without `.nvmrc`.
 - **Calls:** —

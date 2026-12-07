@@ -163,3 +163,7 @@ jobs:
           done
           docker logs api
           exit 1
+      - name: Scan the image for known vulnerabilities (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
+            image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed --no-progress zkzok-api:ci

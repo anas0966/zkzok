@@ -17,11 +17,15 @@ const runCommand = promisify(execFile);
  * Fetches a JSON document and fails with the address on a bad status.
  *
  * @param url - The address.
- * @returns The parsed body.
- * @throws Error when the response is not OK.
+ * @param missingAsUndefined - Answer undefined instead of failing on 404.
+ * @returns The parsed body, or undefined for a 404 when allowed.
+ * @throws Error when the response is not OK (and not an allowed 404).
  */
-async function fetchJson<T>(url: string): Promise<T> {
+async function fetchJson<T>(url: string, missingAsUndefined: true): Promise<T | undefined>;
+async function fetchJson<T>(url: string, missingAsUndefined?: false): Promise<T>;
+async function fetchJson<T>(url: string, missingAsUndefined = false): Promise<T | undefined> {
   const response = await fetch(url, { headers: { accept: 'application/json' } });
+  if (missingAsUndefined && response.status === 404) return undefined;
   if (!response.ok) throw new Error(`${url} answered ${String(response.status)}`);
   return (await response.json()) as T;
 }
@@ -40,6 +44,12 @@ export async function fetchNpmReleases(name: string): Promise<Release[]> {
     .map(([version, time]) => ({ version, publishedAt: new Date(time) }));
 }
 
+/** One page of Docker Hub's tag listing. */
+interface DockerTagsPage {
+  readonly next: string | null;
+  readonly results: readonly { name: string; tag_last_pushed?: string; last_updated?: string }[];
+}
+
 /**
  * Lists the tags of a Docker Hub image (most recently pushed first, up to 500).
  *
@@ -52,10 +62,9 @@ export async function fetchDockerTags(image: string): Promise<DockerTag[]> {
   let url: string | null =
     `https://hub.docker.com/v2/repositories/${repository}/tags?page_size=100&ordering=last_updated`;
   for (let page = 0; url && page < 5; page += 1) {
-    const body: {
-      next: string | null;
-      results: { name: string; tag_last_pushed?: string; last_updated?: string }[];
-    } = await fetchJson(url);
+    // An unknown image answers 404: no tags, which the check reports as `unknown`.
+    const body: DockerTagsPage | undefined = await fetchJson<DockerTagsPage>(url, true);
+    if (!body) return tags;
     tags.push(
       ...body.results.map((t) => ({
         name: t.name,

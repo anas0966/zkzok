@@ -268,7 +268,7 @@
       "name": "checkValkeyConnection",
       "module": "api",
       "file": "apps/api/src/valkey.ts",
-      "line": 31,
+      "line": 59,
       "signature": "(client: Valkey): Promise<void>",
       "summary": "Sends `PING`, connecting first when needed.",
       "params": [
@@ -292,7 +292,7 @@
       "name": "closeValkeyClient",
       "module": "api",
       "file": "apps/api/src/valkey.ts",
-      "line": 42,
+      "line": 70,
       "signature": "(client: Valkey): Promise<void>",
       "summary": "Closes the connection, sending `QUIT` when connected.",
       "params": [
@@ -673,7 +673,7 @@
       "name": "createRegistryReaders",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 166,
+      "line": 175,
       "signature": "(): RegistryReaders",
       "summary": "Builds the readers that talk to the real registries.",
       "params": [],
@@ -711,7 +711,7 @@
       "name": "fetchDockerTags",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 49,
+      "line": 59,
       "signature": "(image: string): Promise<DockerTag[]>",
       "summary": "Lists the tags of a Docker Hub image (most recently pushed first, up to 500).",
       "params": [
@@ -731,7 +731,7 @@
       "name": "fetchGitCommitDate",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 129,
+      "line": 138,
       "signature": "(repository: string, sha: string): Promise<Date>",
       "summary": "Reads a commit's date by fetching that one commit (depth 1) into a scratch repository. Calls are queued, since git cannot fetch into one repository in parallel, and cached.",
       "params": [
@@ -757,7 +757,7 @@
       "name": "fetchGitHubActionTags",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 93,
+      "line": 102,
       "signature": "(repository: string): Promise<GitTag[]>",
       "summary": "Lists the tags of a public GitHub repository with `git ls-remote` (no API token needed), resolving annotated tags to the commit they point to.",
       "params": [
@@ -777,7 +777,7 @@
       "name": "fetchNodeReleases",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 75,
+      "line": 84,
       "signature": "(): Promise<NodeRelease[]>",
       "summary": "Lists Node.js releases from nodejs.org.",
       "params": [],
@@ -792,7 +792,7 @@
       "name": "fetchNpmReleases",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 35,
+      "line": 39,
       "signature": "(name: string): Promise<Release[]>",
       "summary": "Lists every published version of an npm package with its publish time.",
       "params": [
@@ -856,7 +856,7 @@
       "name": "listDirectDependencies",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 63,
+      "line": 66,
       "signature": "(repoRoot: string): TrackedDependency[]",
       "summary": "Lists every pinned npm dependency of the root and workspace packages, plus pnpm from `packageManager`. Workspace links and non-version specs are skipped; a range counts as its lowest version. Each name and version appears once, sorted by name then version.",
       "params": [
@@ -878,9 +878,9 @@
       "name": "listDockerImages",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 96,
+      "line": 99,
       "signature": "(repoRoot: string): TrackedDependency[]",
-      "summary": "Lists the Docker images pinned in `compose.yaml`, in `docker run` commands of the root `package.json` and `lefthook.yml`, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag appears once.",
+      "summary": "Lists the Docker images pinned in `compose.yaml`, in `docker run` commands of the root `package.json`, `lefthook.yml` and the workflows, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag appears once.",
       "params": [
         {
           "name": "repoRoot",
@@ -902,7 +902,7 @@
       "name": "listGitHubActions",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 203,
+      "line": 210,
       "signature": "(repoRoot: string): TrackedDependency[]",
       "summary": "Lists the GitHub Actions used by the workflows (`.github/workflows/*.yml`) and local actions (`.github/actions/<name>/action.yml`). Local (`./…`) and `docker://` uses are skipped. A use pinned by SHA carries the tag from its `# vX.Y.Z` comment; one pinned by tag has no `pin`, which the check reports. Sorted by name, each name and version once.",
       "params": [
@@ -924,7 +924,7 @@
       "name": "loadDependencyExceptions",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 154,
+      "line": 161,
       "signature": "(repoRoot: string): Map<string, DependencyException>",
       "summary": "Reads `dependency-exceptions.json` (an array); none when the file is absent.",
       "params": [
@@ -948,7 +948,7 @@
       "name": "readNodeVersion",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/sources.ts",
-      "line": 140,
+      "line": 147,
       "signature": "(repoRoot: string): TrackedDependency | undefined",
       "summary": "Reads the Node version pinned in `.nvmrc`.",
       "params": [
