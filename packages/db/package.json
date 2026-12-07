@@ -1,0 +1,26 @@
+{
+  "name": "@zkzok/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PostgreSQL access with Drizzle: the app-role client, a connection ping, and migrations run as the owner role.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node src/migrate-cli.ts"
+  },
+  "dependencies": {
+    "@zkzok/config": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "postgres": "4.2.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@zkzok/testing": "workspace:*",
+    "drizzle-kit": "0.31.11"
+  }
+}

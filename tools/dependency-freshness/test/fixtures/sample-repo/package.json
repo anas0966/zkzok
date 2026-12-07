@@ -1,0 +1,11 @@
+{
+  "name": "sample",
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "scan": "docker run --rm tool/scanner:v2.1.0 scan ."
+  },
+  "devDependencies": {
+    "typescript": "5.0.0",
+    "left-pad": "1.3.0"
+  }
+}

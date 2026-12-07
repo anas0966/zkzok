@@ -1,0 +1,4 @@
+/* Admin stylesheet: the design system plus the admin's own classes. */
+@import '@zkzok/ui/styles.css';
+
+@source "./";

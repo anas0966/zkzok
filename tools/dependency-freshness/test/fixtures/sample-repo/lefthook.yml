@@ -1,0 +1,4 @@
+pre-commit:
+  commands:
+    scan:
+      run: docker run --rm tool/scanner:v2.0.0 scan --staged

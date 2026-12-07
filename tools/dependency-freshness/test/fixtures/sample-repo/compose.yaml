@@ -1,0 +1,5 @@
+services:
+  db:
+    image: postgres:17-alpine
+  cache:
+    image: valkey/valkey:9.2-alpine

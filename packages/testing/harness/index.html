@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>zkzok test harness</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #0a0a0a;
+        --accent: #0f766e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0a0a;
+          --fg: #fafafa;
+          --accent: #5eead4;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      button {
+        margin-inline-start: 0;
+        padding-block: 8px;
+        padding-inline: 16px;
+        background: var(--accent);
+        color: var(--bg);
+        border: 0;
+        border-radius: 8px;
+      }
+    </style>
+    <script>
+      // Sets lang/dir from ?locale=ar|en, the way the apps will from the user's language.
+      const locale = new URLSearchParams(location.search).get('locale') === 'ar' ? 'ar' : 'en';
+      document.documentElement.lang = locale;
+      document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">Test harness</h1>
+      <p>This page checks that the test matrix runs in every browser, direction and theme.</p>
+      <button type="button">Continue</button>
+    </main>
+    <script>
+      if (document.documentElement.lang === 'ar') {
+        document.getElementById('title').textContent = 'صفحة الاختبار';
+        document.querySelector('p').textContent =
+          'تتحقق هذه الصفحة من عمل مصفوفة الاختبار في كل متصفح واتجاه ومظهر.';
+        document.querySelector('button').textContent = 'متابعة';
+      }
+    </script>
+  </body>
+</html>

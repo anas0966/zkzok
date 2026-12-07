@@ -1,0 +1,32 @@
+/*
+ * Design system stylesheet: import once at the root of every app.
+ * Tokens come from Figma (tokens.css, generated). Fonts are self-hosted (no Google Fonts requests).
+ */
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/noto-sans-arabic';
+@import './tokens/tokens.css';
+
+/* Components live here; apps add their own @source for their pages. */
+@source "./";
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans-family);
+    font-size: var(--font-size-sm);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}

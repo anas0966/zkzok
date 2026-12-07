@@ -1,0 +1,66 @@
+/**
+ * Playwright configuration for every end-to-end test in the repository.
+ * The browser × locale × theme matrix comes from @zkzok/testing (docs/tasks/P0-07-test-infrastructure.md).
+ * Locally only Chromium is installed; CI runs the full matrix.
+ * The component gallery is started on 127.0.0.1:4310 (docs/tasks/P0-10-design-system-components.md, P0-10e).
+ */
+import { existsSync } from 'node:fs';
+import { defineConfig } from '@playwright/test';
+import { buildTestMatrixProjects, TEST_BROWSERS } from './packages/testing/src/matrix.ts';
+
+const isCi = process.env['CI'] === 'true';
+
+/**
+ * Chromium preinstalled in the cloud work environment. Its revision can lag the Playwright
+ * version (ADR-0010 keeps Playwright current), so local runs use it when present; CI and team
+ * machines install the matching browsers with `playwright install`.
+ */
+const LOCAL_CHROMIUM_PATH = '/opt/pw-browsers/chromium';
+const localChromium = !isCi && existsSync(LOCAL_CHROMIUM_PATH);
+
+/** Where the component gallery is served during end-to-end tests. */
+const GALLERY_URL = 'http://127.0.0.1:4310';
+
+export default defineConfig({
+  testDir: '.',
+  testMatch: '**/e2e/**/*.e2e.ts',
+  testIgnore: ['**/node_modules/**'],
+  fullyParallel: true,
+  forbidOnly: isCi,
+  retries: isCi ? 2 : 0,
+  reporter: isCi ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    trace: isCi ? 'on-first-retry' : 'off',
+    ...(localChromium ? { launchOptions: { executablePath: LOCAL_CHROMIUM_PATH } } : {}),
+  },
+  // Reference screenshots live next to each test file, one folder per matrix project.
+  // `ci/` is the committed reference, made on CI's machine; `local/` is each developer's own
+  // (font rendering differs between machines) and is not committed. See P0-13.
+  snapshotPathTemplate: `{testFileDir}/__screenshots__/${isCi ? 'ci' : 'local'}/{testFileName}/{projectName}/{arg}{ext}`,
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' } },
+  // The gallery (P0-10e), the API and the admin (P0-12), served like production.
+  webServer: [
+    {
+      command: 'pnpm --filter @zkzok/ui gallery:build && pnpm --filter @zkzok/ui gallery:preview',
+      url: GALLERY_URL,
+      reuseExistingServer: !isCi,
+      timeout: 120_000,
+    },
+    {
+      // The API, against the services of `pnpm dev:up` (CI provides them, P0-13).
+      command: 'node --env-file-if-exists=.env apps/api/src/main.ts',
+      url: 'http://127.0.0.1:3000/health/live',
+      reuseExistingServer: !isCi,
+      timeout: 60_000,
+      env: { LOG_LEVEL: 'warn' },
+    },
+    {
+      // The admin build, served like production with `/api` proxied to the API.
+      command: 'pnpm --filter @zkzok/admin build && pnpm --filter @zkzok/admin preview',
+      url: 'http://127.0.0.1:4320',
+      reuseExistingServer: !isCi,
+      timeout: 120_000,
+    },
+  ],
+  projects: buildTestMatrixProjects(isCi ? TEST_BROWSERS : ['chromium']),
+});

@@ -1,0 +1,13 @@
+name: ci
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@1111111111111111111111111111111111111111 # v6.0.0
+      - uses: actions/setup-node@2222222222222222222222222222222222222222 # v7.2.0
+      - uses: ./.github/actions/local
+      - uses: tool/scan/sub-action@3333333333333333333333333333333333333333 # v2.0.0
+      - uses: some/thing@v1
+      - run: docker run --rm tool/scanner:v2.1.0 image app
+      - run: docker run --rm zkzok-api:ci

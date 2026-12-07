@@ -1,0 +1,13 @@
+{
+  "name": "web",
+  "dependencies": {
+    "react": "19.0.0",
+    "@sample/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "react": "18.3.1"
+  }
+}

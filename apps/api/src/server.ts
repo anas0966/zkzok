@@ -1,0 +1,75 @@
+/**
+ * Builds the Fastify server: security headers, CORS allow-list, request ids, request
+ * language, error handling and health routes. No business routes yet (phase 1).
+ * @module api
+ */
+import { randomUUID } from 'node:crypto';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import { parseAcceptLanguage, resolveLocale, type SupportedLocale } from '@zkzok/i18n';
+import Fastify, { type FastifyInstance } from 'fastify';
+import type { ApiConfig } from './config.ts';
+import { registerHealthRoutes, type DependencyProbe } from './health.ts';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Language of this request, from `Accept-Language` (Arabic by default, ADR-0005). */
+    locale: SupportedLocale;
+  }
+}
+
+/** Largest accepted request body: 1 MiB. Uploads will use their own routes. */
+const BODY_LIMIT_BYTES = 1_048_576;
+
+/** What `buildServer` needs. */
+export interface ServerDependencies {
+  /** Validated configuration. */
+  readonly config: ApiConfig;
+  /** Readiness probes by dependency name. */
+  readonly probes: Readonly<Record<string, DependencyProbe>>;
+}
+
+/**
+ * Creates the API server, ready to `listen` or to test with `inject`.
+ * Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their
+ * details only reach the log.
+ *
+ * @param dependencies - Configuration and readiness probes.
+ * @returns The Fastify instance (plugins load on `ready`, `listen` or `inject`).
+ * @see registerHealthRoutes - the health endpoints.
+ * @see resolveLocale - the request language.
+ */
+export function buildServer({ config, probes }: ServerDependencies): FastifyInstance {
+  const app = Fastify({
+    logger: { level: config.LOG_LEVEL },
+    bodyLimit: BODY_LIMIT_BYTES,
+    genReqId: () => randomUUID(),
+  });
+
+  void app.register(helmet);
+  void app.register(cors, { origin: config.CORS_ORIGINS, credentials: true });
+
+  app.decorateRequest('locale', 'ar');
+  app.addHook('onRequest', (request, reply, done) => {
+    request.locale = resolveLocale(parseAcceptLanguage(request.headers['accept-language'] ?? ''));
+    void reply.header('x-request-id', request.id).header('content-language', request.locale);
+    done();
+  });
+
+  app.setNotFoundHandler((_request, reply) =>
+    reply.code(404).send({ error: { code: 'not_found' } }),
+  );
+  app.setErrorHandler((error: { statusCode?: number; code?: string }, request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status < 500) {
+      return reply
+        .code(status)
+        .send({ error: { code: (error.code ?? 'bad_request').toLowerCase() } });
+    }
+    request.log.error({ err: error }, 'unhandled error');
+    return reply.code(500).send({ error: { code: 'internal_error', requestId: request.id } });
+  });
+
+  registerHealthRoutes(app, probes, config.HEALTH_TIMEOUT_MS);
+  return app;
+}

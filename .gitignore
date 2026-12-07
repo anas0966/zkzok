@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.turbo/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+playwright-report/
+test-results/
+packages/ui/gallery/dist/
+# Each machine's own reference screenshots; CI's are committed under __screenshots__/ci (P0-13).
+**/__screenshots__/local/

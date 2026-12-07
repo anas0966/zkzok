@@ -1,0 +1,4 @@
+/* Gallery stylesheet: the design system plus the gallery's own layout classes. */
+@import '../src/styles.css';
+
+@source "./";

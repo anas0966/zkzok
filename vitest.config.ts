@@ -1,0 +1,22 @@
+/**
+ * Root Vitest configuration: runs every package's unit tests as one suite with coverage.
+ * Per-package configs still work on their own (`pnpm --filter <pkg> test`).
+ */
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    projects: [
+      'tools/*/vitest.config.ts',
+      'packages/*/vitest.config.ts',
+      'apps/*/vitest.config.ts',
+    ],
+    coverage: {
+      provider: 'v8',
+      include: ['{tools,packages,apps}/*/src/**/*.{ts,tsx}'],
+      exclude: ['**/*.d.ts', '**/index.ts', 'packages/testing/src/assertions.ts'],
+      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+      reporter: ['text-summary', 'html'],
+    },
+  },
+});

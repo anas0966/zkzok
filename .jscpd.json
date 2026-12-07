@@ -1,0 +1,17 @@
+{
+  "threshold": 0,
+  "minLines": 10,
+  "minTokens": 60,
+  "format": ["typescript", "tsx", "javascript"],
+  "path": ["apps", "packages", "tools", "first-party-apps"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/test/fixtures/**",
+    "**/*.d.ts"
+  ],
+  "reporters": ["console"],
+  "absolute": false,
+  "gitignore": true
+}

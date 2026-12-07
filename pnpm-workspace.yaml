@@ -1,0 +1,25 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'tools/*'
+  - 'first-party-apps/*'
+
+# Refuse an engine (Node) outside package.json `engines` (ADR-0009).
+engineStrict: true
+autoInstallPeers: true
+
+# Supply-chain cooldown (ADR-0010): never install a version published less than 3 days ago,
+# direct or transitive. 4320 minutes = 3 days. Security fixes: see ADR-0010.
+minimumReleaseAge: 4320
+
+# Only these packages may run install scripts (pnpm refuses all others).
+allowBuilds:
+  lefthook: true
+  # esbuild's binary comes from its per-platform optional package; its script only re-checks it.
+  esbuild: false
+
+# Security overrides (ADR-0010). Each names the advisory it closes and is removed once the
+# parent package ships the fix.
+overrides:
+  # GHSA-67mh-4wv8-2f99: esbuild <=0.24.2, reached via drizzle-kit > @esbuild-kit/core-utils.
+  '@esbuild-kit/core-utils>esbuild': 0.25.12

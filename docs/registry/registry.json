@@ -1,0 +1,4730 @@
+{
+  "entries": [
+    {
+      "id": "admin.AdminApp",
+      "name": "AdminApp",
+      "module": "admin",
+      "file": "apps/admin/src/app.tsx",
+      "line": 44,
+      "signature": "({ initialLocale, history }: AdminAppProps): React.JSX.Element",
+      "summary": "The whole admin app.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Starting language and optional router history."
+        }
+      ],
+      "returns": "The app.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createAdminRouter",
+          "reason": "the routes."
+        }
+      ],
+      "calls": [
+        "admin.createAdminRouter"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.AdminShell",
+      "name": "AdminShell",
+      "module": "admin",
+      "file": "apps/admin/src/shell.tsx",
+      "line": 70,
+      "signature": "(): React.JSX.Element",
+      "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.",
+      "params": [],
+      "returns": "The shell around the current route.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ApiStatusBadge",
+          "reason": "the header status."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "ui.applyColorTheme",
+        "ui.readPreferredColorTheme"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ApiStatusBadge",
+      "name": "ApiStatusBadge",
+      "module": "admin",
+      "file": "apps/admin/src/shell.tsx",
+      "line": 40,
+      "signature": "(): React.JSX.Element",
+      "summary": "Shows whether the API answers: checking, connected or unavailable.",
+      "params": [],
+      "returns": "The status badge.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchApiHealth",
+          "reason": "the check."
+        }
+      ],
+      "calls": [
+        "admin.fetchApiHealth",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.createAdminRouter",
+      "name": "createAdminRouter",
+      "module": "admin",
+      "file": "apps/admin/src/router.tsx",
+      "line": 55,
+      "signature": "(history?: RouterHistory): AdminRouter",
+      "summary": "Creates the admin router: the shell as root and one route per section.",
+      "params": [
+        {
+          "name": "history",
+          "description": "Browser history by default; memory history in tests."
+        }
+      ],
+      "returns": "The router.",
+      "throws": [],
+      "see": [
+        {
+          "target": "AdminShell",
+          "reason": "the root layout."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.AdminApp"
+      ]
+    },
+    {
+      "id": "admin.CustomersPage",
+      "name": "CustomersPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 89,
+      "signature": "(): React.JSX.Element",
+      "summary": "Customers (phase 1).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchApiHealth",
+      "name": "fetchApiHealth",
+      "module": "admin",
+      "file": "apps/admin/src/api.ts",
+      "line": 19,
+      "signature": "(fetchImpl: typeof fetch = fetch): Promise<ApiHealth>",
+      "summary": "Asks the API whether it is ready. A 503 is a valid answer (`not_ready`).",
+      "params": [
+        {
+          "name": "fetchImpl",
+          "description": "`fetch`, replaceable in tests."
+        }
+      ],
+      "returns": "The readiness.",
+      "throws": [
+        "Error when the API cannot be reached or answers something unexpected."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ApiStatusBadge"
+      ]
+    },
+    {
+      "id": "admin.HomePage",
+      "name": "HomePage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 44,
+      "signature": "(): React.JSX.Element",
+      "summary": "Home: a welcome until the dashboard arrives.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.OrdersPage",
+      "name": "OrdersPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 59,
+      "signature": "(): React.JSX.Element",
+      "summary": "Orders (phase 1).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ProductsPage",
+      "name": "ProductsPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 74,
+      "signature": "(): React.JSX.Element",
+      "summary": "Products (phase 1).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.SettingsPage",
+      "name": "SettingsPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 104,
+      "signature": "(): React.JSX.Element",
+      "summary": "Settings (phase 1).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "api.buildServer",
+      "name": "buildServer",
+      "module": "api",
+      "file": "apps/api/src/server.ts",
+      "line": 42,
+      "signature": "({ config, probes }: ServerDependencies): FastifyInstance",
+      "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Configuration and readiness probes."
+        }
+      ],
+      "returns": "The Fastify instance (plugins load on `ready`, `listen` or `inject`).",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerHealthRoutes",
+          "reason": "the health endpoints."
+        },
+        {
+          "target": "resolveLocale",
+          "reason": "the request language."
+        }
+      ],
+      "calls": [
+        "api.registerHealthRoutes",
+        "i18n.parseAcceptLanguage",
+        "i18n.resolveLocale"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.checkDependencyHealth",
+      "name": "checkDependencyHealth",
+      "module": "api",
+      "file": "apps/api/src/health.ts",
+      "line": 27,
+      "signature": "(probe: DependencyProbe, timeoutMs: number): Promise<DependencyCheck>",
+      "summary": "Runs a probe with a timeout and measures it. Never throws.",
+      "params": [
+        {
+          "name": "probe",
+          "description": "The dependency probe."
+        },
+        {
+          "name": "timeoutMs",
+          "description": "Give up after this long."
+        }
+      ],
+      "returns": "Up or down, with latency, and the error when down.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerHealthRoutes"
+      ]
+    },
+    {
+      "id": "api.checkValkeyConnection",
+      "name": "checkValkeyConnection",
+      "module": "api",
+      "file": "apps/api/src/valkey.ts",
+      "line": 59,
+      "signature": "(client: Valkey): Promise<void>",
+      "summary": "Sends `PING`, connecting first when needed.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The client."
+        }
+      ],
+      "returns": "Resolves when Valkey answered.",
+      "throws": [
+        "Error when Valkey is unreachable."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.closeValkeyClient",
+      "name": "closeValkeyClient",
+      "module": "api",
+      "file": "apps/api/src/valkey.ts",
+      "line": 70,
+      "signature": "(client: Valkey): Promise<void>",
+      "summary": "Closes the connection, sending `QUIT` when connected.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The client."
+        }
+      ],
+      "returns": "Resolves when closed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.createValkeyClient",
+      "name": "createValkeyClient",
+      "module": "api",
+      "file": "apps/api/src/valkey.ts",
+      "line": 15,
+      "signature": "(url: string): Valkey",
+      "summary": "Creates a Valkey client that connects on first use and fails fast instead of queueing commands while disconnected (so health checks see outages immediately).",
+      "params": [
+        {
+          "name": "url",
+          "description": "`redis://` or `rediss://` URL."
+        }
+      ],
+      "returns": "The client.",
+      "throws": [],
+      "see": [
+        {
+          "target": "closeValkeyClient",
+          "reason": "closes it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.readApiConfig",
+      "name": "readApiConfig",
+      "module": "api",
+      "file": "apps/api/src/config.ts",
+      "line": 43,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
+      "summary": "Reads and validates the API configuration.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The configuration with defaults applied.",
+      "throws": [
+        "ConfigError naming every missing or invalid variable, without values."
+      ],
+      "see": [
+        {
+          "target": "loadConfig",
+          "reason": "validation and error format."
+        }
+      ],
+      "calls": [
+        "config.loadConfig"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.registerHealthRoutes",
+      "name": "registerHealthRoutes",
+      "module": "api",
+      "file": "apps/api/src/health.ts",
+      "line": 59,
+      "signature": "(app: FastifyInstance, probes: Readonly<Record<string, DependencyProbe>>, timeoutMs: number): void",
+      "summary": "Adds `GET /health/live` (the process answers; never checks dependencies, so a database outage does not get the API restarted) and `GET /health/ready` (every dependency answers in time: 200, else 503). Responses carry statuses and latencies only; errors go to the log.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify instance."
+        },
+        {
+          "name": "probes",
+          "description": "Dependency name → probe."
+        },
+        {
+          "name": "timeoutMs",
+          "description": "Per-probe timeout."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "checkDependencyHealth",
+          "reason": "runs each probe."
+        }
+      ],
+      "calls": [
+        "api.checkDependencyHealth"
+      ],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "api.startApiServer",
+      "name": "startApiServer",
+      "module": "api",
+      "file": "apps/api/src/main.ts",
+      "line": 19,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
+      "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "Resolves once listening.",
+      "throws": [
+        "ConfigError when the configuration is invalid."
+      ],
+      "see": [
+        {
+          "target": "buildServer",
+          "reason": "the server."
+        }
+      ],
+      "calls": [
+        "api.buildServer",
+        "api.checkValkeyConnection",
+        "api.closeValkeyClient",
+        "api.createValkeyClient",
+        "api.readApiConfig",
+        "db.checkDatabaseConnection",
+        "db.closeDatabaseClient",
+        "db.createDatabaseClient"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "config.loadConfig",
+      "name": "loadConfig",
+      "module": "config",
+      "file": "packages/config/src/index.ts",
+      "line": 39,
+      "signature": "(schema: S, environment: Readonly<Record<string, string | undefined>>): z.infer<S>",
+      "summary": "Parses environment variables with a Zod object schema: coerces types, applies defaults, and collects every problem before failing.",
+      "params": [
+        {
+          "name": "schema",
+          "description": "Zod object describing the variables."
+        },
+        {
+          "name": "environment",
+          "description": "The variables, usually `process.env`."
+        }
+      ],
+      "returns": "The typed configuration.",
+      "throws": [
+        "ConfigError listing each invalid or missing variable by name, without values."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.readApiConfig",
+        "db.readDatabaseConfig"
+      ]
+    },
+    {
+      "id": "db.checkDatabaseConnection",
+      "name": "checkDatabaseConnection",
+      "module": "db",
+      "file": "packages/db/src/client.ts",
+      "line": 67,
+      "signature": "(client: DatabaseClient): Promise<void>",
+      "summary": "Runs `SELECT 1` to prove the database answers. Callers add their own timeout.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The client."
+        }
+      ],
+      "returns": "Resolves when the database answered.",
+      "throws": [
+        "Error when the database cannot be reached or refuses the query."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "db.closeDatabaseClient",
+      "name": "closeDatabaseClient",
+      "module": "db",
+      "file": "packages/db/src/client.ts",
+      "line": 56,
+      "signature": "(client: DatabaseClient): Promise<void>",
+      "summary": "Closes the pool, waiting up to 5 seconds for running queries.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The client to close."
+        }
+      ],
+      "returns": "Resolves when closed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer",
+        "db.runMigrations"
+      ]
+    },
+    {
+      "id": "db.createDatabaseClient",
+      "name": "createDatabaseClient",
+      "module": "db",
+      "file": "packages/db/src/client.ts",
+      "line": 36,
+      "signature": "(url: string, options: DatabaseClientOptions = {}): DatabaseClient",
+      "summary": "Opens a connection pool and wraps it in Drizzle. Connections open lazily on first query.",
+      "params": [
+        {
+          "name": "url",
+          "description": "`postgres://` URL (the app role's for apps)."
+        },
+        {
+          "name": "options",
+          "description": "Name, pool size and connect timeout."
+        }
+      ],
+      "returns": "The client.",
+      "throws": [],
+      "see": [
+        {
+          "target": "closeDatabaseClient",
+          "reason": "closes it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer",
+        "db.runMigrations"
+      ]
+    },
+    {
+      "id": "db.readDatabaseConfig",
+      "name": "readDatabaseConfig",
+      "module": "db",
+      "file": "packages/db/src/config.ts",
+      "line": 28,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): DatabaseConfig",
+      "summary": "Reads and validates the database URLs.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The URLs.",
+      "throws": [
+        "ConfigError naming the missing or invalid variables."
+      ],
+      "see": [
+        {
+          "target": "loadConfig",
+          "reason": "validation and error format."
+        }
+      ],
+      "calls": [
+        "config.loadConfig"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "db.runMigrations",
+      "name": "runMigrations",
+      "module": "db",
+      "file": "packages/db/src/migrate.ts",
+      "line": 18,
+      "signature": "(ownerUrl: string, migrationsFolder: string): Promise<void>",
+      "summary": "Applies the migrations in a folder that have not run yet, in one transaction each, connected as the owner role (the app role cannot create tables).",
+      "params": [
+        {
+          "name": "ownerUrl",
+          "description": "`postgres://` URL of `zkzok_owner`."
+        },
+        {
+          "name": "migrationsFolder",
+          "description": "Folder with `meta/_journal.json` and the `.sql` files."
+        }
+      ],
+      "returns": "Resolves when the database is up to date.",
+      "throws": [
+        "Error when a migration fails; earlier ones stay applied."
+      ],
+      "see": [
+        {
+          "target": "createDatabaseClient",
+          "reason": "the connection used."
+        }
+      ],
+      "calls": [
+        "db.closeDatabaseClient",
+        "db.createDatabaseClient"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.checkDependencyFreshness",
+      "name": "checkDependencyFreshness",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/check.ts",
+      "line": 174,
+      "signature": "(repoRoot: string, readers: RegistryReaders, options: FreshnessOptions): Promise<FreshnessReport>",
+      "summary": "Checks npm packages, pnpm, Node, Docker images and GitHub Actions against their latest secure versions, applying `dependency-exceptions.json`. An exception narrows the target to its range and fails once its review date has passed.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        },
+        {
+          "name": "readers",
+          "description": "Registry readers (real or fake)."
+        },
+        {
+          "name": "options",
+          "description": "Time and cooldown."
+        }
+      ],
+      "returns": "Findings sorted by name, version and status, and how many versions were checked.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listDirectDependencies",
+          "reason": "npm and pnpm."
+        },
+        {
+          "target": "listDockerImages",
+          "reason": "Docker."
+        },
+        {
+          "target": "readNodeVersion",
+          "reason": "Node."
+        },
+        {
+          "target": "listGitHubActions",
+          "reason": "GitHub Actions."
+        },
+        {
+          "target": "loadDependencyExceptions",
+          "reason": "exceptions."
+        }
+      ],
+      "calls": [
+        "dependency-freshness.listDirectDependencies",
+        "dependency-freshness.listDockerImages",
+        "dependency-freshness.listGitHubActions",
+        "dependency-freshness.loadDependencyExceptions",
+        "dependency-freshness.readNodeVersion"
+      ],
+      "calledBy": [
+        "dependency-freshness.runDependencyFreshnessCli"
+      ]
+    },
+    {
+      "id": "dependency-freshness.createRegistryReaders",
+      "name": "createRegistryReaders",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 175,
+      "signature": "(): RegistryReaders",
+      "summary": "Builds the readers that talk to the real registries.",
+      "params": [],
+      "returns": "The registry readers.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchNpmReleases",
+          "reason": "npm."
+        },
+        {
+          "target": "fetchDockerTags",
+          "reason": "Docker Hub."
+        },
+        {
+          "target": "fetchNodeReleases",
+          "reason": "Node.js."
+        },
+        {
+          "target": "fetchGitHubActionTags",
+          "reason": "GitHub Actions tags."
+        },
+        {
+          "target": "fetchGitCommitDate",
+          "reason": "their dates."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.runDependencyFreshnessCli"
+      ]
+    },
+    {
+      "id": "dependency-freshness.fetchDockerTags",
+      "name": "fetchDockerTags",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 59,
+      "signature": "(image: string): Promise<DockerTag[]>",
+      "summary": "Lists the tags of a Docker Hub image (most recently pushed first, up to 500).",
+      "params": [
+        {
+          "name": "image",
+          "description": "The image, e.g. `postgres` or `valkey/valkey`."
+        }
+      ],
+      "returns": "The tags with their last push time.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.fetchGitCommitDate",
+      "name": "fetchGitCommitDate",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 138,
+      "signature": "(repository: string, sha: string): Promise<Date>",
+      "summary": "Reads a commit's date by fetching that one commit (depth 1) into a scratch repository. Calls are queued, since git cannot fetch into one repository in parallel, and cached.",
+      "params": [
+        {
+          "name": "repository",
+          "description": "`owner/repo`."
+        },
+        {
+          "name": "sha",
+          "description": "The commit."
+        }
+      ],
+      "returns": "The commit date.",
+      "throws": [
+        "Error when the commit cannot be fetched."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.fetchGitHubActionTags",
+      "name": "fetchGitHubActionTags",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 102,
+      "signature": "(repository: string): Promise<GitTag[]>",
+      "summary": "Lists the tags of a public GitHub repository with `git ls-remote` (no API token needed), resolving annotated tags to the commit they point to.",
+      "params": [
+        {
+          "name": "repository",
+          "description": "`owner/repo`."
+        }
+      ],
+      "returns": "The tags and their commit SHAs.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.fetchNodeReleases",
+      "name": "fetchNodeReleases",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 84,
+      "signature": "(): Promise<NodeRelease[]>",
+      "summary": "Lists Node.js releases from nodejs.org.",
+      "params": [],
+      "returns": "Releases with their LTS flag.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.fetchNpmReleases",
+      "name": "fetchNpmReleases",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/registries.ts",
+      "line": 39,
+      "signature": "(name: string): Promise<Release[]>",
+      "summary": "Lists every published version of an npm package with its publish time.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The package, e.g. `react` or `@types/node`."
+        }
+      ],
+      "returns": "The releases; empty when the package does not exist.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.formatFinding",
+      "name": "formatFinding",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/cli.ts",
+      "line": 20,
+      "signature": "(finding: FreshnessFinding): string",
+      "summary": "Formats one finding as a line of the report.",
+      "params": [
+        {
+          "name": "finding",
+          "description": "The finding."
+        }
+      ],
+      "returns": "The line.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.runDependencyFreshnessCli"
+      ]
+    },
+    {
+      "id": "dependency-freshness.isStableVersion",
+      "name": "isStableVersion",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/versions.ts",
+      "line": 17,
+      "signature": "(version: string): boolean",
+      "summary": "Tells whether a version is a stable release (no `-rc`, `-beta`, `-dev`…).",
+      "params": [
+        {
+          "name": "version",
+          "description": "A semver version."
+        }
+      ],
+      "returns": "True for a valid version without a pre-release part.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.selectNewestStableRelease"
+      ]
+    },
+    {
+      "id": "dependency-freshness.listDirectDependencies",
+      "name": "listDirectDependencies",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 66,
+      "signature": "(repoRoot: string): TrackedDependency[]",
+      "summary": "Lists every pinned npm dependency of the root and workspace packages, plus pnpm from `packageManager`. Workspace links and non-version specs are skipped; a range counts as its lowest version. Each name and version appears once, sorted by name then version.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        }
+      ],
+      "returns": "The npm dependencies.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
+    },
+    {
+      "id": "dependency-freshness.listDockerImages",
+      "name": "listDockerImages",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 99,
+      "signature": "(repoRoot: string): TrackedDependency[]",
+      "summary": "Lists the Docker images pinned in `compose.yaml`, in `docker run` commands of the root `package.json`, `lefthook.yml` and the workflows, and in the `FROM` lines of every package's `Dockerfile`, sorted by name then tag. Each image and tag appears once.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        }
+      ],
+      "returns": "The images with their tags.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "registry.listWorkspacePackageFolders"
+      ],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
+    },
+    {
+      "id": "dependency-freshness.listGitHubActions",
+      "name": "listGitHubActions",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 210,
+      "signature": "(repoRoot: string): TrackedDependency[]",
+      "summary": "Lists the GitHub Actions used by the workflows (`.github/workflows/*.yml`) and local actions (`.github/actions/<name>/action.yml`). Local (`./…`) and `docker://` uses are skipped. A use pinned by SHA carries the tag from its `# vX.Y.Z` comment; one pinned by tag has no `pin`, which the check reports. Sorted by name, each name and version once.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        }
+      ],
+      "returns": "The actions, as `owner/repo` with the version and pin.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
+    },
+    {
+      "id": "dependency-freshness.loadDependencyExceptions",
+      "name": "loadDependencyExceptions",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 161,
+      "signature": "(repoRoot: string): Map<string, DependencyException>",
+      "summary": "Reads `dependency-exceptions.json` (an array); none when the file is absent.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        }
+      ],
+      "returns": "The exceptions by name.",
+      "throws": [
+        "Error when the file is not an array of complete exceptions."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
+    },
+    {
+      "id": "dependency-freshness.readNodeVersion",
+      "name": "readNodeVersion",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/sources.ts",
+      "line": 147,
+      "signature": "(repoRoot: string): TrackedDependency | undefined",
+      "summary": "Reads the Node version pinned in `.nvmrc`.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute repository root."
+        }
+      ],
+      "returns": "The Node dependency, or undefined without `.nvmrc`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.checkDependencyFreshness"
+      ]
+    },
+    {
+      "id": "dependency-freshness.runDependencyFreshnessCli",
+      "name": "runDependencyFreshnessCli",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/cli.ts",
+      "line": 42,
+      "signature": "(repoRoot = process.cwd()): Promise<number>",
+      "summary": "Runs the check on a repository and prints the report.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Repository root (default: current directory)."
+        }
+      ],
+      "returns": "The process exit code: 0 when everything is current, 1 otherwise.",
+      "throws": [],
+      "see": [
+        {
+          "target": "checkDependencyFreshness",
+          "reason": "the check."
+        }
+      ],
+      "calls": [
+        "dependency-freshness.checkDependencyFreshness",
+        "dependency-freshness.createRegistryReaders",
+        "dependency-freshness.formatFinding"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.selectNewestMatchingTag",
+      "name": "selectNewestMatchingTag",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/versions.ts",
+      "line": 78,
+      "signature": "(current: string, tags: readonly string[]): string | undefined",
+      "summary": "Picks the newest Docker tag with the same shape as the current one: same `v` prefix, same number of version parts (major, major.minor or full) and same suffix.",
+      "params": [
+        {
+          "name": "current",
+          "description": "The pinned tag, e.g. `9.2-alpine`."
+        },
+        {
+          "name": "tags",
+          "description": "All tags of the image."
+        }
+      ],
+      "returns": "The newest matching tag, or undefined when the current tag has no version shape.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "dependency-freshness.selectNewestStableRelease",
+      "name": "selectNewestStableRelease",
+      "module": "dependency-freshness",
+      "file": "tools/dependency-freshness/src/versions.ts",
+      "line": 40,
+      "signature": "(releases: readonly Release[], selection: ReleaseSelection): string | undefined",
+      "summary": "Picks the highest stable version (by semver, not by date) published at least `minAgeDays` ago and inside the optional range.",
+      "params": [
+        {
+          "name": "releases",
+          "description": "Published releases."
+        },
+        {
+          "name": "selection",
+          "description": "Time, cooldown and range."
+        }
+      ],
+      "returns": "The version, or undefined when none qualifies.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isStableVersion",
+          "reason": "filters pre-releases."
+        }
+      ],
+      "calls": [
+        "dependency-freshness.isStableVersion"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "design-tokens.buildColorVariables",
+      "name": "buildColorVariables",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 130,
+      "signature": "(figma: FigmaExport): Record<keyof typeof THEME_MODES, Record<string, string>>",
+      "summary": "Resolves every semantic colour for both themes.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "`{ light: { background: '#ffffff', … }, dark: { … } }`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveVariableValue",
+          "reason": "follows aliases into Primitives."
+        }
+      ],
+      "calls": [
+        "design-tokens.findCollection",
+        "design-tokens.resolveVariableValue"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss",
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.buildRadiusVariables",
+      "name": "buildRadiusVariables",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 183,
+      "signature": "(figma: FigmaExport): Record<string, string>",
+      "summary": "Reads the corner radii (`radius/*` in the Spacing collection), skipping `none` and `full` which Tailwind already provides.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "Radius name to pixel value, e.g. `{ md: '8px' }`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "design-tokens.findCollection",
+        "design-tokens.resolveVariableValue"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.buildShadowVariables",
+      "name": "buildShadowVariables",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 211,
+      "signature": "(figma: FigmaExport): Record<string, string>",
+      "summary": "Converts the `Shadow/*` effect styles to CSS `box-shadow` values.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "Shadow name to value, e.g. `{ md: '0 4px 6px -1px …, …' }`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatShadowLayer",
+          "reason": "each layer."
+        }
+      ],
+      "calls": [
+        "design-tokens.formatStyleSlug"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.buildTextStyleUtilities",
+      "name": "buildTextStyleUtilities",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 231,
+      "signature": "(figma: FigmaExport): TextStyleUtility[]",
+      "summary": "Converts every Figma text style to CSS values. A bound font size becomes a variable, so it follows the Arabic sizes automatically.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "One utility per text style, in Figma order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertLineHeight",
+          "reason": "line height."
+        },
+        {
+          "target": "convertLetterSpacing",
+          "reason": "letter spacing."
+        },
+        {
+          "target": "mapFontWeight",
+          "reason": "weight."
+        }
+      ],
+      "calls": [
+        "design-tokens.convertLetterSpacing",
+        "design-tokens.convertLineHeight",
+        "design-tokens.formatPixelsAsRem",
+        "design-tokens.formatStyleSlug",
+        "design-tokens.mapFontWeight"
+      ],
+      "calledBy": [
+        "design-tokens.renderTextStyleNamesModule",
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.buildTypographyVariables",
+      "name": "buildTypographyVariables",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 153,
+      "signature": "(figma: FigmaExport): Record<keyof typeof LANGUAGE_MODES, LanguageTypography>",
+      "summary": "Builds the font family and font sizes for each interface language.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "Typography per language (`en`, `ar`).",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatPixelsAsRem",
+          "reason": "size conversion."
+        }
+      ],
+      "calls": [
+        "design-tokens.findCollection",
+        "design-tokens.formatPixelsAsRem",
+        "design-tokens.resolveVariableValue"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.calculateContrastRatio",
+      "name": "calculateContrastRatio",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/contrast.ts",
+      "line": 67,
+      "signature": "(first: string, second: string): number",
+      "summary": "Computes the WCAG contrast ratio between two colours.",
+      "params": [
+        {
+          "name": "first",
+          "description": "First colour."
+        },
+        {
+          "name": "second",
+          "description": "Second colour."
+        }
+      ],
+      "returns": "Ratio from 1 (same colour) to 21 (black on white).",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateRelativeLuminance",
+          "reason": "luminance of each colour."
+        }
+      ],
+      "calls": [
+        "design-tokens.calculateRelativeLuminance"
+      ],
+      "calledBy": [
+        "design-tokens.checkContrastPairs"
+      ]
+    },
+    {
+      "id": "design-tokens.calculateRelativeLuminance",
+      "name": "calculateRelativeLuminance",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/contrast.ts",
+      "line": 49,
+      "signature": "(hex: string): number",
+      "summary": "Computes the relative luminance of a `#rrggbb` colour (WCAG 2.1 definition).",
+      "params": [
+        {
+          "name": "hex",
+          "description": "Colour as `#rrggbb` (an alpha suffix is ignored)."
+        }
+      ],
+      "returns": "Luminance between 0 (black) and 1 (white).",
+      "throws": [
+        "Error when the colour is not a hex colour."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.calculateContrastRatio"
+      ]
+    },
+    {
+      "id": "design-tokens.checkContrastPairs",
+      "name": "checkContrastPairs",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/contrast.ts",
+      "line": 82,
+      "signature": "(themes: Readonly<Record<string, Readonly<Record<string, string>>>>, pairs: readonly (readonly [string, string])[] = CONTRAST_PAIRS): ContrastFailure[]",
+      "summary": "Checks every pair in `CONTRAST_PAIRS` in every theme.",
+      "params": [
+        {
+          "name": "themes",
+          "description": "Resolved colours per theme, e.g. `{ light: { background: '#ffffff', … } }`."
+        },
+        {
+          "name": "pairs",
+          "description": "Pairs to check; defaults to the design system pairs."
+        }
+      ],
+      "returns": "Failures below `MIN_TEXT_CONTRAST`; empty when all pass.",
+      "throws": [
+        "Error when a pair names a colour that does not exist."
+      ],
+      "see": [
+        {
+          "target": "calculateContrastRatio",
+          "reason": "ratio of each pair."
+        }
+      ],
+      "calls": [
+        "design-tokens.calculateContrastRatio"
+      ],
+      "calledBy": [
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.convertLetterSpacing",
+      "name": "convertLetterSpacing",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 90,
+      "signature": "(letterSpacing: FigmaMeasure, fontSize: number): string",
+      "summary": "Converts a Figma letter spacing to em, so it scales with the font size.",
+      "params": [
+        {
+          "name": "letterSpacing",
+          "description": "Figma letter spacing."
+        },
+        {
+          "name": "fontSize",
+          "description": "Font size in pixels."
+        }
+      ],
+      "returns": "e.g. `-0.025em`, or `0` when there is no spacing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatRounded",
+          "reason": "rounding."
+        }
+      ],
+      "calls": [
+        "design-tokens.formatRounded"
+      ],
+      "calledBy": [
+        "design-tokens.buildTextStyleUtilities"
+      ]
+    },
+    {
+      "id": "design-tokens.convertLineHeight",
+      "name": "convertLineHeight",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 75,
+      "signature": "(lineHeight: FigmaMeasure, fontSize: number): string",
+      "summary": "Converts a Figma line height to a unitless CSS value relative to the font size.",
+      "params": [
+        {
+          "name": "lineHeight",
+          "description": "Figma line height."
+        },
+        {
+          "name": "fontSize",
+          "description": "Font size in pixels."
+        }
+      ],
+      "returns": "e.g. `1.1`, or `normal` for AUTO.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatRounded",
+          "reason": "rounding."
+        }
+      ],
+      "calls": [
+        "design-tokens.formatRounded"
+      ],
+      "calledBy": [
+        "design-tokens.buildTextStyleUtilities"
+      ]
+    },
+    {
+      "id": "design-tokens.findCollection",
+      "name": "findCollection",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/figma-export.ts",
+      "line": 142,
+      "signature": "(figma: FigmaExport, name: string): FigmaCollection",
+      "summary": "Finds a collection by name.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        },
+        {
+          "name": "name",
+          "description": "Collection name."
+        }
+      ],
+      "returns": "The collection.",
+      "throws": [
+        "Error when it does not exist."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildColorVariables",
+        "design-tokens.buildRadiusVariables",
+        "design-tokens.buildTypographyVariables",
+        "design-tokens.parseFigmaExport"
+      ]
+    },
+    {
+      "id": "design-tokens.formatCssDeclarations",
+      "name": "formatCssDeclarations",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/render.ts",
+      "line": 28,
+      "signature": "(values: Readonly<Record<string, string>>, prefix: string, valueOf: (name: string, value: string) => string = (_name, value) => value): string[]",
+      "summary": "Formats a map as indented CSS declarations with a name prefix.",
+      "params": [
+        {
+          "name": "values",
+          "description": "Name to value."
+        },
+        {
+          "name": "prefix",
+          "description": "Prefix for each property, e.g. `--` or `--color-`."
+        },
+        {
+          "name": "valueOf",
+          "description": "Builds the value from the entry, for `var()` indirection."
+        }
+      ],
+      "returns": "One declaration per line.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.formatTypographyDeclarations",
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.formatPixelsAsRem",
+      "name": "formatPixelsAsRem",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 52,
+      "signature": "(pixels: number): string",
+      "summary": "Formats pixels as rem on a 16px root, trimming trailing zeros.",
+      "params": [
+        {
+          "name": "pixels",
+          "description": "Size in pixels."
+        }
+      ],
+      "returns": "e.g. `0.8125rem`, or `0` for zero.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildTextStyleUtilities",
+        "design-tokens.buildTypographyVariables"
+      ]
+    },
+    {
+      "id": "design-tokens.formatRounded",
+      "name": "formatRounded",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 63,
+      "signature": "(value: number, digits = 3): string",
+      "summary": "Rounds a number to at most `digits` decimals and returns it as text.",
+      "params": [
+        {
+          "name": "value",
+          "description": "The number."
+        },
+        {
+          "name": "digits",
+          "description": "Maximum decimals."
+        }
+      ],
+      "returns": "The rounded number as a string.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.convertLetterSpacing",
+        "design-tokens.convertLineHeight"
+      ]
+    },
+    {
+      "id": "design-tokens.formatShadowLayer",
+      "name": "formatShadowLayer",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 199,
+      "signature": "(shadow: FigmaShadow): string",
+      "summary": "Formats one shadow layer as CSS.",
+      "params": [
+        {
+          "name": "shadow",
+          "description": "Figma drop shadow."
+        }
+      ],
+      "returns": "e.g. `0 4px 6px -1px #0000001a`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "design-tokens.formatStyleSlug",
+      "name": "formatStyleSlug",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 116,
+      "signature": "(name: string): string",
+      "summary": "Turns a Figma style name into a CSS-friendly slug.",
+      "params": [
+        {
+          "name": "name",
+          "description": "e.g. `Body/Small Medium`."
+        }
+      ],
+      "returns": "e.g. `body-small-medium`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildShadowVariables",
+        "design-tokens.buildTextStyleUtilities"
+      ]
+    },
+    {
+      "id": "design-tokens.formatTypographyDeclarations",
+      "name": "formatTypographyDeclarations",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/render.ts",
+      "line": 45,
+      "signature": "(typography: LanguageTypography): string[]",
+      "summary": "Formats the typography variables of one language.",
+      "params": [
+        {
+          "name": "typography",
+          "description": "Family and sizes of the language."
+        }
+      ],
+      "returns": "Declarations for `--font-sans-family` and `--font-size-*`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatCssDeclarations",
+          "reason": "formats the sizes."
+        }
+      ],
+      "calls": [
+        "design-tokens.formatCssDeclarations"
+      ],
+      "calledBy": [
+        "design-tokens.renderTokensCss"
+      ]
+    },
+    {
+      "id": "design-tokens.mapFontWeight",
+      "name": "mapFontWeight",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/build.ts",
+      "line": 103,
+      "signature": "(fontStyle: string): number",
+      "summary": "Maps a Figma font style name to a CSS font weight.",
+      "params": [
+        {
+          "name": "fontStyle",
+          "description": "e.g. `Regular`, `Semi Bold`, `SemiBold`, `Bold`."
+        }
+      ],
+      "returns": "The numeric weight.",
+      "throws": [
+        "Error for an unknown style."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildTextStyleUtilities"
+      ]
+    },
+    {
+      "id": "design-tokens.parseFigmaExport",
+      "name": "parseFigmaExport",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/figma-export.ts",
+      "line": 104,
+      "signature": "(input: unknown): FigmaExport",
+      "summary": "Checks that a parsed JSON value has the shape of a Figma export and returns it typed. Only the fields the generator relies on are checked, so a renamed collection or a missing mode fails loudly instead of producing broken CSS.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The parsed JSON."
+        }
+      ],
+      "returns": "The typed export.",
+      "throws": [
+        "Error naming the first missing collection, mode or list."
+      ],
+      "see": [
+        {
+          "target": "findCollection",
+          "reason": "looks up each required collection."
+        }
+      ],
+      "calls": [
+        "design-tokens.findCollection"
+      ],
+      "calledBy": [
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.renderTextStyleNamesModule",
+      "name": "renderTextStyleNamesModule",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/render.ts",
+      "line": 132,
+      "signature": "(figma: FigmaExport): string",
+      "summary": "Renders a TypeScript module listing the text style utility names, so code that needs them (class merging in",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "The module source, ending with a newline.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildTextStyleUtilities",
+          "reason": "the names come from the same conversion."
+        }
+      ],
+      "calls": [
+        "design-tokens.buildTextStyleUtilities"
+      ],
+      "calledBy": [
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.renderTokensCss",
+      "name": "renderTokensCss",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/render.ts",
+      "line": 66,
+      "signature": "(figma: FigmaExport): string",
+      "summary": "Renders the complete `tokens.css`. Light colours and English typography sit on `:root`; dark colours on `[data-theme=\"dark\"]`; Arabic typography on `:lang(ar)`, where letter spacing is zero because spacing breaks the joins between Arabic letters.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "The stylesheet text, ending with a newline.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildColorVariables",
+          "reason": "colours."
+        },
+        {
+          "target": "buildTypographyVariables",
+          "reason": "fonts and sizes."
+        },
+        {
+          "target": "buildRadiusVariables",
+          "reason": "radii."
+        },
+        {
+          "target": "buildShadowVariables",
+          "reason": "shadows."
+        },
+        {
+          "target": "buildTextStyleUtilities",
+          "reason": "text styles."
+        }
+      ],
+      "calls": [
+        "design-tokens.buildColorVariables",
+        "design-tokens.buildRadiusVariables",
+        "design-tokens.buildShadowVariables",
+        "design-tokens.buildTextStyleUtilities",
+        "design-tokens.buildTypographyVariables",
+        "design-tokens.formatCssDeclarations",
+        "design-tokens.formatTypographyDeclarations"
+      ],
+      "calledBy": [
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
+      "id": "design-tokens.resolveVariableValue",
+      "name": "resolveVariableValue",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/figma-export.ts",
+      "line": 158,
+      "signature": "(figma: FigmaExport, variable: FigmaVariable, mode: string): string | number",
+      "summary": "Resolves a variable's value in a mode, following aliases to a literal. Aliases may point into another collection; a single-mode target uses its only mode.",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        },
+        {
+          "name": "variable",
+          "description": "The variable to resolve."
+        },
+        {
+          "name": "mode",
+          "description": "Mode name in the variable's own collection."
+        }
+      ],
+      "returns": "The literal value.",
+      "throws": [
+        "Error on a missing mode, a missing alias target or an alias cycle."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "design-tokens.buildColorVariables",
+        "design-tokens.buildRadiusVariables",
+        "design-tokens.buildTypographyVariables"
+      ]
+    },
+    {
+      "id": "design-tokens.runDesignTokensCli",
+      "name": "runDesignTokensCli",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/cli.ts",
+      "line": 32,
+      "signature": "(argv: readonly string[]): number",
+      "summary": "Runs the design-tokens command.",
+      "params": [
+        {
+          "name": "argv",
+          "description": "Arguments; `--check` compares instead of writing, `--root <dir>` sets the repo root."
+        }
+      ],
+      "returns": "Exit code: 0 on success, 1 on low contrast or an outdated stylesheet.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseFigmaExport",
+          "reason": "reads the export."
+        },
+        {
+          "target": "renderTokensCss",
+          "reason": "builds the stylesheet."
+        },
+        {
+          "target": "renderTextStyleNamesModule",
+          "reason": "builds the text style name list."
+        },
+        {
+          "target": "checkContrastPairs",
+          "reason": "contrast check."
+        }
+      ],
+      "calls": [
+        "design-tokens.buildColorVariables",
+        "design-tokens.checkContrastPairs",
+        "design-tokens.parseFigmaExport",
+        "design-tokens.renderTextStyleNamesModule",
+        "design-tokens.renderTokensCss"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "i18n.applyDocumentLocale",
+      "name": "applyDocumentLocale",
+      "module": "i18n",
+      "file": "packages/i18n/src/document.ts",
+      "line": 16,
+      "signature": "(locale: SupportedLocale, root: HTMLElement = document.documentElement): 'rtl' | 'ltr'",
+      "summary": "Sets `lang` and `dir` on the root element, so CSS logical properties, the `rtl:` variant and screen readers follow the language.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "root",
+          "description": "The element to update; defaults to `<html>`."
+        }
+      ],
+      "returns": "The direction that was applied.",
+      "throws": [],
+      "see": [
+        {
+          "target": "getTextDirection",
+          "reason": "the direction of each language."
+        }
+      ],
+      "calls": [
+        "i18n.getTextDirection"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.compareCatalogs",
+      "name": "compareCatalogs",
+      "module": "i18n",
+      "file": "packages/i18n/src/catalog.ts",
+      "line": 64,
+      "signature": "(reference: MessageCatalog, other: MessageCatalog): CatalogProblem[]",
+      "summary": "Compares a catalog with the reference: keys missing or extra, messages whose arguments differ (plural branches may differ, e.g. Arabic has six), and messages that do not parse. Use it in each app's tests for its own catalogs.",
+      "params": [
+        {
+          "name": "reference",
+          "description": "The reference catalog (English)."
+        },
+        {
+          "name": "other",
+          "description": "The catalog to check."
+        }
+      ],
+      "returns": "Problems sorted by key; empty when the catalogs match.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "i18n.createTranslator",
+      "name": "createTranslator",
+      "module": "i18n",
+      "file": "packages/i18n/src/translator.ts",
+      "line": 97,
+      "signature": "(locale: SupportedLocale, catalog: C, options: TranslatorOptions = {}): Translator<C>",
+      "summary": "Creates a translator for one language and catalog. Messages are compiled once and cached; numbers inside messages use Western digits. Never throws: a missing or broken message returns its key and is reported to `onError`.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "catalog",
+          "description": "Its messages (the shared ones, an app's own, or both merged)."
+        },
+        {
+          "name": "options",
+          "description": "Isolation, error reporting and region."
+        }
+      ],
+      "returns": "The translate function.",
+      "throws": [],
+      "see": [
+        {
+          "target": "wrapBidiIsolate",
+          "reason": "applied to text arguments that are printed."
+        },
+        {
+          "target": "toIntlLocale",
+          "reason": "the locale used for numbers and dates in messages."
+        }
+      ],
+      "calls": [
+        "i18n.toIntlLocale",
+        "i18n.wrapBidiIsolate"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.formatCurrency",
+      "name": "formatCurrency",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 37,
+      "signature": "(locale: SupportedLocale, amount: number, currency: string, region?: string): string",
+      "summary": "Formats an amount of money with the currency's own number of decimals (from CLDR): none for SYP and IQD, two for SAR, three for JOD and KWD.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "amount",
+          "description": "The amount in major units (e.g. 49.5 riyals)."
+        },
+        {
+          "name": "currency",
+          "description": "ISO 4217 code, e.g. `SAR`."
+        },
+        {
+          "name": "region",
+          "description": "Optional country, e.g. `SA`."
+        }
+      ],
+      "returns": "The formatted amount, e.g. `SAR 49.00`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatNumber",
+          "reason": "the general number formatter."
+        }
+      ],
+      "calls": [
+        "i18n.formatNumber"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.formatDate",
+      "name": "formatDate",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 56,
+      "signature": "(locale: SupportedLocale, date: Date, options?: Intl.DateTimeFormatOptions, region?: string): string",
+      "summary": "Formats a date (and optionally time) in the Gregorian calendar with Western digits.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "date",
+          "description": "The date."
+        },
+        {
+          "name": "options",
+          "description": "`Intl.DateTimeFormat` options; pass `timeZone` for the store's zone."
+        },
+        {
+          "name": "region",
+          "description": "Optional country, e.g. `SA`."
+        }
+      ],
+      "returns": "The formatted date, e.g. `7 ديسمبر 2026`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "toIntlLocale",
+          "reason": "digits and calendar."
+        }
+      ],
+      "calls": [
+        "i18n.toIntlLocale"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.formatList",
+      "name": "formatList",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 73,
+      "signature": "(locale: SupportedLocale, items: readonly string[], options?: Intl.ListFormatOptions): string",
+      "summary": "Joins items into a sentence-style list: \"a, b, and c\" or \"أ وب\".",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "items",
+          "description": "The items."
+        },
+        {
+          "name": "options",
+          "description": "`Intl.ListFormat` options (conjunction or disjunction)."
+        }
+      ],
+      "returns": "The joined list.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.toIntlLocale"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider"
+      ]
+    },
+    {
+      "id": "i18n.formatNumber",
+      "name": "formatNumber",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 17,
+      "signature": "(locale: SupportedLocale, value: number, options?: Intl.NumberFormatOptions, region?: string): string",
+      "summary": "Formats a number in the language's conventions, with Western digits.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "value",
+          "description": "The number."
+        },
+        {
+          "name": "options",
+          "description": "`Intl.NumberFormat` options (percent, compact…)."
+        },
+        {
+          "name": "region",
+          "description": "Optional country, e.g. `SA`."
+        }
+      ],
+      "returns": "The formatted number, e.g. `1,234.5`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "toIntlLocale",
+          "reason": "digits and calendar."
+        }
+      ],
+      "calls": [
+        "i18n.toIntlLocale"
+      ],
+      "calledBy": [
+        "i18n.I18nProvider",
+        "i18n.formatCurrency"
+      ]
+    },
+    {
+      "id": "i18n.getTextDirection",
+      "name": "getTextDirection",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 35,
+      "signature": "(locale: SupportedLocale): 'rtl' | 'ltr'",
+      "summary": "Returns the text direction of a language.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "`rtl` for Arabic, `ltr` otherwise.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "i18n.I18nProvider",
+        "i18n.applyDocumentLocale"
+      ]
+    },
+    {
+      "id": "i18n.I18nProvider",
+      "name": "I18nProvider",
+      "module": "i18n",
+      "file": "packages/i18n/src/react.tsx",
+      "line": 72,
+      "signature": "({ initialLocale, catalogs, region, applyToDocument = true, onError, children, }: I18nProviderProps<C>): React.JSX.Element",
+      "summary": "Holds the current language and gives the tree a translator and formatters for it.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Starting language, catalogs, region and options."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useI18n",
+          "reason": "reads it."
+        },
+        {
+          "target": "createTranslator",
+          "reason": "builds the translator."
+        },
+        {
+          "target": "applyDocumentLocale",
+          "reason": "updates `<html>`."
+        }
+      ],
+      "calls": [
+        "i18n.applyDocumentLocale",
+        "i18n.createTranslator",
+        "i18n.formatCurrency",
+        "i18n.formatDate",
+        "i18n.formatList",
+        "i18n.formatNumber",
+        "i18n.getTextDirection"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "i18n.isSupportedLocale",
+      "name": "isSupportedLocale",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 25,
+      "signature": "(value: string): value is SupportedLocale",
+      "summary": "Tells whether a value is one of the supported languages.",
+      "params": [
+        {
+          "name": "value",
+          "description": "A language code such as `ar`."
+        }
+      ],
+      "returns": "True for a supported language.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "i18n.resolveLocale"
+      ]
+    },
+    {
+      "id": "i18n.parseAcceptLanguage",
+      "name": "parseAcceptLanguage",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 58,
+      "signature": "(header: string): string[]",
+      "summary": "Reads the language tags of an `Accept-Language` header, highest weight first.",
+      "params": [
+        {
+          "name": "header",
+          "description": "The header value, e.g. `en-US, ar;q=0.9`."
+        }
+      ],
+      "returns": "The tags in preference order; tags with weight 0 are dropped.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "i18n.resolveLocale",
+      "name": "resolveLocale",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 79,
+      "signature": "(preferences: readonly string[]): SupportedLocale",
+      "summary": "Picks the first supported language from preferences, matching on the base language (`ar-SY` → `ar`), and falls back to Arabic.",
+      "params": [
+        {
+          "name": "preferences",
+          "description": "Tags in preference order (user setting, store default, header…)."
+        }
+      ],
+      "returns": "The language to use.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseAcceptLanguage",
+          "reason": "turns a header into preferences."
+        }
+      ],
+      "calls": [
+        "i18n.isSupportedLocale"
+      ],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "i18n.toIntlLocale",
+      "name": "toIntlLocale",
+      "module": "i18n",
+      "file": "packages/i18n/src/locales.ts",
+      "line": 48,
+      "signature": "(locale: SupportedLocale, region?: string): string",
+      "summary": "Builds the `Intl` locale tag every formatter uses: Western digits (`nu-latn`) and the Gregorian calendar (`ca-gregory`) in all languages, since some Arabic regions default to Arabic-Indic digits or the Hijri calendar.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "region",
+          "description": "Optional ISO 3166 country of the store or customer, e.g. `SA`."
+        }
+      ],
+      "returns": "The tag, e.g. `ar-SA-u-ca-gregory-nu-latn`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "i18n.createTranslator",
+        "i18n.formatDate",
+        "i18n.formatList",
+        "i18n.formatNumber"
+      ]
+    },
+    {
+      "id": "i18n.useI18n",
+      "name": "useI18n",
+      "module": "i18n",
+      "file": "packages/i18n/src/react.tsx",
+      "line": 111,
+      "signature": "(): I18nValue<C>",
+      "summary": "Returns the language, translator and formatters of the nearest `I18nProvider`. Pass the catalog type for typed keys: `useI18n<typeof en>()`.",
+      "params": [],
+      "returns": "The i18n value.",
+      "throws": [
+        "Error when there is no `I18nProvider` above."
+      ],
+      "see": [
+        {
+          "target": "I18nProvider",
+          "reason": "provides it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.AdminShell",
+        "admin.ApiStatusBadge",
+        "admin.HomePage"
+      ]
+    },
+    {
+      "id": "i18n.wrapBidiIsolate",
+      "name": "wrapBidiIsolate",
+      "module": "i18n",
+      "file": "packages/i18n/src/translator.ts",
+      "line": 52,
+      "signature": "(text: string): string",
+      "summary": "Wraps text in Unicode isolates so it keeps its own direction inside a sentence, e.g. an order number or an English product name in an Arabic sentence.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The text to isolate."
+        }
+      ],
+      "returns": "The text between FSI and PDI (invisible characters).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "i18n.createTranslator"
+      ]
+    },
+    {
+      "id": "registry.buildDeclarationKey",
+      "name": "buildDeclarationKey",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 38,
+      "signature": "(repoRoot: string, declaration: FunctionLike): string",
+      "summary": "Builds the unique key of a declaration from its file and name.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "declaration",
+          "description": "The function or variable declaration."
+        }
+      ],
+      "returns": "The key, e.g. `packages/ui/src/button.tsx#renderButton`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "registry.toRepoPath"
+      ],
+      "calledBy": [
+        "registry.collectExportedFunctions",
+        "registry.findCalledDeclarationKeys"
+      ]
+    },
+    {
+      "id": "registry.buildModuleDependencies",
+      "name": "buildModuleDependencies",
+      "module": "registry",
+      "file": "tools/registry/src/relations.ts",
+      "line": 14,
+      "signature": "(entries: readonly RegistryEntry[]): Record<string, string[]>",
+      "summary": "Computes, for each module, the other modules its functions call.",
+      "params": [
+        {
+          "name": "entries",
+          "description": "Linked registry entries."
+        }
+      ],
+      "returns": "Map of module name to sorted list of modules it depends on.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.linkFunctionCalls"
+      ]
+    },
+    {
+      "id": "registry.buildRegistry",
+      "name": "buildRegistry",
+      "module": "registry",
+      "file": "tools/registry/src/cli.ts",
+      "line": 27,
+      "signature": "(repoRoot: string): { registry: Registry; issues: RegistryIssue[] }",
+      "summary": "Builds and validates the registry for a repository.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        }
+      ],
+      "returns": "The registry and the issues found in it.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listSourceFiles",
+          "reason": "finds the files."
+        },
+        {
+          "target": "collectExportedFunctions",
+          "reason": "reads the functions."
+        },
+        {
+          "target": "linkFunctionCalls",
+          "reason": "links calls."
+        },
+        {
+          "target": "validateRegistry",
+          "reason": "finds duplicates and missing docs."
+        }
+      ],
+      "calls": [
+        "registry.collectExportedFunctions",
+        "registry.linkFunctionCalls",
+        "registry.listSourceFiles",
+        "registry.validateRegistry"
+      ],
+      "calledBy": [
+        "registry.runRegistryCli"
+      ]
+    },
+    {
+      "id": "registry.collectExportedFunctions",
+      "name": "collectExportedFunctions",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 204,
+      "signature": "(repoRoot: string, filePaths: readonly string[]): CollectedFunction[]",
+      "summary": "Loads the given files and collects every exported function with its docs and calls.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "filePaths",
+          "description": "Absolute paths of the source files to read."
+        }
+      ],
+      "returns": "Collected functions, in file order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listExportedFunctions",
+          "reason": "finds the functions in each file."
+        },
+        {
+          "target": "readDocumentation",
+          "reason": "reads their TSDoc."
+        },
+        {
+          "target": "findCalledDeclarationKeys",
+          "reason": "records what they call."
+        }
+      ],
+      "calls": [
+        "registry.buildDeclarationKey",
+        "registry.findCalledDeclarationKeys",
+        "registry.formatSignature",
+        "registry.listExportedFunctions",
+        "registry.readDocumentation",
+        "registry.resolveModuleName",
+        "registry.toRepoPath"
+      ],
+      "calledBy": [
+        "registry.buildRegistry"
+      ]
+    },
+    {
+      "id": "registry.collectSourceFilesInFolder",
+      "name": "collectSourceFilesInFolder",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 34,
+      "signature": "(folder: string): string[]",
+      "summary": "Collects source files under one folder, depth-first, in sorted order.",
+      "params": [
+        {
+          "name": "folder",
+          "description": "Absolute folder to walk."
+        }
+      ],
+      "returns": "Absolute paths of the source files found.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isRegistrySourceFile",
+          "reason": "decides which files count."
+        }
+      ],
+      "calls": [
+        "registry.isRegistrySourceFile"
+      ],
+      "calledBy": [
+        "registry.listSourceFiles"
+      ]
+    },
+    {
+      "id": "registry.findCalledDeclarationKeys",
+      "name": "findCalledDeclarationKeys",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 140,
+      "signature": "(repoRoot: string, declaration: FunctionLike): string[]",
+      "summary": "Finds the keys of all functions a declaration calls, following imports to the original declaration.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "declaration",
+          "description": "The calling function."
+        }
+      ],
+      "returns": "Unique call keys, sorted.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildDeclarationKey",
+          "reason": "format of the returned keys."
+        }
+      ],
+      "calls": [
+        "registry.buildDeclarationKey"
+      ],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.findOutdatedRegistryFiles",
+      "name": "findOutdatedRegistryFiles",
+      "module": "registry",
+      "file": "tools/registry/src/cli.ts",
+      "line": 55,
+      "signature": "(outDir: string, files: ReadonlyMap<string, string>): string[]",
+      "summary": "Compares rendered files with those on disk.",
+      "params": [
+        {
+          "name": "outDir",
+          "description": "Absolute path of `docs/registry`."
+        },
+        {
+          "name": "files",
+          "description": "Rendered files from `renderRegistryFiles`."
+        }
+      ],
+      "returns": "Names of files that are missing, different or stale.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.runRegistryCli"
+      ]
+    },
+    {
+      "id": "registry.findSimilarNames",
+      "name": "findSimilarNames",
+      "module": "registry",
+      "file": "tools/registry/src/similarity.ts",
+      "line": 61,
+      "signature": "(entries: readonly RegistryEntry[]): RegistryEntry[][]",
+      "summary": "Finds groups of registered functions whose names normalise to the same key but are written differently.",
+      "params": [
+        {
+          "name": "entries",
+          "description": "Registry entries to compare."
+        }
+      ],
+      "returns": "Groups of two or more entries with synonymous names.",
+      "throws": [],
+      "see": [
+        {
+          "target": "normalizeFunctionName",
+          "reason": "builds the comparison key."
+        }
+      ],
+      "calls": [
+        "registry.normalizeFunctionName"
+      ],
+      "calledBy": [
+        "registry.validateRegistry"
+      ]
+    },
+    {
+      "id": "registry.formatEntryLink",
+      "name": "formatEntryLink",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 17,
+      "signature": "(id: string): string",
+      "summary": "Builds a Markdown link to a registry entry in its module file.",
+      "params": [
+        {
+          "name": "id",
+          "description": "Entry id, `<module>.<name>`."
+        }
+      ],
+      "returns": "A link like ``[`orders.createOrder`](orders.md#createorder)``.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "registry.formatEntryLocation",
+      "name": "formatEntryLocation",
+      "module": "registry",
+      "file": "tools/registry/src/validate.ts",
+      "line": 17,
+      "signature": "(entry: { name: string; file: string; line: number }): string",
+      "summary": "Formats an entry as `name (file:line)` for issue messages.",
+      "params": [
+        {
+          "name": "entry",
+          "description": "The entry to describe."
+        },
+        {
+          "name": "entry.name",
+          "description": "Function name."
+        },
+        {
+          "name": "entry.file",
+          "description": "Declaring file."
+        },
+        {
+          "name": "entry.line",
+          "description": "Declaring line."
+        }
+      ],
+      "returns": "The location string.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.validateRegistry"
+      ]
+    },
+    {
+      "id": "registry.formatSignature",
+      "name": "formatSignature",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 109,
+      "signature": "(declaration: FunctionLike): string",
+      "summary": "Builds a readable signature (parameters and return type) without the body.",
+      "params": [
+        {
+          "name": "declaration",
+          "description": "The function or arrow-function variable."
+        }
+      ],
+      "returns": "The signature, e.g. `(id: string): Promise<Order>`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.isCallableVariable",
+      "name": "isCallableVariable",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 162,
+      "signature": "(variable: VariableDeclaration): boolean",
+      "summary": "Tells whether an exported variable holds a function: an arrow or function expression, or any value whose type can be called (e.g. `cva(...)`, a re-exported component).",
+      "params": [
+        {
+          "name": "variable",
+          "description": "The variable declaration."
+        }
+      ],
+      "returns": "True when the registry should record it as a function.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.listExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.isRegistrySourceFile",
+      "name": "isRegistrySourceFile",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 21,
+      "signature": "(fileName: string): boolean",
+      "summary": "Tells whether a file name is a source file the registry should read. Tests and type declaration files are excluded.",
+      "params": [
+        {
+          "name": "fileName",
+          "description": "Base name of the file."
+        }
+      ],
+      "returns": "True for `.ts`/`.tsx` sources that are not tests or `.d.ts`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.collectSourceFilesInFolder"
+      ]
+    },
+    {
+      "id": "registry.linkFunctionCalls",
+      "name": "linkFunctionCalls",
+      "module": "registry",
+      "file": "tools/registry/src/relations.ts",
+      "line": 43,
+      "signature": "(collected: readonly CollectedFunction[]): Registry",
+      "summary": "Resolves call keys to registry ids, fills `calls` and `calledBy`, and returns the sorted registry. Calls to functions outside the registry (libraries, private helpers) are dropped.",
+      "params": [
+        {
+          "name": "collected",
+          "description": "Output of `collectExportedFunctions`."
+        }
+      ],
+      "returns": "The linked registry.",
+      "throws": [],
+      "see": [
+        {
+          "target": "collectExportedFunctions",
+          "reason": "produces the input."
+        },
+        {
+          "target": "buildModuleDependencies",
+          "reason": "derives module edges from the links."
+        }
+      ],
+      "calls": [
+        "registry.buildModuleDependencies"
+      ],
+      "calledBy": [
+        "registry.buildRegistry"
+      ]
+    },
+    {
+      "id": "registry.listExportedFunctions",
+      "name": "listExportedFunctions",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 176,
+      "signature": "(sourceFile: SourceFile): { declaration: FunctionLike; docs: JSDoc[] }[]",
+      "summary": "Lists the exported function-like declarations of a source file with their docs.",
+      "params": [
+        {
+          "name": "sourceFile",
+          "description": "The file to read."
+        }
+      ],
+      "returns": "Pairs of declaration and its JSDoc blocks.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isCallableVariable",
+          "reason": "decides which variables count."
+        }
+      ],
+      "calls": [
+        "registry.isCallableVariable"
+      ],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.listRegistryModules",
+      "name": "listRegistryModules",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 30,
+      "signature": "(registry: Registry): string[]",
+      "summary": "Lists the distinct module names in the registry, sorted.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        }
+      ],
+      "returns": "Module names.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.renderIndexMarkdown",
+        "registry.renderRegistryFiles"
+      ]
+    },
+    {
+      "id": "registry.listSourceFiles",
+      "name": "listSourceFiles",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 73,
+      "signature": "(repoRoot: string): string[]",
+      "summary": "Lists every source file of every workspace package, using each package's `src` folder.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        }
+      ],
+      "returns": "Absolute file paths, sorted for stable output.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listWorkspacePackageFolders",
+          "reason": "the packages."
+        },
+        {
+          "target": "collectSourceFilesInFolder",
+          "reason": "walks each `src` folder."
+        }
+      ],
+      "calls": [
+        "registry.collectSourceFilesInFolder",
+        "registry.listWorkspacePackageFolders"
+      ],
+      "calledBy": [
+        "registry.buildRegistry"
+      ]
+    },
+    {
+      "id": "registry.listWorkspacePackageFolders",
+      "name": "listWorkspacePackageFolders",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 52,
+      "signature": "(repoRoot: string): string[]",
+      "summary": "Lists the folder of every workspace package (`apps/*`, `packages/*`, `tools/*`, `first-party-apps/*`), so tools share one definition of the workspace.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        }
+      ],
+      "returns": "Absolute package folders, sorted.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "dependency-freshness.listDockerImages",
+        "registry.listSourceFiles"
+      ]
+    },
+    {
+      "id": "registry.normalizeCommentText",
+      "name": "normalizeCommentText",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 49,
+      "signature": "(text: string): string",
+      "summary": "Removes the leading `*` and whitespace that JSDoc lines carry.",
+      "params": [
+        {
+          "name": "text",
+          "description": "Raw comment text."
+        }
+      ],
+      "returns": "The text on one line with normalised spaces.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.parseSeeTag",
+        "registry.readDocumentation"
+      ]
+    },
+    {
+      "id": "registry.normalizeFunctionName",
+      "name": "normalizeFunctionName",
+      "module": "registry",
+      "file": "tools/registry/src/similarity.ts",
+      "line": 45,
+      "signature": "(name: string): string",
+      "summary": "Replaces the leading verb of a name with its canonical synonym, so names with the same meaning produce the same key.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The function name."
+        }
+      ],
+      "returns": "The normalised key, e.g. `fetchOrderById` → `get order by id`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "splitIdentifierWords",
+          "reason": "splits the name into words."
+        }
+      ],
+      "calls": [
+        "registry.splitIdentifierWords"
+      ],
+      "calledBy": [
+        "registry.findSimilarNames"
+      ]
+    },
+    {
+      "id": "registry.parseSeeTag",
+      "name": "parseSeeTag",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 65,
+      "signature": "(tagText: string): RegistrySeeRef | undefined",
+      "summary": "Parses the text of a `@see` tag into its target name and reason. Accepts `@see name - reason`, `@see {@link name} reason` and `@see name`.",
+      "params": [
+        {
+          "name": "tagText",
+          "description": "Full text of the tag including `@see`."
+        }
+      ],
+      "returns": "The reference, or undefined when no name can be read.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "registry.normalizeCommentText"
+      ],
+      "calledBy": [
+        "registry.readDocumentation"
+      ]
+    },
+    {
+      "id": "registry.readDocumentation",
+      "name": "readDocumentation",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 80,
+      "signature": "(docs: readonly JSDoc[]): Pick<RegistryEntry, 'summary' | 'params' | 'returns' | 'throws' | 'see'>",
+      "summary": "Reads summary, params, returns, throws and see references from TSDoc blocks.",
+      "params": [
+        {
+          "name": "docs",
+          "description": "JSDoc blocks attached to the declaration (last one wins for summary)."
+        }
+      ],
+      "returns": "The parsed documentation fields.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseSeeTag",
+          "reason": "parses each `@see` tag."
+        }
+      ],
+      "calls": [
+        "registry.normalizeCommentText",
+        "registry.parseSeeTag"
+      ],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.renderEntrySection",
+      "name": "renderEntrySection",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 81,
+      "signature": "(entry: RegistryEntry): string[]",
+      "summary": "Renders one function's section in a module file.",
+      "params": [
+        {
+          "name": "entry",
+          "description": "The registry entry."
+        }
+      ],
+      "returns": "Markdown lines for the entry.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatEntryLink",
+          "reason": "links to related functions."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "registry.renderIndexMarkdown",
+      "name": "renderIndexMarkdown",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 51,
+      "signature": "(registry: Registry): string",
+      "summary": "Renders the index of modules: function count, files and dependencies.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        }
+      ],
+      "returns": "The Markdown text of `index.md`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listRegistryModules",
+          "reason": "the modules listed."
+        }
+      ],
+      "calls": [
+        "registry.listRegistryModules"
+      ],
+      "calledBy": [
+        "registry.renderRegistryFiles"
+      ]
+    },
+    {
+      "id": "registry.renderModuleMarkdown",
+      "name": "renderModuleMarkdown",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 116,
+      "signature": "(registry: Registry, module: string): string",
+      "summary": "Renders the Markdown file of one module.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        },
+        {
+          "name": "module",
+          "description": "Module to render."
+        }
+      ],
+      "returns": "The Markdown text of `<module>.md`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderEntrySection",
+          "reason": "renders each function."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "registry.renderRegistryFiles"
+      ]
+    },
+    {
+      "id": "registry.renderRegistryFiles",
+      "name": "renderRegistryFiles",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 139,
+      "signature": "(registry: Registry): Map<string, string>",
+      "summary": "Renders every registry file, keyed by its path inside `docs/registry/`.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        }
+      ],
+      "returns": "Map of relative file name to content.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderIndexMarkdown",
+          "reason": "`index.md`."
+        },
+        {
+          "target": "renderModuleMarkdown",
+          "reason": "one file per module."
+        },
+        {
+          "target": "renderRegistryJson",
+          "reason": "`registry.json`."
+        }
+      ],
+      "calls": [
+        "registry.listRegistryModules",
+        "registry.renderIndexMarkdown",
+        "registry.renderModuleMarkdown",
+        "registry.renderRegistryJson"
+      ],
+      "calledBy": [
+        "registry.runRegistryCli"
+      ]
+    },
+    {
+      "id": "registry.renderRegistryJson",
+      "name": "renderRegistryJson",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 40,
+      "signature": "(registry: Registry): string",
+      "summary": "Renders the registry as stable, pretty-printed JSON for tooling.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        }
+      ],
+      "returns": "The JSON text with a trailing newline.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.renderRegistryFiles"
+      ]
+    },
+    {
+      "id": "registry.resolveModuleName",
+      "name": "resolveModuleName",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 94,
+      "signature": "(repoRoot: string, filePath: string): string",
+      "summary": "Works out which module owns a file. Files under a `modules/<name>/` folder belong to that domain module (for example `packages/core/src/modules/orders/service.ts` → `orders`); any other file belongs to its package folder (`apps/admin/...` → `admin`).",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "filePath",
+          "description": "Absolute path of the file."
+        }
+      ],
+      "returns": "The module name.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.runRegistryCli",
+      "name": "runRegistryCli",
+      "module": "registry",
+      "file": "tools/registry/src/cli.ts",
+      "line": 82,
+      "signature": "(argv: readonly string[]): number",
+      "summary": "Runs the registry command.",
+      "params": [
+        {
+          "name": "argv",
+          "description": "Command arguments; `--check` compares instead of writing, `--root <dir>` sets the repo root."
+        }
+      ],
+      "returns": "Process exit code: 0 on success, 1 on issues or an outdated registry.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildRegistry",
+          "reason": "builds and validates."
+        },
+        {
+          "target": "writeRegistryFiles",
+          "reason": "writes in normal mode."
+        },
+        {
+          "target": "findOutdatedRegistryFiles",
+          "reason": "compares in `--check` mode."
+        }
+      ],
+      "calls": [
+        "registry.buildRegistry",
+        "registry.findOutdatedRegistryFiles",
+        "registry.renderRegistryFiles",
+        "registry.writeRegistryFiles"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "registry.splitIdentifierWords",
+      "name": "splitIdentifierWords",
+      "module": "registry",
+      "file": "tools/registry/src/similarity.ts",
+      "line": 28,
+      "signature": "(name: string): string[]",
+      "summary": "Splits a camelCase or PascalCase name into lowercase words.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The identifier."
+        }
+      ],
+      "returns": "Its words, e.g. `fetchOrderById` → `['fetch', 'order', 'by', 'id']`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.normalizeFunctionName"
+      ]
+    },
+    {
+      "id": "registry.toRepoPath",
+      "name": "toRepoPath",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 110,
+      "signature": "(repoRoot: string, filePath: string): string",
+      "summary": "Converts an absolute path to a repo-relative path with forward slashes, so the registry reads the same on every operating system.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "filePath",
+          "description": "Absolute path to convert."
+        }
+      ],
+      "returns": "The repo-relative POSIX path.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.buildDeclarationKey",
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.validateRegistry",
+      "name": "validateRegistry",
+      "module": "registry",
+      "file": "tools/registry/src/validate.ts",
+      "line": 30,
+      "signature": "(registry: Registry): RegistryIssue[]",
+      "summary": "Validates the registry against CLAUDE.md rules 2–4: no name declared twice, no synonymous names, no broken `@see`, no missing summary.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The linked registry."
+        }
+      ],
+      "returns": "All issues found; an empty list means the registry is valid.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findSimilarNames",
+          "reason": "detects synonymous names."
+        },
+        {
+          "target": "formatEntryLocation",
+          "reason": "formats locations in messages."
+        }
+      ],
+      "calls": [
+        "registry.findSimilarNames",
+        "registry.formatEntryLocation"
+      ],
+      "calledBy": [
+        "registry.buildRegistry"
+      ]
+    },
+    {
+      "id": "registry.writeRegistryFiles",
+      "name": "writeRegistryFiles",
+      "module": "registry",
+      "file": "tools/registry/src/cli.ts",
+      "line": 39,
+      "signature": "(outDir: string, files: ReadonlyMap<string, string>): void",
+      "summary": "Writes the rendered files into the output folder and deletes generated Markdown files of modules that no longer exist.",
+      "params": [
+        {
+          "name": "outDir",
+          "description": "Absolute path of `docs/registry`."
+        },
+        {
+          "name": "files",
+          "description": "Rendered files from `renderRegistryFiles`."
+        }
+      ],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.runRegistryCli"
+      ]
+    },
+    {
+      "id": "testing.buildTestMatrixProjects",
+      "name": "buildTestMatrixProjects",
+      "module": "testing",
+      "file": "packages/testing/src/matrix.ts",
+      "line": 88,
+      "signature": "(browsers: readonly TestBrowser[] = TEST_BROWSERS): Project[]",
+      "summary": "Builds one Playwright project per matrix cell for the given browsers.",
+      "params": [
+        {
+          "name": "browsers",
+          "description": "Browsers to include; CI passes all, local runs pass the installed ones."
+        }
+      ],
+      "returns": "Playwright projects named `<browser>-<locale>-<scheme>`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readTestMatrix",
+          "reason": "reads a cell back from a project name."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "testing.expectDocumentDirection",
+      "name": "expectDocumentDirection",
+      "module": "testing",
+      "file": "packages/testing/src/assertions.ts",
+      "line": 24,
+      "signature": "(page: Page, testInfo: TestInfo): Promise<void>",
+      "summary": "Checks that `<html>` carries the `lang` and `dir` of the running matrix project, e.g. `lang=\"ar\" dir=\"rtl\"` for `chromium-ar-light`.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The page under test."
+        },
+        {
+          "name": "testInfo",
+          "description": "Playwright test info, used for the project name."
+        }
+      ],
+      "returns": "Resolves when both attributes match.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readTestMatrix",
+          "reason": "derives the expected values."
+        }
+      ],
+      "calls": [
+        "testing.readTestMatrix"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "testing.expectNoAccessibilityViolations",
+      "name": "expectNoAccessibilityViolations",
+      "module": "testing",
+      "file": "packages/testing/src/assertions.ts",
+      "line": 39,
+      "signature": "(page: Page, testInfo: TestInfo): Promise<void>",
+      "summary": "Runs axe on the page and fails on critical or serious WCAG 2.1 AA violations. Minor and moderate ones are attached to the report so they are not lost.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The page under test."
+        },
+        {
+          "name": "testInfo",
+          "description": "Playwright test info, used to attach the full report."
+        }
+      ],
+      "returns": "Resolves when no blocking violation is found.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "testing.isOneOf",
+      "name": "isOneOf",
+      "module": "testing",
+      "file": "packages/testing/src/matrix.ts",
+      "line": 50,
+      "signature": "(options: readonly T[], value: string | undefined): value is T",
+      "summary": "Tells whether a value is one of the allowed options.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Allowed values."
+        },
+        {
+          "name": "value",
+          "description": "Value to test."
+        }
+      ],
+      "returns": "True when the value is in the list.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "testing.readTestMatrix"
+      ]
+    },
+    {
+      "id": "testing.readTestMatrix",
+      "name": "readTestMatrix",
+      "module": "testing",
+      "file": "packages/testing/src/matrix.ts",
+      "line": 66,
+      "signature": "(projectName: string): TestMatrixCell",
+      "summary": "Reads the matrix cell from a project name of the form `<browser>-<locale>-<scheme>`, e.g. `webkit-ar-dark`.",
+      "params": [
+        {
+          "name": "projectName",
+          "description": "Name of the running Playwright project."
+        }
+      ],
+      "returns": "The browser, locale, direction and colour scheme.",
+      "throws": [
+        "Error when the name is not a matrix project name."
+      ],
+      "see": [
+        {
+          "target": "buildTestMatrixProjects",
+          "reason": "creates the names this function reads."
+        }
+      ],
+      "calls": [
+        "testing.isOneOf"
+      ],
+      "calledBy": [
+        "testing.expectDocumentDirection"
+      ]
+    },
+    {
+      "id": "ui.Alert",
+      "name": "Alert",
+      "module": "ui",
+      "file": "packages/ui/src/components/alert.tsx",
+      "line": 40,
+      "signature": "({ variant = 'default', title, icon, className, children, ...props }: AlertProps): React.JSX.Element",
+      "summary": "Renders an inline message: 16px padding, 12px gap, radius 10. Destructive alerts use `role=\"alert\"` so screen readers announce them at once; the others use `role=\"status\"`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Variant, title, optional icon and details."
+        }
+      ],
+      "returns": "The alert.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.applyColorTheme",
+      "name": "applyColorTheme",
+      "module": "ui",
+      "file": "packages/ui/src/lib/theme.ts",
+      "line": 16,
+      "signature": "(theme: ColorTheme, root: HTMLElement = document.documentElement): void",
+      "summary": "Applies a colour theme by setting `data-theme`, which switches every token in tokens.css.",
+      "params": [
+        {
+          "name": "theme",
+          "description": "The theme."
+        },
+        {
+          "name": "root",
+          "description": "Element to update; defaults to `<html>`."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.AdminShell"
+      ]
+    },
+    {
+      "id": "ui.Avatar",
+      "name": "Avatar",
+      "module": "ui",
+      "file": "packages/ui/src/components/avatar.tsx",
+      "line": 35,
+      "signature": "({ initials, src, alt = '', size = 'md', className, ...props }: AvatarProps): React.JSX.Element",
+      "summary": "Shows a person's or store's picture in a circle on the muted fill, falling back to the initials if the picture is missing or fails to load.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Initials, optional picture and size."
+        }
+      ],
+      "returns": "The avatar.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Badge",
+      "name": "Badge",
+      "module": "ui",
+      "file": "packages/ui/src/components/badge.tsx",
+      "line": 41,
+      "signature": "({ variant, icon, className, children, ...props }: BadgeProps): React.JSX.Element",
+      "summary": "Renders a status label. Use the status variants (success, warning, destructive, info) for order and payment states, and `ai` for assistant output.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Variant, optional icon and native span props."
+        }
+      ],
+      "returns": "The badge.",
+      "throws": [],
+      "see": [
+        {
+          "target": "getBadgeClasses",
+          "reason": "its classes."
+        }
+      ],
+      "calls": [
+        "ui.getBadgeClasses",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Button",
+      "name": "Button",
+      "module": "ui",
+      "file": "packages/ui/src/components/button.tsx",
+      "line": 55,
+      "signature": "({ variant, icon, asChild = false, className, children, type = 'button', ...props }: ButtonProps): React.JSX.Element",
+      "summary": "The design-system button. Defaults to `type=\"button\"` so it never submits a form by accident.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Variant, optional icon, `asChild` and native button props."
+        }
+      ],
+      "returns": "The button element.",
+      "throws": [],
+      "see": [
+        {
+          "target": "getButtonClasses",
+          "reason": "its classes."
+        }
+      ],
+      "calls": [
+        "ui.getButtonClasses",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Card",
+      "name": "Card",
+      "module": "ui",
+      "file": "packages/ui/src/components/card.tsx",
+      "line": 20,
+      "signature": "({ className, ...props }: ComponentProps<'div'>): React.JSX.Element",
+      "summary": "The card container: radius 12, card fill, border, xs shadow.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native div props."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [
+        {
+          "target": "CardHeader",
+          "reason": "its title area."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.CardContent",
+      "name": "CardContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/card.tsx",
+      "line": 71,
+      "signature": "({ className, ...props }: ComponentProps<'div'>): React.JSX.Element",
+      "summary": "The card body: 24px padding.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native div props."
+        }
+      ],
+      "returns": "The content area.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.CardFooter",
+      "name": "CardFooter",
+      "module": "ui",
+      "file": "packages/ui/src/components/card.tsx",
+      "line": 84,
+      "signature": "({ className, ...props }: ComponentProps<'div'>): React.JSX.Element",
+      "summary": "The card's action bar, actions at the inline end. It stays at the bottom when the card is stretched (e.g. in a grid row with a taller neighbour).",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native div props, usually buttons as children."
+        }
+      ],
+      "returns": "The footer.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.CardHeader",
+      "name": "CardHeader",
+      "module": "ui",
+      "file": "packages/ui/src/components/card.tsx",
+      "line": 49,
+      "signature": "({ title, description, className, children, ...props }: CardHeaderProps): React.JSX.Element",
+      "summary": "The card's title area: 24px padding without the bottom, 4px gap. Extra children (e.g. an action button) follow the description.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Title, description and native div props."
+        }
+      ],
+      "returns": "The header.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Checkbox",
+      "name": "Checkbox",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 59,
+      "signature": "({ label, className, id, ...props }: CheckboxProps): React.JSX.Element",
+      "summary": "A 16px checkbox: off → ring border; on → primary with a check; `checked=\"indeterminate\"` → primary with a minus.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Optional label and Radix checkbox props."
+        }
+      ],
+      "returns": "The checkbox, with its label when given.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ChoiceLabel",
+          "reason": "the label."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.ChoiceLabel",
+      "name": "ChoiceLabel",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 34,
+      "signature": "({ htmlFor, children }: ChoiceLabelProps): React.JSX.Element",
+      "summary": "The Body/Medium label next to a checkbox, radio or switch, 8px from the control.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Target id and text."
+        }
+      ],
+      "returns": "The label.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Dialog",
+      "name": "Dialog",
+      "module": "ui",
+      "file": "packages/ui/src/components/dialog.tsx",
+      "line": 16,
+      "signature": "(props): React.ReactNode | Promise<React.ReactNode>",
+      "summary": "Dialog root: holds the open state (`open`/`defaultOpen`, `onOpenChange`).",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DialogContent",
+      "name": "DialogContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/dialog.tsx",
+      "line": 45,
+      "signature": "({ title, description, closeLabel, footer, className, children, ...props }: DialogContentProps): React.JSX.Element",
+      "summary": "The modal: 480px (narrower on small screens), radius 12, popover fill, lg shadow, over a 50% black overlay. Focus is trapped inside, Esc closes it, and focus returns to the trigger.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Title, description, close label, footer, body and Radix content props."
+        }
+      ],
+      "returns": "The dialog in a portal.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DialogTrigger",
+      "name": "DialogTrigger",
+      "module": "ui",
+      "file": "packages/ui/src/components/dialog.tsx",
+      "line": 19,
+      "signature": "(props): React.ReactNode",
+      "summary": "The element that opens the dialog; use `asChild` with a `Button`.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenu",
+      "name": "DropdownMenu",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 11,
+      "signature": "(props): React.ReactNode | Promise<React.ReactNode>",
+      "summary": "Menu root: holds the open state.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenuContent",
+      "name": "DropdownMenuContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 23,
+      "signature": "({ className, sideOffset = 4, ...props }: ComponentProps<typeof MenuPrimitive.Content>): React.JSX.Element",
+      "summary": "The menu panel: 236px wide, 4px padding, 2px gap, radius 10, popover fill, border, md shadow.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix menu content props (`align`, `side`…)."
+        }
+      ],
+      "returns": "The menu in a portal.",
+      "throws": [],
+      "see": [
+        {
+          "target": "DropdownMenuItem",
+          "reason": "its items."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenuItem",
+      "name": "DropdownMenuItem",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 59,
+      "signature": "({ icon, shortcut, destructive = false, className, children, ...props }: DropdownMenuItemProps): React.JSX.Element",
+      "summary": "One menu item: 32px high, 6px/8px padding, 8px gap, radius 6, Body/Default; highlighted with the accent fill; destructive items use the destructive colour.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon, shortcut, destructive flag and Radix item props (`onSelect`…)."
+        }
+      ],
+      "returns": "The menu item.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenuSeparator",
+      "name": "DropdownMenuSeparator",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 93,
+      "signature": "({ className, ...props }: ComponentProps<typeof MenuPrimitive.Separator>): React.JSX.Element",
+      "summary": "A 1px border-coloured line between groups of items.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix separator props."
+        }
+      ],
+      "returns": "The separator.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.DropdownMenuTrigger",
+      "name": "DropdownMenuTrigger",
+      "module": "ui",
+      "file": "packages/ui/src/components/dropdown-menu.tsx",
+      "line": 14,
+      "signature": "(props): React.ReactNode",
+      "summary": "The element that opens the menu; use `asChild` with a `Button` or `IconButton`.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.EmptyState",
+      "name": "EmptyState",
+      "module": "ui",
+      "file": "packages/ui/src/components/empty-state.tsx",
+      "line": 30,
+      "signature": "({ icon = 'box', title, description, actions, className, ...props }: EmptyStateProps): React.JSX.Element",
+      "summary": "Renders a centred, dashed-border block: 40px/32px padding, 12px gap, radius 12.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon, title, description, actions and native div props."
+        }
+      ],
+      "returns": "The empty state.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.FormField",
+      "name": "FormField",
+      "module": "ui",
+      "file": "packages/ui/src/components/form-field.tsx",
+      "line": 65,
+      "signature": "({ label, helper, error, children, className, }: FormFieldProps): React.JSX.Element",
+      "summary": "Lays out a label, a control and its helper or error, and wires them for assistive technology: the label targets the control, the message is announced via `aria-describedby`, and an error sets `aria-invalid`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label, helper, error and the control."
+        }
+      ],
+      "returns": "The field.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useFormFieldControl",
+          "reason": "how controls read the wiring."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.getBadgeClasses",
+      "name": "getBadgeClasses",
+      "module": "ui",
+      "file": "packages/ui/src/components/badge.tsx",
+      "line": 12,
+      "signature": "(props): string",
+      "summary": "Badge classes: 2px/8px padding, 4px gap, radius 6, Label/Small text; colours per variant.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "ui.Badge"
+      ]
+    },
+    {
+      "id": "ui.getButtonClasses",
+      "name": "getButtonClasses",
+      "module": "ui",
+      "file": "packages/ui/src/components/button.tsx",
+      "line": 31,
+      "signature": "(props): string",
+      "summary": "Button classes: 36px high, 16px horizontal padding, 8px gap, Label/Default text.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "ui.Button",
+        "ui.Toast"
+      ]
+    },
+    {
+      "id": "ui.getIconButtonClasses",
+      "name": "getIconButtonClasses",
+      "module": "ui",
+      "file": "packages/ui/src/components/button.tsx",
+      "line": 80,
+      "signature": "(props): string",
+      "summary": "Icon Button classes: square 32/36/40px with the Button colours (Default, Outline, Ghost, AI).",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "ui.IconButton"
+      ]
+    },
+    {
+      "id": "ui.Icon",
+      "name": "Icon",
+      "module": "ui",
+      "file": "packages/ui/src/icons/icon.tsx",
+      "line": 208,
+      "signature": "({ name, label, className, size = 16, strokeWidth = 2, ...props }: IconProps): React.JSX.Element",
+      "summary": "Renders a design-system icon. Directional icons are mirrored in RTL, and icons without a `label` are hidden from assistive technology.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon name, optional label and lucide props (size defaults to 16)."
+        }
+      ],
+      "returns": "The SVG icon.",
+      "throws": [],
+      "see": [
+        {
+          "target": "mergeClassNames",
+          "reason": "merges the caller's classes."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.IconButton",
+      "name": "IconButton",
+      "module": "ui",
+      "file": "packages/ui/src/components/button.tsx",
+      "line": 109,
+      "signature": "({ icon, label, variant, size, className, type = 'button', ...props }: IconButtonProps): React.JSX.Element",
+      "summary": "A square button that shows only an icon. `label` becomes its accessible name.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon, label, variant, size and native button props."
+        }
+      ],
+      "returns": "The button element.",
+      "throws": [],
+      "see": [
+        {
+          "target": "getIconButtonClasses",
+          "reason": "its classes."
+        }
+      ],
+      "calls": [
+        "ui.getIconButtonClasses",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Input",
+      "name": "Input",
+      "module": "ui",
+      "file": "packages/ui/src/components/input.tsx",
+      "line": 25,
+      "signature": "({ icon, className, type = 'text', ...props }: InputProps): React.JSX.Element",
+      "summary": "A 36px text field. With `icon`, the icon sits at the inline start and the text is padded so it never overlaps, in both directions. Wrap in `FormField` for a label.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Optional icon and native input props."
+        }
+      ],
+      "returns": "The input, or the input with its icon.",
+      "throws": [],
+      "see": [
+        {
+          "target": "FormField",
+          "reason": "label, helper and error wiring."
+        },
+        {
+          "target": "useFormFieldControl",
+          "reason": "reads that wiring."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames",
+        "ui.useFormFieldControl"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.mergeClassNames",
+      "name": "mergeClassNames",
+      "module": "ui",
+      "file": "packages/ui/src/lib/class-names.ts",
+      "line": 25,
+      "signature": "(...inputs: ClassValue[]): string",
+      "summary": "Joins class names (strings, arrays, conditional objects) and resolves Tailwind conflicts so the last class wins, e.g. a caller's `bg-brand` over a default `bg-primary`.",
+      "params": [
+        {
+          "name": "inputs",
+          "description": "Class values in increasing priority."
+        }
+      ],
+      "returns": "One class string.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "ui.Alert",
+        "ui.Avatar",
+        "ui.Badge",
+        "ui.Button",
+        "ui.Card",
+        "ui.CardContent",
+        "ui.CardFooter",
+        "ui.CardHeader",
+        "ui.Checkbox",
+        "ui.DialogContent",
+        "ui.DropdownMenuContent",
+        "ui.DropdownMenuItem",
+        "ui.DropdownMenuSeparator",
+        "ui.EmptyState",
+        "ui.FormField",
+        "ui.Icon",
+        "ui.IconButton",
+        "ui.Input",
+        "ui.Progress",
+        "ui.Radio",
+        "ui.RadioGroup",
+        "ui.SelectContent",
+        "ui.SelectItem",
+        "ui.SelectTrigger",
+        "ui.SidebarItem",
+        "ui.Skeleton",
+        "ui.Switch",
+        "ui.Table",
+        "ui.TableCell",
+        "ui.TableHead",
+        "ui.TableRow",
+        "ui.TabsContent",
+        "ui.TabsList",
+        "ui.TabsTrigger",
+        "ui.Textarea",
+        "ui.Toast",
+        "ui.Tooltip"
+      ]
+    },
+    {
+      "id": "ui.Progress",
+      "name": "Progress",
+      "module": "ui",
+      "file": "packages/ui/src/components/progress.tsx",
+      "line": 25,
+      "signature": "({ value, max = 100, className, ...props }: ProgressProps): React.JSX.Element",
+      "summary": "Renders a progress bar: muted track, primary indicator. The indicator is sized with `inline-size`, so it fills from the start of the line in both LTR and RTL.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Value, optional `max` (default 100) and Radix progress props."
+        }
+      ],
+      "returns": "The progress bar.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Radio",
+      "name": "Radio",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 126,
+      "signature": "({ label, className, id, ...props }: RadioProps): React.JSX.Element",
+      "summary": "One radio inside a `RadioGroup`: 16px circle with a primary border and an 8px dot when selected.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label and Radix radio item props (`value` is required)."
+        }
+      ],
+      "returns": "The radio with its label.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ChoiceLabel",
+          "reason": "the label."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.RadioGroup",
+      "name": "RadioGroup",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 104,
+      "signature": "({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Root>): React.JSX.Element",
+      "summary": "Group of radios; arrow keys move between them, following the page direction.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix radio group props (`value`, `onValueChange`, `aria-label`…)."
+        }
+      ],
+      "returns": "The group.",
+      "throws": [],
+      "see": [
+        {
+          "target": "Radio",
+          "reason": "its items."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.readPreferredColorTheme",
+      "name": "readPreferredColorTheme",
+      "module": "ui",
+      "file": "packages/ui/src/lib/theme.ts",
+      "line": 30,
+      "signature": "(queryMedia: ((query: string) => { matches: boolean }) | undefined = globalThis.matchMedia): ColorTheme",
+      "summary": "Reads the system's preferred theme (`prefers-color-scheme`); light where it cannot be read (no `matchMedia`, as on a server or in jsdom).",
+      "params": [
+        {
+          "name": "queryMedia",
+          "description": "`matchMedia`, replaceable in tests."
+        }
+      ],
+      "returns": "`dark` when the system prefers dark, otherwise `light`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.AdminShell"
+      ]
+    },
+    {
+      "id": "ui.Select",
+      "name": "Select",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 13,
+      "signature": "(props): React.ReactNode | Promise<React.ReactNode>",
+      "summary": "Root of a select: holds the value and open state.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.SelectContent",
+      "name": "SelectContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 54,
+      "signature": "({ className, children, position = 'popper', ...props }: ComponentProps<typeof SelectPrimitive.Content>): React.JSX.Element",
+      "summary": "The popover list, rendered in a portal with the md shadow.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix content props."
+        }
+      ],
+      "returns": "The list popover.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.SelectItem",
+      "name": "SelectItem",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 83,
+      "signature": "({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Item>): React.JSX.Element",
+      "summary": "One option. The check mark sits at the inline end of the selected item.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix item props (`value` is required)."
+        }
+      ],
+      "returns": "The option.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.SelectTrigger",
+      "name": "SelectTrigger",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 24,
+      "signature": "({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Trigger>): React.JSX.Element",
+      "summary": "The 36px field that opens the list, with a chevron at the inline end.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix trigger props."
+        }
+      ],
+      "returns": "The trigger button.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useFormFieldControl",
+          "reason": "label and error wiring from `FormField`."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames",
+        "ui.useFormFieldControl"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.SelectValue",
+      "name": "SelectValue",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 15,
+      "signature": "(props): React.ReactNode",
+      "summary": "Shows the selected value, or the placeholder.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.SidebarItem",
+      "name": "SidebarItem",
+      "module": "ui",
+      "file": "packages/ui/src/components/sidebar-item.tsx",
+      "line": 29,
+      "signature": "({ icon, active = false, count, asChild = false, className, children, ...props }: SidebarItemProps): React.JSX.Element",
+      "summary": "Renders a 32px sidebar link with 8px padding and gap, radius 6. Hover and active use the sidebar accent fill; inactive text is secondary-foreground.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon, active state, count, `asChild` and native anchor props."
+        }
+      ],
+      "returns": "The link.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Skeleton",
+      "name": "Skeleton",
+      "module": "ui",
+      "file": "packages/ui/src/components/skeleton.tsx",
+      "line": 28,
+      "signature": "({ shape = 'line', className, ...props }: SkeletonProps): React.JSX.Element",
+      "summary": "Renders a pulsing placeholder (pulse only when motion is allowed). It is hidden from screen readers; mark the loading region with `aria-busy` instead.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Shape and native div props."
+        }
+      ],
+      "returns": "The placeholder.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Switch",
+      "name": "Switch",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 161,
+      "signature": "({ label, className, id, ...props }: SwitchProps): React.JSX.Element",
+      "summary": "A 36×20 switch: input-coloured track when off, primary when on; the 16px thumb slides toward the inline end, so it moves left in Arabic.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Optional label and Radix switch props."
+        }
+      ],
+      "returns": "The switch, with its label when given.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ChoiceLabel",
+          "reason": "the label."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Table",
+      "name": "Table",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 18,
+      "signature": "({ className, ...props }: ComponentProps<'table'>): React.JSX.Element",
+      "summary": "The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native table props."
+        }
+      ],
+      "returns": "The wrapped table.",
+      "throws": [],
+      "see": [
+        {
+          "target": "TableHead",
+          "reason": "header cells."
+        },
+        {
+          "target": "TableCell",
+          "reason": "body cells."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableBody",
+      "name": "TableBody",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 45,
+      "signature": "(props: ComponentProps<'tbody'>): React.JSX.Element",
+      "summary": "The table body section.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native tbody props."
+        }
+      ],
+      "returns": "The tbody.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableCell",
+      "name": "TableCell",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 91,
+      "signature": "({ className, ...props }: ComponentProps<'td'>): React.JSX.Element",
+      "summary": "A body cell: 52px, 16px inline padding, Body/Default.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native td props."
+        }
+      ],
+      "returns": "The cell.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableHead",
+      "name": "TableHead",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 73,
+      "signature": "({ className, ...props }: ComponentProps<'th'>): React.JSX.Element",
+      "summary": "A header cell: 40px, 16px inline padding, 50% muted fill, Label/Default muted, start-aligned.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native th props."
+        }
+      ],
+      "returns": "The header cell.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableHeader",
+      "name": "TableHeader",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 35,
+      "signature": "(props: ComponentProps<'thead'>): React.JSX.Element",
+      "summary": "The table head section.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native thead props."
+        }
+      ],
+      "returns": "The thead.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TableRow",
+      "name": "TableRow",
+      "module": "ui",
+      "file": "packages/ui/src/components/table.tsx",
+      "line": 55,
+      "signature": "({ className, ...props }: ComponentProps<'tr'>): React.JSX.Element",
+      "summary": "A row with a bottom border (none on the last body row, the wrapper border closes it).",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native tr props."
+        }
+      ],
+      "returns": "The row.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Tabs",
+      "name": "Tabs",
+      "module": "ui",
+      "file": "packages/ui/src/components/tabs.tsx",
+      "line": 10,
+      "signature": "(props): React.ReactNode",
+      "summary": "Tabs root: holds the selected value (`value`/`defaultValue`, `onValueChange`).",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TabsContent",
+      "name": "TabsContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/tabs.tsx",
+      "line": 62,
+      "signature": "({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>): React.JSX.Element",
+      "summary": "The panel shown for the selected tab.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix tab content props (`value` is required)."
+        }
+      ],
+      "returns": "The panel.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TabsList",
+      "name": "TabsList",
+      "module": "ui",
+      "file": "packages/ui/src/components/tabs.tsx",
+      "line": 19,
+      "signature": "({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>): React.JSX.Element",
+      "summary": "The tab bar: muted fill, 2px padding, radius 10. Give it an `aria-label`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix tab list props."
+        }
+      ],
+      "returns": "The tab list.",
+      "throws": [],
+      "see": [
+        {
+          "target": "TabsTrigger",
+          "reason": "its items."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TabsTrigger",
+      "name": "TabsTrigger",
+      "module": "ui",
+      "file": "packages/ui/src/components/tabs.tsx",
+      "line": 41,
+      "signature": "({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>): React.JSX.Element",
+      "summary": "One tab: 4px/12px padding, radius 6, Label/Default. Active → background fill, xs shadow, foreground text; inactive → muted text.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix tab trigger props (`value` is required)."
+        }
+      ],
+      "returns": "The tab.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Textarea",
+      "name": "Textarea",
+      "module": "ui",
+      "file": "packages/ui/src/components/input.tsx",
+      "line": 55,
+      "signature": "({ className, ...props }: ComponentProps<'textarea'>): React.JSX.Element",
+      "summary": "A multi-line text field, 88px high by default, 8px/12px padding.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native textarea props."
+        }
+      ],
+      "returns": "The textarea.",
+      "throws": [],
+      "see": [
+        {
+          "target": "FormField",
+          "reason": "label, helper and error wiring."
+        },
+        {
+          "target": "useFormFieldControl",
+          "reason": "reads that wiring."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames",
+        "ui.useFormFieldControl"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Toast",
+      "name": "Toast",
+      "module": "ui",
+      "file": "packages/ui/src/components/toast.tsx",
+      "line": 74,
+      "signature": "({ variant = 'info', title, description, action, closeLabel, className, ...props }: ToastProps): React.JSX.Element",
+      "summary": "Renders one toast: 16px padding, 12px gap, radius 10, popover fill, lg shadow. The loading icon spins only when the user allows motion.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Variant, texts, optional action, close label and Radix toast props."
+        }
+      ],
+      "returns": "The toast; place it inside `ToastProvider`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ToastProvider",
+          "reason": "required ancestor."
+        },
+        {
+          "target": "getButtonClasses",
+          "reason": "the action button style."
+        }
+      ],
+      "calls": [
+        "ui.getButtonClasses",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.ToastProvider",
+      "name": "ToastProvider",
+      "module": "ui",
+      "file": "packages/ui/src/components/toast.tsx",
+      "line": 31,
+      "signature": "({ children, ...props }: ToastProviderProps): React.JSX.Element",
+      "summary": "Holds the toasts and their viewport (bottom, inline end). Swiping to dismiss goes toward the inline end, so it is rightward in English and leftward in Arabic, read from the nearest Radix `Direction.Provider`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix provider props (`duration`, `swipeDirection`…) and the toasts."
+        }
+      ],
+      "returns": "The provider with its viewport.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.ToastQueueProvider",
+      "name": "ToastQueueProvider",
+      "module": "ui",
+      "file": "packages/ui/src/components/toast-queue.tsx",
+      "line": 45,
+      "signature": "({ closeLabel, children, ...providerProps }: ToastQueueProviderProps): React.JSX.Element",
+      "summary": "Holds the shown toasts and renders them in the toast viewport; place it once near the app root. Each toast is removed when it closes (timeout, swipe, Esc or its close button).",
+      "params": [
+        {
+          "name": "props",
+          "description": "Close label, Radix provider props (`duration`…) and the app."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useToast",
+          "reason": "shows toasts."
+        },
+        {
+          "target": "ToastProvider",
+          "reason": "the viewport."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Tooltip",
+      "name": "Tooltip",
+      "module": "ui",
+      "file": "packages/ui/src/components/tooltip.tsx",
+      "line": 33,
+      "signature": "({ content, children, className, sideOffset = 4, ...props }: TooltipProps): React.JSX.Element",
+      "summary": "Wraps an element so a primary-coloured hint (6px/12px padding, radius 8) appears on hover and focus, and closes with Esc. `side=\"right\"`/`\"left\"` follow the page direction in Radix. Radix also closes it when the page scrolls, so a tooltip may not show when keyboard focus scrolls its trigger into view: never put information that is needed only in a tooltip.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Hint content, the trigger element and Radix content props (`side`…)."
+        }
+      ],
+      "returns": "The trigger with its tooltip.",
+      "throws": [],
+      "see": [
+        {
+          "target": "TooltipProvider",
+          "reason": "required ancestor."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.TooltipProvider",
+      "name": "TooltipProvider",
+      "module": "ui",
+      "file": "packages/ui/src/components/tooltip.tsx",
+      "line": 10,
+      "signature": "(props): React.ReactNode | Promise<React.ReactNode>",
+      "summary": "Shares the open delay between tooltips; place it once near the app root.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.UiProviders",
+      "name": "UiProviders",
+      "module": "ui",
+      "file": "packages/ui/src/components/providers.tsx",
+      "line": 28,
+      "signature": "({ dir, closeLabel, children }: UiProvidersProps): React.JSX.Element",
+      "summary": "Wraps an app in Radix's direction, the tooltip delay and the toast queue.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Direction, close label and the app."
+        }
+      ],
+      "returns": "The wrapped tree.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ToastQueueProvider",
+          "reason": "`useToast`."
+        },
+        {
+          "target": "TooltipProvider",
+          "reason": "shared tooltip delay."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.useFormFieldControl",
+      "name": "useFormFieldControl",
+      "module": "ui",
+      "file": "packages/ui/src/components/form-field.tsx",
+      "line": 38,
+      "signature": "(): FormFieldControlProps",
+      "summary": "Returns the id and ARIA attributes the surrounding `FormField` assigns to its control. Input, Textarea and SelectTrigger spread these first, so explicit props still win.",
+      "params": [],
+      "returns": "The control attributes, or an empty object outside a `FormField`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "FormField",
+          "reason": "provides the values."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "ui.Input",
+        "ui.SelectTrigger",
+        "ui.Textarea"
+      ]
+    },
+    {
+      "id": "ui.useToast",
+      "name": "useToast",
+      "module": "ui",
+      "file": "packages/ui/src/components/toast-queue.tsx",
+      "line": 87,
+      "signature": "(): ToastQueue",
+      "summary": "Returns `showToast` and `dismissToast` of the nearest `ToastQueueProvider`.",
+      "params": [],
+      "returns": "The toast queue.",
+      "throws": [
+        "Error outside a `ToastQueueProvider`."
+      ],
+      "see": [
+        {
+          "target": "ToastQueueProvider",
+          "reason": "provides it."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    }
+  ],
+  "moduleDependencies": {
+    "admin": [
+      "i18n",
+      "ui"
+    ],
+    "api": [
+      "config",
+      "db",
+      "i18n"
+    ],
+    "config": [],
+    "db": [
+      "config"
+    ],
+    "dependency-freshness": [
+      "registry"
+    ],
+    "design-tokens": [],
+    "i18n": [],
+    "registry": [],
+    "testing": [],
+    "ui": []
+  }
+}

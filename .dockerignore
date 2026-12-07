@@ -1,0 +1,12 @@
+# Keep images small and free of local state and secrets.
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+.git
+.env
+.env.*
+!.env.example
+.turbo
+docs

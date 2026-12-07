@@ -1,0 +1,26 @@
+{
+  "name": "@zkzok/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "zkzok HTTP API (Fastify). P0-12: configuration, security headers, health checks, graceful shutdown.",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "11.4.3",
+    "@fastify/helmet": "13.2.0",
+    "@zkzok/config": "workspace:*",
+    "@zkzok/db": "workspace:*",
+    "@zkzok/i18n": "workspace:*",
+    "fastify": "5.12.8",
+    "iovalkey": "0.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@zkzok/testing": "workspace:*"
+  }
+}

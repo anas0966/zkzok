@@ -1,0 +1,13 @@
+# Secret scanning (docs/tasks/P0-06-security-checks.md). Extends gitleaks' default rules.
+title = "zkzok gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Explicit exceptions only — never disable a rule to pass a scan."
+paths = [
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)test/fixtures/''',
+  '''(^|/)\.env\.example$''',
+]

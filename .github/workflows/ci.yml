@@ -1,0 +1,172 @@
+# CI (docs/tasks/P0-13-ci.md). Every push and pull request runs the same checks as
+# `pnpm check`; the full browser matrix runs on main, nightly and on demand to save minutes.
+name: CI
+
+on:
+  push:
+    branches: [main, 'phase-*']
+  pull_request:
+  schedule:
+    - cron: '17 1 * * *' # nightly full browser matrix, 01:17 UTC
+  workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: Run all five browsers
+        type: boolean
+        default: false
+      update_snapshots:
+        description: Regenerate the CI reference screenshots
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Start PostgreSQL, Valkey, Meilisearch and Mailpit
+        run: pnpm dev:up
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm lint:workflows
+      - run: pnpm test:coverage
+      - run: pnpm registry:check
+      - run: pnpm tokens:check
+      - run: pnpm dup
+      - run: pnpm deps
+      - run: pnpm knip
+      - name: Latest secure versions (ADR-0010)
+        run: pnpm deps:fresh
+
+  security:
+    name: Security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans the whole history
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: gitleaks (files and history), Semgrep, pnpm audit
+        run: pnpm security
+      - name: OSV-Scanner
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: --lockfile=pnpm-lock.yaml
+
+  e2e:
+    name: E2E (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # All five browsers on main, nightly, on demand, or for a commit whose message contains
+        # `[full-matrix]` (used for phase gates); Chromium alone otherwise, to save minutes.
+        browser: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'schedule' || inputs.full_matrix || contains(github.event.head_commit.message, '[full-matrix]')) && '["chromium","webkit","firefox","pixel","iphone"]' || '["chromium"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm dev:up
+      - name: Install the browser
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          case "$BROWSER" in
+            pixel) engine=chromium ;;
+            iphone) engine=webkit ;;
+            *) engine="$BROWSER" ;;
+          esac
+          pnpm exec playwright install --with-deps "$engine"
+      - name: Run the matrix projects of this browser (screenshots run in the visual job)
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: pnpm exec playwright test --project "$BROWSER-*" --grep-invert @visual
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report
+          retention-days: 7
+
+  visual:
+    name: Visual (Chromium)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # commits new CI reference screenshots back to the branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm dev:up
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Write missing reference screenshots (or all, on request)
+        continue-on-error: true
+        env:
+          UPDATE: ${{ inputs.update_snapshots && 'all' || 'missing' }}
+        run: pnpm exec playwright test --project 'chromium-*' --grep @visual --update-snapshots="$UPDATE"
+      - name: Compare against the reference screenshots
+        run: pnpm exec playwright test --project 'chromium-*' --grep @visual
+      - name: Commit new reference screenshots
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          # `:(glob)` makes git expand `**` in the pathspec.
+          git add -A -- ':(glob)**/__screenshots__/ci/**'
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'test: CI reference screenshots'
+            git push
+          fi
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-visual
+          path: playwright-report
+          retention-days: 7
+
+  docker:
+    name: API image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -f apps/api/Dockerfile -t zkzok-api:ci .
+      - name: The container becomes healthy
+        run: |
+          docker run -d --name api \
+            -e DATABASE_URL=postgres://zkzok_app:unused@127.0.0.1:5432/zkzok \
+            -e REDIS_URL=redis://127.0.0.1:6379 \
+            zkzok-api:ci
+          for _ in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' api)
+            if [ "$status" = healthy ]; then exit 0; fi
+            sleep 2
+          done
+          docker logs api
+          exit 1
+      - name: Scan the image for known vulnerabilities (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
+            image --severity HIGH,CRITICAL --ignore-unfixed --no-progress --quiet --format json zkzok-api:ci > trivy.json
+          # Each finding becomes an annotation on the check, readable without the logs.
+          jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "::error title=\(.VulnerabilityID) (\(.Severity))::\(.PkgName) \(.InstalledVersion) → \(.FixedVersion) in \($t)"' trivy.json
+          test "$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy.json)" -eq 0

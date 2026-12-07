@@ -1,0 +1,12 @@
+# Git hooks (docs/tasks/P0-06-security-checks.md). Installed by `pnpm install`.
+pre-commit:
+  parallel: true
+  commands:
+    secrets:
+      run: pnpm -s security:staged
+    format:
+      glob: '*.{ts,tsx,js,json,md,yml,yaml}'
+      run: npx prettier --check {staged_files}
+    lint:
+      glob: '*.{ts,tsx}'
+      run: npx eslint --no-warn-ignored {staged_files}
