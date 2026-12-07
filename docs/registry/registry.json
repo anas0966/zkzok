@@ -1,0 +1,897 @@
+{
+  "entries": [
+    {
+      "id": "registry.buildDeclarationKey",
+      "name": "buildDeclarationKey",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 38,
+      "signature": "(repoRoot: string, declaration: FunctionLike): string",
+      "summary": "Builds the unique key of a declaration from its file and name.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "declaration",
+          "description": "The function or variable declaration."
+        }
+      ],
+      "returns": "The key, e.g. `packages/ui/src/button.tsx#renderButton`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "registry.toRepoPath"
+      ],
+      "calledBy": [
+        "registry.collectExportedFunctions",
+        "registry.findCalledDeclarationKeys"
+      ]
+    },
+    {
+      "id": "registry.buildModuleDependencies",
+      "name": "buildModuleDependencies",
+      "module": "registry",
+      "file": "tools/registry/src/relations.ts",
+      "line": 14,
+      "signature": "(entries: readonly RegistryEntry[]): Record<string, string[]>",
+      "summary": "Computes, for each module, the other modules its functions call.",
+      "params": [
+        {
+          "name": "entries",
+          "description": "Linked registry entries."
+        }
+      ],
+      "returns": "Map of module name to sorted list of modules it depends on.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.linkFunctionCalls"
+      ]
+    },
+    {
+      "id": "registry.buildRegistry",
+      "name": "buildRegistry",
+      "module": "registry",
+      "file": "tools/registry/src/cli.ts",
+      "line": 27,
+      "signature": "(repoRoot: string): { registry: Registry; issues: RegistryIssue[] }",
+      "summary": "Builds and validates the registry for a repository.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        }
+      ],
+      "returns": "The registry and the issues found in it.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listSourceFiles",
+          "reason": "finds the files."
+        },
+        {
+          "target": "collectExportedFunctions",
+          "reason": "reads the functions."
+        },
+        {
+          "target": "linkFunctionCalls",
+          "reason": "links calls."
+        },
+        {
+          "target": "validateRegistry",
+          "reason": "finds duplicates and missing docs."
+        }
+      ],
+      "calls": [
+        "registry.collectExportedFunctions",
+        "registry.linkFunctionCalls",
+        "registry.listSourceFiles",
+        "registry.validateRegistry"
+      ],
+      "calledBy": [
+        "registry.runRegistryCli"
+      ]
+    },
+    {
+      "id": "registry.collectExportedFunctions",
+      "name": "collectExportedFunctions",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 182,
+      "signature": "(repoRoot: string, filePaths: readonly string[]): CollectedFunction[]",
+      "summary": "Loads the given files and collects every exported function with its docs and calls.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "filePaths",
+          "description": "Absolute paths of the source files to read."
+        }
+      ],
+      "returns": "Collected functions, in file order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listExportedFunctions",
+          "reason": "finds the functions in each file."
+        },
+        {
+          "target": "readDocumentation",
+          "reason": "reads their TSDoc."
+        },
+        {
+          "target": "findCalledDeclarationKeys",
+          "reason": "records what they call."
+        }
+      ],
+      "calls": [
+        "registry.buildDeclarationKey",
+        "registry.findCalledDeclarationKeys",
+        "registry.formatSignature",
+        "registry.listExportedFunctions",
+        "registry.readDocumentation",
+        "registry.resolveModuleName",
+        "registry.toRepoPath"
+      ],
+      "calledBy": [
+        "registry.buildRegistry"
+      ]
+    },
+    {
+      "id": "registry.collectSourceFilesInFolder",
+      "name": "collectSourceFilesInFolder",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 34,
+      "signature": "(folder: string): string[]",
+      "summary": "Collects source files under one folder, depth-first, in sorted order.",
+      "params": [
+        {
+          "name": "folder",
+          "description": "Absolute folder to walk."
+        }
+      ],
+      "returns": "Absolute paths of the source files found.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isRegistrySourceFile",
+          "reason": "decides which files count."
+        }
+      ],
+      "calls": [
+        "registry.isRegistrySourceFile"
+      ],
+      "calledBy": [
+        "registry.listSourceFiles"
+      ]
+    },
+    {
+      "id": "registry.findCalledDeclarationKeys",
+      "name": "findCalledDeclarationKeys",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 132,
+      "signature": "(repoRoot: string, declaration: FunctionLike): string[]",
+      "summary": "Finds the keys of all functions a declaration calls, following imports to the original declaration.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "declaration",
+          "description": "The calling function."
+        }
+      ],
+      "returns": "Unique call keys, sorted.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildDeclarationKey",
+          "reason": "format of the returned keys."
+        }
+      ],
+      "calls": [
+        "registry.buildDeclarationKey"
+      ],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.findOutdatedRegistryFiles",
+      "name": "findOutdatedRegistryFiles",
+      "module": "registry",
+      "file": "tools/registry/src/cli.ts",
+      "line": 55,
+      "signature": "(outDir: string, files: ReadonlyMap<string, string>): string[]",
+      "summary": "Compares rendered files with those on disk.",
+      "params": [
+        {
+          "name": "outDir",
+          "description": "Absolute path of `docs/registry`."
+        },
+        {
+          "name": "files",
+          "description": "Rendered files from `renderRegistryFiles`."
+        }
+      ],
+      "returns": "Names of files that are missing, different or stale.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.runRegistryCli"
+      ]
+    },
+    {
+      "id": "registry.findSimilarNames",
+      "name": "findSimilarNames",
+      "module": "registry",
+      "file": "tools/registry/src/similarity.ts",
+      "line": 61,
+      "signature": "(entries: readonly RegistryEntry[]): RegistryEntry[][]",
+      "summary": "Finds groups of registered functions whose names normalise to the same key but are written differently.",
+      "params": [
+        {
+          "name": "entries",
+          "description": "Registry entries to compare."
+        }
+      ],
+      "returns": "Groups of two or more entries with synonymous names.",
+      "throws": [],
+      "see": [
+        {
+          "target": "normalizeFunctionName",
+          "reason": "builds the comparison key."
+        }
+      ],
+      "calls": [
+        "registry.normalizeFunctionName"
+      ],
+      "calledBy": [
+        "registry.validateRegistry"
+      ]
+    },
+    {
+      "id": "registry.formatEntryLink",
+      "name": "formatEntryLink",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 17,
+      "signature": "(id: string): string",
+      "summary": "Builds a Markdown link to a registry entry in its module file.",
+      "params": [
+        {
+          "name": "id",
+          "description": "Entry id, `<module>.<name>`."
+        }
+      ],
+      "returns": "A link like ``[`orders.createOrder`](orders.md#createorder)``.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "registry.formatEntryLocation",
+      "name": "formatEntryLocation",
+      "module": "registry",
+      "file": "tools/registry/src/validate.ts",
+      "line": 17,
+      "signature": "(entry: { name: string; file: string; line: number }): string",
+      "summary": "Formats an entry as `name (file:line)` for issue messages.",
+      "params": [
+        {
+          "name": "entry",
+          "description": "The entry to describe."
+        },
+        {
+          "name": "entry.name",
+          "description": "Function name."
+        },
+        {
+          "name": "entry.file",
+          "description": "Declaring file."
+        },
+        {
+          "name": "entry.line",
+          "description": "Declaring line."
+        }
+      ],
+      "returns": "The location string.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.validateRegistry"
+      ]
+    },
+    {
+      "id": "registry.formatSignature",
+      "name": "formatSignature",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 109,
+      "signature": "(declaration: FunctionLike): string",
+      "summary": "Builds a readable signature (parameters and return type) without the body.",
+      "params": [
+        {
+          "name": "declaration",
+          "description": "The function or arrow-function variable."
+        }
+      ],
+      "returns": "The signature, e.g. `(id: string): Promise<Order>`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.isRegistrySourceFile",
+      "name": "isRegistrySourceFile",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 21,
+      "signature": "(fileName: string): boolean",
+      "summary": "Tells whether a file name is a source file the registry should read. Tests and type declaration files are excluded.",
+      "params": [
+        {
+          "name": "fileName",
+          "description": "Base name of the file."
+        }
+      ],
+      "returns": "True for `.ts`/`.tsx` sources that are not tests or `.d.ts`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.collectSourceFilesInFolder"
+      ]
+    },
+    {
+      "id": "registry.linkFunctionCalls",
+      "name": "linkFunctionCalls",
+      "module": "registry",
+      "file": "tools/registry/src/relations.ts",
+      "line": 43,
+      "signature": "(collected: readonly CollectedFunction[]): Registry",
+      "summary": "Resolves call keys to registry ids, fills `calls` and `calledBy`, and returns the sorted registry. Calls to functions outside the registry (libraries, private helpers) are dropped.",
+      "params": [
+        {
+          "name": "collected",
+          "description": "Output of `collectExportedFunctions`."
+        }
+      ],
+      "returns": "The linked registry.",
+      "throws": [],
+      "see": [
+        {
+          "target": "collectExportedFunctions",
+          "reason": "produces the input."
+        },
+        {
+          "target": "buildModuleDependencies",
+          "reason": "derives module edges from the links."
+        }
+      ],
+      "calls": [
+        "registry.buildModuleDependencies"
+      ],
+      "calledBy": [
+        "registry.buildRegistry"
+      ]
+    },
+    {
+      "id": "registry.listExportedFunctions",
+      "name": "listExportedFunctions",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 153,
+      "signature": "(sourceFile: SourceFile): { declaration: FunctionLike; docs: JSDoc[] }[]",
+      "summary": "Lists the exported function-like declarations of a source file with their docs.",
+      "params": [
+        {
+          "name": "sourceFile",
+          "description": "The file to read."
+        }
+      ],
+      "returns": "Pairs of declaration and its JSDoc blocks.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.listRegistryModules",
+      "name": "listRegistryModules",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 30,
+      "signature": "(registry: Registry): string[]",
+      "summary": "Lists the distinct module names in the registry, sorted.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        }
+      ],
+      "returns": "Module names.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.renderIndexMarkdown",
+        "registry.renderRegistryFiles"
+      ]
+    },
+    {
+      "id": "registry.listSourceFiles",
+      "name": "listSourceFiles",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 52,
+      "signature": "(repoRoot: string): string[]",
+      "summary": "Lists every source file of every workspace package, using each package's `src` folder.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        }
+      ],
+      "returns": "Absolute file paths, sorted for stable output.",
+      "throws": [],
+      "see": [
+        {
+          "target": "collectSourceFilesInFolder",
+          "reason": "walks each `src` folder."
+        }
+      ],
+      "calls": [
+        "registry.collectSourceFilesInFolder"
+      ],
+      "calledBy": [
+        "registry.buildRegistry"
+      ]
+    },
+    {
+      "id": "registry.normalizeCommentText",
+      "name": "normalizeCommentText",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 49,
+      "signature": "(text: string): string",
+      "summary": "Removes the leading `*` and whitespace that JSDoc lines carry.",
+      "params": [
+        {
+          "name": "text",
+          "description": "Raw comment text."
+        }
+      ],
+      "returns": "The text on one line with normalised spaces.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.parseSeeTag",
+        "registry.readDocumentation"
+      ]
+    },
+    {
+      "id": "registry.normalizeFunctionName",
+      "name": "normalizeFunctionName",
+      "module": "registry",
+      "file": "tools/registry/src/similarity.ts",
+      "line": 45,
+      "signature": "(name: string): string",
+      "summary": "Replaces the leading verb of a name with its canonical synonym, so names with the same meaning produce the same key.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The function name."
+        }
+      ],
+      "returns": "The normalised key, e.g. `fetchOrderById` → `get order by id`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "splitIdentifierWords",
+          "reason": "splits the name into words."
+        }
+      ],
+      "calls": [
+        "registry.splitIdentifierWords"
+      ],
+      "calledBy": [
+        "registry.findSimilarNames"
+      ]
+    },
+    {
+      "id": "registry.parseSeeTag",
+      "name": "parseSeeTag",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 65,
+      "signature": "(tagText: string): RegistrySeeRef | undefined",
+      "summary": "Parses the text of a `@see` tag into its target name and reason. Accepts `@see name - reason`, `@see {@link name} reason` and `@see name`.",
+      "params": [
+        {
+          "name": "tagText",
+          "description": "Full text of the tag including `@see`."
+        }
+      ],
+      "returns": "The reference, or undefined when no name can be read.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "registry.normalizeCommentText"
+      ],
+      "calledBy": [
+        "registry.readDocumentation"
+      ]
+    },
+    {
+      "id": "registry.readDocumentation",
+      "name": "readDocumentation",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 80,
+      "signature": "(docs: readonly JSDoc[]): Pick<RegistryEntry, 'summary' | 'params' | 'returns' | 'throws' | 'see'>",
+      "summary": "Reads summary, params, returns, throws and see references from TSDoc blocks.",
+      "params": [
+        {
+          "name": "docs",
+          "description": "JSDoc blocks attached to the declaration (last one wins for summary)."
+        }
+      ],
+      "returns": "The parsed documentation fields.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseSeeTag",
+          "reason": "parses each `@see` tag."
+        }
+      ],
+      "calls": [
+        "registry.normalizeCommentText",
+        "registry.parseSeeTag"
+      ],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.renderEntrySection",
+      "name": "renderEntrySection",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 81,
+      "signature": "(entry: RegistryEntry): string[]",
+      "summary": "Renders one function's section in a module file.",
+      "params": [
+        {
+          "name": "entry",
+          "description": "The registry entry."
+        }
+      ],
+      "returns": "Markdown lines for the entry.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatEntryLink",
+          "reason": "links to related functions."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "registry.renderIndexMarkdown",
+      "name": "renderIndexMarkdown",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 51,
+      "signature": "(registry: Registry): string",
+      "summary": "Renders the index of modules: function count, files and dependencies.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        }
+      ],
+      "returns": "The Markdown text of `index.md`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listRegistryModules",
+          "reason": "the modules listed."
+        }
+      ],
+      "calls": [
+        "registry.listRegistryModules"
+      ],
+      "calledBy": [
+        "registry.renderRegistryFiles"
+      ]
+    },
+    {
+      "id": "registry.renderModuleMarkdown",
+      "name": "renderModuleMarkdown",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 116,
+      "signature": "(registry: Registry, module: string): string",
+      "summary": "Renders the Markdown file of one module.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        },
+        {
+          "name": "module",
+          "description": "Module to render."
+        }
+      ],
+      "returns": "The Markdown text of `<module>.md`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderEntrySection",
+          "reason": "renders each function."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "registry.renderRegistryFiles"
+      ]
+    },
+    {
+      "id": "registry.renderRegistryFiles",
+      "name": "renderRegistryFiles",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 139,
+      "signature": "(registry: Registry): Map<string, string>",
+      "summary": "Renders every registry file, keyed by its path inside `docs/registry/`.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        }
+      ],
+      "returns": "Map of relative file name to content.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderIndexMarkdown",
+          "reason": "`index.md`."
+        },
+        {
+          "target": "renderModuleMarkdown",
+          "reason": "one file per module."
+        },
+        {
+          "target": "renderRegistryJson",
+          "reason": "`registry.json`."
+        }
+      ],
+      "calls": [
+        "registry.listRegistryModules",
+        "registry.renderIndexMarkdown",
+        "registry.renderModuleMarkdown",
+        "registry.renderRegistryJson"
+      ],
+      "calledBy": [
+        "registry.runRegistryCli"
+      ]
+    },
+    {
+      "id": "registry.renderRegistryJson",
+      "name": "renderRegistryJson",
+      "module": "registry",
+      "file": "tools/registry/src/render.ts",
+      "line": 40,
+      "signature": "(registry: Registry): string",
+      "summary": "Renders the registry as stable, pretty-printed JSON for tooling.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The registry."
+        }
+      ],
+      "returns": "The JSON text with a trailing newline.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.renderRegistryFiles"
+      ]
+    },
+    {
+      "id": "registry.resolveModuleName",
+      "name": "resolveModuleName",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 77,
+      "signature": "(repoRoot: string, filePath: string): string",
+      "summary": "Works out which module owns a file. Files under a `modules/<name>/` folder belong to that domain module (for example `packages/core/src/modules/orders/service.ts` → `orders`); any other file belongs to its package folder (`apps/admin/...` → `admin`).",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "filePath",
+          "description": "Absolute path of the file."
+        }
+      ],
+      "returns": "The module name.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.runRegistryCli",
+      "name": "runRegistryCli",
+      "module": "registry",
+      "file": "tools/registry/src/cli.ts",
+      "line": 82,
+      "signature": "(argv: readonly string[]): number",
+      "summary": "Runs the registry command.",
+      "params": [
+        {
+          "name": "argv",
+          "description": "Command arguments; `--check` compares instead of writing, `--root <dir>` sets the repo root."
+        }
+      ],
+      "returns": "Process exit code: 0 on success, 1 on issues or an outdated registry.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildRegistry",
+          "reason": "builds and validates."
+        },
+        {
+          "target": "writeRegistryFiles",
+          "reason": "writes in normal mode."
+        },
+        {
+          "target": "findOutdatedRegistryFiles",
+          "reason": "compares in `--check` mode."
+        }
+      ],
+      "calls": [
+        "registry.buildRegistry",
+        "registry.findOutdatedRegistryFiles",
+        "registry.renderRegistryFiles",
+        "registry.writeRegistryFiles"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "registry.splitIdentifierWords",
+      "name": "splitIdentifierWords",
+      "module": "registry",
+      "file": "tools/registry/src/similarity.ts",
+      "line": 28,
+      "signature": "(name: string): string[]",
+      "summary": "Splits a camelCase or PascalCase name into lowercase words.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The identifier."
+        }
+      ],
+      "returns": "Its words, e.g. `fetchOrderById` → `['fetch', 'order', 'by', 'id']`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.normalizeFunctionName"
+      ]
+    },
+    {
+      "id": "registry.toRepoPath",
+      "name": "toRepoPath",
+      "module": "registry",
+      "file": "tools/registry/src/workspace.ts",
+      "line": 93,
+      "signature": "(repoRoot: string, filePath: string): string",
+      "summary": "Converts an absolute path to a repo-relative path with forward slashes, so the registry reads the same on every operating system.",
+      "params": [
+        {
+          "name": "repoRoot",
+          "description": "Absolute path of the repository root."
+        },
+        {
+          "name": "filePath",
+          "description": "Absolute path to convert."
+        }
+      ],
+      "returns": "The repo-relative POSIX path.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.buildDeclarationKey",
+        "registry.collectExportedFunctions"
+      ]
+    },
+    {
+      "id": "registry.validateRegistry",
+      "name": "validateRegistry",
+      "module": "registry",
+      "file": "tools/registry/src/validate.ts",
+      "line": 30,
+      "signature": "(registry: Registry): RegistryIssue[]",
+      "summary": "Validates the registry against CLAUDE.md rules 2–4: no name declared twice, no synonymous names, no broken `@see`, no missing summary.",
+      "params": [
+        {
+          "name": "registry",
+          "description": "The linked registry."
+        }
+      ],
+      "returns": "All issues found; an empty list means the registry is valid.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findSimilarNames",
+          "reason": "detects synonymous names."
+        },
+        {
+          "target": "formatEntryLocation",
+          "reason": "formats locations in messages."
+        }
+      ],
+      "calls": [
+        "registry.findSimilarNames",
+        "registry.formatEntryLocation"
+      ],
+      "calledBy": [
+        "registry.buildRegistry"
+      ]
+    },
+    {
+      "id": "registry.writeRegistryFiles",
+      "name": "writeRegistryFiles",
+      "module": "registry",
+      "file": "tools/registry/src/cli.ts",
+      "line": 39,
+      "signature": "(outDir: string, files: ReadonlyMap<string, string>): void",
+      "summary": "Writes the rendered files into the output folder and deletes generated Markdown files of modules that no longer exist.",
+      "params": [
+        {
+          "name": "outDir",
+          "description": "Absolute path of `docs/registry`."
+        },
+        {
+          "name": "files",
+          "description": "Rendered files from `renderRegistryFiles`."
+        }
+      ],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.runRegistryCli"
+      ]
+    }
+  ],
+  "moduleDependencies": {
+    "registry": []
+  }
+}

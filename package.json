@@ -13,17 +13,21 @@
     "test": "turbo run test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "registry": "node tools/registry/src/cli.ts",
+    "registry:check": "node tools/registry/src/cli.ts --check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "22.20.7",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "eslint-plugin-jsdoc": "65.7.3",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "turbo": "2.11.14",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
   }
 }
