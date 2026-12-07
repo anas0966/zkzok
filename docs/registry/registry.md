@@ -2,7 +2,7 @@
 
 # Module `registry`
 
-31 functions · calls into: —
+32 functions · calls into: —
 
 ### `buildDeclarationKey`
 
@@ -59,7 +59,7 @@ Loads the given files and collects every exported function with its docs and cal
 collectExportedFunctions(repoRoot: string, filePaths: readonly string[]): CollectedFunction[]
 ```
 
-- **File:** `tools/registry/src/collect.ts:182`
+- **File:** `tools/registry/src/collect.ts:204`
 - **Param `repoRoot`:** Absolute path of the repository root.
 - **Param `filePaths`:** Absolute paths of the source files to read.
 - **Returns:** Collected functions, in file order.
@@ -92,7 +92,7 @@ Finds the keys of all functions a declaration calls, following imports to the or
 findCalledDeclarationKeys(repoRoot: string, declaration: FunctionLike): string[]
 ```
 
-- **File:** `tools/registry/src/collect.ts:132`
+- **File:** `tools/registry/src/collect.ts:140`
 - **Param `repoRoot`:** Absolute path of the repository root.
 - **Param `declaration`:** The calling function.
 - **Returns:** Unique call keys, sorted.
@@ -175,6 +175,20 @@ formatSignature(declaration: FunctionLike): string
 - **Calls:** —
 - **Called by:** [`registry.collectExportedFunctions`](registry.md#collectexportedfunctions)
 
+### `isCallableVariable`
+
+Tells whether an exported variable holds a function: an arrow or function expression, or any value whose type can be called (e.g. `cva(...)`, a re-exported component).
+
+```ts
+isCallableVariable(variable: VariableDeclaration): boolean
+```
+
+- **File:** `tools/registry/src/collect.ts:162`
+- **Param `variable`:** The variable declaration.
+- **Returns:** True when the registry should record it as a function.
+- **Calls:** —
+- **Called by:** [`registry.listExportedFunctions`](registry.md#listexportedfunctions)
+
 ### `isRegistrySourceFile`
 
 Tells whether a file name is a source file the registry should read. Tests and type declaration files are excluded.
@@ -213,11 +227,12 @@ Lists the exported function-like declarations of a source file with their docs.
 listExportedFunctions(sourceFile: SourceFile): { declaration: FunctionLike; docs: JSDoc[] }[]
 ```
 
-- **File:** `tools/registry/src/collect.ts:153`
+- **File:** `tools/registry/src/collect.ts:176`
 - **Param `sourceFile`:** The file to read.
 - **Returns:** Pairs of declaration and its JSDoc blocks.
-- **Calls:** —
+- **Calls:** [`registry.isCallableVariable`](registry.md#iscallablevariable)
 - **Called by:** [`registry.collectExportedFunctions`](registry.md#collectexportedfunctions)
+- **See:** `isCallableVariable` — decides which variables count.
 
 ### `listRegistryModules`
 

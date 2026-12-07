@@ -2,7 +2,90 @@
 
 # Module `ui`
 
-2 functions · calls into: —
+20 functions · calls into: —
+
+### `Button`
+
+The design-system button. Defaults to `type="button"` so it never submits a form by accident.
+
+```ts
+Button({ variant, icon, asChild = false, className, children, type = 'button', ...props }: ButtonProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/button.tsx:55`
+- **Param `props`:** Variant, optional icon, `asChild` and native button props.
+- **Returns:** The button element.
+- **Calls:** [`ui.getButtonClasses`](ui.md#getbuttonclasses), [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `getButtonClasses` — its classes.
+
+### `Checkbox`
+
+A 16px checkbox: off → ring border; on → primary with a check; `checked="indeterminate"` → primary with a minus.
+
+```ts
+Checkbox({ label, className, id, ...props }: CheckboxProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/choice.tsx:59`
+- **Param `props`:** Optional label and Radix checkbox props.
+- **Returns:** The checkbox, with its label when given.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `ChoiceLabel` — the label.
+
+### `ChoiceLabel`
+
+The Body/Medium label next to a checkbox, radio or switch, 8px from the control.
+
+```ts
+ChoiceLabel({ htmlFor, children }: ChoiceLabelProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/choice.tsx:34`
+- **Param `props`:** Target id and text.
+- **Returns:** The label.
+- **Calls:** —
+- **Called by:** —
+
+### `FormField`
+
+Lays out a label, a control and its helper or error, and wires them for assistive technology: the label targets the control, the message is announced via `aria-describedby`, and an error sets `aria-invalid`.
+
+```ts
+FormField({ label, helper, error, children, className, }: FormFieldProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/form-field.tsx:65`
+- **Param `props`:** Label, helper, error and the control.
+- **Returns:** The field.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `useFormFieldControl` — how controls read the wiring.
+
+### `getButtonClasses`
+
+Button classes: 36px high, 16px horizontal padding, 8px gap, Label/Default text.
+
+```ts
+getButtonClasses(props): string
+```
+
+- **File:** `packages/ui/src/components/button.tsx:31`
+- **Calls:** —
+- **Called by:** [`ui.Button`](ui.md#button)
+
+### `getIconButtonClasses`
+
+Icon Button classes: square 32/36/40px with the Button colours (Default, Outline, Ghost, AI).
+
+```ts
+getIconButtonClasses(props): string
+```
+
+- **File:** `packages/ui/src/components/button.tsx:80`
+- **Calls:** —
+- **Called by:** [`ui.IconButton`](ui.md#iconbutton)
 
 ### `Icon`
 
@@ -19,6 +102,37 @@ Icon({ name, label, className, size = 16, strokeWidth = 2, ...props }: IconProps
 - **Called by:** —
 - **See:** `mergeClassNames` — merges the caller's classes.
 
+### `IconButton`
+
+A square button that shows only an icon. `label` becomes its accessible name.
+
+```ts
+IconButton({ icon, label, variant, size, className, type = 'button', ...props }: IconButtonProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/button.tsx:109`
+- **Param `props`:** Icon, label, variant, size and native button props.
+- **Returns:** The button element.
+- **Calls:** [`ui.getIconButtonClasses`](ui.md#geticonbuttonclasses), [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `getIconButtonClasses` — its classes.
+
+### `Input`
+
+A 36px text field. With `icon`, the icon sits at the inline start and the text is padded so it never overlaps, in both directions. Wrap in `FormField` for a label.
+
+```ts
+Input({ icon, className, type = 'text', ...props }: InputProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/input.tsx:25`
+- **Param `props`:** Optional icon and native input props.
+- **Returns:** The input, or the input with its icon.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames), [`ui.useFormFieldControl`](ui.md#useformfieldcontrol)
+- **Called by:** —
+- **See:** `FormField` — label, helper and error wiring.
+- **See:** `useFormFieldControl` — reads that wiring.
+
 ### `mergeClassNames`
 
 Joins class names (strings, arrays, conditional objects) and resolves Tailwind conflicts so the last class wins, e.g. a caller's `bg-brand` over a default `bg-primary`.
@@ -31,4 +145,146 @@ mergeClassNames(...inputs: ClassValue[]): string
 - **Param `inputs`:** Class values in increasing priority.
 - **Returns:** One class string.
 - **Calls:** —
-- **Called by:** [`ui.Icon`](ui.md#icon)
+- **Called by:** [`ui.Button`](ui.md#button), [`ui.Checkbox`](ui.md#checkbox), [`ui.FormField`](ui.md#formfield), [`ui.Icon`](ui.md#icon), [`ui.IconButton`](ui.md#iconbutton), [`ui.Input`](ui.md#input), [`ui.Radio`](ui.md#radio), [`ui.RadioGroup`](ui.md#radiogroup), [`ui.SelectContent`](ui.md#selectcontent), [`ui.SelectItem`](ui.md#selectitem), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.Switch`](ui.md#switch), [`ui.Textarea`](ui.md#textarea)
+
+### `Radio`
+
+One radio inside a `RadioGroup`: 16px circle with a primary border and an 8px dot when selected.
+
+```ts
+Radio({ label, className, id, ...props }: RadioProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/choice.tsx:126`
+- **Param `props`:** Label and Radix radio item props (`value` is required).
+- **Returns:** The radio with its label.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `ChoiceLabel` — the label.
+
+### `RadioGroup`
+
+Group of radios; arrow keys move between them, following the page direction.
+
+```ts
+RadioGroup({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Root>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/choice.tsx:104`
+- **Param `props`:** Radix radio group props (`value`, `onValueChange`, `aria-label`…).
+- **Returns:** The group.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `Radio` — its items.
+
+### `Select`
+
+Root of a select: holds the value and open state.
+
+```ts
+Select(props): React.ReactNode | Promise<React.ReactNode>
+```
+
+- **File:** `packages/ui/src/components/select.tsx:13`
+- **Calls:** —
+- **Called by:** —
+
+### `SelectContent`
+
+The popover list, rendered in a portal with the md shadow.
+
+```ts
+SelectContent({ className, children, position = 'popper', ...props }: ComponentProps<typeof SelectPrimitive.Content>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/select.tsx:54`
+- **Param `props`:** Radix content props.
+- **Returns:** The list popover.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `SelectItem`
+
+One option. The check mark sits at the inline end of the selected item.
+
+```ts
+SelectItem({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Item>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/select.tsx:83`
+- **Param `props`:** Radix item props (`value` is required).
+- **Returns:** The option.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
+### `SelectTrigger`
+
+The 36px field that opens the list, with a chevron at the inline end.
+
+```ts
+SelectTrigger({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Trigger>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/select.tsx:24`
+- **Param `props`:** Radix trigger props.
+- **Returns:** The trigger button.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames), [`ui.useFormFieldControl`](ui.md#useformfieldcontrol)
+- **Called by:** —
+- **See:** `useFormFieldControl` — label and error wiring from `FormField`.
+
+### `SelectValue`
+
+Shows the selected value, or the placeholder.
+
+```ts
+SelectValue(props): React.ReactNode
+```
+
+- **File:** `packages/ui/src/components/select.tsx:15`
+- **Calls:** —
+- **Called by:** —
+
+### `Switch`
+
+A 36×20 switch: input-coloured track when off, primary when on; the 16px thumb slides toward the inline end, so it moves left in Arabic.
+
+```ts
+Switch({ label, className, id, ...props }: SwitchProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/choice.tsx:161`
+- **Param `props`:** Optional label and Radix switch props.
+- **Returns:** The switch, with its label when given.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `ChoiceLabel` — the label.
+
+### `Textarea`
+
+A multi-line text field, 88px high by default, 8px/12px padding.
+
+```ts
+Textarea({ className, ...props }: ComponentProps<'textarea'>): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/input.tsx:55`
+- **Param `props`:** Native textarea props.
+- **Returns:** The textarea.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames), [`ui.useFormFieldControl`](ui.md#useformfieldcontrol)
+- **Called by:** —
+- **See:** `FormField` — label, helper and error wiring.
+- **See:** `useFormFieldControl` — reads that wiring.
+
+### `useFormFieldControl`
+
+Returns the id and ARIA attributes the surrounding `FormField` assigns to its control. Input, Textarea and SelectTrigger spread these first, so explicit props still win.
+
+```ts
+useFormFieldControl(): FormFieldControlProps
+```
+
+- **File:** `packages/ui/src/components/form-field.tsx:38`
+- **Returns:** The control attributes, or an empty object outside a `FormField`.
+- **Calls:** —
+- **Called by:** [`ui.Input`](ui.md#input), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.Textarea`](ui.md#textarea)
+- **See:** `FormField` — provides the values.

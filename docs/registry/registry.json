@@ -812,7 +812,7 @@
       "name": "collectExportedFunctions",
       "module": "registry",
       "file": "tools/registry/src/collect.ts",
-      "line": 182,
+      "line": 204,
       "signature": "(repoRoot: string, filePaths: readonly string[]): CollectedFunction[]",
       "summary": "Loads the given files and collects every exported function with its docs and calls.",
       "params": [
@@ -888,7 +888,7 @@
       "name": "findCalledDeclarationKeys",
       "module": "registry",
       "file": "tools/registry/src/collect.ts",
-      "line": 132,
+      "line": 140,
       "signature": "(repoRoot: string, declaration: FunctionLike): string[]",
       "summary": "Finds the keys of all functions a declaration calls, following imports to the original declaration.",
       "params": [
@@ -1048,6 +1048,28 @@
       ]
     },
     {
+      "id": "registry.isCallableVariable",
+      "name": "isCallableVariable",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 162,
+      "signature": "(variable: VariableDeclaration): boolean",
+      "summary": "Tells whether an exported variable holds a function: an arrow or function expression, or any value whose type can be called (e.g. `cva(...)`, a re-exported component).",
+      "params": [
+        {
+          "name": "variable",
+          "description": "The variable declaration."
+        }
+      ],
+      "returns": "True when the registry should record it as a function.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "registry.listExportedFunctions"
+      ]
+    },
+    {
       "id": "registry.isRegistrySourceFile",
       "name": "isRegistrySourceFile",
       "module": "registry",
@@ -1107,7 +1129,7 @@
       "name": "listExportedFunctions",
       "module": "registry",
       "file": "tools/registry/src/collect.ts",
-      "line": 153,
+      "line": 176,
       "signature": "(sourceFile: SourceFile): { declaration: FunctionLike; docs: JSDoc[] }[]",
       "summary": "Lists the exported function-like declarations of a source file with their docs.",
       "params": [
@@ -1118,8 +1140,15 @@
       ],
       "returns": "Pairs of declaration and its JSDoc blocks.",
       "throws": [],
-      "see": [],
-      "calls": [],
+      "see": [
+        {
+          "target": "isCallableVariable",
+          "reason": "decides which variables count."
+        }
+      ],
+      "calls": [
+        "registry.isCallableVariable"
+      ],
       "calledBy": [
         "registry.collectExportedFunctions"
       ]
@@ -1740,6 +1769,142 @@
       ]
     },
     {
+      "id": "ui.Button",
+      "name": "Button",
+      "module": "ui",
+      "file": "packages/ui/src/components/button.tsx",
+      "line": 55,
+      "signature": "({ variant, icon, asChild = false, className, children, type = 'button', ...props }: ButtonProps): React.JSX.Element",
+      "summary": "The design-system button. Defaults to `type=\"button\"` so it never submits a form by accident.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Variant, optional icon, `asChild` and native button props."
+        }
+      ],
+      "returns": "The button element.",
+      "throws": [],
+      "see": [
+        {
+          "target": "getButtonClasses",
+          "reason": "its classes."
+        }
+      ],
+      "calls": [
+        "ui.getButtonClasses",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Checkbox",
+      "name": "Checkbox",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 59,
+      "signature": "({ label, className, id, ...props }: CheckboxProps): React.JSX.Element",
+      "summary": "A 16px checkbox: off → ring border; on → primary with a check; `checked=\"indeterminate\"` → primary with a minus.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Optional label and Radix checkbox props."
+        }
+      ],
+      "returns": "The checkbox, with its label when given.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ChoiceLabel",
+          "reason": "the label."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.ChoiceLabel",
+      "name": "ChoiceLabel",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 34,
+      "signature": "({ htmlFor, children }: ChoiceLabelProps): React.JSX.Element",
+      "summary": "The Body/Medium label next to a checkbox, radio or switch, 8px from the control.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Target id and text."
+        }
+      ],
+      "returns": "The label.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.FormField",
+      "name": "FormField",
+      "module": "ui",
+      "file": "packages/ui/src/components/form-field.tsx",
+      "line": 65,
+      "signature": "({ label, helper, error, children, className, }: FormFieldProps): React.JSX.Element",
+      "summary": "Lays out a label, a control and its helper or error, and wires them for assistive technology: the label targets the control, the message is announced via `aria-describedby`, and an error sets `aria-invalid`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label, helper, error and the control."
+        }
+      ],
+      "returns": "The field.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useFormFieldControl",
+          "reason": "how controls read the wiring."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.getButtonClasses",
+      "name": "getButtonClasses",
+      "module": "ui",
+      "file": "packages/ui/src/components/button.tsx",
+      "line": 31,
+      "signature": "(props): string",
+      "summary": "Button classes: 36px high, 16px horizontal padding, 8px gap, Label/Default text.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "ui.Button"
+      ]
+    },
+    {
+      "id": "ui.getIconButtonClasses",
+      "name": "getIconButtonClasses",
+      "module": "ui",
+      "file": "packages/ui/src/components/button.tsx",
+      "line": 80,
+      "signature": "(props): string",
+      "summary": "Icon Button classes: square 32/36/40px with the Button colours (Default, Outline, Ghost, AI).",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "ui.IconButton"
+      ]
+    },
+    {
       "id": "ui.Icon",
       "name": "Icon",
       "module": "ui",
@@ -1767,6 +1932,66 @@
       "calledBy": []
     },
     {
+      "id": "ui.IconButton",
+      "name": "IconButton",
+      "module": "ui",
+      "file": "packages/ui/src/components/button.tsx",
+      "line": 109,
+      "signature": "({ icon, label, variant, size, className, type = 'button', ...props }: IconButtonProps): React.JSX.Element",
+      "summary": "A square button that shows only an icon. `label` becomes its accessible name.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon, label, variant, size and native button props."
+        }
+      ],
+      "returns": "The button element.",
+      "throws": [],
+      "see": [
+        {
+          "target": "getIconButtonClasses",
+          "reason": "its classes."
+        }
+      ],
+      "calls": [
+        "ui.getIconButtonClasses",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Input",
+      "name": "Input",
+      "module": "ui",
+      "file": "packages/ui/src/components/input.tsx",
+      "line": 25,
+      "signature": "({ icon, className, type = 'text', ...props }: InputProps): React.JSX.Element",
+      "summary": "A 36px text field. With `icon`, the icon sits at the inline start and the text is padded so it never overlaps, in both directions. Wrap in `FormField` for a label.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Optional icon and native input props."
+        }
+      ],
+      "returns": "The input, or the input with its icon.",
+      "throws": [],
+      "see": [
+        {
+          "target": "FormField",
+          "reason": "label, helper and error wiring."
+        },
+        {
+          "target": "useFormFieldControl",
+          "reason": "reads that wiring."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames",
+        "ui.useFormFieldControl"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "ui.mergeClassNames",
       "name": "mergeClassNames",
       "module": "ui",
@@ -1785,7 +2010,258 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "ui.Icon"
+        "ui.Button",
+        "ui.Checkbox",
+        "ui.FormField",
+        "ui.Icon",
+        "ui.IconButton",
+        "ui.Input",
+        "ui.Radio",
+        "ui.RadioGroup",
+        "ui.SelectContent",
+        "ui.SelectItem",
+        "ui.SelectTrigger",
+        "ui.Switch",
+        "ui.Textarea"
+      ]
+    },
+    {
+      "id": "ui.Radio",
+      "name": "Radio",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 126,
+      "signature": "({ label, className, id, ...props }: RadioProps): React.JSX.Element",
+      "summary": "One radio inside a `RadioGroup`: 16px circle with a primary border and an 8px dot when selected.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label and Radix radio item props (`value` is required)."
+        }
+      ],
+      "returns": "The radio with its label.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ChoiceLabel",
+          "reason": "the label."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.RadioGroup",
+      "name": "RadioGroup",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 104,
+      "signature": "({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Root>): React.JSX.Element",
+      "summary": "Group of radios; arrow keys move between them, following the page direction.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix radio group props (`value`, `onValueChange`, `aria-label`…)."
+        }
+      ],
+      "returns": "The group.",
+      "throws": [],
+      "see": [
+        {
+          "target": "Radio",
+          "reason": "its items."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Select",
+      "name": "Select",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 13,
+      "signature": "(props): React.ReactNode | Promise<React.ReactNode>",
+      "summary": "Root of a select: holds the value and open state.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.SelectContent",
+      "name": "SelectContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 54,
+      "signature": "({ className, children, position = 'popper', ...props }: ComponentProps<typeof SelectPrimitive.Content>): React.JSX.Element",
+      "summary": "The popover list, rendered in a portal with the md shadow.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix content props."
+        }
+      ],
+      "returns": "The list popover.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.SelectItem",
+      "name": "SelectItem",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 83,
+      "signature": "({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Item>): React.JSX.Element",
+      "summary": "One option. The check mark sits at the inline end of the selected item.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix item props (`value` is required)."
+        }
+      ],
+      "returns": "The option.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.SelectTrigger",
+      "name": "SelectTrigger",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 24,
+      "signature": "({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Trigger>): React.JSX.Element",
+      "summary": "The 36px field that opens the list, with a chevron at the inline end.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Radix trigger props."
+        }
+      ],
+      "returns": "The trigger button.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useFormFieldControl",
+          "reason": "label and error wiring from `FormField`."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames",
+        "ui.useFormFieldControl"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.SelectValue",
+      "name": "SelectValue",
+      "module": "ui",
+      "file": "packages/ui/src/components/select.tsx",
+      "line": 15,
+      "signature": "(props): React.ReactNode",
+      "summary": "Shows the selected value, or the placeholder.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Switch",
+      "name": "Switch",
+      "module": "ui",
+      "file": "packages/ui/src/components/choice.tsx",
+      "line": 161,
+      "signature": "({ label, className, id, ...props }: SwitchProps): React.JSX.Element",
+      "summary": "A 36×20 switch: input-coloured track when off, primary when on; the 16px thumb slides toward the inline end, so it moves left in Arabic.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Optional label and Radix switch props."
+        }
+      ],
+      "returns": "The switch, with its label when given.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ChoiceLabel",
+          "reason": "the label."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.Textarea",
+      "name": "Textarea",
+      "module": "ui",
+      "file": "packages/ui/src/components/input.tsx",
+      "line": 55,
+      "signature": "({ className, ...props }: ComponentProps<'textarea'>): React.JSX.Element",
+      "summary": "A multi-line text field, 88px high by default, 8px/12px padding.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Native textarea props."
+        }
+      ],
+      "returns": "The textarea.",
+      "throws": [],
+      "see": [
+        {
+          "target": "FormField",
+          "reason": "label, helper and error wiring."
+        },
+        {
+          "target": "useFormFieldControl",
+          "reason": "reads that wiring."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames",
+        "ui.useFormFieldControl"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.useFormFieldControl",
+      "name": "useFormFieldControl",
+      "module": "ui",
+      "file": "packages/ui/src/components/form-field.tsx",
+      "line": 38,
+      "signature": "(): FormFieldControlProps",
+      "summary": "Returns the id and ARIA attributes the surrounding `FormField` assigns to its control. Input, Textarea and SelectTrigger spread these first, so explicit props still win.",
+      "params": [],
+      "returns": "The control attributes, or an empty object outside a `FormField`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "FormField",
+          "reason": "provides the values."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "ui.Input",
+        "ui.SelectTrigger",
+        "ui.Textarea"
       ]
     }
   ],

@@ -21,10 +21,15 @@ describe('registry on a repo with domain modules', () => {
   it('assigns files under modules/<name>/ to that module and skips tests and .d.ts', () => {
     expect([...byId.keys()].sort()).toEqual([
       'admin.renderCheckoutLabel',
+      'catalog.formatSku',
       'catalog.reserveStock',
       'orders.placeOrder',
     ]);
     expect(issues).toEqual([]);
+  });
+
+  it('records variables whose value is a callable from a factory, with its signature', () => {
+    expect(byId.get('catalog.formatSku')?.signature).toBe('(value): string');
   });
 
   it('records throws, function expressions and cross-module dependencies', () => {
@@ -47,6 +52,7 @@ describe('registry on a repo with domain modules', () => {
     expect(orders).toContain('[`catalog.reserveStock`](catalog.md#reservestock)');
     expect(orders).toContain('- **See:** `reserveStock` — reserves the stock.');
     expect(files.get('catalog.md')).toContain('- **Calls:** —');
+    expect(files.get('index.md')).toContain('| [catalog](catalog.md) | 2 | 1 |');
   });
 });
 

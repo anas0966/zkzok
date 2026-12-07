@@ -111,7 +111,15 @@ export function formatSignature(declaration: FunctionLike): string {
     ? (declaration.getInitializerIfKind(SyntaxKind.ArrowFunction) ??
       declaration.getInitializerIfKind(SyntaxKind.FunctionExpression))
     : declaration;
-  if (!fn) return '';
+  if (!fn) {
+    const signature = declaration.getType().getCallSignatures()[0];
+    if (!signature) return '';
+    const params = signature
+      .getParameters()
+      .map((p) => p.getName())
+      .join(', ');
+    return `(${params}): ${signature.getReturnType().getText()}`;
+  }
   const params = fn
     .getParameters()
     .map((p) => p.getText().replace(/\s+/g, ' '))
@@ -145,10 +153,25 @@ export function findCalledDeclarationKeys(repoRoot: string, declaration: Functio
 }
 
 /**
+ * Tells whether an exported variable holds a function: an arrow or function expression,
+ * or any value whose type can be called (e.g. `cva(...)`, a re-exported component).
+ *
+ * @param variable - The variable declaration.
+ * @returns True when the registry should record it as a function.
+ */
+export function isCallableVariable(variable: VariableDeclaration): boolean {
+  const init = variable.getInitializer();
+  if (!init) return false;
+  if (Node.isArrowFunction(init) || Node.isFunctionExpression(init)) return true;
+  return variable.getType().getCallSignatures().length > 0;
+}
+
+/**
  * Lists the exported function-like declarations of a source file with their docs.
  *
  * @param sourceFile - The file to read.
  * @returns Pairs of declaration and its JSDoc blocks.
+ * @see isCallableVariable - decides which variables count.
  */
 export function listExportedFunctions(
   sourceFile: SourceFile,
@@ -160,8 +183,7 @@ export function listExportedFunctions(
   for (const statement of sourceFile.getVariableStatements()) {
     if (!statement.isExported()) continue;
     for (const variable of statement.getDeclarations()) {
-      const init = variable.getInitializer();
-      if (init && (Node.isArrowFunction(init) || Node.isFunctionExpression(init))) {
+      if (isCallableVariable(variable)) {
         found.push({ declaration: variable, docs: statement.getJsDocs() });
       }
     }
