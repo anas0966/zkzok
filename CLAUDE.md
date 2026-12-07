@@ -44,14 +44,16 @@
 
 ## الأوامر
 
-| الأمر                 | الغرض                   |
-| --------------------- | ----------------------- |
-| `pnpm install`        | تثبيت الحزم             |
-| `pnpm dev`            | تشغيل التطبيقات محليًا   |
-| `pnpm typecheck`      | فحص الأنواع             |
-| `pnpm test`           | الاختبارات              |
-| `pnpm lint`           | ESLint                  |
-| `pnpm registry`       | توليد سجل الكود         |
-| `pnpm registry:check` | فحص السجل والتكرار (CI) |
+| الأمر                 | الغرض                            |
+| --------------------- | -------------------------------- |
+| `pnpm install`        | تثبيت الحزم                      |
+| `pnpm dev`            | تشغيل التطبيقات محليًا            |
+| `pnpm typecheck`      | فحص الأنواع                      |
+| `pnpm test`           | الاختبارات                       |
+| `pnpm lint`           | ESLint                           |
+| `pnpm registry`       | توليد سجل الكود                  |
+| `pnpm registry:check` | فحص السجل والتكرار (CI)          |
+| `pnpm check`          | كل الفحوص قبل أي commit          |
+| `pnpm deps:graph`     | تحديث `docs/dependency-graph.md` |
 
 (تُضاف أوامر السجل والفحوص مع مهامها في المرحلة 0.)

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {},
+    "tools/registry": {
+      "project": ["src/**/*.ts"]
+    }
+  },
+  "rules": {
+    "exports": "warn",
+    "types": "warn"
+  }
+}
