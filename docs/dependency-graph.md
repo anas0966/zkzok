@@ -5,7 +5,21 @@
 ```mermaid
 flowchart LR
 
+subgraph apps["apps"]
+  apps_admin["admin"]
+  apps_api["api"]
+end
+subgraph packages["packages"]
+  packages_config["config"]
+  packages_core["core"]
+  packages_db["db"]
+  packages_i18n["i18n"]
+  packages_testing["testing"]
+  packages_ui["ui"]
+end
 subgraph tools["tools"]
+  tools_dependency_freshness["dependency-freshness"]
+  tools_design_tokens["design-tokens"]
   tools_registry["registry"]
 end
 

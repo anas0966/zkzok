@@ -16,6 +16,23 @@ if (!('hasPointerCapture' in Element.prototype)) {
   });
 }
 
+// jsdom lacks ResizeObserver, which Radix Checkbox and Switch use to size their hidden input.
+if (!('ResizeObserver' in globalThis)) {
+  /** Observes nothing: jsdom has no layout, so sizes never change. */
+  class InertResizeObserver {
+    observe(): void {
+      // Nothing to observe without layout.
+    }
+    unobserve(): void {
+      // Nothing was observed.
+    }
+    disconnect(): void {
+      // Nothing to disconnect.
+    }
+  }
+  Object.assign(globalThis, { ResizeObserver: InertResizeObserver });
+}
+
 afterEach(() => {
   cleanup();
 });

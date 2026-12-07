@@ -1,0 +1,19 @@
+{
+  "email.footer": "zkzok · هذه رسالة تلقائية، يرجى عدم الرد عليها.",
+  "email.greeting": "مرحبًا {name}،",
+  "email.greetingAnonymous": "مرحبًا،",
+  "email.verification.subject": "رمز التحقق من zkzok: {code}",
+  "email.verification.intro": "استخدم هذا الرمز لتأكيد بريدك الإلكتروني:",
+  "email.verification.expiry": "{minutes, plural, zero {تنتهي صلاحية الرمز الآن.} one {تنتهي صلاحية الرمز خلال دقيقة واحدة.} two {تنتهي صلاحية الرمز خلال دقيقتين.} few {تنتهي صلاحية الرمز خلال # دقائق.} many {تنتهي صلاحية الرمز خلال # دقيقة.} other {تنتهي صلاحية الرمز خلال # دقيقة.}}",
+  "email.verification.ignore": "إن لم تنشئ حسابًا في zkzok، تجاهل هذه الرسالة.",
+  "email.passwordReset.subject": "إعادة تعيين كلمة مرور zkzok",
+  "email.passwordReset.intro": "وصلنا طلب لإعادة تعيين كلمة مرور حسابك في zkzok.",
+  "email.passwordReset.action": "اختر كلمة مرور جديدة",
+  "email.passwordReset.expiry": "{minutes, plural, zero {تنتهي صلاحية الرابط الآن.} one {تنتهي صلاحية الرابط خلال دقيقة واحدة.} two {تنتهي صلاحية الرابط خلال دقيقتين.} few {تنتهي صلاحية الرابط خلال # دقائق.} many {تنتهي صلاحية الرابط خلال # دقيقة.} other {تنتهي صلاحية الرابط خلال # دقيقة.}}",
+  "email.passwordReset.ignore": "إن لم تطلب ذلك، تجاهل هذه الرسالة: كلمة مرورك لن تتغير.",
+  "email.existingAccount.subject": "محاولة تسجيل ببريدك الإلكتروني",
+  "email.existingAccount.intro": "حاول أحدهم إنشاء حساب في zkzok بهذا البريد، وله حساب بالفعل.",
+  "email.existingAccount.action": "تسجيل الدخول",
+  "email.existingAccount.forgot": "نسيت كلمة المرور؟ أعد تعيينها من صفحة الدخول.",
+  "email.existingAccount.ignore": "إن لم تكن أنت، لا حاجة لأي إجراء: لم يتغير شيء في حسابك."
+}

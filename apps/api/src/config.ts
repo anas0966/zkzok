@@ -18,6 +18,18 @@ const ORIGIN_LIST = z
   )
   .pipe(z.array(z.url({ protocol: /^https?$/ })));
 
+/** Comma-separated addresses or ranges of the proxies in front of the API (none by default). */
+const PROXY_LIST = z
+  .string()
+  .default('')
+  .transform((value) =>
+    value
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean),
+  )
+  .pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()])));
+
 /** Every variable the API reads. */
 const API_CONFIG = z.object({
   API_HOST: z.string().default('127.0.0.1'),
@@ -26,7 +38,19 @@ const API_CONFIG = z.object({
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
   CORS_ORIGINS: ORIGIN_LIST,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** Proxies whose `X-Forwarded-For` is believed for the client address (load balancer). */
+  TRUST_PROXY: PROXY_LIST,
   HEALTH_TIMEOUT_MS: z.coerce.number().int().min(50).max(10_000).default(1500),
+  /** Public origin of the admin: the only origin trusted by sign-in (ADR-0012). */
+  APP_URL: z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin),
+  /** Signs session cookies and tokens; at least 32 characters, from a secret store. */
+  AUTH_SECRET: z.string().min(32),
+  /** Refuse passwords found in breaches (haveibeenpwned). Off only in hermetic tests. */
+  AUTH_CHECK_LEAKED_PASSWORDS: z.stringbool().default(true),
+  /** Outgoing mail server (Mailpit locally). */
+  SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+  /** `From` of every email. */
+  MAIL_FROM: z.string().min(3).default('zkzok <no-reply@zkzok.local>'),
 });
 
 /** Validated API configuration. */

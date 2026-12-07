@@ -2,7 +2,7 @@
 
 # Module `db`
 
-10 functions · calls into: config
+11 functions · calls into: config
 
 ### `assertTenantIsolation`
 
@@ -111,6 +111,22 @@ findUnprotectedTables(client: DatabaseClient): Promise<UnprotectedTable[]>
 - **Calls:** —
 - **Called by:** —
 
+### `migrateDatabaseForTests`
+
+Loads the repository `.env` when present, then applies every migration as the owner role. Core uses `zkzok_test`; the API (and the end-to-end servers) use the development database, so two packages never migrate the same database at the same time.
+
+```ts
+migrateDatabaseForTests(target: TestDatabaseTarget): Promise<void>
+```
+
+- **File:** `packages/db/src/testing/migrate.ts:23`
+- **Param `target`:** `test` reads `TEST_DATABASE_*`, `development` reads `DATABASE_*`.
+- **Returns:** Resolves when the schema is up to date.
+- **Throws:** ConfigError when the URLs are missing or invalid.
+- **Calls:** [`db.readDatabaseConfig`](db.md#readdatabaseconfig), [`db.runMigrations`](db.md#runmigrations)
+- **Called by:** —
+- **See:** `runMigrations` — the migrator.
+
 ### `readDatabaseConfig`
 
 Reads and validates the database URLs.
@@ -124,7 +140,7 @@ readDatabaseConfig(environment: Readonly<Record<string, string | undefined>>): D
 - **Returns:** The URLs.
 - **Throws:** ConfigError naming the missing or invalid variables.
 - **Calls:** [`config.loadConfig`](config.md#loadconfig)
-- **Called by:** —
+- **Called by:** [`db.migrateDatabaseForTests`](db.md#migratedatabasefortests)
 - **See:** `loadConfig` — validation and error format.
 
 ### `runInTenantContext`
@@ -161,5 +177,5 @@ runMigrations(ownerUrl: string, migrationsFolder: string, journalSchema = 'drizz
 - **Returns:** Resolves when the database is up to date.
 - **Throws:** Error when a migration fails; earlier ones stay applied.
 - **Calls:** [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient)
-- **Called by:** —
+- **Called by:** [`db.migrateDatabaseForTests`](db.md#migratedatabasefortests)
 - **See:** `createDatabaseClient` — the connection used.

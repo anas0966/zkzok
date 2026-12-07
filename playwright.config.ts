@@ -47,12 +47,16 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      // The API, against the services of `pnpm dev:up` (CI provides them, P0-13).
-      command: 'node --env-file-if-exists=.env apps/api/src/main.ts',
+      // The API, against the services of `pnpm dev:up` (CI provides them, P0-13), with the
+      // schema migrated first. The admin's proxy (127.0.0.1) is trusted, so each test can act
+      // from its own client address and rate limits stay on; the breach check (an outside
+      // service) is off to keep the run hermetic.
+      command:
+        'node --env-file-if-exists=.env packages/db/src/migrate-cli.ts && node --env-file-if-exists=.env apps/api/src/main.ts',
       url: 'http://127.0.0.1:3000/health/live',
       reuseExistingServer: !isCi,
       timeout: 60_000,
-      env: { LOG_LEVEL: 'warn' },
+      env: { LOG_LEVEL: 'warn', TRUST_PROXY: '127.0.0.1', AUTH_CHECK_LEAKED_PASSWORDS: 'false' },
     },
     {
       // The admin build, served like production with `/api` proxied to the API.

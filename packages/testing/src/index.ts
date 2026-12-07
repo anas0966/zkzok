@@ -14,3 +14,4 @@ export {
   type TestMatrixCell,
 } from './matrix.ts';
 export { expectDocumentDirection, expectNoAccessibilityViolations } from './assertions.ts';
+export { waitForEmail, type CapturedEmail, type WaitForEmailOptions } from './mailpit.ts';

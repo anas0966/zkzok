@@ -1,0 +1,19 @@
+{
+  "email.footer": "zkzok · This is an automated message, please do not reply.",
+  "email.greeting": "Hello {name},",
+  "email.greetingAnonymous": "Hello,",
+  "email.verification.subject": "Your zkzok verification code: {code}",
+  "email.verification.intro": "Use this code to confirm your email address:",
+  "email.verification.expiry": "{minutes, plural, one {The code expires in # minute.} other {The code expires in # minutes.}}",
+  "email.verification.ignore": "If you did not create a zkzok account, you can ignore this email.",
+  "email.passwordReset.subject": "Reset your zkzok password",
+  "email.passwordReset.intro": "We received a request to reset the password of your zkzok account.",
+  "email.passwordReset.action": "Choose a new password",
+  "email.passwordReset.expiry": "{minutes, plural, one {The link expires in # minute.} other {The link expires in # minutes.}}",
+  "email.passwordReset.ignore": "If you did not ask for this, ignore this email: your password stays the same.",
+  "email.existingAccount.subject": "Someone tried to sign up with your email",
+  "email.existingAccount.intro": "Someone tried to create a zkzok account with this email address, which already has an account.",
+  "email.existingAccount.action": "Sign in",
+  "email.existingAccount.forgot": "Forgot your password? Reset it from the sign-in page.",
+  "email.existingAccount.ignore": "If this was not you, no action is needed: nothing changed on your account."
+}

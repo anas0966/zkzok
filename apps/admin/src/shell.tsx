@@ -3,8 +3,8 @@
  * switches, and the live API status.
  * @module admin
  */
-import { useQuery } from '@tanstack/react-query';
-import { Link, Outlet, useRouterState } from '@tanstack/react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
 import {
   applyColorTheme,
@@ -17,7 +17,9 @@ import {
 } from '@zkzok/ui';
 import { useLayoutEffect, useState } from 'react';
 import { fetchApiHealth } from './api.ts';
+import { fetchSession, signOut } from './auth.ts';
 import type { AdminCatalog } from './messages.ts';
+import { SESSION_QUERY_KEY } from './session.ts';
 
 /** Sidebar entries: path, icon and label key. */
 const NAVIGATION = [
@@ -57,6 +59,45 @@ export function ApiStatusBadge(): React.JSX.Element {
     >
       {t(ready ? 'admin.api.ready' : 'admin.api.down')}
     </Badge>
+  );
+}
+
+/**
+ * Who is signed in, and the log-out button. Logging out clears the cached session and
+ * returns to the sign-in screen.
+ *
+ * @returns The account controls of the header.
+ * @see signOut - ends the session on the server.
+ */
+function AccountMenu(): React.JSX.Element {
+  const { t } = useI18n<AdminCatalog>();
+  // Already loaded by the `_app` route guard.
+  const session = useQuery({ queryKey: SESSION_QUERY_KEY, queryFn: fetchSession });
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const logOut = useMutation({
+    mutationFn: signOut,
+    onSettled: async () => {
+      queryClient.setQueryData(SESSION_QUERY_KEY, null);
+      await navigate({ to: '/sign-in' });
+    },
+  });
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-body-small text-muted-foreground">
+        {t('admin.account.signedInAs', { name: session.data?.name ?? '' })}
+      </span>
+      <Button
+        variant="ghost"
+        icon="logout"
+        disabled={logOut.isPending}
+        onClick={() => {
+          logOut.mutate();
+        }}
+      >
+        {t('admin.account.signOut')}
+      </Button>
+    </div>
   );
 }
 
@@ -107,6 +148,7 @@ export function AdminShell(): React.JSX.Element {
           >
             {t('admin.otherLanguage')}
           </Button>
+          <AccountMenu />
         </header>
         <main className="flex flex-1 flex-col gap-6 p-6">
           <Outlet />

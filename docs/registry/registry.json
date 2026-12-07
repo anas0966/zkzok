@@ -32,7 +32,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 70,
+      "line": 111,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.",
       "params": [],
@@ -56,7 +56,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 40,
+      "line": 42,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -75,14 +75,35 @@
       "calledBy": []
     },
     {
+      "id": "admin.AuthLayout",
+      "name": "AuthLayout",
+      "module": "admin",
+      "file": "apps/admin/src/auth-pages.tsx",
+      "line": 61,
+      "signature": "(): React.JSX.Element",
+      "summary": "The split layout of every guest screen: brand and switches on top, the form centred, and the dark brand panel at the end (hidden on narrow screens).",
+      "params": [],
+      "returns": "The layout around the current guest route.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.createAdminRouter",
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 55,
-      "signature": "(history?: RouterHistory): AdminRouter",
-      "summary": "Creates the admin router: the shell as root and one route per section.",
+      "line": 128,
+      "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
+      "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
+        {
+          "name": "queryClient",
+          "description": "The app's query client, used by the session guards."
+        },
         {
           "name": "history",
           "description": "Browser history by default; memory history in tests."
@@ -93,7 +114,11 @@
       "see": [
         {
           "target": "AdminShell",
-          "reason": "the root layout."
+          "reason": "the signed-in layout."
+        },
+        {
+          "target": "AuthLayout",
+          "reason": "the guest layout."
         }
       ],
       "calls": [],
@@ -139,6 +164,41 @@
       "calledBy": [
         "admin.ApiStatusBadge"
       ]
+    },
+    {
+      "id": "admin.fetchSession",
+      "name": "fetchSession",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 78,
+      "signature": "(): Promise<SessionUser | null>",
+      "summary": "Reads the current session.",
+      "params": [],
+      "returns": "The signed-in user, or `null` when signed out.",
+      "throws": [
+        "AuthRequestError when the server cannot be reached."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ForgotPasswordPage",
+      "name": "ForgotPasswordPage",
+      "module": "admin",
+      "file": "apps/admin/src/auth-pages.tsx",
+      "line": 494,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 51: ask for a reset link. The same confirmation shows whether or not the address has an account.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestPasswordReset",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.HomePage",
@@ -188,6 +248,235 @@
       "calledBy": []
     },
     {
+      "id": "admin.readAuthErrorMessageKey",
+      "name": "readAuthErrorMessageKey",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 186,
+      "signature": "(error: unknown): AuthErrorMessageKey",
+      "summary": "Maps a failed identity request to the message the form shows.",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the request threw."
+        }
+      ],
+      "returns": "The message key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readCachedSession",
+      "name": "readCachedSession",
+      "module": "admin",
+      "file": "apps/admin/src/session.ts",
+      "line": 22,
+      "signature": "(queryClient: QueryClient): Promise<SessionUser | null>",
+      "summary": "Reads the session through the cache. An unreachable server counts as signed out, so the admin falls back to the sign-in screen (which then reports the connection problem).",
+      "params": [
+        {
+          "name": "queryClient",
+          "description": "The app's query client."
+        }
+      ],
+      "returns": "The signed-in user, or `null`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchSession",
+          "reason": "the request."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readResetPasswordSearch",
+      "name": "readResetPasswordSearch",
+      "module": "admin",
+      "file": "apps/admin/src/search.ts",
+      "line": 64,
+      "signature": "(search: Record<string, unknown>): ResetPasswordSearch",
+      "summary": "Reads the new-password screen's parameters.",
+      "params": [
+        {
+          "name": "search",
+          "description": "Raw search parameters."
+        }
+      ],
+      "returns": "Only the valid ones.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ResetPasswordPage"
+      ]
+    },
+    {
+      "id": "admin.readSafeRedirectPath",
+      "name": "readSafeRedirectPath",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 216,
+      "signature": "(value: unknown): string",
+      "summary": "Keeps a post-sign-in destination only when it is a path inside the admin (no open redirect to another site).",
+      "params": [
+        {
+          "name": "value",
+          "description": "The `redirect` search parameter."
+        }
+      ],
+      "returns": "The path, or `/`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.SignInPage"
+      ]
+    },
+    {
+      "id": "admin.readSignInSearch",
+      "name": "readSignInSearch",
+      "module": "admin",
+      "file": "apps/admin/src/search.ts",
+      "line": 39,
+      "signature": "(search: Record<string, unknown>): SignInSearch",
+      "summary": "Reads the sign-in parameters.",
+      "params": [
+        {
+          "name": "search",
+          "description": "Raw search parameters."
+        }
+      ],
+      "returns": "Only the valid ones.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.SignInPage"
+      ]
+    },
+    {
+      "id": "admin.readVerifyEmailSearch",
+      "name": "readVerifyEmailSearch",
+      "module": "admin",
+      "file": "apps/admin/src/search.ts",
+      "line": 53,
+      "signature": "(search: Record<string, unknown>): VerifyEmailSearch",
+      "summary": "Reads the code screen's parameters.",
+      "params": [
+        {
+          "name": "search",
+          "description": "Raw search parameters."
+        }
+      ],
+      "returns": "Only the valid ones.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.VerifyEmailPage"
+      ]
+    },
+    {
+      "id": "admin.requestPasswordReset",
+      "name": "requestPasswordReset",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 153,
+      "signature": "(email: string): Promise<void>",
+      "summary": "Asks for a reset link (screen 51). Answers the same whether or not the address exists.",
+      "params": [
+        {
+          "name": "email",
+          "description": "The address."
+        }
+      ],
+      "returns": "Resolves once requested.",
+      "throws": [
+        "AuthRequestError e.g. 429 when asked too often."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ForgotPasswordPage"
+      ]
+    },
+    {
+      "id": "admin.resetPassword",
+      "name": "resetPassword",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 165,
+      "signature": "(token: string, newPassword: string): Promise<void>",
+      "summary": "Sets a new password from a reset link (screen 52); every session ends.",
+      "params": [
+        {
+          "name": "token",
+          "description": "The token from the link."
+        },
+        {
+          "name": "newPassword",
+          "description": "The new password."
+        }
+      ],
+      "returns": "Resolves once changed.",
+      "throws": [
+        "AuthRequestError 400 `INVALID_TOKEN` or a password-policy code."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ResetPasswordPage"
+      ]
+    },
+    {
+      "id": "admin.ResetPasswordPage",
+      "name": "ResetPasswordPage",
+      "module": "admin",
+      "file": "apps/admin/src/auth-pages.tsx",
+      "line": 543,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 52: choose a new password from the emailed link; then log in again.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readResetPasswordSearch",
+        "admin.resetPassword",
+        "i18n.useI18n",
+        "identity.findPasswordPolicyProblems"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.sendVerificationCode",
+      "name": "sendVerificationCode",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 130,
+      "signature": "(email: string): Promise<void>",
+      "summary": "Emails a new 6-digit code (screen 02 \"Resend\"); the previous code stops working.",
+      "params": [
+        {
+          "name": "email",
+          "description": "The address to confirm."
+        }
+      ],
+      "returns": "Resolves once requested.",
+      "throws": [
+        "AuthRequestError e.g. 429 when asked too often."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.VerifyEmailPage"
+      ]
+    },
+    {
       "id": "admin.SettingsPage",
       "name": "SettingsPage",
       "module": "admin",
@@ -203,12 +492,164 @@
       "calledBy": []
     },
     {
+      "id": "admin.SignInPage",
+      "name": "SignInPage",
+      "module": "admin",
+      "file": "apps/admin/src/auth-pages.tsx",
+      "line": 233,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 50: log in. An unconfirmed account goes to the code screen (a new code is sent).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readSafeRedirectPath",
+        "admin.readSignInSearch",
+        "admin.signInWithEmail",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.signInWithEmail",
+      "name": "signInWithEmail",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 105,
+      "signature": "(input: { email: string; password: string; rememberMe: boolean; }): Promise<void>",
+      "summary": "Signs in (screen 50).",
+      "params": [
+        {
+          "name": "input",
+          "description": "Email, password, and whether to stay signed in for 30 days."
+        }
+      ],
+      "returns": "Resolves once the session cookie is set.",
+      "throws": [
+        "AuthRequestError 401 for wrong credentials, 403 `EMAIL_NOT_VERIFIED`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.SignInPage"
+      ]
+    },
+    {
+      "id": "admin.signOut",
+      "name": "signOut",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 119,
+      "signature": "(): Promise<void>",
+      "summary": "Signs out and ends the session on the server.",
+      "params": [],
+      "returns": "Resolves once the cookie is cleared.",
+      "throws": [
+        "AuthRequestError when the server cannot be reached."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.SignUpPage",
+      "name": "SignUpPage",
+      "module": "admin",
+      "file": "apps/admin/src/auth-pages.tsx",
+      "line": 315,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 01: create an account; then the code screen.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.signUpWithEmail",
+        "i18n.useI18n",
+        "identity.findPasswordPolicyProblems"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.signUpWithEmail",
+      "name": "signUpWithEmail",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 90,
+      "signature": "(input: { name: string; email: string; password: string; }): Promise<void>",
+      "summary": "Creates an account; a 6-digit code is emailed (screen 01 → 02).",
+      "params": [
+        {
+          "name": "input",
+          "description": "Name, email and password."
+        }
+      ],
+      "returns": "Resolves once the server accepted it (also for an email already in use).",
+      "throws": [
+        "AuthRequestError e.g. `PASSWORD_POLICY_VIOLATION`, `PASSWORD_COMPROMISED`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.SignUpPage"
+      ]
+    },
+    {
+      "id": "admin.verifyEmailCode",
+      "name": "verifyEmailCode",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 142,
+      "signature": "(email: string, otp: string): Promise<void>",
+      "summary": "Confirms the email with its code and opens a session (screen 02).",
+      "params": [
+        {
+          "name": "email",
+          "description": "The address being confirmed."
+        },
+        {
+          "name": "otp",
+          "description": "The 6 digits from the email."
+        }
+      ],
+      "returns": "Resolves once confirmed and signed in.",
+      "throws": [
+        "AuthRequestError 400 `INVALID_OTP`, `OTP_EXPIRED` or `TOO_MANY_ATTEMPTS`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.VerifyEmailPage"
+      ]
+    },
+    {
+      "id": "admin.VerifyEmailPage",
+      "name": "VerifyEmailPage",
+      "module": "admin",
+      "file": "apps/admin/src/auth-pages.tsx",
+      "line": 401,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 02: enter the 6-digit code; success signs in and opens the admin.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readVerifyEmailSearch",
+        "admin.sendVerificationCode",
+        "admin.verifyEmailCode",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "api.buildServer",
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 42,
-      "signature": "({ config, probes }: ServerDependencies): FastifyInstance",
+      "line": 46,
+      "signature": "({ config, probes, identity }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -226,9 +667,14 @@
         {
           "target": "resolveLocale",
           "reason": "the request language."
+        },
+        {
+          "target": "registerAuthRoutes",
+          "reason": "the identity routes."
         }
       ],
       "calls": [
+        "api.registerAuthRoutes",
         "api.registerHealthRoutes",
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale"
@@ -268,7 +714,7 @@
       "name": "checkValkeyConnection",
       "module": "api",
       "file": "apps/api/src/valkey.ts",
-      "line": 59,
+      "line": 60,
       "signature": "(client: Valkey): Promise<void>",
       "summary": "Sends `PING`, connecting first when needed.",
       "params": [
@@ -282,7 +728,9 @@
         "Error when Valkey is unreachable."
       ],
       "see": [],
-      "calls": [],
+      "calls": [
+        "api.ensureValkeyConnected"
+      ],
       "calledBy": [
         "api.startApiServer"
       ]
@@ -292,7 +740,7 @@
       "name": "closeValkeyClient",
       "module": "api",
       "file": "apps/api/src/valkey.ts",
-      "line": 70,
+      "line": 71,
       "signature": "(client: Valkey): Promise<void>",
       "summary": "Closes the connection, sending `QUIT` when connected.",
       "params": [
@@ -306,6 +754,46 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.consumeRateLimit",
+      "name": "consumeRateLimit",
+      "module": "api",
+      "file": "apps/api/src/rate-limit.ts",
+      "line": 53,
+      "signature": "(client: Valkey, key: string, rule: RateLimitRule): Promise<RateLimitDecision>",
+      "summary": "Records one request against `key` and decides whether it is allowed. Atomic, so simultaneous requests cannot all slip past a stale count.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The Valkey client."
+        },
+        {
+          "name": "key",
+          "description": "What is limited, e.g. an address and a path."
+        },
+        {
+          "name": "rule",
+          "description": "Window in seconds and the most requests in it."
+        }
+      ],
+      "returns": "The decision.",
+      "throws": [
+        "Error when Valkey is unreachable (callers refuse the request: fail closed)."
+      ],
+      "see": [
+        {
+          "target": "createValkeyRateLimitStorage",
+          "reason": "the same counter for Better Auth."
+        }
+      ],
+      "calls": [
+        "api.ensureValkeyConnected"
+      ],
+      "calledBy": [
+        "api.createValkeyRateLimitStorage",
         "api.startApiServer"
       ]
     },
@@ -337,11 +825,70 @@
       ]
     },
     {
+      "id": "api.createValkeyRateLimitStorage",
+      "name": "createValkeyRateLimitStorage",
+      "module": "api",
+      "file": "apps/api/src/rate-limit.ts",
+      "line": 77,
+      "signature": "(client: Valkey): RateLimitStorage",
+      "summary": "Adapts the Valkey counter to Better Auth's rate-limit storage.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The Valkey client."
+        }
+      ],
+      "returns": "The storage.",
+      "throws": [],
+      "see": [
+        {
+          "target": "consumeRateLimit",
+          "reason": "the counter."
+        }
+      ],
+      "calls": [
+        "api.consumeRateLimit"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.ensureValkeyConnected",
+      "name": "ensureValkeyConnected",
+      "module": "api",
+      "file": "apps/api/src/valkey.ts",
+      "line": 36,
+      "signature": "(client: Valkey): Promise<void>",
+      "summary": "Makes sure the client is connected. Calls made while a connection is opening wait for that same connection instead of failing (the offline queue is off on purpose).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The client."
+        }
+      ],
+      "returns": "Resolves once the client is ready.",
+      "throws": [
+        "Error when the connection cannot be opened."
+      ],
+      "see": [
+        {
+          "target": "checkValkeyConnection",
+          "reason": "and `consumeRateLimit` build on it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.checkValkeyConnection",
+        "api.consumeRateLimit"
+      ]
+    },
+    {
       "id": "api.readApiConfig",
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 43,
+      "line": 67,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -365,6 +912,41 @@
       ],
       "calledBy": [
         "api.startApiServer"
+      ]
+    },
+    {
+      "id": "api.registerAuthRoutes",
+      "name": "registerAuthRoutes",
+      "module": "api",
+      "file": "apps/api/src/auth-routes.ts",
+      "line": 99,
+      "signature": "(app: FastifyInstance, { auth, appUrl, consumeRateLimit }: AuthRoutesDependencies): void",
+      "summary": "Registers the identity routes under `/auth`. Unlisted Better Auth endpoints answer 404. Over the per-email limit: 429 `rate_limited` with `Retry-After`. Counter unreachable: 503 `unavailable` (fail closed).",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify instance."
+        },
+        {
+          "name": "dependencies",
+          "description": "Identity service, admin origin and rate-limit counter."
+        }
+      ],
+      "returns": "Nothing; routes are added to `app`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createIdentityAuth",
+          "reason": "the service behind the routes."
+        },
+        {
+          "target": "consumeRateLimit",
+          "reason": "the counter."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.buildServer"
       ]
     },
     {
@@ -409,7 +991,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 19,
+      "line": 22,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -432,11 +1014,15 @@
         "api.buildServer",
         "api.checkValkeyConnection",
         "api.closeValkeyClient",
+        "api.consumeRateLimit",
         "api.createValkeyClient",
+        "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
         "db.checkDatabaseConnection",
         "db.closeDatabaseClient",
-        "db.createDatabaseClient"
+        "db.createDatabaseClient",
+        "identity.createIdentityAuth",
+        "mail.createSmtpMailer"
       ],
       "calledBy": []
     },
@@ -656,6 +1242,36 @@
       "calledBy": []
     },
     {
+      "id": "db.migrateDatabaseForTests",
+      "name": "migrateDatabaseForTests",
+      "module": "db",
+      "file": "packages/db/src/testing/migrate.ts",
+      "line": 23,
+      "signature": "(target: TestDatabaseTarget): Promise<void>",
+      "summary": "Loads the repository `.env` when present, then applies every migration as the owner role. Core uses `zkzok_test`; the API (and the end-to-end servers) use the development database, so two packages never migrate the same database at the same time.",
+      "params": [
+        {
+          "name": "target",
+          "description": "`test` reads `TEST_DATABASE_*`, `development` reads `DATABASE_*`."
+        }
+      ],
+      "returns": "Resolves when the schema is up to date.",
+      "throws": [
+        "ConfigError when the URLs are missing or invalid."
+      ],
+      "see": [
+        {
+          "target": "runMigrations",
+          "reason": "the migrator."
+        }
+      ],
+      "calls": [
+        "db.readDatabaseConfig",
+        "db.runMigrations"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "db.readDatabaseConfig",
       "name": "readDatabaseConfig",
       "module": "db",
@@ -682,7 +1298,9 @@
       "calls": [
         "config.loadConfig"
       ],
-      "calledBy": []
+      "calledBy": [
+        "db.migrateDatabaseForTests"
+      ]
     },
     {
       "id": "db.runInTenantContext",
@@ -761,7 +1379,9 @@
         "db.closeDatabaseClient",
         "db.createDatabaseClient"
       ],
-      "calledBy": []
+      "calledBy": [
+        "db.migrateDatabaseForTests"
+      ]
     },
     {
       "id": "dependency-freshness.checkDependencyFreshness",
@@ -2009,7 +2629,8 @@
         "i18n.wrapBidiIsolate"
       ],
       "calledBy": [
-        "i18n.I18nProvider"
+        "i18n.I18nProvider",
+        "identity.renderIdentityEmail"
       ]
     },
     {
@@ -2357,7 +2978,13 @@
       "calledBy": [
         "admin.AdminShell",
         "admin.ApiStatusBadge",
-        "admin.HomePage"
+        "admin.AuthLayout",
+        "admin.ForgotPasswordPage",
+        "admin.HomePage",
+        "admin.ResetPasswordPage",
+        "admin.SignInPage",
+        "admin.SignUpPage",
+        "admin.VerifyEmailPage"
       ]
     },
     {
@@ -2380,6 +3007,122 @@
       "calls": [],
       "calledBy": [
         "i18n.createTranslator"
+      ]
+    },
+    {
+      "id": "identity.createIdentityAuth",
+      "name": "createIdentityAuth",
+      "module": "identity",
+      "file": "packages/core/src/modules/identity/auth.ts",
+      "line": 319,
+      "signature": "(options: IdentityAuthOptions): IdentityAuth",
+      "summary": "Creates the identity service: Better Auth configured per ADR-0012.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Database, secret, admin origin, mailer, rate-limit store, leak check, logger."
+        }
+      ],
+      "returns": "The Better Auth instance.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderIdentityEmail",
+          "reason": "the emails it sends."
+        },
+        {
+          "target": "findPasswordPolicyProblems",
+          "reason": "the password rule it enforces."
+        },
+        {
+          "target": "registerAuthRoutes",
+          "reason": "exposes `IDENTITY_HTTP_ROUTES` over HTTP."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "identity.findPasswordPolicyProblems",
+      "name": "findPasswordPolicyProblems",
+      "module": "identity",
+      "file": "packages/core/src/modules/identity/password-policy.ts",
+      "line": 23,
+      "signature": "(password: string): PasswordPolicyProblem[]",
+      "summary": "Lists every strength rule the password breaks, in display order. Length counts Unicode code points, so an Arabic or emoji character counts once.",
+      "params": [
+        {
+          "name": "password",
+          "description": "The candidate password."
+        }
+      ],
+      "returns": "The broken rules; empty when the password is acceptable.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ResetPasswordPage",
+        "admin.SignUpPage"
+      ]
+    },
+    {
+      "id": "identity.renderIdentityEmail",
+      "name": "renderIdentityEmail",
+      "module": "identity",
+      "file": "packages/core/src/modules/identity/emails.ts",
+      "line": 116,
+      "signature": "(email: IdentityEmail, locale: SupportedLocale): RenderedEmail",
+      "summary": "Renders an identity email in the recipient's language.",
+      "params": [
+        {
+          "name": "email",
+          "description": "Which email and its values."
+        },
+        {
+          "name": "locale",
+          "description": "The recipient's language."
+        }
+      ],
+      "returns": "Subject, plain text and HTML.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createTranslator",
+          "reason": "every sentence comes from the identity catalogs."
+        }
+      ],
+      "calls": [
+        "i18n.createTranslator"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "mail.createSmtpMailer",
+      "name": "createSmtpMailer",
+      "module": "mail",
+      "file": "packages/core/src/modules/mail/mailer.ts",
+      "line": 48,
+      "signature": "({ url, from }: SmtpMailerOptions): Mailer",
+      "summary": "Creates a mailer over a pooled SMTP connection.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Server URL and sender."
+        }
+      ],
+      "returns": "The mailer.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderIdentityEmail",
+          "reason": "builds the emails it sends."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
       ]
     },
     {
@@ -3465,6 +4208,32 @@
       "calledBy": [
         "testing.expectDocumentDirection"
       ]
+    },
+    {
+      "id": "testing.waitForEmail",
+      "name": "waitForEmail",
+      "module": "testing",
+      "file": "packages/testing/src/mailpit.ts",
+      "line": 32,
+      "signature": "(to: string, { count = 1, timeoutMs = 15_000 }: WaitForEmailOptions = {}): Promise<CapturedEmail>",
+      "summary": "Waits until Mailpit holds an email to `to`, then returns the newest one.",
+      "params": [
+        {
+          "name": "to",
+          "description": "The recipient address."
+        },
+        {
+          "name": "options",
+          "description": "How many emails to wait for, and for how long."
+        }
+      ],
+      "returns": "Subject, text and HTML of the newest email to that address.",
+      "throws": [
+        "Error when no such email arrives in time."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "ui.Alert",
@@ -4859,12 +5628,15 @@
   "moduleDependencies": {
     "admin": [
       "i18n",
+      "identity",
       "ui"
     ],
     "api": [
       "config",
       "db",
-      "i18n"
+      "i18n",
+      "identity",
+      "mail"
     ],
     "config": [],
     "db": [
@@ -4875,6 +5647,10 @@
     ],
     "design-tokens": [],
     "i18n": [],
+    "identity": [
+      "i18n"
+    ],
+    "mail": [],
     "registry": [],
     "testing": [],
     "ui": []

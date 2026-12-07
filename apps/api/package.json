@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "zkzok HTTP API (Fastify). P0-12: configuration, security headers, health checks, graceful shutdown.",
+  "description": "zkzok HTTP API (Fastify): configuration, security headers, health checks, identity routes (P1-02), graceful shutdown.",
   "scripts": {
     "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",
     "start": "node src/main.ts",
@@ -13,8 +13,9 @@
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
-    "@fastify/helmet": "13.2.0",
+    "@fastify/helmet": "13.2.1",
     "@zkzok/config": "workspace:*",
+    "@zkzok/core": "workspace:*",
     "@zkzok/db": "workspace:*",
     "@zkzok/i18n": "workspace:*",
     "fastify": "5.12.8",

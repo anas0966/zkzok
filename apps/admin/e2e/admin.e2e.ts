@@ -1,5 +1,6 @@
 /**
- * Merchant admin across the matrix (browser × language × theme), talking to the real API.
+ * Signed-in merchant admin across the matrix (browser × language × theme), talking to the
+ * real API.
  */
 import { expect, test } from '@playwright/test';
 import {
@@ -7,9 +8,7 @@ import {
   expectNoAccessibilityViolations,
   readTestMatrix,
 } from '@zkzok/testing';
-
-/** Where Playwright serves the built admin (playwright.config.ts). */
-const ADMIN_URL = 'http://127.0.0.1:4320';
+import { ADMIN_URL, signInAsNewUser } from './session.ts';
 
 /** Text the tests look for, per language. */
 const TEXT = {
@@ -32,6 +31,10 @@ const TEXT = {
 } as const;
 
 test.describe('merchant admin', () => {
+  test.beforeEach(async ({ page }) => {
+    await signInAsNewUser(page);
+  });
+
   test('opens in the browser language and theme, passes axe, and reaches the API', async ({
     page,
   }, testInfo) => {

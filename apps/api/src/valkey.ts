@@ -31,8 +31,9 @@ const connecting = new WeakMap<Valkey, Promise<void>>();
  * @param client - The client.
  * @returns Resolves once the client is ready.
  * @throws Error when the connection cannot be opened.
+ * @see checkValkeyConnection - and `consumeRateLimit` build on it.
  */
-async function ensureValkeyConnected(client: Valkey): Promise<void> {
+export async function ensureValkeyConnected(client: Valkey): Promise<void> {
   if (client.status === 'ready') return;
   let opening = connecting.get(client);
   if (!opening) {

@@ -8,6 +8,9 @@ const config = readApiConfig({
   REDIS_URL: 'redis://127.0.0.1:6379',
   CORS_ORIGINS: 'http://127.0.0.1:4320, https://admin.zkzok.com',
   LOG_LEVEL: 'silent',
+  APP_URL: 'http://127.0.0.1:4320',
+  AUTH_SECRET: 'test-only-secret-with-at-least-32-characters',
+  SMTP_URL: 'smtp://127.0.0.1:1025',
 });
 
 const healthy = (): Promise<void> => Promise.resolve();
@@ -20,6 +23,21 @@ describe('readApiConfig', () => {
     expect(config.API_PORT).toBe(3000);
     expect(config.API_HOST).toBe('127.0.0.1');
     expect(config.CORS_ORIGINS).toEqual(['http://127.0.0.1:4320', 'https://admin.zkzok.com']);
+  });
+
+  it('trusts no proxy by default and accepts addresses and ranges', () => {
+    expect(config.TRUST_PROXY).toEqual([]);
+    const behindProxy = readApiConfig({
+      ...process.env,
+      DATABASE_URL: 'postgres://a@b/c',
+      REDIS_URL: 'redis://x',
+      APP_URL: 'http://127.0.0.1:4320',
+      AUTH_SECRET: 'test-only-secret-with-at-least-32-characters',
+      SMTP_URL: 'smtp://127.0.0.1:1025',
+      TRUST_PROXY: '127.0.0.1, 10.0.0.0/24',
+    });
+    expect(behindProxy.TRUST_PROXY).toEqual(['127.0.0.1', '10.0.0.0/24']);
+    expect(() => readApiConfig({ ...process.env, TRUST_PROXY: 'everyone' })).toThrow(/TRUST_PROXY/);
   });
 
   it('rejects a CORS origin that is not a URL and a wildcard', () => {

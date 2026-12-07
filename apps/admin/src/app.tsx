@@ -43,7 +43,7 @@ export interface AdminAppProps {
  */
 export function AdminApp({ initialLocale, history }: AdminAppProps): React.JSX.Element {
   const [queryClient] = useState(() => new QueryClient());
-  const [router] = useState(() => createAdminRouter(history));
+  const [router] = useState(() => createAdminRouter(queryClient, history));
   return (
     <I18nProvider initialLocale={initialLocale} catalogs={ADMIN_CATALOGS}>
       <AdminUiProviders>

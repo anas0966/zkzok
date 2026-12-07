@@ -1,6 +1,6 @@
 /**
  * Builds the Fastify server: security headers, CORS allow-list, request ids, request
- * language, error handling and health routes. No business routes yet (phase 1).
+ * language, error handling, health routes and the identity routes (P1-02).
  * @module api
  */
 import { randomUUID } from 'node:crypto';
@@ -8,6 +8,7 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import { parseAcceptLanguage, resolveLocale, type SupportedLocale } from '@zkzok/i18n';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { registerAuthRoutes, type AuthRoutesDependencies } from './auth-routes.ts';
 import type { ApiConfig } from './config.ts';
 import { registerHealthRoutes, type DependencyProbe } from './health.ts';
 
@@ -27,6 +28,8 @@ export interface ServerDependencies {
   readonly config: ApiConfig;
   /** Readiness probes by dependency name. */
   readonly probes: Readonly<Record<string, DependencyProbe>>;
+  /** Identity routes under `/auth`; omitted in tests that only need health. */
+  readonly identity?: AuthRoutesDependencies;
 }
 
 /**
@@ -38,12 +41,16 @@ export interface ServerDependencies {
  * @returns The Fastify instance (plugins load on `ready`, `listen` or `inject`).
  * @see registerHealthRoutes - the health endpoints.
  * @see resolveLocale - the request language.
+ * @see registerAuthRoutes - the identity routes.
  */
-export function buildServer({ config, probes }: ServerDependencies): FastifyInstance {
+export function buildServer({ config, probes, identity }: ServerDependencies): FastifyInstance {
   const app = Fastify({
     logger: { level: config.LOG_LEVEL },
     bodyLimit: BODY_LIMIT_BYTES,
     genReqId: () => randomUUID(),
+    // The client address (rate limits, sessions) comes from X-Forwarded-For only when the
+    // connection is from a listed proxy.
+    trustProxy: config.TRUST_PROXY.length > 0 ? config.TRUST_PROXY : false,
   });
 
   void app.register(helmet);
@@ -71,5 +78,6 @@ export function buildServer({ config, probes }: ServerDependencies): FastifyInst
   });
 
   registerHealthRoutes(app, probes, config.HEALTH_TIMEOUT_MS);
+  if (identity) registerAuthRoutes(app, identity);
   return app;
 }

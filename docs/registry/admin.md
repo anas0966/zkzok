@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-10 functions · calls into: i18n, ui
+30 functions · calls into: i18n, identity, ui
 
 ### `AdminApp`
 
@@ -27,7 +27,7 @@ The page frame: sidebar with the current page marked, a header with the API stat
 AdminShell(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:70`
+- **File:** `apps/admin/src/shell.tsx:111`
 - **Returns:** The shell around the current route.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`ui.applyColorTheme`](ui.md#applycolortheme), [`ui.readPreferredColorTheme`](ui.md#readpreferredcolortheme)
 - **Called by:** —
@@ -41,26 +41,41 @@ Shows whether the API answers: checking, connected or unavailable.
 ApiStatusBadge(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:40`
+- **File:** `apps/admin/src/shell.tsx:42`
 - **Returns:** The status badge.
 - **Calls:** [`admin.fetchApiHealth`](admin.md#fetchapihealth), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 - **See:** `fetchApiHealth` — the check.
 
-### `createAdminRouter`
+### `AuthLayout`
 
-Creates the admin router: the shell as root and one route per section.
+The split layout of every guest screen: brand and switches on top, the form centred, and the dark brand panel at the end (hidden on narrow screens).
 
 ```ts
-createAdminRouter(history?: RouterHistory): AdminRouter
+AuthLayout(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/router.tsx:55`
+- **File:** `apps/admin/src/auth-pages.tsx:61`
+- **Returns:** The layout around the current guest route.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `createAdminRouter`
+
+Creates the admin router: guest screens, the signed-in shell and its sections.
+
+```ts
+createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
+```
+
+- **File:** `apps/admin/src/router.tsx:128`
+- **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
 - **Calls:** —
 - **Called by:** [`admin.AdminApp`](admin.md#adminapp)
-- **See:** `AdminShell` — the root layout.
+- **See:** `AdminShell` — the signed-in layout.
+- **See:** `AuthLayout` — the guest layout.
 
 ### `CustomersPage`
 
@@ -89,6 +104,33 @@ fetchApiHealth(fetchImpl: typeof fetch = fetch): Promise<ApiHealth>
 - **Throws:** Error when the API cannot be reached or answers something unexpected.
 - **Calls:** —
 - **Called by:** [`admin.ApiStatusBadge`](admin.md#apistatusbadge)
+
+### `fetchSession`
+
+Reads the current session.
+
+```ts
+fetchSession(): Promise<SessionUser | null>
+```
+
+- **File:** `apps/admin/src/auth.ts:78`
+- **Returns:** The signed-in user, or `null` when signed out.
+- **Throws:** AuthRequestError when the server cannot be reached.
+- **Calls:** —
+- **Called by:** —
+
+### `ForgotPasswordPage`
+
+Screen 51: ask for a reset link. The same confirmation shows whether or not the address has an account.
+
+```ts
+ForgotPasswordPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/auth-pages.tsx:494`
+- **Returns:** The page.
+- **Calls:** [`admin.requestPasswordReset`](admin.md#requestpasswordreset), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
 
 ### `HomePage`
 
@@ -129,6 +171,150 @@ ProductsPage(): React.JSX.Element
 - **Calls:** —
 - **Called by:** —
 
+### `readAuthErrorMessageKey`
+
+Maps a failed identity request to the message the form shows.
+
+```ts
+readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey
+```
+
+- **File:** `apps/admin/src/auth.ts:186`
+- **Param `error`:** What the request threw.
+- **Returns:** The message key.
+- **Calls:** —
+- **Called by:** —
+
+### `readCachedSession`
+
+Reads the session through the cache. An unreachable server counts as signed out, so the admin falls back to the sign-in screen (which then reports the connection problem).
+
+```ts
+readCachedSession(queryClient: QueryClient): Promise<SessionUser | null>
+```
+
+- **File:** `apps/admin/src/session.ts:22`
+- **Param `queryClient`:** The app's query client.
+- **Returns:** The signed-in user, or `null`.
+- **Calls:** —
+- **Called by:** —
+- **See:** `fetchSession` — the request.
+
+### `readResetPasswordSearch`
+
+Reads the new-password screen's parameters.
+
+```ts
+readResetPasswordSearch(search: Record<string, unknown>): ResetPasswordSearch
+```
+
+- **File:** `apps/admin/src/search.ts:64`
+- **Param `search`:** Raw search parameters.
+- **Returns:** Only the valid ones.
+- **Calls:** —
+- **Called by:** [`admin.ResetPasswordPage`](admin.md#resetpasswordpage)
+
+### `readSafeRedirectPath`
+
+Keeps a post-sign-in destination only when it is a path inside the admin (no open redirect to another site).
+
+```ts
+readSafeRedirectPath(value: unknown): string
+```
+
+- **File:** `apps/admin/src/auth.ts:216`
+- **Param `value`:** The `redirect` search parameter.
+- **Returns:** The path, or `/`.
+- **Calls:** —
+- **Called by:** [`admin.SignInPage`](admin.md#signinpage)
+
+### `readSignInSearch`
+
+Reads the sign-in parameters.
+
+```ts
+readSignInSearch(search: Record<string, unknown>): SignInSearch
+```
+
+- **File:** `apps/admin/src/search.ts:39`
+- **Param `search`:** Raw search parameters.
+- **Returns:** Only the valid ones.
+- **Calls:** —
+- **Called by:** [`admin.SignInPage`](admin.md#signinpage)
+
+### `readVerifyEmailSearch`
+
+Reads the code screen's parameters.
+
+```ts
+readVerifyEmailSearch(search: Record<string, unknown>): VerifyEmailSearch
+```
+
+- **File:** `apps/admin/src/search.ts:53`
+- **Param `search`:** Raw search parameters.
+- **Returns:** Only the valid ones.
+- **Calls:** —
+- **Called by:** [`admin.VerifyEmailPage`](admin.md#verifyemailpage)
+
+### `requestPasswordReset`
+
+Asks for a reset link (screen 51). Answers the same whether or not the address exists.
+
+```ts
+requestPasswordReset(email: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:153`
+- **Param `email`:** The address.
+- **Returns:** Resolves once requested.
+- **Throws:** AuthRequestError e.g. 429 when asked too often.
+- **Calls:** —
+- **Called by:** [`admin.ForgotPasswordPage`](admin.md#forgotpasswordpage)
+
+### `resetPassword`
+
+Sets a new password from a reset link (screen 52); every session ends.
+
+```ts
+resetPassword(token: string, newPassword: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:165`
+- **Param `token`:** The token from the link.
+- **Param `newPassword`:** The new password.
+- **Returns:** Resolves once changed.
+- **Throws:** AuthRequestError 400 `INVALID_TOKEN` or a password-policy code.
+- **Calls:** —
+- **Called by:** [`admin.ResetPasswordPage`](admin.md#resetpasswordpage)
+
+### `ResetPasswordPage`
+
+Screen 52: choose a new password from the emailed link; then log in again.
+
+```ts
+ResetPasswordPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/auth-pages.tsx:543`
+- **Returns:** The page.
+- **Calls:** [`admin.readResetPasswordSearch`](admin.md#readresetpasswordsearch), [`admin.resetPassword`](admin.md#resetpassword), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
+- **Called by:** —
+
+### `sendVerificationCode`
+
+Emails a new 6-digit code (screen 02 "Resend"); the previous code stops working.
+
+```ts
+sendVerificationCode(email: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:130`
+- **Param `email`:** The address to confirm.
+- **Returns:** Resolves once requested.
+- **Throws:** AuthRequestError e.g. 429 when asked too often.
+- **Calls:** —
+- **Called by:** [`admin.VerifyEmailPage`](admin.md#verifyemailpage)
+
 ### `SettingsPage`
 
 Settings (phase 1).
@@ -140,4 +326,103 @@ SettingsPage(): React.JSX.Element
 - **File:** `apps/admin/src/pages.tsx:104`
 - **Returns:** The page.
 - **Calls:** —
+- **Called by:** —
+
+### `SignInPage`
+
+Screen 50: log in. An unconfirmed account goes to the code screen (a new code is sent).
+
+```ts
+SignInPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/auth-pages.tsx:233`
+- **Returns:** The page.
+- **Calls:** [`admin.readSafeRedirectPath`](admin.md#readsaferedirectpath), [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.signInWithEmail`](admin.md#signinwithemail), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `signInWithEmail`
+
+Signs in (screen 50).
+
+```ts
+signInWithEmail(input: { email: string; password: string; rememberMe: boolean; }): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:105`
+- **Param `input`:** Email, password, and whether to stay signed in for 30 days.
+- **Returns:** Resolves once the session cookie is set.
+- **Throws:** AuthRequestError 401 for wrong credentials, 403 `EMAIL_NOT_VERIFIED`.
+- **Calls:** —
+- **Called by:** [`admin.SignInPage`](admin.md#signinpage)
+
+### `signOut`
+
+Signs out and ends the session on the server.
+
+```ts
+signOut(): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:119`
+- **Returns:** Resolves once the cookie is cleared.
+- **Throws:** AuthRequestError when the server cannot be reached.
+- **Calls:** —
+- **Called by:** —
+
+### `SignUpPage`
+
+Screen 01: create an account; then the code screen.
+
+```ts
+SignUpPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/auth-pages.tsx:315`
+- **Returns:** The page.
+- **Calls:** [`admin.signUpWithEmail`](admin.md#signupwithemail), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
+- **Called by:** —
+
+### `signUpWithEmail`
+
+Creates an account; a 6-digit code is emailed (screen 01 → 02).
+
+```ts
+signUpWithEmail(input: { name: string; email: string; password: string; }): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:90`
+- **Param `input`:** Name, email and password.
+- **Returns:** Resolves once the server accepted it (also for an email already in use).
+- **Throws:** AuthRequestError e.g. `PASSWORD_POLICY_VIOLATION`, `PASSWORD_COMPROMISED`.
+- **Calls:** —
+- **Called by:** [`admin.SignUpPage`](admin.md#signuppage)
+
+### `verifyEmailCode`
+
+Confirms the email with its code and opens a session (screen 02).
+
+```ts
+verifyEmailCode(email: string, otp: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:142`
+- **Param `email`:** The address being confirmed.
+- **Param `otp`:** The 6 digits from the email.
+- **Returns:** Resolves once confirmed and signed in.
+- **Throws:** AuthRequestError 400 `INVALID_OTP`, `OTP_EXPIRED` or `TOO_MANY_ATTEMPTS`.
+- **Calls:** —
+- **Called by:** [`admin.VerifyEmailPage`](admin.md#verifyemailpage)
+
+### `VerifyEmailPage`
+
+Screen 02: enter the 6-digit code; success signs in and opens the admin.
+
+```ts
+VerifyEmailPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/auth-pages.tsx:401`
+- **Returns:** The page.
+- **Calls:** [`admin.readVerifyEmailSearch`](admin.md#readverifyemailsearch), [`admin.sendVerificationCode`](admin.md#sendverificationcode), [`admin.verifyEmailCode`](admin.md#verifyemailcode), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —

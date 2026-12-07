@@ -6,6 +6,9 @@
   "description": "Domain modules (ADR-0014): each under src/modules/<module>/, used only through its index.ts.",
   "exports": {
     "./accounts": "./src/modules/accounts/index.ts",
+    "./identity": "./src/modules/identity/index.ts",
+    "./identity/password-policy": "./src/modules/identity/password-policy.ts",
+    "./mail": "./src/modules/mail/index.ts",
     "./stores": "./src/modules/stores/index.ts"
   },
   "scripts": {
@@ -14,10 +17,15 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.29",
     "@zkzok/db": "workspace:*",
-    "drizzle-orm": "0.45.4"
+    "@zkzok/i18n": "workspace:*",
+    "better-auth": "1.7.29",
+    "drizzle-orm": "0.45.4",
+    "nodemailer": "10.6.3"
   },
   "devDependencies": {
+    "@types/nodemailer": "8.0.2",
     "@zkzok/testing": "workspace:*"
   }
 }

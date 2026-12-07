@@ -2,8 +2,11 @@
  * API entry point: `pnpm --filter @zkzok/api dev` (watch) or `start`.
  * @module api
  */
+import { createIdentityAuth } from '@zkzok/core/identity';
+import { createSmtpMailer } from '@zkzok/core/mail';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { readApiConfig } from './config.ts';
+import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
 import { buildServer } from './server.ts';
 import { checkValkeyConnection, closeValkeyClient, createValkeyClient } from './valkey.ts';
 
@@ -22,16 +25,48 @@ export async function startApiServer(
   const config = readApiConfig(environment);
   const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'api' });
   const valkey = createValkeyClient(config.REDIS_URL);
+  const mailer = createSmtpMailer({ url: config.SMTP_URL, from: config.MAIL_FROM });
+  // Assigned once the server exists, so identity warnings go to the request log.
+  let logWarning: (message: string) => void = () => undefined;
+  let logError: (message: string) => void = () => undefined;
+  const auth = createIdentityAuth({
+    database: database.db,
+    secret: config.AUTH_SECRET,
+    appUrl: config.APP_URL,
+    mailer,
+    rateLimitStorage: createValkeyRateLimitStorage(valkey),
+    checkLeakedPasswords: config.AUTH_CHECK_LEAKED_PASSWORDS,
+    logger: {
+      warn: (message) => {
+        logWarning(message);
+      },
+      error: (message) => {
+        logError(message);
+      },
+    },
+  });
   const app = buildServer({
     config,
     probes: {
       postgres: () => checkDatabaseConnection(database),
       valkey: () => checkValkeyConnection(valkey),
     },
+    identity: {
+      auth,
+      appUrl: config.APP_URL,
+      consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
+    },
   });
+  logWarning = (message) => {
+    app.log.warn({ source: 'identity' }, message);
+  };
+  logError = (message) => {
+    app.log.error({ source: 'identity' }, message);
+  };
   const stop = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');
     await app.close();
+    mailer.close();
     await Promise.allSettled([closeDatabaseClient(database), closeValkeyClient(valkey)]);
   };
   process.once('SIGTERM', (signal) => void stop(signal));

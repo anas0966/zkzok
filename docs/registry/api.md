@@ -2,23 +2,24 @@
 
 # Module `api`
 
-8 functions · calls into: config, db, i18n
+12 functions · calls into: config, db, i18n, identity, mail
 
 ### `buildServer`
 
 Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.
 
 ```ts
-buildServer({ config, probes }: ServerDependencies): FastifyInstance
+buildServer({ config, probes, identity }: ServerDependencies): FastifyInstance
 ```
 
-- **File:** `apps/api/src/server.ts:42`
+- **File:** `apps/api/src/server.ts:46`
 - **Param `dependencies`:** Configuration and readiness probes.
 - **Returns:** The Fastify instance (plugins load on `ready`, `listen` or `inject`).
-- **Calls:** [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
+- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `registerHealthRoutes` — the health endpoints.
 - **See:** `resolveLocale` — the request language.
+- **See:** `registerAuthRoutes` — the identity routes.
 
 ### `checkDependencyHealth`
 
@@ -43,11 +44,11 @@ Sends `PING`, connecting first when needed.
 checkValkeyConnection(client: Valkey): Promise<void>
 ```
 
-- **File:** `apps/api/src/valkey.ts:59`
+- **File:** `apps/api/src/valkey.ts:60`
 - **Param `client`:** The client.
 - **Returns:** Resolves when Valkey answered.
 - **Throws:** Error when Valkey is unreachable.
-- **Calls:** —
+- **Calls:** [`api.ensureValkeyConnected`](api.md#ensurevalkeyconnected)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `closeValkeyClient`
@@ -58,11 +59,29 @@ Closes the connection, sending `QUIT` when connected.
 closeValkeyClient(client: Valkey): Promise<void>
 ```
 
-- **File:** `apps/api/src/valkey.ts:70`
+- **File:** `apps/api/src/valkey.ts:71`
 - **Param `client`:** The client.
 - **Returns:** Resolves when closed.
 - **Calls:** —
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
+### `consumeRateLimit`
+
+Records one request against `key` and decides whether it is allowed. Atomic, so simultaneous requests cannot all slip past a stale count.
+
+```ts
+consumeRateLimit(client: Valkey, key: string, rule: RateLimitRule): Promise<RateLimitDecision>
+```
+
+- **File:** `apps/api/src/rate-limit.ts:53`
+- **Param `client`:** The Valkey client.
+- **Param `key`:** What is limited, e.g. an address and a path.
+- **Param `rule`:** Window in seconds and the most requests in it.
+- **Returns:** The decision.
+- **Throws:** Error when Valkey is unreachable (callers refuse the request: fail closed).
+- **Calls:** [`api.ensureValkeyConnected`](api.md#ensurevalkeyconnected)
+- **Called by:** [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.startApiServer`](api.md#startapiserver)
+- **See:** `createValkeyRateLimitStorage` — the same counter for Better Auth.
 
 ### `createValkeyClient`
 
@@ -79,6 +98,37 @@ createValkeyClient(url: string): Valkey
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `closeValkeyClient` — closes it.
 
+### `createValkeyRateLimitStorage`
+
+Adapts the Valkey counter to Better Auth's rate-limit storage.
+
+```ts
+createValkeyRateLimitStorage(client: Valkey): RateLimitStorage
+```
+
+- **File:** `apps/api/src/rate-limit.ts:77`
+- **Param `client`:** The Valkey client.
+- **Returns:** The storage.
+- **Calls:** [`api.consumeRateLimit`](api.md#consumeratelimit)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `consumeRateLimit` — the counter.
+
+### `ensureValkeyConnected`
+
+Makes sure the client is connected. Calls made while a connection is opening wait for that same connection instead of failing (the offline queue is off on purpose).
+
+```ts
+ensureValkeyConnected(client: Valkey): Promise<void>
+```
+
+- **File:** `apps/api/src/valkey.ts:36`
+- **Param `client`:** The client.
+- **Returns:** Resolves once the client is ready.
+- **Throws:** Error when the connection cannot be opened.
+- **Calls:** —
+- **Called by:** [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.consumeRateLimit`](api.md#consumeratelimit)
+- **See:** `checkValkeyConnection` — and `consumeRateLimit` build on it.
+
 ### `readApiConfig`
 
 Reads and validates the API configuration.
@@ -87,13 +137,30 @@ Reads and validates the API configuration.
 readApiConfig(environment: Readonly<Record<string, string | undefined>>): ApiConfig
 ```
 
-- **File:** `apps/api/src/config.ts:43`
+- **File:** `apps/api/src/config.ts:67`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The configuration with defaults applied.
 - **Throws:** ConfigError naming every missing or invalid variable, without values.
 - **Calls:** [`config.loadConfig`](config.md#loadconfig)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `loadConfig` — validation and error format.
+
+### `registerAuthRoutes`
+
+Registers the identity routes under `/auth`. Unlisted Better Auth endpoints answer 404. Over the per-email limit: 429 `rate_limited` with `Retry-After`. Counter unreachable: 503 `unavailable` (fail closed).
+
+```ts
+registerAuthRoutes(app: FastifyInstance, { auth, appUrl, consumeRateLimit }: AuthRoutesDependencies): void
+```
+
+- **File:** `apps/api/src/auth-routes.ts:99`
+- **Param `app`:** The Fastify instance.
+- **Param `dependencies`:** Identity service, admin origin and rate-limit counter.
+- **Returns:** Nothing; routes are added to `app`.
+- **Calls:** —
+- **Called by:** [`api.buildServer`](api.md#buildserver)
+- **See:** `createIdentityAuth` — the service behind the routes.
+- **See:** `consumeRateLimit` — the counter.
 
 ### `registerHealthRoutes`
 
@@ -120,10 +187,10 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:19`
+- **File:** `apps/api/src/main.ts:22`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.readApiConfig`](api.md#readapiconfig), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`mail.createSmtpMailer`](mail.md#createsmtpmailer)
 - **Called by:** —
 - **See:** `buildServer` — the server.

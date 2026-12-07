@@ -2,7 +2,7 @@
 
 # Module `testing`
 
-5 functions · calls into: —
+6 functions · calls into: —
 
 ### `buildTestMatrixProjects`
 
@@ -80,3 +80,19 @@ readTestMatrix(projectName: string): TestMatrixCell
 - **Calls:** [`testing.isOneOf`](testing.md#isoneof)
 - **Called by:** [`testing.expectDocumentDirection`](testing.md#expectdocumentdirection)
 - **See:** `buildTestMatrixProjects` — creates the names this function reads.
+
+### `waitForEmail`
+
+Waits until Mailpit holds an email to `to`, then returns the newest one.
+
+```ts
+waitForEmail(to: string, { count = 1, timeoutMs = 15_000 }: WaitForEmailOptions = {}): Promise<CapturedEmail>
+```
+
+- **File:** `packages/testing/src/mailpit.ts:32`
+- **Param `to`:** The recipient address.
+- **Param `options`:** How many emails to wait for, and for how long.
+- **Returns:** Subject, text and HTML of the newest email to that address.
+- **Throws:** Error when no such email arrives in time.
+- **Calls:** —
+- **Called by:** —
