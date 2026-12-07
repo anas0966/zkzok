@@ -10,7 +10,7 @@ WORKDIR /repo
 # It is mounted only while downloading and never stored in the image. Without it, nothing
 # changes. Example: docker build --secret id=ca_bundle,src=<bundle.crt> …
 ENV CA_SECRET=/run/secrets/ca_bundle
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .pnpmfile.cjs ./
 # The pnpm version comes from package.json `packageManager`, so it is pinned in one place.
 RUN --mount=type=secret,id=ca_bundle,required=false \
     if [ -f "$CA_SECRET" ]; then export NODE_EXTRA_CA_CERTS="$CA_SECRET"; fi; \

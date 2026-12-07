@@ -99,3 +99,6 @@
   - تنعكس ألوانها في الوضع الداكن.
   - أزرار Google/Apple و SSO مؤجّلة بقرار سابق.
 - **`deps:fresh`:** رقّى `@fastify/helmet` إلى 13.2.1.
+- **CI (صورة الـ API):**
+  - الصورة لم تنسخ `packages/core`، والحاوية صارت تشترط `APP_URL` و`AUTH_SECRET` و`SMTP_URL`. أُصلحا.
+  - Trivy وجد ثغرات Go في ملف `esbuild` قديم داخل صورة الإنتاج. مصدره: Better Auth يذكر `drizzle-kit` و`vitest` كتبعيات اختيارية لأداته السطرية، فثبّتها pnpm في الإنتاج. `.pnpmfile.cjs` يحذف هاتين التبعيتين، والصورة الآن بلا `esbuild` ولا `drizzle-kit`.
