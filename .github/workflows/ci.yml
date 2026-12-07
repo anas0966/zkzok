@@ -38,18 +38,35 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Start PostgreSQL, Valkey, Meilisearch and Mailpit
         run: pnpm dev:up
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm format:check
-      - run: pnpm lint:workflows
-      - run: pnpm test:coverage
-      - run: pnpm registry:check
-      - run: pnpm tokens:check
-      - run: pnpm dup
-      - run: pnpm deps
-      - run: pnpm knip
-      - name: Latest secure versions (ADR-0010)
+      - id: typecheck
+        run: pnpm typecheck
+      - id: lint
+        run: pnpm lint
+      - id: format-check
+        run: pnpm format:check
+      - id: lint-workflows
+        run: pnpm lint:workflows
+      - id: test-coverage
+        run: pnpm test:coverage
+      - id: registry-check
+        run: pnpm registry:check
+      - id: tokens-check
+        run: pnpm tokens:check
+      - id: dup
+        run: pnpm dup
+      - id: deps
+        run: pnpm deps
+      - id: knip
+        run: pnpm knip
+      - id: deps-fresh
+        name: Latest secure versions (ADR-0010)
         run: pnpm deps:fresh
+      # The job log is not readable everywhere; name the failed steps in an annotation.
+      - name: Report failed steps
+        if: failure()
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: echo "::error title=Failed steps::$(echo "$STEPS" | jq -r 'to_entries | map(select(.value.outcome == "failure") | .key) | join(", ")')"
 
   security:
     name: Security
