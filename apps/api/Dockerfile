@@ -17,6 +17,7 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
     npm install -g "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
 COPY apps/api/package.json apps/api/
 COPY packages/config/package.json packages/config/
+COPY packages/core/package.json packages/core/
 COPY packages/db/package.json packages/db/
 COPY packages/i18n/package.json packages/i18n/
 RUN --mount=type=secret,id=ca_bundle,required=false \
@@ -24,6 +25,7 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
     pnpm install --frozen-lockfile --prod --ignore-scripts --filter "@zkzok/api..."
 COPY apps/api/src apps/api/src
 COPY packages/config/src packages/config/src
+COPY packages/core/src packages/core/src
 COPY packages/db/src packages/db/src
 COPY packages/db/migrations packages/db/migrations
 COPY packages/i18n/src packages/i18n/src
