@@ -6,7 +6,8 @@
   "description": "Generates packages/ui/src/tokens/tokens.css from the Figma variables export and checks colour contrast.",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@tailwindcss/node": "4.3.5",

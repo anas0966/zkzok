@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node src/migrate-cli.ts"
+    "db:migrate": "node src/migrate-cli.ts",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@zkzok/config": "workspace:*",

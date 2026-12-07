@@ -14,7 +14,8 @@
     "test": "vitest run",
     "gallery": "vite --config gallery/vite.config.ts",
     "gallery:build": "vite build --config gallery/vite.config.ts",
-    "gallery:preview": "vite preview --config gallery/vite.config.ts"
+    "gallery:preview": "vite preview --config gallery/vite.config.ts",
+    "lint": "eslint ."
   },
   "peerDependencies": {
     "react": "^19.3.0",
