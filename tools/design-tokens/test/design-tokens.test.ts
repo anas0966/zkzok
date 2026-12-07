@@ -110,7 +110,7 @@ describe('renderTokensCss', () => {
     expect(css).toMatch(/:root \{[^}]*--background: #ffffff;/);
     expect(css).toMatch(/\[data-theme="dark"\] \{[^}]*--background: #09090b;/);
     expect(css).toMatch(
-      /:lang\(ar\) \{[^}]*--tracking-scale: 0;[^}]*"Noto Sans Arabic"[^}]*--font-size-xs: 0.8125rem;/,
+      /:lang\(ar\) \{[^}]*--tracking-scale: 0;[^}]*"Noto Sans Arabic Variable", "Noto Sans Arabic"[^}]*--font-size-xs: 0.8125rem;/,
     );
   });
 
@@ -155,5 +155,9 @@ describe('runDesignTokensCli', () => {
     expect(runDesignTokensCli(['--check', '--root', repo])).toBe(0);
     writeFileSync(join(repo, TOKEN_PATHS.css), '/* edited by hand */\n');
     expect(runDesignTokensCli(['--check', '--root', repo])).toBe(1);
+    expect(runDesignTokensCli(['--root', repo])).toBe(0);
+    writeFileSync(join(repo, TOKEN_PATHS.textStyles), '// edited by hand\n');
+    expect(runDesignTokensCli(['--check', '--root', repo])).toBe(1);
+    expect(readFileSync(join(repo, TOKEN_PATHS.css), 'utf8')).toContain('@utility text-heading-h1');
   });
 });

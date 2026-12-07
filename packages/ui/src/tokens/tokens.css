@@ -42,7 +42,7 @@
   --brand-foreground: #ffffff;
   --brand-subtle: #f0fdfa;
   --brand-hover: #115e59;
-  --font-sans-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans-family: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
@@ -101,7 +101,7 @@
 /* Arabic: Figma Arabic mode sizes, and no letter spacing (it breaks letter joins). */
 :lang(ar) {
   --tracking-scale: 0;
-  --font-sans-family: "Noto Sans Arabic", "Segoe UI", Tahoma, "Geeza Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-sans-family: "Noto Sans Arabic Variable", "Noto Sans Arabic", "Segoe UI", Tahoma, "Geeza Pro", ui-sans-serif, system-ui, sans-serif;
   --font-size-xs: 0.8125rem;
   --font-size-sm: 0.9375rem;
   --font-size-base: 1.0625rem;

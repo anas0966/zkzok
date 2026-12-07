@@ -16,8 +16,14 @@
       "ignoreDependencies": ["tailwindcss"]
     },
     "packages/ui": {
-      "entry": [],
-      "project": []
+      "entry": ["src/index.ts", "src/styles.css"],
+      "project": ["src/**/*.{ts,tsx}"],
+      "ignoreDependencies": [
+        "@fontsource-variable/inter",
+        "@fontsource-variable/noto-sans-arabic",
+        "tailwindcss",
+        "react-dom"
+      ]
     }
   },
   "rules": {

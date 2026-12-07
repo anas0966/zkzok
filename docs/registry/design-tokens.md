@@ -2,7 +2,7 @@
 
 # Module `design-tokens`
 
-22 functions · calls into: —
+23 functions · calls into: —
 
 ### `buildColorVariables`
 
@@ -27,7 +27,7 @@ Reads the corner radii (`radius/*` in the Spacing collection), skipping `none` a
 buildRadiusVariables(figma: FigmaExport): Record<string, string>
 ```
 
-- **File:** `tools/design-tokens/src/build.ts:179`
+- **File:** `tools/design-tokens/src/build.ts:183`
 - **Param `figma`:** The export.
 - **Returns:** Radius name to pixel value, e.g. `{ md: '8px' }`.
 - **Calls:** [`design-tokens.findCollection`](design-tokens.md#findcollection), [`design-tokens.resolveVariableValue`](design-tokens.md#resolvevariablevalue)
@@ -41,7 +41,7 @@ Converts the `Shadow/*` effect styles to CSS `box-shadow` values.
 buildShadowVariables(figma: FigmaExport): Record<string, string>
 ```
 
-- **File:** `tools/design-tokens/src/build.ts:207`
+- **File:** `tools/design-tokens/src/build.ts:211`
 - **Param `figma`:** The export.
 - **Returns:** Shadow name to value, e.g. `{ md: '0 4px 6px -1px …, …' }`.
 - **Calls:** [`design-tokens.formatStyleSlug`](design-tokens.md#formatstyleslug)
@@ -56,11 +56,11 @@ Converts every Figma text style to CSS values. A bound font size becomes a varia
 buildTextStyleUtilities(figma: FigmaExport): TextStyleUtility[]
 ```
 
-- **File:** `tools/design-tokens/src/build.ts:227`
+- **File:** `tools/design-tokens/src/build.ts:231`
 - **Param `figma`:** The export.
 - **Returns:** One utility per text style, in Figma order.
 - **Calls:** [`design-tokens.convertLetterSpacing`](design-tokens.md#convertletterspacing), [`design-tokens.convertLineHeight`](design-tokens.md#convertlineheight), [`design-tokens.formatPixelsAsRem`](design-tokens.md#formatpixelsasrem), [`design-tokens.formatStyleSlug`](design-tokens.md#formatstyleslug), [`design-tokens.mapFontWeight`](design-tokens.md#mapfontweight)
-- **Called by:** [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss)
+- **Called by:** [`design-tokens.renderTextStyleNamesModule`](design-tokens.md#rendertextstylenamesmodule), [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss)
 - **See:** `convertLineHeight` — line height.
 - **See:** `convertLetterSpacing` — letter spacing.
 - **See:** `mapFontWeight` — weight.
@@ -229,7 +229,7 @@ Formats one shadow layer as CSS.
 formatShadowLayer(shadow: FigmaShadow): string
 ```
 
-- **File:** `tools/design-tokens/src/build.ts:195`
+- **File:** `tools/design-tokens/src/build.ts:199`
 - **Param `shadow`:** Figma drop shadow.
 - **Returns:** e.g. `0 4px 6px -1px #0000001a`.
 - **Calls:** —
@@ -295,6 +295,21 @@ parseFigmaExport(input: unknown): FigmaExport
 - **Called by:** [`design-tokens.runDesignTokensCli`](design-tokens.md#rundesigntokenscli)
 - **See:** `findCollection` — looks up each required collection.
 
+### `renderTextStyleNamesModule`
+
+Renders a TypeScript module listing the text style utility names, so code that needs them (class merging in
+
+```ts
+renderTextStyleNamesModule(figma: FigmaExport): string
+```
+
+- **File:** `tools/design-tokens/src/render.ts:132`
+- **Param `figma`:** The export.
+- **Returns:** The module source, ending with a newline.
+- **Calls:** [`design-tokens.buildTextStyleUtilities`](design-tokens.md#buildtextstyleutilities)
+- **Called by:** [`design-tokens.runDesignTokensCli`](design-tokens.md#rundesigntokenscli)
+- **See:** `buildTextStyleUtilities` — the names come from the same conversion.
+
 ### `renderTokensCss`
 
 Renders the complete `tokens.css`. Light colours and English typography sit on `:root`; dark colours on `[data-theme="dark"]`; Arabic typography on `:lang(ar)`, where letter spacing is zero because spacing breaks the joins between Arabic letters.
@@ -339,11 +354,12 @@ Runs the design-tokens command.
 runDesignTokensCli(argv: readonly string[]): number
 ```
 
-- **File:** `tools/design-tokens/src/cli.ts:30`
+- **File:** `tools/design-tokens/src/cli.ts:32`
 - **Param `argv`:** Arguments; `--check` compares instead of writing, `--root <dir>` sets the repo root.
 - **Returns:** Exit code: 0 on success, 1 on low contrast or an outdated stylesheet.
-- **Calls:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.checkContrastPairs`](design-tokens.md#checkcontrastpairs), [`design-tokens.parseFigmaExport`](design-tokens.md#parsefigmaexport), [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss)
+- **Calls:** [`design-tokens.buildColorVariables`](design-tokens.md#buildcolorvariables), [`design-tokens.checkContrastPairs`](design-tokens.md#checkcontrastpairs), [`design-tokens.parseFigmaExport`](design-tokens.md#parsefigmaexport), [`design-tokens.renderTextStyleNamesModule`](design-tokens.md#rendertextstylenamesmodule), [`design-tokens.renderTokensCss`](design-tokens.md#rendertokenscss)
 - **Called by:** —
 - **See:** `parseFigmaExport` — reads the export.
 - **See:** `renderTokensCss` — builds the stylesheet.
+- **See:** `renderTextStyleNamesModule` — builds the text style name list.
 - **See:** `checkContrastPairs` — contrast check.

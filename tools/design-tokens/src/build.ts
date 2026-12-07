@@ -164,7 +164,11 @@ export function buildTypographyVariables(
       if (variable.name.startsWith('font-size/'))
         fontSizes[variable.name.slice('font-size/'.length)] = formatPixelsAsRem(Number(value));
     }
-    return { fontFamily: `"${family}", ${FONT_FALLBACKS[language]}`, fontSizes };
+    // Self-hosted variable fonts register as "<family> Variable" (Fontsource); the plain name covers local installs.
+    return {
+      fontFamily: `"${family} Variable", "${family}", ${FONT_FALLBACKS[language]}`,
+      fontSizes,
+    };
   };
   return { en: build('en'), ar: build('ar') };
 }

@@ -11,6 +11,7 @@
 - P0-02 · `CLAUDE.md` وقوالب `docs/` و ADR-0001، 0002، 0007
 - P0-03 · قواعد الكود: ESLint (TSDoc + أسماء بفعل) و Prettier، ADR-0004
 - P0-04 · مولّد سجل الكود `tools/registry` (31 دالة، 7 اختبارات)، ADR-0003
+- P0-10a · أساس حزمة الواجهة: React 19، الخطوط ذاتية الاستضافة، `mergeClassNames` (يعرف أنماط النص)، مكوّن `Icon` بأسماء Figma الـ 79، قاعدة ESLint تمنع أصناف الاتجاه الفيزيائية
 - P0-09 · متغيرات التصميم: لقطة Figma (39 لونًا × وضعين، خطوط بلغتين، 17 نمط نص، 3 ظلال) → `tokens.css` لـ Tailwind 4، فحص تباين 34 زوجًا، ADR-0006
 - P0-08 · بيئة التطوير: Docker Compose (PostgreSQL 17 بدوري owner/app بدون BYPASSRLS، Valkey، Meilisearch، Mailpit)، `dev:up` و`dev:verify` (11 فحصًا)
 - P0-07 · بنية الاختبارات: Vitest جذري بتغطية ≥80% (حاليًا 99.5% أسطر، 82.6% فروع)، Playwright بمصفوفة 20 مشروعًا (محليًا Chromium)، حزمة `@zkzok/testing` (axe + الاتجاه)
@@ -19,7 +20,7 @@
 
 ## الجاري
 
-- P0-10 · مكوّنات نظام التصميم
+- P0-10b · عناصر النماذج (Button، Input، Select، Checkbox…)
 
 ## التالي
 

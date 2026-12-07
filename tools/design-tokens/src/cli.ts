@@ -10,12 +10,13 @@ import { fileURLToPath } from 'node:url';
 import { buildColorVariables } from './build.ts';
 import { checkContrastPairs, MIN_TEXT_CONTRAST } from './contrast.ts';
 import { parseFigmaExport } from './figma-export.ts';
-import { renderTokensCss } from './render.ts';
+import { renderTextStyleNamesModule, renderTokensCss } from './render.ts';
 
 /** Paths inside the repository. */
 export const TOKEN_PATHS = {
   export: 'packages/ui/src/tokens/figma-export.json',
   css: 'packages/ui/src/tokens/tokens.css',
+  textStyles: 'packages/ui/src/tokens/text-styles.ts',
 } as const;
 
 /**
@@ -25,6 +26,7 @@ export const TOKEN_PATHS = {
  * @returns Exit code: 0 on success, 1 on low contrast or an outdated stylesheet.
  * @see parseFigmaExport - reads the export.
  * @see renderTokensCss - builds the stylesheet.
+ * @see renderTextStyleNamesModule - builds the text style name list.
  * @see checkContrastPairs - contrast check.
  */
 export function runDesignTokensCli(argv: readonly string[]): number {
@@ -33,8 +35,10 @@ export function runDesignTokensCli(argv: readonly string[]): number {
   const figma = parseFigmaExport(
     JSON.parse(readFileSync(join(repoRoot, TOKEN_PATHS.export), 'utf8')),
   );
-  const css = renderTokensCss(figma);
-  const cssPath = join(repoRoot, TOKEN_PATHS.css);
+  const outputs: [path: string, content: string][] = [
+    [TOKEN_PATHS.css, renderTokensCss(figma)],
+    [TOKEN_PATHS.textStyles, renderTextStyleNamesModule(figma)],
+  ];
 
   const failures = checkContrastPairs(buildColorVariables(figma));
   for (const f of failures) {
@@ -44,15 +48,20 @@ export function runDesignTokensCli(argv: readonly string[]): number {
   }
 
   if (argv.includes('--check')) {
-    const current = existsSync(cssPath) ? readFileSync(cssPath, 'utf8') : '';
-    if (current !== css) console.error(`✗ [outdated] ${TOKEN_PATHS.css} — run \`pnpm tokens\`.`);
-    if (failures.length || current !== css) return 1;
+    const outdated = outputs.filter(([path, content]) => {
+      const full = join(repoRoot, path);
+      return !existsSync(full) || readFileSync(full, 'utf8') !== content;
+    });
+    for (const [path] of outdated) console.error(`✗ [outdated] ${path} — run \`pnpm tokens\`.`);
+    if (failures.length || outdated.length) return 1;
     console.warn('✓ Design tokens up to date and every colour pair passes contrast.');
     return 0;
   }
 
-  writeFileSync(cssPath, css);
-  console.warn(`✓ Wrote ${TOKEN_PATHS.css}.`);
+  for (const [path, content] of outputs) {
+    writeFileSync(join(repoRoot, path), content);
+    console.warn(`✓ Wrote ${path}.`);
+  }
   return failures.length ? 1 : 0;
 }
 

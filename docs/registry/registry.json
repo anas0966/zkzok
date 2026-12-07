@@ -36,7 +36,7 @@
       "name": "buildRadiusVariables",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/build.ts",
-      "line": 179,
+      "line": 183,
       "signature": "(figma: FigmaExport): Record<string, string>",
       "summary": "Reads the corner radii (`radius/*` in the Spacing collection), skipping `none` and `full` which Tailwind already provides.",
       "params": [
@@ -61,7 +61,7 @@
       "name": "buildShadowVariables",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/build.ts",
-      "line": 207,
+      "line": 211,
       "signature": "(figma: FigmaExport): Record<string, string>",
       "summary": "Converts the `Shadow/*` effect styles to CSS `box-shadow` values.",
       "params": [
@@ -90,7 +90,7 @@
       "name": "buildTextStyleUtilities",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/build.ts",
-      "line": 227,
+      "line": 231,
       "signature": "(figma: FigmaExport): TextStyleUtility[]",
       "summary": "Converts every Figma text style to CSS values. A bound font size becomes a variable, so it follows the Arabic sizes automatically.",
       "params": [
@@ -123,6 +123,7 @@
         "design-tokens.mapFontWeight"
       ],
       "calledBy": [
+        "design-tokens.renderTextStyleNamesModule",
         "design-tokens.renderTokensCss"
       ]
     },
@@ -432,7 +433,7 @@
       "name": "formatShadowLayer",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/build.ts",
-      "line": 195,
+      "line": 199,
       "signature": "(shadow: FigmaShadow): string",
       "summary": "Formats one shadow layer as CSS.",
       "params": [
@@ -555,6 +556,35 @@
       ]
     },
     {
+      "id": "design-tokens.renderTextStyleNamesModule",
+      "name": "renderTextStyleNamesModule",
+      "module": "design-tokens",
+      "file": "tools/design-tokens/src/render.ts",
+      "line": 132,
+      "signature": "(figma: FigmaExport): string",
+      "summary": "Renders a TypeScript module listing the text style utility names, so code that needs them (class merging in",
+      "params": [
+        {
+          "name": "figma",
+          "description": "The export."
+        }
+      ],
+      "returns": "The module source, ending with a newline.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildTextStyleUtilities",
+          "reason": "the names come from the same conversion."
+        }
+      ],
+      "calls": [
+        "design-tokens.buildTextStyleUtilities"
+      ],
+      "calledBy": [
+        "design-tokens.runDesignTokensCli"
+      ]
+    },
+    {
       "id": "design-tokens.renderTokensCss",
       "name": "renderTokensCss",
       "module": "design-tokens",
@@ -644,7 +674,7 @@
       "name": "runDesignTokensCli",
       "module": "design-tokens",
       "file": "tools/design-tokens/src/cli.ts",
-      "line": 30,
+      "line": 32,
       "signature": "(argv: readonly string[]): number",
       "summary": "Runs the design-tokens command.",
       "params": [
@@ -665,6 +695,10 @@
           "reason": "builds the stylesheet."
         },
         {
+          "target": "renderTextStyleNamesModule",
+          "reason": "builds the text style name list."
+        },
+        {
           "target": "checkContrastPairs",
           "reason": "contrast check."
         }
@@ -673,6 +707,7 @@
         "design-tokens.buildColorVariables",
         "design-tokens.checkContrastPairs",
         "design-tokens.parseFigmaExport",
+        "design-tokens.renderTextStyleNamesModule",
         "design-tokens.renderTokensCss"
       ],
       "calledBy": []
@@ -1703,11 +1738,61 @@
       "calledBy": [
         "testing.expectDocumentDirection"
       ]
+    },
+    {
+      "id": "ui.Icon",
+      "name": "Icon",
+      "module": "ui",
+      "file": "packages/ui/src/icons/icon.tsx",
+      "line": 208,
+      "signature": "({ name, label, className, size = 16, strokeWidth = 2, ...props }: IconProps): React.JSX.Element",
+      "summary": "Renders a design-system icon. Directional icons are mirrored in RTL, and icons without a `label` are hidden from assistive technology.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Icon name, optional label and lucide props (size defaults to 16)."
+        }
+      ],
+      "returns": "The SVG icon.",
+      "throws": [],
+      "see": [
+        {
+          "target": "mergeClassNames",
+          "reason": "merges the caller's classes."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "ui.mergeClassNames",
+      "name": "mergeClassNames",
+      "module": "ui",
+      "file": "packages/ui/src/lib/class-names.ts",
+      "line": 25,
+      "signature": "(...inputs: ClassValue[]): string",
+      "summary": "Joins class names (strings, arrays, conditional objects) and resolves Tailwind conflicts so the last class wins, e.g. a caller's `bg-brand` over a default `bg-primary`.",
+      "params": [
+        {
+          "name": "inputs",
+          "description": "Class values in increasing priority."
+        }
+      ],
+      "returns": "One class string.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "ui.Icon"
+      ]
     }
   ],
   "moduleDependencies": {
     "design-tokens": [],
     "registry": [],
-    "testing": []
+    "testing": [],
+    "ui": []
   }
 }

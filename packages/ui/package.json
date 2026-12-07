@@ -3,8 +3,39 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Design system: tokens generated from Figma (P0-09) and components (P0-10).",
+  "description": "Design system: tokens generated from Figma (P0-09) and React components (P0-10).",
   "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
     "./tokens.css": "./src/tokens/tokens.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "gallery": "vite --config gallery/vite.config.ts",
+    "gallery:build": "vite build --config gallery/vite.config.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource-variable/noto-sans-arabic": "5.3.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.88.0",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.1"
   }
 }
