@@ -13,6 +13,9 @@ export type GalleryLocale = (typeof GALLERY_LOCALES)[number];
 const en = {
   pageTitle: 'zkzok design system',
   pageIntro: 'Every component from Figma, in both directions and both themes.',
+  otherLanguage: 'العربية',
+  otherLanguageCode: 'ar',
+  darkTheme: 'Dark theme',
   buttons: 'Buttons',
   save: 'Save',
   secondary: 'Secondary',
@@ -95,6 +98,9 @@ export const GALLERY_COPY: Record<GalleryLocale, GalleryCopy> = {
   ar: {
     pageTitle: 'نظام تصميم zkzok',
     pageIntro: 'كل مكوّنات Figma، بالاتجاهين وبالوضعين.',
+    otherLanguage: 'English',
+    otherLanguageCode: 'en',
+    darkTheme: 'الوضع الداكن',
     buttons: 'الأزرار',
     save: 'حفظ',
     secondary: 'ثانوي',

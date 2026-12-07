@@ -85,20 +85,44 @@ function GallerySection({ id, title, children }: GallerySectionProps): React.JSX
 export interface GalleryProps {
   /** Text in the current language. */
   readonly copy: GalleryCopy;
+  /** Whether the dark theme is on. */
+  readonly darkTheme: boolean;
+  /** Switches to the other language. */
+  readonly onToggleLocale: () => void;
+  /** Turns the dark theme on or off. */
+  readonly onToggleTheme: (dark: boolean) => void;
 }
 
 /**
  * Renders all P0-10 components with the given text.
  *
- * @param props - The text dictionary.
+ * @param props - The text dictionary, the theme and the two switches.
  * @returns The gallery page.
  */
-export function Gallery({ copy }: GalleryProps): React.JSX.Element {
+export function Gallery({
+  copy,
+  darkTheme,
+  onToggleLocale,
+  onToggleTheme,
+}: GalleryProps): React.JSX.Element {
   return (
     <main className="mx-auto flex max-w-5xl flex-col divide-y divide-border">
-      <header className="flex flex-col gap-1 p-6">
-        <h1 className="text-heading-h2 text-foreground">{copy.pageTitle}</h1>
-        <p className="text-body-default text-muted-foreground">{copy.pageIntro}</p>
+      <header className="flex flex-wrap items-end justify-between gap-4 p-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-heading-h2 text-foreground">{copy.pageTitle}</h1>
+          <p className="text-body-default text-muted-foreground">{copy.pageIntro}</p>
+        </div>
+        <div className="flex items-center gap-4">
+          <Switch label={copy.darkTheme} checked={darkTheme} onCheckedChange={onToggleTheme} />
+          <Button
+            variant="outline"
+            icon="languages"
+            lang={copy.otherLanguageCode}
+            onClick={onToggleLocale}
+          >
+            {copy.otherLanguage}
+          </Button>
+        </div>
       </header>
 
       <GallerySection id="buttons" title={copy.buttons}>

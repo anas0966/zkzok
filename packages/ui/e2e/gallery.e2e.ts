@@ -51,6 +51,23 @@ test.describe('component gallery', () => {
     await expectNoAccessibilityViolations(page, testInfo);
   });
 
+  test('switches language and theme from the header without reloading', async ({
+    page,
+  }, testInfo) => {
+    const { locale, colorScheme } = readTestMatrix(testInfo.project.name);
+    const other = locale === 'ar' ? { lang: 'en', dir: 'ltr' } : { lang: 'ar', dir: 'rtl' };
+    await page.getByRole('button', { name: locale === 'ar' ? 'English' : 'العربية' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', other.lang);
+    await expect(page.locator('html')).toHaveAttribute('dir', other.dir);
+    await page
+      .getByRole('switch', { name: other.lang === 'ar' ? 'الوضع الداكن' : 'Dark theme' })
+      .click();
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-theme',
+      colorScheme === 'dark' ? 'light' : 'dark',
+    );
+  });
+
   test('mirrors layout and motion on screen in RTL', async ({ page }, testInfo) => {
     const rtl = readTestMatrix(testInfo.project.name).dir === 'rtl';
     const towardEnd = (a: number, b: number): boolean => (rtl ? a < b : a > b);
