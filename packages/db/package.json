@@ -5,7 +5,8 @@
   "type": "module",
   "description": "PostgreSQL access with Drizzle: the app-role client, a connection ping, and migrations run as the owner role.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

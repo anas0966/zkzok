@@ -11,3 +11,9 @@ export {
 } from './client.ts';
 export { POSTGRES_URL, readDatabaseConfig, type DatabaseConfig } from './config.ts';
 export { runMigrations } from './migrate.ts';
+export {
+  runInTenantContext,
+  type TenantContext,
+  type TenantTransaction,
+} from './tenant-context.ts';
+export { createAccountScopedPolicies, createStoreScopedPolicies } from './policies.ts';

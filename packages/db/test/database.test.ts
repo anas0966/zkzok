@@ -24,13 +24,13 @@ describe('database client on zkzok_test', () => {
     app = createDatabaseClient(config.DATABASE_URL, { applicationName: 'db-test' });
     owner = createDatabaseClient(config.DATABASE_OWNER_URL, { applicationName: 'db-test-owner' });
     await owner.db.execute(
-      sql`DROP TABLE IF EXISTS migration_probe; DROP SCHEMA IF EXISTS drizzle CASCADE`,
+      sql`DROP TABLE IF EXISTS migration_probe; DROP SCHEMA IF EXISTS probe_journal CASCADE`,
     );
   });
 
   afterAll(async () => {
     await owner.db.execute(
-      sql`DROP TABLE IF EXISTS migration_probe; DROP SCHEMA IF EXISTS drizzle CASCADE`,
+      sql`DROP TABLE IF EXISTS migration_probe; DROP SCHEMA IF EXISTS probe_journal CASCADE`,
     );
     await closeDatabaseClient(app);
     await closeDatabaseClient(owner);
@@ -45,7 +45,7 @@ describe('database client on zkzok_test', () => {
   });
 
   it('runs migrations as the owner; the app role can use the table but not create one', async () => {
-    await runMigrations(config.DATABASE_OWNER_URL, MIGRATIONS);
+    await runMigrations(config.DATABASE_OWNER_URL, MIGRATIONS, 'probe_journal');
     await app.db.execute(sql`INSERT INTO migration_probe (label) VALUES ('ok')`);
     const rows = await app.db.execute<{ label: string }>(sql`SELECT label FROM migration_probe`);
     expect(rows.map((r) => r.label)).toEqual(['ok']);
@@ -54,7 +54,7 @@ describe('database client on zkzok_test', () => {
       cause: { code: '42501' },
     });
     // Running again applies nothing new.
-    await runMigrations(config.DATABASE_OWNER_URL, MIGRATIONS);
+    await runMigrations(config.DATABASE_OWNER_URL, MIGRATIONS, 'probe_journal');
   });
 
   it('fails a ping to an unreachable server instead of hanging', async () => {

@@ -470,6 +470,43 @@
       ]
     },
     {
+      "id": "db.assertTenantIsolation",
+      "name": "assertTenantIsolation",
+      "module": "db",
+      "file": "packages/db/src/testing/isolation.ts",
+      "line": 82,
+      "signature": "(client: DatabaseClient, tenants: { readonly a: TenantContext; readonly b: TenantContext }, probe: IsolationProbe): Promise<void>",
+      "summary": "Proves that tenant B can neither read, change, delete nor create tenant A's rows, and that no context sees nothing. Tenant A's row is written first.",
+      "params": [
+        {
+          "name": "client",
+          "description": "A client connected as the app role."
+        },
+        {
+          "name": "tenants",
+          "description": "Two different tenants."
+        },
+        {
+          "name": "probe",
+          "description": "How to touch the table."
+        }
+      ],
+      "returns": "Resolves when every check holds.",
+      "throws": [
+        "Error describing the first leak found."
+      ],
+      "see": [
+        {
+          "target": "runInTenantContext",
+          "reason": "the contexts used."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "db.checkDatabaseConnection",
       "name": "checkDatabaseConnection",
       "module": "db",
@@ -517,6 +554,31 @@
       ]
     },
     {
+      "id": "db.createAccountScopedPolicies",
+      "name": "createAccountScopedPolicies",
+      "module": "db",
+      "file": "packages/db/src/policies.ts",
+      "line": 28,
+      "signature": "(accountColumn: PgColumn): PgPolicy[]",
+      "summary": "Policies for a table owned by an account: rows are visible and writable only when the column equals `app.account_id` (reads use USING, writes WITH CHECK). Enable RLS on the table too, and FORCE it in a migration (ADR-0014).",
+      "params": [
+        {
+          "name": "accountColumn",
+          "description": "The table's `account_id` column (or `accounts.id`)."
+        }
+      ],
+      "returns": "The policies, for the table's extra config.",
+      "throws": [],
+      "see": [
+        {
+          "target": "runInTenantContext",
+          "reason": "sets `app.account_id`."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "db.createDatabaseClient",
       "name": "createDatabaseClient",
       "module": "db",
@@ -549,6 +611,51 @@
       ]
     },
     {
+      "id": "db.createStoreScopedPolicies",
+      "name": "createStoreScopedPolicies",
+      "module": "db",
+      "file": "packages/db/src/policies.ts",
+      "line": 43,
+      "signature": "(storeColumn: PgColumn): PgPolicy[]",
+      "summary": "Policies for a table owned by a store: rows are visible and writable only when the column equals `app.store_id`.",
+      "params": [
+        {
+          "name": "storeColumn",
+          "description": "The table's `store_id` column."
+        }
+      ],
+      "returns": "The policies, for the table's extra config.",
+      "throws": [],
+      "see": [
+        {
+          "target": "runInTenantContext",
+          "reason": "sets `app.store_id`."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "db.findUnprotectedTables",
+      "name": "findUnprotectedTables",
+      "module": "db",
+      "file": "packages/db/src/testing/isolation.ts",
+      "line": 30,
+      "signature": "(client: DatabaseClient): Promise<UnprotectedTable[]>",
+      "summary": "Lists tables in `public` with an `account_id` or `store_id` column (and `accounts`) that lack row-level security, FORCE, or a policy. An empty list means every tenant table is protected; a new unprotected table makes this non-empty.",
+      "params": [
+        {
+          "name": "client",
+          "description": "A client to the migrated database."
+        }
+      ],
+      "returns": "The unprotected tables, sorted.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "db.readDatabaseConfig",
       "name": "readDatabaseConfig",
       "module": "db",
@@ -578,12 +685,53 @@
       "calledBy": []
     },
     {
+      "id": "db.runInTenantContext",
+      "name": "runInTenantContext",
+      "module": "db",
+      "file": "packages/db/src/tenant-context.ts",
+      "line": 44,
+      "signature": "(client: DatabaseClient, context: TenantContext, work: (tx: TenantTransaction) => Promise<T>): Promise<T>",
+      "summary": "Runs work in one transaction whose tenant settings (`app.user_id`, `app.account_id`, `app.store_id`) are local to that transaction, so they never leak to another request on the same pooled connection. Everything is rolled back when the work fails.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (app role)."
+        },
+        {
+          "name": "context",
+          "description": "User, account and store ids (UUIDs)."
+        },
+        {
+          "name": "work",
+          "description": "The queries to run."
+        }
+      ],
+      "returns": "What the work returns.",
+      "throws": [
+        "Error naming the field when an id is not a UUID, or whatever the work throws."
+      ],
+      "see": [
+        {
+          "target": "createAccountScopedPolicies",
+          "reason": "policies that read `app.account_id`."
+        },
+        {
+          "target": "createStoreScopedPolicies",
+          "reason": "policies that read `app.store_id`."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "db.assertTenantIsolation"
+      ]
+    },
+    {
       "id": "db.runMigrations",
       "name": "runMigrations",
       "module": "db",
       "file": "packages/db/src/migrate.ts",
-      "line": 18,
-      "signature": "(ownerUrl: string, migrationsFolder: string): Promise<void>",
+      "line": 20,
+      "signature": "(ownerUrl: string, migrationsFolder: string, journalSchema = 'drizzle'): Promise<void>",
       "summary": "Applies the migrations in a folder that have not run yet, in one transaction each, connected as the owner role (the app role cannot create tables).",
       "params": [
         {
@@ -593,6 +741,10 @@
         {
           "name": "migrationsFolder",
           "description": "Folder with `meta/_journal.json` and the `.sql` files."
+        },
+        {
+          "name": "journalSchema",
+          "description": "Schema of the applied-migrations table (default `drizzle`); tests with their own migrations use another one so they never touch the real journal."
         }
       ],
       "returns": "Resolves when the database is up to date.",

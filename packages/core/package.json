@@ -1,0 +1,22 @@
+{
+  "name": "@zkzok/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Domain modules (ADR-0014): each under src/modules/<module>/, used only through its index.ts.",
+  "exports": {
+    "./accounts": "./src/modules/accounts/index.ts",
+    "./stores": "./src/modules/stores/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@zkzok/db": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@zkzok/testing": "workspace:*"
+  }
+}
