@@ -6,7 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
 import { fetchApiHealth } from '../src/api.ts';
-import { AuthRequestError, readAuthErrorMessageKey, readSafeRedirectPath } from '../src/auth.ts';
+import {
+  AuthRequestError,
+  readAuthErrorMessageKey,
+  readSafeRedirectPath,
+  readTotpSecret,
+} from '../src/auth.ts';
 import { AdminApp } from '../src/app.tsx';
 
 // Answers /api/health/ready with the given status code and body.
@@ -40,20 +45,32 @@ const USER = {
   id: '0193a000-0000-7000-8000-0000000000c1',
   name: 'Rania Odeh',
   email: 'rania@odeh.test',
+  twoFactorEnabled: false,
 };
 
-// Fakes the API: health answers ready unless `healthDown`, the session follows sign-in and
-// sign-out, and `routes` overrides any path under /api.
+// Paths whose success opens a session (unless sign-in asks for a second step).
+const SESSION_OPENERS = new Set([
+  '/auth/sign-in/email',
+  '/auth/email-otp/verify-email',
+  '/auth/two-factor/verify-totp',
+  '/auth/two-factor/verify-backup-code',
+]);
+
+// Fakes the API: health answers ready unless `healthDown`, the session follows sign-in,
+// sign-out and two-factor changes, and `routes` overrides any path under /api.
 function stubApi({
   signedIn = false,
   healthDown = false,
+  twoFactor = false,
   routes = {},
 }: {
   signedIn?: boolean;
   healthDown?: boolean;
+  twoFactor?: boolean;
   routes?: Record<string, (body: Record<string, unknown>) => Response>;
 } = {}): { requests: { path: string; body: Record<string, unknown>; language: string | null }[] } {
   let session = signedIn;
+  let twoFactorEnabled = twoFactor;
   const requests: { path: string; body: Record<string, unknown>; language: string | null }[] = [];
   vi.stubGlobal('fetch', (input: string, init: RequestInit = {}) => {
     const path = input.replace(/^\/api/, '');
@@ -66,11 +83,12 @@ function stubApi({
     const override = routes[path];
     if (override) {
       const response = override(body);
-      if (
-        response.ok &&
-        (path === '/auth/sign-in/email' || path === '/auth/email-otp/verify-email')
-      )
+      const secondStep = response.headers.get('x-test-two-factor') === 'required';
+      if (response.ok && SESSION_OPENERS.has(path) && !secondStep) {
+        if (session && path === '/auth/two-factor/verify-totp') twoFactorEnabled = true;
         session = true;
+      }
+      if (response.ok && path === '/auth/two-factor/disable') twoFactorEnabled = false;
       return Promise.resolve(response);
     }
     if (path === '/health/ready') {
@@ -78,7 +96,9 @@ function stubApi({
         ? Promise.reject(new TypeError('Failed to fetch'))
         : json({ status: 'ready' });
     }
-    if (path === '/auth/get-session') return json(session ? { user: USER, session: {} } : null);
+    if (path === '/auth/get-session') {
+      return json(session ? { user: { ...USER, twoFactorEnabled }, session: {} } : null);
+    }
     if (path === '/auth/sign-out') {
       session = false;
       return json({ success: true });
@@ -96,6 +116,14 @@ function renderAdmin(path: string, locale: 'ar' | 'en' = 'en'): void {
 }
 
 const ok = () => new Response(JSON.stringify({ status: true }), { status: 200 });
+// Sign-in that stops before the session: Better Auth asks for the second step.
+const twoFactorRequired = () =>
+  new Response(JSON.stringify({ twoFactorRedirect: true }), {
+    status: 200,
+    headers: { 'x-test-two-factor': 'required' },
+  });
+const BACKUP_CODES = ['aaaaa-11111', 'bbbbb-22222', 'ccccc-33333', 'ddddd-44444'];
+const TOTP_URI = 'otpauth://totp/zkzok:rania%40odeh.test?secret=JBSWY3DPEHPK3PXP&issuer=zkzok';
 const fail = (status: number, code: string) =>
   new Response(JSON.stringify({ code, message: code }), { status });
 
@@ -306,5 +334,146 @@ describe('auth helpers', () => {
       'admin.auth.error.invalidToken',
     );
     expect(readAuthErrorMessageKey(new Error('x'))).toBe('admin.auth.error.unknown');
+  });
+});
+
+describe('two-factor sign-in (screen 54)', () => {
+  it('asks for the app code after the password, then opens the admin', async () => {
+    const { requests } = stubApi({
+      routes: { '/auth/sign-in/email': twoFactorRequired, '/auth/two-factor/verify-totp': ok },
+    });
+    renderAdmin('/orders');
+    await userEvent.type(await screen.findByLabelText('Email'), USER.email);
+    await userEvent.type(screen.getByLabelText('Password'), 'secret pass 1');
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Two-factor authentication' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Use another account' })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Authentication code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
+    expect(await screen.findByRole('heading', { name: 'No orders yet' })).toBeInTheDocument();
+    expect(requests.find((r) => r.path === '/auth/two-factor/verify-totp')?.body).toEqual({
+      code: '123456',
+      trustDevice: true,
+    });
+  });
+
+  it('accepts a backup code instead', async () => {
+    const { requests } = stubApi({ routes: { '/auth/two-factor/verify-backup-code': ok } });
+    renderAdmin('/two-factor');
+    await userEvent.click(await screen.findByRole('button', { name: 'Use a backup code' }));
+    await userEvent.type(screen.getByLabelText('Backup code'), ' aaaaa-11111 ');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Trust this device for 30 days' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to your store' }),
+    ).toBeInTheDocument();
+    expect(requests.find((r) => r.path === '/auth/two-factor/verify-backup-code')?.body).toEqual({
+      code: 'aaaaa-11111',
+      trustDevice: false,
+    });
+  });
+
+  it('explains a wrong code and a locked account in Arabic', async () => {
+    let attempt = 0;
+    stubApi({
+      routes: {
+        '/auth/two-factor/verify-totp': () =>
+          ++attempt === 1 ? fail(401, 'INVALID_CODE') : fail(423, 'ACCOUNT_TEMPORARILY_LOCKED'),
+      },
+    });
+    renderAdmin('/two-factor', 'ar');
+    await userEvent.type(await screen.findByLabelText('رمز المصادقة'), '000000');
+    await userEvent.click(screen.getByRole('button', { name: 'تحقق' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('الرمز خاطئ أو انتهت صلاحيته');
+    await userEvent.click(screen.getByRole('button', { name: 'تحقق' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('حسابك مقفل لمدة 15 دقيقة');
+  });
+});
+
+describe('two-factor setup (screens 84, 53)', () => {
+  it('goes from the profile through password, QR and code to the backup codes', async () => {
+    const { requests } = stubApi({
+      signedIn: true,
+      routes: {
+        '/auth/two-factor/enable': () =>
+          new Response(JSON.stringify({ totpURI: TOTP_URI, backupCodes: BACKUP_CODES })),
+        '/auth/two-factor/verify-totp': ok,
+      },
+    });
+    renderAdmin('/profile');
+    expect(await screen.findByText('Off')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Turn on two-factor' }));
+    expect(await screen.findByText('Step 1 of 2')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Password'), 'secret pass 1');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(
+      await screen.findByRole('img', { name: 'QR code for your authenticator app' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('JBSW Y3DP EHPK 3PXP')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Enter the 6-digit code from the app'), '654321');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify & continue' }));
+
+    expect(await screen.findByText('Step 2 of 2')).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Save your backup codes' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(BACKUP_CODES.length);
+    expect(requests.find((r) => r.path === '/auth/two-factor/enable')?.body).toEqual({
+      password: 'secret pass 1',
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'I saved them' }));
+    expect(await screen.findByText('On · app')).toBeInTheDocument();
+  });
+
+  it('reports a wrong password at the start of the setup', async () => {
+    stubApi({
+      signedIn: true,
+      routes: { '/auth/two-factor/enable': () => fail(400, 'INVALID_PASSWORD') },
+    });
+    renderAdmin('/profile/two-factor');
+    await userEvent.type(await screen.findByLabelText('Password'), 'wrong pass 1');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The password is incorrect.');
+  });
+});
+
+describe('two-factor management (screen 84)', () => {
+  it('issues new backup codes after the password', async () => {
+    const { requests } = stubApi({
+      signedIn: true,
+      twoFactor: true,
+      routes: {
+        '/auth/two-factor/generate-backup-codes': () =>
+          new Response(JSON.stringify({ status: true, backupCodes: BACKUP_CODES })),
+      },
+    });
+    renderAdmin('/profile');
+    expect(await screen.findByText('On · app')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'New backup codes' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New backup codes' });
+    await userEvent.type(within(dialog).getByLabelText('Password'), 'secret pass 1');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    expect(await within(dialog).findByText('aaaaa-11111')).toBeInTheDocument();
+    expect(requests.some((r) => r.path === '/auth/two-factor/generate-backup-codes')).toBe(true);
+  });
+
+  it('turns two-factor off after the password', async () => {
+    stubApi({ signedIn: true, twoFactor: true, routes: { '/auth/two-factor/disable': ok } });
+    renderAdmin('/profile');
+    await userEvent.click(await screen.findByRole('button', { name: 'Turn off' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Turn off two-factor?' });
+    await userEvent.type(within(dialog).getByLabelText('Password'), 'secret pass 1');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Two-factor authentication is off.')).toBeInTheDocument();
+    expect(screen.getByText('Off')).toBeInTheDocument();
+  });
+});
+
+describe('readTotpSecret', () => {
+  it('groups the secret in fours and tolerates a broken link', () => {
+    expect(readTotpSecret(TOTP_URI)).toBe('JBSW Y3DP EHPK 3PXP');
+    expect(readTotpSecret('not a link')).toBe('');
+    expect(readTotpSecret('otpauth://totp/x')).toBe('');
   });
 });

@@ -13,7 +13,7 @@ import {
 } from '@zkzok/i18n';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
-import { emailOTP, haveIBeenPwned } from 'better-auth/plugins';
+import { emailOTP, haveIBeenPwned, twoFactor } from 'better-auth/plugins';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { Mailer } from '../mail/index.ts';
 import { renderIdentityEmail, type IdentityEmail } from './emails.ts';
@@ -22,7 +22,7 @@ import {
   PASSWORD_MIN_LENGTH,
   findPasswordPolicyProblems,
 } from './password-policy.ts';
-import { authAccounts, authSessions, authVerifications, users } from './schema.ts';
+import { authAccounts, authSessions, authTwoFactors, authVerifications, users } from './schema.ts';
 
 /** Where Better Auth answers, relative to the API root (`/api/auth` through the proxy). */
 export const IDENTITY_BASE_PATH = '/auth';
@@ -39,6 +39,9 @@ export const PASSWORD_RESET_TTL_SECONDS = 1800;
 /** Lifetime of a remembered session: 30 days. */
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
+/** Backup codes issued at setup and on regeneration (screen 53, step 2). */
+export const BACKUP_CODE_COUNT = 10;
+
 /** Wrong guesses allowed for one email code before it is void. */
 const EMAIL_CODE_ATTEMPTS = 3;
 
@@ -52,6 +55,11 @@ export const IDENTITY_HTTP_ROUTES = [
   { method: 'POST', path: '/email-otp/verify-email' },
   { method: 'POST', path: '/request-password-reset' },
   { method: 'POST', path: '/reset-password' },
+  { method: 'POST', path: '/two-factor/enable' },
+  { method: 'POST', path: '/two-factor/verify-totp' },
+  { method: 'POST', path: '/two-factor/verify-backup-code' },
+  { method: 'POST', path: '/two-factor/generate-backup-codes' },
+  { method: 'POST', path: '/two-factor/disable' },
 ] as const satisfies readonly { method: 'GET' | 'POST'; path: string }[];
 
 /** Endpoints that would bypass the flows above (passwordless sign-in, code-based reset…). */
@@ -68,6 +76,10 @@ const DISABLED_PATHS = [
   '/verify-email',
   '/sign-in/social',
   '/link-social',
+  // Codes by email/SMS are deferred (phase 1 decision); the secret is shown once, at setup.
+  '/two-factor/send-otp',
+  '/two-factor/verify-otp',
+  '/two-factor/get-totp-uri',
 ];
 
 /** Endpoints whose body carries a new password that must meet the policy. */
@@ -81,6 +93,11 @@ const RATE_LIMIT_RULES = {
   '/reset-password': { window: 60, max: 5 },
   '/email-otp/send-verification-otp': { window: 60, max: 3 },
   '/email-otp/verify-email': { window: 60, max: 10 },
+  '/two-factor/verify-totp': { window: 60, max: 10 },
+  '/two-factor/verify-backup-code': { window: 60, max: 5 },
+  '/two-factor/enable': { window: 60, max: 5 },
+  '/two-factor/disable': { window: 60, max: 5 },
+  '/two-factor/generate-backup-codes': { window: 60, max: 5 },
 };
 
 /** Code an `APIError` carries when the new password breaks the policy. */
@@ -183,6 +200,7 @@ function buildIdentityAuth(options: IdentityAuthOptions) {
         auth_sessions: authSessions,
         auth_accounts: authAccounts,
         auth_verifications: authVerifications,
+        auth_two_factors: authTwoFactors,
       },
     }),
     user: {
@@ -248,6 +266,14 @@ function buildIdentityAuth(options: IdentityAuthOptions) {
         },
       }),
       haveIBeenPwned({ enabled: checkLeakedPasswords }),
+      twoFactor({
+        issuer: 'zkzok',
+        twoFactorTable: 'auth_two_factors',
+        totpOptions: { digits: 6, period: 30 },
+        backupCodeOptions: { amount: BACKUP_CODE_COUNT, length: 10, storeBackupCodes: 'encrypted' },
+        trustDeviceMaxAge: SESSION_TTL_SECONDS,
+        accountLockout: { enabled: true, maxFailedAttempts: 10, durationSeconds: 900 },
+      }),
     ],
     hooks: {
       before: createAuthMiddleware(async (context) => {

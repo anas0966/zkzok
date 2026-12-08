@@ -12,7 +12,7 @@ Creates the identity service: Better Auth configured per ADR-0012.
 createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 ```
 
-- **File:** `packages/core/src/modules/identity/auth.ts:319`
+- **File:** `packages/core/src/modules/identity/auth.ts:345`
 - **Param `options`:** Database, secret, admin origin, mailer, rate-limit store, leak check, logger.
 - **Returns:** The Better Auth instance.
 - **Calls:** —
@@ -33,7 +33,7 @@ findPasswordPolicyProblems(password: string): PasswordPolicyProblem[]
 - **Param `password`:** The candidate password.
 - **Returns:** The broken rules; empty when the password is acceptable.
 - **Calls:** —
-- **Called by:** [`admin.ResetPasswordPage`](admin.md#resetpasswordpage), [`admin.SignUpPage`](admin.md#signuppage)
+- **Called by:** [`admin.PasswordRules`](admin.md#passwordrules), [`admin.ResetPasswordPage`](admin.md#resetpasswordpage), [`admin.SignUpPage`](admin.md#signuppage)
 
 ### `renderIdentityEmail`
 

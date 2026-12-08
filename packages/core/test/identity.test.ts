@@ -1,128 +1,25 @@
 // Identity flows against the real test database, through Better Auth's HTTP handler
 // (docs/tasks/P1-02-identity.md).
-import { randomUUID } from 'node:crypto';
-import { closeDatabaseClient, createDatabaseClient, readDatabaseConfig } from '@zkzok/db';
 import { eq, like } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
+import { authVerifications, users } from '../src/modules/identity/index.ts';
 import {
-  authVerifications,
-  createIdentityAuth,
-  users,
-  type IdentityRateLimitStorage,
-} from '../src/modules/identity/index.ts';
-import type { Mailer, OutgoingEmail } from '../src/modules/mail/index.ts';
+  APP_URL,
+  PASSWORD,
+  auth,
+  callAuth,
+  client,
+  closeIdentityHarness,
+  createVerifiedUser,
+  logged,
+  newEmail,
+  rateLimitCalls,
+  readCode,
+  readCookies,
+  waitForSentEmail,
+} from './identity-harness.ts';
 
-const config = readDatabaseConfig({
-  DATABASE_URL: process.env['TEST_DATABASE_URL'],
-  DATABASE_OWNER_URL: process.env['TEST_DATABASE_OWNER_URL'],
-});
-const client = createDatabaseClient(config.DATABASE_URL, { applicationName: 'identity-test' });
-
-const APP_URL = 'http://admin.test';
-const PASSWORD = 'correct horse 1';
-
-// Every email "sent", newest last.
-const outbox: OutgoingEmail[] = [];
-const mailer: Mailer = {
-  sendMail: async (email) => {
-    outbox.push(email);
-    await Promise.resolve();
-  },
-  close: () => undefined,
-};
-
-// Rate limits are covered in the API tests against Valkey; here every request passes.
-const rateLimitCalls: string[] = [];
-const rateLimitStorage: IdentityRateLimitStorage = {
-  consume: async (key) => {
-    rateLimitCalls.push(key);
-    return Promise.resolve({ allowed: true, retryAfter: null });
-  },
-};
-
-const logged: string[] = [];
-const auth = createIdentityAuth({
-  database: client.db,
-  secret: 'test-only-secret-with-at-least-32-characters',
-  appUrl: APP_URL,
-  mailer,
-  rateLimitStorage,
-  checkLeakedPasswords: false,
-  logger: {
-    warn: (message) => logged.push(message),
-    error: (message) => logged.push(message),
-  },
-});
-
-afterAll(async () => {
-  await client.db.delete(users).where(like(users.email, '%@identity.test'));
-  await closeDatabaseClient(client);
-});
-
-interface CallOptions {
-  readonly cookie?: string;
-  readonly locale?: string;
-  readonly method?: 'GET' | 'POST';
-}
-
-// Calls an auth route the way the browser does (same origin as the admin).
-async function callAuth(
-  path: string,
-  body?: Record<string, unknown>,
-  { cookie, locale = 'ar', method = 'POST' }: CallOptions = {},
-): Promise<Response> {
-  const headers = new Headers({
-    origin: APP_URL,
-    'accept-language': locale,
-    'x-zkzok-client-ip': '203.0.113.7',
-  });
-  if (body) headers.set('content-type', 'application/json');
-  if (cookie) headers.set('cookie', cookie);
-  return auth.handler(
-    new Request(`${APP_URL}/auth${path}`, {
-      method,
-      headers,
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    }),
-  );
-}
-
-// Reads the `name=value` pairs a response sets, joined like a browser's `Cookie` header.
-function readCookies(response: Response): string {
-  return response.headers
-    .getSetCookie()
-    .map((line) => line.split(';')[0])
-    .join('; ');
-}
-
-// Waits for the latest email to an address (sending does not delay the response).
-async function waitForEmail(to: string, count = 1): Promise<OutgoingEmail> {
-  for (let attempt = 0; attempt < 50; attempt++) {
-    const sent = outbox.filter((email) => email.to === to);
-    const newest = sent.at(-1);
-    if (sent.length >= count && newest) return newest;
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-  throw new Error(`no email #${String(count)} to ${to}`);
-}
-
-// Reads the 6-digit code out of a verification email.
-function readCode(email: OutgoingEmail): string {
-  const code = /\b(\d{6})\b/.exec(email.text)?.[1];
-  if (!code) throw new Error('no code in email');
-  return code;
-}
-
-const newEmail = () => `user-${randomUUID()}@identity.test`;
-
-// Signs up and confirms the email; returns the session cookie.
-async function createVerifiedUser(email: string, password = PASSWORD): Promise<string> {
-  await callAuth('/sign-up/email', { name: 'Rania Odeh', email, password });
-  const otp = readCode(await waitForEmail(email));
-  const verified = await callAuth('/email-otp/verify-email', { email, otp });
-  expect(verified.status).toBe(200);
-  return readCookies(verified);
-}
+afterAll(closeIdentityHarness);
 
 describe('sign-up and email code (screens 01, 02)', () => {
   it('creates the user without a session and emails a 6-digit code in the request language', async () => {
@@ -135,7 +32,7 @@ describe('sign-up and email code (screens 01, 02)', () => {
     expect(response.status).toBe(200);
     expect(response.headers.getSetCookie().some((c) => c.includes('session_token'))).toBe(false);
 
-    const message = await waitForEmail(email);
+    const message = await waitForSentEmail(email);
     expect(message.subject).toContain('verification code');
     expect(readCode(message)).toMatch(/^\d{6}$/);
     expect(message.text).toContain('10 minutes');
@@ -150,7 +47,7 @@ describe('sign-up and email code (screens 01, 02)', () => {
   it('stores the code hashed, never as sent', async () => {
     const email = newEmail();
     await callAuth('/sign-up/email', { name: 'R', email, password: PASSWORD });
-    const code = readCode(await waitForEmail(email));
+    const code = readCode(await waitForSentEmail(email));
     const rows = await client.db
       .select()
       .from(authVerifications)
@@ -171,7 +68,7 @@ describe('sign-up and email code (screens 01, 02)', () => {
   it('voids the code after 3 wrong guesses', async () => {
     const email = newEmail();
     await callAuth('/sign-up/email', { name: 'R', email, password: PASSWORD });
-    const otp = readCode(await waitForEmail(email));
+    const otp = readCode(await waitForSentEmail(email));
     const wrong = otp === '000000' ? '111111' : '000000';
     for (let guess = 0; guess < 3; guess++) {
       const response = await callAuth('/email-otp/verify-email', { email, otp: wrong });
@@ -194,7 +91,7 @@ describe('sign-up and email code (screens 01, 02)', () => {
     expect(Object.keys((await duplicate.json()) as object).sort()).toEqual(
       Object.keys((await fresh.json()) as object).sort(),
     );
-    const notice = await waitForEmail(email, 2);
+    const notice = await waitForSentEmail(email, 2);
     expect(notice.subject).toBe('محاولة تسجيل ببريدك الإلكتروني');
     expect(notice.text).toContain(`${APP_URL}/sign-in`);
   });
@@ -217,11 +114,11 @@ describe('sign-in and sign-out (screen 50)', () => {
   it('refuses an unconfirmed account and sends it a new code', async () => {
     const email = newEmail();
     await callAuth('/sign-up/email', { name: 'R', email, password: PASSWORD });
-    await waitForEmail(email);
+    await waitForSentEmail(email);
     const response = await callAuth('/sign-in/email', { email, password: PASSWORD });
     expect(response.status).toBe(403);
     expect(((await response.json()) as { code: string }).code).toBe('EMAIL_NOT_VERIFIED');
-    await waitForEmail(email, 2);
+    await waitForSentEmail(email, 2);
   });
 
   it('gives the same answer for an unknown email and a wrong password', async () => {
@@ -278,7 +175,7 @@ describe('password reset (screens 51, 52)', () => {
     expect(unknown.status).toBe(200);
     expect(await known.json()).toEqual(await unknown.json());
 
-    const message = await waitForEmail(email, 2);
+    const message = await waitForSentEmail(email, 2);
     expect(message.text).toMatch(new RegExp(`${APP_URL}/reset-password\\?token=\\S+`));
     expect(message.text).toContain('30');
   });
@@ -287,7 +184,7 @@ describe('password reset (screens 51, 52)', () => {
     const email = newEmail();
     const oldCookie = await createVerifiedUser(email);
     await callAuth('/request-password-reset', { email });
-    const link = /reset-password\?token=(\S+)/.exec((await waitForEmail(email, 2)).text);
+    const link = /reset-password\?token=(\S+)/.exec((await waitForSentEmail(email, 2)).text);
     const token = decodeURIComponent(link?.[1] ?? '');
 
     const weak = await callAuth('/reset-password', { token, newPassword: 'short' });
@@ -329,7 +226,7 @@ describe('hardening', () => {
     const email = newEmail();
     await createVerifiedUser(email);
     await callAuth('/sign-up/email', { name: 'X', email, password: PASSWORD });
-    await waitForEmail(email, 2);
+    await waitForSentEmail(email, 2);
     expect(logged.join('\n')).not.toContain('@identity.test');
   });
 });

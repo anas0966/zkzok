@@ -12,6 +12,8 @@ export interface SessionUser {
   readonly id: string;
   readonly name: string;
   readonly email: string;
+  /** Whether sign-in asks for an authenticator code (P1-03). */
+  readonly twoFactorEnabled: boolean;
 }
 
 /** A refused identity request: HTTP status and the server's code, when it gave one. */
@@ -95,19 +97,115 @@ export async function signUpWithEmail(input: {
   await requestAuth('/sign-up/email', input);
 }
 
+/** What the first sign-in step leads to. */
+export interface SignInResult {
+  /** True when an authenticator code is still needed (screen 54); no session yet. */
+  readonly twoFactorRequired: boolean;
+}
+
 /**
- * Signs in (screen 50).
+ * Signs in (screen 50). With two-factor on, no session is opened until
+ * `verifyTwoFactorCode` or `verifyBackupCode` succeeds.
  *
  * @param input - Email, password, and whether to stay signed in for 30 days.
- * @returns Resolves once the session cookie is set.
+ * @returns Whether a second step is needed.
  * @throws AuthRequestError 401 for wrong credentials, 403 `EMAIL_NOT_VERIFIED`.
+ * @see verifyTwoFactorCode - the second step.
  */
 export async function signInWithEmail(input: {
   email: string;
   password: string;
   rememberMe: boolean;
-}): Promise<void> {
-  await requestAuth('/sign-in/email', input);
+}): Promise<SignInResult> {
+  const answer = (await requestAuth('/sign-in/email', input)) as {
+    twoFactorRedirect?: unknown;
+  } | null;
+  return { twoFactorRequired: answer?.twoFactorRedirect === true };
+}
+
+/** A two-factor setup in progress: the link for the QR code, and the backup codes. */
+export interface TwoFactorEnrollment {
+  /** `otpauth://totp/…` link; holds the secret, shown once. */
+  readonly totpUri: string;
+  /** One-time codes for when the phone is not at hand. */
+  readonly backupCodes: readonly string[];
+}
+
+/**
+ * Starts the two-factor setup (screen 53, step 1). Nothing changes for sign-in until
+ * `confirmTwoFactorSetup` gets a correct code.
+ *
+ * @param password - The current password.
+ * @returns The QR link and the backup codes.
+ * @throws AuthRequestError 400 `INVALID_PASSWORD`.
+ * @see confirmTwoFactorSetup - completes it.
+ */
+export async function enableTwoFactor(password: string): Promise<TwoFactorEnrollment> {
+  const answer = (await requestAuth('/two-factor/enable', { password })) as {
+    totpURI: string;
+    backupCodes: string[];
+  };
+  return { totpUri: answer.totpURI, backupCodes: answer.backupCodes };
+}
+
+/**
+ * Completes the setup with the first code from the app (screen 53); turns two-factor on.
+ *
+ * @param code - The 6 digits the app shows.
+ * @returns Resolves once on.
+ * @throws AuthRequestError 401 `INVALID_CODE`.
+ */
+export async function confirmTwoFactorSetup(code: string): Promise<void> {
+  await requestAuth('/two-factor/verify-totp', { code });
+}
+
+/**
+ * Second sign-in step with the app code (screen 54).
+ *
+ * @param code - The 6 digits the app shows.
+ * @param trustDevice - Skip this step on this browser for 30 days.
+ * @returns Resolves once the session is open.
+ * @throws AuthRequestError `INVALID_CODE`, `ACCOUNT_TEMPORARILY_LOCKED`, `INVALID_TWO_FACTOR_COOKIE`.
+ */
+export async function verifyTwoFactorCode(code: string, trustDevice: boolean): Promise<void> {
+  await requestAuth('/two-factor/verify-totp', { code, trustDevice });
+}
+
+/**
+ * Second sign-in step with a backup code (screen 54); each code works once.
+ *
+ * @param code - One of the backup codes.
+ * @param trustDevice - Skip this step on this browser for 30 days.
+ * @returns Resolves once the session is open.
+ * @throws AuthRequestError `INVALID_BACKUP_CODE`, `ACCOUNT_TEMPORARILY_LOCKED`.
+ */
+export async function verifyBackupCode(code: string, trustDevice: boolean): Promise<void> {
+  await requestAuth('/two-factor/verify-backup-code', { code: code.trim(), trustDevice });
+}
+
+/**
+ * Replaces the backup codes; the old ones stop working.
+ *
+ * @param password - The current password.
+ * @returns The new codes, shown once.
+ * @throws AuthRequestError 400 `INVALID_PASSWORD`.
+ */
+export async function replaceBackupCodes(password: string): Promise<readonly string[]> {
+  const answer = (await requestAuth('/two-factor/generate-backup-codes', { password })) as {
+    backupCodes: string[];
+  };
+  return answer.backupCodes;
+}
+
+/**
+ * Turns two-factor off; sign-in is one step again.
+ *
+ * @param password - The current password.
+ * @returns Resolves once off.
+ * @throws AuthRequestError 400 `INVALID_PASSWORD`.
+ */
+export async function disableTwoFactor(password: string): Promise<void> {
+  await requestAuth('/two-factor/disable', { password });
 }
 
 /**
@@ -175,6 +273,9 @@ export type AuthErrorMessageKey =
   | 'admin.auth.error.invalidToken'
   | 'admin.auth.error.weakPassword'
   | 'admin.auth.error.compromisedPassword'
+  | 'admin.auth.error.wrongPassword'
+  | 'admin.auth.error.locked'
+  | 'admin.auth.error.challengeExpired'
   | 'admin.auth.error.unknown';
 
 /**
@@ -187,8 +288,9 @@ export function readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey {
   if (!(error instanceof AuthRequestError)) return 'admin.auth.error.unknown';
   if (error.status === 0 || error.status >= 500) return 'admin.auth.error.network';
   if (error.status === 429) return 'admin.auth.error.rateLimited';
-  if (error.status === 401) return 'admin.auth.error.credentials';
   switch (error.code) {
+    case 'INVALID_CODE':
+    case 'INVALID_BACKUP_CODE':
     case 'INVALID_OTP':
     case 'OTP_EXPIRED':
     case 'TOO_MANY_ATTEMPTS':
@@ -201,8 +303,31 @@ export function readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey {
       return 'admin.auth.error.weakPassword';
     case 'PASSWORD_COMPROMISED':
       return 'admin.auth.error.compromisedPassword';
+    case 'INVALID_PASSWORD':
+      return 'admin.auth.error.wrongPassword';
+    case 'ACCOUNT_TEMPORARILY_LOCKED':
+      return 'admin.auth.error.locked';
+    case 'INVALID_TWO_FACTOR_COOKIE':
+      return 'admin.auth.error.challengeExpired';
     default:
-      return 'admin.auth.error.unknown';
+      // Sign-in refuses an unknown email and a wrong password alike.
+      return error.status === 401 ? 'admin.auth.error.credentials' : 'admin.auth.error.unknown';
+  }
+}
+
+/**
+ * Reads the secret out of an `otpauth://` link for people who type it instead of scanning
+ * (screen 53), in groups of four for reading.
+ *
+ * @param totpUri - The link from `enableTwoFactor`.
+ * @returns The secret, e.g. `JBSW Y3DP EHPK 3PXP`; empty when the link has none.
+ */
+export function readTotpSecret(totpUri: string): string {
+  try {
+    const secret = new URL(totpUri).searchParams.get('secret') ?? '';
+    return secret.replaceAll(/(.{4})(?=.)/g, '$1 ');
+  } catch {
+    return '';
   }
 }
 

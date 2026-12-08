@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-30 functions · calls into: i18n, identity, ui
+46 functions · calls into: i18n, identity, ui
 
 ### `AdminApp`
 
@@ -27,7 +27,7 @@ The page frame: sidebar with the current page marked, a header with the API stat
 AdminShell(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:111`
+- **File:** `apps/admin/src/shell.tsx:114`
 - **Returns:** The shell around the current route.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`ui.applyColorTheme`](ui.md#applycolortheme), [`ui.readPreferredColorTheme`](ui.md#readpreferredcolortheme)
 - **Called by:** —
@@ -47,6 +47,35 @@ ApiStatusBadge(): React.JSX.Element
 - **Called by:** —
 - **See:** `fetchApiHealth` — the check.
 
+### `AuthErrorAlert`
+
+Shows why the last request failed, announced to assistive technology.
+
+```ts
+AuthErrorAlert({ error }: { readonly error: unknown }): React.JSX.Element | null
+```
+
+- **File:** `apps/admin/src/auth-parts.tsx:50`
+- **Param `props`:** What the request threw, if anything.
+- **Returns:** The alert, or nothing.
+- **Calls:** [`admin.readAuthErrorMessageKey`](admin.md#readautherrormessagekey), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+- **See:** `readAuthErrorMessageKey` — the message.
+
+### `AuthHeading`
+
+Title and description of a guest form; the title is the page's main heading.
+
+```ts
+AuthHeading({ title, description }: AuthHeadingProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/auth-parts.tsx:34`
+- **Param `props`:** Title and description.
+- **Returns:** The heading block.
+- **Calls:** —
+- **Called by:** —
+
 ### `AuthLayout`
 
 The split layout of every guest screen: brand and switches on top, the form centred, and the dark brand panel at the end (hidden on narrow screens).
@@ -55,10 +84,53 @@ The split layout of every guest screen: brand and switches on top, the form cent
 AuthLayout(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:61`
+- **File:** `apps/admin/src/auth-pages.tsx:49`
 - **Returns:** The layout around the current guest route.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `BackupCodeList`
+
+The backup codes, shown once: a grid with copy and download (screen 53 step 2, and new codes from the security settings).
+
+```ts
+BackupCodeList({ codes, }: { readonly codes: readonly string[]; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/two-factor-pages.tsx:36`
+- **Param `props`:** The codes.
+- **Returns:** The list and its actions.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `CodeInput`
+
+A one-time code field (screens 02, 53, 54): digits only, left-to-right in both languages, spaced for reading, and offered by the phone's keyboard and autofill. Used inside a `FormField`.
+
+```ts
+CodeInput({ value, onChange, length = 6 }: CodeInputProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/auth-parts.tsx:155`
+- **Param `props`:** Value, change handler and expected length.
+- **Returns:** The input.
+- **Calls:** —
+- **Called by:** —
+
+### `confirmTwoFactorSetup`
+
+Completes the setup with the first code from the app (screen 53); turns two-factor on.
+
+```ts
+confirmTwoFactorSetup(code: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:158`
+- **Param `code`:** The 6 digits the app shows.
+- **Returns:** Resolves once on.
+- **Throws:** AuthRequestError 401 `INVALID_CODE`.
+- **Calls:** —
+- **Called by:** [`admin.TwoFactorSetupPage`](admin.md#twofactorsetuppage)
 
 ### `createAdminRouter`
 
@@ -68,7 +140,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:128`
+- **File:** `apps/admin/src/router.tsx:138`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -89,6 +161,37 @@ CustomersPage(): React.JSX.Element
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
+
+### `disableTwoFactor`
+
+Turns two-factor off; sign-in is one step again.
+
+```ts
+disableTwoFactor(password: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:207`
+- **Param `password`:** The current password.
+- **Returns:** Resolves once off.
+- **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
+- **Calls:** —
+- **Called by:** —
+
+### `enableTwoFactor`
+
+Starts the two-factor setup (screen 53, step 1). Nothing changes for sign-in until `confirmTwoFactorSetup` gets a correct code.
+
+```ts
+enableTwoFactor(password: string): Promise<TwoFactorEnrollment>
+```
+
+- **File:** `apps/admin/src/auth.ts:143`
+- **Param `password`:** The current password.
+- **Returns:** The QR link and the backup codes.
+- **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
+- **Calls:** —
+- **Called by:** [`admin.TwoFactorSetupPage`](admin.md#twofactorsetuppage)
+- **See:** `confirmTwoFactorSetup` — completes it.
 
 ### `fetchApiHealth`
 
@@ -113,7 +216,7 @@ Reads the current session.
 fetchSession(): Promise<SessionUser | null>
 ```
 
-- **File:** `apps/admin/src/auth.ts:78`
+- **File:** `apps/admin/src/auth.ts:80`
 - **Returns:** The signed-in user, or `null` when signed out.
 - **Throws:** AuthRequestError when the server cannot be reached.
 - **Calls:** —
@@ -127,7 +230,7 @@ Screen 51: ask for a reset link. The same confirmation shows whether or not the 
 ForgotPasswordPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:494`
+- **File:** `apps/admin/src/auth-pages.tsx:372`
 - **Returns:** The page.
 - **Calls:** [`admin.requestPasswordReset`](admin.md#requestpasswordreset), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -158,6 +261,35 @@ OrdersPage(): React.JSX.Element
 - **Calls:** —
 - **Called by:** —
 
+### `PasswordInput`
+
+A password field with a show/hide button at its end. Used inside a `FormField`.
+
+```ts
+PasswordInput({ value, onChange, autoComplete, }: PasswordInputProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/auth-parts.tsx:73`
+- **Param `props`:** Value, change handler and autocomplete hint.
+- **Returns:** The input and its toggle.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `PasswordRules`
+
+The strength rules under a new password, each ticked as soon as it is met.
+
+```ts
+PasswordRules({ password }: { readonly password: string }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/auth-parts.tsx:114`
+- **Param `props`:** The password being typed.
+- **Returns:** The rule list.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
+- **Called by:** —
+- **See:** `findPasswordPolicyProblems` — the same rules the server enforces.
+
 ### `ProductsPage`
 
 Products (phase 1).
@@ -171,6 +303,19 @@ ProductsPage(): React.JSX.Element
 - **Calls:** —
 - **Called by:** —
 
+### `ProfilePage`
+
+Screen 84, "My profile": personal settings that follow the person across accounts.
+
+```ts
+ProfilePage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/profile-page.tsx:185`
+- **Returns:** The page.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
 ### `readAuthErrorMessageKey`
 
 Maps a failed identity request to the message the form shows.
@@ -179,11 +324,11 @@ Maps a failed identity request to the message the form shows.
 readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey
 ```
 
-- **File:** `apps/admin/src/auth.ts:186`
+- **File:** `apps/admin/src/auth.ts:287`
 - **Param `error`:** What the request threw.
 - **Returns:** The message key.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.AuthErrorAlert`](admin.md#autherroralert)
 
 ### `readCachedSession`
 
@@ -222,11 +367,11 @@ Keeps a post-sign-in destination only when it is a path inside the admin (no ope
 readSafeRedirectPath(value: unknown): string
 ```
 
-- **File:** `apps/admin/src/auth.ts:216`
+- **File:** `apps/admin/src/auth.ts:341`
 - **Param `value`:** The `redirect` search parameter.
 - **Returns:** The path, or `/`.
 - **Calls:** —
-- **Called by:** [`admin.SignInPage`](admin.md#signinpage)
+- **Called by:** [`admin.SignInPage`](admin.md#signinpage), [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage)
 
 ### `readSignInSearch`
 
@@ -240,7 +385,21 @@ readSignInSearch(search: Record<string, unknown>): SignInSearch
 - **Param `search`:** Raw search parameters.
 - **Returns:** Only the valid ones.
 - **Calls:** —
-- **Called by:** [`admin.SignInPage`](admin.md#signinpage)
+- **Called by:** [`admin.SignInPage`](admin.md#signinpage), [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage)
+
+### `readTotpSecret`
+
+Reads the secret out of an `otpauth://` link for people who type it instead of scanning (screen 53), in groups of four for reading.
+
+```ts
+readTotpSecret(totpUri: string): string
+```
+
+- **File:** `apps/admin/src/auth.ts:325`
+- **Param `totpUri`:** The link from `enableTwoFactor`.
+- **Returns:** The secret, e.g. `JBSW Y3DP EHPK 3PXP`; empty when the link has none.
+- **Calls:** —
+- **Called by:** [`admin.TwoFactorSetupPage`](admin.md#twofactorsetuppage)
 
 ### `readVerifyEmailSearch`
 
@@ -256,6 +415,21 @@ readVerifyEmailSearch(search: Record<string, unknown>): VerifyEmailSearch
 - **Calls:** —
 - **Called by:** [`admin.VerifyEmailPage`](admin.md#verifyemailpage)
 
+### `replaceBackupCodes`
+
+Replaces the backup codes; the old ones stop working.
+
+```ts
+replaceBackupCodes(password: string): Promise<readonly string[]>
+```
+
+- **File:** `apps/admin/src/auth.ts:193`
+- **Param `password`:** The current password.
+- **Returns:** The new codes, shown once.
+- **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
+- **Calls:** —
+- **Called by:** —
+
 ### `requestPasswordReset`
 
 Asks for a reset link (screen 51). Answers the same whether or not the address exists.
@@ -264,7 +438,7 @@ Asks for a reset link (screen 51). Answers the same whether or not the address e
 requestPasswordReset(email: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:153`
+- **File:** `apps/admin/src/auth.ts:251`
 - **Param `email`:** The address.
 - **Returns:** Resolves once requested.
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
@@ -279,7 +453,7 @@ Sets a new password from a reset link (screen 52); every session ends.
 resetPassword(token: string, newPassword: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:165`
+- **File:** `apps/admin/src/auth.ts:263`
 - **Param `token`:** The token from the link.
 - **Param `newPassword`:** The new password.
 - **Returns:** Resolves once changed.
@@ -295,7 +469,7 @@ Screen 52: choose a new password from the emailed link; then log in again.
 ResetPasswordPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:543`
+- **File:** `apps/admin/src/auth-pages.tsx:421`
 - **Returns:** The page.
 - **Calls:** [`admin.readResetPasswordSearch`](admin.md#readresetpasswordsearch), [`admin.resetPassword`](admin.md#resetpassword), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
 - **Called by:** —
@@ -308,7 +482,7 @@ Emails a new 6-digit code (screen 02 "Resend"); the previous code stops working.
 sendVerificationCode(email: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:130`
+- **File:** `apps/admin/src/auth.ts:228`
 - **Param `email`:** The address to confirm.
 - **Returns:** Resolves once requested.
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
@@ -336,25 +510,26 @@ Screen 50: log in. An unconfirmed account goes to the code screen (a new code is
 SignInPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:233`
+- **File:** `apps/admin/src/auth-pages.tsx:118`
 - **Returns:** The page.
 - **Calls:** [`admin.readSafeRedirectPath`](admin.md#readsaferedirectpath), [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.signInWithEmail`](admin.md#signinwithemail), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `signInWithEmail`
 
-Signs in (screen 50).
+Signs in (screen 50). With two-factor on, no session is opened until `verifyTwoFactorCode` or `verifyBackupCode` succeeds.
 
 ```ts
-signInWithEmail(input: { email: string; password: string; rememberMe: boolean; }): Promise<void>
+signInWithEmail(input: { email: string; password: string; rememberMe: boolean; }): Promise<SignInResult>
 ```
 
-- **File:** `apps/admin/src/auth.ts:105`
+- **File:** `apps/admin/src/auth.ts:115`
 - **Param `input`:** Email, password, and whether to stay signed in for 30 days.
-- **Returns:** Resolves once the session cookie is set.
+- **Returns:** Whether a second step is needed.
 - **Throws:** AuthRequestError 401 for wrong credentials, 403 `EMAIL_NOT_VERIFIED`.
 - **Calls:** —
 - **Called by:** [`admin.SignInPage`](admin.md#signinpage)
+- **See:** `verifyTwoFactorCode` — the second step.
 
 ### `signOut`
 
@@ -364,7 +539,7 @@ Signs out and ends the session on the server.
 signOut(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:119`
+- **File:** `apps/admin/src/auth.ts:217`
 - **Returns:** Resolves once the cookie is cleared.
 - **Throws:** AuthRequestError when the server cannot be reached.
 - **Calls:** —
@@ -378,7 +553,7 @@ Screen 01: create an account; then the code screen.
 SignUpPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:315`
+- **File:** `apps/admin/src/auth-pages.tsx:205`
 - **Returns:** The page.
 - **Calls:** [`admin.signUpWithEmail`](admin.md#signupwithemail), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
 - **Called by:** —
@@ -391,12 +566,58 @@ Creates an account; a 6-digit code is emailed (screen 01 → 02).
 signUpWithEmail(input: { name: string; email: string; password: string; }): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:90`
+- **File:** `apps/admin/src/auth.ts:92`
 - **Param `input`:** Name, email and password.
 - **Returns:** Resolves once the server accepted it (also for an email already in use).
 - **Throws:** AuthRequestError e.g. `PASSWORD_POLICY_VIOLATION`, `PASSWORD_COMPROMISED`.
 - **Calls:** —
 - **Called by:** [`admin.SignUpPage`](admin.md#signuppage)
+
+### `TwoFactorChallengePage`
+
+Screen 54: the second sign-in step. A code from the app, or a backup code; optionally trust this browser for 30 days. Codes by WhatsApp are deferred (phase 1 decision).
+
+```ts
+TwoFactorChallengePage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/two-factor-pages.tsx:246`
+- **Returns:** The page.
+- **Calls:** [`admin.readSafeRedirectPath`](admin.md#readsaferedirectpath), [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.verifyBackupCode`](admin.md#verifybackupcode), [`admin.verifyTwoFactorCode`](admin.md#verifytwofactorcode), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+- **See:** `verifyTwoFactorCode` — app code.
+- **See:** `verifyBackupCode` — backup code.
+
+### `TwoFactorSetupPage`
+
+Screen 53: turn on two-factor. The password unlocks a new secret; a correct code from the app turns it on; the backup codes are then shown once.
+
+```ts
+TwoFactorSetupPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/two-factor-pages.tsx:101`
+- **Returns:** The page.
+- **Calls:** [`admin.confirmTwoFactorSetup`](admin.md#confirmtwofactorsetup), [`admin.enableTwoFactor`](admin.md#enabletwofactor), [`admin.readTotpSecret`](admin.md#readtotpsecret), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+- **See:** `enableTwoFactor` — step 1.
+- **See:** `confirmTwoFactorSetup` — completes step 1.
+
+### `verifyBackupCode`
+
+Second sign-in step with a backup code (screen 54); each code works once.
+
+```ts
+verifyBackupCode(code: string, trustDevice: boolean): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:182`
+- **Param `code`:** One of the backup codes.
+- **Param `trustDevice`:** Skip this step on this browser for 30 days.
+- **Returns:** Resolves once the session is open.
+- **Throws:** AuthRequestError `INVALID_BACKUP_CODE`, `ACCOUNT_TEMPORARILY_LOCKED`.
+- **Calls:** —
+- **Called by:** [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage)
 
 ### `verifyEmailCode`
 
@@ -406,7 +627,7 @@ Confirms the email with its code and opens a session (screen 02).
 verifyEmailCode(email: string, otp: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:142`
+- **File:** `apps/admin/src/auth.ts:240`
 - **Param `email`:** The address being confirmed.
 - **Param `otp`:** The 6 digits from the email.
 - **Returns:** Resolves once confirmed and signed in.
@@ -422,7 +643,23 @@ Screen 02: enter the 6-digit code; success signs in and opens the admin.
 VerifyEmailPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:401`
+- **File:** `apps/admin/src/auth-pages.tsx:291`
 - **Returns:** The page.
 - **Calls:** [`admin.readVerifyEmailSearch`](admin.md#readverifyemailsearch), [`admin.sendVerificationCode`](admin.md#sendverificationcode), [`admin.verifyEmailCode`](admin.md#verifyemailcode), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `verifyTwoFactorCode`
+
+Second sign-in step with the app code (screen 54).
+
+```ts
+verifyTwoFactorCode(code: string, trustDevice: boolean): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:170`
+- **Param `code`:** The 6 digits the app shows.
+- **Param `trustDevice`:** Skip this step on this browser for 30 days.
+- **Returns:** Resolves once the session is open.
+- **Throws:** AuthRequestError `INVALID_CODE`, `ACCOUNT_TEMPORARILY_LOCKED`, `INVALID_TWO_FACTOR_COOKIE`.
+- **Calls:** —
+- **Called by:** [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage)

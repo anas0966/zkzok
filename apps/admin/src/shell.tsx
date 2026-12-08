@@ -84,9 +84,12 @@ function AccountMenu(): React.JSX.Element {
   });
   return (
     <div className="flex items-center gap-2">
-      <span className="text-body-small text-muted-foreground">
+      <Link
+        to="/profile"
+        className="text-body-small text-muted-foreground underline-offset-4 hover:underline"
+      >
         {t('admin.account.signedInAs', { name: session.data?.name ?? '' })}
-      </span>
+      </Link>
       <Button
         variant="ghost"
         icon="logout"

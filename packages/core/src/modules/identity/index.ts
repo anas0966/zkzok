@@ -4,6 +4,7 @@
  * @module identity
  */
 export {
+  BACKUP_CODE_COUNT,
   CLIENT_IP_HEADER,
   EMAIL_CODE_TTL_SECONDS,
   IDENTITY_BASE_PATH,
@@ -28,4 +29,4 @@ export {
   findPasswordPolicyProblems,
   type PasswordPolicyProblem,
 } from './password-policy.ts';
-export { authAccounts, authSessions, authVerifications, users } from './schema.ts';
+export { authAccounts, authSessions, authTwoFactors, authVerifications, users } from './schema.ts';

@@ -110,7 +110,14 @@ describe('identity routes', () => {
   });
 
   it('exposes only the listed endpoints', async () => {
-    for (const url of ['/sign-in/email-otp', '/delete-user', '/list-sessions', '/update-user']) {
+    for (const url of [
+      '/sign-in/email-otp',
+      '/delete-user',
+      '/list-sessions',
+      '/update-user',
+      '/two-factor/send-otp',
+      '/two-factor/get-totp-uri',
+    ]) {
       const response = await post(url, { email: newEmail() });
       expect(response.statusCode).toBe(404);
       expect(response.json()).toEqual({ error: { code: 'not_found' } });

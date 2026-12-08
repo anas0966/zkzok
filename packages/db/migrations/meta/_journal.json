@@ -22,6 +22,13 @@
       "when": 1796655115137,
       "tag": "0002_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796772700982,
+      "tag": "0003_two_factor",
+      "breakpoints": true
     }
   ]
 }

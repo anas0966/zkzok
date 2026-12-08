@@ -5,24 +5,18 @@
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
-import {
-  findPasswordPolicyProblems,
-  type PasswordPolicyProblem,
-} from '@zkzok/core/identity/password-policy';
+import { findPasswordPolicyProblems } from '@zkzok/core/identity/password-policy';
 import { useI18n } from '@zkzok/i18n/react';
+import { Alert, Button, Checkbox, FormField, Icon, Input, type IconName } from '@zkzok/ui';
+import { useEffect, useState } from 'react';
 import {
-  Alert,
-  Button,
-  Checkbox,
-  FormField,
-  Icon,
-  IconButton,
-  Input,
-  type IconName,
-} from '@zkzok/ui';
-import { useEffect, useState, type ReactNode } from 'react';
+  AuthErrorAlert,
+  AuthHeading,
+  CodeInput,
+  PasswordInput,
+  PasswordRules,
+} from './auth-parts.tsx';
 import {
-  readAuthErrorMessageKey,
   readSafeRedirectPath,
   requestPasswordReset,
   resetPassword,
@@ -46,12 +40,6 @@ const BRAND_POINTS = [
   { icon: 'sparkles', label: 'admin.auth.brand.assistant' },
 ] as const satisfies readonly { icon: IconName; label: keyof AdminCatalog }[];
 
-/** Rules listed under a new password, in display order. */
-const PASSWORD_RULES = [
-  'tooShort',
-  'missingDigit',
-] as const satisfies readonly PasswordPolicyProblem[];
-
 /**
  * The split layout of every guest screen: brand and switches on top, the form centred,
  * and the dark brand panel at the end (hidden on narrow screens).
@@ -63,6 +51,8 @@ export function AuthLayout(): React.JSX.Element {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const otherLocale = locale === 'ar' ? 'en' : 'ar';
   const onSignIn = pathname === '/sign-in';
+  // Figma 54: the second step offers "Use another account" instead.
+  const onChallenge = pathname === '/two-factor';
   return (
     <div className="flex min-h-svh bg-background text-foreground">
       <div className="flex flex-1 flex-col p-6">
@@ -72,14 +62,22 @@ export function AuthLayout(): React.JSX.Element {
             {t('admin.appName')}
           </span>
           <div className="flex items-center gap-2">
-            <span className="text-body-small text-muted-foreground">
-              {t(onSignIn ? 'admin.auth.signIn.newHere' : 'admin.auth.signUp.haveAccount')}
-            </span>
-            <Button variant="outline" asChild>
-              <Link to={onSignIn ? '/sign-up' : '/sign-in'}>
-                {t(onSignIn ? 'admin.auth.signIn.createAccount' : 'admin.auth.signUp.signIn')}
-              </Link>
-            </Button>
+            {onChallenge ? (
+              <Button variant="ghost" asChild>
+                <Link to="/sign-in">{t('admin.auth.twoFactor.otherAccount')}</Link>
+              </Button>
+            ) : (
+              <>
+                <span className="text-body-small text-muted-foreground">
+                  {t(onSignIn ? 'admin.auth.signIn.newHere' : 'admin.auth.signUp.haveAccount')}
+                </span>
+                <Button variant="outline" asChild>
+                  <Link to={onSignIn ? '/sign-up' : '/sign-in'}>
+                    {t(onSignIn ? 'admin.auth.signIn.createAccount' : 'admin.auth.signUp.signIn')}
+                  </Link>
+                </Button>
+              </>
+            )}
             <Button
               variant="ghost"
               icon="languages"
@@ -112,119 +110,6 @@ export function AuthLayout(): React.JSX.Element {
   );
 }
 
-/** Props of `AuthHeading`. */
-interface AuthHeadingProps {
-  readonly title: string;
-  readonly description: ReactNode;
-}
-
-/**
- * Title and description of a guest form; the title is the page's main heading.
- *
- * @param props - Title and description.
- * @returns The heading block.
- */
-function AuthHeading({ title, description }: AuthHeadingProps): React.JSX.Element {
-  return (
-    <div className="flex flex-col gap-1">
-      <h1 className="text-heading-h3">{title}</h1>
-      <p className="text-body-default text-muted-foreground">{description}</p>
-    </div>
-  );
-}
-
-/**
- * Shows why the last request failed, announced to assistive technology.
- *
- * @param props - What the request threw, if anything.
- * @returns The alert, or nothing.
- * @see readAuthErrorMessageKey - the message.
- */
-function AuthErrorAlert({ error }: { readonly error: unknown }): React.JSX.Element | null {
-  const { t } = useI18n<AdminCatalog>();
-  if (!error) return null;
-  return (
-    <Alert variant="destructive" title={t('admin.auth.error.title')} role="alert">
-      {t(readAuthErrorMessageKey(error))}
-    </Alert>
-  );
-}
-
-/** Props of `PasswordInput`. */
-interface PasswordInputProps {
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-  readonly autoComplete: 'current-password' | 'new-password';
-}
-
-/**
- * A password field with a show/hide button at its end. Used inside a `FormField`.
- *
- * @param props - Value, change handler and autocomplete hint.
- * @returns The input and its toggle.
- */
-function PasswordInput({ value, onChange, autoComplete }: PasswordInputProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
-  const [visible, setVisible] = useState(false);
-  return (
-    <div className="relative">
-      <Input
-        type={visible ? 'text' : 'password'}
-        value={value}
-        required
-        autoComplete={autoComplete}
-        className="pe-10"
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-      />
-      <IconButton
-        type="button"
-        icon="eye"
-        size="sm"
-        label={t(visible ? 'admin.auth.hidePassword' : 'admin.auth.showPassword')}
-        aria-pressed={visible}
-        className="absolute end-1 top-1/2 -translate-y-1/2"
-        onClick={() => {
-          setVisible((shown) => !shown);
-        }}
-      />
-    </div>
-  );
-}
-
-/**
- * The strength rules under a new password, each ticked as soon as it is met.
- *
- * @param props - The password being typed.
- * @returns The rule list.
- * @see findPasswordPolicyProblems - the same rules the server enforces.
- */
-function PasswordRules({ password }: { readonly password: string }): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
-  const problems = findPasswordPolicyProblems(password);
-  return (
-    <ul className="flex flex-col gap-1 text-body-small">
-      {PASSWORD_RULES.map((rule) => {
-        const met = password.length > 0 && !problems.includes(rule);
-        return (
-          <li
-            key={rule}
-            className={
-              met
-                ? 'flex items-center gap-2 text-success'
-                : 'flex items-center gap-2 text-muted-foreground'
-            }
-          >
-            <Icon name={met ? 'ccheck' : 'circle'} size={14} />
-            {t(`admin.auth.password.${rule}`)}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 /**
  * Screen 50: log in. An unconfirmed account goes to the code screen (a new code is sent).
  *
@@ -240,9 +125,14 @@ export function SignInPage(): React.JSX.Element {
   const [rememberMe, setRememberMe] = useState(true);
   const signIn = useMutation({
     mutationFn: () => signInWithEmail({ email, password, rememberMe }),
-    onSuccess: async () => {
+    onSuccess: async ({ twoFactorRequired }) => {
+      const redirect = readSafeRedirectPath(search.redirect);
+      if (twoFactorRequired) {
+        await navigate({ to: '/two-factor', search: { redirect } });
+        return;
+      }
       await queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
-      await navigate({ to: readSafeRedirectPath(search.redirect) });
+      await navigate({ to: redirect });
     },
     onError: async (error) => {
       if (error instanceof AuthRequestError && error.code === 'EMAIL_NOT_VERIFIED') {
@@ -442,19 +332,7 @@ export function VerifyEmailPage(): React.JSX.Element {
       <AuthErrorAlert error={verify.error ?? resend.error} />
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <FormField label={t('admin.auth.verify.code')}>
-          <Input
-            value={code}
-            required
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            dir="ltr"
-            className="text-center tracking-[0.5em]"
-            onChange={(event) => {
-              setCode(event.target.value.replaceAll(/\D/g, ''));
-            }}
-          />
+          <CodeInput value={code} onChange={setCode} />
         </FormField>
         <Button
           type="submit"

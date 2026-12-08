@@ -21,9 +21,11 @@ import {
   VerifyEmailPage,
 } from './auth-pages.tsx';
 import { CustomersPage, HomePage, OrdersPage, ProductsPage, SettingsPage } from './pages.tsx';
+import { ProfilePage } from './profile-page.tsx';
 import { readResetPasswordSearch, readSignInSearch, readVerifyEmailSearch } from './search.ts';
 import { readCachedSession } from './session.ts';
 import { AdminShell } from './shell.tsx';
+import { TwoFactorChallengePage, TwoFactorSetupPage } from './two-factor-pages.tsx';
 
 /** What every route can reach. */
 interface AdminRouterContext {
@@ -78,6 +80,12 @@ const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => guestRoute, path: '/sign-up', component: SignUpPage }),
     createRoute({
       getParentRoute: () => guestRoute,
+      path: '/two-factor',
+      component: TwoFactorChallengePage,
+      validateSearch: readSignInSearch,
+    }),
+    createRoute({
+      getParentRoute: () => guestRoute,
       path: '/verify-email',
       component: VerifyEmailPage,
       validateSearch: readVerifyEmailSearch,
@@ -100,6 +108,8 @@ const routeTree = rootRoute.addChildren([
     createPageRoute('/products', ProductsPage),
     createPageRoute('/customers', CustomersPage),
     createPageRoute('/settings', SettingsPage),
+    createPageRoute('/profile', ProfilePage),
+    createPageRoute('/profile/two-factor', TwoFactorSetupPage),
   ]),
 ]);
 

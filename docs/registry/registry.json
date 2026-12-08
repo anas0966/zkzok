@@ -32,7 +32,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 111,
+      "line": 114,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.",
       "params": [],
@@ -75,11 +75,59 @@
       "calledBy": []
     },
     {
+      "id": "admin.AuthErrorAlert",
+      "name": "AuthErrorAlert",
+      "module": "admin",
+      "file": "apps/admin/src/auth-parts.tsx",
+      "line": 50,
+      "signature": "({ error }: { readonly error: unknown }): React.JSX.Element | null",
+      "summary": "Shows why the last request failed, announced to assistive technology.",
+      "params": [
+        {
+          "name": "props",
+          "description": "What the request threw, if anything."
+        }
+      ],
+      "returns": "The alert, or nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readAuthErrorMessageKey",
+          "reason": "the message."
+        }
+      ],
+      "calls": [
+        "admin.readAuthErrorMessageKey",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.AuthHeading",
+      "name": "AuthHeading",
+      "module": "admin",
+      "file": "apps/admin/src/auth-parts.tsx",
+      "line": 34,
+      "signature": "({ title, description }: AuthHeadingProps): React.JSX.Element",
+      "summary": "Title and description of a guest form; the title is the page's main heading.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Title and description."
+        }
+      ],
+      "returns": "The heading block.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.AuthLayout",
       "name": "AuthLayout",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 61,
+      "line": 49,
       "signature": "(): React.JSX.Element",
       "summary": "The split layout of every guest screen: brand and switches on top, the form centred, and the dark brand panel at the end (hidden on narrow screens).",
       "params": [],
@@ -92,11 +140,77 @@
       "calledBy": []
     },
     {
+      "id": "admin.BackupCodeList",
+      "name": "BackupCodeList",
+      "module": "admin",
+      "file": "apps/admin/src/two-factor-pages.tsx",
+      "line": 36,
+      "signature": "({ codes, }: { readonly codes: readonly string[]; }): React.JSX.Element",
+      "summary": "The backup codes, shown once: a grid with copy and download (screen 53 step 2, and new codes from the security settings).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The codes."
+        }
+      ],
+      "returns": "The list and its actions.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.CodeInput",
+      "name": "CodeInput",
+      "module": "admin",
+      "file": "apps/admin/src/auth-parts.tsx",
+      "line": 155,
+      "signature": "({ value, onChange, length = 6 }: CodeInputProps): React.JSX.Element",
+      "summary": "A one-time code field (screens 02, 53, 54): digits only, left-to-right in both languages, spaced for reading, and offered by the phone's keyboard and autofill. Used inside a `FormField`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Value, change handler and expected length."
+        }
+      ],
+      "returns": "The input.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.confirmTwoFactorSetup",
+      "name": "confirmTwoFactorSetup",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 158,
+      "signature": "(code: string): Promise<void>",
+      "summary": "Completes the setup with the first code from the app (screen 53); turns two-factor on.",
+      "params": [
+        {
+          "name": "code",
+          "description": "The 6 digits the app shows."
+        }
+      ],
+      "returns": "Resolves once on.",
+      "throws": [
+        "AuthRequestError 401 `INVALID_CODE`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.TwoFactorSetupPage"
+      ]
+    },
+    {
       "id": "admin.createAdminRouter",
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 128,
+      "line": 138,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -142,6 +256,57 @@
       "calledBy": []
     },
     {
+      "id": "admin.disableTwoFactor",
+      "name": "disableTwoFactor",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 207,
+      "signature": "(password: string): Promise<void>",
+      "summary": "Turns two-factor off; sign-in is one step again.",
+      "params": [
+        {
+          "name": "password",
+          "description": "The current password."
+        }
+      ],
+      "returns": "Resolves once off.",
+      "throws": [
+        "AuthRequestError 400 `INVALID_PASSWORD`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.enableTwoFactor",
+      "name": "enableTwoFactor",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 143,
+      "signature": "(password: string): Promise<TwoFactorEnrollment>",
+      "summary": "Starts the two-factor setup (screen 53, step 1). Nothing changes for sign-in until `confirmTwoFactorSetup` gets a correct code.",
+      "params": [
+        {
+          "name": "password",
+          "description": "The current password."
+        }
+      ],
+      "returns": "The QR link and the backup codes.",
+      "throws": [
+        "AuthRequestError 400 `INVALID_PASSWORD`."
+      ],
+      "see": [
+        {
+          "target": "confirmTwoFactorSetup",
+          "reason": "completes it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.TwoFactorSetupPage"
+      ]
+    },
+    {
       "id": "admin.fetchApiHealth",
       "name": "fetchApiHealth",
       "module": "admin",
@@ -170,7 +335,7 @@
       "name": "fetchSession",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 78,
+      "line": 80,
       "signature": "(): Promise<SessionUser | null>",
       "summary": "Reads the current session.",
       "params": [],
@@ -187,7 +352,7 @@
       "name": "ForgotPasswordPage",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 494,
+      "line": 372,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 51: ask for a reset link. The same confirmation shows whether or not the address has an account.",
       "params": [],
@@ -233,6 +398,56 @@
       "calledBy": []
     },
     {
+      "id": "admin.PasswordInput",
+      "name": "PasswordInput",
+      "module": "admin",
+      "file": "apps/admin/src/auth-parts.tsx",
+      "line": 73,
+      "signature": "({ value, onChange, autoComplete, }: PasswordInputProps): React.JSX.Element",
+      "summary": "A password field with a show/hide button at its end. Used inside a `FormField`.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Value, change handler and autocomplete hint."
+        }
+      ],
+      "returns": "The input and its toggle.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.PasswordRules",
+      "name": "PasswordRules",
+      "module": "admin",
+      "file": "apps/admin/src/auth-parts.tsx",
+      "line": 114,
+      "signature": "({ password }: { readonly password: string }): React.JSX.Element",
+      "summary": "The strength rules under a new password, each ticked as soon as it is met.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The password being typed."
+        }
+      ],
+      "returns": "The rule list.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findPasswordPolicyProblems",
+          "reason": "the same rules the server enforces."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n",
+        "identity.findPasswordPolicyProblems"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.ProductsPage",
       "name": "ProductsPage",
       "module": "admin",
@@ -248,11 +463,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.ProfilePage",
+      "name": "ProfilePage",
+      "module": "admin",
+      "file": "apps/admin/src/profile-page.tsx",
+      "line": 185,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 84, \"My profile\": personal settings that follow the person across accounts.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.readAuthErrorMessageKey",
       "name": "readAuthErrorMessageKey",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 186,
+      "line": 287,
       "signature": "(error: unknown): AuthErrorMessageKey",
       "summary": "Maps a failed identity request to the message the form shows.",
       "params": [
@@ -265,7 +497,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.AuthErrorAlert"
+      ]
     },
     {
       "id": "admin.readCachedSession",
@@ -319,7 +553,7 @@
       "name": "readSafeRedirectPath",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 216,
+      "line": 341,
       "signature": "(value: unknown): string",
       "summary": "Keeps a post-sign-in destination only when it is a path inside the admin (no open redirect to another site).",
       "params": [
@@ -333,7 +567,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.SignInPage"
+        "admin.SignInPage",
+        "admin.TwoFactorChallengePage"
       ]
     },
     {
@@ -355,7 +590,30 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.SignInPage"
+        "admin.SignInPage",
+        "admin.TwoFactorChallengePage"
+      ]
+    },
+    {
+      "id": "admin.readTotpSecret",
+      "name": "readTotpSecret",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 325,
+      "signature": "(totpUri: string): string",
+      "summary": "Reads the secret out of an `otpauth://` link for people who type it instead of scanning (screen 53), in groups of four for reading.",
+      "params": [
+        {
+          "name": "totpUri",
+          "description": "The link from `enableTwoFactor`."
+        }
+      ],
+      "returns": "The secret, e.g. `JBSW Y3DP EHPK 3PXP`; empty when the link has none.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.TwoFactorSetupPage"
       ]
     },
     {
@@ -381,11 +639,33 @@
       ]
     },
     {
+      "id": "admin.replaceBackupCodes",
+      "name": "replaceBackupCodes",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 193,
+      "signature": "(password: string): Promise<readonly string[]>",
+      "summary": "Replaces the backup codes; the old ones stop working.",
+      "params": [
+        {
+          "name": "password",
+          "description": "The current password."
+        }
+      ],
+      "returns": "The new codes, shown once.",
+      "throws": [
+        "AuthRequestError 400 `INVALID_PASSWORD`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestPasswordReset",
       "name": "requestPasswordReset",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 153,
+      "line": 251,
       "signature": "(email: string): Promise<void>",
       "summary": "Asks for a reset link (screen 51). Answers the same whether or not the address exists.",
       "params": [
@@ -409,7 +689,7 @@
       "name": "resetPassword",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 165,
+      "line": 263,
       "signature": "(token: string, newPassword: string): Promise<void>",
       "summary": "Sets a new password from a reset link (screen 52); every session ends.",
       "params": [
@@ -437,7 +717,7 @@
       "name": "ResetPasswordPage",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 543,
+      "line": 421,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 52: choose a new password from the emailed link; then log in again.",
       "params": [],
@@ -457,7 +737,7 @@
       "name": "sendVerificationCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 130,
+      "line": 228,
       "signature": "(email: string): Promise<void>",
       "summary": "Emails a new 6-digit code (screen 02 \"Resend\"); the previous code stops working.",
       "params": [
@@ -496,7 +776,7 @@
       "name": "SignInPage",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 233,
+      "line": 118,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 50: log in. An unconfirmed account goes to the code screen (a new code is sent).",
       "params": [],
@@ -516,20 +796,25 @@
       "name": "signInWithEmail",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 105,
-      "signature": "(input: { email: string; password: string; rememberMe: boolean; }): Promise<void>",
-      "summary": "Signs in (screen 50).",
+      "line": 115,
+      "signature": "(input: { email: string; password: string; rememberMe: boolean; }): Promise<SignInResult>",
+      "summary": "Signs in (screen 50). With two-factor on, no session is opened until `verifyTwoFactorCode` or `verifyBackupCode` succeeds.",
       "params": [
         {
           "name": "input",
           "description": "Email, password, and whether to stay signed in for 30 days."
         }
       ],
-      "returns": "Resolves once the session cookie is set.",
+      "returns": "Whether a second step is needed.",
       "throws": [
         "AuthRequestError 401 for wrong credentials, 403 `EMAIL_NOT_VERIFIED`."
       ],
-      "see": [],
+      "see": [
+        {
+          "target": "verifyTwoFactorCode",
+          "reason": "the second step."
+        }
+      ],
       "calls": [],
       "calledBy": [
         "admin.SignInPage"
@@ -540,7 +825,7 @@
       "name": "signOut",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 119,
+      "line": 217,
       "signature": "(): Promise<void>",
       "summary": "Signs out and ends the session on the server.",
       "params": [],
@@ -557,7 +842,7 @@
       "name": "SignUpPage",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 315,
+      "line": 205,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 01: create an account; then the code screen.",
       "params": [],
@@ -576,7 +861,7 @@
       "name": "signUpWithEmail",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 90,
+      "line": 92,
       "signature": "(input: { name: string; email: string; password: string; }): Promise<void>",
       "summary": "Creates an account; a 6-digit code is emailed (screen 01 → 02).",
       "params": [
@@ -596,11 +881,98 @@
       ]
     },
     {
+      "id": "admin.TwoFactorChallengePage",
+      "name": "TwoFactorChallengePage",
+      "module": "admin",
+      "file": "apps/admin/src/two-factor-pages.tsx",
+      "line": 246,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 54: the second sign-in step. A code from the app, or a backup code; optionally trust this browser for 30 days. Codes by WhatsApp are deferred (phase 1 decision).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyTwoFactorCode",
+          "reason": "app code."
+        },
+        {
+          "target": "verifyBackupCode",
+          "reason": "backup code."
+        }
+      ],
+      "calls": [
+        "admin.readSafeRedirectPath",
+        "admin.readSignInSearch",
+        "admin.verifyBackupCode",
+        "admin.verifyTwoFactorCode",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.TwoFactorSetupPage",
+      "name": "TwoFactorSetupPage",
+      "module": "admin",
+      "file": "apps/admin/src/two-factor-pages.tsx",
+      "line": 101,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 53: turn on two-factor. The password unlocks a new secret; a correct code from the app turns it on; the backup codes are then shown once.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [
+        {
+          "target": "enableTwoFactor",
+          "reason": "step 1."
+        },
+        {
+          "target": "confirmTwoFactorSetup",
+          "reason": "completes step 1."
+        }
+      ],
+      "calls": [
+        "admin.confirmTwoFactorSetup",
+        "admin.enableTwoFactor",
+        "admin.readTotpSecret",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.verifyBackupCode",
+      "name": "verifyBackupCode",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 182,
+      "signature": "(code: string, trustDevice: boolean): Promise<void>",
+      "summary": "Second sign-in step with a backup code (screen 54); each code works once.",
+      "params": [
+        {
+          "name": "code",
+          "description": "One of the backup codes."
+        },
+        {
+          "name": "trustDevice",
+          "description": "Skip this step on this browser for 30 days."
+        }
+      ],
+      "returns": "Resolves once the session is open.",
+      "throws": [
+        "AuthRequestError `INVALID_BACKUP_CODE`, `ACCOUNT_TEMPORARILY_LOCKED`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.TwoFactorChallengePage"
+      ]
+    },
+    {
       "id": "admin.verifyEmailCode",
       "name": "verifyEmailCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 142,
+      "line": 240,
       "signature": "(email: string, otp: string): Promise<void>",
       "summary": "Confirms the email with its code and opens a session (screen 02).",
       "params": [
@@ -628,7 +1000,7 @@
       "name": "VerifyEmailPage",
       "module": "admin",
       "file": "apps/admin/src/auth-pages.tsx",
-      "line": 401,
+      "line": 291,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 02: enter the 6-digit code; success signs in and opens the admin.",
       "params": [],
@@ -642,6 +1014,34 @@
         "i18n.useI18n"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.verifyTwoFactorCode",
+      "name": "verifyTwoFactorCode",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 170,
+      "signature": "(code: string, trustDevice: boolean): Promise<void>",
+      "summary": "Second sign-in step with the app code (screen 54).",
+      "params": [
+        {
+          "name": "code",
+          "description": "The 6 digits the app shows."
+        },
+        {
+          "name": "trustDevice",
+          "description": "Skip this step on this browser for 30 days."
+        }
+      ],
+      "returns": "Resolves once the session is open.",
+      "throws": [
+        "AuthRequestError `INVALID_CODE`, `ACCOUNT_TEMPORARILY_LOCKED`, `INVALID_TWO_FACTOR_COOKIE`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.TwoFactorChallengePage"
+      ]
     },
     {
       "id": "api.buildServer",
@@ -2978,12 +3378,19 @@
       "calledBy": [
         "admin.AdminShell",
         "admin.ApiStatusBadge",
+        "admin.AuthErrorAlert",
         "admin.AuthLayout",
+        "admin.BackupCodeList",
         "admin.ForgotPasswordPage",
         "admin.HomePage",
+        "admin.PasswordInput",
+        "admin.PasswordRules",
+        "admin.ProfilePage",
         "admin.ResetPasswordPage",
         "admin.SignInPage",
         "admin.SignUpPage",
+        "admin.TwoFactorChallengePage",
+        "admin.TwoFactorSetupPage",
         "admin.VerifyEmailPage"
       ]
     },
@@ -3014,7 +3421,7 @@
       "name": "createIdentityAuth",
       "module": "identity",
       "file": "packages/core/src/modules/identity/auth.ts",
-      "line": 319,
+      "line": 345,
       "signature": "(options: IdentityAuthOptions): IdentityAuth",
       "summary": "Creates the identity service: Better Auth configured per ADR-0012.",
       "params": [
@@ -3063,6 +3470,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.PasswordRules",
         "admin.ResetPasswordPage",
         "admin.SignUpPage"
       ]
@@ -4153,6 +4561,32 @@
       "calledBy": []
     },
     {
+      "id": "testing.generateTotpCode",
+      "name": "generateTotpCode",
+      "module": "testing",
+      "file": "packages/testing/src/totp.ts",
+      "line": 57,
+      "signature": "(secret: string, at: Date = new Date()): string",
+      "summary": "Computes the code an authenticator app shows for a base32 secret.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "Base32 secret."
+        },
+        {
+          "name": "at",
+          "description": "The moment (default now); `at - 30 s` gives the previous code."
+        }
+      ],
+      "returns": "The 6-digit code.",
+      "throws": [
+        "Error when the secret is not base32."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "testing.isOneOf",
       "name": "isOneOf",
       "module": "testing",
@@ -4208,6 +4642,28 @@
       "calledBy": [
         "testing.expectDocumentDirection"
       ]
+    },
+    {
+      "id": "testing.readTotpSecretFromUri",
+      "name": "readTotpSecretFromUri",
+      "module": "testing",
+      "file": "packages/testing/src/totp.ts",
+      "line": 43,
+      "signature": "(uri: string): string",
+      "summary": "Reads the base32 secret out of an `otpauth://totp/…?secret=…` link.",
+      "params": [
+        {
+          "name": "uri",
+          "description": "The link from the two-factor setup."
+        }
+      ],
+      "returns": "The secret.",
+      "throws": [
+        "Error when the link has no secret."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "testing.waitForEmail",

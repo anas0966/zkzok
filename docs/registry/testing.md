@@ -2,7 +2,7 @@
 
 # Module `testing`
 
-6 functions · calls into: —
+8 functions · calls into: —
 
 ### `buildTestMatrixProjects`
 
@@ -50,6 +50,22 @@ expectNoAccessibilityViolations(page: Page, testInfo: TestInfo): Promise<void>
 - **Calls:** —
 - **Called by:** —
 
+### `generateTotpCode`
+
+Computes the code an authenticator app shows for a base32 secret.
+
+```ts
+generateTotpCode(secret: string, at: Date = new Date()): string
+```
+
+- **File:** `packages/testing/src/totp.ts:57`
+- **Param `secret`:** Base32 secret.
+- **Param `at`:** The moment (default now); `at - 30 s` gives the previous code.
+- **Returns:** The 6-digit code.
+- **Throws:** Error when the secret is not base32.
+- **Calls:** —
+- **Called by:** —
+
 ### `isOneOf`
 
 Tells whether a value is one of the allowed options.
@@ -80,6 +96,21 @@ readTestMatrix(projectName: string): TestMatrixCell
 - **Calls:** [`testing.isOneOf`](testing.md#isoneof)
 - **Called by:** [`testing.expectDocumentDirection`](testing.md#expectdocumentdirection)
 - **See:** `buildTestMatrixProjects` — creates the names this function reads.
+
+### `readTotpSecretFromUri`
+
+Reads the base32 secret out of an `otpauth://totp/…?secret=…` link.
+
+```ts
+readTotpSecretFromUri(uri: string): string
+```
+
+- **File:** `packages/testing/src/totp.ts:43`
+- **Param `uri`:** The link from the two-factor setup.
+- **Returns:** The secret.
+- **Throws:** Error when the link has no secret.
+- **Calls:** —
+- **Called by:** —
 
 ### `waitForEmail`
 
