@@ -22,6 +22,7 @@ import {
 } from './auth-pages.tsx';
 import { CustomersPage, HomePage, OrdersPage, ProductsPage, SettingsPage } from './pages.tsx';
 import { ProfilePage } from './profile-page.tsx';
+import { RolesPage } from './roles-page.tsx';
 import { readResetPasswordSearch, readSignInSearch, readVerifyEmailSearch } from './search.ts';
 import { readCachedSession, readCachedStores } from './session.ts';
 import {
@@ -168,6 +169,8 @@ const routeTree = rootRoute.addChildren([
     createPageRoute('/customers', CustomersPage),
     createPageRoute('/settings', SettingsPage),
     createPageRoute('/profile', ProfilePage),
+    createPageRoute('/team/roles', RolesPage),
+    createPageRoute('/team/roles/$roleId', RolesPage),
     createPageRoute('/profile/two-factor', TwoFactorSetupPage),
   ]),
 ]);

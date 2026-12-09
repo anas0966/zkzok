@@ -5,6 +5,7 @@
  */
 export {
   UNAUTHENTICATED_ERROR_CODE,
+  type GraphqlAccessEvaluator,
   type GraphqlContext,
   type GraphqlRateLimitDecision,
 } from './builder.ts';

@@ -5,7 +5,7 @@
  * @module stores
  */
 import { GraphQLError } from 'graphql';
-import { builder, requireViewer } from '../../graphql/builder.ts';
+import { builder, requireViewer, rethrowAsGraphqlError } from '../../graphql/builder.ts';
 import {
   BILLING_INTERVALS,
   INDUSTRIES,
@@ -19,7 +19,6 @@ import {
 } from './catalog.ts';
 import { SETUP_STEPS } from './schema.ts';
 import {
-  StoreSetupError,
   checkSubdomainAvailability,
   chooseStorePlan,
   createStore,
@@ -32,23 +31,6 @@ import {
 
 /** Address checks per client: enough to type comfortably, too few to list addresses. */
 const SUBDOMAIN_CHECK_LIMIT = { window: 60, max: 60 } as const;
-
-/**
- * Turns a refused setup request into a GraphQL error the admin can read (`code`, `field`);
- * anything else stays an internal error (masked by the API).
- *
- * @param error - What the service threw.
- * @returns Never; always throws.
- * @throws GraphQLError for `StoreSetupError`, the original error otherwise.
- */
-function rethrowAsGraphqlError(error: unknown): never {
-  if (error instanceof StoreSetupError) {
-    throw new GraphQLError(error.message, {
-      extensions: { code: error.code, ...(error.field ? { field: error.field } : {}) },
-    });
-  }
-  throw error;
-}
 
 const IndustryEnum = builder.enumType('Industry', { values: INDUSTRIES });
 const SellingStageEnum = builder.enumType('SellingStage', { values: SELLING_STAGES });
@@ -173,11 +155,16 @@ const StorePlanInput = builder.inputType('StorePlanInput', {
 builder.queryFields((t) => ({
   myStores: t.field({
     type: [StoreType],
-    description: 'Stores in all of the signed-in person’s accounts, oldest first.',
+    description: 'Stores the signed-in person can see in their accounts, oldest first.',
     authScopes: { signedIn: true },
-    resolve: (_root, _args, context) => {
-      const { viewer, database } = requireViewer(context);
-      return listUserStores(database, viewer.userId);
+    resolve: async (_root, _args, context) => {
+      const { viewer, database, access } = requireViewer(context);
+      const stores = await listUserStores(database, viewer.userId);
+      // Owners see every store of their accounts; members only those they hold a role in.
+      const visible = await Promise.all(
+        stores.map(async (store) => (await access?.store(store.id)) != null),
+      );
+      return stores.filter((_store, index) => visible[index]);
     },
   }),
   store: t.field({
@@ -185,8 +172,10 @@ builder.queryFields((t) => ({
     nullable: true,
     authScopes: { signedIn: true },
     args: { id: t.arg.id({ required: true }) },
-    resolve: (_root, { id }, context) => {
-      const { viewer, database } = requireViewer(context);
+    resolve: async (_root, { id }, context) => {
+      const { viewer, database, access } = requireViewer(context);
+      // A store the person holds no role in reads as missing.
+      if (!(await access?.store(id))) return null;
       return findUserStore(database, viewer.userId, id);
     },
   }),
@@ -223,7 +212,9 @@ builder.mutationFields((t) => ({
   }),
   updateStoreDetails: t.field({
     type: StoreType,
-    authScopes: { signedIn: true },
+    authScopes: (_root, { storeId }) => ({
+      storeAccess: { id: storeId, area: 'settings', access: 'edit' },
+    }),
     args: {
       storeId: t.arg.id({ required: true }),
       input: t.arg({ type: StoreDetailsInput, required: true }),
@@ -238,7 +229,9 @@ builder.mutationFields((t) => ({
   updateStoreMarkets: t.field({
     type: StoreType,
     description: 'Screen 04: languages, currencies and markets.',
-    authScopes: { signedIn: true },
+    authScopes: (_root, { storeId }) => ({
+      storeAccess: { id: storeId, area: 'settings', access: 'edit' },
+    }),
     args: {
       storeId: t.arg.id({ required: true }),
       input: t.arg({ type: StoreMarketsInput, required: true }),
@@ -253,7 +246,9 @@ builder.mutationFields((t) => ({
   chooseStorePlan: t.field({
     type: StoreType,
     description: 'Screen 05: the plan and its free trial; finishes the wizard.',
-    authScopes: { signedIn: true },
+    authScopes: (_root, { storeId }) => ({
+      storeAccess: { id: storeId, area: 'settings', access: 'edit' },
+    }),
     args: {
       storeId: t.arg.id({ required: true }),
       input: t.arg({ type: StorePlanInput, required: true }),

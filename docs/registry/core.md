@@ -2,7 +2,7 @@
 
 # Module `core`
 
-6 functions · calls into: stores
+7 functions · calls into: accounts, permissions, stores
 
 ### `createAliasLimitRule`
 
@@ -55,9 +55,9 @@ Builds the schema once (the builder is shared), with every module's types.
 createGraphqlSchema(): GraphQLSchema
 ```
 
-- **File:** `packages/core/src/graphql/schema.ts:38`
+- **File:** `packages/core/src/graphql/schema.ts:40`
 - **Returns:** The executable schema.
-- **Calls:** [`stores.registerStoreGraphql`](stores.md#registerstoregraphql)
+- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql)
 - **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute)
 - **See:** `registerStoreGraphql` — the stores module's part.
 
@@ -83,9 +83,24 @@ Narrows a context to a signed-in one inside a field guarded by `signedIn`.
 requireViewer(context: GraphqlContext): SignedInGraphqlContext
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:45`
+- **File:** `packages/core/src/graphql/builder.ts:175`
 - **Param `context`:** The request context.
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
+- **Calls:** —
+- **Called by:** —
+
+### `rethrowAsGraphqlError`
+
+Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).
+
+```ts
+rethrowAsGraphqlError(error: unknown): never
+```
+
+- **File:** `packages/core/src/graphql/builder.ts:153`
+- **Param `error`:** What the service threw.
+- **Returns:** Never; always throws.
+- **Throws:** GraphQLError for a `ServiceError`, the original error otherwise.
 - **Calls:** —
 - **Called by:** —

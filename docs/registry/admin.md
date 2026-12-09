@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-69 functions · calls into: i18n, identity, ui
+75 functions · calls into: i18n, identity, ui
 
 ### `addPasskey`
 
@@ -41,7 +41,7 @@ The page frame: sidebar with the current page marked, a header with the API stat
 AdminShell(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:114`
+- **File:** `apps/admin/src/shell.tsx:115`
 - **Returns:** The shell around the current route.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`ui.applyColorTheme`](ui.md#applycolortheme), [`ui.readPreferredColorTheme`](ui.md#readpreferredcolortheme)
 - **Called by:** —
@@ -55,7 +55,7 @@ Shows whether the API answers: checking, connected or unavailable.
 ApiStatusBadge(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:42`
+- **File:** `apps/admin/src/shell.tsx:43`
 - **Returns:** The status badge.
 - **Calls:** [`admin.fetchApiHealth`](admin.md#fetchapihealth), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -161,6 +161,22 @@ confirmTwoFactorSetup(code: string): Promise<void>
 - **Calls:** —
 - **Called by:** [`admin.TwoFactorSetupPage`](admin.md#twofactorsetuppage)
 
+### `createAccountRole`
+
+Creates a custom role ("New role", "Duplicate").
+
+```ts
+createAccountRole(accountId: string, draft: RoleDraft): Promise<AccountRole>
+```
+
+- **File:** `apps/admin/src/roles-api.ts:85`
+- **Param `accountId`:** The account.
+- **Param `draft`:** Name, grants and limits.
+- **Returns:** The role.
+- **Throws:** GraphqlRequestError `NAME_TAKEN`, `GRANT_EXCEEDS_OWN`, `VALIDATION`, `FORBIDDEN`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `createAdminRouter`
 
 Creates the admin router: guest screens, the signed-in shell and its sections.
@@ -169,7 +185,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:197`
+- **File:** `apps/admin/src/router.tsx:200`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -189,6 +205,21 @@ CustomersPage(): React.JSX.Element
 - **File:** `apps/admin/src/pages.tsx:105`
 - **Returns:** The page.
 - **Calls:** —
+- **Called by:** —
+
+### `deleteAccountRole`
+
+Deletes a custom role nobody holds.
+
+```ts
+deleteAccountRole(roleId: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/roles-api.ts:116`
+- **Param `roleId`:** The role.
+- **Returns:** Resolves once deleted.
+- **Throws:** GraphqlRequestError `ROLE_IN_USE`, `FORBIDDEN`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
 ### `disableTwoFactor`
@@ -222,6 +253,21 @@ enableTwoFactor(password: string): Promise<TwoFactorEnrollment>
 - **Called by:** [`admin.TwoFactorSetupPage`](admin.md#twofactorsetuppage)
 - **See:** `confirmTwoFactorSetup` — completes it.
 
+### `fetchAccountRoles`
+
+Reads an account's roles and its owner count.
+
+```ts
+fetchAccountRoles(accountId: string): Promise<{ ownerCount: number; roles: readonly AccountRole[] }>
+```
+
+- **File:** `apps/admin/src/roles-api.ts:66`
+- **Param `accountId`:** The account.
+- **Returns:** Roles (templates first) and how many owners it has.
+- **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.RolesPage`](admin.md#rolespage)
+
 ### `fetchApiHealth`
 
 Asks the API whether it is ready. A 503 is a valid answer (`not_ready`).
@@ -236,6 +282,20 @@ fetchApiHealth(fetchImpl: typeof fetch = fetch): Promise<ApiHealth>
 - **Throws:** Error when the API cannot be reached or answers something unexpected.
 - **Calls:** —
 - **Called by:** [`admin.ApiStatusBadge`](admin.md#apistatusbadge)
+
+### `fetchMyAccounts`
+
+Lists the accounts the person belongs to (the first is the current one until the account hub, P1-08).
+
+```ts
+fetchMyAccounts(): Promise<readonly AccountRef[]>
+```
+
+- **File:** `apps/admin/src/roles-api.ts:54`
+- **Returns:** The accounts.
+- **Throws:** GraphqlRequestError when signed out or unreachable.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `fetchMyStores`
 
@@ -600,7 +660,7 @@ requestGraphql(query: string, variables: Record<string, unknown> = {}): Promise<
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan)
+- **Called by:** [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.updateAccountRole`](admin.md#updateaccountrole)
 
 ### `requestPasswordReset`
 
@@ -644,6 +704,19 @@ ResetPasswordPage(): React.JSX.Element
 - **File:** `apps/admin/src/auth-pages.tsx:455`
 - **Returns:** The page.
 - **Calls:** [`admin.readResetPasswordSearch`](admin.md#readresetpasswordsearch), [`admin.resetPassword`](admin.md#resetpassword), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
+- **Called by:** —
+
+### `RolesPage`
+
+Screen 85: the roles list and the selected role's editor.
+
+```ts
+RolesPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/roles-page.tsx:165`
+- **Returns:** The page.
+- **Calls:** [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `saveStoreDetails`
@@ -902,6 +975,22 @@ TwoFactorSetupPage(): React.JSX.Element
 - **Called by:** —
 - **See:** `enableTwoFactor` — step 1.
 - **See:** `confirmTwoFactorSetup` — completes step 1.
+
+### `updateAccountRole`
+
+Saves a role ("Save role").
+
+```ts
+updateAccountRole(roleId: string, draft: RoleDraft): Promise<AccountRole>
+```
+
+- **File:** `apps/admin/src/roles-api.ts:101`
+- **Param `roleId`:** The role.
+- **Param `draft`:** Name, grants and limits.
+- **Returns:** The role.
+- **Throws:** GraphqlRequestError `NAME_TAKEN`, `GRANT_EXCEEDS_OWN`, `VALIDATION`, `FORBIDDEN`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `updatePasskeyName`
 

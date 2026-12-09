@@ -10,6 +10,8 @@
     "./identity": "./src/modules/identity/index.ts",
     "./identity/password-policy": "./src/modules/identity/password-policy.ts",
     "./mail": "./src/modules/mail/index.ts",
+    "./permissions": "./src/modules/permissions/index.ts",
+    "./permissions/catalog": "./src/modules/permissions/catalog.ts",
     "./stores": "./src/modules/stores/index.ts",
     "./stores/catalog": "./src/modules/stores/catalog.ts",
     "./stores/subdomain": "./src/modules/stores/subdomain.ts"

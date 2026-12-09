@@ -7,17 +7,54 @@ import SchemaBuilder from '@pothos/core';
 import ScopeAuthPlugin from '@pothos/plugin-scope-auth';
 import type { DatabaseClient } from '@zkzok/db';
 import { GraphQLError } from 'graphql';
+import { ServiceError } from '../errors.ts';
 import type { SignedInUser } from '../modules/identity/index.ts';
+import {
+  hasAccess,
+  type PermissionArea,
+  type PermissionSet,
+  type RequiredAccess,
+} from '../modules/permissions/catalog.ts';
 
 /** A rate-limit decision (the API counts in Valkey). */
 export interface GraphqlRateLimitDecision {
   readonly allowed: boolean;
 }
 
+/**
+ * Evaluates the signed-in person's permissions for one request (from the permissions
+ * module, injected by the API so the builder imports no module).
+ */
+export interface GraphqlAccessEvaluator {
+  /**
+   * Access in a store, or `null` when the store is not theirs to see.
+   *
+   * @param storeId - The store.
+   * @returns Their permissions there.
+   */
+  store(storeId: string): Promise<{ readonly permissions: PermissionSet } | null>;
+  /**
+   * Access across an account, or `null` when not a member.
+   *
+   * @param accountId - The account.
+   * @returns Their permissions there.
+   */
+  account(accountId: string): Promise<{ readonly permissions: PermissionSet } | null>;
+}
+
+/** What a field needs in a store or account (scopes `storeAccess` and `accountAccess`). */
+export interface ScopedAccess {
+  readonly id: string;
+  readonly area: PermissionArea;
+  readonly access: RequiredAccess;
+}
+
 /** What every resolver can reach for one request. */
 export interface GraphqlContext {
   /** Who is signed in, or `null`. */
   readonly viewer: SignedInUser | null;
+  /** Their permissions; `null` when nobody is signed in. */
+  readonly access: GraphqlAccessEvaluator | null;
   /** Database client (app role); services open tenant contexts themselves. */
   readonly database: DatabaseClient;
   /** Root domain of store addresses, e.g. `zkzok.com` (`<subdomain>.zkzok.com`). */
@@ -27,6 +64,99 @@ export interface GraphqlContext {
     name: string,
     rule: { readonly window: number; readonly max: number },
   ) => Promise<GraphqlRateLimitDecision>;
+}
+
+/** Store and account checks already answered in this request, for the refusal message. */
+const answeredChecks = new WeakMap<GraphqlContext, Map<string, boolean>>();
+
+/**
+ * Runs a store or account permission check and remembers whether the target was visible,
+ * so a refusal can say "not found" (not theirs) or "forbidden" (theirs, not allowed).
+ *
+ * @param context - The request context.
+ * @param kind - Store or account.
+ * @param scope - Target, area and required access.
+ * @returns True when allowed.
+ */
+async function checkScopedAccess(
+  context: GraphqlContext,
+  kind: 'store' | 'account',
+  scope: ScopedAccess,
+): Promise<boolean> {
+  if (!context.access) return false;
+  const found = await context.access[kind](scope.id);
+  let visible = answeredChecks.get(context);
+  if (!visible) {
+    visible = new Map();
+    answeredChecks.set(context, visible);
+  }
+  visible.set(`${kind}:${scope.id}`, found !== null);
+  return found !== null && hasAccess(found.permissions[scope.area], scope.access);
+}
+
+/** A failed store or account check, as the scope plugin reports it. */
+interface ScopeFailure {
+  readonly scope?: unknown;
+  readonly parameter?: { readonly id?: unknown };
+}
+
+/**
+ * Finds the failed store or account check in the scope plugin's report, which may nest
+ * failures (all-of and any-of groups).
+ *
+ * @param failure - The plugin's failure report.
+ * @returns The first failed `storeAccess` or `accountAccess` check, if any.
+ */
+function findScopeFailure(failure: unknown): ScopeFailure | null {
+  const record = (failure ?? {}) as ScopeFailure & { failures?: unknown[] };
+  if (record.scope === 'storeAccess' || record.scope === 'accountAccess') return record;
+  for (const nested of record.failures ?? []) {
+    const found = findScopeFailure(nested);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
+ * The error for a refused field: not signed in, not found (the store or account is not
+ * theirs, never revealing that it exists), or forbidden (theirs, without the permission).
+ *
+ * @param context - The request context.
+ * @param failure - Which scope failed, as the scope plugin reports it.
+ * @returns The error.
+ */
+function createRefusalError(context: GraphqlContext, failure: unknown): GraphQLError {
+  if (!context.viewer) {
+    return new GraphQLError('Sign in to continue.', {
+      extensions: { code: UNAUTHENTICATED_ERROR_CODE },
+    });
+  }
+  const { scope, parameter } = findScopeFailure(failure) ?? {};
+  const kind = scope === 'storeAccess' ? 'store' : scope === 'accountAccess' ? 'account' : null;
+  const visible =
+    kind && typeof parameter?.id === 'string'
+      ? answeredChecks.get(context)?.get(`${kind}:${parameter.id}`)
+      : true;
+  return visible === false
+    ? new GraphQLError('Not found.', { extensions: { code: 'NOT_FOUND' } })
+    : new GraphQLError('Not allowed.', { extensions: { code: 'FORBIDDEN' } });
+}
+
+/**
+ * Turns a refused service request into a GraphQL error the admin can read (`code`, and
+ * `field` for validation); anything else stays internal (masked by the API).
+ *
+ * @param error - What the service threw.
+ * @returns Never; always throws.
+ * @throws GraphQLError for a `ServiceError`, the original error otherwise.
+ */
+export function rethrowAsGraphqlError(error: unknown): never {
+  if (error instanceof ServiceError) {
+    throw new GraphQLError(error.message, {
+      extensions: { code: error.code, ...(error.field ? { field: error.field } : {}) },
+    });
+  }
+  throw error;
 }
 
 /** The context once the `signedIn` scope passed. */
@@ -54,18 +184,20 @@ export function requireViewer(context: GraphqlContext): SignedInGraphqlContext {
 /** The one builder every module adds to; `createGraphqlSchema` turns it into a schema. */
 export const builder = new SchemaBuilder<{
   Context: GraphqlContext;
-  AuthScopes: { signedIn: boolean };
+  AuthScopes: { signedIn: boolean; storeAccess: ScopedAccess; accountAccess: ScopedAccess };
   DefaultFieldNullability: false;
   Scalars: { DateTime: { Input: Date; Output: Date } };
 }>({
   plugins: [ScopeAuthPlugin],
   defaultFieldNullability: false,
   scopeAuth: {
-    authScopes: (context) => ({ signedIn: context.viewer !== null }),
-    unauthorizedError: () =>
-      new GraphQLError('Sign in to continue.', {
-        extensions: { code: UNAUTHENTICATED_ERROR_CODE },
-      }),
+    authScopes: (context) => ({
+      signedIn: context.viewer !== null,
+      storeAccess: (scope) => checkScopedAccess(context, 'store', scope),
+      accountAccess: (scope) => checkScopedAccess(context, 'account', scope),
+    }),
+    unauthorizedError: (_parent, context, _info, result) =>
+      createRefusalError(context, result.failure),
   },
 });
 

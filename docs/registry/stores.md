@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-13 functions · calls into: accounts, db
+14 functions · calls into: accounts, db
 
 ### `calculateMonthlyPrice`
 
@@ -27,7 +27,7 @@ Checks a subdomain against the rules and the platform-wide registry.
 checkSubdomainAvailability(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:191`
+- **File:** `packages/core/src/modules/stores/service.ts:196`
 - **Param `client`:** The database client.
 - **Param `input`:** The typed address.
 - **Returns:** The normalised subdomain and why it cannot be used (`null` when free).
@@ -42,7 +42,7 @@ Screen 05: records the plan and starts the free trial (no charge before phase 5)
 chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:326`
+- **File:** `packages/core/src/modules/stores/service.ts:338`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -61,13 +61,13 @@ Screen 03: creates a store, and the person's first account when they have none. 
 createStore(client: DatabaseClient, userId: string, input: StoreDetailsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:216`
+- **File:** `packages/core/src/modules/stores/service.ts:221`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person creating it (becomes the account owner).
 - **Param `input`:** Name, subdomain, industry, country and selling stage.
 - **Returns:** The store, at the `markets` step.
 - **Throws:** StoreSetupError `VALIDATION` or `SUBDOMAIN_TAKEN`.
-- **Calls:** [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMemberRole`](accounts.md#findaccountmemberrole), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
 - **See:** `createAccountForOwner` — the first account.
 
@@ -94,13 +94,30 @@ Reads one of the person's stores.
 findUserStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:176`
+- **File:** `packages/core/src/modules/stores/service.ts:181`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
 - **Returns:** The store, or `null` when it is not theirs (never revealing that it exists).
 - **Calls:** —
 - **Called by:** —
+
+### `findUserStoreAccount`
+
+Finds which of the person's accounts holds a store (permissions evaluate roles there).
+
+```ts
+findUserStoreAccount(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>
+```
+
+- **File:** `packages/core/src/modules/stores/service.ts:145`
+- **Param `client`:** The database client.
+- **Param `userId`:** The person.
+- **Param `storeId`:** The store.
+- **Returns:** The account id, or `null` when the store is not in any of their accounts.
+- **Calls:** —
+- **Called by:** [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess)
+- **See:** `findUserStore` — the store itself.
 
 ### `listUserStores`
 
@@ -110,7 +127,7 @@ Lists the stores in all of the person's accounts, oldest first.
 listUserStores(client: DatabaseClient, userId: string): Promise<Store[]>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:156`
+- **File:** `packages/core/src/modules/stores/service.ts:161`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Returns:** The stores.
@@ -140,7 +157,7 @@ Marks the stores module's GraphQL types as registered; importing this file adds 
 registerStoreGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/stores/graphql.ts:274`
+- **File:** `packages/core/src/modules/stores/graphql.ts:269`
 - **Returns:** The names of the root fields this module adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
@@ -181,7 +198,7 @@ Screen 03 again (from "Back" or settings): saves the details; a new address rele
 updateStoreDetails(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:252`
+- **File:** `packages/core/src/modules/stores/service.ts:264`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -199,7 +216,7 @@ Screen 04: saves languages, currencies and markets, and moves the wizard to the 
 updateStoreMarkets(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:293`
+- **File:** `packages/core/src/modules/stores/service.ts:305`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.

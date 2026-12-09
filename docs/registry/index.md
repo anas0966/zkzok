@@ -7,18 +7,19 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 
 | Module | Functions | Files | Calls into |
 | --- | --- | --- | --- |
-| [accounts](accounts.md) | 2 | 1 | [db](db.md) |
-| [admin](admin.md) | 69 | 16 | [i18n](i18n.md), [identity](identity.md), [ui](ui.md) |
-| [api](api.md) | 13 | 8 | [config](config.md), [core](core.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md) |
+| [accounts](accounts.md) | 6 | 2 | [db](db.md) |
+| [admin](admin.md) | 75 | 18 | [i18n](i18n.md), [identity](identity.md), [ui](ui.md) |
+| [api](api.md) | 13 | 8 | [config](config.md), [core](core.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md) |
 | [config](config.md) | 1 | 1 | — |
-| [core](core.md) | 6 | 3 | [stores](stores.md) |
+| [core](core.md) | 7 | 3 | [accounts](accounts.md), [permissions](permissions.md), [stores](stores.md) |
 | [db](db.md) | 12 | 7 | [config](config.md) |
 | [dependency-freshness](dependency-freshness.md) | 17 | 5 | [registry](registry.md) |
 | [design-tokens](design-tokens.md) | 23 | 5 | — |
 | [i18n](i18n.md) | 15 | 6 | — |
 | [identity](identity.md) | 5 | 4 | [i18n](i18n.md) |
 | [mail](mail.md) | 1 | 1 | — |
+| [permissions](permissions.md) | 14 | 3 | [accounts](accounts.md), [db](db.md), [stores](stores.md) |
 | [registry](registry.md) | 33 | 7 | — |
-| [stores](stores.md) | 13 | 4 | [accounts](accounts.md), [db](db.md) |
+| [stores](stores.md) | 14 | 4 | [accounts](accounts.md), [db](db.md) |
 | [testing](testing.md) | 10 | 6 | — |
 | [ui](ui.md) | 59 | 24 | — |

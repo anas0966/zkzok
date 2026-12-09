@@ -2,7 +2,7 @@
 
 # Module `api`
 
-13 functions · calls into: config, core, db, i18n, identity, mail
+13 functions · calls into: config, core, db, i18n, identity, mail, permissions
 
 ### `buildServer`
 
@@ -171,11 +171,11 @@ Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET woul
 registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, }: GraphqlRouteDependencies): void
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:92`
+- **File:** `apps/api/src/graphql-route.ts:93`
 - **Param `app`:** The Fastify instance.
 - **Param `dependencies`:** Session reader, database, domain, origins and rate-limit counter.
 - **Returns:** Nothing; the route is added to `app`.
-- **Calls:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **Calls:** [`core.createGraphqlSchema`](core.md#creategraphqlschema), [`permissions.createAccessEvaluator`](permissions.md#createaccessevaluator)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `createGraphqlSchema` — the schema.
 

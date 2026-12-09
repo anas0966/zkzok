@@ -1,6 +1,11 @@
 // The admin GraphQL schema against the real test database (docs/tasks/P1-04, ADR-0013).
 import { randomUUID } from 'node:crypto';
-import { closeDatabaseClient, createDatabaseClient, readDatabaseConfig } from '@zkzok/db';
+import {
+  closeDatabaseClient,
+  createDatabaseClient,
+  readDatabaseConfig,
+  runInTenantContext,
+} from '@zkzok/db';
 import {
   graphql,
   isObjectType,
@@ -15,6 +20,12 @@ import {
   createQueryLimitRules,
   type GraphqlContext,
 } from '../src/graphql/index.ts';
+import { accountMembers } from '../src/modules/accounts/index.ts';
+import {
+  assignStoreRole,
+  createAccessEvaluator,
+  listAccountRoles,
+} from '../src/modules/permissions/index.ts';
 
 const config = readDatabaseConfig({
   DATABASE_URL: process.env['TEST_DATABASE_URL'],
@@ -33,6 +44,7 @@ function createContext(userId: string | null, allowed = true): GraphqlContext {
     viewer: userId
       ? { userId, name: 'Rania Odeh', email: `${userId}@graphql.test`, locale: 'ar' }
       : null,
+    access: userId ? createAccessEvaluator(database, userId) : null,
     database,
     storefrontDomain: 'zkzok.com',
     consumeRateLimit: () => Promise.resolve({ allowed }),
@@ -213,5 +225,142 @@ describe('query limits', () => {
     const fragment = `fragment S on Store { ${STORE_FIELDS} createdAt country industry }`;
     const many = Array.from({ length: 120 }, () => 'myStores { ...S }').join(' ');
     expect(validateWithLimits(`{ ${many} } ${fragment}`)).toContain('QUERY_TOO_COMPLEX');
+  });
+});
+
+describe('permissions over GraphQL (P1-05)', () => {
+  // An owner's store, and a member of the same account without any role yet.
+  async function createStoreWithMember(): Promise<{
+    owner: string;
+    member: string;
+    storeId: string;
+    accountId: string;
+  }> {
+    const owner = randomUUID();
+    const created = await run(
+      `mutation ($input: StoreDetailsInput!) { createStore(input: $input) { id } }`,
+      createContext(owner),
+      {
+        input: detailsInput(),
+      },
+    );
+    const storeId = (created.data as { createStore: { id: string } }).createStore.id;
+    const accounts = await run('{ myAccounts { id } }', createContext(owner));
+    const accountId = (accounts.data as { myAccounts: { id: string }[] }).myAccounts[0]?.id ?? '';
+    const member = randomUUID();
+    await runInTenantContext(database, { accountId }, (tx) =>
+      tx.insert(accountMembers).values({ accountId, userId: member, role: 'member' }),
+    );
+    return { owner, member, storeId, accountId };
+  }
+
+  const PLAN = `mutation ($id: ID!) { chooseStorePlan(storeId: $id, input: { plan: pro, billingInterval: monthly }) { id } }`;
+
+  it('hides a store from a member without a role there, as not found', async () => {
+    const { member, storeId } = await createStoreWithMember();
+    const read = await run(
+      'query ($id: ID!) { store(id: $id) { id } myStores { id } }',
+      createContext(member),
+      { id: storeId },
+    );
+    expect(read.data).toEqual({ store: null, myStores: [] });
+    expect(readErrorCode(await run(PLAN, createContext(member), { id: storeId }))).toBe(
+      'NOT_FOUND',
+    );
+  });
+
+  it('forbids a change the member’s role does not allow, and allows it after the role changes', async () => {
+    const { owner, member, storeId, accountId } = await createStoreWithMember();
+    const { roles } = await listAccountRoles(database, owner, accountId);
+    const accountant = roles.find((role) => role.template === 'accountant');
+    const admin = roles.find((role) => role.template === 'admin');
+    await assignStoreRole(database, owner, {
+      storeId,
+      memberUserId: member,
+      roleId: accountant?.id ?? '',
+    });
+    const seen = await run('query ($id: ID!) { store(id: $id) { id } }', createContext(member), {
+      id: storeId,
+    });
+    expect(seen.data).toEqual({ store: { id: storeId } });
+    expect(readErrorCode(await run(PLAN, createContext(member), { id: storeId }))).toBe(
+      'FORBIDDEN',
+    );
+
+    await assignStoreRole(database, owner, {
+      storeId,
+      memberUserId: member,
+      roleId: admin?.id ?? '',
+    });
+    const markets = await run(
+      `mutation ($id: ID!) { updateStoreMarkets(storeId: $id, input: { languages: [en], defaultLanguage: en, currencies: [USD], defaultCurrency: USD, primaryMarket: US, otherMarkets: [] }) { setupStep } }`,
+      createContext(member),
+      { id: storeId },
+    );
+    expect(markets.errors).toBeUndefined();
+  });
+
+  it('serves roles to who may see them, and creates a role', async () => {
+    const { owner, member, accountId } = await createStoreWithMember();
+    const listed = await run(
+      'query ($id: ID!) { accountRoles(accountId: $id) { ownerCount roles { name template memberCount permissions { area level export } } } }',
+      createContext(owner),
+      { id: accountId },
+    );
+    const overview = (
+      listed.data as {
+        accountRoles: {
+          ownerCount: number;
+          roles: { template: string | null; permissions: unknown[] }[];
+        };
+      }
+    ).accountRoles;
+    expect(overview.ownerCount).toBe(1);
+    expect(overview.roles.map((role) => role.template)).toEqual([
+      'admin',
+      'manager',
+      'accountant',
+      'support',
+      'fulfillment',
+    ]);
+    expect(overview.roles[0]?.permissions).toHaveLength(10);
+
+    expect(
+      readErrorCode(
+        await run(
+          'query ($id: ID!) { accountRoles(accountId: $id) { ownerCount } }',
+          createContext(member),
+          { id: accountId },
+        ),
+      ),
+    ).toBe('FORBIDDEN');
+    expect(
+      readErrorCode(
+        await run(
+          'query ($id: ID!) { accountRoles(accountId: $id) { ownerCount } }',
+          createContext(randomUUID()),
+          { id: accountId },
+        ),
+      ),
+    ).toBe('NOT_FOUND');
+
+    const created = await run(
+      `mutation ($id: ID!) { createRole(accountId: $id, input: { name: "Marketing", permissions: [{ area: marketing, level: edit, export: true }], limits: { hideCustomerContact: true } }) { name template permissions { area level } limits { hideCustomerContact refundApprovalThresholdUsd } } }`,
+      createContext(owner),
+      { id: accountId },
+    );
+    const role = (
+      created.data as {
+        createRole: {
+          name: string;
+          template: null;
+          permissions: { area: string; level: string }[];
+          limits: unknown;
+        };
+      }
+    ).createRole;
+    expect(role.template).toBeNull();
+    expect(role.permissions.find((row) => row.area === 'marketing')?.level).toBe('edit');
+    expect(role.limits).toEqual({ hideCustomerContact: true, refundApprovalThresholdUsd: null });
   });
 });

@@ -28,6 +28,7 @@ const NAVIGATION = [
   { to: '/products', icon: 'tag', label: 'admin.nav.products' },
   { to: '/customers', icon: 'users', label: 'admin.nav.customers' },
   { to: '/settings', icon: 'settings', label: 'admin.nav.settings' },
+  { to: '/team/roles', icon: 'shield', label: 'admin.nav.team' },
 ] as const satisfies readonly { to: string; icon: IconName; label: keyof AdminCatalog }[];
 
 /** How often the API status is refreshed while connected, and while not, in milliseconds. */
@@ -125,7 +126,12 @@ export function AdminShell(): React.JSX.Element {
         <span className="px-2 pt-1 text-heading-h5">{t('admin.appName')}</span>
         <nav aria-label={t('admin.navigation')} className="flex flex-col gap-0.5">
           {NAVIGATION.map((item) => (
-            <SidebarItem key={item.to} icon={item.icon} active={pathname === item.to} asChild>
+            <SidebarItem
+              key={item.to}
+              icon={item.icon}
+              active={item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)}
+              asChild
+            >
               <Link to={item.to}>{t(item.label)}</Link>
             </SidebarItem>
           ))}

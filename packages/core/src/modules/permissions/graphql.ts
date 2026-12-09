@@ -1,0 +1,202 @@
+/**
+ * The permissions module's part of the admin GraphQL API (screen 85): an account's roles
+ * with member counts, and creating, saving and deleting roles. Listing needs "settings:
+ * view" on the account; changes need "settings: edit" and are checked again in the service,
+ * including that nobody grants what they do not hold.
+ * @module permissions
+ */
+import { builder, requireViewer, rethrowAsGraphqlError } from '../../graphql/builder.ts';
+import {
+  ACCESS_LEVELS,
+  PERMISSION_AREAS,
+  ROLE_TEMPLATE_KEYS,
+  type AreaGrant,
+  type PermissionArea,
+  type PermissionSet,
+  type RoleLimits,
+} from './catalog.ts';
+import {
+  createRole,
+  deleteRole,
+  listAccountRoles,
+  updateRole,
+  type Role,
+  type RoleInput,
+  type RoleSummary,
+} from './service.ts';
+
+const AreaEnum = builder.enumType('PermissionArea', { values: PERMISSION_AREAS });
+const LevelEnum = builder.enumType('AccessLevel', { values: ACCESS_LEVELS });
+const TemplateEnum = builder.enumType('RoleTemplate', { values: ROLE_TEMPLATE_KEYS });
+
+/** One row of the matrix: an area with its level and export right. */
+const AreaPermissionType = builder
+  .objectRef<AreaGrant & { area: PermissionArea }>('AreaPermission')
+  .implement({
+    fields: (t) => ({
+      area: t.field({ type: AreaEnum, resolve: (row) => row.area }),
+      level: t.field({ type: LevelEnum, resolve: (row) => row.level }),
+      export: t.exposeBoolean('export'),
+    }),
+  });
+
+const RoleLimitsType = builder.objectRef<RoleLimits>('RoleLimits').implement({
+  fields: (t) => ({
+    hideCustomerContact: t.exposeBoolean('hideCustomerContact'),
+    refundApprovalThresholdUsd: t.exposeFloat('refundApprovalThresholdUsd', { nullable: true }),
+  }),
+});
+
+/**
+ * Lists a permission set as matrix rows, in the catalog's order.
+ *
+ * @param permissions - The set.
+ * @returns One row per area.
+ */
+function listAreaPermissions(permissions: PermissionSet): (AreaGrant & { area: PermissionArea })[] {
+  return PERMISSION_AREAS.map((area) => ({ area, ...permissions[area] }));
+}
+
+const RoleType = builder.objectRef<Role & { memberCount?: number }>('Role').implement({
+  description: 'A role in an account: a template (editable) or a custom role.',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    accountId: t.exposeID('accountId'),
+    name: t.exposeString('name'),
+    template: t.field({ type: TemplateEnum, nullable: true, resolve: (role) => role.template }),
+    permissions: t.field({
+      type: [AreaPermissionType],
+      resolve: (role) => listAreaPermissions(role.permissions),
+    }),
+    limits: t.field({ type: RoleLimitsType, resolve: (role) => role.limits }),
+    memberCount: t.int({ resolve: (role) => role.memberCount ?? 0 }),
+    updatedAt: t.field({ type: 'DateTime', resolve: (role) => role.updatedAt }),
+  }),
+});
+
+const AccountRolesType = builder
+  .objectRef<{ roles: RoleSummary[]; ownerCount: number }>('AccountRoles')
+  .implement({
+    fields: (t) => ({
+      ownerCount: t.exposeInt('ownerCount'),
+      roles: t.field({ type: [RoleType], resolve: (result) => result.roles }),
+    }),
+  });
+
+const AreaPermissionInput = builder.inputType('AreaPermissionInput', {
+  fields: (t) => ({
+    area: t.field({ type: AreaEnum, required: true }),
+    level: t.field({ type: LevelEnum, required: true }),
+    export: t.boolean({ required: true }),
+  }),
+});
+
+const RoleLimitsInput = builder.inputType('RoleLimitsInput', {
+  fields: (t) => ({
+    hideCustomerContact: t.boolean({ required: true }),
+    refundApprovalThresholdUsd: t.float({ required: false }),
+  }),
+});
+
+const RoleInputType = builder.inputType('RoleInput', {
+  fields: (t) => ({
+    name: t.string({ required: true }),
+    permissions: t.field({ type: [AreaPermissionInput], required: true }),
+    limits: t.field({ type: RoleLimitsInput, required: true }),
+  }),
+});
+
+/**
+ * Converts the GraphQL role input (a list of rows) to the service's (an object by area).
+ *
+ * @param input - Name, rows and limits.
+ * @returns The service input.
+ */
+function convertRoleInput(input: {
+  name: string;
+  permissions: readonly { area: PermissionArea; level: AreaGrant['level']; export: boolean }[];
+  limits: { hideCustomerContact: boolean; refundApprovalThresholdUsd?: number | null | undefined };
+}): RoleInput {
+  return {
+    name: input.name,
+    permissions: Object.fromEntries(
+      input.permissions.map((row) => [row.area, { level: row.level, export: row.export }]),
+    ),
+    limits: {
+      hideCustomerContact: input.limits.hideCustomerContact,
+      refundApprovalThresholdUsd: input.limits.refundApprovalThresholdUsd ?? null,
+    },
+  };
+}
+
+builder.queryField('accountRoles', (t) =>
+  t.field({
+    type: AccountRolesType,
+    description: 'Screen 85: the account’s roles (templates seeded on first use) and owner count.',
+    args: { accountId: t.arg.id({ required: true }) },
+    authScopes: (_root, { accountId }) => ({
+      accountAccess: { id: accountId, area: 'settings', access: 'view' },
+    }),
+    resolve: (_root, { accountId }, context) => {
+      const { viewer, database } = requireViewer(context);
+      return listAccountRoles(database, viewer.userId, accountId).catch(rethrowAsGraphqlError);
+    },
+  }),
+);
+
+builder.mutationFields((t) => ({
+  createRole: t.field({
+    type: RoleType,
+    description: 'A custom role ("New role", "Duplicate").',
+    args: {
+      accountId: t.arg.id({ required: true }),
+      input: t.arg({ type: RoleInputType, required: true }),
+    },
+    authScopes: (_root, { accountId }) => ({
+      accountAccess: { id: accountId, area: 'settings', access: 'edit' },
+    }),
+    resolve: (_root, { accountId, input }, context) => {
+      const { viewer, database } = requireViewer(context);
+      return createRole(database, viewer.userId, accountId, convertRoleInput(input)).catch(
+        rethrowAsGraphqlError,
+      );
+    },
+  }),
+  updateRole: t.field({
+    type: RoleType,
+    description: '"Save role": applies to everyone holding it from their next request.',
+    args: {
+      roleId: t.arg.id({ required: true }),
+      input: t.arg({ type: RoleInputType, required: true }),
+    },
+    // The role's account is found by the service, which checks settings: edit there.
+    authScopes: { signedIn: true },
+    resolve: (_root, { roleId, input }, context) => {
+      const { viewer, database } = requireViewer(context);
+      return updateRole(database, viewer.userId, roleId, convertRoleInput(input)).catch(
+        rethrowAsGraphqlError,
+      );
+    },
+  }),
+  deleteRole: t.field({
+    type: 'Boolean',
+    description: 'Deletes a custom role nobody holds.',
+    args: { roleId: t.arg.id({ required: true }) },
+    // The role's account is found by the service, which checks settings: edit there.
+    authScopes: { signedIn: true },
+    resolve: async (_root, { roleId }, context) => {
+      const { viewer, database } = requireViewer(context);
+      await deleteRole(database, viewer.userId, roleId).catch(rethrowAsGraphqlError);
+      return true;
+    },
+  }),
+}));
+
+/**
+ * Marks the permissions module's GraphQL types as registered (importing this file adds them).
+ *
+ * @returns The root fields it adds.
+ */
+export function registerPermissionGraphql(): readonly string[] {
+  return ['accountRoles', 'createRole', 'updateRole', 'deleteRole'];
+}

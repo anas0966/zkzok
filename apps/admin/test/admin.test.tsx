@@ -129,6 +129,8 @@ function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]): Resp
     stores.push(store);
     return reply({ createStore: store });
   }
+  const roleAnswer = answerRolesGraphql(query, variables, input);
+  if (roleAnswer) return roleAnswer;
   const store = find();
   if (query.includes('updateStoreMarkets') && store) {
     Object.assign(store, input, {
@@ -143,6 +145,74 @@ function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]): Resp
   if (query.includes('store(id')) return reply({ store });
   if (query.includes('myStores')) return reply({ myStores: stores });
   return new Response(JSON.stringify({ errors: [{ extensions: { code: 'INTERNAL' } }] }));
+}
+
+// The fake account's roles (screen 85), shared by the roles tests and reset in each.
+const ROLE_AREAS = [
+  'orders',
+  'refunds',
+  'products',
+  'customers',
+  'marketing',
+  'analytics',
+  'payouts',
+  'warehouses',
+  'settings',
+  'ai',
+];
+// A role with the given levels (others none).
+const fakeRole = (
+  id: string,
+  name: string,
+  template: string | null,
+  levels: Record<string, string> = {},
+  memberCount = 0,
+) => ({
+  id,
+  name,
+  template,
+  memberCount,
+  permissions: ROLE_AREAS.map((area) => ({ area, level: levels[area] ?? 'none', export: false })),
+  limits: { hideCustomerContact: false, refundApprovalThresholdUsd: null },
+});
+let fakeRoles: ReturnType<typeof fakeRole>[] = [];
+
+// Answers the roles operations, or `null` for other operations.
+function answerRolesGraphql(
+  query: string,
+  variables: Record<string, unknown>,
+  input: Record<string, unknown>,
+): Response | null {
+  const reply = (result: unknown) =>
+    // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
+    new Response(JSON.stringify({ data: result }));
+  const fail = (code: string) =>
+    new Response(JSON.stringify({ errors: [{ extensions: { code } }] }));
+  if (query.includes('myAccounts'))
+    return reply({ myAccounts: [{ id: 'account-1', name: 'Odeh Retail' }] });
+  if (query.includes('accountRoles'))
+    return reply({ accountRoles: { ownerCount: 1, roles: fakeRoles } });
+  if (query.includes('createRole')) {
+    if (fakeRoles.some((role) => role.name === input['name'])) return fail('NAME_TAKEN');
+    const created = {
+      ...fakeRole(`role-${String(fakeRoles.length + 1)}`, String(input['name']), null),
+      permissions: input['permissions'] as never,
+    };
+    fakeRoles.push(created);
+    return reply({ createRole: created });
+  }
+  if (query.includes('updateRole')) {
+    const role = fakeRoles.find((item) => item.id === variables['id']);
+    if (role) Object.assign(role, { permissions: input['permissions'], limits: input['limits'] });
+    return reply({ updateRole: role });
+  }
+  if (query.includes('deleteRole')) {
+    const role = fakeRoles.find((item) => item.id === variables['id']);
+    if (role && role.memberCount > 0) return fail('ROLE_IN_USE');
+    fakeRoles = fakeRoles.filter((item) => item.id !== variables['id']);
+    return reply({ deleteRole: true });
+  }
+  return null;
 }
 
 // Paths whose success opens a session (unless sign-in asks for a second step).
@@ -817,5 +887,117 @@ describe('store setup wizard (screens 03–06)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'حفظ وخروج' }));
     expect(await screen.findByText(/أكمل إعداد/)).toBeInTheDocument();
     expect(stores[0]?.setupStep).toBe('plan');
+  });
+});
+
+// The accessible name of a matrix cell ("Orders: Edit"), whose parts the translator isolates.
+const cellName = (area: string, level: string): RegExp =>
+  new RegExp(`^\\W?${area}\\W?: \\W?${level}\\W?$`, 'u');
+
+describe('roles & permissions (screen 85)', () => {
+  // The account's roles: two templates and one custom role held by a member.
+  function seedRoles(): void {
+    fakeRoles = [
+      fakeRole(
+        'role-admin',
+        'Admin',
+        'admin',
+        Object.fromEntries(ROLE_AREAS.map((area) => [area, 'edit'])),
+      ),
+      fakeRole(
+        'role-accountant',
+        'Accountant',
+        'accountant',
+        { orders: 'view', payouts: 'edit' },
+        2,
+      ),
+      fakeRole('role-packers', 'Packers', null, { orders: 'view' }, 1),
+    ];
+  }
+
+  it('shows the owner read-only and saves a template role’s matrix and limits', async () => {
+    seedRoles();
+    const { requests } = stubApi({ signedIn: true });
+    renderAdmin('/team/roles');
+    expect(await screen.findByRole('heading', { name: 'Roles & permissions' })).toBeInTheDocument();
+    expect(
+      screen.getByText('The owner always has every permission. It cannot be edited or assigned.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: cellName('Orders', 'Edit') })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('link', { name: /Accountant/ }));
+    expect(await screen.findByText('Role template · used by 2 members')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: cellName('Orders', 'View') })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: cellName('Settings', 'Export') })).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: cellName('Orders', 'Edit') }));
+    await userEvent.click(screen.getByRole('checkbox', { name: cellName('Orders', 'Export') }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Approve refunds over a limit' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save role' }));
+    expect(await screen.findByText('Role saved.')).toBeInTheDocument();
+
+    const saved = requests.find((r) => String(r.body['query']).includes('updateRole'))?.body[
+      'variables'
+    ] as {
+      input: {
+        name: string;
+        permissions: { area: string; level: string; export: boolean }[];
+        limits: unknown;
+      };
+    };
+    expect(saved.input.name).toBe('Accountant');
+    expect(saved.input.permissions.find((row) => row.area === 'orders')).toEqual({
+      area: 'orders',
+      level: 'edit',
+      export: true,
+    });
+    expect(saved.input.limits).toEqual({
+      hideCustomerContact: false,
+      refundApprovalThresholdUsd: 200,
+    });
+  });
+
+  it('creates a custom role and refuses a taken name', async () => {
+    seedRoles();
+    const { requests } = stubApi({ signedIn: true });
+    renderAdmin('/team/roles/new');
+    const name = await screen.findByLabelText('Role name');
+    expect(screen.getByRole('button', { name: 'Save role' })).toBeDisabled();
+    await userEvent.type(name, 'Packers');
+    await userEvent.click(
+      screen.getByRole('radio', { name: cellName('Discounts & marketing', 'Edit') }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save role' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Another role already has this name.',
+    );
+
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Marketing');
+    await userEvent.click(screen.getByRole('button', { name: 'Save role' }));
+    expect(await screen.findByText('Custom role · not used yet')).toBeInTheDocument();
+    const created = requests.filter((r) => String(r.body['query']).includes('createRole')).at(-1)
+      ?.body['variables'] as {
+      input: { name: string; permissions: { area: string; level: string }[] };
+    };
+    expect(created.input.name).toBe('Marketing');
+    expect(created.input.permissions.find((row) => row.area === 'marketing')?.level).toBe('edit');
+  });
+
+  it('explains why a role held by members cannot be deleted', async () => {
+    seedRoles();
+    stubApi({ signedIn: true });
+    renderAdmin('/team/roles/role-packers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete role' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete this role?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete role' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('This role is assigned to members.');
+  });
+
+  it('speaks Arabic', async () => {
+    seedRoles();
+    stubApi({ signedIn: true });
+    renderAdmin('/team/roles/role-accountant', 'ar');
+    expect(await screen.findByRole('heading', { name: 'محاسب' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: cellName('الطلبات', 'عرض') })).toBeChecked();
   });
 });

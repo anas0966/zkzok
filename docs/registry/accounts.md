@@ -2,7 +2,23 @@
 
 # Module `accounts`
 
-2 functions · calls into: db
+6 functions · calls into: db
+
+### `countAccountOwners`
+
+Counts an account's owners (screen 85 shows it next to the Owner role).
+
+```ts
+countAccountOwners(client: DatabaseClient, userId: string, accountId: string): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:95`
+- **Param `client`:** The database client (app role).
+- **Param `userId`:** Who is asking (a member of the account).
+- **Param `accountId`:** The account.
+- **Returns:** How many owners it has.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`permissions.listAccountRoles`](permissions.md#listaccountroles)
 
 ### `createAccountForOwner`
 
@@ -21,6 +37,23 @@ createAccountForOwner(client: DatabaseClient, { ownerUserId, name }: NewAccount)
 - **Called by:** [`stores.createStore`](stores.md#createstore)
 - **See:** `listUserAccountIds` — finds it again.
 
+### `findAccountMemberRole`
+
+Reads a person's role on an account, within that account's context.
+
+```ts
+findAccountMemberRole(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRole | null>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:73`
+- **Param `client`:** The database client (app role).
+- **Param `userId`:** The person.
+- **Param `accountId`:** The account.
+- **Returns:** Their account role (`owner`), or `null` when they are not a member.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`permissions.filterVisibleStoreIds`](permissions.md#filtervisiblestoreids), [`permissions.resolveAccountAccess`](permissions.md#resolveaccountaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.createStore`](stores.md#createstore)
+- **See:** `listUserAccountIds` — their accounts.
+
 ### `listUserAccountIds`
 
 Lists the accounts a person belongs to, oldest membership first, reading only their own membership rows (user context, no account chosen yet).
@@ -34,5 +67,34 @@ listUserAccountIds(client: DatabaseClient, userId: string): Promise<string[]>
 - **Param `userId`:** The person.
 - **Returns:** Account ids.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`stores.createStore`](stores.md#createstore), [`stores.listUserStores`](stores.md#listuserstores)
+- **Called by:** [`accounts.listUserAccounts`](accounts.md#listuseraccounts), [`stores.createStore`](stores.md#createstore), [`stores.listUserStores`](stores.md#listuserstores)
 - **See:** `createAccountForOwner` — creates the first one.
+
+### `listUserAccounts`
+
+Lists the accounts a person belongs to, with their names, oldest membership first.
+
+```ts
+listUserAccounts(client: DatabaseClient, userId: string): Promise<AccountSummary[]>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:123`
+- **Param `client`:** The database client (app role).
+- **Param `userId`:** The person.
+- **Returns:** The accounts.
+- **Calls:** [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** —
+- **See:** `listUserAccountIds` — ids only.
+
+### `registerAccountGraphql`
+
+Marks the accounts module's GraphQL types as registered (importing this file adds them).
+
+```ts
+registerAccountGraphql(): readonly string[]
+```
+
+- **File:** `packages/core/src/modules/accounts/graphql.ts:34`
+- **Returns:** The root fields it adds.
+- **Calls:** —
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

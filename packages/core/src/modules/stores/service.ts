@@ -5,8 +5,13 @@
  * "not found".
  * @module stores
  */
-import { createAccountForOwner, listUserAccountIds } from '../accounts/index.ts';
+import {
+  createAccountForOwner,
+  findAccountMemberRole,
+  listUserAccountIds,
+} from '../accounts/index.ts';
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
+import { ServiceError } from '../../errors.ts';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -29,24 +34,7 @@ export type Store = typeof stores.$inferSelect;
 export type StoreSetupErrorCode = 'VALIDATION' | 'SUBDOMAIN_TAKEN' | 'NOT_FOUND' | 'STEP_ORDER';
 
 /** A refused setup request. */
-export class StoreSetupError extends Error {
-  readonly code: StoreSetupErrorCode;
-  /** The input field at fault, for validation errors. */
-  readonly field: string | undefined;
-
-  /**
-   * Records why a setup request was refused.
-   *
-   * @param code - The reason.
-   * @param field - The input field at fault, if any.
-   */
-  constructor(code: StoreSetupErrorCode, field?: string) {
-    super(field ? `${code}: ${field}` : code);
-    this.name = 'StoreSetupError';
-    this.code = code;
-    this.field = field;
-  }
-}
+export class StoreSetupError extends ServiceError<StoreSetupErrorCode> {}
 
 /** A subdomain: normalised, then the wizard's rules. */
 const SUBDOMAIN = z
@@ -146,6 +134,23 @@ async function findStoreWithAccount(
 }
 
 /**
+ * Finds which of the person's accounts holds a store (permissions evaluate roles there).
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - The store.
+ * @returns The account id, or `null` when the store is not in any of their accounts.
+ * @see findUserStore - the store itself.
+ */
+export async function findUserStoreAccount(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<string | null> {
+  return (await findStoreWithAccount(client, userId, storeId))?.accountId ?? null;
+}
+
+/**
  * Lists the stores in all of the person's accounts, oldest first.
  *
  * @param client - The database client.
@@ -219,7 +224,14 @@ export async function createStore(
   input: StoreDetailsInput,
 ): Promise<Store> {
   const details = parseSetupInput(STORE_DETAILS, input);
-  const [existing] = await listUserAccountIds(client, userId);
+  // Only an account the person owns: a member never adds stores to someone else's account.
+  let existing: string | undefined;
+  for (const accountId of await listUserAccountIds(client, userId)) {
+    if ((await findAccountMemberRole(client, userId, accountId)) === 'owner') {
+      existing = accountId;
+      break;
+    }
+  }
   const accountId =
     existing ?? (await createAccountForOwner(client, { ownerUserId: userId, name: details.name }));
   try {

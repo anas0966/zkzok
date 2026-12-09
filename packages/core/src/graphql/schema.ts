@@ -3,6 +3,8 @@
  * @module graphql
  */
 import type { GraphQLSchema } from 'graphql';
+import { registerAccountGraphql } from '../modules/accounts/index.ts';
+import { registerPermissionGraphql } from '../modules/permissions/index.ts';
 import { registerStoreGraphql } from '../modules/stores/index.ts';
 import type { SignedInUser } from '../modules/identity/index.ts';
 import { builder, requireViewer } from './builder.ts';
@@ -37,7 +39,9 @@ let schema: GraphQLSchema | null = null;
  */
 export function createGraphqlSchema(): GraphQLSchema {
   if (!schema) {
+    registerAccountGraphql();
     registerStoreGraphql();
+    registerPermissionGraphql();
     schema = builder.toSchema();
   }
   return schema;

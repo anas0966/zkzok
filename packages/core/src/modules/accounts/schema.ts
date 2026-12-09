@@ -20,8 +20,11 @@ export const accounts = pgTable(
   (table) => createAccountScopedPolicies(table.id),
 ).enableRLS();
 
-/** Roles a member can hold on the whole account; store-level roles come in P1-05. */
-export const ACCOUNT_ROLES = ['owner'] as const;
+/**
+ * A person's standing in the account: `owner` holds every permission; a `member` holds only
+ * the roles assigned per store (P1-05).
+ */
+export const ACCOUNT_ROLES = ['owner', 'member'] as const;
 
 /** A role on the account. */
 export type AccountRole = (typeof ACCOUNT_ROLES)[number];

@@ -11,6 +11,7 @@ import {
   createQueryLimitRules,
   type GraphqlContext,
 } from '@zkzok/core/graphql';
+import { createAccessEvaluator } from '@zkzok/core/permissions';
 import type { DatabaseClient } from '@zkzok/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { parse, type ParseOptions, type Source } from 'graphql';
@@ -112,12 +113,17 @@ export function registerGraphqlRoute(
     maskedErrors: true,
     logging: false,
     plugins: [useQueryLimits()],
-    context: async ({ request, req }): Promise<GraphqlContext> => ({
-      viewer: await readSession(request.headers),
-      database,
-      storefrontDomain,
-      consumeRateLimit: (name, rule) => consumeRateLimit(`graphql:${name}:${req.ip}`, rule),
-    }),
+    context: async ({ request, req }): Promise<GraphqlContext> => {
+      const viewer = await readSession(request.headers);
+      return {
+        viewer,
+        // A new evaluator per request: a changed role applies from the next request.
+        access: viewer ? createAccessEvaluator(database, viewer.userId) : null,
+        database,
+        storefrontDomain,
+        consumeRateLimit: (name, rule) => consumeRateLimit(`graphql:${name}:${req.ip}`, rule),
+      };
+    },
   });
   app.route({
     method: 'POST',

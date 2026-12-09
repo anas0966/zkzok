@@ -1,6 +1,38 @@
 {
   "entries": [
     {
+      "id": "accounts.countAccountOwners",
+      "name": "countAccountOwners",
+      "module": "accounts",
+      "file": "packages/core/src/modules/accounts/service.ts",
+      "line": 95,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<number>",
+      "summary": "Counts an account's owners (screen 85 shows it next to the Owner role).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (app role)."
+        },
+        {
+          "name": "userId",
+          "description": "Who is asking (a member of the account)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "How many owners it has.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "permissions.listAccountRoles"
+      ]
+    },
+    {
       "id": "accounts.createAccountForOwner",
       "name": "createAccountForOwner",
       "module": "accounts",
@@ -36,6 +68,46 @@
       ]
     },
     {
+      "id": "accounts.findAccountMemberRole",
+      "name": "findAccountMemberRole",
+      "module": "accounts",
+      "file": "packages/core/src/modules/accounts/service.ts",
+      "line": 73,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRole | null>",
+      "summary": "Reads a person's role on an account, within that account's context.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (app role)."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "Their account role (`owner`), or `null` when they are not a member.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listUserAccountIds",
+          "reason": "their accounts."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "permissions.filterVisibleStoreIds",
+        "permissions.resolveAccountAccess",
+        "permissions.resolveStoreAccess",
+        "stores.createStore"
+      ]
+    },
+    {
       "id": "accounts.listUserAccountIds",
       "name": "listUserAccountIds",
       "module": "accounts",
@@ -65,8 +137,58 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
+        "accounts.listUserAccounts",
         "stores.createStore",
         "stores.listUserStores"
+      ]
+    },
+    {
+      "id": "accounts.listUserAccounts",
+      "name": "listUserAccounts",
+      "module": "accounts",
+      "file": "packages/core/src/modules/accounts/service.ts",
+      "line": 123,
+      "signature": "(client: DatabaseClient, userId: string): Promise<AccountSummary[]>",
+      "summary": "Lists the accounts a person belongs to, with their names, oldest membership first.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (app role)."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        }
+      ],
+      "returns": "The accounts.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listUserAccountIds",
+          "reason": "ids only."
+        }
+      ],
+      "calls": [
+        "accounts.listUserAccountIds",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "accounts.registerAccountGraphql",
+      "name": "registerAccountGraphql",
+      "module": "accounts",
+      "file": "packages/core/src/modules/accounts/graphql.ts",
+      "line": 34,
+      "signature": "(): readonly string[]",
+      "summary": "Marks the accounts module's GraphQL types as registered (importing this file adds them).",
+      "params": [],
+      "returns": "The root fields it adds.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "core.createGraphqlSchema"
       ]
     },
     {
@@ -118,7 +240,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 114,
+      "line": 115,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.",
       "params": [],
@@ -142,7 +264,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 42,
+      "line": 43,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -316,11 +438,39 @@
       ]
     },
     {
+      "id": "admin.createAccountRole",
+      "name": "createAccountRole",
+      "module": "admin",
+      "file": "apps/admin/src/roles-api.ts",
+      "line": 85,
+      "signature": "(accountId: string, draft: RoleDraft): Promise<AccountRole>",
+      "summary": "Creates a custom role (\"New role\", \"Duplicate\").",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "draft",
+          "description": "Name, grants and limits."
+        }
+      ],
+      "returns": "The role.",
+      "throws": [
+        "GraphqlRequestError `NAME_TAKEN`, `GRANT_EXCEEDS_OWN`, `VALIDATION`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.createAdminRouter",
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 197,
+      "line": 200,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -363,6 +513,30 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.deleteAccountRole",
+      "name": "deleteAccountRole",
+      "module": "admin",
+      "file": "apps/admin/src/roles-api.ts",
+      "line": 116,
+      "signature": "(roleId: string): Promise<void>",
+      "summary": "Deletes a custom role nobody holds.",
+      "params": [
+        {
+          "name": "roleId",
+          "description": "The role."
+        }
+      ],
+      "returns": "Resolves once deleted.",
+      "throws": [
+        "GraphqlRequestError `ROLE_IN_USE`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
       "calledBy": []
     },
     {
@@ -417,6 +591,32 @@
       ]
     },
     {
+      "id": "admin.fetchAccountRoles",
+      "name": "fetchAccountRoles",
+      "module": "admin",
+      "file": "apps/admin/src/roles-api.ts",
+      "line": 66,
+      "signature": "(accountId: string): Promise<{ ownerCount: number; roles: readonly AccountRole[] }>",
+      "summary": "Reads an account's roles and its owner count.",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "Roles (templates first) and how many owners it has.",
+      "throws": [
+        "GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.RolesPage"
+      ]
+    },
+    {
       "id": "admin.fetchApiHealth",
       "name": "fetchApiHealth",
       "module": "admin",
@@ -439,6 +639,25 @@
       "calledBy": [
         "admin.ApiStatusBadge"
       ]
+    },
+    {
+      "id": "admin.fetchMyAccounts",
+      "name": "fetchMyAccounts",
+      "module": "admin",
+      "file": "apps/admin/src/roles-api.ts",
+      "line": 54,
+      "signature": "(): Promise<readonly AccountRef[]>",
+      "summary": "Lists the accounts the person belongs to (the first is the current one until the account hub, P1-08).",
+      "params": [],
+      "returns": "The accounts.",
+      "throws": [
+        "GraphqlRequestError when signed out or unreachable."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.fetchMyStores",
@@ -980,12 +1199,17 @@
       "calls": [],
       "calledBy": [
         "admin.checkSubdomain",
+        "admin.createAccountRole",
+        "admin.deleteAccountRole",
+        "admin.fetchAccountRoles",
+        "admin.fetchMyAccounts",
         "admin.fetchMyStores",
         "admin.fetchSetupOptions",
         "admin.fetchSetupStore",
         "admin.saveStoreDetails",
         "admin.saveStoreMarkets",
-        "admin.saveStorePlan"
+        "admin.saveStorePlan",
+        "admin.updateAccountRole"
       ]
     },
     {
@@ -1057,6 +1281,24 @@
         "admin.resetPassword",
         "i18n.useI18n",
         "identity.findPasswordPolicyProblems"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.RolesPage",
+      "name": "RolesPage",
+      "module": "admin",
+      "file": "apps/admin/src/roles-page.tsx",
+      "line": 165,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 85: the roles list and the selected role's editor.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.fetchAccountRoles",
+        "i18n.useI18n"
       ],
       "calledBy": []
     },
@@ -1449,6 +1691,34 @@
         "admin.enableTwoFactor",
         "admin.readTotpSecret",
         "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.updateAccountRole",
+      "name": "updateAccountRole",
+      "module": "admin",
+      "file": "apps/admin/src/roles-api.ts",
+      "line": 101,
+      "signature": "(roleId: string, draft: RoleDraft): Promise<AccountRole>",
+      "summary": "Saves a role (\"Save role\").",
+      "params": [
+        {
+          "name": "roleId",
+          "description": "The role."
+        },
+        {
+          "name": "draft",
+          "description": "Name, grants and limits."
+        }
+      ],
+      "returns": "The role.",
+      "throws": [
+        "GraphqlRequestError `NAME_TAKEN`, `GRANT_EXCEEDS_OWN`, `VALIDATION`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
       ],
       "calledBy": []
     },
@@ -1920,7 +2190,7 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 92,
+      "line": 93,
       "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
@@ -1942,7 +2212,8 @@
         }
       ],
       "calls": [
-        "core.createGraphqlSchema"
+        "core.createGraphqlSchema",
+        "permissions.createAccessEvaluator"
       ],
       "calledBy": [
         "api.buildServer"
@@ -2130,7 +2401,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 38,
+      "line": 40,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -2143,6 +2414,8 @@
         }
       ],
       "calls": [
+        "accounts.registerAccountGraphql",
+        "permissions.registerPermissionGraphql",
         "stores.registerStoreGraphql"
       ],
       "calledBy": [
@@ -2178,7 +2451,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 45,
+      "line": 175,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -2190,6 +2463,28 @@
       "returns": "The same context, with a viewer.",
       "throws": [
         "GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "core.rethrowAsGraphqlError",
+      "name": "rethrowAsGraphqlError",
+      "module": "core",
+      "file": "packages/core/src/graphql/builder.ts",
+      "line": 153,
+      "signature": "(error: unknown): never",
+      "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the service threw."
+        }
+      ],
+      "returns": "Never; always throws.",
+      "throws": [
+        "GraphQLError for a `ServiceError`, the original error otherwise."
       ],
       "see": [],
       "calls": [],
@@ -2505,9 +2800,20 @@
       ],
       "calls": [],
       "calledBy": [
+        "accounts.countAccountOwners",
         "accounts.createAccountForOwner",
+        "accounts.findAccountMemberRole",
         "accounts.listUserAccountIds",
+        "accounts.listUserAccounts",
         "db.assertTenantIsolation",
+        "permissions.assignStoreRole",
+        "permissions.createRole",
+        "permissions.deleteRole",
+        "permissions.filterVisibleStoreIds",
+        "permissions.listAccountRoles",
+        "permissions.resolveAccountAccess",
+        "permissions.resolveStoreAccess",
+        "permissions.updateRole",
         "stores.chooseStorePlan",
         "stores.createStore",
         "stores.listUserStores",
@@ -4160,6 +4466,7 @@
         "admin.PasswordRules",
         "admin.ProfilePage",
         "admin.ResetPasswordPage",
+        "admin.RolesPage",
         "admin.SetupLayout",
         "admin.SignInPage",
         "admin.SignUpPage",
@@ -4365,6 +4672,438 @@
       "calledBy": [
         "api.startApiServer"
       ]
+    },
+    {
+      "id": "permissions.assignStoreRole",
+      "name": "assignStoreRole",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 434,
+      "signature": "(client: DatabaseClient, userId: string, { storeId, memberUserId, roleId }: StoreRoleAssignment): Promise<void>",
+      "summary": "Gives a member a role in a store, replacing any role they held there (team, P1-06).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who assigns it (needs settings: edit in that store, and every grant)."
+        },
+        {
+          "name": "assignment",
+          "description": "Store, member and role."
+        }
+      ],
+      "returns": "Resolves once assigned.",
+      "throws": [
+        "AccessError `NOT_FOUND` (store or role not in the account), `FORBIDDEN`, `GRANT_EXCEEDS_OWN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "permissions.hasAccess",
+        "permissions.resolveStoreAccess"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "permissions.createAccessEvaluator",
+      "name": "createAccessEvaluator",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 489,
+      "signature": "(client: DatabaseClient, userId: string): AccessEvaluator",
+      "summary": "Creates the evaluator for one request (a new one per request, so role changes apply to the next request, never mid-way through one).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The signed-in person."
+        }
+      ],
+      "returns": "The evaluator.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveStoreAccess",
+          "reason": "store access."
+        },
+        {
+          "target": "resolveAccountAccess",
+          "reason": "account access."
+        }
+      ],
+      "calls": [
+        "permissions.resolveAccountAccess",
+        "permissions.resolveStoreAccess"
+      ],
+      "calledBy": [
+        "api.registerGraphqlRoute"
+      ]
+    },
+    {
+      "id": "permissions.createRole",
+      "name": "createRole",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 323,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, input: RoleInput): Promise<Role>",
+      "summary": "Creates a custom role (screen 85 \"New role\" and \"Duplicate\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who creates it (needs settings: edit, and every grant themself)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "input",
+          "description": "Name, grants and limits."
+        }
+      ],
+      "returns": "The role.",
+      "throws": [
+        "AccessError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`, `NAME_TAKEN`, `GRANT_EXCEEDS_OWN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "permissions.deleteRole",
+      "name": "deleteRole",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 397,
+      "signature": "(client: DatabaseClient, userId: string, roleId: string): Promise<void>",
+      "summary": "Deletes a custom role that nobody holds.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes it (needs settings: edit)."
+        },
+        {
+          "name": "roleId",
+          "description": "The role."
+        }
+      ],
+      "returns": "Resolves once deleted.",
+      "throws": [
+        "AccessError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` (a template), `ROLE_IN_USE`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "permissions.filterVisibleStoreIds",
+      "name": "filterVisibleStoreIds",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 522,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, storeIds: readonly string[]): Promise<string[]>",
+      "summary": "Lists the stores a person can see in an account: all for an owner, otherwise those where they hold a role.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "storeIds",
+          "description": "Candidate stores in that account."
+        }
+      ],
+      "returns": "The visible store ids.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "accounts.findAccountMemberRole",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "permissions.findGrantViolations",
+      "name": "findGrantViolations",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/catalog.ts",
+      "line": 200,
+      "signature": "(actor: PermissionSet, granted: PermissionSet): PermissionArea[]",
+      "summary": "Lists the areas where a role would grant more than the person editing it holds (\"a member cannot grant what they do not have\").",
+      "params": [
+        {
+          "name": "actor",
+          "description": "The editor's own permissions."
+        },
+        {
+          "name": "granted",
+          "description": "The permissions being saved."
+        }
+      ],
+      "returns": "The areas exceeding the editor's reach; empty when allowed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "permissions.hasAccess",
+      "name": "hasAccess",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/catalog.ts",
+      "line": 151,
+      "signature": "(grant: AreaGrant | undefined, required: RequiredAccess): boolean",
+      "summary": "Tells whether a grant allows what a field needs. Export needs the export right and at least view.",
+      "params": [
+        {
+          "name": "grant",
+          "description": "The role's grant on the area."
+        },
+        {
+          "name": "required",
+          "description": "What the field needs."
+        }
+      ],
+      "returns": "True when allowed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "permissions.assignStoreRole"
+      ]
+    },
+    {
+      "id": "permissions.listAccountRoles",
+      "name": "listAccountRoles",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 264,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<{ roles: RoleSummary[]; ownerCount: number }>",
+      "summary": "Lists an account's roles (templates seeded on first use) with their member counts.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "The roles (templates first, then custom by name) and the number of owners.",
+      "throws": [
+        "AccessError `NOT_FOUND` or `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "accounts.countAccountOwners",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "permissions.mergePermissions",
+      "name": "mergePermissions",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/catalog.ts",
+      "line": 178,
+      "signature": "(sets: readonly PermissionSet[]): PermissionSet",
+      "summary": "Combines several roles' grants into the most each allows (a person's reach across stores).",
+      "params": [
+        {
+          "name": "sets",
+          "description": "Permission sets."
+        }
+      ],
+      "returns": "The highest level and export right per area; all `none` for no sets.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "permissions.resolveAccountAccess"
+      ]
+    },
+    {
+      "id": "permissions.normalizePermissions",
+      "name": "normalizePermissions",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/catalog.ts",
+      "line": 163,
+      "signature": "(permissions: PermissionSet): PermissionSet",
+      "summary": "Normalises grants: export without at least view is dropped.",
+      "params": [
+        {
+          "name": "permissions",
+          "description": "Grants as given."
+        }
+      ],
+      "returns": "The same grants, consistent.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "permissions.registerPermissionGraphql",
+      "name": "registerPermissionGraphql",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/graphql.ts",
+      "line": 200,
+      "signature": "(): readonly string[]",
+      "summary": "Marks the permissions module's GraphQL types as registered (importing this file adds them).",
+      "params": [],
+      "returns": "The root fields it adds.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "permissions.resolveAccountAccess",
+      "name": "resolveAccountAccess",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 161,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<EffectiveAccess | null>",
+      "summary": "The person's effective permissions across an account: everything for an owner, otherwise the most their store roles allow.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "Their access, or `null` when they are not a member.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveStoreAccess",
+          "reason": "in one store."
+        }
+      ],
+      "calls": [
+        "accounts.findAccountMemberRole",
+        "db.runInTenantContext",
+        "permissions.mergePermissions"
+      ],
+      "calledBy": [
+        "permissions.createAccessEvaluator"
+      ]
+    },
+    {
+      "id": "permissions.resolveStoreAccess",
+      "name": "resolveStoreAccess",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 196,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<EffectiveAccess | null>",
+      "summary": "The person's effective permissions in one store: everything for an account owner, otherwise their role there. No role there means no access, and the store reads as missing.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Their access, or `null` when the store is not theirs to see.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveAccountAccess",
+          "reason": "across the account."
+        }
+      ],
+      "calls": [
+        "accounts.findAccountMemberRole",
+        "db.runInTenantContext",
+        "stores.findUserStoreAccount"
+      ],
+      "calledBy": [
+        "permissions.assignStoreRole",
+        "permissions.createAccessEvaluator"
+      ]
+    },
+    {
+      "id": "permissions.updateRole",
+      "name": "updateRole",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 358,
+      "signature": "(client: DatabaseClient, userId: string, roleId: string, input: RoleInput): Promise<Role>",
+      "summary": "Saves a role's name, grants and limits (screen 85 \"Save role\"); applies to the next request of everyone holding it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who edits it (needs settings: edit, and every grant themself)."
+        },
+        {
+          "name": "roleId",
+          "description": "The role."
+        },
+        {
+          "name": "input",
+          "description": "Name, grants and limits."
+        }
+      ],
+      "returns": "The role.",
+      "throws": [
+        "AccessError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`, `NAME_TAKEN`, `GRANT_EXCEEDS_OWN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
     },
     {
       "id": "registry.buildDeclarationKey",
@@ -5342,7 +6081,7 @@
       "name": "checkSubdomainAvailability",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 191,
+      "line": 196,
       "signature": "(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
       "summary": "Checks a subdomain against the rules and the platform-wide registry.",
       "params": [
@@ -5369,7 +6108,7 @@
       "name": "chooseStorePlan",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 326,
+      "line": 338,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>",
       "summary": "Screen 05: records the plan and starts the free trial (no charge before phase 5); completes the wizard. Choosing again keeps the original trial end.",
       "params": [
@@ -5409,7 +6148,7 @@
       "name": "createStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 216,
+      "line": 221,
       "signature": "(client: DatabaseClient, userId: string, input: StoreDetailsInput): Promise<Store>",
       "summary": "Screen 03: creates a store, and the person's first account when they have none. The address is claimed in the same transaction as the store.",
       "params": [
@@ -5438,6 +6177,7 @@
       ],
       "calls": [
         "accounts.createAccountForOwner",
+        "accounts.findAccountMemberRole",
         "accounts.listUserAccountIds",
         "db.runInTenantContext"
       ],
@@ -5476,7 +6216,7 @@
       "name": "findUserStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 176,
+      "line": 181,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>",
       "summary": "Reads one of the person's stores.",
       "params": [
@@ -5500,11 +6240,46 @@
       "calledBy": []
     },
     {
+      "id": "stores.findUserStoreAccount",
+      "name": "findUserStoreAccount",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 145,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>",
+      "summary": "Finds which of the person's accounts holds a store (permissions evaluate roles there).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The account id, or `null` when the store is not in any of their accounts.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findUserStore",
+          "reason": "the store itself."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "permissions.resolveStoreAccess"
+      ]
+    },
+    {
       "id": "stores.listUserStores",
       "name": "listUserStores",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 156,
+      "line": 161,
       "signature": "(client: DatabaseClient, userId: string): Promise<Store[]>",
       "summary": "Lists the stores in all of the person's accounts, oldest first.",
       "params": [
@@ -5558,7 +6333,7 @@
       "name": "registerStoreGraphql",
       "module": "stores",
       "file": "packages/core/src/modules/stores/graphql.ts",
-      "line": 274,
+      "line": 269,
       "signature": "(): readonly string[]",
       "summary": "Marks the stores module's GraphQL types as registered; importing this file adds them to the shared builder, and `createGraphqlSchema` calls this to make that explicit.",
       "params": [],
@@ -5617,7 +6392,7 @@
       "name": "updateStoreDetails",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 252,
+      "line": 264,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>",
       "summary": "Screen 03 again (from \"Back\" or settings): saves the details; a new address releases the old one in the same transaction.",
       "params": [
@@ -5653,7 +6428,7 @@
       "name": "updateStoreMarkets",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 293,
+      "line": 305,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>",
       "summary": "Screen 04: saves languages, currencies and markets, and moves the wizard to the plan.",
       "params": [
@@ -7342,10 +8117,13 @@
       "db",
       "i18n",
       "identity",
-      "mail"
+      "mail",
+      "permissions"
     ],
     "config": [],
     "core": [
+      "accounts",
+      "permissions",
       "stores"
     ],
     "db": [
@@ -7360,6 +8138,11 @@
       "i18n"
     ],
     "mail": [],
+    "permissions": [
+      "accounts",
+      "db",
+      "stores"
+    ],
     "registry": [],
     "stores": [
       "accounts",

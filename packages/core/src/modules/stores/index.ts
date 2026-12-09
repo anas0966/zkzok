@@ -13,6 +13,7 @@ export {
   chooseStorePlan,
   createStore,
   findUserStore,
+  findUserStoreAccount,
   listUserStores,
   updateStoreDetails,
   updateStoreMarkets,

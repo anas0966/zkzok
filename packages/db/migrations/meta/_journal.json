@@ -50,6 +50,20 @@
       "when": 1796777007984,
       "tag": "0006_force_rls_account_members",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796804007473,
+      "tag": "0007_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796804008250,
+      "tag": "0008_force_rls_permissions",
+      "breakpoints": true
     }
   ]
 }
