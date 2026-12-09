@@ -2,77 +2,87 @@
  * GraphQL operations of the setup wizard (screens 03–06), typed for the admin.
  * @module admin
  */
-import type {
-  BillingInterval,
-  Industry,
-  MarketCountry,
-  SellingStage,
-  StoreCurrency,
-  StorefrontLanguage,
-  StorePlanId,
-  StoreStatus,
-} from '@zkzok/core/stores/catalog';
-import type { SubdomainProblem } from '@zkzok/core/stores/subdomain';
+import type { BillingInterval, StorePlanId } from '@zkzok/core/stores/catalog';
 import { requestGraphql } from './graphql-client.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+
+/** What the wizard and the hub read of a store. */
+const STORE_FIELDS = parseGraphql(`
+  fragment StoreFields on Store {
+    id accountId status archivedAt name subdomain address industry country sellingStage
+    setupStep languages defaultLanguage currencies defaultCurrency primaryMarket otherMarkets
+    plan billingInterval trialEndsAt
+  }
+`);
+
+/** A store as the wizard and the hub read it. */
+export type SetupStore = ResultOf<typeof STORE_FIELDS>;
 
 /** Where a store is in the wizard. */
-export type SetupStep = 'markets' | 'plan' | 'done';
+export type SetupStep = SetupStore['setupStep'];
 
-/** A store as the wizard reads it. */
-export interface SetupStore {
-  readonly id: string;
-  /** The account that owns it (team screens list its stores). */
-  readonly accountId: string;
-  readonly name: string;
-  readonly subdomain: string;
-  readonly address: string;
-  readonly industry: Industry;
-  readonly country: MarketCountry;
-  readonly sellingStage: SellingStage;
-  readonly setupStep: SetupStep;
-  readonly languages: readonly StorefrontLanguage[];
-  readonly defaultLanguage: StorefrontLanguage | null;
-  readonly currencies: readonly StoreCurrency[];
-  readonly defaultCurrency: StoreCurrency | null;
-  readonly primaryMarket: MarketCountry | null;
-  readonly otherMarkets: readonly MarketCountry[];
-  readonly plan: StorePlanId | null;
-  readonly billingInterval: BillingInterval | null;
-  readonly trialEndsAt: string | null;
-  /** Setup, trial, active or archived (screens 07 and 08). */
-  readonly status: StoreStatus;
-  readonly archivedAt: string | null;
-}
+const MY_STORES = parseGraphql(`{ myStores { ...StoreFields } }`, [STORE_FIELDS]);
 
-/** Screen 03. */
-export interface StoreDetails {
-  readonly name: string;
-  readonly subdomain: string;
-  readonly industry: Industry;
-  readonly country: MarketCountry;
-  readonly sellingStage: SellingStage;
-}
+const STORE = parseGraphql(`query Store($id: ID!) { store(id: $id) { ...StoreFields } }`, [
+  STORE_FIELDS,
+]);
 
-/** Screen 04. */
-export interface StoreMarkets {
-  readonly languages: readonly StorefrontLanguage[];
-  readonly defaultLanguage: StorefrontLanguage;
-  readonly currencies: readonly StoreCurrency[];
-  readonly defaultCurrency: StoreCurrency;
-  readonly primaryMarket: MarketCountry;
-  readonly otherMarkets: readonly MarketCountry[];
-}
+const SETUP_OPTIONS = parseGraphql(`
+  { setupOptions { storefrontDomain trialDays yearlyDiscountPercent plans { id monthlyPriceUsd popular } } }
+`);
 
 /** What the wizard needs besides the store. */
-export interface SetupOptions {
-  readonly storefrontDomain: string;
-  readonly trialDays: number;
-  readonly yearlyDiscountPercent: number;
-  readonly plans: readonly { id: StorePlanId; monthlyPriceUsd: number; popular: boolean }[];
-}
+export type SetupOptions = ResultOf<typeof SETUP_OPTIONS>['setupOptions'];
 
-const STORE_FIELDS = `id accountId status archivedAt name subdomain address industry country sellingStage setupStep languages
-  defaultLanguage currencies defaultCurrency primaryMarket otherMarkets plan billingInterval trialEndsAt`;
+const SUBDOMAIN_AVAILABILITY = parseGraphql(`
+  query SubdomainAvailability($subdomain: String!) {
+    subdomainAvailability(subdomain: $subdomain) { subdomain problem }
+  }
+`);
+
+const UPDATE_DETAILS = parseGraphql(
+  `mutation UpdateStoreDetails($id: ID!, $input: StoreDetailsInput!) {
+    updateStoreDetails(storeId: $id, input: $input) { ...StoreFields }
+  }`,
+  [STORE_FIELDS],
+);
+
+const CREATE_STORE = parseGraphql(
+  `mutation CreateStore($input: StoreDetailsInput!, $accountId: ID) {
+    createStore(input: $input, accountId: $accountId) { ...StoreFields }
+  }`,
+  [STORE_FIELDS],
+);
+
+/** Screen 03. */
+export type StoreDetails = VariablesOf<typeof CREATE_STORE>['input'];
+
+const UPDATE_MARKETS = parseGraphql(
+  `mutation UpdateStoreMarkets($id: ID!, $input: StoreMarketsInput!) {
+    updateStoreMarkets(storeId: $id, input: $input) { ...StoreFields }
+  }`,
+  [STORE_FIELDS],
+);
+
+/** Screen 04. */
+export type StoreMarkets = VariablesOf<typeof UPDATE_MARKETS>['input'];
+
+const CHOOSE_PLAN = parseGraphql(
+  `mutation ChooseStorePlan($id: ID!, $input: StorePlanInput!) {
+    chooseStorePlan(storeId: $id, input: $input) { ...StoreFields }
+  }`,
+  [STORE_FIELDS],
+);
+
+const ARCHIVE_STORE = parseGraphql(
+  `mutation ArchiveStore($id: ID!) { archiveStore(storeId: $id) { ...StoreFields } }`,
+  [STORE_FIELDS],
+);
+
+const RESTORE_STORE = parseGraphql(
+  `mutation RestoreStore($id: ID!) { restoreStore(storeId: $id) { ...StoreFields } }`,
+  [STORE_FIELDS],
+);
 
 /**
  * Lists the signed-in person's stores (the guard sends people without one to the wizard).
@@ -81,9 +91,7 @@ const STORE_FIELDS = `id accountId status archivedAt name subdomain address indu
  * @throws GraphqlRequestError when signed out or unreachable.
  */
 export async function fetchMyStores(): Promise<readonly SetupStore[]> {
-  const result = await requestGraphql<{ myStores: SetupStore[] }>(
-    `{ myStores { ${STORE_FIELDS} } }`,
-  );
+  const result = await requestGraphql(MY_STORES);
   return result.myStores;
 }
 
@@ -95,10 +103,7 @@ export async function fetchMyStores(): Promise<readonly SetupStore[]> {
  * @throws GraphqlRequestError when unreachable.
  */
 export async function fetchSetupStore(id: string): Promise<SetupStore | null> {
-  const result = await requestGraphql<{ store: SetupStore | null }>(
-    `query ($id: ID!) { store(id: $id) { ${STORE_FIELDS} } }`,
-    { id },
-  );
+  const result = await requestGraphql(STORE, { id });
   return result.store;
 }
 
@@ -109,9 +114,7 @@ export async function fetchSetupStore(id: string): Promise<SetupStore | null> {
  * @throws GraphqlRequestError when unreachable.
  */
 export async function fetchSetupOptions(): Promise<SetupOptions> {
-  const result = await requestGraphql<{ setupOptions: SetupOptions }>(
-    '{ setupOptions { storefrontDomain trialDays yearlyDiscountPercent plans { id monthlyPriceUsd popular } } }',
-  );
+  const result = await requestGraphql(SETUP_OPTIONS);
   return result.setupOptions;
 }
 
@@ -124,13 +127,8 @@ export async function fetchSetupOptions(): Promise<SetupOptions> {
  */
 export async function checkSubdomain(
   subdomain: string,
-): Promise<{ subdomain: string; problem: SubdomainProblem | null }> {
-  const result = await requestGraphql<{
-    subdomainAvailability: { subdomain: string; problem: SubdomainProblem | null };
-  }>(
-    'query ($subdomain: String!) { subdomainAvailability(subdomain: $subdomain) { subdomain problem } }',
-    { subdomain },
-  );
+): Promise<ResultOf<typeof SUBDOMAIN_AVAILABILITY>['subdomainAvailability']> {
+  const result = await requestGraphql(SUBDOMAIN_AVAILABILITY, { subdomain });
   return result.subdomainAvailability;
 }
 
@@ -149,16 +147,10 @@ export async function saveStoreDetails(
   accountId?: string,
 ): Promise<SetupStore> {
   if (storeId) {
-    const result = await requestGraphql<{ updateStoreDetails: SetupStore }>(
-      `mutation ($id: ID!, $input: StoreDetailsInput!) { updateStoreDetails(storeId: $id, input: $input) { ${STORE_FIELDS} } }`,
-      { id: storeId, input },
-    );
+    const result = await requestGraphql(UPDATE_DETAILS, { id: storeId, input });
     return result.updateStoreDetails;
   }
-  const result = await requestGraphql<{ createStore: SetupStore }>(
-    `mutation ($input: StoreDetailsInput!, $accountId: ID) { createStore(input: $input, accountId: $accountId) { ${STORE_FIELDS} } }`,
-    { input, ...(accountId ? { accountId } : {}) },
-  );
+  const result = await requestGraphql(CREATE_STORE, { input, ...(accountId ? { accountId } : {}) });
   return result.createStore;
 }
 
@@ -171,10 +163,7 @@ export async function saveStoreDetails(
  * @throws GraphqlRequestError `VALIDATION`, `NOT_FOUND`.
  */
 export async function saveStoreMarkets(storeId: string, input: StoreMarkets): Promise<SetupStore> {
-  const result = await requestGraphql<{ updateStoreMarkets: SetupStore }>(
-    `mutation ($id: ID!, $input: StoreMarketsInput!) { updateStoreMarkets(storeId: $id, input: $input) { ${STORE_FIELDS} } }`,
-    { id: storeId, input },
-  );
+  const result = await requestGraphql(UPDATE_MARKETS, { id: storeId, input });
   return result.updateStoreMarkets;
 }
 
@@ -192,10 +181,10 @@ export async function saveStorePlan(
   plan: StorePlanId,
   billingInterval: BillingInterval,
 ): Promise<SetupStore> {
-  const result = await requestGraphql<{ chooseStorePlan: SetupStore }>(
-    `mutation ($id: ID!, $input: StorePlanInput!) { chooseStorePlan(storeId: $id, input: $input) { ${STORE_FIELDS} } }`,
-    { id: storeId, input: { plan, billingInterval } },
-  );
+  const result = await requestGraphql(CHOOSE_PLAN, {
+    id: storeId,
+    input: { plan, billingInterval },
+  });
   return result.chooseStorePlan;
 }
 
@@ -207,10 +196,7 @@ export async function saveStorePlan(
  * @throws GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
  */
 export async function archiveAccountStore(storeId: string): Promise<SetupStore> {
-  const result = await requestGraphql<{ archiveStore: SetupStore }>(
-    `mutation ($id: ID!) { archiveStore(storeId: $id) { ${STORE_FIELDS} } }`,
-    { id: storeId },
-  );
+  const result = await requestGraphql(ARCHIVE_STORE, { id: storeId });
   return result.archiveStore;
 }
 
@@ -222,9 +208,6 @@ export async function archiveAccountStore(storeId: string): Promise<SetupStore> 
  * @throws GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
  */
 export async function restoreAccountStore(storeId: string): Promise<SetupStore> {
-  const result = await requestGraphql<{ restoreStore: SetupStore }>(
-    `mutation ($id: ID!) { restoreStore(storeId: $id) { ${STORE_FIELDS} } }`,
-    { id: storeId },
-  );
+  const result = await requestGraphql(RESTORE_STORE, { id: storeId });
   return result.restoreStore;
 }

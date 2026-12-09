@@ -17,3 +17,4 @@ export {
   createQueryLimitRules,
 } from './limits.ts';
 export { createGraphqlSchema } from './schema.ts';
+export { renderGraphqlSchema, writeGraphqlSchema } from './schema-cli.ts';

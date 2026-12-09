@@ -341,7 +341,7 @@ function OpenStoreButton({ store }: { readonly store: SetupStore }): React.JSX.E
       disabled={store.status === 'archived'}
       onClick={() => {
         chooseCurrentStore(store.id);
-        void navigate({ to: '/' });
+        void navigate({ to: '/s/$storeId', params: { storeId: store.id } });
       }}
     >
       {t('admin.stores.openAdmin')}

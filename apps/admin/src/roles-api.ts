@@ -2,50 +2,50 @@
  * GraphQL operations of the roles editor (screen 85), typed for the admin.
  * @module admin
  */
-import type { AccessLevel, PermissionArea, RoleTemplate } from '@zkzok/core/permissions/catalog';
 import { requestGraphql } from './graphql-client.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
 
-/** An account the person belongs to. */
-export interface AccountRef {
-  readonly id: string;
-  readonly name: string;
-  /** Whether the person owns it (archiving, new stores, ownership transfer). */
-  readonly isOwner: boolean;
-  /** True while their invitation's two-factor condition is unmet (P1-06). */
-  readonly twoFactorSetupRequired: boolean;
-  /** What they may do across the account (actions are shown or hidden by it). */
-  readonly permissions: readonly AreaPermission[];
-}
+const MY_ACCOUNTS = parseGraphql(`
+  { myAccounts { id name isOwner twoFactorSetupRequired permissions { area level export } } }
+`);
+
+/** An account the person belongs to, with whether they own it and what they may do there. */
+export type AccountRef = ResultOf<typeof MY_ACCOUNTS>['myAccounts'][number];
 
 /** One row of the matrix. */
-export interface AreaPermission {
-  readonly area: PermissionArea;
-  readonly level: AccessLevel;
-  readonly export: boolean;
-}
+export type AreaPermission = AccountRef['permissions'][number];
 
-/** Extra limits of a role. */
-interface RoleLimitsValue {
-  readonly hideCustomerContact: boolean;
-  readonly refundApprovalThresholdUsd: number | null;
-}
+/** What the roles editor reads of a role. */
+const ROLE_FIELDS = parseGraphql(`
+  fragment RoleFields on Role {
+    id name template memberCount
+    permissions { area level export }
+    limits { hideCustomerContact refundApprovalThresholdUsd }
+  }
+`);
 
 /** A role as the editor reads it. */
-export interface AccountRole {
-  readonly id: string;
-  readonly name: string;
-  readonly template: RoleTemplate | null;
-  readonly permissions: readonly AreaPermission[];
-  readonly limits: RoleLimitsValue;
-  readonly memberCount: number;
-}
+export type AccountRole = ResultOf<typeof ROLE_FIELDS>;
+
+const ACCOUNT_ROLES = parseGraphql(
+  `query AccountRoles($id: ID!) { accountRoles(accountId: $id) { ownerCount roles { ...RoleFields } } }`,
+  [ROLE_FIELDS],
+);
+
+const CREATE_ROLE = parseGraphql(
+  `mutation CreateRole($id: ID!, $input: RoleInput!) { createRole(accountId: $id, input: $input) { ...RoleFields } }`,
+  [ROLE_FIELDS],
+);
 
 /** What "Save role" sends. */
-export interface RoleDraft {
-  readonly name: string;
-  readonly permissions: readonly AreaPermission[];
-  readonly limits: RoleLimitsValue;
-}
+export type RoleDraft = VariablesOf<typeof CREATE_ROLE>['input'];
+
+const UPDATE_ROLE = parseGraphql(
+  `mutation UpdateRole($id: ID!, $input: RoleInput!) { updateRole(roleId: $id, input: $input) { ...RoleFields } }`,
+  [ROLE_FIELDS],
+);
+
+const DELETE_ROLE = parseGraphql(`mutation DeleteRole($id: ID!) { deleteRole(roleId: $id) }`);
 
 /**
  * Builds the cache key of an account's roles (the roles editor and the team screens share it).
@@ -58,20 +58,14 @@ export const createRolesQueryKey = (accountId: string) => ['roles', accountId] a
 /** Cache key of the person's accounts. */
 export const ACCOUNTS_QUERY_KEY = ['my-accounts'] as const;
 
-const ROLE_FIELDS =
-  'id name template memberCount permissions { area level export } limits { hideCustomerContact refundApprovalThresholdUsd }';
-
 /**
- * Lists the accounts the person belongs to (the first is the current one until the
- * account hub, P1-08).
+ * Lists the accounts the person belongs to (the switcher picks the current one).
  *
  * @returns The accounts.
  * @throws GraphqlRequestError when signed out or unreachable.
  */
 export async function fetchMyAccounts(): Promise<readonly AccountRef[]> {
-  const result = await requestGraphql<{ myAccounts: AccountRef[] }>(
-    '{ myAccounts { id name isOwner twoFactorSetupRequired permissions { area level export } } }',
-  );
+  const result = await requestGraphql(MY_ACCOUNTS);
   return result.myAccounts;
 }
 
@@ -84,12 +78,8 @@ export async function fetchMyAccounts(): Promise<readonly AccountRef[]> {
  */
 export async function fetchAccountRoles(
   accountId: string,
-): Promise<{ ownerCount: number; roles: readonly AccountRole[] }> {
-  const result = await requestGraphql<{
-    accountRoles: { ownerCount: number; roles: AccountRole[] };
-  }>(`query ($id: ID!) { accountRoles(accountId: $id) { ownerCount roles { ${ROLE_FIELDS} } } }`, {
-    id: accountId,
-  });
+): Promise<ResultOf<typeof ACCOUNT_ROLES>['accountRoles']> {
+  const result = await requestGraphql(ACCOUNT_ROLES, { id: accountId });
   return result.accountRoles;
 }
 
@@ -102,10 +92,7 @@ export async function fetchAccountRoles(
  * @throws GraphqlRequestError `NAME_TAKEN`, `GRANT_EXCEEDS_OWN`, `VALIDATION`, `FORBIDDEN`.
  */
 export async function createAccountRole(accountId: string, draft: RoleDraft): Promise<AccountRole> {
-  const result = await requestGraphql<{ createRole: AccountRole }>(
-    `mutation ($id: ID!, $input: RoleInput!) { createRole(accountId: $id, input: $input) { ${ROLE_FIELDS} } }`,
-    { id: accountId, input: draft },
-  );
+  const result = await requestGraphql(CREATE_ROLE, { id: accountId, input: draft });
   return result.createRole;
 }
 
@@ -118,10 +105,7 @@ export async function createAccountRole(accountId: string, draft: RoleDraft): Pr
  * @throws GraphqlRequestError `NAME_TAKEN`, `GRANT_EXCEEDS_OWN`, `VALIDATION`, `FORBIDDEN`.
  */
 export async function updateAccountRole(roleId: string, draft: RoleDraft): Promise<AccountRole> {
-  const result = await requestGraphql<{ updateRole: AccountRole }>(
-    `mutation ($id: ID!, $input: RoleInput!) { updateRole(roleId: $id, input: $input) { ${ROLE_FIELDS} } }`,
-    { id: roleId, input: draft },
-  );
+  const result = await requestGraphql(UPDATE_ROLE, { id: roleId, input: draft });
   return result.updateRole;
 }
 
@@ -133,7 +117,5 @@ export async function updateAccountRole(roleId: string, draft: RoleDraft): Promi
  * @throws GraphqlRequestError `ROLE_IN_USE`, `FORBIDDEN`.
  */
 export async function deleteAccountRole(roleId: string): Promise<void> {
-  await requestGraphql<{ deleteRole: boolean }>('mutation ($id: ID!) { deleteRole(roleId: $id) }', {
-    id: roleId,
-  });
+  await requestGraphql(DELETE_ROLE, { id: roleId });
 }

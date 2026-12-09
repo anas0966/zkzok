@@ -8,8 +8,11 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
+  notFound,
   Outlet,
   redirect,
+  type RouteComponent,
   type RouterHistory,
 } from '@tanstack/react-router';
 import {
@@ -20,27 +23,50 @@ import {
   SignUpPage,
   VerifyEmailPage,
 } from './auth-pages.tsx';
-import { ActivityPage } from './activity-page.tsx';
-import { AcceptInvitePage } from './invite-page.tsx';
-import { CustomersPage, HomePage, OrdersPage, ProductsPage, SettingsPage } from './pages.tsx';
-import { ProfilePage } from './profile-page.tsx';
+import { chooseCurrentStore, readCurrentStoreChoice } from './current-account.ts';
+import {
+  CustomersPage,
+  HomePage,
+  NotFoundPage,
+  OrdersPage,
+  ProductsPage,
+  RouteErrorPage,
+  SettingsPage,
+} from './pages.tsx';
 import { ACCOUNTS_QUERY_KEY, fetchMyAccounts } from './roles-api.ts';
-import { RolesPage } from './roles-page.tsx';
 import { readResetPasswordSearch, readSignInSearch, readVerifyEmailSearch } from './search.ts';
 import { readCachedSession, readCachedStores } from './session.ts';
-import {
-  NewStoreDetailsPage,
-  SetupLayout,
-  StoreDetailsPage,
-  StoreMarketsPage,
-  StorePlanPage,
-  StoreReadyPage,
-} from './setup-pages.tsx';
+import type { SetupStore } from './setup-api.ts';
 import { AdminShell } from './shell.tsx';
-import { StoresPage } from './stores-page.tsx';
-import { SubscriptionsPage } from './subscriptions-page.tsx';
-import { TeamPage } from './team-page.tsx';
-import { TwoFactorChallengePage, TwoFactorSetupPage } from './two-factor-pages.tsx';
+
+// Screens load on demand, so the first page carries only the shell and the sign-in screens.
+const ActivityPage = lazyRouteComponent(() => import('./activity-page.tsx'), 'ActivityPage');
+const AcceptInvitePage = lazyRouteComponent(() => import('./invite-page.tsx'), 'AcceptInvitePage');
+const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
+const RolesPage = lazyRouteComponent(() => import('./roles-page.tsx'), 'RolesPage');
+const StoresPage = lazyRouteComponent(() => import('./stores-page.tsx'), 'StoresPage');
+const SubscriptionsPage = lazyRouteComponent(
+  () => import('./subscriptions-page.tsx'),
+  'SubscriptionsPage',
+);
+const TeamPage = lazyRouteComponent(() => import('./team-page.tsx'), 'TeamPage');
+const TwoFactorChallengePage = lazyRouteComponent(
+  () => import('./two-factor-pages.tsx'),
+  'TwoFactorChallengePage',
+);
+const TwoFactorSetupPage = lazyRouteComponent(
+  () => import('./two-factor-pages.tsx'),
+  'TwoFactorSetupPage',
+);
+const NewStoreDetailsPage = lazyRouteComponent(
+  () => import('./setup-pages.tsx'),
+  'NewStoreDetailsPage',
+);
+const SetupLayout = lazyRouteComponent(() => import('./setup-pages.tsx'), 'SetupLayout');
+const StoreDetailsPage = lazyRouteComponent(() => import('./setup-pages.tsx'), 'StoreDetailsPage');
+const StoreMarketsPage = lazyRouteComponent(() => import('./setup-pages.tsx'), 'StoreMarketsPage');
+const StorePlanPage = lazyRouteComponent(() => import('./setup-pages.tsx'), 'StorePlanPage');
+const StoreReadyPage = lazyRouteComponent(() => import('./setup-pages.tsx'), 'StoreReadyPage');
 
 /** What every route can reach. */
 interface AdminRouterContext {
@@ -109,7 +135,7 @@ const setupRoute = createRoute({
  * @param component - The step.
  * @returns The route.
  */
-const createSetupStepRoute = <P extends string>(path: P, component: () => React.JSX.Element) =>
+const createSetupStepRoute = <P extends string>(path: P, component: RouteComponent) =>
   createRoute({ getParentRoute: () => setupRoute, path, component });
 
 /**
@@ -119,8 +145,101 @@ const createSetupStepRoute = <P extends string>(path: P, component: () => React.
  * @param component - The page.
  * @returns The route.
  */
-const createPageRoute = <P extends string>(path: P, component: () => React.JSX.Element) =>
+const createPageRoute = <P extends string>(path: P, component: RouteComponent) =>
   createRoute({ getParentRoute: () => appRoute, path, component });
+
+/**
+ * Picks the store `/` opens: the saved current store while it is open (not archived), else
+ * the first open store.
+ *
+ * @param stores - The person's stores.
+ * @param savedId - The saved current store, if any.
+ * @returns The store's id, or `null` when no store is open (the hub, `/stores`, then).
+ */
+export function chooseStoreHomeId(
+  stores: readonly Pick<SetupStore, 'id' | 'status'>[],
+  savedId: string | null,
+): string | null {
+  const open = stores.filter((store) => store.status !== 'archived');
+  return (open.find((store) => store.id === savedId) ?? open[0])?.id ?? null;
+}
+
+/** The store sections, by path under `/s/$storeId`. */
+const STORE_SECTIONS = {
+  orders: OrdersPage,
+  products: ProductsPage,
+  customers: CustomersPage,
+  settings: SettingsPage,
+} as const;
+
+/**
+ * Finds where `/` and the old section links (`/orders`…) go: that section of the current
+ * store, or the hub when no store is open.
+ *
+ * @param context - The router context (cached stores).
+ * @param section - The section, or `undefined` for the store's home.
+ * @returns Never; always redirects.
+ * @throws A redirect, which TanStack Router follows.
+ */
+async function navigateToCurrentStore(
+  context: AdminRouterContext,
+  section?: keyof typeof STORE_SECTIONS,
+): Promise<never> {
+  const storeId = chooseStoreHomeId(
+    (await readCachedStores(context.queryClient)) ?? [],
+    readCurrentStoreChoice(),
+  );
+  if (!storeId) {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/stores' });
+  }
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+  throw section
+    ? redirect({ to: `/s/$storeId/${section}`, params: { storeId } })
+    : redirect({ to: '/s/$storeId', params: { storeId } });
+}
+
+/**
+ * A store's routes: shown only for a store the person sees and that is not archived (any
+ * other reads as "not found"); opening one makes it the current store.
+ */
+const storeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/s/$storeId',
+  component: Outlet,
+  beforeLoad: async ({ context, params }) => {
+    const store = (await readCachedStores(context.queryClient))?.find(
+      (candidate) => candidate.id === params.storeId,
+    );
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router signals "not found" by throwing.
+    if (!store || store.status === 'archived') throw notFound();
+    chooseCurrentStore(store.id);
+  },
+});
+
+/**
+ * Creates a section of the current store.
+ *
+ * @param path - The path under `/s/$storeId` (kept literal for typed links).
+ * @param component - The page.
+ * @returns The route.
+ */
+const createStoreSectionRoute = <P extends string>(path: P, component: RouteComponent) =>
+  createRoute({ getParentRoute: () => storeRoute, path, component });
+
+/**
+ * Creates an old section link (`/orders`…) that now opens that section of the current store.
+ *
+ * @param section - The section.
+ * @returns The route.
+ */
+const createLegacySectionRoute = (section: keyof typeof STORE_SECTIONS) =>
+  createRoute({
+    getParentRoute: () => appRoute,
+    path: `/${section}`,
+    beforeLoad: ({ context }: { context: AdminRouterContext }) =>
+      navigateToCurrentStore(context, section),
+  });
 
 /** Every route of the admin. */
 const routeTree = rootRoute.addChildren([
@@ -189,11 +308,22 @@ const routeTree = rootRoute.addChildren([
     createSetupStepRoute('/setup/$storeId/ready', StoreReadyPage),
   ]),
   appRoute.addChildren([
-    createPageRoute('/', HomePage),
-    createPageRoute('/orders', OrdersPage),
-    createPageRoute('/products', ProductsPage),
-    createPageRoute('/customers', CustomersPage),
-    createPageRoute('/settings', SettingsPage),
+    createRoute({
+      getParentRoute: () => appRoute,
+      path: '/',
+      beforeLoad: ({ context }: { context: AdminRouterContext }) => navigateToCurrentStore(context),
+    }),
+    createLegacySectionRoute('orders'),
+    createLegacySectionRoute('products'),
+    createLegacySectionRoute('customers'),
+    createLegacySectionRoute('settings'),
+    storeRoute.addChildren([
+      createStoreSectionRoute('/', HomePage),
+      createStoreSectionRoute('orders', STORE_SECTIONS.orders),
+      createStoreSectionRoute('products', STORE_SECTIONS.products),
+      createStoreSectionRoute('customers', STORE_SECTIONS.customers),
+      createStoreSectionRoute('settings', STORE_SECTIONS.settings),
+    ]),
     createPageRoute('/profile', ProfilePage),
     createPageRoute('/stores', StoresPage),
     createPageRoute('/subscriptions', SubscriptionsPage),
@@ -213,7 +343,13 @@ const routeTree = rootRoute.addChildren([
  * @returns The router.
  */
 const buildRouter = (queryClient: QueryClient, history?: RouterHistory) =>
-  createRouter({ routeTree, context: { queryClient }, ...(history ? { history } : {}) });
+  createRouter({
+    routeTree,
+    context: { queryClient },
+    defaultNotFoundComponent: NotFoundPage,
+    defaultErrorComponent: RouteErrorPage,
+    ...(history ? { history } : {}),
+  });
 
 /** The admin router type, for typed links. */
 export type AdminRouter = ReturnType<typeof buildRouter>;

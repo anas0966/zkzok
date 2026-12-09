@@ -66,10 +66,12 @@ test.describe('merchant admin', () => {
       .getByRole('navigation', { name: text.nav })
       .getByRole('link', { name: text.products })
       .click();
-    await expect(page).toHaveURL(`${ADMIN_URL}/products`);
+    // A store's sections live under its id (P1-09).
+    const products = /\/s\/[\da-f-]{36}\/products$/u;
+    await expect(page).toHaveURL(products);
     await page.getByRole('button', { name: text.other }).click();
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'ltr' : 'rtl');
-    await expect(page).toHaveURL(`${ADMIN_URL}/products`);
+    await expect(page).toHaveURL(products);
   });
 
   test('keeps the sidebar at the inline start of the page', async ({ page }, testInfo) => {

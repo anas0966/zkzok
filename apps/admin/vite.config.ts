@@ -14,8 +14,22 @@ const API_PROXY = {
   },
 };
 
+/**
+ * Framework code in its own chunks: it changes far less often than the admin, so browsers keep
+ * it cached across releases (and no chunk passes the size warning).
+ */
+const VENDOR_GROUPS = [
+  { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/u },
+  { name: 'tanstack', test: /node_modules[\\/]@tanstack[\\/]/u },
+  {
+    name: 'ui-vendor',
+    test: /node_modules[\\/](@radix-ui|@floating-ui|lucide-react|tailwind-merge)[\\/]/u,
+  },
+];
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: { rolldownOptions: { output: { codeSplitting: { groups: VENDOR_GROUPS } } } },
   server: { host: '127.0.0.1', port: 4320, strictPort: true, proxy: API_PROXY },
   preview: { host: '127.0.0.1', port: 4320, strictPort: true, proxy: API_PROXY },
 });

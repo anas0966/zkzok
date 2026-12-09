@@ -42,24 +42,19 @@ function SectionPlaceholder({
 }
 
 /**
- * Home: a welcome until the dashboard arrives, a way back into an unfinished setup (after
- * "Save & exit"), and for a member, what keeps them from their stores (two-factor asked by
- * their invitation, or no store given yet).
+ * What keeps a member from their stores, on every page of the admin: two-factor asked by
+ * their invitation, or no store given yet.
  *
- * @returns The page.
+ * @returns The notices, or nothing.
  */
-export function HomePage(): React.JSX.Element {
+export function AccountNotices(): React.JSX.Element | null {
   const { t } = useI18n<AdminCatalog>();
   const stores = useQuery({ queryKey: STORES_QUERY_KEY, queryFn: fetchMyStores });
   const accounts = useQuery({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts });
-  const unfinished = stores.data?.find((store) => store.setupStep !== 'done');
   const heldBack = accounts.data?.find((account) => account.twoFactorSetupRequired);
+  if (!heldBack && stores.data?.length !== 0) return null;
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-heading-h3">{t('admin.home.title')}</h1>
-        <p className="text-body-default text-muted-foreground">{t('admin.home.body')}</p>
-      </div>
+    <>
       {heldBack && (
         <Alert
           variant="warning"
@@ -73,6 +68,26 @@ export function HomePage(): React.JSX.Element {
       {!heldBack && stores.data?.length === 0 && (
         <Alert variant="info" title={t('admin.home.noStores')} />
       )}
+    </>
+  );
+}
+
+/**
+ * A store's home: a welcome until the dashboard arrives, and a way back into an unfinished
+ * setup (after "Save & exit").
+ *
+ * @returns The page.
+ */
+export function HomePage(): React.JSX.Element {
+  const { t } = useI18n<AdminCatalog>();
+  const stores = useQuery({ queryKey: STORES_QUERY_KEY, queryFn: fetchMyStores });
+  const unfinished = stores.data?.find((store) => store.setupStep !== 'done');
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-heading-h3">{t('admin.home.title')}</h1>
+        <p className="text-body-default text-muted-foreground">{t('admin.home.body')}</p>
+      </div>
       {unfinished && (
         <Alert variant="info" title={t('admin.home.continueSetup', { name: unfinished.name })}>
           <Button variant="outline" className="mt-2" asChild>
@@ -141,5 +156,52 @@ export function SettingsPage(): React.JSX.Element {
       titleKey="admin.settings.emptyTitle"
       bodyKey="admin.settings.emptyBody"
     />
+  );
+}
+
+/**
+ * "Not found": an unknown address, or a store the person cannot see (never revealing which).
+ *
+ * @returns The page.
+ */
+export function NotFoundPage(): React.JSX.Element {
+  const { t } = useI18n<AdminCatalog>();
+  return (
+    <div className="flex flex-1 items-center justify-center p-6">
+      <EmptyState
+        icon="search"
+        title={t('admin.notFound.title')}
+        description={t('admin.notFound.body')}
+        actions={
+          <Button variant="outline" asChild>
+            <Link to="/stores">{t('admin.notFound.action')}</Link>
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
+/**
+ * A page that failed to load: says so, without internals, and offers a retry.
+ *
+ * @param props - The router's reset callback.
+ * @returns The page.
+ */
+export function RouteErrorPage({ reset }: { readonly reset: () => void }): React.JSX.Element {
+  const { t } = useI18n<AdminCatalog>();
+  return (
+    <div className="flex flex-1 items-center justify-center p-6">
+      <EmptyState
+        icon="alert"
+        title={t('admin.error.title')}
+        description={t('admin.error.body')}
+        actions={
+          <Button variant="outline" icon="refresh" onClick={reset}>
+            {t('admin.error.retry')}
+          </Button>
+        }
+      />
+    </div>
   );
 }

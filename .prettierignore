@@ -5,3 +5,5 @@ docs/registry
 packages/ui/src/tokens/tokens.css
 packages/ui/src/tokens/figma-export.json
 packages/ui/src/tokens/text-styles.ts
+apps/admin/src/graphql/schema.graphql
+apps/admin/src/graphql/graphql-env.d.ts

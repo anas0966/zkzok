@@ -444,7 +444,7 @@
       "name": "acceptTeamInvitation",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 242,
+      "line": 220,
       "signature": "(token: string): Promise<AcceptedInvitation>",
       "summary": "Accepts an invitation as the signed-in person (\"Accept & join\").",
       "params": [
@@ -460,6 +460,23 @@
       "see": [],
       "calls": [
         "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.AccountNotices",
+      "name": "AccountNotices",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 50,
+      "signature": "(): React.JSX.Element | null",
+      "summary": "What keeps a member from their stores, on every page of the admin: two-factor asked by their invitation, or no store given yet.",
+      "params": [],
+      "returns": "The notices, or nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
       ],
       "calledBy": []
     },
@@ -534,7 +551,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 225,
+      "line": 262,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.",
       "params": [],
@@ -560,7 +577,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 153,
+      "line": 190,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -583,7 +600,7 @@
       "name": "archiveAccountStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 209,
+      "line": 198,
       "signature": "(storeId: string): Promise<SetupStore>",
       "summary": "Archives a store (screen 07, owners only): it leaves the lists until restored.",
       "params": [
@@ -750,8 +767,8 @@
       "name": "checkSubdomain",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 125,
-      "signature": "(subdomain: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
+      "line": 128,
+      "signature": "(subdomain: string): Promise<ResultOf<typeof SUBDOMAIN_AVAILABILITY>['subdomainAvailability']>",
       "summary": "Asks whether an address is free (rules and the platform-wide registry).",
       "params": [
         {
@@ -810,6 +827,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.chooseStoreHomeId",
+      "name": "chooseStoreHomeId",
+      "module": "admin",
+      "file": "apps/admin/src/router.tsx",
+      "line": 159,
+      "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
+      "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
+      "params": [
+        {
+          "name": "stores",
+          "description": "The person's stores."
+        },
+        {
+          "name": "savedId",
+          "description": "The saved current store, if any."
+        }
+      ],
+      "returns": "The store's id, or `null` when no store is open (the hub, `/stores`, then).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.CodeInput",
       "name": "CodeInput",
       "module": "admin",
@@ -858,7 +899,7 @@
       "name": "createAccountRole",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 104,
+      "line": 94,
       "signature": "(accountId: string, draft: RoleDraft): Promise<AccountRole>",
       "summary": "Creates a custom role (\"New role\", \"Duplicate\").",
       "params": [
@@ -886,7 +927,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 230,
+      "line": 366,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -969,7 +1010,7 @@
       "name": "CustomersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 122,
+      "line": 137,
       "signature": "(): React.JSX.Element",
       "summary": "Customers (phase 1).",
       "params": [],
@@ -984,7 +1025,7 @@
       "name": "deleteAccountRole",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 135,
+      "line": 119,
       "signature": "(roleId: string): Promise<void>",
       "summary": "Deletes a custom role nobody holds.",
       "params": [
@@ -1085,8 +1126,8 @@
       "name": "fetchAccountRoles",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 85,
-      "signature": "(accountId: string): Promise<{ ownerCount: number; roles: readonly AccountRole[] }>",
+      "line": 79,
+      "signature": "(accountId: string): Promise<ResultOf<typeof ACCOUNT_ROLES>['accountRoles']>",
       "summary": "Reads an account's roles and its owner count.",
       "params": [
         {
@@ -1175,7 +1216,7 @@
       "name": "fetchInvitationPreview",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 227,
+      "line": 209,
       "signature": "(token: string): Promise<InvitationPreview>",
       "summary": "Reads what an invitation link offers (screen 55), signed in or not.",
       "params": [
@@ -1201,9 +1242,9 @@
       "name": "fetchMyAccounts",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 71,
+      "line": 67,
       "signature": "(): Promise<readonly AccountRef[]>",
-      "summary": "Lists the accounts the person belongs to (the first is the current one until the account hub, P1-08).",
+      "summary": "Lists the accounts the person belongs to (the switcher picks the current one).",
       "params": [],
       "returns": "The accounts.",
       "throws": [
@@ -1220,7 +1261,7 @@
       "name": "fetchMyStores",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 83,
+      "line": 93,
       "signature": "(): Promise<readonly SetupStore[]>",
       "summary": "Lists the signed-in person's stores (the guard sends people without one to the wizard).",
       "params": [],
@@ -1256,7 +1297,7 @@
       "name": "fetchSetupOptions",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 111,
+      "line": 116,
       "signature": "(): Promise<SetupOptions>",
       "summary": "Reads the plans, trial length and store domain.",
       "params": [],
@@ -1275,7 +1316,7 @@
       "name": "fetchSetupStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 97,
+      "line": 105,
       "signature": "(id: string): Promise<SetupStore | null>",
       "summary": "Reads one of the person's stores.",
       "params": [
@@ -1299,7 +1340,7 @@
       "name": "fetchTeamInvitations",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 112,
+      "line": 115,
       "signature": "(accountId: string): Promise<readonly TeamInvitation[]>",
       "summary": "Reads the invitations waiting for an answer (screen 09, \"Pending invites\").",
       "params": [
@@ -1326,7 +1367,7 @@
       "name": "fetchTeamMembers",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 97,
+      "line": 104,
       "signature": "(accountId: string): Promise<readonly TeamMember[]>",
       "summary": "Reads the account's team (screen 09).",
       "params": [
@@ -1418,9 +1459,9 @@
       "name": "HomePage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 51,
+      "line": 81,
       "signature": "(): React.JSX.Element",
-      "summary": "Home: a welcome until the dashboard arrives, a way back into an unfinished setup (after \"Save & exit\"), and for a member, what keeps them from their stores (two-factor asked by their invitation, or no store given yet).",
+      "summary": "A store's home: a welcome until the dashboard arrives, and a way back into an unfinished setup (after \"Save & exit\").",
       "params": [],
       "returns": "The page.",
       "throws": [],
@@ -1543,15 +1584,56 @@
       "calledBy": []
     },
     {
+      "id": "admin.NotFoundPage",
+      "name": "NotFoundPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 167,
+      "signature": "(): React.JSX.Element",
+      "summary": "\"Not found\": an unknown address, or a store the person cannot see (never revealing which).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.OrdersPage",
       "name": "OrdersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 92,
+      "line": 107,
       "signature": "(): React.JSX.Element",
       "summary": "Orders (phase 1).",
       "params": [],
       "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.parseGraphql",
+      "name": "parseGraphql",
+      "module": "admin",
+      "file": "apps/admin/src/graphql/tada.ts",
+      "line": 17,
+      "signature": "(input, fragments): import(\"/home/user/zkzok/node_modules/.pnpm/gql.tada@1.11.6_graphql@17.1.0_typescript@6.0.3/node_modules/gql.tada/dist/chunks/index-chunk\").s[In]",
+      "summary": "Parses a GraphQL operation into a typed document (results and variables inferred).",
+      "params": [
+        {
+          "name": "source",
+          "description": "The operation."
+        },
+        {
+          "name": "fragments",
+          "description": "Fragments it spreads."
+        }
+      ],
+      "returns": "The typed document.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -1659,7 +1741,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 107,
+      "line": 122,
       "signature": "(): React.JSX.Element",
       "summary": "Products (phase 1).",
       "params": [],
@@ -1753,6 +1835,26 @@
         {
           "target": "fetchMyStores",
           "reason": "the request."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readCurrentStoreChoice",
+      "name": "readCurrentStoreChoice",
+      "module": "admin",
+      "file": "apps/admin/src/current-account.ts",
+      "line": 93,
+      "signature": "(): string | null",
+      "summary": "Reads the saved current store outside React (route guards).",
+      "params": [],
+      "returns": "The saved store id, or `null`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "chooseCurrentStore",
+          "reason": "saves it."
         }
       ],
       "calls": [],
@@ -2014,7 +2116,7 @@
       "name": "removeTeamMemberAccess",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 193,
+      "line": 181,
       "signature": "(accountId: string, userId: string): Promise<void>",
       "summary": "Removes a member from the account.",
       "params": [
@@ -2066,24 +2168,29 @@
       "name": "requestGraphql",
       "module": "admin",
       "file": "apps/admin/src/graphql-client.ts",
-      "line": 36,
-      "signature": "(query: string, variables: Record<string, unknown> = {}): Promise<T>",
-      "summary": "Runs one GraphQL operation and returns its data.",
+      "line": 40,
+      "signature": "(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): Promise<T>",
+      "summary": "Runs one GraphQL operation and returns its data, typed from the document.",
       "params": [
         {
-          "name": "query",
-          "description": "The operation text."
+          "name": "operation",
+          "description": "The operation, from `parseGraphql`."
         },
         {
           "name": "variables",
-          "description": "Its variables."
+          "description": "Its variables, typed from the document."
         }
       ],
       "returns": "The `data` of the answer.",
       "throws": [
         "GraphqlRequestError with the first error's code, or `NETWORK`."
       ],
-      "see": [],
+      "see": [
+        {
+          "target": "parseGraphql",
+          "reason": "typed documents."
+        }
+      ],
       "calls": [],
       "calledBy": [
         "admin.acceptTeamInvitation",
@@ -2142,7 +2249,7 @@
       "name": "resendTeamInvitation",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 146,
+      "line": 141,
       "signature": "(invitationId: string): Promise<void>",
       "summary": "Sends an invitation again with a new link.",
       "params": [
@@ -2214,7 +2321,7 @@
       "name": "restoreAccountStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 224,
+      "line": 210,
       "signature": "(storeId: string): Promise<SetupStore>",
       "summary": "Restores an archived store (screen 07, owners only).",
       "params": [
@@ -2238,7 +2345,7 @@
       "name": "revokeTeamInvitation",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 159,
+      "line": 152,
       "signature": "(invitationId: string): Promise<void>",
       "summary": "Cancels an invitation; its link stops working.",
       "params": [
@@ -2279,11 +2386,33 @@
       "calledBy": []
     },
     {
+      "id": "admin.RouteErrorPage",
+      "name": "RouteErrorPage",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 191,
+      "signature": "({ reset }: { readonly reset: () => void }): React.JSX.Element",
+      "summary": "A page that failed to load: says so, without internals, and offers a retry.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The router's reset callback."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.saveStoreDetails",
       "name": "saveStoreDetails",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 146,
+      "line": 144,
       "signature": "(input: StoreDetails, storeId?: string, accountId?: string): Promise<SetupStore>",
       "summary": "Screen 03: creates the store, or saves its details when it exists.",
       "params": [
@@ -2315,7 +2444,7 @@
       "name": "saveStoreMarkets",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 173,
+      "line": 165,
       "signature": "(storeId: string, input: StoreMarkets): Promise<SetupStore>",
       "summary": "Screen 04: saves languages, currencies and markets.",
       "params": [
@@ -2343,7 +2472,7 @@
       "name": "saveStorePlan",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 190,
+      "line": 179,
       "signature": "(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>",
       "summary": "Screen 05: records the plan and starts the trial.",
       "params": [
@@ -2375,7 +2504,7 @@
       "name": "saveTeamMemberAccess",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 174,
+      "line": 165,
       "signature": "(accountId: string, userId: string, stores: readonly StoreRoleChoice[]): Promise<void>",
       "summary": "Sets a member's roles in the stores the person manages (\"Edit access\").",
       "params": [
@@ -2409,7 +2538,7 @@
       "name": "sendTeamInvitation",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 128,
+      "line": 127,
       "signature": "(accountId: string, draft: InvitationDraft): Promise<TeamInvitation>",
       "summary": "Invites someone (screen 10 \"Send invite\"); the email goes out at once.",
       "params": [
@@ -2463,7 +2592,7 @@
       "name": "SettingsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 137,
+      "line": 152,
       "signature": "(): React.JSX.Element",
       "summary": "Settings (phase 1).",
       "params": [],
@@ -2799,7 +2928,7 @@
       "name": "transferOwnership",
       "module": "admin",
       "file": "apps/admin/src/team-api.ts",
-      "line": 209,
+      "line": 194,
       "signature": "(accountId: string, newOwnerUserId: string, confirmation: string): Promise<void>",
       "summary": "Makes another member the owner (screen 09b).",
       "params": [
@@ -2922,7 +3051,7 @@
       "name": "updateAccountRole",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 120,
+      "line": 107,
       "signature": "(roleId: string, draft: RoleDraft): Promise<AccountRole>",
       "summary": "Saves a role (\"Save role\").",
       "params": [
@@ -3024,7 +3153,7 @@
       "name": "useCurrentAccount",
       "module": "admin",
       "file": "apps/admin/src/current-account.ts",
-      "line": 115,
+      "line": 125,
       "signature": "(): CurrentAccount",
       "summary": "Reads the account the admin is working in.",
       "params": [],
@@ -3048,7 +3177,7 @@
       "name": "useCurrentStoreId",
       "module": "admin",
       "file": "apps/admin/src/current-account.ts",
-      "line": 133,
+      "line": 143,
       "signature": "(storeIds: readonly string[]): string | undefined",
       "summary": "Reads the store the admin is working in, among the given ones.",
       "params": [
@@ -3967,7 +4096,8 @@
         "team.registerTeamGraphql"
       ],
       "calledBy": [
-        "api.registerGraphqlRoute"
+        "api.registerGraphqlRoute",
+        "core.renderGraphqlSchema"
       ]
     },
     {
@@ -4015,6 +4145,30 @@
       "calledBy": []
     },
     {
+      "id": "core.renderGraphqlSchema",
+      "name": "renderGraphqlSchema",
+      "module": "core",
+      "file": "packages/core/src/graphql/schema-cli.ts",
+      "line": 20,
+      "signature": "(): string",
+      "summary": "Prints the schema as SDL, types sorted so the file changes only when the schema does.",
+      "params": [],
+      "returns": "The SDL, with a header.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createGraphqlSchema",
+          "reason": "the schema."
+        }
+      ],
+      "calls": [
+        "core.createGraphqlSchema"
+      ],
+      "calledBy": [
+        "core.writeGraphqlSchema"
+      ]
+    },
+    {
       "id": "core.requireViewer",
       "name": "requireViewer",
       "module": "core",
@@ -4056,6 +4210,32 @@
       ],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "core.writeGraphqlSchema",
+      "name": "writeGraphqlSchema",
+      "module": "core",
+      "file": "packages/core/src/graphql/schema-cli.ts",
+      "line": 31,
+      "signature": "(file: string, check: boolean): Promise<boolean>",
+      "summary": "Writes the SDL to a file, or with `check` compares it and reports a stale file.",
+      "params": [
+        {
+          "name": "file",
+          "description": "Where the SDL lives."
+        },
+        {
+          "name": "check",
+          "description": "Compare instead of writing."
+        }
+      ],
+      "returns": "True when the file is (now) current.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "core.renderGraphqlSchema"
+      ],
       "calledBy": []
     },
     {
@@ -6131,6 +6311,7 @@
       "calls": [],
       "calledBy": [
         "admin.AcceptInvitePage",
+        "admin.AccountNotices",
         "admin.ActivityPage",
         "admin.AdminShell",
         "admin.ApiStatusBadge",
@@ -6141,6 +6322,7 @@
         "admin.HomePage",
         "admin.InviteMemberDialog",
         "admin.MemberAccessDialog",
+        "admin.NotFoundPage",
         "admin.PasskeysDialog",
         "admin.PasswordInput",
         "admin.PasswordRules",
@@ -6150,6 +6332,7 @@
         "admin.RemoveMemberDialog",
         "admin.ResetPasswordPage",
         "admin.RolesPage",
+        "admin.RouteErrorPage",
         "admin.SetupLayout",
         "admin.SignInPage",
         "admin.SignUpPage",

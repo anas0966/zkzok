@@ -85,6 +85,16 @@ export function chooseCurrentStore(storeId: string): void {
 }
 
 /**
+ * Reads the saved current store outside React (route guards).
+ *
+ * @returns The saved store id, or `null`.
+ * @see chooseCurrentStore - saves it.
+ */
+export function readCurrentStoreChoice(): string | null {
+  return readSavedChoice('store') ?? memory.store;
+}
+
+/**
  * Reads a choice and re-renders when it changes.
  *
  * @param kind - Account or store.
@@ -93,7 +103,7 @@ export function chooseCurrentStore(storeId: string): void {
 function useSavedChoice(kind: ChoiceKind): string | null {
   return useSyncExternalStore(
     subscribeToChoices,
-    () => memory[kind] ?? readSavedChoice(kind),
+    () => readSavedChoice(kind) ?? memory[kind],
     () => null,
   );
 }

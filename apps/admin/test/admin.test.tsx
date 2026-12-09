@@ -13,6 +13,7 @@ import {
   readTotpSecret,
 } from '../src/auth.ts';
 import { AdminApp } from '../src/app.tsx';
+import { chooseStoreHomeId } from '../src/router.tsx';
 
 // Answers /api/health/ready with the given status code and body.
 function stubHealth(status: number, body: unknown): void {
@@ -484,7 +485,7 @@ describe('AdminApp shell', () => {
     stubApi({ signedIn: true });
     renderAdmin('/orders', 'ar');
     const nav = await screen.findByRole('navigation', { name: 'التنقل الرئيسي' });
-    expect(within(nav).getByRole('link', { name: 'الطلبات' })).toHaveAttribute(
+    expect(await within(nav).findByRole('link', { name: 'الطلبات' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -1585,5 +1586,79 @@ describe('account hub (screens 07, 08) and switchers', () => {
     expect(await screen.findByRole('heading', { name: 'Sister Brand' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Odeh Home' })).not.toBeInTheDocument();
     expect(window.localStorage.getItem('zkzok.accountId')).toBe('account-2');
+  });
+});
+
+describe('admin structure (P1-09)', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('opens the current store at /, and old section links in it', async () => {
+    stubApi({
+      signedIn: true,
+      stores: [{ ...DONE_STORE }, { ...DONE_STORE, id: 'store-two', name: 'Second Shop' }],
+    });
+    window.localStorage.setItem('zkzok.storeId', 'store-two');
+    renderAdmin('/');
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to your store' }),
+    ).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(await within(nav).findByRole('link', { name: 'Home' })).toHaveAttribute(
+      'href',
+      '/s/store-two',
+    );
+    cleanup();
+    stubApi({ signedIn: true });
+    renderAdmin('/customers');
+    const links = await screen.findByRole('navigation', { name: 'Main navigation' });
+    expect(await within(links).findByRole('link', { name: 'Customers' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(links).getByRole('link', { name: 'Customers' })).toHaveAttribute(
+      'href',
+      '/s/store-done/customers',
+    );
+  });
+
+  it('answers "not found" for an unknown or archived store, and an unknown page', async () => {
+    const archived = {
+      ...DONE_STORE,
+      id: 'store-old',
+      status: 'archived',
+      archivedAt: '2026-12-01',
+    };
+    for (const path of ['/s/store-nope', '/s/store-old/orders', '/nowhere']) {
+      stubApi({ signedIn: true, stores: [{ ...DONE_STORE }, archived] });
+      renderAdmin(path);
+      expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+      cleanup();
+    }
+    stubApi({ signedIn: true, stores: [{ ...DONE_STORE }] });
+    renderAdmin('/s/store-nope', 'ar');
+    expect(await screen.findByRole('heading', { name: 'الصفحة غير موجودة' })).toBeInTheDocument();
+  });
+
+  it('sends / to the stores when no store is open', async () => {
+    stubApi({
+      signedIn: true,
+      stores: [{ ...DONE_STORE, status: 'archived', archivedAt: '2026-12-01' }],
+    });
+    renderAdmin('/');
+    expect(await screen.findByRole('heading', { name: 'Stores', level: 1 })).toBeInTheDocument();
+  });
+
+  it('picks the saved open store, else the first open one', () => {
+    const stores = [
+      { id: 'a', status: 'archived' as const },
+      { id: 'b', status: 'active' as const },
+      { id: 'c', status: 'trial' as const },
+    ];
+    expect(chooseStoreHomeId(stores, 'c')).toBe('c');
+    expect(chooseStoreHomeId(stores, 'a')).toBe('b');
+    expect(chooseStoreHomeId(stores, null)).toBe('b');
+    expect(chooseStoreHomeId([stores[0] ?? { id: 'x', status: 'archived' }], null)).toBeNull();
   });
 });

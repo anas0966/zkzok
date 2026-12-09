@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-118 functions · calls into: i18n, identity, permissions, stores, ui
+124 functions · calls into: i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -25,11 +25,24 @@ Accepts an invitation as the signed-in person ("Accept & join").
 acceptTeamInvitation(token: string): Promise<AcceptedInvitation>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:242`
+- **File:** `apps/admin/src/team-api.ts:220`
 - **Param `token`:** The token from the link.
 - **Returns:** The account and stores joined.
 - **Throws:** GraphqlRequestError `INVITATION_INVALID`, `EMAIL_MISMATCH`, `ALREADY_MEMBER`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `AccountNotices`
+
+What keeps a member from their stores, on every page of the admin: two-factor asked by their invitation, or no store given yet.
+
+```ts
+AccountNotices(): React.JSX.Element | null
+```
+
+- **File:** `apps/admin/src/pages.tsx:50`
+- **Returns:** The notices, or nothing.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `ActivityPage`
@@ -82,7 +95,7 @@ The page frame: sidebar with the current page marked, a header with the API stat
 AdminShell(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:225`
+- **File:** `apps/admin/src/shell.tsx:262`
 - **Returns:** The shell around the current route.
 - **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`ui.applyColorTheme`](ui.md#applycolortheme), [`ui.readPreferredColorTheme`](ui.md#readpreferredcolortheme)
 - **Called by:** —
@@ -96,7 +109,7 @@ Shows whether the API answers: checking, connected or unavailable.
 ApiStatusBadge(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:153`
+- **File:** `apps/admin/src/shell.tsx:190`
 - **Returns:** The status badge.
 - **Calls:** [`admin.fetchApiHealth`](admin.md#fetchapihealth), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -110,7 +123,7 @@ Archives a store (screen 07, owners only): it leaves the lists until restored.
 archiveAccountStore(storeId: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:209`
+- **File:** `apps/admin/src/setup-api.ts:198`
 - **Param `storeId`:** The store.
 - **Returns:** The store.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -208,10 +221,10 @@ calculateStoreMonthlyUsd(store: SetupStore): number
 Asks whether an address is free (rules and the platform-wide registry).
 
 ```ts
-checkSubdomain(subdomain: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
+checkSubdomain(subdomain: string): Promise<ResultOf<typeof SUBDOMAIN_AVAILABILITY>['subdomainAvailability']>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:125`
+- **File:** `apps/admin/src/setup-api.ts:128`
 - **Param `subdomain`:** The typed address.
 - **Returns:** The normalised address and why it cannot be used, `null` when free.
 - **Throws:** GraphqlRequestError e.g. `RATE_LIMITED`.
@@ -243,6 +256,21 @@ chooseCurrentStore(storeId: string): void
 - **File:** `apps/admin/src/current-account.ts:83`
 - **Param `storeId`:** The store.
 - **Returns:** Nothing.
+- **Calls:** —
+- **Called by:** —
+
+### `chooseStoreHomeId`
+
+Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.
+
+```ts
+chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
+```
+
+- **File:** `apps/admin/src/router.tsx:159`
+- **Param `stores`:** The person's stores.
+- **Param `savedId`:** The saved current store, if any.
+- **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
 - **Calls:** —
 - **Called by:** —
 
@@ -283,7 +311,7 @@ Creates a custom role ("New role", "Duplicate").
 createAccountRole(accountId: string, draft: RoleDraft): Promise<AccountRole>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:104`
+- **File:** `apps/admin/src/roles-api.ts:94`
 - **Param `accountId`:** The account.
 - **Param `draft`:** Name, grants and limits.
 - **Returns:** The role.
@@ -299,7 +327,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:230`
+- **File:** `apps/admin/src/router.tsx:366`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -344,7 +372,7 @@ Customers (phase 1).
 CustomersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:122`
+- **File:** `apps/admin/src/pages.tsx:137`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -357,7 +385,7 @@ Deletes a custom role nobody holds.
 deleteAccountRole(roleId: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:135`
+- **File:** `apps/admin/src/roles-api.ts:119`
 - **Param `roleId`:** The role.
 - **Returns:** Resolves once deleted.
 - **Throws:** GraphqlRequestError `ROLE_IN_USE`, `FORBIDDEN`.
@@ -415,10 +443,10 @@ enableTwoFactor(password: string): Promise<TwoFactorEnrollment>
 Reads an account's roles and its owner count.
 
 ```ts
-fetchAccountRoles(accountId: string): Promise<{ ownerCount: number; roles: readonly AccountRole[] }>
+fetchAccountRoles(accountId: string): Promise<ResultOf<typeof ACCOUNT_ROLES>['accountRoles']>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:85`
+- **File:** `apps/admin/src/roles-api.ts:79`
 - **Param `accountId`:** The account.
 - **Returns:** Roles (templates first) and how many owners it has.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -466,7 +494,7 @@ Reads what an invitation link offers (screen 55), signed in or not.
 fetchInvitationPreview(token: string): Promise<InvitationPreview>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:227`
+- **File:** `apps/admin/src/team-api.ts:209`
 - **Param `token`:** The token from the link.
 - **Returns:** The preview.
 - **Throws:** GraphqlRequestError `INVITATION_INVALID`, `RATE_LIMITED`.
@@ -475,13 +503,13 @@ fetchInvitationPreview(token: string): Promise<InvitationPreview>
 
 ### `fetchMyAccounts`
 
-Lists the accounts the person belongs to (the first is the current one until the account hub, P1-08).
+Lists the accounts the person belongs to (the switcher picks the current one).
 
 ```ts
 fetchMyAccounts(): Promise<readonly AccountRef[]>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:71`
+- **File:** `apps/admin/src/roles-api.ts:67`
 - **Returns:** The accounts.
 - **Throws:** GraphqlRequestError when signed out or unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -495,7 +523,7 @@ Lists the signed-in person's stores (the guard sends people without one to the w
 fetchMyStores(): Promise<readonly SetupStore[]>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:83`
+- **File:** `apps/admin/src/setup-api.ts:93`
 - **Returns:** The stores, oldest first.
 - **Throws:** GraphqlRequestError when signed out or unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -523,7 +551,7 @@ Reads the plans, trial length and store domain.
 fetchSetupOptions(): Promise<SetupOptions>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:111`
+- **File:** `apps/admin/src/setup-api.ts:116`
 - **Returns:** The setup options.
 - **Throws:** GraphqlRequestError when unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -537,7 +565,7 @@ Reads one of the person's stores.
 fetchSetupStore(id: string): Promise<SetupStore | null>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:97`
+- **File:** `apps/admin/src/setup-api.ts:105`
 - **Param `id`:** The store.
 - **Returns:** The store, or `null` when it is not theirs.
 - **Throws:** GraphqlRequestError when unreachable.
@@ -552,7 +580,7 @@ Reads the invitations waiting for an answer (screen 09, "Pending invites").
 fetchTeamInvitations(accountId: string): Promise<readonly TeamInvitation[]>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:112`
+- **File:** `apps/admin/src/team-api.ts:115`
 - **Param `accountId`:** The account.
 - **Returns:** Newest first.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -567,7 +595,7 @@ Reads the account's team (screen 09).
 fetchTeamMembers(accountId: string): Promise<readonly TeamMember[]>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:97`
+- **File:** `apps/admin/src/team-api.ts:104`
 - **Param `accountId`:** The account.
 - **Returns:** Owners first, then members.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -618,13 +646,13 @@ formatRoleName(t: ReturnType<typeof useI18n<AdminCatalog>>['t'], role: { readonl
 
 ### `HomePage`
 
-Home: a welcome until the dashboard arrives, a way back into an unfinished setup (after "Save & exit"), and for a member, what keeps them from their stores (two-factor asked by their invitation, or no store given yet).
+A store's home: a welcome until the dashboard arrives, and a way back into an unfinished setup (after "Save & exit").
 
 ```ts
 HomePage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:51`
+- **File:** `apps/admin/src/pages.tsx:81`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -699,6 +727,19 @@ NewStoreDetailsPage(): React.JSX.Element
 - **Calls:** —
 - **Called by:** —
 
+### `NotFoundPage`
+
+"Not found": an unknown address, or a store the person cannot see (never revealing which).
+
+```ts
+NotFoundPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/pages.tsx:167`
+- **Returns:** The page.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
 ### `OrdersPage`
 
 Orders (phase 1).
@@ -707,8 +748,23 @@ Orders (phase 1).
 OrdersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:92`
+- **File:** `apps/admin/src/pages.tsx:107`
 - **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
+### `parseGraphql`
+
+Parses a GraphQL operation into a typed document (results and variables inferred).
+
+```ts
+parseGraphql(input, fragments): import("/home/user/zkzok/node_modules/.pnpm/gql.tada@1.11.6_graphql@17.1.0_typescript@6.0.3/node_modules/gql.tada/dist/chunks/index-chunk").s[In]
+```
+
+- **File:** `apps/admin/src/graphql/tada.ts:17`
+- **Param `source`:** The operation.
+- **Param `fragments`:** Fragments it spreads.
+- **Returns:** The typed document.
 - **Calls:** —
 - **Called by:** —
 
@@ -777,7 +833,7 @@ Products (phase 1).
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:107`
+- **File:** `apps/admin/src/pages.tsx:122`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -838,6 +894,20 @@ readCachedStores(queryClient: QueryClient): Promise<readonly SetupStore[] | null
 - **Calls:** —
 - **Called by:** —
 - **See:** `fetchMyStores` — the request.
+
+### `readCurrentStoreChoice`
+
+Reads the saved current store outside React (route guards).
+
+```ts
+readCurrentStoreChoice(): string | null
+```
+
+- **File:** `apps/admin/src/current-account.ts:93`
+- **Returns:** The saved store id, or `null`.
+- **Calls:** —
+- **Called by:** —
+- **See:** `chooseCurrentStore` — saves it.
 
 ### `readInitials`
 
@@ -1002,7 +1072,7 @@ Removes a member from the account.
 removeTeamMemberAccess(accountId: string, userId: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:193`
+- **File:** `apps/admin/src/team-api.ts:181`
 - **Param `accountId`:** The account.
 - **Param `userId`:** The member.
 - **Returns:** Resolves once removed.
@@ -1027,19 +1097,20 @@ replaceBackupCodes(password: string): Promise<readonly string[]>
 
 ### `requestGraphql`
 
-Runs one GraphQL operation and returns its data.
+Runs one GraphQL operation and returns its data, typed from the document.
 
 ```ts
-requestGraphql(query: string, variables: Record<string, unknown> = {}): Promise<T>
+requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): Promise<T>
 ```
 
-- **File:** `apps/admin/src/graphql-client.ts:36`
-- **Param `query`:** The operation text.
-- **Param `variables`:** Its variables.
+- **File:** `apps/admin/src/graphql-client.ts:40`
+- **Param `operation`:** The operation, from `parseGraphql`.
+- **Param `variables`:** Its variables, typed from the document.
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
 - **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole)
+- **See:** `parseGraphql` — typed documents.
 
 ### `requestPasswordReset`
 
@@ -1064,7 +1135,7 @@ Sends an invitation again with a new link.
 resendTeamInvitation(invitationId: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:146`
+- **File:** `apps/admin/src/team-api.ts:141`
 - **Param `invitationId`:** The invitation.
 - **Returns:** Resolves once sent.
 - **Throws:** GraphqlRequestError `NOT_FOUND`, `FORBIDDEN`, `EMAIL_FAILED`.
@@ -1108,7 +1179,7 @@ Restores an archived store (screen 07, owners only).
 restoreAccountStore(storeId: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:224`
+- **File:** `apps/admin/src/setup-api.ts:210`
 - **Param `storeId`:** The store.
 - **Returns:** The store.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -1123,7 +1194,7 @@ Cancels an invitation; its link stops working.
 revokeTeamInvitation(invitationId: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:159`
+- **File:** `apps/admin/src/team-api.ts:152`
 - **Param `invitationId`:** The invitation.
 - **Returns:** Resolves once cancelled.
 - **Throws:** GraphqlRequestError `NOT_FOUND`, `FORBIDDEN`.
@@ -1143,6 +1214,20 @@ RolesPage(): React.JSX.Element
 - **Calls:** [`admin.createRolesQueryKey`](admin.md#createrolesquerykey), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.formatRoleName`](admin.md#formatrolename), [`admin.useCurrentAccount`](admin.md#usecurrentaccount), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `RouteErrorPage`
+
+A page that failed to load: says so, without internals, and offers a retry.
+
+```ts
+RouteErrorPage({ reset }: { readonly reset: () => void }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/pages.tsx:191`
+- **Param `props`:** The router's reset callback.
+- **Returns:** The page.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
 ### `saveStoreDetails`
 
 Screen 03: creates the store, or saves its details when it exists.
@@ -1151,7 +1236,7 @@ Screen 03: creates the store, or saves its details when it exists.
 saveStoreDetails(input: StoreDetails, storeId?: string, accountId?: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:146`
+- **File:** `apps/admin/src/setup-api.ts:144`
 - **Param `input`:** The details.
 - **Param `storeId`:** The store when editing it.
 - **Param `accountId`:** For a new store: the account to add it to (one the person owns).
@@ -1168,7 +1253,7 @@ Screen 04: saves languages, currencies and markets.
 saveStoreMarkets(storeId: string, input: StoreMarkets): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:173`
+- **File:** `apps/admin/src/setup-api.ts:165`
 - **Param `storeId`:** The store.
 - **Param `input`:** Markets.
 - **Returns:** The store, now at the plan step.
@@ -1184,7 +1269,7 @@ Screen 05: records the plan and starts the trial.
 saveStorePlan(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:190`
+- **File:** `apps/admin/src/setup-api.ts:179`
 - **Param `storeId`:** The store.
 - **Param `plan`:** The plan.
 - **Param `billingInterval`:** Monthly or yearly.
@@ -1201,7 +1286,7 @@ Sets a member's roles in the stores the person manages ("Edit access").
 saveTeamMemberAccess(accountId: string, userId: string, stores: readonly StoreRoleChoice[]): Promise<void>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:174`
+- **File:** `apps/admin/src/team-api.ts:165`
 - **Param `accountId`:** The account.
 - **Param `userId`:** The member.
 - **Param `stores`:** The roles to hold.
@@ -1218,7 +1303,7 @@ Invites someone (screen 10 "Send invite"); the email goes out at once.
 sendTeamInvitation(accountId: string, draft: InvitationDraft): Promise<TeamInvitation>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:128`
+- **File:** `apps/admin/src/team-api.ts:127`
 - **Param `accountId`:** The account.
 - **Param `draft`:** Address, name, stores and roles, two-factor, expiry.
 - **Returns:** The invitation.
@@ -1249,7 +1334,7 @@ Settings (phase 1).
 SettingsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:137`
+- **File:** `apps/admin/src/pages.tsx:152`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -1480,7 +1565,7 @@ Makes another member the owner (screen 09b).
 transferOwnership(accountId: string, newOwnerUserId: string, confirmation: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/team-api.ts:209`
+- **File:** `apps/admin/src/team-api.ts:194`
 - **Param `accountId`:** The account.
 - **Param `newOwnerUserId`:** The member taking over.
 - **Param `confirmation`:** The account's name, as typed.
@@ -1542,7 +1627,7 @@ Saves a role ("Save role").
 updateAccountRole(roleId: string, draft: RoleDraft): Promise<AccountRole>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:120`
+- **File:** `apps/admin/src/roles-api.ts:107`
 - **Param `roleId`:** The role.
 - **Param `draft`:** Name, grants and limits.
 - **Returns:** The role.
@@ -1602,7 +1687,7 @@ Reads the account the admin is working in.
 useCurrentAccount(): CurrentAccount
 ```
 
-- **File:** `apps/admin/src/current-account.ts:115`
+- **File:** `apps/admin/src/current-account.ts:125`
 - **Returns:** The current account, all accounts, and whether they are still loading.
 - **Calls:** —
 - **Called by:** [`admin.RolesPage`](admin.md#rolespage), [`admin.TeamPage`](admin.md#teampage), [`admin.useAccountStores`](admin.md#useaccountstores)
@@ -1616,7 +1701,7 @@ Reads the store the admin is working in, among the given ones.
 useCurrentStoreId(storeIds: readonly string[]): string | undefined
 ```
 
-- **File:** `apps/admin/src/current-account.ts:133`
+- **File:** `apps/admin/src/current-account.ts:143`
 - **Param `storeIds`:** The stores to choose from (the current account's, not archived).
 - **Returns:** The saved store while it is among them, otherwise the first, or `undefined`.
 - **Calls:** —

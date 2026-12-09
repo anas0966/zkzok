@@ -1,91 +1,98 @@
 /**
- * GraphQL operations of the team screens (09, 10, 55, 09b), typed for the admin.
+ * GraphQL operations of the team screens (09, 10, 55, 09b), typed from the API's schema
+ * (ADR-0015).
  * @module admin
  */
-import type { RoleTemplate } from '@zkzok/core/permissions/catalog';
 import { requestGraphql } from './graphql-client.ts';
-import type { AreaPermission } from './roles-api.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
 
-/** A store and the role offered or held there. */
-export interface StoreRoleChoice {
-  readonly storeId: string;
-  readonly roleId: string;
-}
-
-/** A store and the role a member holds there, with their names (role templates translated). */
-type NamedStoreRole = StoreRoleChoice & {
-  readonly storeName: string;
-  readonly roleName: string;
-  readonly roleTemplate: RoleTemplate | null;
-};
+const TEAM_MEMBERS = parseGraphql(`
+  query TeamMembers($id: ID!) {
+    teamMembers(accountId: $id) {
+      userId name email isOwner twoFactorEnabled twoFactorRequired lastActiveAt joinedAt
+      stores { storeId storeName roleId roleName roleTemplate }
+    }
+  }
+`);
 
 /** A row of the team list (screen 09); dates are ISO strings. */
-export interface TeamMember {
-  readonly userId: string;
-  readonly name: string;
-  readonly email: string;
-  readonly isOwner: boolean;
-  readonly twoFactorEnabled: boolean;
-  /** Their invitation asked for two-factor and it is still off. */
-  readonly twoFactorRequired: boolean;
-  readonly joinedAt: string;
-  readonly lastActiveAt: string | null;
-  readonly stores: readonly NamedStoreRole[];
-}
+export type TeamMember = ResultOf<typeof TEAM_MEMBERS>['teamMembers'][number];
+
+/** What the team screens read of an invitation. */
+const INVITATION_FIELDS = parseGraphql(`
+  fragment InvitationFields on TeamInvitation {
+    id email name twoFactorRequired sentAt expiresAt stores { storeId roleId }
+  }
+`);
 
 /** An invitation waiting for an answer. */
-export interface TeamInvitation {
-  readonly id: string;
-  readonly email: string;
-  readonly name: string | null;
-  readonly twoFactorRequired: boolean;
-  readonly sentAt: string;
-  readonly expiresAt: string;
-  readonly stores: readonly StoreRoleChoice[];
-}
+export type TeamInvitation = ResultOf<typeof INVITATION_FIELDS>;
+
+/** A store and the role offered or held there. */
+export type StoreRoleChoice = TeamInvitation['stores'][number];
+
+const TEAM_INVITATIONS = parseGraphql(
+  `query TeamInvitations($id: ID!) { teamInvitations(accountId: $id) { ...InvitationFields } }`,
+  [INVITATION_FIELDS],
+);
+
+const INVITE_MEMBER = parseGraphql(
+  `mutation InviteTeamMember($id: ID!, $input: InviteTeamMemberInput!) {
+    inviteTeamMember(accountId: $id, input: $input) { ...InvitationFields }
+  }`,
+  [INVITATION_FIELDS],
+);
 
 /** What "Send invite" sends (screen 10). */
-export interface InvitationDraft {
-  readonly email: string;
-  readonly name: string | null;
-  readonly stores: readonly StoreRoleChoice[];
-  readonly twoFactorRequired: boolean;
-  readonly expiresInDays: number;
-}
+export type InvitationDraft = VariablesOf<typeof INVITE_MEMBER>['input'];
 
-/** A store an invitation offers, as screen 55 shows it. */
-export interface InvitationPreviewStore {
-  readonly storeId: string;
-  readonly storeName: string;
-  readonly roleName: string;
-  readonly roleTemplate: RoleTemplate | null;
-  readonly permissions: readonly AreaPermission[];
-}
+const RESEND_INVITATION = parseGraphql(
+  `mutation ResendInvitation($id: ID!) { resendInvitation(invitationId: $id) { id } }`,
+);
+
+const REVOKE_INVITATION = parseGraphql(
+  `mutation RevokeInvitation($id: ID!) { revokeInvitation(invitationId: $id) }`,
+);
+
+const UPDATE_MEMBER = parseGraphql(`
+  mutation UpdateTeamMember($id: ID!, $user: ID!, $stores: [StoreRoleInput!]!) {
+    updateTeamMember(accountId: $id, userId: $user, stores: $stores)
+  }
+`);
+
+const REMOVE_MEMBER = parseGraphql(`
+  mutation RemoveTeamMember($id: ID!, $user: ID!) { removeTeamMember(accountId: $id, userId: $user) }
+`);
+
+const TRANSFER_OWNERSHIP = parseGraphql(`
+  mutation TransferAccountOwnership($id: ID!, $owner: ID!, $confirmation: String!) {
+    transferAccountOwnership(accountId: $id, newOwnerUserId: $owner, confirmation: $confirmation)
+  }
+`);
+
+const INVITATION_PREVIEW = parseGraphql(`
+  query Invitation($token: String!) {
+    invitation(token: $token) {
+      accountName inviterName email name twoFactorRequired hasAccount expiresAt
+      stores { storeId storeName roleName roleTemplate permissions { area level export } }
+    }
+  }
+`);
 
 /** What screen 55 shows. */
-export interface InvitationPreview {
-  readonly accountName: string;
-  readonly inviterName: string;
-  readonly email: string;
-  readonly name: string | null;
-  readonly twoFactorRequired: boolean;
-  readonly hasAccount: boolean;
-  readonly expiresAt: string;
-  readonly stores: readonly InvitationPreviewStore[];
-}
+export type InvitationPreview = ResultOf<typeof INVITATION_PREVIEW>['invitation'];
+
+/** A store an invitation offers, as screen 55 shows it. */
+export type InvitationPreviewStore = InvitationPreview['stores'][number];
+
+const ACCEPT_INVITATION = parseGraphql(`
+  mutation AcceptInvitation($token: String!) {
+    acceptInvitation(token: $token) { accountId storeIds twoFactorSetupRequired }
+  }
+`);
 
 /** What accepting gives the person. */
-export interface AcceptedInvitation {
-  readonly accountId: string;
-  readonly storeIds: readonly string[];
-  readonly twoFactorSetupRequired: boolean;
-}
-
-const MEMBER_FIELDS =
-  'userId name email isOwner twoFactorEnabled twoFactorRequired lastActiveAt joinedAt stores { storeId storeName roleId roleName roleTemplate }';
-
-const INVITATION_FIELDS =
-  'id email name twoFactorRequired sentAt expiresAt stores { storeId roleId }';
+export type AcceptedInvitation = ResultOf<typeof ACCEPT_INVITATION>['acceptInvitation'];
 
 /**
  * Reads the account's team (screen 09).
@@ -95,11 +102,7 @@ const INVITATION_FIELDS =
  * @throws GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
  */
 export async function fetchTeamMembers(accountId: string): Promise<readonly TeamMember[]> {
-  const result = await requestGraphql<{ teamMembers: TeamMember[] }>(
-    `query ($id: ID!) { teamMembers(accountId: $id) { ${MEMBER_FIELDS} } }`,
-    { id: accountId },
-  );
-  return result.teamMembers;
+  return (await requestGraphql(TEAM_MEMBERS, { id: accountId })).teamMembers;
 }
 
 /**
@@ -110,11 +113,7 @@ export async function fetchTeamMembers(accountId: string): Promise<readonly Team
  * @throws GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
  */
 export async function fetchTeamInvitations(accountId: string): Promise<readonly TeamInvitation[]> {
-  const result = await requestGraphql<{ teamInvitations: TeamInvitation[] }>(
-    `query ($id: ID!) { teamInvitations(accountId: $id) { ${INVITATION_FIELDS} } }`,
-    { id: accountId },
-  );
-  return result.teamInvitations;
+  return (await requestGraphql(TEAM_INVITATIONS, { id: accountId })).teamInvitations;
 }
 
 /**
@@ -129,11 +128,7 @@ export async function sendTeamInvitation(
   accountId: string,
   draft: InvitationDraft,
 ): Promise<TeamInvitation> {
-  const result = await requestGraphql<{ inviteTeamMember: TeamInvitation }>(
-    `mutation ($id: ID!, $input: InviteTeamMemberInput!) { inviteTeamMember(accountId: $id, input: $input) { ${INVITATION_FIELDS} } }`,
-    { id: accountId, input: draft },
-  );
-  return result.inviteTeamMember;
+  return (await requestGraphql(INVITE_MEMBER, { id: accountId, input: draft })).inviteTeamMember;
 }
 
 /**
@@ -144,9 +139,7 @@ export async function sendTeamInvitation(
  * @throws GraphqlRequestError `NOT_FOUND`, `FORBIDDEN`, `EMAIL_FAILED`.
  */
 export async function resendTeamInvitation(invitationId: string): Promise<void> {
-  await requestGraphql('mutation ($id: ID!) { resendInvitation(invitationId: $id) { id } }', {
-    id: invitationId,
-  });
+  await requestGraphql(RESEND_INVITATION, { id: invitationId });
 }
 
 /**
@@ -157,9 +150,7 @@ export async function resendTeamInvitation(invitationId: string): Promise<void> 
  * @throws GraphqlRequestError `NOT_FOUND`, `FORBIDDEN`.
  */
 export async function revokeTeamInvitation(invitationId: string): Promise<void> {
-  await requestGraphql('mutation ($id: ID!) { revokeInvitation(invitationId: $id) }', {
-    id: invitationId,
-  });
+  await requestGraphql(REVOKE_INVITATION, { id: invitationId });
 }
 
 /**
@@ -176,10 +167,7 @@ export async function saveTeamMemberAccess(
   userId: string,
   stores: readonly StoreRoleChoice[],
 ): Promise<void> {
-  await requestGraphql(
-    'mutation ($id: ID!, $user: ID!, $stores: [StoreRoleInput!]!) { updateTeamMember(accountId: $id, userId: $user, stores: $stores) }',
-    { id: accountId, user: userId, stores },
-  );
+  await requestGraphql(UPDATE_MEMBER, { id: accountId, user: userId, stores: [...stores] });
 }
 
 /**
@@ -191,10 +179,7 @@ export async function saveTeamMemberAccess(
  * @throws GraphqlRequestError `OWNER_LOCKED`, `SELF`, `FORBIDDEN`.
  */
 export async function removeTeamMemberAccess(accountId: string, userId: string): Promise<void> {
-  await requestGraphql(
-    'mutation ($id: ID!, $user: ID!) { removeTeamMember(accountId: $id, userId: $user) }',
-    { id: accountId, user: userId },
-  );
+  await requestGraphql(REMOVE_MEMBER, { id: accountId, user: userId });
 }
 
 /**
@@ -211,10 +196,7 @@ export async function transferOwnership(
   newOwnerUserId: string,
   confirmation: string,
 ): Promise<void> {
-  await requestGraphql(
-    'mutation ($id: ID!, $owner: ID!, $confirmation: String!) { transferAccountOwnership(accountId: $id, newOwnerUserId: $owner, confirmation: $confirmation) }',
-    { id: accountId, owner: newOwnerUserId, confirmation },
-  );
+  await requestGraphql(TRANSFER_OWNERSHIP, { id: accountId, owner: newOwnerUserId, confirmation });
 }
 
 /**
@@ -225,11 +207,7 @@ export async function transferOwnership(
  * @throws GraphqlRequestError `INVITATION_INVALID`, `RATE_LIMITED`.
  */
 export async function fetchInvitationPreview(token: string): Promise<InvitationPreview> {
-  const result = await requestGraphql<{ invitation: InvitationPreview }>(
-    'query ($token: String!) { invitation(token: $token) { accountName inviterName email name twoFactorRequired hasAccount expiresAt stores { storeId storeName roleName roleTemplate permissions { area level export } } } }',
-    { token },
-  );
-  return result.invitation;
+  return (await requestGraphql(INVITATION_PREVIEW, { token })).invitation;
 }
 
 /**
@@ -240,9 +218,5 @@ export async function fetchInvitationPreview(token: string): Promise<InvitationP
  * @throws GraphqlRequestError `INVITATION_INVALID`, `EMAIL_MISMATCH`, `ALREADY_MEMBER`.
  */
 export async function acceptTeamInvitation(token: string): Promise<AcceptedInvitation> {
-  const result = await requestGraphql<{ acceptInvitation: AcceptedInvitation }>(
-    'mutation ($token: String!) { acceptInvitation(token: $token) { accountId storeIds twoFactorSetupRequired } }',
-    { token },
-  );
-  return result.acceptInvitation;
+  return (await requestGraphql(ACCEPT_INVITATION, { token })).acceptInvitation;
 }

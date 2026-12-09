@@ -534,5 +534,11 @@
   "admin.subscriptions.forbidden": "ليس لديك وصول إلى الاشتراكات.",
   "admin.subscriptions.empty": "لم يختر أي متجر خطة بعد.",
   "admin.activity.action.store.archived": "أرشف المتجر {store}",
-  "admin.activity.action.store.restored": "استعاد المتجر {store}"
+  "admin.activity.action.store.restored": "استعاد المتجر {store}",
+  "admin.notFound.title": "الصفحة غير موجودة",
+  "admin.notFound.body": "هذه الصفحة أو هذا المتجر غير موجود، أو ليس لديك وصول إليه.",
+  "admin.notFound.action": "الذهاب إلى متاجرك",
+  "admin.error.title": "حدث خطأ",
+  "admin.error.body": "تعذّر تحميل هذه الصفحة. حاول مرة أخرى، وإن تكرر ذلك فأعد تحميل الصفحة.",
+  "admin.error.retry": "حاول مرة أخرى"
 }

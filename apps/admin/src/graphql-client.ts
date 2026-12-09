@@ -1,8 +1,11 @@
 /**
- * A small GraphQL client for the admin: POSTs JSON to `/api/graphql` with the session cookie
- * and the shown language. The full client is chosen in P1-09 (ADR-0013).
+ * The admin's GraphQL client (ADR-0015): POSTs a typed document (`parseGraphql`) as JSON to
+ * `/api/graphql` with the session cookie and the shown language; TanStack Query caches the
+ * results.
  * @module admin
  */
+import { print } from '@0no-co/graphql.web';
+import type { TadaDocumentNode } from 'gql.tada';
 
 /** A refused GraphQL request: the server's `code` (and `field` for validation). */
 export class GraphqlRequestError extends Error {
@@ -26,17 +29,19 @@ export class GraphqlRequestError extends Error {
 }
 
 /**
- * Runs one GraphQL operation and returns its data.
+ * Runs one GraphQL operation and returns its data, typed from the document.
  *
- * @param query - The operation text.
- * @param variables - Its variables.
+ * @param operation - The operation, from `parseGraphql`.
+ * @param variables - Its variables, typed from the document.
  * @returns The `data` of the answer.
  * @throws GraphqlRequestError with the first error's code, or `NETWORK`.
+ * @see parseGraphql - typed documents.
  */
-export async function requestGraphql<T>(
-  query: string,
-  variables: Record<string, unknown> = {},
+export async function requestGraphql<T, V extends Record<string, unknown>>(
+  operation: TadaDocumentNode<T, V>,
+  ...[variables]: Record<string, never> extends V ? [V?] : [V]
 ): Promise<T> {
+  const query = print(operation);
   let response: Response;
   try {
     response = await fetch('/api/graphql', {
@@ -47,7 +52,7 @@ export async function requestGraphql<T>(
         'content-type': 'application/json',
         'accept-language': document.documentElement.lang || 'ar',
       },
-      body: JSON.stringify({ query, variables }),
+      body: JSON.stringify({ query, variables: variables ?? {} }),
     });
   } catch {
     throw new GraphqlRequestError('NETWORK');

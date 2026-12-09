@@ -52,6 +52,8 @@ jobs:
         run: pnpm registry:check
       - id: tokens-check
         run: pnpm tokens:check
+      - id: graphql-check
+        run: pnpm graphql:check
       - id: dup
         run: pnpm dup
       - id: deps

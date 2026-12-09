@@ -3,32 +3,32 @@
  * the admin.
  * @module admin
  */
-import type { AuditAction, AuditCategory } from '@zkzok/core/audit/catalog';
+import type { AuditAction } from '@zkzok/core/audit/catalog';
 import { requestGraphql } from './graphql-client.ts';
+import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
 
-/** One recorded action, its details parsed. */
-export interface ActivityEvent {
-  readonly id: string;
-  readonly occurredAt: string;
-  readonly actorType: string;
-  readonly actorUserId: string | null;
-  readonly actorName: string;
+const ACTIVITY_LOG = parseGraphql(`
+  query ActivityLog($id: ID!, $filter: ActivityFilterInput, $first: Int!, $after: String) {
+    activityLog(accountId: $id, filter: $filter, first: $first, after: $after) {
+      nextCursor
+      events {
+        id occurredAt actorType actorUserId actorName action category storeIds details source ipMasked
+      }
+    }
+  }
+`);
+
+/** An event as the API sends it (details as JSON text). */
+type RawActivityEvent = ResultOf<typeof ACTIVITY_LOG>['activityLog']['events'][number];
+
+/** One recorded action, its action narrowed and its details parsed. */
+export type ActivityEvent = Omit<RawActivityEvent, 'action' | 'details'> & {
   readonly action: AuditAction;
-  readonly category: AuditCategory;
-  readonly storeIds: readonly string[];
   readonly details: Readonly<Record<string, unknown>>;
-  readonly source: string;
-  readonly ipMasked: string | null;
-}
+};
 
 /** What screen 86 filters by. */
-export interface ActivityFilter {
-  readonly storeId?: string;
-  readonly actorUserId?: string;
-  readonly category?: AuditCategory;
-  readonly periodDays?: number;
-  readonly search?: string;
-}
+export type ActivityFilter = NonNullable<VariablesOf<typeof ACTIVITY_LOG>['filter']>;
 
 /** A page of events and where the next one starts. */
 export interface ActivityPage {
@@ -52,19 +52,18 @@ export async function fetchActivityPage(
   first: number,
   after: string | null,
 ): Promise<ActivityPage> {
-  const result = await requestGraphql<{
-    activityLog: {
-      events: (Omit<ActivityEvent, 'details'> & { details: string })[];
-      nextCursor: string | null;
-    };
-  }>(
-    'query ($id: ID!, $filter: ActivityFilterInput, $first: Int!, $after: String) { activityLog(accountId: $id, filter: $filter, first: $first, after: $after) { nextCursor events { id occurredAt actorType actorUserId actorName action category storeIds details source ipMasked } } }',
-    { id: accountId, filter, first, after },
-  );
+  const { activityLog } = await requestGraphql(ACTIVITY_LOG, {
+    id: accountId,
+    filter,
+    first,
+    after,
+  });
   return {
-    nextCursor: result.activityLog.nextCursor,
-    events: result.activityLog.events.map((event) => ({
+    nextCursor: activityLog.nextCursor,
+    events: activityLog.events.map((event) => ({
       ...event,
+      // The API's catalog of actions; an unknown one shows its code.
+      action: event.action as AuditAction,
       details: JSON.parse(event.details) as Record<string, unknown>,
     })),
   };

@@ -19,6 +19,8 @@ import {
   createGraphqlSchema,
   createQueryLimitRules,
   type GraphqlContext,
+  renderGraphqlSchema,
+  writeGraphqlSchema,
 } from '../src/graphql/index.ts';
 import { accountMembers } from '../src/modules/accounts/index.ts';
 import {
@@ -539,5 +541,20 @@ describe('the account hub over GraphQL (P1-08)', () => {
         (event) => event.action,
       ),
     ).toEqual(['store.restored', 'store.archived', 'store.created']);
+  });
+});
+
+describe('the schema file for the admin (ADR-0015)', () => {
+  it('writes the SDL, then finds it current, and stale after a change', async () => {
+    const { mkdtemp, writeFile } = await import('node:fs/promises');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const file = join(await mkdtemp(join(tmpdir(), 'zkzok-schema-')), 'schema.graphql');
+    expect(await writeGraphqlSchema(file, true)).toBe(false);
+    expect(await writeGraphqlSchema(file, false)).toBe(true);
+    expect(await writeGraphqlSchema(file, true)).toBe(true);
+    expect(renderGraphqlSchema()).toContain('type Query');
+    await writeFile(file, 'type Query { stale: Boolean }');
+    expect(await writeGraphqlSchema(file, true)).toBe(false);
   });
 });

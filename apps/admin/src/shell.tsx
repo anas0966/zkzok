@@ -33,17 +33,18 @@ import {
 } from './current-account.ts';
 import { useAccountStores } from './hub-parts.tsx';
 import type { AdminCatalog } from './messages.ts';
+import { AccountNotices } from './pages.tsx';
 import { readInitials } from './team-dialogs.tsx';
 import { SESSION_QUERY_KEY } from './session.ts';
 
-/** Sidebar entries of the current store: path, icon and label key. */
-const NAVIGATION = [
-  { to: '/', icon: 'home', label: 'admin.nav.home' },
-  { to: '/orders', icon: 'cart', label: 'admin.nav.orders' },
-  { to: '/products', icon: 'tag', label: 'admin.nav.products' },
-  { to: '/customers', icon: 'users', label: 'admin.nav.customers' },
-  { to: '/settings', icon: 'settings', label: 'admin.nav.settings' },
-] as const satisfies readonly { to: string; icon: IconName; label: keyof AdminCatalog }[];
+/** The current store's sections: path under `/s/$storeId`, icon and label key. */
+const STORE_NAVIGATION = [
+  { section: '', icon: 'home', label: 'admin.nav.home' },
+  { section: 'orders', icon: 'cart', label: 'admin.nav.orders' },
+  { section: 'products', icon: 'tag', label: 'admin.nav.products' },
+  { section: 'customers', icon: 'users', label: 'admin.nav.customers' },
+  { section: 'settings', icon: 'settings', label: 'admin.nav.settings' },
+] as const satisfies readonly { section: string; icon: IconName; label: keyof AdminCatalog }[];
 
 /**
  * The account switcher (top of the sidebar): the current account and its store count; with
@@ -130,13 +131,49 @@ function StoreSwitcher(): React.JSX.Element | null {
             className="w-full text-start"
             onClick={() => {
               chooseCurrentStore(store.id);
-              void navigate({ to: '/' });
+              void navigate({ to: '/s/$storeId', params: { storeId: store.id } });
             }}
           >
             {store.name}
           </button>
         </SidebarItem>
       ))}
+    </div>
+  );
+}
+
+/**
+ * The current store's sections (home, orders, products…), linked under `/s/$storeId`;
+ * hidden while no store is open.
+ *
+ * @param props - The current path, to mark the open section.
+ * @returns The links, or nothing.
+ */
+function StoreSections({ pathname }: { readonly pathname: string }): React.JSX.Element | null {
+  const { t } = useI18n<AdminCatalog>();
+  const { stores } = useAccountStores();
+  const open = stores.filter((store) => store.status !== 'archived');
+  const storeId = useCurrentStoreId(open.map((store) => store.id));
+  if (!storeId) return null;
+  const base = `/s/${storeId}`;
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="px-2 pt-2 text-label-small text-muted-foreground">
+        {t('admin.nav.storeGroup')}
+      </span>
+      {STORE_NAVIGATION.map((item) => {
+        const path = item.section ? `${base}/${item.section}` : base;
+        return (
+          <SidebarItem
+            key={item.section}
+            icon={item.icon}
+            active={item.section ? pathname.startsWith(path) : pathname === base}
+            asChild
+          >
+            <Link to={path}>{t(item.label)}</Link>
+          </SidebarItem>
+        );
+      })}
     </div>
   );
 }
@@ -262,19 +299,7 @@ export function AdminShell(): React.JSX.Element {
             <Link to="/team">{t('admin.nav.team')}</Link>
           </SidebarItem>
           <StoreSwitcher />
-          <span className="px-2 pt-2 text-label-small text-muted-foreground">
-            {t('admin.nav.storeGroup')}
-          </span>
-          {NAVIGATION.map((item) => (
-            <SidebarItem
-              key={item.to}
-              icon={item.icon}
-              active={item.to === '/' ? pathname === '/' : pathname.startsWith(item.to)}
-              asChild
-            >
-              <Link to={item.to}>{t(item.label)}</Link>
-            </SidebarItem>
-          ))}
+          <StoreSections pathname={pathname} />
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -300,6 +325,7 @@ export function AdminShell(): React.JSX.Element {
           <AccountMenu />
         </header>
         <main className="flex flex-1 flex-col gap-6 p-6">
+          <AccountNotices />
           <Outlet />
         </main>
       </div>

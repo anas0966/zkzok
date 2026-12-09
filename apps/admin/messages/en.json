@@ -534,5 +534,11 @@
   "admin.subscriptions.forbidden": "You don’t have access to subscriptions.",
   "admin.subscriptions.empty": "No store has chosen a plan yet.",
   "admin.activity.action.store.archived": "Archived the store {store}",
-  "admin.activity.action.store.restored": "Restored the store {store}"
+  "admin.activity.action.store.restored": "Restored the store {store}",
+  "admin.notFound.title": "Page not found",
+  "admin.notFound.body": "This page or store doesn’t exist, or you don’t have access to it.",
+  "admin.notFound.action": "Go to your stores",
+  "admin.error.title": "Something went wrong",
+  "admin.error.body": "This page couldn’t be loaded. Try again; if it keeps happening, reload the page.",
+  "admin.error.retry": "Try again"
 }

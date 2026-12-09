@@ -2,7 +2,7 @@
 
 # Module `core`
 
-8 functions · calls into: accounts, permissions, stores, team
+10 functions · calls into: accounts, permissions, stores, team
 
 ### `createAliasLimitRule`
 
@@ -58,7 +58,7 @@ createGraphqlSchema(): GraphQLSchema
 - **File:** `packages/core/src/graphql/schema.ts:41`
 - **Returns:** The executable schema.
 - **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql)
-- **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute)
+- **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`core.renderGraphqlSchema`](core.md#rendergraphqlschema)
 - **See:** `registerStoreGraphql` — the stores module's part.
 
 ### `createQueryLimitRules`
@@ -93,6 +93,20 @@ readAuditOrigin(context: SignedInGraphqlContext): {
 - **Calls:** —
 - **Called by:** —
 
+### `renderGraphqlSchema`
+
+Prints the schema as SDL, types sorted so the file changes only when the schema does.
+
+```ts
+renderGraphqlSchema(): string
+```
+
+- **File:** `packages/core/src/graphql/schema-cli.ts:20`
+- **Returns:** The SDL, with a header.
+- **Calls:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **Called by:** [`core.writeGraphqlSchema`](core.md#writegraphqlschema)
+- **See:** `createGraphqlSchema` — the schema.
+
 ### `requireViewer`
 
 Narrows a context to a signed-in one inside a field guarded by `signedIn`.
@@ -121,4 +135,19 @@ rethrowAsGraphqlError(error: unknown): never
 - **Returns:** Never; always throws.
 - **Throws:** GraphQLError for a `ServiceError`, the original error otherwise.
 - **Calls:** —
+- **Called by:** —
+
+### `writeGraphqlSchema`
+
+Writes the SDL to a file, or with `check` compares it and reports a stale file.
+
+```ts
+writeGraphqlSchema(file: string, check: boolean): Promise<boolean>
+```
+
+- **File:** `packages/core/src/graphql/schema-cli.ts:31`
+- **Param `file`:** Where the SDL lives.
+- **Param `check`:** Compare instead of writing.
+- **Returns:** True when the file is (now) current.
+- **Calls:** [`core.renderGraphqlSchema`](core.md#rendergraphqlschema)
 - **Called by:** —
