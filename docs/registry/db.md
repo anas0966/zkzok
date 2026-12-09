@@ -2,7 +2,7 @@
 
 # Module `db`
 
-14 functions · calls into: config
+15 functions · calls into: config
 
 ### `assertTenantIsolation`
 
@@ -65,6 +65,21 @@ createAccountScopedPolicies(accountColumn: PgColumn): PgPolicy[]
 - **Calls:** —
 - **Called by:** —
 - **See:** `runInTenantContext` — sets `app.account_id`.
+
+### `createAppendOnlyPolicies`
+
+Policies for a log owned by an account that nobody may change: rows can be read and added within the account (`app.account_id`), never updated or deleted (no policy allows it). Pair it with a migration revoking UPDATE and DELETE from the app role, and FORCE RLS.
+
+```ts
+createAppendOnlyPolicies(accountColumn: PgColumn): PgPolicy[]
+```
+
+- **File:** `packages/db/src/policies.ts:98`
+- **Param `accountColumn`:** The table's `account_id` column.
+- **Returns:** The policies, for the table's extra config.
+- **Calls:** —
+- **Called by:** —
+- **See:** `createAccountScopedPolicies` — the read-write variant.
 
 ### `createDatabaseClient`
 
@@ -188,7 +203,7 @@ runInTenantContext(client: DatabaseClient, context: TenantContext, work: (tx: Te
 - **Returns:** What the work returns.
 - **Throws:** Error naming the field when an id is not a UUID, or whatever the work throws.
 - **Calls:** —
-- **Called by:** [`accounts.addAccountMember`](accounts.md#addaccountmember), [`accounts.countAccountOwners`](accounts.md#countaccountowners), [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMember`](accounts.md#findaccountmember), [`accounts.findAccountName`](accounts.md#findaccountname), [`accounts.listAccountMembers`](accounts.md#listaccountmembers), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`accounts.removeAccountMember`](accounts.md#removeaccountmember), [`accounts.setAccountMemberRole`](accounts.md#setaccountmemberrole), [`db.assertTenantIsolation`](db.md#asserttenantisolation), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.createRole`](permissions.md#createrole), [`permissions.deleteRole`](permissions.md#deleterole), [`permissions.filterVisibleStoreIds`](permissions.md#filtervisiblestoreids), [`permissions.findTemplateRoleId`](permissions.md#findtemplateroleid), [`permissions.listAccountRoleAssignments`](permissions.md#listaccountroleassignments), [`permissions.listAccountRoles`](permissions.md#listaccountroles), [`permissions.listAccountRolesById`](permissions.md#listaccountrolesbyid), [`permissions.removeMemberStoreRoles`](permissions.md#removememberstoreroles), [`permissions.replaceMemberStoreRoles`](permissions.md#replacememberstoreroles), [`permissions.resolveAccountAccess`](permissions.md#resolveaccountaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`permissions.updateRole`](permissions.md#updaterole), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.listAccountStoreNames`](stores.md#listaccountstorenames), [`stores.listUserStores`](stores.md#listuserstores), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.inviteTeamMember`](team.md#inviteteammember), [`team.listPendingInvitations`](team.md#listpendinginvitations), [`team.resendInvitation`](team.md#resendinvitation), [`team.revokeInvitation`](team.md#revokeinvitation)
+- **Called by:** [`accounts.addAccountMember`](accounts.md#addaccountmember), [`accounts.countAccountOwners`](accounts.md#countaccountowners), [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMember`](accounts.md#findaccountmember), [`accounts.findAccountName`](accounts.md#findaccountname), [`accounts.listAccountMembers`](accounts.md#listaccountmembers), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`accounts.removeAccountMember`](accounts.md#removeaccountmember), [`accounts.setAccountMemberRole`](accounts.md#setaccountmemberrole), [`audit.listAuditEvents`](audit.md#listauditevents), [`audit.recordAuditEvent`](audit.md#recordauditevent), [`db.assertTenantIsolation`](db.md#asserttenantisolation), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.createRole`](permissions.md#createrole), [`permissions.deleteRole`](permissions.md#deleterole), [`permissions.filterVisibleStoreIds`](permissions.md#filtervisiblestoreids), [`permissions.findTemplateRoleId`](permissions.md#findtemplateroleid), [`permissions.listAccountRoleAssignments`](permissions.md#listaccountroleassignments), [`permissions.listAccountRoles`](permissions.md#listaccountroles), [`permissions.listAccountRolesById`](permissions.md#listaccountrolesbyid), [`permissions.removeMemberStoreRoles`](permissions.md#removememberstoreroles), [`permissions.replaceMemberStoreRoles`](permissions.md#replacememberstoreroles), [`permissions.resolveAccountAccess`](permissions.md#resolveaccountaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`permissions.updateRole`](permissions.md#updaterole), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.listAccountStoreNames`](stores.md#listaccountstorenames), [`stores.listUserStores`](stores.md#listuserstores), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.inviteTeamMember`](team.md#inviteteammember), [`team.listPendingInvitations`](team.md#listpendinginvitations), [`team.resendInvitation`](team.md#resendinvitation), [`team.revokeInvitation`](team.md#revokeinvitation)
 - **See:** `createAccountScopedPolicies` — policies that read `app.account_id`.
 - **See:** `createStoreScopedPolicies` — policies that read `app.store_id`.
 
@@ -206,7 +221,7 @@ runInTransaction(client: DatabaseClient, work: (client: DatabaseClient) => Promi
 - **Returns:** What the work returns.
 - **Throws:** Whatever the work throws, after rolling everything back.
 - **Calls:** —
-- **Called by:** [`team.acceptInvitation`](team.md#acceptinvitation), [`team.removeTeamMember`](team.md#removeteammember), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.removeTeamMember`](team.md#removeteammember), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `runInTenantContext` — what each service opens inside it.
 
 ### `runMigrations`

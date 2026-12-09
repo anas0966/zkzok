@@ -19,6 +19,7 @@ export {
 } from './tenant-context.ts';
 export {
   createAccountScopedPolicies,
+  createAppendOnlyPolicies,
   createSecretReadPolicies,
   createStoreScopedPolicies,
   createUserReadPolicies,

@@ -1,0 +1,534 @@
+/**
+ * The activity log (Figma 86): who did what, in which store, when and from where, with
+ * search, filters, paging and CSV export; and the "Recent activity" card (Figma 07), shown on
+ * the home page until the account hub arrives (P1-08).
+ * @module admin
+ */
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { AUDIT_CATEGORIES, AUDIT_PERIOD_DAYS, type AuditCategory } from '@zkzok/core/audit/catalog';
+import { hasAccess, type RoleTemplate } from '@zkzok/core/permissions/catalog';
+import { formatDate, formatList, type SupportedLocale } from '@zkzok/i18n';
+import { useI18n } from '@zkzok/i18n/react';
+import {
+  Alert,
+  Avatar,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  EmptyState,
+  Icon,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  type IconName,
+} from '@zkzok/ui';
+import { useState } from 'react';
+import { fetchActivityPage, type ActivityEvent, type ActivityFilter } from './activity-api.ts';
+import { buildCsv, downloadCsvFile } from './csv.ts';
+import type { AdminCatalog } from './messages.ts';
+import { formatRoleName } from './permission-matrix.tsx';
+import { ACCOUNTS_QUERY_KEY, fetchMyAccounts } from './roles-api.ts';
+import { STORES_QUERY_KEY } from './session.ts';
+import { fetchMyStores } from './setup-api.ts';
+import { fetchTeamMembers } from './team-api.ts';
+import { readInitials } from './team-dialogs.tsx';
+
+/** The admin translator. */
+type Translate = ReturnType<typeof useI18n<AdminCatalog>>['t'];
+
+/** Events per page of screen 86. */
+const ACTIVITY_PAGE_SIZE = 50;
+
+/** At most this many events go into one export. */
+const EXPORT_LIMIT = 1000;
+
+/** The label of each period. */
+const PERIOD_LABEL_KEYS: Readonly<Record<(typeof AUDIT_PERIOD_DAYS)[number], keyof AdminCatalog>> =
+  {
+    1: 'admin.activity.period.1',
+    7: 'admin.activity.period.7',
+    30: 'admin.activity.period.30',
+    90: 'admin.activity.period.90',
+    365: 'admin.activity.period.365',
+  };
+
+/** The icon of each type (card and table). */
+const CATEGORY_ICONS: Readonly<Record<AuditCategory, IconName>> = {
+  store: 'store',
+  role: 'shield',
+  team: 'users',
+  security: 'lock',
+};
+
+/**
+ * Reads a text value from an event's details.
+ *
+ * @param details - The details.
+ * @param key - The value's name.
+ * @returns The text, or an empty string.
+ */
+function readDetailText(details: ActivityEvent['details'], key: string): string {
+  const value = details[key];
+  return typeof value === 'string' ? value : '';
+}
+
+/**
+ * Names the roles of an invitation or access change: "Accountant in Urban Threads, …".
+ *
+ * @param t - The admin translator.
+ * @param locale - The admin's language (list joining).
+ * @param details - The event's details (`stores`).
+ * @returns The list, or "no store access".
+ */
+function describeStoreRoles(
+  t: Translate,
+  locale: SupportedLocale,
+  details: ActivityEvent['details'],
+): string {
+  const stores = Array.isArray(details['stores'])
+    ? (details['stores'] as { storeName?: unknown; roleName?: unknown; roleTemplate?: unknown }[])
+    : [];
+  if (stores.length === 0) return t('admin.activity.noStores');
+  return formatList(
+    locale,
+    stores.map((store) =>
+      t('admin.activity.roleIn', {
+        role: formatRoleName(t, {
+          template:
+            typeof store.roleTemplate === 'string' ? (store.roleTemplate as RoleTemplate) : null,
+          name: typeof store.roleName === 'string' ? store.roleName : '',
+        }),
+        store: typeof store.storeName === 'string' ? store.storeName : '',
+      }),
+    ),
+  );
+}
+
+/**
+ * Says what an event was, in the admin's language (screen 86 "Action").
+ *
+ * @param t - The admin translator.
+ * @param locale - The admin's language.
+ * @param event - The event.
+ * @returns The sentence.
+ */
+function describeAuditEvent(t: Translate, locale: SupportedLocale, event: ActivityEvent): string {
+  const { details } = event;
+  const role = formatRoleName(t, {
+    template:
+      typeof details['roleTemplate'] === 'string'
+        ? (details['roleTemplate'] as RoleTemplate)
+        : null,
+    name: readDetailText(details, 'roleName'),
+  });
+  const plan = readDetailText(details, 'plan');
+  return t(`admin.activity.action.${event.action}`, {
+    store: readDetailText(details, 'storeName'),
+    role,
+    plan:
+      plan === 'basic' || plan === 'pro' || plan === 'advanced'
+        ? t(`admin.setup.plan.name.${plan}`)
+        : plan,
+    email: readDetailText(details, 'email'),
+    member: readDetailText(details, 'memberName') || readDetailText(details, 'newOwnerName'),
+    roles: describeStoreRoles(t, locale, details),
+  });
+}
+
+/**
+ * Formats when an event happened: "Today 10:41", "Yesterday 09:30", or "Nov 30, 14:05".
+ *
+ * @param t - The admin translator.
+ * @param locale - The admin's language.
+ * @param value - An ISO date.
+ * @param now - The current time (tests pass a fixed one).
+ * @returns The text.
+ */
+function formatActivityTime(
+  t: Translate,
+  locale: SupportedLocale,
+  value: string,
+  now = new Date(),
+): string {
+  const date = new Date(value);
+  const time = formatDate(locale, date, { hour: 'numeric', minute: '2-digit' });
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (date.getTime() >= startOfToday) return t('admin.activity.today', { time });
+  if (date.getTime() >= startOfToday - 86_400_000) return t('admin.activity.yesterday', { time });
+  return formatDate(locale, date, {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+/**
+ * Names the stores an event concerns, or "Account" for an account-wide one.
+ *
+ * @param t - The admin translator.
+ * @param locale - The admin's language.
+ * @param event - The event.
+ * @param storeNames - Names by store id.
+ * @returns The text.
+ */
+function describeEventStores(
+  t: Translate,
+  locale: SupportedLocale,
+  event: ActivityEvent,
+  storeNames: ReadonlyMap<string, string>,
+): string {
+  if (event.storeIds.length === 0) return t('admin.activity.accountWide');
+  return formatList(
+    locale,
+    event.storeIds.map((id) => storeNames.get(id) ?? readDetailText(event.details, 'storeName')),
+  );
+}
+
+/**
+ * Says where an event came from: "Web · 94.249.x.x".
+ *
+ * @param t - The admin translator.
+ * @param event - The event.
+ * @returns The text.
+ */
+function describeEventSource(t: Translate, event: ActivityEvent): string {
+  const source = t(
+    event.source === 'system' ? 'admin.activity.source.system' : 'admin.activity.source.web',
+  );
+  return event.ipMasked ? `${source} · ${event.ipMasked}` : source;
+}
+
+/**
+ * Reads the person's first account and the stores they see in it.
+ *
+ * @returns The account (if loaded), its stores' names, and whether they may export.
+ */
+function useActivityAccount() {
+  const accounts = useQuery({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts });
+  const stores = useQuery({ queryKey: STORES_QUERY_KEY, queryFn: fetchMyStores });
+  const account = accounts.data?.[0];
+  const settings = account?.permissions.find((row) => row.area === 'settings');
+  const storeNames = new Map(
+    (stores.data ?? [])
+      .filter((store) => store.accountId === account?.id)
+      .map((store) => [store.id, store.name]),
+  );
+  return {
+    account,
+    storeNames,
+    canView: hasAccess(settings, 'view'),
+    canExport: hasAccess(settings, 'export'),
+  };
+}
+
+/**
+ * Screen 86: the account's activity log.
+ *
+ * @returns The page.
+ */
+export function ActivityPage(): React.JSX.Element {
+  const { t, locale } = useI18n<AdminCatalog>();
+  const { account, storeNames, canExport } = useActivityAccount();
+  const accountId = account?.id ?? '';
+  const [search, setSearch] = useState('');
+  const [storeId, setStoreId] = useState('all');
+  const [actorUserId, setActorUserId] = useState('all');
+  const [category, setCategory] = useState('all');
+  const [periodDays, setPeriodDays] = useState(7);
+  const members = useQuery({
+    queryKey: ['team', accountId, 'members'],
+    queryFn: () => fetchTeamMembers(accountId),
+    enabled: account !== undefined,
+  });
+  const filter: ActivityFilter = {
+    periodDays,
+    ...(search.trim() ? { search: search.trim() } : {}),
+    ...(storeId === 'all' ? {} : { storeId }),
+    ...(actorUserId === 'all' ? {} : { actorUserId }),
+    ...(category === 'all' ? {} : { category: category as AuditCategory }),
+  };
+  const log = useInfiniteQuery({
+    queryKey: ['activity', accountId, filter],
+    queryFn: ({ pageParam }) => fetchActivityPage(accountId, filter, ACTIVITY_PAGE_SIZE, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    enabled: account !== undefined,
+  });
+  const events = log.data?.pages.flatMap((page) => page.events) ?? [];
+  const exportLog = async () => {
+    const rows: ActivityEvent[] = [];
+    let after: string | null = null;
+    do {
+      const page = await fetchActivityPage(accountId, filter, 100, after);
+      rows.push(...page.events);
+      after = page.nextCursor;
+    } while (after && rows.length < EXPORT_LIMIT);
+    downloadCsvFile(
+      'activity.csv',
+      buildCsv(
+        [
+          t('admin.activity.column.when'),
+          t('admin.activity.column.who'),
+          t('admin.activity.column.store'),
+          t('admin.activity.column.action'),
+          t('admin.activity.column.from'),
+        ],
+        rows
+          .slice(0, EXPORT_LIMIT)
+          .map((event) => [
+            event.occurredAt,
+            event.actorName,
+            describeEventStores(t, locale, event, storeNames),
+            describeAuditEvent(t, locale, event),
+            describeEventSource(t, event),
+          ]),
+      ),
+    );
+  };
+  return (
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-heading-h3">{t('admin.activity.title')}</h1>
+          <p className="text-body-default text-muted-foreground">{t('admin.activity.subtitle')}</p>
+        </div>
+        {canExport && (
+          <Button
+            variant="outline"
+            icon="dl"
+            onClick={() => {
+              void exportLog();
+            }}
+          >
+            {t('admin.activity.export')}
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          type="search"
+          className="w-64"
+          placeholder={t('admin.activity.search')}
+          aria-label={t('admin.activity.search')}
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+          }}
+        />
+        <FilterSelect
+          label={t('admin.activity.filter.store')}
+          value={storeId}
+          onChange={setStoreId}
+          options={[
+            ['all', t('admin.activity.filter.allStores')],
+            ...[...storeNames].map(([id, name]): [string, string] => [id, name]),
+          ]}
+        />
+        <FilterSelect
+          label={t('admin.activity.filter.person')}
+          value={actorUserId}
+          onChange={setActorUserId}
+          options={[
+            ['all', t('admin.activity.filter.everyone')],
+            ...(members.data ?? []).map((member): [string, string] => [member.userId, member.name]),
+          ]}
+        />
+        <FilterSelect
+          label={t('admin.activity.filter.type')}
+          value={category}
+          onChange={setCategory}
+          options={[
+            ['all', t('admin.activity.filter.allTypes')],
+            ...AUDIT_CATEGORIES.map((type): [string, string] => [
+              type,
+              t(`admin.activity.type.${type}`),
+            ]),
+          ]}
+        />
+        <span className="flex-1" />
+        <FilterSelect
+          label={t('admin.activity.filter.period')}
+          value={String(periodDays)}
+          onChange={(next) => {
+            setPeriodDays(Number(next));
+          }}
+          options={AUDIT_PERIOD_DAYS.map((days): [string, string] => [
+            String(days),
+            t(PERIOD_LABEL_KEYS[days]),
+          ])}
+        />
+      </div>
+      {log.error ? (
+        <Alert variant="destructive" title={t('admin.activity.error')} role="alert" />
+      ) : log.isPending ? (
+        <p className="text-muted-foreground">{t('common.loading')}</p>
+      ) : events.length === 0 ? (
+        <EmptyState
+          icon="file"
+          title={t('admin.activity.empty.title')}
+          description={t('admin.activity.empty.body')}
+        />
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('admin.activity.column.when')}</TableHead>
+              <TableHead>{t('admin.activity.column.who')}</TableHead>
+              <TableHead>{t('admin.activity.column.store')}</TableHead>
+              <TableHead>{t('admin.activity.column.action')}</TableHead>
+              <TableHead>{t('admin.activity.column.from')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {events.map((event) => {
+              const failed = event.action === 'security.signInFailed';
+              return (
+                <TableRow key={event.id}>
+                  <TableCell className="whitespace-nowrap text-body-small">
+                    {formatActivityTime(t, locale, event.occurredAt)}
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-2">
+                      <Avatar
+                        initials={readInitials(event.actorName || t('admin.activity.system'))}
+                        size="sm"
+                      />
+                      {event.actorName || t('admin.activity.system')}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-body-small">
+                    {describeEventStores(t, locale, event, storeNames)}
+                  </TableCell>
+                  <TableCell className={failed ? 'text-destructive' : undefined}>
+                    {describeAuditEvent(t, locale, event)}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-body-small text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <Icon name={failed ? 'alert' : 'monitor'} size={14} />
+                      {t(
+                        event.source === 'system'
+                          ? 'admin.activity.source.system'
+                          : 'admin.activity.source.web',
+                      )}
+                      {event.ipMasked && (
+                        <>
+                          {' · '}
+                          <span dir="ltr">{event.ipMasked}</span>
+                        </>
+                      )}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      )}
+      {log.hasNextPage && (
+        <Button
+          variant="outline"
+          className="self-center"
+          disabled={log.isFetchingNextPage}
+          onClick={() => {
+            void log.fetchNextPage();
+          }}
+        >
+          {t('admin.activity.loadMore')}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+/** Props of `FilterSelect`. */
+interface FilterSelectProps {
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  /** Value and label pairs. */
+  readonly options: readonly (readonly [string, string])[];
+}
+
+/**
+ * One filter of screen 86: a labelled select.
+ *
+ * @param props - Label, value, change handler and options.
+ * @returns The select.
+ */
+function FilterSelect({ label, value, onChange, options }: FilterSelectProps): React.JSX.Element {
+  return (
+    <div className="w-44">
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger aria-label={label}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map(([optionValue, optionLabel]) => (
+            <SelectItem key={optionValue} value={optionValue}>
+              {optionLabel}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+/**
+ * "Recent activity" (Figma 07): the five latest events with a link to the log. Hidden for
+ * people who may not see the log.
+ *
+ * @returns The card, or nothing.
+ */
+export function RecentActivityCard(): React.JSX.Element | null {
+  const { t, locale } = useI18n<AdminCatalog>();
+  const { account, storeNames, canView } = useActivityAccount();
+  const recent = useQuery({
+    queryKey: ['activity', account?.id, 'recent'],
+    queryFn: () => fetchActivityPage(account?.id ?? '', {}, 5, null),
+    enabled: account !== undefined && canView,
+  });
+  if (!canView || !recent.data || recent.data.events.length === 0) return null;
+  return (
+    <Card className="relative">
+      <CardHeader title={t('admin.activity.recent')} description={t('admin.activity.recentHint')} />
+      <Button variant="ghost" className="absolute end-4 top-4" asChild>
+        <Link to="/activity">{t('admin.activity.viewLog')}</Link>
+      </Button>
+      <CardContent>
+        <ul className="flex flex-col gap-4">
+          {recent.data.events.map((event) => (
+            <li key={event.id} className="flex items-center gap-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                <Icon name={CATEGORY_ICONS[event.category]} size={16} />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="text-body-default">
+                  {event.actorName} · {describeAuditEvent(t, locale, event)}
+                </span>
+                <span className="text-body-small text-muted-foreground">
+                  {describeEventStores(t, locale, event, storeNames)}
+                </span>
+              </div>
+              <span className="whitespace-nowrap text-body-small text-muted-foreground">
+                {formatActivityTime(t, locale, event.occurredAt)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}

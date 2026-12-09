@@ -130,6 +130,7 @@ export function registerGraphqlRoute(
         storefrontDomain,
         mailer,
         appUrl,
+        origin: { ip: req.ip },
         consumeRateLimit: (name, rule) => consumeRateLimit(`graphql:${name}:${req.ip}`, rule),
       };
     },

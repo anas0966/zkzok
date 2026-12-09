@@ -45,6 +45,7 @@ const FUNCTION_VERBS = [
   'count',
   'create',
   'decode',
+  // P1-07: the audit log masks addresses and escapes search patterns.
   // P1-06: the team describes access, resends and revokes invitations, transfers ownership.
   'describe',
   'delete',
@@ -57,6 +58,7 @@ const FUNCTION_VERBS = [
   'enable',
   'encode',
   'enqueue',
+  'escape',
   'ensure',
   'expect',
   'export',
@@ -82,6 +84,7 @@ const FUNCTION_VERBS = [
   'make',
   'map',
   'mark',
+  'mask',
   'match',
   'measure',
   'merge',

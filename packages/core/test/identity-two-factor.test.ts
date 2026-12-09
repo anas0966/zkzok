@@ -10,6 +10,7 @@ import {
   closeIdentityHarness,
   createVerifiedUser,
   newEmail,
+  waitForSecurityEvent,
   readCookies,
 } from './identity-harness.ts';
 
@@ -94,6 +95,9 @@ describe('two-factor setup (screen 53)', () => {
     expect(right.status).toBe(200);
     const [enabled] = await client.db.select().from(users).where(eq(users.email, email));
     expect(enabled?.twoFactorEnabled).toBe(true);
+    expect(await waitForSecurityEvent(enabled?.id ?? '', 'twoFactorEnabled')).toMatchObject({
+      ip: '203.0.113.7',
+    });
   });
 
   it('stores neither the secret nor the backup codes as given', async () => {
@@ -212,6 +216,8 @@ describe('two-factor management (screen 84)', () => {
     expect(refused.status).toBe(400);
     const off = await callAuth('/two-factor/disable', { password: PASSWORD }, { cookie });
     expect(off.status).toBe(200);
+    const [user] = await client.db.select().from(users).where(eq(users.email, email));
+    await waitForSecurityEvent(user?.id ?? '', 'twoFactorDisabled');
     const { body, cookie: session } = await signInWithPassword(email);
     expect(body).not.toMatchObject({ twoFactorRedirect: true });
     expect(await readSessionEmail(session)).toBe(email);

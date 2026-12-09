@@ -10,6 +10,8 @@ import {
   type IdentityRateLimitStorage,
 } from '../src/modules/identity/index.ts';
 import type { Mailer, OutgoingEmail } from '../src/modules/mail/index.ts';
+import { recordUserSecurityEvent } from '../src/modules/audit/index.ts';
+import type { IdentitySecurityEvent } from '../src/modules/identity/index.ts';
 import { readInvitedEmail } from '../src/modules/team/index.ts';
 
 const config = readDatabaseConfig({
@@ -43,6 +45,8 @@ const rateLimitStorage: IdentityRateLimitStorage = {
 };
 
 export const logged: string[] = [];
+// Security events identity reported, in order.
+export const securityEvents: IdentitySecurityEvent[] = [];
 export const auth = createIdentityAuth({
   database: client.db,
   secret: 'test-only-secret-with-at-least-32-characters',
@@ -51,6 +55,14 @@ export const auth = createIdentityAuth({
   rateLimitStorage,
   checkLeakedPasswords: false,
   readInvitedEmail: (token) => readInvitedEmail(client, token),
+  recordSecurityEvent: async (event) => {
+    securityEvents.push(event);
+    await recordUserSecurityEvent(client, {
+      userId: event.userId,
+      action: `security.${event.kind}`,
+      ip: event.ip,
+    });
+  },
   logger: {
     warn: (message) => logged.push(message),
     error: (message) => logged.push(message),
@@ -108,6 +120,19 @@ export async function waitForSentEmail(to: string, count = 1): Promise<OutgoingE
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
   throw new Error(`no email #${String(count)} to ${to}`);
+}
+
+// Waits for identity to report a security event about a person (reports are not awaited).
+export async function waitForSecurityEvent(
+  userId: string,
+  kind: IdentitySecurityEvent['kind'],
+): Promise<IdentitySecurityEvent> {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const found = securityEvents.find((event) => event.userId === userId && event.kind === kind);
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error(`no ${kind} event for ${userId}`);
 }
 
 // Reads the 6-digit code out of a verification email.

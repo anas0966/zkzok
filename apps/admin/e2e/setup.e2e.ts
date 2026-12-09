@@ -9,12 +9,7 @@ import {
   expectNoAccessibilityViolations,
   readTestMatrix,
 } from '@zkzok/testing';
-import ar from '../messages/ar.json' with { type: 'json' };
-import en from '../messages/en.json' with { type: 'json' };
-import { ADMIN_URL, signInAsNewUser } from './session.ts';
-
-/** The admin's own texts, per language. */
-const TEXT = { ar, en } as const;
+import { ADMIN_URL, TEXT, signInAsNewUser } from './session.ts';
 
 test('a new person sets up a store in four steps', async ({ page }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);

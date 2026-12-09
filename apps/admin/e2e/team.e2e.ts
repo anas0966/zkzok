@@ -5,12 +5,13 @@
  */
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix, waitForEmail } from '@zkzok/testing';
-import ar from '../messages/ar.json' with { type: 'json' };
-import en from '../messages/en.json' with { type: 'json' };
-import { ADMIN_URL, createTestEmail, signInAsNewUser, useOwnClientAddress } from './session.ts';
-
-/** The admin's own texts, per language. */
-const TEXT = { ar, en } as const;
+import {
+  ADMIN_URL,
+  TEXT,
+  createTestEmail,
+  signInAsNewUser,
+  useOwnClientAddress,
+} from './session.ts';
 
 /** The store `signInAsNewUser` creates. */
 const STORE_NAME = 'E2E Store';

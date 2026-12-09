@@ -1,0 +1,67 @@
+/**
+ * What the audit log records (P1-07): every action with its category, so the admin can
+ * filter by type and describe each event in its own language. Dependency-free, so the
+ * browser can import it (`@zkzok/core/audit/catalog`).
+ * @module audit
+ */
+
+/** The actions recorded, grouped by category (the part before the dot). */
+export const AUDIT_ACTIONS = [
+  'store.created',
+  'store.detailsUpdated',
+  'store.marketsUpdated',
+  'store.planChosen',
+  'role.created',
+  'role.updated',
+  'role.deleted',
+  'team.invited',
+  'team.inviteResent',
+  'team.inviteRevoked',
+  'team.joined',
+  'team.accessChanged',
+  'team.memberRemoved',
+  'team.ownershipTransferred',
+  'security.signInFailed',
+  'security.passwordReset',
+  'security.twoFactorEnabled',
+  'security.twoFactorDisabled',
+  'security.passkeyAdded',
+  'security.passkeyRemoved',
+] as const;
+
+/** One recorded action. */
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** The filter types of screen 86. */
+export const AUDIT_CATEGORIES = ['store', 'role', 'team', 'security'] as const;
+
+/** One filter type. */
+export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
+
+/** The security actions, recorded on every account of the person they concern. */
+export type SecurityAuditAction = Extract<AuditAction, `security.${string}`>;
+
+/** Who acted: a person, or the platform itself (apps and the AI assistant arrive later). */
+export const AUDIT_ACTOR_TYPES = ['user', 'system'] as const;
+
+/** One actor type. */
+export type AuditActorType = (typeof AUDIT_ACTOR_TYPES)[number];
+
+/** Where an action came from (screen 86 "From"). */
+export const AUDIT_SOURCES = ['web', 'system'] as const;
+
+/** One source. */
+export type AuditSource = (typeof AUDIT_SOURCES)[number];
+
+/** How far back screen 86 looks, in days ("Last 7 days"…). */
+export const AUDIT_PERIOD_DAYS = [1, 7, 30, 90, 365] as const;
+
+/**
+ * Reads an action's category.
+ *
+ * @param action - The action.
+ * @returns Its category.
+ */
+export function readAuditCategory(action: AuditAction): AuditCategory {
+  return action.slice(0, action.indexOf('.')) as AuditCategory;
+}

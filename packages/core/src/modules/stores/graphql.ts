@@ -5,7 +5,13 @@
  * @module stores
  */
 import { GraphQLError } from 'graphql';
-import { builder, requireViewer, rethrowAsGraphqlError } from '../../graphql/builder.ts';
+import {
+  builder,
+  readAuditOrigin,
+  requireViewer,
+  rethrowAsGraphqlError,
+} from '../../graphql/builder.ts';
+import { runAudited } from '../audit/index.ts';
 import {
   BILLING_INTERVALS,
   INDUSTRIES,
@@ -207,8 +213,18 @@ builder.mutationFields((t) => ({
     authScopes: { signedIn: true },
     args: { input: t.arg({ type: StoreDetailsInput, required: true }) },
     resolve: (_root, { input }, context) => {
-      const { viewer, database } = requireViewer(context);
-      return createStore(database, viewer.userId, input).catch(rethrowAsGraphqlError);
+      const signedIn = requireViewer(context);
+      return runAudited(
+        signedIn.database,
+        readAuditOrigin(signedIn),
+        (client) => createStore(client, signedIn.viewer.userId, input),
+        (store) => ({
+          accountId: store.accountId,
+          storeIds: [store.id],
+          action: 'store.created',
+          details: { storeName: store.name },
+        }),
+      ).catch(rethrowAsGraphqlError);
     },
   }),
   updateStoreDetails: t.field({
@@ -221,10 +237,18 @@ builder.mutationFields((t) => ({
       input: t.arg({ type: StoreDetailsInput, required: true }),
     },
     resolve: (_root, { storeId, input }, context) => {
-      const { viewer, database } = requireViewer(context);
-      return updateStoreDetails(database, viewer.userId, storeId, input).catch(
-        rethrowAsGraphqlError,
-      );
+      const signedIn = requireViewer(context);
+      return runAudited(
+        signedIn.database,
+        readAuditOrigin(signedIn),
+        (client) => updateStoreDetails(client, signedIn.viewer.userId, storeId, input),
+        (store) => ({
+          accountId: store.accountId,
+          storeIds: [store.id],
+          action: 'store.detailsUpdated',
+          details: { storeName: store.name },
+        }),
+      ).catch(rethrowAsGraphqlError);
     },
   }),
   updateStoreMarkets: t.field({
@@ -238,10 +262,22 @@ builder.mutationFields((t) => ({
       input: t.arg({ type: StoreMarketsInput, required: true }),
     },
     resolve: (_root, { storeId, input }, context) => {
-      const { viewer, database } = requireViewer(context);
-      return updateStoreMarkets(database, viewer.userId, storeId, input).catch(
-        rethrowAsGraphqlError,
-      );
+      const signedIn = requireViewer(context);
+      return runAudited(
+        signedIn.database,
+        readAuditOrigin(signedIn),
+        (client) => updateStoreMarkets(client, signedIn.viewer.userId, storeId, input),
+        (store) => ({
+          accountId: store.accountId,
+          storeIds: [store.id],
+          action: 'store.marketsUpdated',
+          details: {
+            storeName: store.name,
+            languages: store.languages,
+            currencies: store.currencies,
+          },
+        }),
+      ).catch(rethrowAsGraphqlError);
     },
   }),
   chooseStorePlan: t.field({
@@ -255,8 +291,22 @@ builder.mutationFields((t) => ({
       input: t.arg({ type: StorePlanInput, required: true }),
     },
     resolve: (_root, { storeId, input }, context) => {
-      const { viewer, database } = requireViewer(context);
-      return chooseStorePlan(database, viewer.userId, storeId, input).catch(rethrowAsGraphqlError);
+      const signedIn = requireViewer(context);
+      return runAudited(
+        signedIn.database,
+        readAuditOrigin(signedIn),
+        (client) => chooseStorePlan(client, signedIn.viewer.userId, storeId, input),
+        (store) => ({
+          accountId: store.accountId,
+          storeIds: [store.id],
+          action: 'store.planChosen',
+          details: {
+            storeName: store.name,
+            plan: store.plan,
+            billingInterval: store.billingInterval,
+          },
+        }),
+      ).catch(rethrowAsGraphqlError);
     },
   }),
 }));

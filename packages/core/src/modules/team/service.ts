@@ -212,6 +212,7 @@ function listExcludedAreas(permissions: readonly PermissionSet[]): PermissionAre
 /** An invitation as the admin lists it (screen 09, "Pending invites"). */
 export interface TeamInvitation {
   readonly id: string;
+  readonly accountId: string;
   readonly email: string;
   readonly name: string | null;
   readonly invitedByUserId: string;
@@ -383,6 +384,7 @@ export async function inviteTeamMember(
   });
   return {
     id: invitation.id,
+    accountId: invitation.accountId,
     email: invitation.email,
     name: invitation.name,
     invitedByUserId: invitation.invitedByUserId,
@@ -429,6 +431,7 @@ export async function listPendingInvitations(
   );
   return rows.reverse().map((row) => ({
     id: row.id,
+    accountId: row.accountId,
     email: row.email,
     name: row.name,
     invitedByUserId: row.invitedByUserId,
@@ -532,6 +535,7 @@ export async function resendInvitation(
   });
   return {
     id: row.id,
+    accountId: row.accountId,
     email: row.email,
     name: row.name,
     invitedByUserId: row.invitedByUserId,
@@ -548,14 +552,14 @@ export async function resendInvitation(
  * @param client - The database client.
  * @param userId - Who cancels it (settings: edit).
  * @param invitationId - The invitation.
- * @returns Resolves once cancelled.
+ * @returns The invitation as it was (for the audit log).
  * @throws TeamError `NOT_FOUND` or `FORBIDDEN`.
  */
 export async function revokeInvitation(
   client: DatabaseClient,
   userId: string,
   invitationId: string,
-): Promise<void> {
+): Promise<TeamInvitation> {
   const existing = await findPendingInvitation(client, userId, invitationId);
   if (!existing) throw new TeamError('NOT_FOUND');
   await requireTeamAccess(client, userId, existing.accountId, 'edit');
@@ -565,6 +569,21 @@ export async function revokeInvitation(
       .set({ revokedAt: new Date() })
       .where(eq(teamInvitations.id, existing.id)),
   );
+  const stores =
+    (
+      await listInvitationStores(client, { userId, accountId: existing.accountId }, [existing.id])
+    ).get(existing.id) ?? [];
+  return {
+    id: existing.id,
+    accountId: existing.accountId,
+    email: existing.email,
+    name: existing.name,
+    invitedByUserId: existing.invitedByUserId,
+    twoFactorRequired: existing.twoFactorRequired,
+    createdAt: existing.createdAt,
+    expiresAt: existing.expiresAt,
+    stores,
+  };
 }
 
 /**
@@ -628,6 +647,46 @@ export interface InvitationPreview {
   readonly stores: readonly InvitationPreviewStore[];
 }
 
+/** A store and role with what they are called (stores or roles since deleted read as missing). */
+export interface ResolvedStoreRole extends StoreRole {
+  readonly storeName: string | undefined;
+  readonly role: Role | undefined;
+}
+
+/**
+ * Looks up the names behind store and role ids of an account, in the account's context (an
+ * invitation's preview, the audit log).
+ *
+ * @param client - The database client.
+ * @param accountId - The account.
+ * @param stores - Store and role ids.
+ * @returns Each pair with its store name and role.
+ * @see describeInvitation - screen 55.
+ */
+export async function resolveStoreRoles(
+  client: DatabaseClient,
+  accountId: string,
+  stores: readonly StoreRole[],
+): Promise<ResolvedStoreRole[]> {
+  const storeNames = new Map(
+    (await listAccountStoreNames(client, accountId)).map((store) => [store.id, store.name]),
+  );
+  const roles = new Map(
+    (
+      await listAccountRolesById(
+        client,
+        accountId,
+        stores.map((store) => store.roleId),
+      )
+    ).map((role) => [role.id, role]),
+  );
+  return stores.map((store) => ({
+    ...store,
+    storeName: storeNames.get(store.storeId),
+    role: roles.get(store.roleId),
+  }));
+}
+
 /**
  * Describes an invitation to whoever holds its link (screen 55), without signing in.
  *
@@ -648,18 +707,7 @@ export async function describeInvitation(
     (await listInvitationStores(client, { secretHash: invitation.tokenHash }, [invitation.id])).get(
       invitation.id,
     ) ?? [];
-  const storeNames = new Map(
-    (await listAccountStoreNames(client, accountId)).map((store) => [store.id, store.name]),
-  );
-  const roles = new Map(
-    (
-      await listAccountRolesById(
-        client,
-        accountId,
-        stores.map((store) => store.roleId),
-      )
-    ).map((role) => [role.id, role]),
-  );
+  const resolved = await resolveStoreRoles(client, accountId, stores);
   const [inviter] = await listUserProfiles(client.db, [invitation.invitedByUserId]);
   return {
     accountName: (await findAccountName(client, accountId)) ?? '',
@@ -669,10 +717,8 @@ export async function describeInvitation(
     twoFactorRequired: invitation.twoFactorRequired,
     expiresAt: invitation.expiresAt,
     hasAccount: (await findUserIdByEmail(client.db, invitation.email)) !== null,
-    stores: stores.flatMap(({ storeId, roleId }) => {
-      const role = roles.get(roleId);
-      const storeName = storeNames.get(storeId);
-      return role && storeName !== undefined
+    stores: resolved.flatMap(({ storeId, storeName, role }) =>
+      role && storeName !== undefined
         ? [
             {
               storeId,
@@ -682,8 +728,8 @@ export async function describeInvitation(
               permissions: role.permissions,
             },
           ]
-        : [];
-    }),
+        : [],
+    ),
   };
 }
 

@@ -248,6 +248,37 @@ const fakeMember = (
 let fakeMembers: ReturnType<typeof fakeMember>[] = [];
 let fakeInvitations: Record<string, unknown>[] = [];
 
+// The fake activity log (screen 86): two pages.
+const fakeEvent = (id: string, action: string, details: Record<string, unknown>, extra = {}) => ({
+  id,
+  occurredAt: new Date().toISOString(),
+  actorType: 'user',
+  actorUserId: 'user-lina',
+  actorName: 'Lina Khalil',
+  action,
+  category: action.slice(0, action.indexOf('.')),
+  storeIds: ['store-done'],
+  details: JSON.stringify(details),
+  source: 'web',
+  ipMasked: '94.249.x.x',
+  ...extra,
+});
+const fakeEvents = [
+  fakeEvent('event-1', 'team.invited', {
+    email: 'sami@odeh.test',
+    stores: [{ storeName: 'Odeh Home', roleName: 'Accountant', roleTemplate: 'accountant' }],
+  }),
+  fakeEvent('event-2', 'security.signInFailed', {}, { storeIds: [], actorName: 'Omar Saeed' }),
+  fakeEvent(
+    'event-3',
+    'store.planChosen',
+    { storeName: 'Odeh Home', plan: 'pro' },
+    {
+      occurredAt: '2026-11-30T14:05:00.000Z',
+    },
+  ),
+];
+
 // What the invitation link `good` offers (screen 55).
 const FAKE_PREVIEW = {
   accountName: 'Odeh Retail',
@@ -279,6 +310,15 @@ function answerTeamGraphql(query: string, variables: Record<string, unknown>): R
     new Response(JSON.stringify({ data: result }));
   const fail = (code: string) =>
     new Response(JSON.stringify({ errors: [{ extensions: { code } }] }));
+  if (query.includes('activityLog')) {
+    const after = variables['after'];
+    return reply({
+      activityLog:
+        after === 'page-2'
+          ? { events: [fakeEvents[2]], nextCursor: null }
+          : { events: fakeEvents.slice(0, 2), nextCursor: 'page-2' },
+    });
+  }
   if (query.includes('teamMembers')) return reply({ teamMembers: fakeMembers });
   if (query.includes('teamInvitations')) return reply({ teamInvitations: fakeInvitations });
   if (query.includes('updateTeamMember')) return reply({ updateTeamMember: true });
@@ -1120,6 +1160,13 @@ describe('roles & permissions (screen 85)', () => {
   });
 });
 
+// The team the activity tests filter by.
+function seedTeamForActivity(): void {
+  fakeRoles = [fakeRole('role-accountant', 'Accountant', 'accountant', { orders: 'view' })];
+  fakeMembers = [fakeMember('user-lina', 'Lina Khalil', [])];
+  fakeInvitations = [];
+}
+
 describe('team (screens 09, 10, 55)', () => {
   // An owner (the signed-in person), an accountant and a member without two-factor.
   function seedTeam(): void {
@@ -1360,5 +1407,62 @@ describe('team (screens 09, 10, 55)', () => {
       'href',
       '/sign-in?redirect=%2Finvite%2Fknown',
     );
+  });
+});
+
+describe('activity log (screen 86) and recent activity', () => {
+  it('describes each event, filters, loads more and exports', async () => {
+    seedTeamForActivity();
+    const files: Blob[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (blob: Blob) => {
+          files.push(blob);
+          return 'blob:activity';
+        },
+        revokeObjectURL: () => undefined,
+      }),
+    );
+    const { requests } = stubApi({ signedIn: true });
+    renderAdmin('/activity');
+    expect(await screen.findByRole('heading', { name: 'Activity log' })).toBeInTheDocument();
+    const invited = await screen.findByRole('row', { name: /Invited .?sami@odeh\.test/ });
+    expect(within(invited).getByText(/Accountant.? in .?Odeh Home/)).toBeInTheDocument();
+    expect(within(invited).getByText('94.249.x.x')).toHaveAttribute('dir', 'ltr');
+    expect(within(invited).getByText(/^Today/)).toBeInTheDocument();
+    const failed = screen.getByRole('row', { name: /Failed sign-in/ });
+    expect(within(failed).getByText('Account')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText(/Chose the .?Pro.? plan for .?Odeh Home/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search activity…' }), 'sami');
+    const searched = requests.filter((r) => String(r.body['query']).includes('activityLog')).at(-1)
+      ?.body['variables'] as { filter: Record<string, unknown> };
+    expect(searched.filter).toEqual({ periodDays: 7, search: 'sami' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Export' }));
+    await vi.waitFor(() => {
+      expect(files).toHaveLength(1);
+    });
+    const csv = await files[0]?.text();
+    expect(csv).toContain('"Lina Khalil","Odeh Home"');
+  });
+
+  it('shows the latest events on the home page, in Arabic too', async () => {
+    seedTeamForActivity();
+    stubApi({ signedIn: true });
+    renderAdmin('/');
+    expect(await screen.findByRole('heading', { name: 'Recent activity' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View log' })).toHaveAttribute('href', '/activity');
+    cleanup();
+    stubApi({ signedIn: true });
+    renderAdmin('/activity', 'ar');
+    expect(
+      await screen.findByText(/دعا \W*sami@odeh\.test\W* بدور \W*محاسب\W* في \W*Odeh Home/u),
+    ).toBeInTheDocument();
+    expect(screen.getByText('دخول فاشل · كلمة مرور خاطئة')).toBeInTheDocument();
   });
 });

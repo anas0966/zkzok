@@ -5,12 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import ar from '../messages/ar.json' with { type: 'json' };
-import en from '../messages/en.json' with { type: 'json' };
-import { ADMIN_URL, signInAsNewUser } from './session.ts';
-
-/** The admin's own texts, per language. */
-const TEXT = { ar, en } as const;
+import { ADMIN_URL, TEXT, signInAsNewUser } from './session.ts';
 
 /**
  * The accessible name of a matrix cell, whose parts the translator isolates.

@@ -20,6 +20,7 @@ import {
   SignUpPage,
   VerifyEmailPage,
 } from './auth-pages.tsx';
+import { ActivityPage } from './activity-page.tsx';
 import { AcceptInvitePage } from './invite-page.tsx';
 import { CustomersPage, HomePage, OrdersPage, ProductsPage, SettingsPage } from './pages.tsx';
 import { ProfilePage } from './profile-page.tsx';
@@ -193,6 +194,7 @@ const routeTree = rootRoute.addChildren([
     createPageRoute('/settings', SettingsPage),
     createPageRoute('/profile', ProfilePage),
     createPageRoute('/team', TeamPage),
+    createPageRoute('/activity', ActivityPage),
     createPageRoute('/team/roles', RolesPage),
     createPageRoute('/team/roles/$roleId', RolesPage),
     createPageRoute('/profile/two-factor', TwoFactorSetupPage),

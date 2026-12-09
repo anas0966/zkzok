@@ -6,6 +6,11 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { waitForEmail } from '@zkzok/testing';
+import ar from '../messages/ar.json' with { type: 'json' };
+import en from '../messages/en.json' with { type: 'json' };
+
+/** The admin's own texts, per language (tests find elements by them). */
+export const TEXT = { ar, en } as const;
 
 /**
  * Where Playwright opens the built admin (served on 127.0.0.1, playwright.config.ts). The

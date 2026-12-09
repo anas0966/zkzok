@@ -132,7 +132,7 @@ listAccountStoreNames(client: DatabaseClient, accountId: string): Promise<StoreN
 - **Param `accountId`:** The account.
 - **Returns:** Ids and names.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`team.describeInvitation`](team.md#describeinvitation), [`team.listTeamMembers`](team.md#listteammembers), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **Called by:** [`team.listTeamMembers`](team.md#listteammembers), [`team.resolveStoreRoles`](team.md#resolvestoreroles), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `listUserStores` — a person's stores in full.
 
 ### `listUserStores`
@@ -173,7 +173,7 @@ Marks the stores module's GraphQL types as registered; importing this file adds 
 registerStoreGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/stores/graphql.ts:270`
+- **File:** `packages/core/src/modules/stores/graphql.ts:320`
 - **Returns:** The names of the root fields this module adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

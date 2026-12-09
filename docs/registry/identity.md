@@ -12,7 +12,7 @@ Creates the identity service: Better Auth configured per ADR-0012.
 createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 ```
 
-- **File:** `packages/core/src/modules/identity/auth.ts:454`
+- **File:** `packages/core/src/modules/identity/auth.ts:527`
 - **Param `options`:** Database, secret, admin origin, mailer, rate-limit store, leak check, logger.
 - **Returns:** The Better Auth instance.
 - **Calls:** —
@@ -111,7 +111,7 @@ listUserProfiles(database: PostgresJsDatabase, userIds: readonly string[]): Prom
 - **Param `userIds`:** The people.
 - **Returns:** Their profiles, in no particular order; unknown ids are left out.
 - **Calls:** —
-- **Called by:** [`team.acceptInvitation`](team.md#acceptinvitation), [`team.describeInvitation`](team.md#describeinvitation), [`team.isTwoFactorSetupRequired`](team.md#istwofactorsetuprequired), [`team.listTeamMembers`](team.md#listteammembers), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.describeInvitation`](team.md#describeinvitation), [`team.isTwoFactorSetupRequired`](team.md#istwofactorsetuprequired), [`team.listTeamMembers`](team.md#listteammembers), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `findUserIdByEmail` — by address.
 
 ### `renderIdentityEmail`

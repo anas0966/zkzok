@@ -2,7 +2,7 @@
 
 # Module `api`
 
-13 functions · calls into: config, core, db, i18n, identity, mail, permissions, team
+13 functions · calls into: audit, config, core, db, i18n, identity, mail, permissions, team
 
 ### `buildServer`
 
@@ -204,10 +204,10 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:23`
+- **File:** `apps/api/src/main.ts:24`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`team.readInvitedEmail`](team.md#readinvitedemail)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`team.readInvitedEmail`](team.md#readinvitedemail)
 - **Called by:** —
 - **See:** `buildServer` — the server.

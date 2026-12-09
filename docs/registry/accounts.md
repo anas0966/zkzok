@@ -133,7 +133,7 @@ listUserAccountIds(client: DatabaseClient, userId: string): Promise<string[]>
 - **Param `userId`:** The person.
 - **Returns:** Account ids.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`accounts.listUserAccounts`](accounts.md#listuseraccounts), [`stores.createStore`](stores.md#createstore), [`stores.listUserStores`](stores.md#listuserstores)
+- **Called by:** [`accounts.listUserAccounts`](accounts.md#listuseraccounts), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`stores.createStore`](stores.md#createstore), [`stores.listUserStores`](stores.md#listuserstores)
 - **See:** `createAccountForOwner` — creates the first one.
 
 ### `listUserAccounts`

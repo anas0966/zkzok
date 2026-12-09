@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-99 functions · calls into: i18n, identity, permissions, ui
+104 functions · calls into: i18n, identity, permissions, ui
 
 ### `AcceptInvitePage`
 
@@ -30,6 +30,19 @@ acceptTeamInvitation(token: string): Promise<AcceptedInvitation>
 - **Returns:** The account and stores joined.
 - **Throws:** GraphqlRequestError `INVITATION_INVALID`, `EMAIL_MISMATCH`, `ALREADY_MEMBER`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `ActivityPage`
+
+Screen 86: the account's activity log.
+
+```ts
+ActivityPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/activity-page.tsx:241`
+- **Returns:** The page.
+- **Calls:** [`admin.buildCsv`](admin.md#buildcsv), [`admin.downloadCsvFile`](admin.md#downloadcsvfile), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.readInitials`](admin.md#readinitials), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `addPasskey`
@@ -145,6 +158,21 @@ BackupCodeList({ codes, }: { readonly codes: readonly string[]; }): React.JSX.El
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `buildCsv`
+
+Builds a CSV document from a heading row and data rows.
+
+```ts
+buildCsv(headings: readonly string[], rows: readonly (readonly string[])[]): string
+```
+
+- **File:** `apps/admin/src/csv.ts:27`
+- **Param `headings`:** Column titles, in the admin's language.
+- **Param `rows`:** The cells, row by row.
+- **Returns:** The CSV text, with a BOM so spreadsheets read Arabic correctly.
+- **Calls:** —
+- **Called by:** [`admin.ActivityPage`](admin.md#activitypage)
+
 ### `checkSubdomain`
 
 Asks whether an address is free (rules and the platform-wide registry).
@@ -213,7 +241,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:224`
+- **File:** `apps/admin/src/router.tsx:226`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -258,7 +286,7 @@ Customers (phase 1).
 CustomersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:122`
+- **File:** `apps/admin/src/pages.tsx:124`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -293,6 +321,21 @@ disableTwoFactor(password: string): Promise<void>
 - **Calls:** —
 - **Called by:** —
 
+### `downloadCsvFile`
+
+Offers a CSV file to the browser's downloads.
+
+```ts
+downloadCsvFile(name: string, text: string): void
+```
+
+- **File:** `apps/admin/src/csv.ts:42`
+- **Param `name`:** The file name.
+- **Param `text`:** Its content.
+- **Returns:** Nothing.
+- **Calls:** —
+- **Called by:** [`admin.ActivityPage`](admin.md#activitypage)
+
 ### `enableTwoFactor`
 
 Starts the two-factor setup (screen 53, step 1). Nothing changes for sign-in until `confirmTwoFactorSetup` gets a correct code.
@@ -323,6 +366,24 @@ fetchAccountRoles(accountId: string): Promise<{ ownerCount: number; roles: reado
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** [`admin.RolesPage`](admin.md#rolespage), [`admin.TeamPage`](admin.md#teampage)
+
+### `fetchActivityPage`
+
+Reads a page of the account's activity log, newest first.
+
+```ts
+fetchActivityPage(accountId: string, filter: ActivityFilter, first: number, after: string | null): Promise<ActivityPage>
+```
+
+- **File:** `apps/admin/src/activity-api.ts:49`
+- **Param `accountId`:** The account.
+- **Param `filter`:** Store, person, type, period, text.
+- **Param `first`:** Page size (at most 100).
+- **Param `after`:** The previous page's `nextCursor`.
+- **Returns:** The page.
+- **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ActivityPage`](admin.md#activitypage), [`admin.RecentActivityCard`](admin.md#recentactivitycard)
 
 ### `fetchApiHealth`
 
@@ -453,7 +514,7 @@ fetchTeamMembers(accountId: string): Promise<readonly TeamMember[]>
 - **Returns:** Owners first, then members.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.TeamPage`](admin.md#teampage)
+- **Called by:** [`admin.ActivityPage`](admin.md#activitypage), [`admin.TeamPage`](admin.md#teampage)
 
 ### `ForgotPasswordPage`
 
@@ -491,7 +552,7 @@ Home: a welcome until the dashboard arrives, a way back into an unfinished setup
 HomePage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:51`
+- **File:** `apps/admin/src/pages.tsx:52`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -574,7 +635,7 @@ Orders (phase 1).
 OrdersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:92`
+- **File:** `apps/admin/src/pages.tsx:94`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -644,7 +705,7 @@ Products (phase 1).
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:107`
+- **File:** `apps/admin/src/pages.tsx:109`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -718,7 +779,7 @@ readInitials(name: string): string
 - **Param `name`:** A person's or store's name.
 - **Returns:** The initials, upper-cased.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.ActivityPage`](admin.md#activitypage)
 
 ### `readMatrixGrants`
 
@@ -818,6 +879,19 @@ readVerifyEmailSearch(search: Record<string, unknown>): VerifyEmailSearch
 - **Calls:** —
 - **Called by:** [`admin.VerifyEmailPage`](admin.md#verifyemailpage)
 
+### `RecentActivityCard`
+
+"Recent activity" (Figma 07): the five latest events with a link to the log. Hidden for people who may not see the log.
+
+```ts
+RecentActivityCard(): React.JSX.Element | null
+```
+
+- **File:** `apps/admin/src/activity-page.tsx:495`
+- **Returns:** The card, or nothing.
+- **Calls:** [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
 ### `RemoveMemberDialog`
 
 "Remove from team": confirms, then removes the member at once.
@@ -893,7 +967,7 @@ requestGraphql(query: string, variables: Record<string, unknown> = {}): Promise<
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole)
 
 ### `requestPasswordReset`
 
@@ -1087,7 +1161,7 @@ Settings (phase 1).
 SettingsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:137`
+- **File:** `apps/admin/src/pages.tsx:139`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -1265,7 +1339,7 @@ Screen 09: the account's team.
 TeamPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/team-page.tsx:161`
+- **File:** `apps/admin/src/team-page.tsx:132`
 - **Returns:** The page.
 - **Calls:** [`admin.createRolesQueryKey`](admin.md#createrolesquerykey), [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —

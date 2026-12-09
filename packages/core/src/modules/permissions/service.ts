@@ -432,14 +432,14 @@ export async function updateRole(
  * @param client - The database client.
  * @param userId - Who deletes it (needs settings: edit).
  * @param roleId - The role.
- * @returns Resolves once deleted.
+ * @returns The role as it was (its name, for the audit log).
  * @throws AccessError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` (a template), `ROLE_IN_USE`.
  */
 export async function deleteRole(
   client: DatabaseClient,
   userId: string,
   roleId: string,
-): Promise<void> {
+): Promise<Role> {
   const existing = await findUserRole(client, userId, roleId);
   if (!existing) throw new AccessError('NOT_FOUND');
   await requireSettingsAccess(client, userId, existing.accountId, 'edit');
@@ -457,6 +457,7 @@ export async function deleteRole(
     if (isForeignKeyViolation(error)) throw new AccessError('ROLE_IN_USE');
     throw error;
   });
+  return existing;
 }
 
 /** What `assignStoreRole` needs. */

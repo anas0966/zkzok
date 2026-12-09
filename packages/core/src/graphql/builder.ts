@@ -64,6 +64,8 @@ export interface GraphqlContext {
   readonly mailer: Mailer;
   /** Public origin of the admin, for links in emails. */
   readonly appUrl: string;
+  /** Where the request came from (the audit log keeps it masked). */
+  readonly origin: { readonly ip: string | null };
   /** Counts one request against a named limit for this client. */
   readonly consumeRateLimit: (
     name: string,
@@ -184,6 +186,20 @@ export function requireViewer(context: GraphqlContext): SignedInGraphqlContext {
     });
   }
   return context as SignedInGraphqlContext;
+}
+
+/**
+ * Reads who made a request and from where, for the audit log (`runAudited`).
+ *
+ * @param context - A signed-in request's context.
+ * @returns The person and their address.
+ */
+export function readAuditOrigin(context: SignedInGraphqlContext): {
+  readonly userId: string;
+  readonly name: string;
+  readonly ip: string | null;
+} {
+  return { userId: context.viewer.userId, name: context.viewer.name, ip: context.origin.ip };
 }
 
 /** The one builder every module adds to; `createGraphqlSchema` turns it into a schema. */

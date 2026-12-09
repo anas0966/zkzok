@@ -49,6 +49,7 @@ function createContext(userId: string | null, allowed = true): GraphqlContext {
     storefrontDomain: 'zkzok.com',
     mailer: { sendMail: () => Promise.resolve(), close: () => undefined },
     appUrl: 'http://localhost:4320',
+    origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed }),
   };
 }
@@ -418,5 +419,78 @@ describe('the team over GraphQL (P1-06)', () => {
     // The owner here has no identity row (stand-in session), so the list is empty.
     expect(own.errors).toBeUndefined();
     expect(own.data).toEqual({ teamMembers: [], teamInvitations: [] });
+  });
+});
+
+describe('the activity log over GraphQL (P1-07)', () => {
+  const LOG = `query ($id: ID!, $filter: ActivityFilterInput) {
+    activityLog(accountId: $id, first: 10, filter: $filter) {
+      nextCursor
+      events { action category actorName source ipMasked storeIds details }
+    }
+  }`;
+
+  it('records what the owner did with a masked address, and serves it to who may see it', async () => {
+    const owner = randomUUID();
+    const created = await run(
+      `mutation ($input: StoreDetailsInput!) { createStore(input: $input) { id } }`,
+      createContext(owner),
+      { input: detailsInput() },
+    );
+    const storeId = (created.data as { createStore: { id: string } }).createStore.id;
+    const accounts = await run('{ myAccounts { id } }', createContext(owner));
+    const accountId = (accounts.data as { myAccounts: { id: string }[] }).myAccounts[0]?.id ?? '';
+    await run(
+      `mutation ($id: ID!, $input: RoleInput!) { createRole(accountId: $id, input: $input) { id } }`,
+      createContext(owner),
+      {
+        id: accountId,
+        input: {
+          name: 'Audit role',
+          permissions: [{ area: 'orders', level: 'view', export: false }],
+          limits: { hideCustomerContact: false, refundApprovalThresholdUsd: null },
+        },
+      },
+    );
+
+    const log = await run(LOG, createContext(owner), { id: accountId });
+    expect(log.errors).toBeUndefined();
+    const events = (log.data as { activityLog: { events: { action: string; details: string }[] } })
+      .activityLog.events;
+    expect(events.map((event) => event.action)).toEqual(['role.created', 'store.created']);
+    expect(events[1]).toMatchObject({
+      category: 'store',
+      actorName: 'Rania Odeh',
+      source: 'web',
+      ipMasked: '203.0.x.x',
+      storeIds: [storeId],
+    });
+    expect(JSON.parse(events[0]?.details ?? '{}')).toEqual({
+      roleName: 'Audit role',
+      roleTemplate: null,
+    });
+    const stores = await run(LOG, createContext(owner), {
+      id: accountId,
+      filter: { category: 'store', periodDays: 7 },
+    });
+    expect((stores.data as { activityLog: { events: unknown[] } }).activityLog.events).toHaveLength(
+      1,
+    );
+    expect(
+      readErrorCode(
+        await run(LOG, createContext(owner), { id: accountId, filter: { periodDays: 5 } }),
+      ),
+    ).toBe('VALIDATION');
+
+    const member = randomUUID();
+    await runInTenantContext(database, { accountId }, (tx) =>
+      tx.insert(accountMembers).values({ accountId, userId: member, role: 'member' }),
+    );
+    expect(readErrorCode(await run(LOG, createContext(member), { id: accountId }))).toBe(
+      'FORBIDDEN',
+    );
+    expect(readErrorCode(await run(LOG, createContext(randomUUID()), { id: accountId }))).toBe(
+      'NOT_FOUND',
+    );
   });
 });

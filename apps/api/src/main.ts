@@ -4,6 +4,7 @@
  */
 import { createIdentityAuth } from '@zkzok/core/identity';
 import { createSmtpMailer } from '@zkzok/core/mail';
+import { recordUserSecurityEvent } from '@zkzok/core/audit';
 import { readInvitedEmail } from '@zkzok/core/team';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { readApiConfig } from './config.ts';
@@ -38,6 +39,9 @@ export async function startApiServer(
     rateLimitStorage: createValkeyRateLimitStorage(valkey),
     checkLeakedPasswords: config.AUTH_CHECK_LEAKED_PASSWORDS,
     readInvitedEmail: (token) => readInvitedEmail(database, token),
+    recordSecurityEvent: async ({ userId, kind, ip }) => {
+      await recordUserSecurityEvent(database, { userId, action: `security.${kind}`, ip });
+    },
     logger: {
       warn: (message) => {
         logWarning(message);

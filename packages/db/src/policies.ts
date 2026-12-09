@@ -85,3 +85,20 @@ export function createSecretReadPolicies(secretHashColumn: PgColumn): PgPolicy[]
     }),
   ];
 }
+
+/**
+ * Policies for a log owned by an account that nobody may change: rows can be read and added
+ * within the account (`app.account_id`), never updated or deleted (no policy allows it).
+ * Pair it with a migration revoking UPDATE and DELETE from the app role, and FORCE RLS.
+ *
+ * @param accountColumn - The table's `account_id` column.
+ * @returns The policies, for the table's extra config.
+ * @see createAccountScopedPolicies - the read-write variant.
+ */
+export function createAppendOnlyPolicies(accountColumn: PgColumn): PgPolicy[] {
+  const condition = sql`${accountColumn} = ${TENANT_SETTINGS.account}`;
+  return [
+    pgPolicy('tenant_account_read', { for: 'select', using: condition }),
+    pgPolicy('tenant_account_append', { for: 'insert', withCheck: condition }),
+  ];
+}

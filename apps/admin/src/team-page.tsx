@@ -41,6 +41,7 @@ import {
   useToast,
 } from '@zkzok/ui';
 import { useMemo, useState } from 'react';
+import { buildCsv, downloadCsvFile } from './csv.ts';
 import type { AdminCatalog } from './messages.ts';
 import { formatRoleName } from './permission-matrix.tsx';
 import {
@@ -72,9 +73,6 @@ import {
   type TeamStore,
 } from './team-dialogs.tsx';
 
-/** Lets spreadsheets read the CSV as UTF-8 (Arabic names). */
-const CSV_BYTE_ORDER_MARK = String.fromCodePoint(0xfeff);
-
 /** Members per page. */
 const PAGE_SIZE = 20;
 
@@ -91,17 +89,6 @@ type OpenDialog =
   | { readonly kind: 'invite' }
   | { readonly kind: 'access' | 'remove'; readonly member: TeamMember }
   | { readonly kind: 'transfer'; readonly member: TeamMember | undefined };
-
-/**
- * Quotes one CSV cell, neutralising spreadsheet formulas (a cell starting with = + - @).
- *
- * @param value - The text.
- * @returns The quoted cell.
- */
-function formatCsvCell(value: string): string {
-  const safe = /^[=+\-@\t\r]/u.test(value) ? `'${value}` : value;
-  return `"${safe.replaceAll('"', '""')}"`;
-}
 
 /**
  * Builds the CSV of the listed members (screen 09 "Export").
@@ -123,23 +110,7 @@ function buildTeamCsv(
     member.twoFactorEnabled ? 'on' : 'off',
     member.lastActiveAt ?? '',
   ]);
-  return `${CSV_BYTE_ORDER_MARK}${[headings, ...rows].map((row) => row.map(formatCsvCell).join(',')).join('\r\n')}\r\n`;
-}
-
-/**
- * Offers a text file to the browser's downloads.
- *
- * @param name - The file name.
- * @param text - Its content.
- * @returns Nothing.
- */
-function downloadTextFile(name: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
+  return buildCsv(headings, rows);
 }
 
 /**
@@ -224,20 +195,28 @@ export function TeamPage(): React.JSX.Element {
         </div>
       </div>
       <Tabs defaultValue="members">
-        <TabsList>
-          <TabsTrigger value="members">
-            {t('admin.team.tab.members')}
-            <Badge variant="secondary" className="ms-2">
-              {members.data.length}
-            </Badge>
-          </TabsTrigger>
-          <TabsTrigger value="pending">
-            {t('admin.team.tab.pending')}
-            <Badge variant="secondary" className="ms-2">
-              {pending.length}
-            </Badge>
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex flex-wrap items-center gap-2">
+          <TabsList>
+            <TabsTrigger value="members">
+              {t('admin.team.tab.members')}
+              <Badge variant="secondary" className="ms-2">
+                {members.data.length}
+              </Badge>
+            </TabsTrigger>
+            <TabsTrigger value="pending">
+              {t('admin.team.tab.pending')}
+              <Badge variant="secondary" className="ms-2">
+                {pending.length}
+              </Badge>
+            </TabsTrigger>
+          </TabsList>
+          <Link
+            to="/activity"
+            className="inline-flex items-center px-3 py-1 text-label-default text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {t('admin.team.tab.activity')}
+          </Link>
+        </div>
         <TabsContent value="members" className="pt-4">
           <MemberList
             members={members.data}
@@ -432,7 +411,7 @@ function MemberList({
             variant="outline"
             icon="dl"
             onClick={() => {
-              downloadTextFile(
+              downloadCsvFile(
                 'team.csv',
                 buildTeamCsv(
                   shown,

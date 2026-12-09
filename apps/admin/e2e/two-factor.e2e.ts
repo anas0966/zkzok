@@ -5,12 +5,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations, generateTotpCode, readTestMatrix } from '@zkzok/testing';
-import ar from '../messages/ar.json' with { type: 'json' };
-import en from '../messages/en.json' with { type: 'json' };
-import { ADMIN_URL, TEST_PASSWORD, signInAsNewUser } from './session.ts';
-
-/** The admin's own texts, per language. */
-const TEXT = { ar, en } as const;
+import { ADMIN_URL, TEST_PASSWORD, TEXT, signInAsNewUser } from './session.ts';
 
 type Text = (typeof TEXT)[keyof typeof TEXT];
 

@@ -281,6 +281,7 @@
       ],
       "calledBy": [
         "accounts.listUserAccounts",
+        "audit.recordUserSecurityEvent",
         "stores.createStore",
         "stores.listUserStores"
       ]
@@ -463,6 +464,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.ActivityPage",
+      "name": "ActivityPage",
+      "module": "admin",
+      "file": "apps/admin/src/activity-page.tsx",
+      "line": 241,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 86: the account's activity log.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildCsv",
+        "admin.downloadCsvFile",
+        "admin.fetchActivityPage",
+        "admin.fetchTeamMembers",
+        "admin.readInitials",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.addPasskey",
       "name": "addPasskey",
       "module": "admin",
@@ -641,6 +664,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildCsv",
+      "name": "buildCsv",
+      "module": "admin",
+      "file": "apps/admin/src/csv.ts",
+      "line": 27,
+      "signature": "(headings: readonly string[], rows: readonly (readonly string[])[]): string",
+      "summary": "Builds a CSV document from a heading row and data rows.",
+      "params": [
+        {
+          "name": "headings",
+          "description": "Column titles, in the admin's language."
+        },
+        {
+          "name": "rows",
+          "description": "The cells, row by row."
+        }
+      ],
+      "returns": "The CSV text, with a BOM so spreadsheets read Arabic correctly.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ActivityPage"
+      ]
+    },
+    {
       "id": "admin.checkSubdomain",
       "name": "checkSubdomain",
       "module": "admin",
@@ -741,7 +790,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 224,
+      "line": 226,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -824,7 +873,7 @@
       "name": "CustomersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 122,
+      "line": 124,
       "signature": "(): React.JSX.Element",
       "summary": "Customers (phase 1).",
       "params": [],
@@ -881,6 +930,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.downloadCsvFile",
+      "name": "downloadCsvFile",
+      "module": "admin",
+      "file": "apps/admin/src/csv.ts",
+      "line": 42,
+      "signature": "(name: string, text: string): void",
+      "summary": "Offers a CSV file to the browser's downloads.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The file name."
+        },
+        {
+          "name": "text",
+          "description": "Its content."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ActivityPage"
+      ]
+    },
+    {
       "id": "admin.enableTwoFactor",
       "name": "enableTwoFactor",
       "module": "admin",
@@ -934,6 +1009,45 @@
       "calledBy": [
         "admin.RolesPage",
         "admin.TeamPage"
+      ]
+    },
+    {
+      "id": "admin.fetchActivityPage",
+      "name": "fetchActivityPage",
+      "module": "admin",
+      "file": "apps/admin/src/activity-api.ts",
+      "line": 49,
+      "signature": "(accountId: string, filter: ActivityFilter, first: number, after: string | null): Promise<ActivityPage>",
+      "summary": "Reads a page of the account's activity log, newest first.",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "filter",
+          "description": "Store, person, type, period, text."
+        },
+        {
+          "name": "first",
+          "description": "Page size (at most 100)."
+        },
+        {
+          "name": "after",
+          "description": "The previous page's `nextCursor`."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ActivityPage",
+        "admin.RecentActivityCard"
       ]
     },
     {
@@ -1133,6 +1247,7 @@
         "admin.requestGraphql"
       ],
       "calledBy": [
+        "admin.ActivityPage",
         "admin.TeamPage"
       ]
     },
@@ -1185,7 +1300,7 @@
       "name": "HomePage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 51,
+      "line": 52,
       "signature": "(): React.JSX.Element",
       "summary": "Home: a welcome until the dashboard arrives, a way back into an unfinished setup (after \"Save & exit\"), and for a member, what keeps them from their stores (two-factor asked by their invitation, or no store given yet).",
       "params": [],
@@ -1314,7 +1429,7 @@
       "name": "OrdersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 92,
+      "line": 94,
       "signature": "(): React.JSX.Element",
       "summary": "Orders (phase 1).",
       "params": [],
@@ -1426,7 +1541,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 107,
+      "line": 109,
       "signature": "(): React.JSX.Element",
       "summary": "Products (phase 1).",
       "params": [],
@@ -1543,7 +1658,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.ActivityPage"
+      ]
     },
     {
       "id": "admin.readMatrixGrants",
@@ -1704,6 +1821,24 @@
       ]
     },
     {
+      "id": "admin.RecentActivityCard",
+      "name": "RecentActivityCard",
+      "module": "admin",
+      "file": "apps/admin/src/activity-page.tsx",
+      "line": 495,
+      "signature": "(): React.JSX.Element | null",
+      "summary": "\"Recent activity\" (Figma 07): the five latest events with a link to the log. Hidden for people who may not see the log.",
+      "params": [],
+      "returns": "The card, or nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.fetchActivityPage",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.RemoveMemberDialog",
       "name": "RemoveMemberDialog",
       "module": "admin",
@@ -1838,6 +1973,7 @@
         "admin.createAccountRole",
         "admin.deleteAccountRole",
         "admin.fetchAccountRoles",
+        "admin.fetchActivityPage",
         "admin.fetchInvitationPreview",
         "admin.fetchMyAccounts",
         "admin.fetchMyStores",
@@ -2178,7 +2314,7 @@
       "name": "SettingsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 137,
+      "line": 139,
       "signature": "(): React.JSX.Element",
       "summary": "Settings (phase 1).",
       "params": [],
@@ -2421,7 +2557,7 @@
       "name": "TeamPage",
       "module": "admin",
       "file": "apps/admin/src/team-page.tsx",
-      "line": 161,
+      "line": 132,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 09: the account's team.",
       "params": [],
@@ -3130,7 +3266,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 23,
+      "line": 24,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -3157,12 +3293,218 @@
         "api.createValkeyClient",
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
+        "audit.recordUserSecurityEvent",
         "db.checkDatabaseConnection",
         "db.closeDatabaseClient",
         "db.createDatabaseClient",
         "identity.createIdentityAuth",
         "mail.createSmtpMailer",
         "team.readInvitedEmail"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "audit.listAuditEvents",
+      "name": "listAuditEvents",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/service.ts",
+      "line": 263,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, filters: AuditEventFilters): Promise<AuditEventPage>",
+      "summary": "Reads an account's log, newest first, with screen 86's filters and a cursor. The caller has checked the asker may see the log (\"settings: view\") and passes the stores they see.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "filters",
+          "description": "Visible stores, filters, cursor and page size."
+        }
+      ],
+      "returns": "A page of events.",
+      "throws": [],
+      "see": [
+        {
+          "target": "recordAuditEvent",
+          "reason": "what writes them."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "audit.maskIpAddress",
+      "name": "maskIpAddress",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/service.ts",
+      "line": 58,
+      "signature": "(ip: string | null | undefined): string | null",
+      "summary": "Hides the host part of an address: the last two parts of IPv4 (`94.249.x.x`), all but the first two groups of IPv6 (`2001:db8:x`).",
+      "params": [
+        {
+          "name": "ip",
+          "description": "The client's address."
+        }
+      ],
+      "returns": "The masked address, or `null` when there is none or it is not an address.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "audit.recordUserSecurityEvent",
+        "audit.runAudited"
+      ]
+    },
+    {
+      "id": "audit.readAuditCategory",
+      "name": "readAuditCategory",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/catalog.ts",
+      "line": 65,
+      "signature": "(action: AuditAction): AuditCategory",
+      "summary": "Reads an action's category.",
+      "params": [
+        {
+          "name": "action",
+          "description": "The action."
+        }
+      ],
+      "returns": "Its category.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "audit.recordAuditEvent"
+      ]
+    },
+    {
+      "id": "audit.recordAuditEvent",
+      "name": "recordAuditEvent",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/service.ts",
+      "line": 77,
+      "signature": "(client: DatabaseClient, actor: AuditActor, { accountId, storeIds = [], action, details = {} }: AuditEventInput): Promise<void>",
+      "summary": "Records one action. Pass the client of the transaction that makes the action, so both commit or roll back together.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (a transaction's, from `runInTransaction`)."
+        },
+        {
+          "name": "actor",
+          "description": "Who acted and from where."
+        },
+        {
+          "name": "event",
+          "description": "Account, stores, action and details."
+        }
+      ],
+      "returns": "Resolves once written.",
+      "throws": [
+        "Error when the database refuses it (the surrounding transaction then rolls back)."
+      ],
+      "see": [
+        {
+          "target": "runAudited",
+          "reason": "the usual way in."
+        }
+      ],
+      "calls": [
+        "audit.readAuditCategory",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "audit.recordUserSecurityEvent",
+        "audit.runAudited"
+      ]
+    },
+    {
+      "id": "audit.recordUserSecurityEvent",
+      "name": "recordUserSecurityEvent",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/service.ts",
+      "line": 162,
+      "signature": "(client: DatabaseClient, { userId, action, ip, details = {} }: SecurityEventInput): Promise<number>",
+      "summary": "Records a security event on every account the person belongs to, so each account's owners see it (screen 86, \"Failed sign-in\"). A person in no account leaves no trace.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "event",
+          "description": "The person, the action, their address and details."
+        }
+      ],
+      "returns": "How many accounts it was recorded on.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createIdentityAuth",
+          "reason": "reports these through `recordSecurityEvent`."
+        }
+      ],
+      "calls": [
+        "accounts.listUserAccountIds",
+        "audit.maskIpAddress",
+        "audit.recordAuditEvent",
+        "db.runInTransaction",
+        "identity.listUserProfiles"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "audit.runAudited",
+      "name": "runAudited",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/service.ts",
+      "line": 114,
+      "signature": "(client: DatabaseClient, origin: AuditOrigin, work: (client: DatabaseClient) => Promise<T>, describe: ( result: T, client: DatabaseClient, ) => | AuditEventInput | readonly AuditEventInput[] | Promise<AuditEventInput | readonly AuditEventInput[]>): Promise<T>",
+      "summary": "Runs an action and records what it did, in one transaction: if either fails, neither remains.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "origin",
+          "description": "The signed-in person and their address."
+        },
+        {
+          "name": "work",
+          "description": "The action; receives the transaction's client to pass to the services."
+        },
+        {
+          "name": "describe",
+          "description": "Turns the action's result into the events to record (it may read through the same client, e.g. names)."
+        }
+      ],
+      "returns": "What the action returned.",
+      "throws": [
+        "Whatever the action or the recording throws, after rolling both back."
+      ],
+      "see": [
+        {
+          "target": "recordAuditEvent",
+          "reason": "each event."
+        }
+      ],
+      "calls": [
+        "audit.maskIpAddress",
+        "audit.recordAuditEvent",
+        "db.runInTransaction"
       ],
       "calledBy": []
     },
@@ -3318,11 +3660,31 @@
       "calledBy": []
     },
     {
+      "id": "core.readAuditOrigin",
+      "name": "readAuditOrigin",
+      "module": "core",
+      "file": "packages/core/src/graphql/builder.ts",
+      "line": 197,
+      "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
+      "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
+      "params": [
+        {
+          "name": "context",
+          "description": "A signed-in request's context."
+        }
+      ],
+      "returns": "The person and their address.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "core.requireViewer",
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 180,
+      "line": 182,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -3344,7 +3706,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 158,
+      "line": 160,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -3465,6 +3827,31 @@
         {
           "target": "runInTenantContext",
           "reason": "sets `app.account_id`."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "db.createAppendOnlyPolicies",
+      "name": "createAppendOnlyPolicies",
+      "module": "db",
+      "file": "packages/db/src/policies.ts",
+      "line": 98,
+      "signature": "(accountColumn: PgColumn): PgPolicy[]",
+      "summary": "Policies for a log owned by an account that nobody may change: rows can be read and added within the account (`app.account_id`), never updated or deleted (no policy allows it). Pair it with a migration revoking UPDATE and DELETE from the app role, and FORCE RLS.",
+      "params": [
+        {
+          "name": "accountColumn",
+          "description": "The table's `account_id` column."
+        }
+      ],
+      "returns": "The policies, for the table's extra config.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createAccountScopedPolicies",
+          "reason": "the read-write variant."
         }
       ],
       "calls": [],
@@ -3705,6 +4092,8 @@
         "accounts.listUserAccountIds",
         "accounts.removeAccountMember",
         "accounts.setAccountMemberRole",
+        "audit.listAuditEvents",
+        "audit.recordAuditEvent",
         "db.assertTenantIsolation",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
@@ -3762,6 +4151,8 @@
       ],
       "calls": [],
       "calledBy": [
+        "audit.recordUserSecurityEvent",
+        "audit.runAudited",
         "team.acceptInvitation",
         "team.removeTeamMember",
         "team.transferAccountOwnership"
@@ -5403,6 +5794,7 @@
       "calls": [],
       "calledBy": [
         "admin.AcceptInvitePage",
+        "admin.ActivityPage",
         "admin.AdminShell",
         "admin.ApiStatusBadge",
         "admin.AuthErrorAlert",
@@ -5417,6 +5809,7 @@
         "admin.PasswordRules",
         "admin.PermissionMatrix",
         "admin.ProfilePage",
+        "admin.RecentActivityCard",
         "admin.RemoveMemberDialog",
         "admin.ResetPasswordPage",
         "admin.RolesPage",
@@ -5458,7 +5851,7 @@
       "name": "createIdentityAuth",
       "module": "identity",
       "file": "packages/core/src/modules/identity/auth.ts",
-      "line": 454,
+      "line": 527,
       "signature": "(options: IdentityAuthOptions): IdentityAuth",
       "summary": "Creates the identity service: Better Auth configured per ADR-0012.",
       "params": [
@@ -5657,6 +6050,7 @@
       ],
       "calls": [],
       "calledBy": [
+        "audit.recordUserSecurityEvent",
         "team.acceptInvitation",
         "team.describeInvitation",
         "team.isTwoFactorSetupRequired",
@@ -5770,7 +6164,7 @@
       "name": "assignStoreRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 528,
+      "line": 529,
       "signature": "(client: DatabaseClient, userId: string, { storeId, memberUserId, roleId }: StoreRoleAssignment): Promise<void>",
       "summary": "Gives a member a role in a store, replacing any role they held there.",
       "params": [
@@ -5808,7 +6202,7 @@
       "name": "checkRoleGrantable",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 489,
+      "line": 490,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, roleId: string): Promise<GrantableRole>",
       "summary": "Checks the person may hand out a role in a store: \"settings: edit\" there, the role is the account's, and it grants nothing beyond their own access there.",
       "params": [
@@ -5857,7 +6251,7 @@
       "name": "createAccessEvaluator",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 734,
+      "line": 735,
       "signature": "(client: DatabaseClient, userId: string): AccessEvaluator",
       "summary": "Creates the evaluator for one request (a new one per request, so role changes apply to the next request, never mid-way through one).",
       "params": [
@@ -5932,7 +6326,7 @@
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
       "line": 438,
-      "signature": "(client: DatabaseClient, userId: string, roleId: string): Promise<void>",
+      "signature": "(client: DatabaseClient, userId: string, roleId: string): Promise<Role>",
       "summary": "Deletes a custom role that nobody holds.",
       "params": [
         {
@@ -5948,7 +6342,7 @@
           "description": "The role."
         }
       ],
-      "returns": "Resolves once deleted.",
+      "returns": "The role as it was (its name, for the audit log).",
       "throws": [
         "AccessError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` (a template), `ROLE_IN_USE`."
       ],
@@ -5963,7 +6357,7 @@
       "name": "filterVisibleStoreIds",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 767,
+      "line": 768,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, storeIds: readonly string[]): Promise<string[]>",
       "summary": "Lists the stores a person can see in an account: all for an owner, otherwise those where they hold a role.",
       "params": [
@@ -6023,7 +6417,7 @@
       "name": "findTemplateRoleId",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 689,
+      "line": 690,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, template: RoleTemplate): Promise<string>",
       "summary": "Finds an account's role made from a template, seeding the templates first if needed (ownership transfer gives the previous owner the Admin role everywhere).",
       "params": [
@@ -6088,7 +6482,7 @@
       "name": "listAccountRoleAssignments",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 638,
+      "line": 639,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRoleAssignment[]>",
       "summary": "Lists every store role held in an account. The caller checks the asker may see the team.",
       "params": [
@@ -6159,7 +6553,7 @@
       "name": "listAccountRolesById",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 664,
+      "line": 665,
       "signature": "(client: DatabaseClient, accountId: string, roleIds: readonly string[]): Promise<Role[]>",
       "summary": "Reads some of an account's roles in the account's context (an invitation's preview and email, before the reader is a member). The caller has proven the link to the account.",
       "params": [
@@ -6188,8 +6582,8 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "team.describeInvitation",
-        "team.listTeamMembers"
+        "team.listTeamMembers",
+        "team.resolveStoreRoles"
       ]
     },
     {
@@ -6197,7 +6591,7 @@
       "name": "listAreaPermissions",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 58,
+      "line": 64,
       "signature": "(permissions: PermissionSet): (AreaGrant & { area: PermissionArea })[]",
       "summary": "Lists a permission set as matrix rows, in the catalog's order.",
       "params": [
@@ -6259,7 +6653,7 @@
       "name": "registerPermissionGraphql",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 216,
+      "line": 248,
       "signature": "(): readonly string[]",
       "summary": "Marks the permissions module's GraphQL types as registered (importing this file adds them).",
       "params": [],
@@ -6276,7 +6670,7 @@
       "name": "removeMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 611,
+      "line": 612,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>",
       "summary": "Takes away every store role a member holds in an account (removal from the team).",
       "params": [
@@ -6317,7 +6711,7 @@
       "name": "replaceMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 571,
+      "line": 572,
       "signature": "(client: DatabaseClient, { accountId, actorUserId, memberUserId, storeIds, assignments }: MemberStoreRoles): Promise<void>",
       "summary": "Sets a member's roles in some stores of an account: listed ones are given (replacing the role held there), others among `storeIds` are taken away, stores outside are untouched. The caller has checked the right to do so (`checkRoleGrantable` per store).",
       "params": [
@@ -7660,8 +8054,8 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "team.describeInvitation",
         "team.listTeamMembers",
+        "team.resolveStoreRoles",
         "team.transferAccountOwnership"
       ]
     },
@@ -7724,7 +8118,7 @@
       "name": "registerStoreGraphql",
       "module": "stores",
       "file": "packages/core/src/modules/stores/graphql.ts",
-      "line": 270,
+      "line": 320,
       "signature": "(): readonly string[]",
       "summary": "Marks the stores module's GraphQL types as registered; importing this file adds them to the shared builder, and `createGraphqlSchema` calls this to make that explicit.",
       "params": [],
@@ -7855,7 +8249,7 @@
       "name": "acceptInvitation",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 710,
+      "line": 756,
       "signature": "(client: DatabaseClient, viewer: SignedInUser, token: string): Promise<AcceptedInvitation>",
       "summary": "Accepts an invitation as the signed-in person: joins the account and takes the offered role in each store, in one transaction. The inviter's right to offer each role is checked again, so an invitation never outlives the inviter's access.",
       "params": [
@@ -7897,7 +8291,7 @@
       "name": "describeInvitation",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 640,
+      "line": 699,
       "signature": "(client: DatabaseClient, token: string): Promise<InvitationPreview>",
       "summary": "Describes an invitation to whoever holds its link (screen 55), without signing in.",
       "params": [
@@ -7924,8 +8318,7 @@
         "accounts.findAccountName",
         "identity.findUserIdByEmail",
         "identity.listUserProfiles",
-        "permissions.listAccountRolesById",
-        "stores.listAccountStoreNames"
+        "team.resolveStoreRoles"
       ],
       "calledBy": []
     },
@@ -7934,7 +8327,7 @@
       "name": "inviteTeamMember",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 323,
+      "line": 324,
       "signature": "(client: DatabaseClient, mail: TeamMailContext, inviter: SignedInUser, accountId: string, input: InviteInput): Promise<TeamInvitation>",
       "summary": "Invites someone to the account with a role in each chosen store, replacing any pending invitation to the same address, and emails them the link.",
       "params": [
@@ -7981,7 +8374,7 @@
       "name": "isTwoFactorSetupRequired",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 1001,
+      "line": 1047,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<boolean>",
       "summary": "Tells whether the person's invitation asked for two-factor and it is still off, so the admin can send them to set it up instead of showing an empty account.",
       "params": [
@@ -8017,7 +8410,7 @@
       "name": "listPendingInvitations",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 406,
+      "line": 408,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<TeamInvitation[]>",
       "summary": "Lists an account's invitations still waiting for an answer (expired ones included, so they can be resent).",
       "params": [
@@ -8049,7 +8442,7 @@
       "name": "listTeamMembers",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 809,
+      "line": 855,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<TeamMember[]>",
       "summary": "Lists the account's team (screen 09): owners first, then members by when they joined, with their roles in the stores the asker can see. Members with no such store are left out.",
       "params": [
@@ -8086,7 +8479,7 @@
       "name": "readInvitedEmail",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 602,
+      "line": 621,
       "signature": "(client: DatabaseClient, token: string): Promise<string | null>",
       "summary": "Resolves an invitation link to the address it was sent to (identity's `/invitation/sign-up` uses it to create the account with that address only).",
       "params": [
@@ -8117,7 +8510,7 @@
       "name": "registerTeamGraphql",
       "module": "team",
       "file": "packages/core/src/modules/team/graphql.ts",
-      "line": 305,
+      "line": 518,
       "signature": "(): readonly string[]",
       "summary": "Marks the team module's GraphQL types as registered (importing this file adds them).",
       "params": [],
@@ -8134,7 +8527,7 @@
       "name": "removeTeamMember",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 970,
+      "line": 1016,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>",
       "summary": "Removes a member from the account: their store roles and membership go at once, so their next request sees nothing of it.",
       "params": [
@@ -8209,7 +8602,7 @@
       "name": "resendInvitation",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 488,
+      "line": 491,
       "signature": "(client: DatabaseClient, mail: TeamMailContext, inviter: SignedInUser, invitationId: string): Promise<TeamInvitation>",
       "summary": "Sends an invitation again with a new link and a fresh expiry (the same length as before); the old link stops working.",
       "params": [
@@ -8241,12 +8634,50 @@
       "calledBy": []
     },
     {
+      "id": "team.resolveStoreRoles",
+      "name": "resolveStoreRoles",
+      "module": "team",
+      "file": "packages/core/src/modules/team/service.ts",
+      "line": 666,
+      "signature": "(client: DatabaseClient, accountId: string, stores: readonly StoreRole[]): Promise<ResolvedStoreRole[]>",
+      "summary": "Looks up the names behind store and role ids of an account, in the account's context (an invitation's preview, the audit log).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "stores",
+          "description": "Store and role ids."
+        }
+      ],
+      "returns": "Each pair with its store name and role.",
+      "throws": [],
+      "see": [
+        {
+          "target": "describeInvitation",
+          "reason": "screen 55."
+        }
+      ],
+      "calls": [
+        "permissions.listAccountRolesById",
+        "stores.listAccountStoreNames"
+      ],
+      "calledBy": [
+        "team.describeInvitation"
+      ]
+    },
+    {
       "id": "team.revokeInvitation",
       "name": "revokeInvitation",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 554,
-      "signature": "(client: DatabaseClient, userId: string, invitationId: string): Promise<void>",
+      "line": 558,
+      "signature": "(client: DatabaseClient, userId: string, invitationId: string): Promise<TeamInvitation>",
       "summary": "Cancels a pending invitation; its link stops working.",
       "params": [
         {
@@ -8262,7 +8693,7 @@
           "description": "The invitation."
         }
       ],
-      "returns": "Resolves once cancelled.",
+      "returns": "The invitation as it was (for the audit log).",
       "throws": [
         "TeamError `NOT_FOUND` or `FORBIDDEN`."
       ],
@@ -8277,7 +8708,7 @@
       "name": "transferAccountOwnership",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 1035,
+      "line": 1081,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, input: TransferInput): Promise<void>",
       "summary": "Makes another member the owner (screen 09b). The previous owner becomes a member with the Admin role in every store. Only an owner may do it, the new owner must use two-factor, and the account's name must be typed exactly.",
       "params": [
@@ -8320,7 +8751,7 @@
       "name": "updateTeamMember",
       "module": "team",
       "file": "packages/core/src/modules/team/service.ts",
-      "line": 939,
+      "line": 985,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string, stores: readonly StoreRole[]): Promise<void>",
       "summary": "Changes a member's roles in the stores the person manages (screen 09 \"Edit access\"): listed stores get the role given, other managed stores lose theirs, unmanaged stores stay.",
       "params": [
@@ -10013,6 +10444,7 @@
       "ui"
     ],
     "api": [
+      "audit",
       "config",
       "core",
       "db",
@@ -10021,6 +10453,11 @@
       "mail",
       "permissions",
       "team"
+    ],
+    "audit": [
+      "accounts",
+      "db",
+      "identity"
     ],
     "config": [],
     "core": [

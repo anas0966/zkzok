@@ -6,6 +6,8 @@
   "description": "Domain modules (ADR-0014): each under src/modules/<module>/, used only through its index.ts.",
   "exports": {
     "./accounts": "./src/modules/accounts/index.ts",
+    "./audit": "./src/modules/audit/index.ts",
+    "./audit/catalog": "./src/modules/audit/catalog.ts",
     "./graphql": "./src/graphql/index.ts",
     "./identity": "./src/modules/identity/index.ts",
     "./identity/password-policy": "./src/modules/identity/password-policy.ts",

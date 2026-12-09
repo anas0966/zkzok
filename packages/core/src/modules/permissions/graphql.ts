@@ -5,7 +5,13 @@
  * including that nobody grants what they do not hold.
  * @module permissions
  */
-import { builder, requireViewer, rethrowAsGraphqlError } from '../../graphql/builder.ts';
+import {
+  builder,
+  readAuditOrigin,
+  requireViewer,
+  rethrowAsGraphqlError,
+} from '../../graphql/builder.ts';
+import { runAudited, type AuditAction } from '../audit/index.ts';
 import { AccountType } from '../accounts/index.ts';
 import {
   ACCESS_LEVELS,
@@ -160,6 +166,21 @@ builder.queryField('accountRoles', (t) =>
   }),
 );
 
+/**
+ * Describes a role change for the audit log (account-wide: roles apply to every store).
+ *
+ * @param action - Created, updated or deleted.
+ * @param role - The role.
+ * @returns The event.
+ */
+function describeRoleEvent(action: AuditAction, role: Role) {
+  return {
+    accountId: role.accountId,
+    action,
+    details: { roleName: role.name, roleTemplate: role.template },
+  };
+}
+
 builder.mutationFields((t) => ({
   createRole: t.field({
     type: RoleType,
@@ -172,10 +193,13 @@ builder.mutationFields((t) => ({
       accountAccess: { id: accountId, area: 'settings', access: 'edit' },
     }),
     resolve: (_root, { accountId, input }, context) => {
-      const { viewer, database } = requireViewer(context);
-      return createRole(database, viewer.userId, accountId, convertRoleInput(input)).catch(
-        rethrowAsGraphqlError,
-      );
+      const signedIn = requireViewer(context);
+      return runAudited(
+        signedIn.database,
+        readAuditOrigin(signedIn),
+        (client) => createRole(client, signedIn.viewer.userId, accountId, convertRoleInput(input)),
+        (role) => describeRoleEvent('role.created', role),
+      ).catch(rethrowAsGraphqlError);
     },
   }),
   updateRole: t.field({
@@ -188,10 +212,13 @@ builder.mutationFields((t) => ({
     // The role's account is found by the service, which checks settings: edit there.
     authScopes: { signedIn: true },
     resolve: (_root, { roleId, input }, context) => {
-      const { viewer, database } = requireViewer(context);
-      return updateRole(database, viewer.userId, roleId, convertRoleInput(input)).catch(
-        rethrowAsGraphqlError,
-      );
+      const signedIn = requireViewer(context);
+      return runAudited(
+        signedIn.database,
+        readAuditOrigin(signedIn),
+        (client) => updateRole(client, signedIn.viewer.userId, roleId, convertRoleInput(input)),
+        (role) => describeRoleEvent('role.updated', role),
+      ).catch(rethrowAsGraphqlError);
     },
   }),
   deleteRole: t.field({
@@ -201,8 +228,13 @@ builder.mutationFields((t) => ({
     // The role's account is found by the service, which checks settings: edit there.
     authScopes: { signedIn: true },
     resolve: async (_root, { roleId }, context) => {
-      const { viewer, database } = requireViewer(context);
-      await deleteRole(database, viewer.userId, roleId).catch(rethrowAsGraphqlError);
+      const signedIn = requireViewer(context);
+      await runAudited(
+        signedIn.database,
+        readAuditOrigin(signedIn),
+        (client) => deleteRole(client, signedIn.viewer.userId, roleId),
+        (role) => describeRoleEvent('role.deleted', role),
+      ).catch(rethrowAsGraphqlError);
       return true;
     },
   }),

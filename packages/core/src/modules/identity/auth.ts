@@ -13,7 +13,7 @@ import {
   type SupportedLocale,
 } from '@zkzok/i18n';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP, haveIBeenPwned, twoFactor } from 'better-auth/plugins';
 import { and, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -148,6 +148,31 @@ export type IdentityRateLimitStorage = NonNullable<
   NonNullable<BetterAuthOptions['rateLimit']>['customStorage']
 >;
 
+/** Security events identity reports (the audit log records them on the person's accounts). */
+export const IDENTITY_SECURITY_EVENTS = [
+  'signInFailed',
+  'passwordReset',
+  'twoFactorEnabled',
+  'twoFactorDisabled',
+  'passkeyAdded',
+  'passkeyRemoved',
+] as const;
+
+/** One security event. */
+export interface IdentitySecurityEvent {
+  readonly userId: string;
+  readonly kind: (typeof IDENTITY_SECURITY_EVENTS)[number];
+  /** The client's address as the API received it, or `null`. */
+  readonly ip: string | null;
+}
+
+/** Successful calls that are security events, by path (the session's user is the subject). */
+const SECURITY_EVENT_PATHS: Readonly<Record<string, IdentitySecurityEvent['kind']>> = {
+  '/two-factor/disable': 'twoFactorDisabled',
+  '/passkey/verify-registration': 'passkeyAdded',
+  '/passkey/delete-passkey': 'passkeyRemoved',
+};
+
 /** What `createIdentityAuth` needs. */
 export interface IdentityAuthOptions {
   /** Drizzle over the app role. */
@@ -166,6 +191,8 @@ export interface IdentityAuthOptions {
   readonly logger: IdentityLogger;
   /** Resolves a team invitation link to its address (team module), for `/invitation/sign-up`. */
   readonly readInvitedEmail: ReadInvitedEmail;
+  /** Receives security events (the API records them in the audit log). Failures are logged. */
+  readonly recordSecurityEvent: (event: IdentitySecurityEvent) => Promise<void>;
 }
 
 /**
@@ -205,7 +232,27 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
     checkLeakedPasswords,
     logger,
     readInvitedEmail,
+    recordSecurityEvent,
   } = options;
+
+  /**
+   * Reports a security event without delaying or failing the response.
+   *
+   * @param userId - Whom it concerns.
+   * @param kind - What happened.
+   * @param request - The request, for the client's address.
+   * @returns Nothing; reporting continues in the background.
+   */
+  const reportSecurityEvent = (
+    userId: string,
+    kind: IdentitySecurityEvent['kind'],
+    request: Request | undefined,
+  ): void => {
+    const ip = request?.headers.get(CLIENT_IP_HEADER) ?? null;
+    recordSecurityEvent({ userId, kind, ip }).catch((error: unknown) => {
+      logger.error(`security event "${kind}" failed: ${String(error)}`);
+    });
+  };
 
   /**
    * Sends an identity email without delaying the response (equal timing whether or not the
@@ -268,6 +315,10 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
       maxPasswordLength: PASSWORD_MAX_LENGTH * 2,
       resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_SECONDS,
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }, request) => {
+        reportSecurityEvent(user.id, 'passwordReset', request);
+        await Promise.resolve();
+      },
       sendResetPassword: async ({ user, token }) => {
         const url = `${appUrl}/reset-password?token=${encodeURIComponent(token)}`;
         sendIdentityEmail(
@@ -335,11 +386,33 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
       createInvitationSignUpPlugin(readInvitedEmail),
     ],
     hooks: {
-      // Records when a passkey was last used (screen 84b); Better Auth keeps no such field.
       after: createAuthMiddleware(async (context) => {
+        const failed = isAPIError(context.context.returned);
+        const body = (context.body ?? {}) as Record<string, unknown>;
+        // A wrong password for an existing account (unknown addresses leave no trace).
+        if (context.path === '/sign-in/email' && failed) {
+          const email = typeof body['email'] === 'string' ? body['email'] : '';
+          const user = email ? await context.context.internalAdapter.findUserByEmail(email) : null;
+          if (user) reportSecurityEvent(user.user.id, 'signInFailed', context.request);
+          return;
+        }
+        if (failed) return;
+        const sessionUser = context.context.session?.user as
+          { id: string; twoFactorEnabled?: unknown } | undefined;
+        // The first code confirmed with a session turns two-factor on (a sign-in has none).
+        if (
+          context.path === '/two-factor/verify-totp' &&
+          sessionUser &&
+          sessionUser.twoFactorEnabled !== true
+        ) {
+          reportSecurityEvent(sessionUser.id, 'twoFactorEnabled', context.request);
+        }
+        const kind = SECURITY_EVENT_PATHS[context.path];
+        if (kind && sessionUser) reportSecurityEvent(sessionUser.id, kind, context.request);
+        // Records when a passkey was last used (screen 84b); Better Auth keeps no such field.
         if (context.path !== '/passkey/verify-authentication') return;
         const userId = context.context.newSession?.user.id;
-        const credentialId = ((context.body ?? {}) as { response?: { id?: unknown } }).response?.id;
+        const credentialId = (body as { response?: { id?: unknown } }).response?.id;
         if (!userId || typeof credentialId !== 'string') return;
         await database
           .update(authPasskeys)

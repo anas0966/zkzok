@@ -31,6 +31,7 @@ const auth = createIdentityAuth({
   rateLimitStorage: createValkeyRateLimitStorage(valkey),
   checkLeakedPasswords: false,
   readInvitedEmail: (token) => readInvitedEmail(database, token),
+  recordSecurityEvent: () => Promise.resolve(),
   logger: { warn: () => undefined, error: () => undefined },
 });
 

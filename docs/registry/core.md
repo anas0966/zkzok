@@ -2,7 +2,7 @@
 
 # Module `core`
 
-7 functions · calls into: accounts, permissions, stores, team
+8 functions · calls into: accounts, permissions, stores, team
 
 ### `createAliasLimitRule`
 
@@ -75,6 +75,24 @@ createQueryLimitRules(): ValidationRule[]
 - **Called by:** —
 - **See:** `createDepthLimitRule` — and the alias and cost rules it combines.
 
+### `readAuditOrigin`
+
+Reads who made a request and from where, for the audit log (`runAudited`).
+
+```ts
+readAuditOrigin(context: SignedInGraphqlContext): {
+  readonly userId: string;
+  readonly name: string;
+  readonly ip: string | null;
+}
+```
+
+- **File:** `packages/core/src/graphql/builder.ts:197`
+- **Param `context`:** A signed-in request's context.
+- **Returns:** The person and their address.
+- **Calls:** —
+- **Called by:** —
+
 ### `requireViewer`
 
 Narrows a context to a signed-in one inside a field guarded by `signedIn`.
@@ -83,7 +101,7 @@ Narrows a context to a signed-in one inside a field guarded by `signedIn`.
 requireViewer(context: GraphqlContext): SignedInGraphqlContext
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:180`
+- **File:** `packages/core/src/graphql/builder.ts:182`
 - **Param `context`:** The request context.
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
@@ -98,7 +116,7 @@ Turns a refused service request into a GraphQL error the admin can read (`code`,
 rethrowAsGraphqlError(error: unknown): never
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:158`
+- **File:** `packages/core/src/graphql/builder.ts:160`
 - **Param `error`:** What the service threw.
 - **Returns:** Never; always throws.
 - **Throws:** GraphQLError for a `ServiceError`, the original error otherwise.

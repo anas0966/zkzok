@@ -9,20 +9,16 @@ import {
   readTestMatrix,
   waitForEmail,
 } from '@zkzok/testing';
-import ar from '../messages/ar.json' with { type: 'json' };
-import en from '../messages/en.json' with { type: 'json' };
 import {
   ADMIN_URL,
   TEST_PASSWORD,
+  TEXT,
   createFinishedStore,
   createTestEmail,
   readVerificationCode,
   signInAsNewUser,
   useOwnClientAddress,
 } from './session.ts';
-
-/** The admin's own texts, per language. */
-const TEXT = { ar, en } as const;
 
 test.describe('identity', () => {
   test.beforeEach(async ({ page }) => {
