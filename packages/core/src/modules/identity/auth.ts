@@ -15,7 +15,7 @@ import {
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP, haveIBeenPwned, twoFactor } from 'better-auth/plugins';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, like } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { Mailer } from '../mail/index.ts';
 import { renderIdentityEmail, type IdentityEmail } from './emails.ts';
@@ -25,6 +25,7 @@ import {
   type ReadInvitedEmail,
 } from './invitation-sign-up.ts';
 import { createPasskeyListPlugin } from './passkey-list.ts';
+import { TOTP_VERIFY_PATH, refuseReusedTotpCode, recordUsedTotpCode } from './totp-replay.ts';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -133,6 +134,9 @@ const RATE_LIMIT_RULES = {
   '/passkey/verify-authentication': { window: 60, max: 10 },
   '/passkey/verify-registration': { window: 60, max: 10 },
 };
+
+/** How Better Auth names a password-reset link in the verification table. */
+const RESET_LINK_PREFIX = 'reset-password:';
 
 /** Code an `APIError` carries when the new password breaks the policy. */
 export const PASSWORD_POLICY_ERROR_CODE = 'PASSWORD_POLICY_VIOLATION';
@@ -317,7 +321,15 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }, request) => {
         reportSecurityEvent(user.id, 'passwordReset', request);
-        await Promise.resolve();
+        // Better Auth voids only the link that was used; older emails would still work (P1-10).
+        await database
+          .delete(authVerifications)
+          .where(
+            and(
+              like(authVerifications.identifier, `${RESET_LINK_PREFIX}%`),
+              eq(authVerifications.value, user.id),
+            ),
+          );
       },
       sendResetPassword: async ({ user, token }) => {
         const url = `${appUrl}/reset-password?token=${encodeURIComponent(token)}`;
@@ -397,11 +409,16 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
           return;
         }
         if (failed) return;
+        if (context.path === TOTP_VERIFY_PATH) {
+          const codeUserId =
+            context.context.newSession?.user.id ?? context.context.session?.user.id;
+          if (codeUserId) await recordUsedTotpCode(context, codeUserId);
+        }
         const sessionUser = context.context.session?.user as
           { id: string; twoFactorEnabled?: unknown } | undefined;
         // The first code confirmed with a session turns two-factor on (a sign-in has none).
         if (
-          context.path === '/two-factor/verify-totp' &&
+          context.path === TOTP_VERIFY_PATH &&
           sessionUser &&
           sessionUser.twoFactorEnabled !== true
         ) {
@@ -430,6 +447,7 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
             message: 'Unsupported code type',
           });
         }
+        if (context.path === TOTP_VERIFY_PATH) await refuseReusedTotpCode(context);
         if (!PASSWORD_PATHS.has(context.path)) return;
         const password = body['newPassword'] ?? body['password'];
         const problems = typeof password === 'string' ? findPasswordPolicyProblems(password) : [];

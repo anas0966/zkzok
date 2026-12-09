@@ -5,6 +5,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { ADMIN_SECURITY_HEADERS } from './src/security-headers.ts';
 
 /** Local API address and the proxy that reaches it. */
 const API_PROXY = {
@@ -31,5 +32,12 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: { rolldownOptions: { output: { codeSplitting: { groups: VENDOR_GROUPS } } } },
   server: { host: '127.0.0.1', port: 4320, strictPort: true, proxy: API_PROXY },
-  preview: { host: '127.0.0.1', port: 4320, strictPort: true, proxy: API_PROXY },
+  // Served like production, with its security headers (P1-10).
+  preview: {
+    host: '127.0.0.1',
+    port: 4320,
+    strictPort: true,
+    proxy: API_PROXY,
+    headers: ADMIN_SECURITY_HEADERS,
+  },
 });

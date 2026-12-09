@@ -4,7 +4,12 @@
  * backup code.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoAccessibilityViolations, generateTotpCode, readTestMatrix } from '@zkzok/testing';
+import {
+  expectNoAccessibilityViolations,
+  generateTotpCode,
+  generateUnusedTotpCode,
+  readTestMatrix,
+} from '@zkzok/testing';
 import { ADMIN_URL, TEST_PASSWORD, TEXT, signInAsNewUser } from './session.ts';
 
 type Text = (typeof TEXT)[keyof typeof TEXT];
@@ -45,7 +50,8 @@ test('sets up two-factor, then signs in with an app code and with a backup code'
   await expect(page.getByRole('img', { name: text['admin.twoFactorSetup.qrLabel'] })).toBeVisible();
   await expectNoAccessibilityViolations(page, testInfo);
   const secret = (await page.locator('code').innerText()).replaceAll(' ', '');
-  await page.getByLabel(text['admin.twoFactorSetup.codeLabel']).fill(generateTotpCode(secret));
+  const setupCode = generateTotpCode(secret);
+  await page.getByLabel(text['admin.twoFactorSetup.codeLabel']).fill(setupCode);
   await page.getByRole('button', { name: text['admin.twoFactorSetup.verify'] }).click();
 
   const list = page.getByRole('list', { name: text['admin.twoFactorSetup.codesTitle'] });
@@ -57,7 +63,10 @@ test('sets up two-factor, then signs in with an app code and with a backup code'
   // Second sign-in step with the app.
   await signInUntilSecondStep(page, text, email);
   await expectNoAccessibilityViolations(page, testInfo);
-  await page.getByLabel(text['admin.auth.twoFactor.code']).fill(generateTotpCode(secret));
+  // The setup code is refused a second time; the app shows another one within the window.
+  await page
+    .getByLabel(text['admin.auth.twoFactor.code'])
+    .fill(generateUnusedTotpCode(secret, setupCode));
   await page.getByRole('checkbox', { name: text['admin.auth.twoFactor.trustDevice'] }).click();
   await page.getByRole('button', { name: text['admin.auth.twoFactor.submit'] }).click();
   await expect(page.getByRole('heading', { name: text['admin.home.title'] })).toBeVisible();

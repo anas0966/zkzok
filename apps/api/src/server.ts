@@ -12,6 +12,7 @@ import { registerAuthRoutes, type AuthRoutesDependencies } from './auth-routes.t
 import type { ApiConfig } from './config.ts';
 import { registerGraphqlRoute, type GraphqlRouteDependencies } from './graphql-route.ts';
 import { registerHealthRoutes, type DependencyProbe } from './health.ts';
+import { REQUEST_LOG_SERIALIZERS } from './request-log.ts';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -33,6 +34,8 @@ export interface ServerDependencies {
   readonly identity?: AuthRoutesDependencies;
   /** The admin GraphQL API; omitted in tests that only need health. */
   readonly graphql?: GraphqlRouteDependencies;
+  /** Where log lines go; standard output when omitted (tests pass a collector). */
+  readonly logStream?: { write: (line: string) => void };
 }
 
 /**
@@ -46,15 +49,21 @@ export interface ServerDependencies {
  * @see resolveLocale - the request language.
  * @see registerAuthRoutes - the identity routes.
  * @see registerGraphqlRoute - the admin GraphQL API.
+ * @see sanitizeRequestForLog - what a request log line holds.
  */
 export function buildServer({
   config,
   probes,
   identity,
   graphql,
+  logStream,
 }: ServerDependencies): FastifyInstance {
   const app = Fastify({
-    logger: { level: config.LOG_LEVEL },
+    logger: {
+      level: config.LOG_LEVEL,
+      serializers: REQUEST_LOG_SERIALIZERS,
+      ...(logStream ? { stream: logStream } : {}),
+    },
     bodyLimit: BODY_LIMIT_BYTES,
     genReqId: () => randomUUID(),
     // The client address (rate limits, sessions) comes from X-Forwarded-For only when the

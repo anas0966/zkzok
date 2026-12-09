@@ -202,6 +202,75 @@ describe('password reset (screens 51, 52)', () => {
   });
 });
 
+describe('reset links and timing (P1-10)', () => {
+  // The token in the newest reset email to an address, after `count` emails in total.
+  async function readResetToken(email: string, count: number): Promise<string> {
+    const link = /reset-password\?token=(\S+)/.exec((await waitForSentEmail(email, count)).text);
+    return decodeURIComponent(link?.[1] ?? '');
+  }
+
+  it('voids every older link once one of them sets the password', async () => {
+    const email = newEmail();
+    await createVerifiedUser(email);
+    await callAuth('/request-password-reset', { email });
+    const older = await readResetToken(email, 2);
+    await callAuth('/request-password-reset', { email });
+    const newer = await readResetToken(email, 3);
+    expect(newer).not.toBe(older);
+
+    const reset = await callAuth('/reset-password', {
+      token: newer,
+      newPassword: 'new password 2',
+    });
+    expect(reset.status).toBe(200);
+    const stale = await callAuth('/reset-password', {
+      token: older,
+      newPassword: 'attacker pass 4',
+    });
+    expect(stale.status).toBe(400);
+    const signIn = await callAuth('/sign-in/email', { email, password: 'new password 2' });
+    expect(signIn.status).toBe(200);
+  });
+
+  // The median time of `runs` calls, in milliseconds.
+  async function measureMedianMs(runs: number, call: () => Promise<unknown>): Promise<number> {
+    const times: number[] = [];
+    for (let run = 0; run < runs; run++) {
+      const started = performance.now();
+      await call();
+      times.push(performance.now() - started);
+    }
+    times.sort((x, y) => x - y);
+    return times[Math.floor(runs / 2)] ?? 0;
+  }
+
+  // Whether two timings are close enough that an attacker cannot tell them apart over a network.
+  const isIndistinguishable = (first: number, second: number) =>
+    Math.abs(first - second) <= Math.max(first, second) * 0.5 + 25;
+
+  it('takes as long for an unknown address as for a wrong password', async () => {
+    const email = newEmail();
+    await createVerifiedUser(email);
+    const known = await measureMedianMs(7, () =>
+      callAuth('/sign-in/email', { email, password: 'wrong pass 9' }),
+    );
+    const unknown = await measureMedianMs(7, () =>
+      callAuth('/sign-in/email', { email: newEmail(), password: 'wrong pass 9' }),
+    );
+    expect(isIndistinguishable(known, unknown)).toBe(true);
+  });
+
+  it('takes as long to request a reset for an unknown address as for a known one', async () => {
+    const email = newEmail();
+    await createVerifiedUser(email);
+    const known = await measureMedianMs(7, () => callAuth('/request-password-reset', { email }));
+    const unknown = await measureMedianMs(7, () =>
+      callAuth('/request-password-reset', { email: newEmail() }),
+    );
+    expect(isIndistinguishable(known, unknown)).toBe(true);
+  });
+});
+
 describe('hardening', () => {
   it('turns off endpoints that would bypass these flows', async () => {
     for (const path of ['/sign-in/email-otp', '/email-otp/reset-password', '/sign-in/social']) {

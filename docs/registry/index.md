@@ -8,8 +8,8 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | Module | Functions | Files | Calls into |
 | --- | --- | --- | --- |
 | [accounts](accounts.md) | 12 | 2 | [db](db.md) |
-| [admin](admin.md) | 124 | 32 | [i18n](i18n.md), [identity](identity.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
-| [api](api.md) | 13 | 8 | [audit](audit.md), [config](config.md), [core](core.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [team](team.md) |
+| [admin](admin.md) | 125 | 33 | [i18n](i18n.md), [identity](identity.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
+| [api](api.md) | 15 | 9 | [audit](audit.md), [config](config.md), [core](core.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [team](team.md) |
 | [audit](audit.md) | 6 | 2 | [accounts](accounts.md), [db](db.md), [identity](identity.md) |
 | [config](config.md) | 1 | 1 | — |
 | [core](core.md) | 10 | 4 | [accounts](accounts.md), [permissions](permissions.md), [stores](stores.md), [team](team.md) |
@@ -17,11 +17,11 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [dependency-freshness](dependency-freshness.md) | 17 | 5 | [registry](registry.md) |
 | [design-tokens](design-tokens.md) | 23 | 5 | — |
 | [i18n](i18n.md) | 15 | 6 | — |
-| [identity](identity.md) | 8 | 6 | [i18n](i18n.md), [mail](mail.md) |
+| [identity](identity.md) | 11 | 7 | [i18n](i18n.md), [mail](mail.md) |
 | [mail](mail.md) | 2 | 2 | [i18n](i18n.md) |
 | [permissions](permissions.md) | 21 | 3 | [accounts](accounts.md), [db](db.md), [stores](stores.md) |
 | [registry](registry.md) | 34 | 7 | — |
 | [stores](stores.md) | 19 | 4 | [accounts](accounts.md), [db](db.md) |
 | [team](team.md) | 15 | 3 | [accounts](accounts.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |
-| [testing](testing.md) | 10 | 6 | — |
+| [testing](testing.md) | 11 | 6 | — |
 | [ui](ui.md) | 59 | 24 | — |

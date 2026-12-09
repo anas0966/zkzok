@@ -63,3 +63,18 @@ export function generateTotpCode(secret: string, at: Date = new Date()): string 
   const binary = digest.readUInt32BE(offset) & 0x7fffffff;
   return String(binary % 1_000_000).padStart(6, '0');
 }
+
+/**
+ * A code still inside the accepted window (the previous or the current step) that differs
+ * from one already used. The server refuses a code twice (P1-10), so a sign-in right after
+ * the setup needs another one.
+ *
+ * @param secret - Base32 secret.
+ * @param usedCode - The code already accepted for this secret.
+ * @returns A 6-digit code other than `usedCode`.
+ * @see generateTotpCode - computes each candidate.
+ */
+export function generateUnusedTotpCode(secret: string, usedCode: string): string {
+  const previous = generateTotpCode(secret, new Date(Date.now() - 30_000));
+  return previous === usedCode ? generateTotpCode(secret) : previous;
+}

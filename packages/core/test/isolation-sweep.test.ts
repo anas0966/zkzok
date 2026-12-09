@@ -1,0 +1,304 @@
+// Isolation sweep over every tenant table (docs/tasks/P1-10-security.md): account A is seeded
+// through the real services, then account B's full context must neither read, change nor
+// delete any of A's rows. A new tenant table that the seed does not reach fails the sweep.
+import { randomUUID } from 'node:crypto';
+import {
+  closeDatabaseClient,
+  createDatabaseClient,
+  readDatabaseConfig,
+  runInTenantContext,
+  type TenantContext,
+} from '@zkzok/db';
+import { sql } from 'drizzle-orm';
+import { getNamedType, graphql, type ExecutionResult } from 'graphql';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.ts';
+import { recordAuditEvent } from '../src/modules/audit/index.ts';
+import { users, type SignedInUser } from '../src/modules/identity/index.ts';
+import type { Mailer } from '../src/modules/mail/index.ts';
+import { createAccessEvaluator, listAccountRoles } from '../src/modules/permissions/index.ts';
+import { createStore } from '../src/modules/stores/index.ts';
+import { acceptInvitation, inviteTeamMember } from '../src/modules/team/index.ts';
+import { client, closeIdentityHarness, newEmail } from './identity-harness.ts';
+
+const config = readDatabaseConfig({
+  DATABASE_URL: process.env['TEST_DATABASE_URL'],
+  DATABASE_OWNER_URL: process.env['TEST_DATABASE_OWNER_URL'],
+});
+// Reads the catalog only (FORCE RLS binds the table owner too).
+const owner = createDatabaseClient(config.DATABASE_OWNER_URL, { applicationName: 'sweep-owner' });
+
+const sent: string[] = [];
+const mailer: Mailer = {
+  sendMail: async (email) => {
+    sent.push(email.text);
+    await Promise.resolve();
+  },
+  close: () => undefined,
+};
+const mail = { mailer, appUrl: 'http://localhost:4320' };
+
+afterAll(async () => {
+  await closeDatabaseClient(owner);
+  await closeIdentityHarness();
+});
+
+// A person in the identity tables.
+async function createPerson(): Promise<SignedInUser> {
+  const email = newEmail();
+  const [row] = await client.db
+    .insert(users)
+    .values({ name: 'Sweep Person', email, emailVerified: true })
+    .returning();
+  if (!row) throw new Error('user not created');
+  return { userId: row.id, name: row.name, email, locale: 'en' };
+}
+
+/** A tenant's full context, every id present. */
+interface Tenant extends TenantContext {
+  readonly userId: string;
+  readonly accountId: string;
+  readonly storeId: string;
+}
+
+// An account with one store, returned as the owner's full context.
+async function createTenant(): Promise<{ person: SignedInUser; context: Tenant }> {
+  const person = await createPerson();
+  const store = await createStore(client, person.userId, {
+    name: 'Sweep Store',
+    subdomain: `sweep-${randomUUID().slice(0, 8)}`,
+    industry: 'fashion',
+    country: 'JO',
+    sellingStage: 'starting',
+  });
+  return {
+    person,
+    context: { userId: person.userId, accountId: store.accountId, storeId: store.id },
+  };
+}
+
+// Lists every table with an `account_id` column, plus `accounts` itself.
+async function listTenantTables(): Promise<string[]> {
+  const rows = await owner.db.execute<{ table: string }>(sql`
+    select c.table_name as table from information_schema.columns c
+    join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+    where c.table_schema = 'public' and t.table_type = 'BASE TABLE' and c.column_name = 'account_id'
+    union select 'accounts' order by 1`);
+  return rows.map((row) => row.table);
+}
+
+// The column that names a table's account.
+const readAccountColumn = (table: string) => (table === 'accounts' ? 'id' : 'account_id');
+
+// Runs a statement in a tenant's context; a refusal (permission denied) counts as zero rows touched.
+async function touchAsTenant(context: TenantContext, statement: ReturnType<typeof sql>) {
+  try {
+    return await runInTenantContext(client, context, async (tx) => {
+      const rows = await tx.execute(statement);
+      return rows.length;
+    });
+  } catch (error) {
+    const code = (error as { cause?: { code?: string } }).cause?.code;
+    if (code === '42501') return 0;
+    throw error;
+  }
+}
+
+let a: Tenant;
+let b: Tenant;
+// Account A's ids that an outsider will aim at, and B's own role (for mixed inputs).
+const target = { roleId: '', invitationId: '', memberId: '', otherRoleId: '' };
+
+beforeAll(async () => {
+  const tenantA = await createTenant();
+  const tenantB = await createTenant();
+  a = tenantA.context;
+  b = tenantB.context;
+  const { accountId } = a;
+  const { storeId } = a;
+  const { roles } = await listAccountRoles(client, tenantA.person.userId, accountId);
+  const roleId = roles[0]?.id ?? '';
+  target.roleId = roleId;
+  const rolesB = await listAccountRoles(client, tenantB.person.userId, b.accountId);
+  target.otherRoleId = rolesB.roles[0]?.id ?? '';
+  const invite = { name: null, twoFactorRequired: false, expiresInDays: 7 };
+  const stores = [{ storeId, roleId }];
+  // One accepted invitation (member + store role) and one pending (invitation rows).
+  const member = await createPerson();
+  await inviteTeamMember(client, mail, tenantA.person, accountId, {
+    ...invite,
+    email: member.email,
+    stores,
+  });
+  const token = /\/invite\/([\w-]+)/.exec(sent.at(-1) ?? '')?.[1] ?? '';
+  await acceptInvitation(client, member, token);
+  target.memberId = member.userId;
+  const pending = await inviteTeamMember(client, mail, tenantA.person, accountId, {
+    ...invite,
+    email: newEmail(),
+    stores,
+  });
+  target.invitationId = pending.id;
+  await recordAuditEvent(
+    client,
+    { type: 'user', userId: tenantA.person.userId, name: 'Sweep', source: 'web', ipMasked: null },
+    { accountId, storeIds: [storeId], action: 'store.archived' },
+  );
+});
+
+describe('tenant isolation sweep', () => {
+  it('seeds a row of account A in every tenant table, visible to A itself', async () => {
+    const empty: string[] = [];
+    for (const table of await listTenantTables()) {
+      const column = sql.identifier(readAccountColumn(table));
+      const seen = await touchAsTenant(
+        a,
+        sql`select 1 from ${sql.identifier(table)} where ${column} = ${a.accountId}`,
+      );
+      if (seen === 0) empty.push(table);
+    }
+    expect(empty).toEqual([]);
+  });
+
+  it('lets account B read, change and delete none of A’s rows', async () => {
+    const leaks: string[] = [];
+    for (const table of await listTenantTables()) {
+      const target = sql.identifier(table);
+      const column = sql.identifier(readAccountColumn(table));
+      const owned = sql`${column} = ${a.accountId}`;
+      const probes = {
+        read: sql`select 1 from ${target} where ${owned}`,
+        update: sql`update ${target} set ${column} = ${column} where ${owned} returning 1`,
+        delete: sql`delete from ${target} where ${owned} returning 1`,
+      };
+      for (const [name, statement] of Object.entries(probes)) {
+        const touched = await touchAsTenant(b, statement);
+        if (touched !== 0) leaks.push(`${table}: ${name} ${String(touched)}`);
+      }
+      const unscoped = await touchAsTenant({}, probes.read);
+      if (unscoped !== 0) leaks.push(`${table}: no context read ${String(unscoped)}`);
+    }
+    expect(leaks).toEqual([]);
+  });
+});
+
+const schema = createGraphqlSchema();
+
+// A signed-in request context for a tenant's owner.
+function createContext(userId: string): GraphqlContext {
+  return {
+    viewer: { userId, name: 'Sweep Person', email: `${userId}@sweep.test`, locale: 'en' },
+    access: createAccessEvaluator(client, userId),
+    database: client,
+    storefrontDomain: 'zkzok.com',
+    mailer,
+    appUrl: 'http://localhost:4320',
+    origin: { ip: '203.0.113.9' },
+    consumeRateLimit: () => Promise.resolve({ allowed: true }),
+  };
+}
+
+// Runs an operation as a tenant's owner.
+function runAs(tenant: Tenant, source: string): Promise<ExecutionResult> {
+  return graphql({ schema, source, contextValue: createContext(tenant.userId) });
+}
+
+const ROLE_INPUT = `{ name: "Sweep", permissions: [{ area: orders, level: edit, export: true }],
+  limits: { hideCustomerContact: false } }`;
+const DETAILS_INPUT = `{ name: "Taken", subdomain: "sweep-${randomUUID().slice(0, 8)}",
+  industry: fashion, country: JO, sellingStage: starting }`;
+
+// Every root field that takes an id, aimed at account A. Built lazily: ids exist after seeding.
+const OUTSIDER_CALLS: Record<string, () => string> = {
+  store: () => `{ store(id: "${a.storeId}") { id } }`,
+  accountRoles: () => `{ accountRoles(accountId: "${a.accountId}") { roles { id } } }`,
+  activityLog: () => `{ activityLog(accountId: "${a.accountId}", first: 5) { events { id } } }`,
+  teamInvitations: () => `{ teamInvitations(accountId: "${a.accountId}") { id } }`,
+  teamMembers: () => `{ teamMembers(accountId: "${a.accountId}") { userId } }`,
+  archiveStore: () => `mutation { archiveStore(storeId: "${a.storeId}") { id } }`,
+  restoreStore: () => `mutation { restoreStore(storeId: "${a.storeId}") { id } }`,
+  chooseStorePlan: () =>
+    `mutation { chooseStorePlan(storeId: "${a.storeId}", input: { plan: pro, billingInterval: monthly }) { id } }`,
+  updateStoreDetails: () =>
+    `mutation { updateStoreDetails(storeId: "${a.storeId}", input: ${DETAILS_INPUT}) { id } }`,
+  updateStoreMarkets: () =>
+    `mutation { updateStoreMarkets(storeId: "${a.storeId}", input: { primaryMarket: JO, otherMarkets: [],
+      languages: [ar], defaultLanguage: ar, currencies: [JOD], defaultCurrency: JOD }) { id } }`,
+  createStore: () =>
+    `mutation { createStore(accountId: "${a.accountId}", input: ${DETAILS_INPUT}) { id } }`,
+  createRole: () =>
+    `mutation { createRole(accountId: "${a.accountId}", input: ${ROLE_INPUT}) { id } }`,
+  updateRole: () =>
+    `mutation { updateRole(roleId: "${target.roleId}", input: ${ROLE_INPUT}) { id } }`,
+  deleteRole: () => `mutation { deleteRole(roleId: "${target.roleId}") }`,
+  inviteTeamMember: () =>
+    `mutation { inviteTeamMember(accountId: "${a.accountId}", input: { email: "${newEmail()}",
+      expiresInDays: 7, twoFactorRequired: false,
+      stores: [{ storeId: "${a.storeId}", roleId: "${target.roleId}" }] }) { id } }`,
+  resendInvitation: () =>
+    `mutation { resendInvitation(invitationId: "${target.invitationId}") { id } }`,
+  revokeInvitation: () => `mutation { revokeInvitation(invitationId: "${target.invitationId}") }`,
+  updateTeamMember: () =>
+    `mutation { updateTeamMember(accountId: "${a.accountId}", userId: "${target.memberId}",
+      stores: [{ storeId: "${a.storeId}", roleId: "${target.roleId}" }]) }`,
+  removeTeamMember: () =>
+    `mutation { removeTeamMember(accountId: "${a.accountId}", userId: "${target.memberId}") }`,
+  transferAccountOwnership: () =>
+    `mutation { transferAccountOwnership(accountId: "${a.accountId}",
+      newOwnerUserId: "${b.userId}", confirmation: "TRANSFER") }`,
+};
+
+// Root fields with an argument of type ID.
+function listIdTakingRootFields(): string[] {
+  return [schema.getQueryType(), schema.getMutationType()].flatMap((type) =>
+    Object.values(type?.getFields() ?? {})
+      .filter((field) => field.args.some((arg) => getNamedType(arg.type).name === 'ID'))
+      .map((field) => field.name),
+  );
+}
+
+// What account A sees of itself, to prove nothing changed.
+async function readAccountSnapshot(): Promise<unknown> {
+  const result = await runAs(
+    a,
+    `{ store(id: "${a.storeId}") { name status plan setupStep }
+       accountRoles(accountId: "${a.accountId}") { roles { id name } }
+       teamMembers(accountId: "${a.accountId}") { userId isOwner stores { storeId roleId } }
+       teamInvitations(accountId: "${a.accountId}") { id } }`,
+  );
+  expect(result.errors).toBeUndefined();
+  return result.data;
+}
+
+describe('GraphQL isolation sweep', () => {
+  it('covers every root field that takes an id', () => {
+    expect(Object.keys(OUTSIDER_CALLS).sort()).toEqual(listIdTakingRootFields().sort());
+  });
+
+  it('refuses another account’s owner on every id-taking field, and changes nothing', async () => {
+    const before = await readAccountSnapshot();
+    const leaks: string[] = [];
+    for (const [field, build] of Object.entries(OUTSIDER_CALLS)) {
+      const result = await runAs(b, build());
+      const code = result.errors?.[0]?.extensions['code'];
+      const value = (result.data as Record<string, unknown> | null)?.[field] ?? null;
+      const refused = code === 'FORBIDDEN' || code === 'NOT_FOUND';
+      if (value !== null || !(refused || (field === 'store' && !result.errors))) {
+        leaks.push(`${field}: ${JSON.stringify(result)}`);
+      }
+    }
+    expect(leaks).toEqual([]);
+    expect(await readAccountSnapshot()).toEqual(before);
+  });
+
+  it('refuses A’s store inside B’s own account (mixed ids)', async () => {
+    const invited = await runAs(
+      b,
+      `mutation { inviteTeamMember(accountId: "${b.accountId}", input: { email: "${newEmail()}",
+        expiresInDays: 7, twoFactorRequired: false,
+        stores: [{ storeId: "${a.storeId}", roleId: "${target.otherRoleId}" }] }) { id } }`,
+    );
+    expect(invited.data).toBeNull();
+    expect(invited.errors?.length).toBeGreaterThan(0);
+  });
+});

@@ -2,7 +2,7 @@
 
 # Module `testing`
 
-10 functions · calls into: —
+11 functions · calls into: —
 
 ### `buildTestMatrixProjects`
 
@@ -94,7 +94,23 @@ generateTotpCode(secret: string, at: Date = new Date()): string
 - **Returns:** The 6-digit code.
 - **Throws:** Error when the secret is not base32.
 - **Calls:** —
+- **Called by:** [`testing.generateUnusedTotpCode`](testing.md#generateunusedtotpcode)
+
+### `generateUnusedTotpCode`
+
+A code still inside the accepted window (the previous or the current step) that differs from one already used. The server refuses a code twice (P1-10), so a sign-in right after the setup needs another one.
+
+```ts
+generateUnusedTotpCode(secret: string, usedCode: string): string
+```
+
+- **File:** `packages/testing/src/totp.ts:77`
+- **Param `secret`:** Base32 secret.
+- **Param `usedCode`:** The code already accepted for this secret.
+- **Returns:** A 6-digit code other than `usedCode`.
+- **Calls:** [`testing.generateTotpCode`](testing.md#generatetotpcode)
 - **Called by:** —
+- **See:** `generateTotpCode` — computes each candidate.
 
 ### `isOneOf`
 

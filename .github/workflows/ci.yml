@@ -87,6 +87,35 @@ jobs:
         with:
           scan-args: --lockfile=pnpm-lock.yaml
 
+  zap:
+    name: DAST (OWASP ZAP)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm dev:up
+      # The same servers as the e2e run: the API on 3000, the built admin with its headers on 4320.
+      - name: Start the API and the admin preview
+        env:
+          LOG_LEVEL: warn
+          AUTH_CHECK_LEAKED_PASSWORDS: 'false'
+        run: |
+          node --env-file-if-exists=.env packages/db/src/migrate-cli.ts
+          nohup node --env-file-if-exists=.env apps/api/src/main.ts > api.log 2>&1 &
+          pnpm --filter @zkzok/admin build
+          nohup pnpm --filter @zkzok/admin preview > admin.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:3000/health/live > /dev/null && curl -sf http://127.0.0.1:4320 > /dev/null && exit 0
+            sleep 1
+          done
+          cat api.log admin.log
+          exit 1
+      - name: Baseline scan of the admin, active scan of the GraphQL API (.zap/rules.tsv)
+        run: pnpm security:zap
+
   e2e:
     name: E2E (${{ matrix.browser }})
     runs-on: ubuntu-24.04

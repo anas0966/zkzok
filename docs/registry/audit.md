@@ -34,7 +34,7 @@ maskIpAddress(ip: string | null | undefined): string | null
 - **Param `ip`:** The client's address.
 - **Returns:** The masked address, or `null` when there is none or it is not an address.
 - **Calls:** —
-- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited)
+- **Called by:** [`api.sanitizeRequestForLog`](api.md#sanitizerequestforlog), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited)
 
 ### `readAuditCategory`
 

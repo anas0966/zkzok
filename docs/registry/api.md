@@ -2,17 +2,17 @@
 
 # Module `api`
 
-13 functions · calls into: audit, config, core, db, i18n, identity, mail, permissions, team
+15 functions · calls into: audit, config, core, db, i18n, identity, mail, permissions, team
 
 ### `buildServer`
 
 Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.
 
 ```ts
-buildServer({ config, probes, identity, graphql, }: ServerDependencies): FastifyInstance
+buildServer({ config, probes, identity, graphql, logStream, }: ServerDependencies): FastifyInstance
 ```
 
-- **File:** `apps/api/src/server.ts:50`
+- **File:** `apps/api/src/server.ts:54`
 - **Param `dependencies`:** Configuration and readiness probes.
 - **Returns:** The Fastify instance (plugins load on `ready`, `listen` or `inject`).
 - **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
@@ -21,6 +21,7 @@ buildServer({ config, probes, identity, graphql, }: ServerDependencies): Fastify
 - **See:** `resolveLocale` — the request language.
 - **See:** `registerAuthRoutes` — the identity routes.
 - **See:** `registerGraphqlRoute` — the admin GraphQL API.
+- **See:** `sanitizeRequestForLog` — what a request log line holds.
 
 ### `checkDependencyHealth`
 
@@ -195,6 +196,39 @@ registerHealthRoutes(app: FastifyInstance, probes: Readonly<Record<string, Depen
 - **Calls:** [`api.checkDependencyHealth`](api.md#checkdependencyhealth)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `checkDependencyHealth` — runs each probe.
+
+### `sanitizeRequestForLog`
+
+Turns a request into its log entry: id, method, path and masked address.
+
+```ts
+sanitizeRequestForLog(request: LoggedRequest): RequestLogEntry
+```
+
+- **File:** `apps/api/src/request-log.ts:36`
+- **Param `request`:** The request Fastify logs.
+- **Returns:** The safe entry.
+- **Calls:** [`audit.maskIpAddress`](audit.md#maskipaddress)
+- **Called by:** —
+- **See:** `maskIpAddress` — how the address is shortened.
+- **See:** `buildServer` — plugs it into the logger.
+
+### `sanitizeResponseForLog`
+
+Turns a reply into its log entry: the status only (no headers, so no `set-cookie`).
+
+```ts
+sanitizeResponseForLog(reply: { readonly statusCode: number }): {
+  statusCode: number;
+}
+```
+
+- **File:** `apps/api/src/request-log.ts:52`
+- **Param `reply`:** The reply Fastify logs.
+- **Returns:** The status.
+- **Calls:** —
+- **Called by:** —
+- **See:** `sanitizeRequestForLog` — the request side.
 
 ### `startApiServer`
 

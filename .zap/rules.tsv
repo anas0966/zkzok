@@ -1,0 +1,2 @@
+10055	IGNORE	(CSP: style-src unsafe-inline; accepted: Radix dialog scroll lock, see apps/admin/src/security-headers.ts)
+10109	IGNORE	(Modern Web Application; informational, the admin is a single-page app)

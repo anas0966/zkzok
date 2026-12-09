@@ -707,6 +707,21 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildContentSecurityPolicy",
+      "name": "buildContentSecurityPolicy",
+      "module": "admin",
+      "file": "apps/admin/src/security-headers.ts",
+      "line": 31,
+      "signature": "(): string",
+      "summary": "Builds the Content-Security-Policy header value.",
+      "params": [],
+      "returns": "The directives joined as the header expects (sent as `ADMIN_SECURITY_HEADERS`).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildCsv",
       "name": "buildCsv",
       "module": "admin",
@@ -3348,8 +3363,8 @@
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 50,
-      "signature": "({ config, probes, identity, graphql, }: ServerDependencies): FastifyInstance",
+      "line": 54,
+      "signature": "({ config, probes, identity, graphql, logStream, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -3375,6 +3390,10 @@
         {
           "target": "registerGraphqlRoute",
           "reason": "the admin GraphQL API."
+        },
+        {
+          "target": "sanitizeRequestForLog",
+          "reason": "what a request log line holds."
         }
       ],
       "calls": [
@@ -3726,6 +3745,62 @@
       ]
     },
     {
+      "id": "api.sanitizeRequestForLog",
+      "name": "sanitizeRequestForLog",
+      "module": "api",
+      "file": "apps/api/src/request-log.ts",
+      "line": 36,
+      "signature": "(request: LoggedRequest): RequestLogEntry",
+      "summary": "Turns a request into its log entry: id, method, path and masked address.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request Fastify logs."
+        }
+      ],
+      "returns": "The safe entry.",
+      "throws": [],
+      "see": [
+        {
+          "target": "maskIpAddress",
+          "reason": "how the address is shortened."
+        },
+        {
+          "target": "buildServer",
+          "reason": "plugs it into the logger."
+        }
+      ],
+      "calls": [
+        "audit.maskIpAddress"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "api.sanitizeResponseForLog",
+      "name": "sanitizeResponseForLog",
+      "module": "api",
+      "file": "apps/api/src/request-log.ts",
+      "line": 52,
+      "signature": "(reply: { readonly statusCode: number }): {\n  statusCode: number;\n}",
+      "summary": "Turns a reply into its log entry: the status only (no headers, so no `set-cookie`).",
+      "params": [
+        {
+          "name": "reply",
+          "description": "The reply Fastify logs."
+        }
+      ],
+      "returns": "The status.",
+      "throws": [],
+      "see": [
+        {
+          "target": "sanitizeRequestForLog",
+          "reason": "the request side."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "api.startApiServer",
       "name": "startApiServer",
       "module": "api",
@@ -3825,6 +3900,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "api.sanitizeRequestForLog",
         "audit.recordUserSecurityEvent",
         "audit.runAudited"
       ]
@@ -6371,11 +6447,38 @@
       ]
     },
     {
+      "id": "identity.buildTotpReplayKey",
+      "name": "buildTotpReplayKey",
+      "module": "identity",
+      "file": "packages/core/src/modules/identity/totp-replay.ts",
+      "line": 29,
+      "signature": "(userId: string, code: string): string",
+      "summary": "The key a used code is kept under; one per person and code.",
+      "params": [
+        {
+          "name": "userId",
+          "description": "The person who used the code."
+        },
+        {
+          "name": "code",
+          "description": "The six-digit code."
+        }
+      ],
+      "returns": "The verification identifier.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "identity.recordUsedTotpCode",
+        "identity.refuseReusedTotpCode"
+      ]
+    },
+    {
       "id": "identity.createIdentityAuth",
       "name": "createIdentityAuth",
       "module": "identity",
       "file": "packages/core/src/modules/identity/auth.ts",
-      "line": 527,
+      "line": 545,
       "signature": "(options: IdentityAuthOptions): IdentityAuth",
       "summary": "Creates the identity service: Better Auth configured per ADR-0012.",
       "params": [
@@ -6581,6 +6684,66 @@
         "team.listTeamMembers",
         "team.transferAccountOwnership"
       ]
+    },
+    {
+      "id": "identity.recordUsedTotpCode",
+      "name": "recordUsedTotpCode",
+      "module": "identity",
+      "file": "packages/core/src/modules/identity/totp-replay.ts",
+      "line": 91,
+      "signature": "(context: AuthHookContext, userId: string): Promise<void>",
+      "summary": "After a successful check: keeps the code so it cannot be used again inside its window.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The hook context of `/two-factor/verify-totp`."
+        },
+        {
+          "name": "userId",
+          "description": "Whose code passed (the new session's user at sign-in)."
+        }
+      ],
+      "returns": "Resolves when stored.",
+      "throws": [],
+      "see": [
+        {
+          "target": "refuseReusedTotpCode",
+          "reason": "reads what this stores."
+        }
+      ],
+      "calls": [
+        "identity.buildTotpReplayKey"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "identity.refuseReusedTotpCode",
+      "name": "refuseReusedTotpCode",
+      "module": "identity",
+      "file": "packages/core/src/modules/identity/totp-replay.ts",
+      "line": 71,
+      "signature": "(context: AuthHookContext): Promise<void>",
+      "summary": "Before the check: refuses a code this person already used inside its window, with the same answer as a wrong code.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The hook context of `/two-factor/verify-totp`."
+        }
+      ],
+      "returns": "Resolves when the code is new (or there is nothing to check).",
+      "throws": [
+        "APIError (401, `INVALID_CODE`) for a reused code."
+      ],
+      "see": [
+        {
+          "target": "recordUsedTotpCode",
+          "reason": "stores the code after a successful check."
+        }
+      ],
+      "calls": [
+        "identity.buildTotpReplayKey"
+      ],
+      "calledBy": []
     },
     {
       "id": "identity.renderIdentityEmail",
@@ -9627,6 +9790,39 @@
       ],
       "see": [],
       "calls": [],
+      "calledBy": [
+        "testing.generateUnusedTotpCode"
+      ]
+    },
+    {
+      "id": "testing.generateUnusedTotpCode",
+      "name": "generateUnusedTotpCode",
+      "module": "testing",
+      "file": "packages/testing/src/totp.ts",
+      "line": 77,
+      "signature": "(secret: string, usedCode: string): string",
+      "summary": "A code still inside the accepted window (the previous or the current step) that differs from one already used. The server refuses a code twice (P1-10), so a sign-in right after the setup needs another one.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "Base32 secret."
+        },
+        {
+          "name": "usedCode",
+          "description": "The code already accepted for this secret."
+        }
+      ],
+      "returns": "A 6-digit code other than `usedCode`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "generateTotpCode",
+          "reason": "computes each candidate."
+        }
+      ],
+      "calls": [
+        "testing.generateTotpCode"
+      ],
       "calledBy": []
     },
     {

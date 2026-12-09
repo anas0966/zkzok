@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-124 functions · calls into: i18n, identity, permissions, stores, ui
+125 functions · calls into: i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -184,6 +184,19 @@ BackupCodeList({ codes, }: { readonly codes: readonly string[]; }): React.JSX.El
 - **Param `props`:** The codes.
 - **Returns:** The list and its actions.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `buildContentSecurityPolicy`
+
+Builds the Content-Security-Policy header value.
+
+```ts
+buildContentSecurityPolicy(): string
+```
+
+- **File:** `apps/admin/src/security-headers.ts:31`
+- **Returns:** The directives joined as the header expects (sent as `ADMIN_SECURITY_HEADERS`).
+- **Calls:** —
 - **Called by:** —
 
 ### `buildCsv`

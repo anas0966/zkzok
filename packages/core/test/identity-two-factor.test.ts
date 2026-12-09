@@ -1,5 +1,5 @@
 // Authenticator-app two-factor against the real test database (docs/tasks/P1-03).
-import { generateTotpCode, readTotpSecretFromUri } from '@zkzok/testing';
+import { generateTotpCode, generateUnusedTotpCode, readTotpSecretFromUri } from '@zkzok/testing';
 import { eq } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { authTwoFactors, users } from '../src/modules/identity/index.ts';
@@ -21,6 +21,8 @@ interface TwoFactorSetup {
   readonly cookie: string;
   readonly secret: string;
   readonly backupCodes: readonly string[];
+  /** The code that confirmed the setup (refused again for 90 seconds). */
+  readonly setupCode: string;
 }
 
 // Starts the setup: the password unlocks a fresh secret and backup codes.
@@ -38,15 +40,16 @@ async function createTwoFactorUser(): Promise<TwoFactorSetup> {
   const email = newEmail();
   const cookie = await createVerifiedUser(email);
   const { secret, backupCodes } = await startTwoFactorSetup(cookie);
-  const confirm = await callAuth(
-    '/two-factor/verify-totp',
-    { code: generateTotpCode(secret) },
-    { cookie },
-  );
+  const setupCode = generateTotpCode(secret);
+  const confirm = await callAuth('/two-factor/verify-totp', { code: setupCode }, { cookie });
   expect(confirm.status).toBe(200);
   // Confirming rotates the session; the browser keeps the new cookie.
-  return { email, cookie: readCookies(confirm) || cookie, secret, backupCodes };
+  return { email, cookie: readCookies(confirm) || cookie, secret, backupCodes, setupCode };
 }
+
+// A code still inside the accepted window that the setup did not use.
+const generateUnusedCode = ({ secret, setupCode }: TwoFactorSetup) =>
+  generateUnusedTotpCode(secret, setupCode);
 
 // First step of sign-in; returns the answer and the cookie that carries the pending challenge.
 async function signInWithPassword(
@@ -121,13 +124,51 @@ describe('two-factor sign-in (screen 54)', () => {
   });
 
   it('opens the session with the app code', async () => {
-    const { email, secret } = await createTwoFactorUser();
-    const { cookie } = await signInWithPassword(email);
-    // The setup already used the current step's code; the previous step is still accepted.
-    const code = generateTotpCode(secret, new Date(Date.now() - 30_000));
-    const verify = await callAuth('/two-factor/verify-totp', { code }, { cookie });
+    const setup = await createTwoFactorUser();
+    const { cookie } = await signInWithPassword(setup.email);
+    const verify = await callAuth(
+      '/two-factor/verify-totp',
+      { code: generateUnusedCode(setup) },
+      { cookie },
+    );
     expect(verify.status).toBe(200);
-    expect(await readSessionEmail(readCookies(verify))).toBe(email);
+    expect(await readSessionEmail(readCookies(verify))).toBe(setup.email);
+  });
+
+  it('refuses a code that already opened a session, like a wrong one', async () => {
+    const setup = await createTwoFactorUser();
+    const code = generateUnusedCode(setup);
+    const first = await signInWithPassword(setup.email);
+    const used = await callAuth('/two-factor/verify-totp', { code }, { cookie: first.cookie });
+    expect(used.status).toBe(200);
+
+    const second = await signInWithPassword(setup.email);
+    const replayed = await callAuth('/two-factor/verify-totp', { code }, { cookie: second.cookie });
+    const wrong = await callAuth(
+      '/two-factor/verify-totp',
+      { code: '000000' },
+      { cookie: second.cookie },
+    );
+    expect(replayed.status).toBe(wrong.status);
+    expect(((await replayed.json()) as { code: string }).code).toBe('INVALID_CODE');
+    expect(await readSessionEmail(readCookies(replayed))).toBeNull();
+  });
+
+  it('refuses the setup code for the first sign-in, and accepts a new one', async () => {
+    const setup = await createTwoFactorUser();
+    const { cookie } = await signInWithPassword(setup.email);
+    const replayed = await callAuth(
+      '/two-factor/verify-totp',
+      { code: setup.setupCode },
+      { cookie },
+    );
+    expect(replayed.status).toBe(401);
+    const fresh = await callAuth(
+      '/two-factor/verify-totp',
+      { code: generateUnusedCode(setup) },
+      { cookie },
+    );
+    expect(fresh.status).toBe(200);
   });
 
   it('accepts each backup code once', async () => {
@@ -152,12 +193,12 @@ describe('two-factor sign-in (screen 54)', () => {
   });
 
   it('skips the second step on a trusted device', async () => {
-    const { email, secret } = await createTwoFactorUser();
+    const setup = await createTwoFactorUser();
+    const { email } = setup;
     const { cookie } = await signInWithPassword(email);
-    const code = generateTotpCode(secret, new Date(Date.now() - 30_000));
     const verify = await callAuth(
       '/two-factor/verify-totp',
-      { code, trustDevice: true },
+      { code: generateUnusedCode(setup), trustDevice: true },
       { cookie },
     );
     expect(verify.status).toBe(200);
@@ -169,7 +210,8 @@ describe('two-factor sign-in (screen 54)', () => {
   });
 
   it('locks the account after 10 wrong codes, even with the right one next', async () => {
-    const { email, secret } = await createTwoFactorUser();
+    const setup = await createTwoFactorUser();
+    const { email } = setup;
     for (let attempt = 0; attempt < 10; attempt++) {
       const { cookie } = await signInWithPassword(email);
       await callAuth('/two-factor/verify-totp', { code: '000000' }, { cookie });
@@ -177,7 +219,7 @@ describe('two-factor sign-in (screen 54)', () => {
     const { cookie } = await signInWithPassword(email);
     const locked = await callAuth(
       '/two-factor/verify-totp',
-      { code: generateTotpCode(secret) },
+      { code: generateUnusedCode(setup) },
       { cookie },
     );
     expect(locked.status).not.toBe(200);

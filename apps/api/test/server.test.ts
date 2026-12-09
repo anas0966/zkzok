@@ -152,3 +152,32 @@ describe('API server', () => {
     await app.close();
   });
 });
+
+describe('request log privacy (P1-10)', () => {
+  it('logs the path, a masked address and the status; no query, headers or cookies', async () => {
+    const lines: string[] = [];
+    const app = buildServer({
+      config: { ...config, LOG_LEVEL: 'info', TRUST_PROXY: ['127.0.0.1'] },
+      probes: {},
+      logStream: { write: (line) => lines.push(line) },
+    });
+    await app.inject({
+      method: 'GET',
+      url: '/health/live?email=rania%40example.com&code=123456',
+      remoteAddress: '127.0.0.1',
+      headers: {
+        cookie: 'zkzok.session_token=secret-session',
+        authorization: 'Bearer secret-token',
+        'x-forwarded-for': '203.0.113.77',
+      },
+    });
+    await app.close();
+    const log = lines.join('\n');
+    expect(log).toContain('"path":"/health/live"');
+    expect(log).toContain('"ip":"203.0.x.x"');
+    expect(log).toContain('"statusCode":200');
+    for (const secret of ['rania', '123456', 'secret-session', 'secret-token', '203.0.113.77']) {
+      expect(log).not.toContain(secret);
+    }
+  });
+});

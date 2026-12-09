@@ -2,7 +2,22 @@
 
 # Module `identity`
 
-8 functions · calls into: i18n, mail
+11 functions · calls into: i18n, mail
+
+### `buildTotpReplayKey`
+
+The key a used code is kept under; one per person and code.
+
+```ts
+buildTotpReplayKey(userId: string, code: string): string
+```
+
+- **File:** `packages/core/src/modules/identity/totp-replay.ts:29`
+- **Param `userId`:** The person who used the code.
+- **Param `code`:** The six-digit code.
+- **Returns:** The verification identifier.
+- **Calls:** —
+- **Called by:** [`identity.recordUsedTotpCode`](identity.md#recordusedtotpcode), [`identity.refuseReusedTotpCode`](identity.md#refusereusedtotpcode)
 
 ### `createIdentityAuth`
 
@@ -12,7 +27,7 @@ Creates the identity service: Better Auth configured per ADR-0012.
 createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 ```
 
-- **File:** `packages/core/src/modules/identity/auth.ts:527`
+- **File:** `packages/core/src/modules/identity/auth.ts:545`
 - **Param `options`:** Database, secret, admin origin, mailer, rate-limit store, leak check, logger.
 - **Returns:** The Better Auth instance.
 - **Calls:** —
@@ -113,6 +128,38 @@ listUserProfiles(database: PostgresJsDatabase, userIds: readonly string[]): Prom
 - **Calls:** —
 - **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.describeInvitation`](team.md#describeinvitation), [`team.isTwoFactorSetupRequired`](team.md#istwofactorsetuprequired), [`team.listTeamMembers`](team.md#listteammembers), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `findUserIdByEmail` — by address.
+
+### `recordUsedTotpCode`
+
+After a successful check: keeps the code so it cannot be used again inside its window.
+
+```ts
+recordUsedTotpCode(context: AuthHookContext, userId: string): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/identity/totp-replay.ts:91`
+- **Param `context`:** The hook context of `/two-factor/verify-totp`.
+- **Param `userId`:** Whose code passed (the new session's user at sign-in).
+- **Returns:** Resolves when stored.
+- **Calls:** [`identity.buildTotpReplayKey`](identity.md#buildtotpreplaykey)
+- **Called by:** —
+- **See:** `refuseReusedTotpCode` — reads what this stores.
+
+### `refuseReusedTotpCode`
+
+Before the check: refuses a code this person already used inside its window, with the same answer as a wrong code.
+
+```ts
+refuseReusedTotpCode(context: AuthHookContext): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/identity/totp-replay.ts:71`
+- **Param `context`:** The hook context of `/two-factor/verify-totp`.
+- **Returns:** Resolves when the code is new (or there is nothing to check).
+- **Throws:** APIError (401, `INVALID_CODE`) for a reused code.
+- **Calls:** [`identity.buildTotpReplayKey`](identity.md#buildtotpreplaykey)
+- **Called by:** —
+- **See:** `recordUsedTotpCode` — stores the code after a successful check.
 
 ### `renderIdentityEmail`
 
