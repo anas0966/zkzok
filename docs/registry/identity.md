@@ -12,7 +12,7 @@ Creates the identity service: Better Auth configured per ADR-0012.
 createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 ```
 
-- **File:** `packages/core/src/modules/identity/auth.ts:397`
+- **File:** `packages/core/src/modules/identity/auth.ts:428`
 - **Param `options`:** Database, secret, admin origin, mailer, rate-limit store, leak check, logger.
 - **Returns:** The Better Auth instance.
 - **Calls:** —

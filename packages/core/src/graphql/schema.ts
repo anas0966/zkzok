@@ -1,0 +1,44 @@
+/**
+ * Assembles the admin GraphQL schema from the shared builder and every module's part.
+ * @module graphql
+ */
+import type { GraphQLSchema } from 'graphql';
+import { registerStoreGraphql } from '../modules/stores/index.ts';
+import type { SignedInUser } from '../modules/identity/index.ts';
+import { builder, requireViewer } from './builder.ts';
+
+const ViewerType = builder.objectRef<SignedInUser>('Viewer');
+
+builder.objectType(ViewerType, {
+  description: 'The signed-in person.',
+  fields: (t) => ({
+    id: t.exposeID('userId'),
+    name: t.exposeString('name'),
+    email: t.exposeString('email'),
+    locale: t.exposeString('locale'),
+  }),
+});
+
+builder.queryField('viewer', (t) =>
+  t.field({
+    type: ViewerType,
+    authScopes: { signedIn: true },
+    resolve: (_root, _args, context) => requireViewer(context).viewer,
+  }),
+);
+
+let schema: GraphQLSchema | null = null;
+
+/**
+ * Builds the schema once (the builder is shared), with every module's types.
+ *
+ * @returns The executable schema.
+ * @see registerStoreGraphql - the stores module's part.
+ */
+export function createGraphqlSchema(): GraphQLSchema {
+  if (!schema) {
+    registerStoreGraphql();
+    schema = builder.toSchema();
+  }
+  return schema;
+}

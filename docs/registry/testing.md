@@ -2,7 +2,7 @@
 
 # Module `testing`
 
-9 functions · calls into: —
+10 functions · calls into: —
 
 ### `buildTestMatrixProjects`
 
@@ -18,6 +18,22 @@ buildTestMatrixProjects(browsers: readonly TestBrowser[] = TEST_BROWSERS): Proje
 - **Calls:** —
 - **Called by:** —
 - **See:** `readTestMatrix` — reads a cell back from a project name.
+
+### `createNodeAlignedResolve`
+
+Builds the config fragment for a package that uses GraphQL.
+
+```ts
+createNodeAlignedResolve(packageDirectory: string): {
+  resolve: { alias: { find: RegExp; replacement: string }[] };
+}
+```
+
+- **File:** `packages/testing/src/vitest-resolve.ts:18`
+- **Param `packageDirectory`:** The package's folder (its `import.meta.dirname` in the config).
+- **Returns:** `resolve.alias` sending `graphql` to the file Node resolves for that package.
+- **Calls:** —
+- **Called by:** —
 
 ### `createSoftwareAuthenticator`
 

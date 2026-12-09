@@ -1,12 +1,25 @@
 /**
- * Tables of the stores module. P1-01 keeps the minimum; P1-04 adds languages, currencies,
- * markets and the plan.
+ * Tables of the stores module. P1-01 anchored isolation; P1-04 adds what the setup wizard
+ * collects (screens 03–05) and a platform-wide registry of taken subdomains.
  * @module stores
  */
 import { createAccountScopedPolicies } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { accounts } from '../accounts/index.ts';
+import type {
+  BillingInterval,
+  Industry,
+  MarketCountry,
+  SellingStage,
+  StoreCurrency,
+  StorefrontLanguage,
+  StorePlanId,
+} from './catalog.ts';
+
+/** Where a store is in the setup wizard; `done` once a plan is chosen (screen 06). */
+export const SETUP_STEPS = ['markets', 'plan', 'done'] as const;
+export type SetupStep = (typeof SETUP_STEPS)[number];
 
 /** A store: the isolation unit for commercial data; owned by one account (ADR-0014). */
 export const stores = pgTable(
@@ -20,6 +33,33 @@ export const stores = pgTable(
       .references(() => accounts.id, { onDelete: 'restrict' }),
     name: text('name').notNull(),
     subdomain: text('subdomain').notNull(),
+    industry: text('industry').$type<Industry>().notNull(),
+    country: text('country').$type<MarketCountry>().notNull(),
+    sellingStage: text('selling_stage').$type<SellingStage>().notNull(),
+    setupStep: text('setup_step').$type<SetupStep>().notNull().default('markets'),
+    languages: text('languages')
+      .array()
+      .$type<StorefrontLanguage[]>()
+      .notNull()
+      .default(sql`'{}'`),
+    defaultLanguage: text('default_language').$type<StorefrontLanguage>(),
+    currencies: text('currencies')
+      .array()
+      .$type<StoreCurrency[]>()
+      .notNull()
+      .default(sql`'{}'`),
+    defaultCurrency: text('default_currency').$type<StoreCurrency>(),
+    primaryMarket: text('primary_market').$type<MarketCountry>(),
+    otherMarkets: text('other_markets')
+      .array()
+      .$type<MarketCountry[]>()
+      .notNull()
+      .default(sql`'{}'`),
+    plan: text('plan').$type<StorePlanId>(),
+    billingInterval: text('billing_interval').$type<BillingInterval>(),
+    trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
+    /** Who created it; a user of the identity module (no cross-module foreign key). */
+    createdBy: uuid('created_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -28,3 +68,14 @@ export const stores = pgTable(
     ...createAccountScopedPolicies(table.accountId),
   ],
 ).enableRLS();
+
+/**
+ * Every subdomain in use, across all accounts. Row-level security hides other accounts'
+ * stores, so uniqueness cannot be checked there; this table holds only the public address
+ * (no tenant column), and its key makes two stores with one address impossible. Written in
+ * the same transaction as the store.
+ */
+export const storeSubdomains = pgTable('store_subdomains', {
+  subdomain: text('subdomain').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

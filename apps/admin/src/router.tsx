@@ -23,7 +23,15 @@ import {
 import { CustomersPage, HomePage, OrdersPage, ProductsPage, SettingsPage } from './pages.tsx';
 import { ProfilePage } from './profile-page.tsx';
 import { readResetPasswordSearch, readSignInSearch, readVerifyEmailSearch } from './search.ts';
-import { readCachedSession } from './session.ts';
+import { readCachedSession, readCachedStores } from './session.ts';
+import {
+  NewStoreDetailsPage,
+  SetupLayout,
+  StoreDetailsPage,
+  StoreMarketsPage,
+  StorePlanPage,
+  StoreReadyPage,
+} from './setup-pages.tsx';
 import { AdminShell } from './shell.tsx';
 import { TwoFactorChallengePage, TwoFactorSetupPage } from './two-factor-pages.tsx';
 
@@ -54,9 +62,35 @@ const appRoute = createRoute({
     const user = await readCachedSession(context.queryClient);
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     if (!user) throw redirect({ to: '/sign-in', search: { redirect: location.href } });
+    // A person without a store starts with the setup wizard (screen 03).
+    const stores = await readCachedStores(context.queryClient);
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    if (stores?.length === 0) throw redirect({ to: '/setup' });
     return { user };
   },
 });
+
+/** The setup wizard (screens 03–06): signed in, full screen, outside the admin shell. */
+const setupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: '_setup',
+  component: SetupLayout,
+  beforeLoad: async ({ context, location }) => {
+    const user = await readCachedSession(context.queryClient);
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    if (!user) throw redirect({ to: '/sign-in', search: { redirect: location.href } });
+  },
+});
+
+/**
+ * Creates a wizard step for an existing store.
+ *
+ * @param path - The URL path (kept literal for typed links).
+ * @param component - The step.
+ * @returns The route.
+ */
+const createSetupStepRoute = <P extends string>(path: P, component: () => React.JSX.Element) =>
+  createRoute({ getParentRoute: () => setupRoute, path, component });
 
 /**
  * Creates a section route inside the signed-in admin.
@@ -101,6 +135,31 @@ const routeTree = rootRoute.addChildren([
       component: ResetPasswordPage,
       validateSearch: readResetPasswordSearch,
     }),
+  ]),
+  setupRoute.addChildren([
+    createRoute({
+      getParentRoute: () => setupRoute,
+      path: '/setup',
+      component: NewStoreDetailsPage,
+      // An unfinished store resumes at its step instead of starting another one.
+      beforeLoad: async ({ context }: { context: AdminRouterContext }) => {
+        const unfinished = (await readCachedStores(context.queryClient))?.find(
+          (store) => store.setupStep !== 'done',
+        );
+        if (unfinished) {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+          throw redirect({
+            to:
+              unfinished.setupStep === 'plan' ? '/setup/$storeId/plan' : '/setup/$storeId/markets',
+            params: { storeId: unfinished.id },
+          });
+        }
+      },
+    }),
+    createSetupStepRoute('/setup/$storeId/details', StoreDetailsPage),
+    createSetupStepRoute('/setup/$storeId/markets', StoreMarketsPage),
+    createSetupStepRoute('/setup/$storeId/plan', StorePlanPage),
+    createSetupStepRoute('/setup/$storeId/ready', StoreReadyPage),
   ]),
   appRoute.addChildren([
     createPageRoute('/', HomePage),

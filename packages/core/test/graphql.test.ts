@@ -1,0 +1,217 @@
+// The admin GraphQL schema against the real test database (docs/tasks/P1-04, ADR-0013).
+import { randomUUID } from 'node:crypto';
+import { closeDatabaseClient, createDatabaseClient, readDatabaseConfig } from '@zkzok/db';
+import {
+  graphql,
+  isObjectType,
+  parse,
+  specifiedRules,
+  validate,
+  type ExecutionResult,
+} from 'graphql';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  createGraphqlSchema,
+  createQueryLimitRules,
+  type GraphqlContext,
+} from '../src/graphql/index.ts';
+
+const config = readDatabaseConfig({
+  DATABASE_URL: process.env['TEST_DATABASE_URL'],
+  DATABASE_OWNER_URL: process.env['TEST_DATABASE_OWNER_URL'],
+});
+const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'graphql-test' });
+const schema = createGraphqlSchema();
+
+afterAll(async () => {
+  await closeDatabaseClient(database);
+});
+
+// A request context: signed in as `userId` unless null; rate limits allow unless told not to.
+function createContext(userId: string | null, allowed = true): GraphqlContext {
+  return {
+    viewer: userId
+      ? { userId, name: 'Rania Odeh', email: `${userId}@graphql.test`, locale: 'ar' }
+      : null,
+    database,
+    storefrontDomain: 'zkzok.com',
+    consumeRateLimit: () => Promise.resolve({ allowed }),
+  };
+}
+
+// Runs an operation and returns its result.
+function run(
+  source: string,
+  context: GraphqlContext,
+  variableValues: Record<string, unknown> = {},
+): Promise<ExecutionResult> {
+  return graphql({ schema, source, contextValue: context, variableValues });
+}
+
+// The `code` extension of the first error.
+const readErrorCode = (result: ExecutionResult): unknown => result.errors?.[0]?.extensions['code'];
+
+const STORE_FIELDS = 'id name subdomain address setupStep plan trialEndsAt';
+
+const CREATE_STORE = `mutation ($input: StoreDetailsInput!) { createStore(input: $input) { ${STORE_FIELDS} } }`;
+
+// Screen 03 input with a fresh address.
+const detailsInput = () => ({
+  name: 'Urban Threads',
+  subdomain: `gql-${randomUUID().slice(0, 8)}`,
+  industry: 'fashion',
+  country: 'JO',
+  sellingStage: 'starting',
+});
+
+describe('default deny', () => {
+  it('requires a scope on every query and mutation field', () => {
+    for (const type of [schema.getQueryType(), schema.getMutationType()]) {
+      if (!type || !isObjectType(type)) throw new Error('missing root type');
+      for (const field of Object.values(type.getFields())) {
+        const options = field.extensions['pothosOptions'] as { authScopes?: unknown } | undefined;
+        expect({ field: field.name, scoped: options?.authScopes !== undefined }).toEqual({
+          field: field.name,
+          scoped: true,
+        });
+      }
+    }
+  });
+
+  it('refuses a request without a session', async () => {
+    for (const source of ['{ viewer { id } }', '{ myStores { id } }']) {
+      const result = await run(source, createContext(null));
+      expect(readErrorCode(result)).toBe('UNAUTHENTICATED');
+    }
+    const mutation = await run(CREATE_STORE, createContext(null), { input: detailsInput() });
+    expect(readErrorCode(mutation)).toBe('UNAUTHENTICATED');
+  });
+});
+
+describe('the setup wizard over GraphQL', () => {
+  it('creates a store, saves the markets and the plan, and lists it', async () => {
+    const context = createContext(randomUUID());
+    const input = detailsInput();
+    const created = await run(CREATE_STORE, context, { input });
+    expect(created.errors).toBeUndefined();
+    const store = (created.data as { createStore: { id: string; address: string } }).createStore;
+    expect(store.address).toBe(`${input.subdomain}.zkzok.com`);
+
+    const markets = await run(
+      `mutation ($id: ID!, $input: StoreMarketsInput!) { updateStoreMarkets(storeId: $id, input: $input) { setupStep languages defaultCurrency } }`,
+      context,
+      {
+        id: store.id,
+        input: {
+          languages: ['ar', 'en'],
+          defaultLanguage: 'ar',
+          currencies: ['JOD', 'USD'],
+          defaultCurrency: 'JOD',
+          primaryMarket: 'JO',
+          otherMarkets: ['SA'],
+        },
+      },
+    );
+    expect(markets.data).toEqual({
+      updateStoreMarkets: { setupStep: 'plan', languages: ['ar', 'en'], defaultCurrency: 'JOD' },
+    });
+
+    const plan = await run(
+      `mutation ($id: ID!) { chooseStorePlan(storeId: $id, input: { plan: pro, billingInterval: monthly }) { setupStep plan trialEndsAt } }`,
+      context,
+      { id: store.id },
+    );
+    const chosen = (plan.data as { chooseStorePlan: { setupStep: string; trialEndsAt: string } })
+      .chooseStorePlan;
+    expect(chosen.setupStep).toBe('done');
+    expect(Date.parse(chosen.trialEndsAt) - Date.now()).toBeGreaterThan(13 * 24 * 3600 * 1000);
+
+    const listed = await run('{ myStores { id setupStep } viewer { email } }', context);
+    expect(listed.data).toMatchObject({ myStores: [{ id: store.id, setupStep: 'done' }] });
+  });
+
+  it("answers null for another person's store and refuses to change it", async () => {
+    const created = await run(CREATE_STORE, createContext(randomUUID()), { input: detailsInput() });
+    const id = (created.data as { createStore: { id: string } }).createStore.id;
+    const stranger = createContext(randomUUID());
+    expect(
+      (await run('query ($id: ID!) { store(id: $id) { id } }', stranger, { id })).data,
+    ).toEqual({
+      store: null,
+    });
+    const refused = await run(
+      `mutation ($id: ID!) { chooseStorePlan(storeId: $id, input: { plan: pro, billingInterval: monthly }) { id } }`,
+      stranger,
+      { id },
+    );
+    expect(readErrorCode(refused)).toBe('NOT_FOUND');
+  });
+
+  it('reports a taken address and an invalid field with their codes', async () => {
+    const input = detailsInput();
+    await run(CREATE_STORE, createContext(randomUUID()), { input });
+    const taken = await run(CREATE_STORE, createContext(randomUUID()), { input });
+    expect(taken.errors?.[0]?.extensions).toMatchObject({
+      code: 'SUBDOMAIN_TAKEN',
+      field: 'subdomain',
+    });
+    const empty = await run(CREATE_STORE, createContext(randomUUID()), {
+      input: { ...detailsInput(), name: '   ' },
+    });
+    expect(empty.errors?.[0]?.extensions).toMatchObject({ code: 'VALIDATION', field: 'name' });
+  });
+
+  it('checks addresses, within a rate limit', async () => {
+    const free = await run(
+      '{ subdomainAvailability(subdomain: "Fresh-Name-123") { subdomain available problem } }',
+      createContext(randomUUID()),
+    );
+    expect(free.data).toEqual({
+      subdomainAvailability: { subdomain: 'fresh-name-123', available: true, problem: null },
+    });
+    const reserved = await run(
+      '{ subdomainAvailability(subdomain: "admin") { problem } }',
+      createContext(randomUUID()),
+    );
+    expect(reserved.data).toEqual({ subdomainAvailability: { problem: 'reserved' } });
+    const limited = await run(
+      '{ subdomainAvailability(subdomain: "x") { available } }',
+      createContext(randomUUID(), false),
+    );
+    expect(readErrorCode(limited)).toBe('RATE_LIMITED');
+  });
+});
+
+describe('query limits', () => {
+  // Validation errors of a query under the API's rules.
+  const validateWithLimits = (source: string) =>
+    validate(schema, parse(source), [...specifiedRules, ...createQueryLimitRules()]).map(
+      (error) => error.extensions['code'],
+    );
+
+  it('accepts what the admin sends', () => {
+    expect(
+      validateWithLimits(
+        `{ viewer { id } myStores { ${STORE_FIELDS} } setupOptions { plans { id } } }`,
+      ),
+    ).toEqual([]);
+  });
+
+  it('refuses too many aliases, also through fragments', () => {
+    const aliases = Array.from(
+      { length: 16 },
+      (_, index) => `a${String(index)}: viewer { id }`,
+    ).join(' ');
+    expect(validateWithLimits(`{ ${aliases} }`)).toContain('QUERY_TOO_COMPLEX');
+    const fragment = `fragment F on Query { ${Array.from({ length: 8 }, (_, index) => `f${String(index)}: viewer { id }`).join(' ')} }`;
+    expect(validateWithLimits(`{ ...F x: viewer { id } ...F } ${fragment}`)).toContain(
+      'QUERY_TOO_COMPLEX',
+    );
+  });
+
+  it('refuses a query selecting too many fields', () => {
+    const fragment = `fragment S on Store { ${STORE_FIELDS} createdAt country industry }`;
+    const many = Array.from({ length: 120 }, () => 'myStores { ...S }').join(' ');
+    expect(validateWithLimits(`{ ${many} } ${fragment}`)).toContain('QUERY_TOO_COMPLEX');
+  });
+});

@@ -48,6 +48,103 @@ const USER = {
   twoFactorEnabled: false,
 };
 
+// A store as the fake GraphQL API keeps it.
+type FakeStore = Record<string, unknown> & { id: string; name: string; setupStep: string };
+
+// A finished store, so the guard lets signed-in tests into the admin.
+const DONE_STORE: FakeStore = {
+  id: 'store-done',
+  name: 'Odeh Home',
+  subdomain: 'odeh-home',
+  address: 'odeh-home.zkzok.com',
+  industry: 'home',
+  country: 'JO',
+  sellingStage: 'online',
+  setupStep: 'done',
+  languages: ['ar', 'en'],
+  defaultLanguage: 'ar',
+  currencies: ['JOD', 'USD'],
+  defaultCurrency: 'JOD',
+  primaryMarket: 'JO',
+  otherMarkets: [],
+  plan: 'pro',
+  billingInterval: 'monthly',
+  trialEndsAt: '2026-12-23T10:00:00.000Z',
+};
+
+const TAKEN_SUBDOMAIN = 'taken-shop';
+
+// Answers the wizard's GraphQL operations against an in-memory list of stores.
+function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]): Response {
+  const query = String(body['query']);
+  const variables = (body['variables'] ?? {}) as Record<string, unknown>;
+  const input = (variables['input'] ?? {}) as Record<string, unknown>;
+  // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
+  const reply = (result: unknown) => new Response(JSON.stringify({ data: result }));
+  const find = () => stores.find((store) => store.id === variables['id']) ?? null;
+  if (query.includes('setupOptions')) {
+    return reply({
+      setupOptions: {
+        storefrontDomain: 'zkzok.com',
+        trialDays: 14,
+        yearlyDiscountPercent: 20,
+        plans: [
+          { id: 'basic', monthlyPriceUsd: 29, popular: false },
+          { id: 'pro', monthlyPriceUsd: 79, popular: true },
+          { id: 'advanced', monthlyPriceUsd: 299, popular: false },
+        ],
+      },
+    });
+  }
+  if (query.includes('subdomainAvailability')) {
+    const subdomain = String(variables['subdomain']);
+    return reply({
+      subdomainAvailability: { subdomain, problem: subdomain === TAKEN_SUBDOMAIN ? 'taken' : null },
+    });
+  }
+  if (query.includes('createStore')) {
+    if (input['subdomain'] === TAKEN_SUBDOMAIN) {
+      return new Response(
+        JSON.stringify({
+          errors: [{ extensions: { code: 'SUBDOMAIN_TAKEN', field: 'subdomain' } }],
+        }),
+      );
+    }
+    const store: FakeStore = {
+      ...DONE_STORE,
+      ...input,
+      id: `store-${String(stores.length + 1)}`,
+      name: String(input['name']),
+      address: `${String(input['subdomain'])}.zkzok.com`,
+      setupStep: 'markets',
+      languages: [],
+      currencies: [],
+      defaultLanguage: null,
+      defaultCurrency: null,
+      primaryMarket: null,
+      plan: null,
+      billingInterval: null,
+      trialEndsAt: null,
+    };
+    stores.push(store);
+    return reply({ createStore: store });
+  }
+  const store = find();
+  if (query.includes('updateStoreMarkets') && store) {
+    Object.assign(store, input, {
+      setupStep: store.setupStep === 'markets' ? 'plan' : store.setupStep,
+    });
+    return reply({ updateStoreMarkets: store });
+  }
+  if (query.includes('chooseStorePlan') && store) {
+    Object.assign(store, input, { setupStep: 'done', trialEndsAt: '2026-12-23T10:00:00.000Z' });
+    return reply({ chooseStorePlan: store });
+  }
+  if (query.includes('store(id')) return reply({ store });
+  if (query.includes('myStores')) return reply({ myStores: stores });
+  return new Response(JSON.stringify({ errors: [{ extensions: { code: 'INTERNAL' } }] }));
+}
+
 // Paths whose success opens a session (unless sign-in asks for a second step).
 const SESSION_OPENERS = new Set([
   '/auth/sign-in/email',
@@ -63,11 +160,13 @@ function stubApi({
   signedIn = false,
   healthDown = false,
   twoFactor = false,
+  stores = [DONE_STORE],
   routes = {},
 }: {
   signedIn?: boolean;
   healthDown?: boolean;
   twoFactor?: boolean;
+  stores?: FakeStore[];
   routes?: Record<string, (body: Record<string, unknown>) => Response>;
 } = {}): { requests: { path: string; body: Record<string, unknown>; language: string | null }[] } {
   let session = signedIn;
@@ -101,6 +200,7 @@ function stubApi({
       return json(session ? { user: { ...USER, twoFactorEnabled }, session: {} } : null);
     }
     if (path === '/auth/passkey/list') return json([]);
+    if (path === '/graphql') return Promise.resolve(answerGraphql(body, stores));
     if (path === '/auth/sign-out') {
       session = false;
       return json({ success: true });
@@ -623,5 +723,99 @@ describe('managing passkeys (screen 84b)', () => {
     stubApi({ signedIn: true });
     renderAdmin('/profile');
     expect(await screen.findByText('Not set')).toBeInTheDocument();
+  });
+});
+
+describe('store setup wizard (screens 03–06)', () => {
+  it('sends a person without a store to the wizard and walks all four steps', async () => {
+    const stores: FakeStore[] = [];
+    const { requests } = stubApi({ signedIn: true, stores });
+    renderAdmin('/');
+    expect(
+      await screen.findByRole('heading', { name: 'Tell us about your store' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Step 1 of 4')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Store name'), 'Urban Threads');
+    expect(screen.getByLabelText('Store address')).toHaveValue('urban-threads');
+    expect(
+      await screen.findByText('Free address. Connect your own domain later.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Fashion & apparel' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Where will you sell?' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'JOD' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'USD' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'AED' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(
+      await screen.findByRole('heading', { name: /^Choose a plan for \W?Urban Threads\W?$/u }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Selected' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Yearly/ }));
+    expect(screen.getByText('$63.20')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(
+      await screen.findByRole('heading', { name: /^\W?Urban Threads\W? is ready$/u }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('urban-threads.zkzok.com')).toBeInTheDocument();
+    expect(screen.getByText('3 of 6 done')).toBeInTheDocument();
+
+    const graphqlInputs = requests
+      .filter((r) => r.path === '/graphql')
+      .map((r) => r.body['variables']);
+    expect(graphqlInputs).toContainEqual({
+      input: {
+        name: 'Urban Threads',
+        subdomain: 'urban-threads',
+        industry: 'fashion',
+        country: 'JO',
+        sellingStage: 'starting',
+      },
+    });
+    expect(graphqlInputs).toContainEqual({
+      id: 'store-1',
+      input: {
+        languages: ['ar', 'en'],
+        defaultLanguage: 'en',
+        currencies: ['JOD', 'USD', 'AED'],
+        defaultCurrency: 'JOD',
+        primaryMarket: 'JO',
+        otherMarkets: [],
+      },
+    });
+    expect(graphqlInputs).toContainEqual({
+      id: 'store-1',
+      input: { plan: 'pro', billingInterval: 'yearly' },
+    });
+  });
+
+  it('marks a taken address and keeps the person on the step', async () => {
+    stubApi({ signedIn: true, stores: [] });
+    renderAdmin('/setup');
+    await userEvent.type(await screen.findByLabelText('Store name'), 'شوب');
+    await userEvent.type(screen.getByLabelText('Store address'), TAKEN_SUBDOMAIN);
+    expect(
+      await screen.findByText('This address is already taken. Try another one.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Store address')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('saves and exits from the markets step, then offers to continue from home', async () => {
+    const stores: FakeStore[] = [];
+    stubApi({ signedIn: true, stores });
+    renderAdmin('/setup', 'ar');
+    await userEvent.type(await screen.findByLabelText('اسم المتجر'), 'Urban Threads');
+    await userEvent.click(screen.getByRole('radio', { name: 'إلكترونيات' }));
+    await userEvent.click(screen.getByRole('button', { name: 'متابعة' }));
+    expect(await screen.findByRole('heading', { name: 'أين ستبيع؟' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ وخروج' }));
+    expect(await screen.findByText(/أكمل إعداد/)).toBeInTheDocument();
+    expect(stores[0]?.setupStep).toBe('plan');
   });
 });

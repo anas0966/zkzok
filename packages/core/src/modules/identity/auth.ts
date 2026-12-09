@@ -201,7 +201,7 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
     });
   };
 
-  return betterAuth({
+  const instance = betterAuth({
     appName: 'zkzok',
     secret,
     baseURL: appUrl,
@@ -372,6 +372,21 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
       database: { generateId: false },
     },
   });
+  return {
+    handler: instance.handler,
+    options: instance.options,
+    readSession: async (headers) => {
+      const session = await instance.api.getSession({ headers });
+      if (!session) return null;
+      const user = session.user as { id: string; name: string; email: string; locale?: unknown };
+      return {
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        locale: readUserLocale(user.locale),
+      };
+    },
+  };
 }
 
 /**
@@ -383,6 +398,22 @@ export interface IdentityAuth {
   readonly handler: (request: Request) => Promise<Response>;
   /** The options in force (telemetry, rate limits…), for checks and tests. */
   readonly options: BetterAuthOptions;
+  /**
+   * Reads who is signed in from a request's cookies (GraphQL context).
+   *
+   * @param headers - The request headers.
+   * @returns The signed-in person, or `null`.
+   */
+  readonly readSession: (headers: Headers) => Promise<SignedInUser | null>;
+}
+
+/** The signed-in person, as other modules see them. */
+export interface SignedInUser {
+  readonly userId: string;
+  readonly name: string;
+  readonly email: string;
+  /** Language of their emails. */
+  readonly locale: SupportedLocale;
 }
 
 /**

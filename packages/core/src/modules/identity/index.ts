@@ -16,6 +16,7 @@ export {
   type IdentityAuthOptions,
   type IdentityLogger,
   type IdentityRateLimitStorage,
+  type SignedInUser,
 } from './auth.ts';
 export {
   IDENTITY_EMAIL_CATALOGS,

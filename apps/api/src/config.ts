@@ -47,6 +47,11 @@ const API_CONFIG = z.object({
   AUTH_SECRET: z.string().min(32),
   /** Refuse passwords found in breaches (haveibeenpwned). Off only in hermetic tests. */
   AUTH_CHECK_LEAKED_PASSWORDS: z.stringbool().default(true),
+  /** Root domain of store addresses: `<subdomain>.<STOREFRONT_DOMAIN>` (screen 03). */
+  STOREFRONT_DOMAIN: z
+    .string()
+    .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/)
+    .default('zkzok.com'),
   /** Outgoing mail server (Mailpit locally). */
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
   /** `From` of every email. */

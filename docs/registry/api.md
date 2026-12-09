@@ -2,24 +2,25 @@
 
 # Module `api`
 
-12 functions · calls into: config, db, i18n, identity, mail
+13 functions · calls into: config, core, db, i18n, identity, mail
 
 ### `buildServer`
 
 Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.
 
 ```ts
-buildServer({ config, probes, identity }: ServerDependencies): FastifyInstance
+buildServer({ config, probes, identity, graphql, }: ServerDependencies): FastifyInstance
 ```
 
-- **File:** `apps/api/src/server.ts:46`
+- **File:** `apps/api/src/server.ts:50`
 - **Param `dependencies`:** Configuration and readiness probes.
 - **Returns:** The Fastify instance (plugins load on `ready`, `listen` or `inject`).
-- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
+- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `registerHealthRoutes` — the health endpoints.
 - **See:** `resolveLocale` — the request language.
 - **See:** `registerAuthRoutes` — the identity routes.
+- **See:** `registerGraphqlRoute` — the admin GraphQL API.
 
 ### `checkDependencyHealth`
 
@@ -137,7 +138,7 @@ Reads and validates the API configuration.
 readApiConfig(environment: Readonly<Record<string, string | undefined>>): ApiConfig
 ```
 
-- **File:** `apps/api/src/config.ts:67`
+- **File:** `apps/api/src/config.ts:72`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The configuration with defaults applied.
 - **Throws:** ConfigError naming every missing or invalid variable, without values.
@@ -161,6 +162,22 @@ registerAuthRoutes(app: FastifyInstance, { auth, appUrl, consumeRateLimit }: Aut
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `createIdentityAuth` — the service behind the routes.
 - **See:** `consumeRateLimit` — the counter.
+
+### `registerGraphqlRoute`
+
+Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.
+
+```ts
+registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, }: GraphqlRouteDependencies): void
+```
+
+- **File:** `apps/api/src/graphql-route.ts:92`
+- **Param `app`:** The Fastify instance.
+- **Param `dependencies`:** Session reader, database, domain, origins and rate-limit counter.
+- **Returns:** Nothing; the route is added to `app`.
+- **Calls:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **Called by:** [`api.buildServer`](api.md#buildserver)
+- **See:** `createGraphqlSchema` — the schema.
 
 ### `registerHealthRoutes`
 

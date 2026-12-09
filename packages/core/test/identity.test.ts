@@ -230,3 +230,13 @@ describe('hardening', () => {
     expect(logged.join('\n')).not.toContain('@identity.test');
   });
 });
+
+describe('reading the session for other modules', () => {
+  it('returns the signed-in person from the cookie, and null without one', async () => {
+    const email = newEmail();
+    const cookie = await createVerifiedUser(email);
+    const user = await auth.readSession(new Headers({ cookie }));
+    expect(user).toMatchObject({ email, name: 'Rania Odeh', locale: 'ar' });
+    expect(await auth.readSession(new Headers())).toBeNull();
+  });
+});

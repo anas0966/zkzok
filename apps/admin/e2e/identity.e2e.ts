@@ -14,6 +14,7 @@ import en from '../messages/en.json' with { type: 'json' };
 import {
   ADMIN_URL,
   TEST_PASSWORD,
+  createFinishedStore,
   createTestEmail,
   readVerificationCode,
   signInAsNewUser,
@@ -51,6 +52,12 @@ test.describe('identity', () => {
     await page.getByLabel(text['admin.auth.verify.code']).fill(code);
     await page.getByRole('button', { name: text['admin.auth.verify.submit'] }).click();
 
+    // A new person starts with the setup wizard (screen 03); a finished store opens the admin.
+    await expect(
+      page.getByRole('heading', { name: text['admin.setup.details.title'] }),
+    ).toBeVisible();
+    await createFinishedStore(page);
+    await page.goto(`${ADMIN_URL}/`);
     await expect(page.getByRole('heading', { name: text['admin.home.title'] })).toBeVisible();
     await page.getByRole('button', { name: text['admin.account.signOut'] }).click();
     await expect(

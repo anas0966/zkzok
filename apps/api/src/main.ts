@@ -56,6 +56,13 @@ export async function startApiServer(
       appUrl: config.APP_URL,
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
     },
+    graphql: {
+      readSession: auth.readSession,
+      database,
+      storefrontDomain: config.STOREFRONT_DOMAIN,
+      trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
+      consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
+    },
   });
   logWarning = (message) => {
     app.log.warn({ source: 'identity' }, message);

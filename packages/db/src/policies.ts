@@ -14,6 +14,7 @@ import { pgPolicy, type PgColumn, type PgPolicy } from 'drizzle-orm/pg-core';
 const TENANT_SETTINGS = {
   account: sql`nullif(current_setting('app.account_id', true), '')::uuid`,
   store: sql`nullif(current_setting('app.store_id', true), '')::uuid`,
+  user: sql`nullif(current_setting('app.user_id', true), '')::uuid`,
 } as const;
 
 /**
@@ -44,5 +45,23 @@ export function createStoreScopedPolicies(storeColumn: PgColumn): PgPolicy[] {
   const condition = sql`${storeColumn} = ${TENANT_SETTINGS.store}`;
   return [
     pgPolicy('tenant_store_isolation', { for: 'all', using: condition, withCheck: condition }),
+  ];
+}
+
+/**
+ * A read-only policy letting a person see their own rows (e.g. their memberships) before any
+ * account is chosen: rows whose column equals `app.user_id`. Writes still need the table's
+ * account or store policy. Use alongside `createAccountScopedPolicies`.
+ *
+ * @param userColumn - The table's `user_id` column.
+ * @returns The policies, for the table's extra config.
+ * @see runInTenantContext - sets `app.user_id`.
+ */
+export function createUserReadPolicies(userColumn: PgColumn): PgPolicy[] {
+  return [
+    pgPolicy('tenant_user_self_read', {
+      for: 'select',
+      using: sql`${userColumn} = ${TENANT_SETTINGS.user}`,
+    }),
   ];
 }

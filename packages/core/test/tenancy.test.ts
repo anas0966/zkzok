@@ -30,7 +30,7 @@ async function createAccount(id: string, name: string): Promise<void> {
 }
 
 beforeEach(async () => {
-  await owner.db.execute(sql`truncate stores, accounts cascade`);
+  await owner.db.execute(sql`truncate stores, store_subdomains, account_members, accounts cascade`);
   await createAccount(A, 'Odeh Retail Group');
   await createAccount(B, 'Other Merchant');
 });
@@ -76,6 +76,9 @@ describe('tenant isolation (ADR-0014)', () => {
             accountId: tenant.accountId ?? '',
             name: `Store ${String(next)}`,
             subdomain: `store-${String(next)}`,
+            industry: 'fashion',
+            country: 'JO',
+            sellingStage: 'starting',
           });
         },
         countRows: async (tx) => (await tx.select({ n: count() }).from(stores))[0]?.n ?? 0,

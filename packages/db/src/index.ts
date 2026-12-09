@@ -16,4 +16,8 @@ export {
   type TenantContext,
   type TenantTransaction,
 } from './tenant-context.ts';
-export { createAccountScopedPolicies, createStoreScopedPolicies } from './policies.ts';
+export {
+  createAccountScopedPolicies,
+  createStoreScopedPolicies,
+  createUserReadPolicies,
+} from './policies.ts';

@@ -1,0 +1,285 @@
+/**
+ * The stores module's part of the admin GraphQL API (screens 03–06): the Store type, the
+ * setup options, the address check, and one mutation per wizard step. Every field needs a
+ * session (`signedIn`); a store outside the person's accounts reads as `null`.
+ * @module stores
+ */
+import { GraphQLError } from 'graphql';
+import { builder, requireViewer } from '../../graphql/builder.ts';
+import {
+  BILLING_INTERVALS,
+  INDUSTRIES,
+  MARKET_COUNTRY_CODES,
+  SELLING_STAGES,
+  STORE_CURRENCIES,
+  STORE_PLANS,
+  STOREFRONT_LANGUAGES,
+  TRIAL_DAYS,
+  YEARLY_DISCOUNT_PERCENT,
+} from './catalog.ts';
+import { SETUP_STEPS } from './schema.ts';
+import {
+  StoreSetupError,
+  checkSubdomainAvailability,
+  chooseStorePlan,
+  createStore,
+  findUserStore,
+  listUserStores,
+  updateStoreDetails,
+  updateStoreMarkets,
+  type Store,
+} from './service.ts';
+
+/** Address checks per client: enough to type comfortably, too few to list addresses. */
+const SUBDOMAIN_CHECK_LIMIT = { window: 60, max: 60 } as const;
+
+/**
+ * Turns a refused setup request into a GraphQL error the admin can read (`code`, `field`);
+ * anything else stays an internal error (masked by the API).
+ *
+ * @param error - What the service threw.
+ * @returns Never; always throws.
+ * @throws GraphQLError for `StoreSetupError`, the original error otherwise.
+ */
+function rethrowAsGraphqlError(error: unknown): never {
+  if (error instanceof StoreSetupError) {
+    throw new GraphQLError(error.message, {
+      extensions: { code: error.code, ...(error.field ? { field: error.field } : {}) },
+    });
+  }
+  throw error;
+}
+
+const IndustryEnum = builder.enumType('Industry', { values: INDUSTRIES });
+const SellingStageEnum = builder.enumType('SellingStage', { values: SELLING_STAGES });
+const LanguageEnum = builder.enumType('StorefrontLanguage', { values: STOREFRONT_LANGUAGES });
+const CurrencyEnum = builder.enumType('Currency', { values: STORE_CURRENCIES });
+const CountryEnum = builder.enumType('Country', { values: MARKET_COUNTRY_CODES });
+const PlanEnum = builder.enumType('Plan', { values: STORE_PLANS.map((plan) => plan.id) });
+const IntervalEnum = builder.enumType('BillingInterval', { values: BILLING_INTERVALS });
+const SetupStepEnum = builder.enumType('SetupStep', { values: SETUP_STEPS });
+const SubdomainProblemEnum = builder.enumType('SubdomainProblem', {
+  values: ['tooShort', 'tooLong', 'invalidCharacters', 'edgeHyphen', 'reserved', 'taken'] as const,
+});
+
+const StoreType = builder.objectRef<Store>('Store').implement({
+  description: 'A store in one of the signed-in person’s accounts.',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    name: t.exposeString('name'),
+    subdomain: t.exposeString('subdomain'),
+    address: t.string({
+      description: 'Full storefront host, e.g. urbanthreads.zkzok.com.',
+      resolve: (store, _args, context) => `${store.subdomain}.${context.storefrontDomain}`,
+    }),
+    industry: t.field({ type: IndustryEnum, resolve: (store) => store.industry }),
+    country: t.field({ type: CountryEnum, resolve: (store) => store.country }),
+    sellingStage: t.field({ type: SellingStageEnum, resolve: (store) => store.sellingStage }),
+    setupStep: t.field({ type: SetupStepEnum, resolve: (store) => store.setupStep }),
+    languages: t.field({ type: [LanguageEnum], resolve: (store) => store.languages }),
+    defaultLanguage: t.field({
+      type: LanguageEnum,
+      nullable: true,
+      resolve: (store) => store.defaultLanguage,
+    }),
+    currencies: t.field({ type: [CurrencyEnum], resolve: (store) => store.currencies }),
+    defaultCurrency: t.field({
+      type: CurrencyEnum,
+      nullable: true,
+      resolve: (store) => store.defaultCurrency,
+    }),
+    primaryMarket: t.field({
+      type: CountryEnum,
+      nullable: true,
+      resolve: (store) => store.primaryMarket,
+    }),
+    otherMarkets: t.field({ type: [CountryEnum], resolve: (store) => store.otherMarkets }),
+    plan: t.field({ type: PlanEnum, nullable: true, resolve: (store) => store.plan }),
+    billingInterval: t.field({
+      type: IntervalEnum,
+      nullable: true,
+      resolve: (store) => store.billingInterval,
+    }),
+    trialEndsAt: t.field({
+      type: 'DateTime',
+      nullable: true,
+      resolve: (store) => store.trialEndsAt,
+    }),
+    createdAt: t.field({ type: 'DateTime', resolve: (store) => store.createdAt }),
+  }),
+});
+
+/** One plan on screen 05. */
+const PlanType = builder.objectRef<(typeof STORE_PLANS)[number]>('PlanOption').implement({
+  fields: (t) => ({
+    id: t.field({ type: PlanEnum, resolve: (plan) => plan.id }),
+    monthlyPriceUsd: t.exposeFloat('monthlyPriceUsd'),
+    popular: t.exposeBoolean('popular'),
+  }),
+});
+
+/** What the wizard needs from the server besides the store. */
+const SetupOptionsType = builder.objectRef<{ storefrontDomain: string }>('SetupOptions').implement({
+  fields: (t) => ({
+    storefrontDomain: t.exposeString('storefrontDomain'),
+    trialDays: t.int({ resolve: () => TRIAL_DAYS }),
+    yearlyDiscountPercent: t.int({ resolve: () => YEARLY_DISCOUNT_PERCENT }),
+    plans: t.field({ type: [PlanType], resolve: () => STORE_PLANS }),
+  }),
+});
+
+const SubdomainAvailabilityType = builder
+  .objectRef<{ subdomain: string; problem: string | null }>('SubdomainAvailability')
+  .implement({
+    fields: (t) => ({
+      subdomain: t.exposeString('subdomain'),
+      available: t.boolean({ resolve: (result) => result.problem === null }),
+      problem: t.field({
+        type: SubdomainProblemEnum,
+        nullable: true,
+        resolve: (result) => result.problem as never,
+      }),
+    }),
+  });
+
+const StoreDetailsInput = builder.inputType('StoreDetailsInput', {
+  fields: (t) => ({
+    name: t.string({ required: true }),
+    subdomain: t.string({ required: true }),
+    industry: t.field({ type: IndustryEnum, required: true }),
+    country: t.field({ type: CountryEnum, required: true }),
+    sellingStage: t.field({ type: SellingStageEnum, required: true }),
+  }),
+});
+
+const StoreMarketsInput = builder.inputType('StoreMarketsInput', {
+  fields: (t) => ({
+    languages: t.field({ type: [LanguageEnum], required: true }),
+    defaultLanguage: t.field({ type: LanguageEnum, required: true }),
+    currencies: t.field({ type: [CurrencyEnum], required: true }),
+    defaultCurrency: t.field({ type: CurrencyEnum, required: true }),
+    primaryMarket: t.field({ type: CountryEnum, required: true }),
+    otherMarkets: t.field({ type: [CountryEnum], required: true }),
+  }),
+});
+
+const StorePlanInput = builder.inputType('StorePlanInput', {
+  fields: (t) => ({
+    plan: t.field({ type: PlanEnum, required: true }),
+    billingInterval: t.field({ type: IntervalEnum, required: true }),
+  }),
+});
+
+builder.queryFields((t) => ({
+  myStores: t.field({
+    type: [StoreType],
+    description: 'Stores in all of the signed-in person’s accounts, oldest first.',
+    authScopes: { signedIn: true },
+    resolve: (_root, _args, context) => {
+      const { viewer, database } = requireViewer(context);
+      return listUserStores(database, viewer.userId);
+    },
+  }),
+  store: t.field({
+    type: StoreType,
+    nullable: true,
+    authScopes: { signedIn: true },
+    args: { id: t.arg.id({ required: true }) },
+    resolve: (_root, { id }, context) => {
+      const { viewer, database } = requireViewer(context);
+      return findUserStore(database, viewer.userId, id);
+    },
+  }),
+  setupOptions: t.field({
+    type: SetupOptionsType,
+    authScopes: { signedIn: true },
+    resolve: (_root, _args, context) => ({ storefrontDomain: context.storefrontDomain }),
+  }),
+  subdomainAvailability: t.field({
+    type: SubdomainAvailabilityType,
+    authScopes: { signedIn: true },
+    args: { subdomain: t.arg.string({ required: true }) },
+    resolve: async (_root, { subdomain }, context) => {
+      const { database, consumeRateLimit } = requireViewer(context);
+      const decision = await consumeRateLimit('subdomain-check', SUBDOMAIN_CHECK_LIMIT);
+      if (!decision.allowed) {
+        throw new GraphQLError('Too many checks.', { extensions: { code: 'RATE_LIMITED' } });
+      }
+      return checkSubdomainAvailability(database, subdomain);
+    },
+  }),
+}));
+
+builder.mutationFields((t) => ({
+  createStore: t.field({
+    type: StoreType,
+    description: 'Screen 03: creates a store (and the first account).',
+    authScopes: { signedIn: true },
+    args: { input: t.arg({ type: StoreDetailsInput, required: true }) },
+    resolve: (_root, { input }, context) => {
+      const { viewer, database } = requireViewer(context);
+      return createStore(database, viewer.userId, input).catch(rethrowAsGraphqlError);
+    },
+  }),
+  updateStoreDetails: t.field({
+    type: StoreType,
+    authScopes: { signedIn: true },
+    args: {
+      storeId: t.arg.id({ required: true }),
+      input: t.arg({ type: StoreDetailsInput, required: true }),
+    },
+    resolve: (_root, { storeId, input }, context) => {
+      const { viewer, database } = requireViewer(context);
+      return updateStoreDetails(database, viewer.userId, storeId, input).catch(
+        rethrowAsGraphqlError,
+      );
+    },
+  }),
+  updateStoreMarkets: t.field({
+    type: StoreType,
+    description: 'Screen 04: languages, currencies and markets.',
+    authScopes: { signedIn: true },
+    args: {
+      storeId: t.arg.id({ required: true }),
+      input: t.arg({ type: StoreMarketsInput, required: true }),
+    },
+    resolve: (_root, { storeId, input }, context) => {
+      const { viewer, database } = requireViewer(context);
+      return updateStoreMarkets(database, viewer.userId, storeId, input).catch(
+        rethrowAsGraphqlError,
+      );
+    },
+  }),
+  chooseStorePlan: t.field({
+    type: StoreType,
+    description: 'Screen 05: the plan and its free trial; finishes the wizard.',
+    authScopes: { signedIn: true },
+    args: {
+      storeId: t.arg.id({ required: true }),
+      input: t.arg({ type: StorePlanInput, required: true }),
+    },
+    resolve: (_root, { storeId, input }, context) => {
+      const { viewer, database } = requireViewer(context);
+      return chooseStorePlan(database, viewer.userId, storeId, input).catch(rethrowAsGraphqlError);
+    },
+  }),
+}));
+
+/**
+ * Marks the stores module's GraphQL types as registered; importing this file adds them to
+ * the shared builder, and `createGraphqlSchema` calls this to make that explicit.
+ *
+ * @returns The names of the root fields this module adds.
+ */
+export function registerStoreGraphql(): readonly string[] {
+  return [
+    'myStores',
+    'store',
+    'setupOptions',
+    'subdomainAvailability',
+    'createStore',
+    'updateStoreDetails',
+    'updateStoreMarkets',
+    'chooseStorePlan',
+  ];
+}

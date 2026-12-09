@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-54 functions · calls into: i18n, identity, ui
+69 functions · calls into: i18n, identity, ui
 
 ### `addPasskey`
 
@@ -117,6 +117,21 @@ BackupCodeList({ codes, }: { readonly codes: readonly string[]; }): React.JSX.El
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `checkSubdomain`
+
+Asks whether an address is free (rules and the platform-wide registry).
+
+```ts
+checkSubdomain(subdomain: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
+```
+
+- **File:** `apps/admin/src/setup-api.ts:119`
+- **Param `subdomain`:** The typed address.
+- **Returns:** The normalised address and why it cannot be used, `null` when free.
+- **Throws:** GraphqlRequestError e.g. `RATE_LIMITED`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `CodeInput`
 
 A one-time code field (screens 02, 53, 54): digits only, left-to-right in both languages, spaced for reading, and offered by the phone's keyboard and autofill. Used inside a `FormField`.
@@ -154,7 +169,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:138`
+- **File:** `apps/admin/src/router.tsx:197`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -171,7 +186,7 @@ Customers (phase 1).
 CustomersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:89`
+- **File:** `apps/admin/src/pages.tsx:105`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -222,6 +237,20 @@ fetchApiHealth(fetchImpl: typeof fetch = fetch): Promise<ApiHealth>
 - **Calls:** —
 - **Called by:** [`admin.ApiStatusBadge`](admin.md#apistatusbadge)
 
+### `fetchMyStores`
+
+Lists the signed-in person's stores (the guard sends people without one to the wizard).
+
+```ts
+fetchMyStores(): Promise<readonly SetupStore[]>
+```
+
+- **File:** `apps/admin/src/setup-api.ts:77`
+- **Returns:** The stores, oldest first.
+- **Throws:** GraphqlRequestError when signed out or unreachable.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `fetchSession`
 
 Reads the current session.
@@ -234,6 +263,35 @@ fetchSession(): Promise<SessionUser | null>
 - **Returns:** The signed-in user, or `null` when signed out.
 - **Throws:** AuthRequestError when the server cannot be reached.
 - **Calls:** —
+- **Called by:** —
+
+### `fetchSetupOptions`
+
+Reads the plans, trial length and store domain.
+
+```ts
+fetchSetupOptions(): Promise<SetupOptions>
+```
+
+- **File:** `apps/admin/src/setup-api.ts:105`
+- **Returns:** The setup options.
+- **Throws:** GraphqlRequestError when unreachable.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `fetchSetupStore`
+
+Reads one of the person's stores.
+
+```ts
+fetchSetupStore(id: string): Promise<SetupStore | null>
+```
+
+- **File:** `apps/admin/src/setup-api.ts:91`
+- **Param `id`:** The store.
+- **Returns:** The store, or `null` when it is not theirs.
+- **Throws:** GraphqlRequestError when unreachable.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
 ### `ForgotPasswordPage`
@@ -251,13 +309,13 @@ ForgotPasswordPage(): React.JSX.Element
 
 ### `HomePage`
 
-Home: a welcome until the dashboard arrives.
+Home: a welcome until the dashboard arrives, and a way back into an unfinished setup (after "Save & exit").
 
 ```ts
 HomePage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:44`
+- **File:** `apps/admin/src/pages.tsx:49`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -289,6 +347,19 @@ listPasskeys(): Promise<readonly PasskeySummary[]>
 - **Calls:** —
 - **Called by:** —
 
+### `NewStoreDetailsPage`
+
+Screen 03 for a new store (`/setup`).
+
+```ts
+NewStoreDetailsPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/setup-pages.tsx:338`
+- **Returns:** The step.
+- **Calls:** —
+- **Called by:** —
+
 ### `OrdersPage`
 
 Orders (phase 1).
@@ -297,7 +368,7 @@ Orders (phase 1).
 OrdersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:59`
+- **File:** `apps/admin/src/pages.tsx:75`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -353,7 +424,7 @@ Products (phase 1).
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:74`
+- **File:** `apps/admin/src/pages.tsx:90`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -393,12 +464,27 @@ Reads the session through the cache. An unreachable server counts as signed out,
 readCachedSession(queryClient: QueryClient): Promise<SessionUser | null>
 ```
 
-- **File:** `apps/admin/src/session.ts:22`
+- **File:** `apps/admin/src/session.ts:23`
 - **Param `queryClient`:** The app's query client.
 - **Returns:** The signed-in user, or `null`.
 - **Calls:** —
 - **Called by:** —
 - **See:** `fetchSession` — the request.
+
+### `readCachedStores`
+
+Reads the person's stores through the cache, for the route guards. A failure (server unreachable) reads as `null`, so the guard does not send anyone in circles.
+
+```ts
+readCachedStores(queryClient: QueryClient): Promise<readonly SetupStore[] | null>
+```
+
+- **File:** `apps/admin/src/session.ts:46`
+- **Param `queryClient`:** The app's query client.
+- **Returns:** The stores, or `null` when they could not be read.
+- **Calls:** —
+- **Called by:** —
+- **See:** `fetchMyStores` — the request.
 
 ### `readResetPasswordSearch`
 
@@ -500,6 +586,22 @@ replaceBackupCodes(password: string): Promise<readonly string[]>
 - **Calls:** —
 - **Called by:** —
 
+### `requestGraphql`
+
+Runs one GraphQL operation and returns its data.
+
+```ts
+requestGraphql(query: string, variables: Record<string, unknown> = {}): Promise<T>
+```
+
+- **File:** `apps/admin/src/graphql-client.ts:36`
+- **Param `query`:** The operation text.
+- **Param `variables`:** Its variables.
+- **Returns:** The `data` of the answer.
+- **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
+- **Calls:** —
+- **Called by:** [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan)
+
 ### `requestPasswordReset`
 
 Asks for a reset link (screen 51). Answers the same whether or not the address exists.
@@ -544,6 +646,55 @@ ResetPasswordPage(): React.JSX.Element
 - **Calls:** [`admin.readResetPasswordSearch`](admin.md#readresetpasswordsearch), [`admin.resetPassword`](admin.md#resetpassword), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
 - **Called by:** —
 
+### `saveStoreDetails`
+
+Screen 03: creates the store, or saves its details when it exists.
+
+```ts
+saveStoreDetails(input: StoreDetails, storeId?: string): Promise<SetupStore>
+```
+
+- **File:** `apps/admin/src/setup-api.ts:139`
+- **Param `input`:** The details.
+- **Param `storeId`:** The store when editing it.
+- **Returns:** The store.
+- **Throws:** GraphqlRequestError `SUBDOMAIN_TAKEN`, `VALIDATION`, `NOT_FOUND`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `saveStoreMarkets`
+
+Screen 04: saves languages, currencies and markets.
+
+```ts
+saveStoreMarkets(storeId: string, input: StoreMarkets): Promise<SetupStore>
+```
+
+- **File:** `apps/admin/src/setup-api.ts:162`
+- **Param `storeId`:** The store.
+- **Param `input`:** Markets.
+- **Returns:** The store, now at the plan step.
+- **Throws:** GraphqlRequestError `VALIDATION`, `NOT_FOUND`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `saveStorePlan`
+
+Screen 05: records the plan and starts the trial.
+
+```ts
+saveStorePlan(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>
+```
+
+- **File:** `apps/admin/src/setup-api.ts:179`
+- **Param `storeId`:** The store.
+- **Param `plan`:** The plan.
+- **Param `billingInterval`:** Monthly or yearly.
+- **Returns:** The store, now done.
+- **Throws:** GraphqlRequestError `STEP_ORDER`, `NOT_FOUND`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `sendVerificationCode`
 
 Emails a new 6-digit code (screen 02 "Resend"); the previous code stops working.
@@ -567,9 +718,22 @@ Settings (phase 1).
 SettingsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:104`
+- **File:** `apps/admin/src/pages.tsx:120`
 - **Returns:** The page.
 - **Calls:** —
+- **Called by:** —
+
+### `SetupLayout`
+
+The wizard's full-screen layout (Figma 03–06): brand, step dots, "Save & exit".
+
+```ts
+SetupLayout(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/setup-pages.tsx:164`
+- **Returns:** The layout around the current step.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `SignInPage`
@@ -656,6 +820,58 @@ signUpWithEmail(input: { name: string; email: string; password: string; }): Prom
 - **Throws:** AuthRequestError e.g. `PASSWORD_POLICY_VIOLATION`, `PASSWORD_COMPROMISED`.
 - **Calls:** —
 - **Called by:** [`admin.SignUpPage`](admin.md#signuppage)
+
+### `StoreDetailsPage`
+
+Screen 03 for an existing store (`/setup/$storeId/details`, from "Back").
+
+```ts
+StoreDetailsPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/setup-pages.tsx:347`
+- **Returns:** The step.
+- **Calls:** —
+- **Called by:** —
+
+### `StoreMarketsPage`
+
+Screen 04 (`/setup/$storeId/markets`).
+
+```ts
+StoreMarketsPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/setup-pages.tsx:605`
+- **Returns:** The step.
+- **Calls:** —
+- **Called by:** —
+
+### `StorePlanPage`
+
+Screen 05 (`/setup/$storeId/plan`).
+
+```ts
+StorePlanPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/setup-pages.tsx:856`
+- **Returns:** The step.
+- **Calls:** —
+- **Called by:** —
+
+### `StoreReadyPage`
+
+Screen 06 (`/setup/$storeId/ready`): the store's address and trial, an honest checklist, and the way into the admin. AI setup and the storefront preview arrive in later phases.
+
+```ts
+StoreReadyPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/setup-pages.tsx:1025`
+- **Returns:** The page.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
 
 ### `TwoFactorChallengePage`
 

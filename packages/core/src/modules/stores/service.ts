@@ -1,0 +1,353 @@
+/**
+ * Services of the stores module for the setup wizard (screens 03–06): create a store (and
+ * the person's first account), save each step, and check addresses. Every read and write
+ * runs in the store's account context (ADR-0014); a store outside the person's accounts is
+ * "not found".
+ * @module stores
+ */
+import { createAccountForOwner, listUserAccountIds } from '../accounts/index.ts';
+import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import {
+  BILLING_INTERVALS,
+  INDUSTRIES,
+  MARKET_COUNTRY_CODES,
+  SELLING_STAGES,
+  STORE_CURRENCIES,
+  STORE_PLANS,
+  STOREFRONT_LANGUAGES,
+  TRIAL_DAYS,
+} from './catalog.ts';
+import { stores, storeSubdomains } from './schema.ts';
+import { findSubdomainProblem, normalizeSubdomain, type SubdomainProblem } from './subdomain.ts';
+
+/** A store as the services return it. */
+export type Store = typeof stores.$inferSelect;
+
+/** Why a setup request was refused; GraphQL passes `code` and `field` to the admin. */
+export type StoreSetupErrorCode = 'VALIDATION' | 'SUBDOMAIN_TAKEN' | 'NOT_FOUND' | 'STEP_ORDER';
+
+/** A refused setup request. */
+export class StoreSetupError extends Error {
+  readonly code: StoreSetupErrorCode;
+  /** The input field at fault, for validation errors. */
+  readonly field: string | undefined;
+
+  /**
+   * Records why a setup request was refused.
+   *
+   * @param code - The reason.
+   * @param field - The input field at fault, if any.
+   */
+  constructor(code: StoreSetupErrorCode, field?: string) {
+    super(field ? `${code}: ${field}` : code);
+    this.name = 'StoreSetupError';
+    this.code = code;
+    this.field = field;
+  }
+}
+
+/** A subdomain: normalised, then the wizard's rules. */
+const SUBDOMAIN = z
+  .string()
+  .transform(normalizeSubdomain)
+  .refine((value) => findSubdomainProblem(value) === null);
+
+/** Screen 03. */
+const STORE_DETAILS = z.object({
+  name: z.string().trim().min(1).max(80),
+  subdomain: SUBDOMAIN,
+  industry: z.enum(INDUSTRIES),
+  country: z.enum(MARKET_COUNTRY_CODES),
+  sellingStage: z.enum(SELLING_STAGES),
+});
+export type StoreDetailsInput = z.input<typeof STORE_DETAILS>;
+
+/** Screen 04: defaults must be among the chosen ones, and the primary market not repeated. */
+const STORE_MARKETS = z
+  .object({
+    languages: z.array(z.enum(STOREFRONT_LANGUAGES)).min(1),
+    defaultLanguage: z.enum(STOREFRONT_LANGUAGES),
+    currencies: z.array(z.enum(STORE_CURRENCIES)).min(1),
+    defaultCurrency: z.enum(STORE_CURRENCIES),
+    primaryMarket: z.enum(MARKET_COUNTRY_CODES),
+    otherMarkets: z.array(z.enum(MARKET_COUNTRY_CODES)),
+  })
+  .refine((input) => input.languages.includes(input.defaultLanguage), { path: ['defaultLanguage'] })
+  .refine((input) => input.currencies.includes(input.defaultCurrency), {
+    path: ['defaultCurrency'],
+  })
+  .refine((input) => !input.otherMarkets.includes(input.primaryMarket), { path: ['otherMarkets'] })
+  .transform((input) => ({
+    ...input,
+    languages: [...new Set(input.languages)],
+    currencies: [...new Set(input.currencies)],
+    otherMarkets: [...new Set(input.otherMarkets)],
+  }));
+export type StoreMarketsInput = z.input<typeof STORE_MARKETS>;
+
+/** Screen 05. */
+const STORE_PLAN = z.object({
+  plan: z.enum(STORE_PLANS.map((plan) => plan.id) as [string, ...string[]]),
+  billingInterval: z.enum(BILLING_INTERVALS),
+});
+export type StorePlanInput = z.input<typeof STORE_PLAN>;
+
+/**
+ * Validates input, turning the first Zod issue into a `VALIDATION` error naming its field.
+ *
+ * @param schema - The input schema.
+ * @param input - What the client sent.
+ * @returns The parsed input.
+ * @throws StoreSetupError `VALIDATION`.
+ */
+function parseSetupInput<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) {
+    const path = parsed.error.issues[0]?.path ?? [];
+    throw new StoreSetupError('VALIDATION', path.length > 0 ? path.join('.') : undefined);
+  }
+  return parsed.data;
+}
+
+/**
+ * Tells whether a database error is a unique-key violation (PostgreSQL 23505).
+ *
+ * @param error - What the query threw (Drizzle wraps the driver error in `cause`).
+ * @returns True for a duplicate key.
+ */
+function isUniqueViolation(error: unknown): boolean {
+  const record = error as { code?: unknown; cause?: { code?: unknown } } | null;
+  return record?.code === '23505' || record?.cause?.code === '23505';
+}
+
+/**
+ * Finds which of the person's accounts holds a store, and the store.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - The store.
+ * @returns The account id and store, or `null` when not theirs (or missing).
+ */
+async function findStoreWithAccount(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<{ accountId: string; store: Store } | null> {
+  if (!z.uuid().safeParse(storeId).success) return null;
+  for (const accountId of await listUserAccountIds(client, userId)) {
+    const [store] = await runInTenantContext(client, { userId, accountId }, (tx) =>
+      tx.select().from(stores).where(eq(stores.id, storeId)),
+    );
+    if (store) return { accountId, store };
+  }
+  return null;
+}
+
+/**
+ * Lists the stores in all of the person's accounts, oldest first.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @returns The stores.
+ * @see findUserStore - one store.
+ */
+export async function listUserStores(client: DatabaseClient, userId: string): Promise<Store[]> {
+  const found: Store[] = [];
+  for (const accountId of await listUserAccountIds(client, userId)) {
+    found.push(
+      ...(await runInTenantContext(client, { userId, accountId }, (tx) =>
+        tx.select().from(stores).where(eq(stores.accountId, accountId)).orderBy(stores.createdAt),
+      )),
+    );
+  }
+  return found;
+}
+
+/**
+ * Reads one of the person's stores.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - The store.
+ * @returns The store, or `null` when it is not theirs (never revealing that it exists).
+ */
+export async function findUserStore(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<Store | null> {
+  return (await findStoreWithAccount(client, userId, storeId))?.store ?? null;
+}
+
+/**
+ * Checks a subdomain against the rules and the platform-wide registry.
+ *
+ * @param client - The database client.
+ * @param input - The typed address.
+ * @returns The normalised subdomain and why it cannot be used (`null` when free).
+ */
+export async function checkSubdomainAvailability(
+  client: DatabaseClient,
+  input: string,
+): Promise<{ subdomain: string; problem: SubdomainProblem | null }> {
+  const subdomain = normalizeSubdomain(input);
+  const problem = findSubdomainProblem(subdomain);
+  if (problem) return { subdomain, problem };
+  const [taken] = await client.db
+    .select({ subdomain: storeSubdomains.subdomain })
+    .from(storeSubdomains)
+    .where(eq(storeSubdomains.subdomain, subdomain));
+  return { subdomain, problem: taken ? 'taken' : null };
+}
+
+/**
+ * Screen 03: creates a store, and the person's first account when they have none. The
+ * address is claimed in the same transaction as the store.
+ *
+ * @param client - The database client.
+ * @param userId - The person creating it (becomes the account owner).
+ * @param input - Name, subdomain, industry, country and selling stage.
+ * @returns The store, at the `markets` step.
+ * @throws StoreSetupError `VALIDATION` or `SUBDOMAIN_TAKEN`.
+ * @see createAccountForOwner - the first account.
+ */
+export async function createStore(
+  client: DatabaseClient,
+  userId: string,
+  input: StoreDetailsInput,
+): Promise<Store> {
+  const details = parseSetupInput(STORE_DETAILS, input);
+  const [existing] = await listUserAccountIds(client, userId);
+  const accountId =
+    existing ?? (await createAccountForOwner(client, { ownerUserId: userId, name: details.name }));
+  try {
+    return await runInTenantContext(client, { userId, accountId }, async (tx) => {
+      await tx.insert(storeSubdomains).values({ subdomain: details.subdomain });
+      const [store] = await tx
+        .insert(stores)
+        .values({ ...details, accountId, createdBy: userId })
+        .returning();
+      if (!store) throw new Error('store insert returned nothing');
+      return store;
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new StoreSetupError('SUBDOMAIN_TAKEN', 'subdomain');
+    throw error;
+  }
+}
+
+/**
+ * Screen 03 again (from "Back" or settings): saves the details; a new address releases the
+ * old one in the same transaction.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - Their store.
+ * @param input - The details.
+ * @returns The updated store.
+ * @throws StoreSetupError `NOT_FOUND`, `VALIDATION` or `SUBDOMAIN_TAKEN`.
+ */
+export async function updateStoreDetails(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  input: StoreDetailsInput,
+): Promise<Store> {
+  const details = parseSetupInput(STORE_DETAILS, input);
+  const found = await findStoreWithAccount(client, userId, storeId);
+  if (!found) throw new StoreSetupError('NOT_FOUND');
+  try {
+    return await runInTenantContext(client, { userId, accountId: found.accountId }, async (tx) => {
+      if (details.subdomain !== found.store.subdomain) {
+        await tx.insert(storeSubdomains).values({ subdomain: details.subdomain });
+        await tx
+          .delete(storeSubdomains)
+          .where(eq(storeSubdomains.subdomain, found.store.subdomain));
+      }
+      const [store] = await tx
+        .update(stores)
+        .set(details)
+        .where(and(eq(stores.id, storeId), eq(stores.accountId, found.accountId)))
+        .returning();
+      if (!store) throw new StoreSetupError('NOT_FOUND');
+      return store;
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new StoreSetupError('SUBDOMAIN_TAKEN', 'subdomain');
+    throw error;
+  }
+}
+
+/**
+ * Screen 04: saves languages, currencies and markets, and moves the wizard to the plan.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - Their store.
+ * @param input - Languages, currencies and markets.
+ * @returns The updated store.
+ * @throws StoreSetupError `NOT_FOUND` or `VALIDATION`.
+ */
+export async function updateStoreMarkets(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  input: StoreMarketsInput,
+): Promise<Store> {
+  const markets = parseSetupInput(STORE_MARKETS, input);
+  const found = await findStoreWithAccount(client, userId, storeId);
+  if (!found) throw new StoreSetupError('NOT_FOUND');
+  const setupStep = found.store.setupStep === 'markets' ? 'plan' : found.store.setupStep;
+  const [store] = await runInTenantContext(client, { userId, accountId: found.accountId }, (tx) =>
+    tx
+      .update(stores)
+      .set({ ...markets, setupStep })
+      .where(eq(stores.id, storeId))
+      .returning(),
+  );
+  if (!store) throw new StoreSetupError('NOT_FOUND');
+  return store;
+}
+
+/**
+ * Screen 05: records the plan and starts the free trial (no charge before phase 5);
+ * completes the wizard. Choosing again keeps the original trial end.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - Their store.
+ * @param input - Plan and billing interval.
+ * @param now - The current time (tests pass a fixed one).
+ * @returns The updated store, at the `done` step.
+ * @throws StoreSetupError `NOT_FOUND`, `VALIDATION` or `STEP_ORDER` (markets not saved yet).
+ */
+export async function chooseStorePlan(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  input: StorePlanInput,
+  now: Date = new Date(),
+): Promise<Store> {
+  const choice = parseSetupInput(STORE_PLAN, input);
+  const found = await findStoreWithAccount(client, userId, storeId);
+  if (!found) throw new StoreSetupError('NOT_FOUND');
+  if (found.store.setupStep === 'markets') throw new StoreSetupError('STEP_ORDER');
+  const trialEndsAt =
+    found.store.trialEndsAt ?? new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
+  const [store] = await runInTenantContext(client, { userId, accountId: found.accountId }, (tx) =>
+    tx
+      .update(stores)
+      .set({
+        plan: choice.plan as Store['plan'],
+        billingInterval: choice.billingInterval,
+        trialEndsAt,
+        setupStep: 'done',
+      })
+      .where(eq(stores.id, storeId))
+      .returning(),
+  );
+  if (!store) throw new StoreSetupError('NOT_FOUND');
+  return store;
+}

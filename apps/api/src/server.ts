@@ -10,6 +10,7 @@ import { parseAcceptLanguage, resolveLocale, type SupportedLocale } from '@zkzok
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAuthRoutes, type AuthRoutesDependencies } from './auth-routes.ts';
 import type { ApiConfig } from './config.ts';
+import { registerGraphqlRoute, type GraphqlRouteDependencies } from './graphql-route.ts';
 import { registerHealthRoutes, type DependencyProbe } from './health.ts';
 
 declare module 'fastify' {
@@ -30,6 +31,8 @@ export interface ServerDependencies {
   readonly probes: Readonly<Record<string, DependencyProbe>>;
   /** Identity routes under `/auth`; omitted in tests that only need health. */
   readonly identity?: AuthRoutesDependencies;
+  /** The admin GraphQL API; omitted in tests that only need health. */
+  readonly graphql?: GraphqlRouteDependencies;
 }
 
 /**
@@ -42,8 +45,14 @@ export interface ServerDependencies {
  * @see registerHealthRoutes - the health endpoints.
  * @see resolveLocale - the request language.
  * @see registerAuthRoutes - the identity routes.
+ * @see registerGraphqlRoute - the admin GraphQL API.
  */
-export function buildServer({ config, probes, identity }: ServerDependencies): FastifyInstance {
+export function buildServer({
+  config,
+  probes,
+  identity,
+  graphql,
+}: ServerDependencies): FastifyInstance {
   const app = Fastify({
     logger: { level: config.LOG_LEVEL },
     bodyLimit: BODY_LIMIT_BYTES,
@@ -79,5 +88,6 @@ export function buildServer({ config, probes, identity }: ServerDependencies): F
 
   registerHealthRoutes(app, probes, config.HEALTH_TIMEOUT_MS);
   if (identity) registerAuthRoutes(app, identity);
+  if (graphql) registerGraphqlRoute(app, graphql);
   return app;
 }

@@ -53,14 +53,91 @@ export async function readVerificationCode(email: string, count = 1): Promise<st
 }
 
 /**
- * Creates and confirms an account through the API; the page's browser context then holds
- * its session cookie.
+ * Runs one GraphQL operation as the signed-in page.
  *
- * @param page - The test page (its request context shares cookies with the browser).
- * @returns The new user's email.
+ * @param page - The test page.
+ * @param query - The operation.
+ * @param variables - Its variables.
+ * @returns The `data` of the answer.
+ * @throws Error when the API answers with errors.
+ */
+async function requestGraphqlAsPage(
+  page: Page,
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const response = await page.request.post(`${ADMIN_URL}/api/graphql`, {
+    headers: { origin: ADMIN_URL, 'content-type': 'application/json' },
+    // eslint-disable-next-line id-denylist -- Playwright's request option name.
+    data: { query, variables },
+  });
+  // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
+  const answer = (await response.json()) as { data?: Record<string, unknown>; errors?: unknown[] };
+  if (answer.errors || !answer.data)
+    throw new Error(`GraphQL refused: ${JSON.stringify(answer.errors)}`);
+  return answer.data;
+}
+
+/**
+ * Finishes the setup wizard through the API (screens 03–05), so a test can start in the admin.
+ *
+ * @param page - The signed-in test page.
+ * @returns The store's id.
  * @throws Error when a step is refused.
  */
-export async function signInAsNewUser(page: Page): Promise<string> {
+export async function createFinishedStore(page: Page): Promise<string> {
+  const created = await requestGraphqlAsPage(
+    page,
+    'mutation ($input: StoreDetailsInput!) { createStore(input: $input) { id } }',
+    {
+      input: {
+        name: 'E2E Store',
+        subdomain: `e2e-${randomUUID().slice(0, 8)}`,
+        industry: 'fashion',
+        country: 'JO',
+        sellingStage: 'starting',
+      },
+    },
+  );
+  const { id } = created['createStore'] as { id: string };
+  await requestGraphqlAsPage(
+    page,
+    'mutation ($id: ID!, $input: StoreMarketsInput!) { updateStoreMarkets(storeId: $id, input: $input) { id } }',
+    {
+      id,
+      input: {
+        languages: ['ar', 'en'],
+        defaultLanguage: 'ar',
+        currencies: ['JOD', 'USD'],
+        defaultCurrency: 'JOD',
+        primaryMarket: 'JO',
+        otherMarkets: [],
+      },
+    },
+  );
+  await requestGraphqlAsPage(
+    page,
+    'mutation ($id: ID!) { chooseStorePlan(storeId: $id, input: { plan: pro, billingInterval: monthly }) { id } }',
+    { id },
+  );
+  return id;
+}
+
+/**
+ * Creates and confirms an account through the API; the page's browser context then holds
+ * its session cookie. By default the person also gets a finished store, so the admin opens
+ * on its home page rather than the setup wizard.
+ *
+ * @param page - The test page (its request context shares cookies with the browser).
+ * @param options - `withStore: false` leaves the person without a store (wizard tests).
+ * @returns The new user's email.
+ * @throws Error when a step is refused.
+ * @see createFinishedStore - the store.
+ */
+export async function signInAsNewUser(
+  page: Page,
+  { withStore = true }: { readonly withStore?: boolean } = {},
+): Promise<string> {
   await useOwnClientAddress(page);
   const email = createTestEmail();
   const headers = { origin: ADMIN_URL };
@@ -77,5 +154,6 @@ export async function signInAsNewUser(page: Page): Promise<string> {
     data: { email, otp },
   });
   if (!verify.ok()) throw new Error(`verify answered ${String(verify.status())}`);
+  if (withStore) await createFinishedStore(page);
   return email;
 }

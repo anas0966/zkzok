@@ -1,6 +1,75 @@
 {
   "entries": [
     {
+      "id": "accounts.createAccountForOwner",
+      "name": "createAccountForOwner",
+      "module": "accounts",
+      "file": "packages/core/src/modules/accounts/service.ts",
+      "line": 29,
+      "signature": "(client: DatabaseClient, { ownerUserId, name }: NewAccount): Promise<string>",
+      "summary": "Creates an account and makes the person its owner, in one transaction under the new account's own context (RLS checks the rows belong to it).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (app role)."
+        },
+        {
+          "name": "input",
+          "description": "Owner and name."
+        }
+      ],
+      "returns": "The new account's id.",
+      "throws": [
+        "Error when the database refuses the rows."
+      ],
+      "see": [
+        {
+          "target": "listUserAccountIds",
+          "reason": "finds it again."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "stores.createStore"
+      ]
+    },
+    {
+      "id": "accounts.listUserAccountIds",
+      "name": "listUserAccountIds",
+      "module": "accounts",
+      "file": "packages/core/src/modules/accounts/service.ts",
+      "line": 50,
+      "signature": "(client: DatabaseClient, userId: string): Promise<string[]>",
+      "summary": "Lists the accounts a person belongs to, oldest membership first, reading only their own membership rows (user context, no account chosen yet).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (app role)."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        }
+      ],
+      "returns": "Account ids.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createAccountForOwner",
+          "reason": "creates the first one."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "stores.createStore",
+        "stores.listUserStores"
+      ]
+    },
+    {
       "id": "admin.addPasskey",
       "name": "addPasskey",
       "module": "admin",
@@ -179,6 +248,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.checkSubdomain",
+      "name": "checkSubdomain",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 119,
+      "signature": "(subdomain: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
+      "summary": "Asks whether an address is free (rules and the platform-wide registry).",
+      "params": [
+        {
+          "name": "subdomain",
+          "description": "The typed address."
+        }
+      ],
+      "returns": "The normalised address and why it cannot be used, `null` when free.",
+      "throws": [
+        "GraphqlRequestError e.g. `RATE_LIMITED`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.CodeInput",
       "name": "CodeInput",
       "module": "admin",
@@ -227,7 +320,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 138,
+      "line": 197,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -262,7 +355,7 @@
       "name": "CustomersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 89,
+      "line": 105,
       "signature": "(): React.JSX.Element",
       "summary": "Customers (phase 1).",
       "params": [],
@@ -348,6 +441,25 @@
       ]
     },
     {
+      "id": "admin.fetchMyStores",
+      "name": "fetchMyStores",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 77,
+      "signature": "(): Promise<readonly SetupStore[]>",
+      "summary": "Lists the signed-in person's stores (the guard sends people without one to the wizard).",
+      "params": [],
+      "returns": "The stores, oldest first.",
+      "throws": [
+        "GraphqlRequestError when signed out or unreachable."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.fetchSession",
       "name": "fetchSession",
       "module": "admin",
@@ -362,6 +474,49 @@
       ],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchSetupOptions",
+      "name": "fetchSetupOptions",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 105,
+      "signature": "(): Promise<SetupOptions>",
+      "summary": "Reads the plans, trial length and store domain.",
+      "params": [],
+      "returns": "The setup options.",
+      "throws": [
+        "GraphqlRequestError when unreachable."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchSetupStore",
+      "name": "fetchSetupStore",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 91,
+      "signature": "(id: string): Promise<SetupStore | null>",
+      "summary": "Reads one of the person's stores.",
+      "params": [
+        {
+          "name": "id",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store, or `null` when it is not theirs.",
+      "throws": [
+        "GraphqlRequestError when unreachable."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
       "calledBy": []
     },
     {
@@ -387,9 +542,9 @@
       "name": "HomePage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 44,
+      "line": 49,
       "signature": "(): React.JSX.Element",
-      "summary": "Home: a welcome until the dashboard arrives.",
+      "summary": "Home: a welcome until the dashboard arrives, and a way back into an unfinished setup (after \"Save & exit\").",
       "params": [],
       "returns": "The page.",
       "throws": [],
@@ -435,11 +590,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.NewStoreDetailsPage",
+      "name": "NewStoreDetailsPage",
+      "module": "admin",
+      "file": "apps/admin/src/setup-pages.tsx",
+      "line": 338,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 03 for a new store (`/setup`).",
+      "params": [],
+      "returns": "The step.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.OrdersPage",
       "name": "OrdersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 59,
+      "line": 75,
       "signature": "(): React.JSX.Element",
       "summary": "Orders (phase 1).",
       "params": [],
@@ -529,7 +699,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 74,
+      "line": 90,
       "signature": "(): React.JSX.Element",
       "summary": "Products (phase 1).",
       "params": [],
@@ -583,7 +753,7 @@
       "name": "readCachedSession",
       "module": "admin",
       "file": "apps/admin/src/session.ts",
-      "line": 22,
+      "line": 23,
       "signature": "(queryClient: QueryClient): Promise<SessionUser | null>",
       "summary": "Reads the session through the cache. An unreachable server counts as signed out, so the admin falls back to the sign-in screen (which then reports the connection problem).",
       "params": [
@@ -597,6 +767,31 @@
       "see": [
         {
           "target": "fetchSession",
+          "reason": "the request."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readCachedStores",
+      "name": "readCachedStores",
+      "module": "admin",
+      "file": "apps/admin/src/session.ts",
+      "line": 46,
+      "signature": "(queryClient: QueryClient): Promise<readonly SetupStore[] | null>",
+      "summary": "Reads the person's stores through the cache, for the route guards. A failure (server unreachable) reads as `null`, so the guard does not send anyone in circles.",
+      "params": [
+        {
+          "name": "queryClient",
+          "description": "The app's query client."
+        }
+      ],
+      "returns": "The stores, or `null` when they could not be read.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchMyStores",
           "reason": "the request."
         }
       ],
@@ -760,6 +955,40 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestGraphql",
+      "name": "requestGraphql",
+      "module": "admin",
+      "file": "apps/admin/src/graphql-client.ts",
+      "line": 36,
+      "signature": "(query: string, variables: Record<string, unknown> = {}): Promise<T>",
+      "summary": "Runs one GraphQL operation and returns its data.",
+      "params": [
+        {
+          "name": "query",
+          "description": "The operation text."
+        },
+        {
+          "name": "variables",
+          "description": "Its variables."
+        }
+      ],
+      "returns": "The `data` of the answer.",
+      "throws": [
+        "GraphqlRequestError with the first error's code, or `NETWORK`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.checkSubdomain",
+        "admin.fetchMyStores",
+        "admin.fetchSetupOptions",
+        "admin.fetchSetupStore",
+        "admin.saveStoreDetails",
+        "admin.saveStoreMarkets",
+        "admin.saveStorePlan"
+      ]
+    },
+    {
       "id": "admin.requestPasswordReset",
       "name": "requestPasswordReset",
       "module": "admin",
@@ -832,6 +1061,94 @@
       "calledBy": []
     },
     {
+      "id": "admin.saveStoreDetails",
+      "name": "saveStoreDetails",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 139,
+      "signature": "(input: StoreDetails, storeId?: string): Promise<SetupStore>",
+      "summary": "Screen 03: creates the store, or saves its details when it exists.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The details."
+        },
+        {
+          "name": "storeId",
+          "description": "The store when editing it."
+        }
+      ],
+      "returns": "The store.",
+      "throws": [
+        "GraphqlRequestError `SUBDOMAIN_TAKEN`, `VALIDATION`, `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.saveStoreMarkets",
+      "name": "saveStoreMarkets",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 162,
+      "signature": "(storeId: string, input: StoreMarkets): Promise<SetupStore>",
+      "summary": "Screen 04: saves languages, currencies and markets.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "Markets."
+        }
+      ],
+      "returns": "The store, now at the plan step.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION`, `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.saveStorePlan",
+      "name": "saveStorePlan",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 179,
+      "signature": "(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>",
+      "summary": "Screen 05: records the plan and starts the trial.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "plan",
+          "description": "The plan."
+        },
+        {
+          "name": "billingInterval",
+          "description": "Monthly or yearly."
+        }
+      ],
+      "returns": "The store, now done.",
+      "throws": [
+        "GraphqlRequestError `STEP_ORDER`, `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.sendVerificationCode",
       "name": "sendVerificationCode",
       "module": "admin",
@@ -860,7 +1177,7 @@
       "name": "SettingsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 104,
+      "line": 120,
       "signature": "(): React.JSX.Element",
       "summary": "Settings (phase 1).",
       "params": [],
@@ -868,6 +1185,23 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.SetupLayout",
+      "name": "SetupLayout",
+      "module": "admin",
+      "file": "apps/admin/src/setup-pages.tsx",
+      "line": 164,
+      "signature": "(): React.JSX.Element",
+      "summary": "The wizard's full-screen layout (Figma 03–06): brand, step dots, \"Save & exit\".",
+      "params": [],
+      "returns": "The layout around the current step.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -996,6 +1330,68 @@
       "calledBy": [
         "admin.SignUpPage"
       ]
+    },
+    {
+      "id": "admin.StoreDetailsPage",
+      "name": "StoreDetailsPage",
+      "module": "admin",
+      "file": "apps/admin/src/setup-pages.tsx",
+      "line": 347,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 03 for an existing store (`/setup/$storeId/details`, from \"Back\").",
+      "params": [],
+      "returns": "The step.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.StoreMarketsPage",
+      "name": "StoreMarketsPage",
+      "module": "admin",
+      "file": "apps/admin/src/setup-pages.tsx",
+      "line": 605,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 04 (`/setup/$storeId/markets`).",
+      "params": [],
+      "returns": "The step.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.StorePlanPage",
+      "name": "StorePlanPage",
+      "module": "admin",
+      "file": "apps/admin/src/setup-pages.tsx",
+      "line": 856,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 05 (`/setup/$storeId/plan`).",
+      "params": [],
+      "returns": "The step.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.StoreReadyPage",
+      "name": "StoreReadyPage",
+      "module": "admin",
+      "file": "apps/admin/src/setup-pages.tsx",
+      "line": 1025,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 06 (`/setup/$storeId/ready`): the store's address and trial, an honest checklist, and the way into the admin. AI setup and the storefront preview arrive in later phases.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.TwoFactorChallengePage",
@@ -1213,8 +1609,8 @@
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 46,
-      "signature": "({ config, probes, identity }: ServerDependencies): FastifyInstance",
+      "line": 50,
+      "signature": "({ config, probes, identity, graphql, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -1236,10 +1632,15 @@
         {
           "target": "registerAuthRoutes",
           "reason": "the identity routes."
+        },
+        {
+          "target": "registerGraphqlRoute",
+          "reason": "the admin GraphQL API."
         }
       ],
       "calls": [
         "api.registerAuthRoutes",
+        "api.registerGraphqlRoute",
         "api.registerHealthRoutes",
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale"
@@ -1453,7 +1854,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 67,
+      "line": 72,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -1510,6 +1911,39 @@
         }
       ],
       "calls": [],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "api.registerGraphqlRoute",
+      "name": "registerGraphqlRoute",
+      "module": "api",
+      "file": "apps/api/src/graphql-route.ts",
+      "line": 92,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, }: GraphqlRouteDependencies): void",
+      "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify instance."
+        },
+        {
+          "name": "dependencies",
+          "description": "Session reader, database, domain, origins and rate-limit counter."
+        }
+      ],
+      "returns": "Nothing; the route is added to `app`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createGraphqlSchema",
+          "reason": "the schema."
+        }
+      ],
+      "calls": [
+        "core.createGraphqlSchema"
+      ],
       "calledBy": [
         "api.buildServer"
       ]
@@ -1621,6 +2055,147 @@
       ]
     },
     {
+      "id": "core.createAliasLimitRule",
+      "name": "createAliasLimitRule",
+      "module": "core",
+      "file": "packages/core/src/graphql/limits.ts",
+      "line": 129,
+      "signature": "(maxAliases: number): ValidationRule",
+      "summary": "Rejects operations with more than `maxAliases` aliased fields.",
+      "params": [
+        {
+          "name": "maxAliases",
+          "description": "Most aliases allowed."
+        }
+      ],
+      "returns": "The validation rule.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "core.createQueryLimitRules"
+      ]
+    },
+    {
+      "id": "core.createCostLimitRule",
+      "name": "createCostLimitRule",
+      "module": "core",
+      "file": "packages/core/src/graphql/limits.ts",
+      "line": 143,
+      "signature": "(maxCost: number): ValidationRule",
+      "summary": "Rejects operations selecting more than `maxCost` fields in total (fragments expanded).",
+      "params": [
+        {
+          "name": "maxCost",
+          "description": "Most fields allowed."
+        }
+      ],
+      "returns": "The validation rule.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "core.createQueryLimitRules"
+      ]
+    },
+    {
+      "id": "core.createDepthLimitRule",
+      "name": "createDepthLimitRule",
+      "module": "core",
+      "file": "packages/core/src/graphql/limits.ts",
+      "line": 117,
+      "signature": "(maxDepth: number): ValidationRule",
+      "summary": "Rejects operations nested deeper than `maxDepth` fields.",
+      "params": [
+        {
+          "name": "maxDepth",
+          "description": "Deepest allowed nesting."
+        }
+      ],
+      "returns": "The validation rule.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createQueryLimitRules",
+          "reason": "applies it with the API's limits."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "core.createQueryLimitRules"
+      ]
+    },
+    {
+      "id": "core.createGraphqlSchema",
+      "name": "createGraphqlSchema",
+      "module": "core",
+      "file": "packages/core/src/graphql/schema.ts",
+      "line": 38,
+      "signature": "(): GraphQLSchema",
+      "summary": "Builds the schema once (the builder is shared), with every module's types.",
+      "params": [],
+      "returns": "The executable schema.",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerStoreGraphql",
+          "reason": "the stores module's part."
+        }
+      ],
+      "calls": [
+        "stores.registerStoreGraphql"
+      ],
+      "calledBy": [
+        "api.registerGraphqlRoute"
+      ]
+    },
+    {
+      "id": "core.createQueryLimitRules",
+      "name": "createQueryLimitRules",
+      "module": "core",
+      "file": "packages/core/src/graphql/limits.ts",
+      "line": 155,
+      "signature": "(): ValidationRule[]",
+      "summary": "The three rules with the API's limits.",
+      "params": [],
+      "returns": "Depth, alias and cost rules.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createDepthLimitRule",
+          "reason": "and the alias and cost rules it combines."
+        }
+      ],
+      "calls": [
+        "core.createAliasLimitRule",
+        "core.createCostLimitRule",
+        "core.createDepthLimitRule"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "core.requireViewer",
+      "name": "requireViewer",
+      "module": "core",
+      "file": "packages/core/src/graphql/builder.ts",
+      "line": 45,
+      "signature": "(context: GraphqlContext): SignedInGraphqlContext",
+      "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request context."
+        }
+      ],
+      "returns": "The same context, with a viewer.",
+      "throws": [
+        "GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "db.assertTenantIsolation",
       "name": "assertTenantIsolation",
       "module": "db",
@@ -1709,7 +2284,7 @@
       "name": "createAccountScopedPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 28,
+      "line": 29,
       "signature": "(accountColumn: PgColumn): PgPolicy[]",
       "summary": "Policies for a table owned by an account: rows are visible and writable only when the column equals `app.account_id` (reads use USING, writes WITH CHECK). Enable RLS on the table too, and FORCE it in a migration (ADR-0014).",
       "params": [
@@ -1766,7 +2341,7 @@
       "name": "createStoreScopedPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 43,
+      "line": 44,
       "signature": "(storeColumn: PgColumn): PgPolicy[]",
       "summary": "Policies for a table owned by a store: rows are visible and writable only when the column equals `app.store_id`.",
       "params": [
@@ -1781,6 +2356,31 @@
         {
           "target": "runInTenantContext",
           "reason": "sets `app.store_id`."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "db.createUserReadPolicies",
+      "name": "createUserReadPolicies",
+      "module": "db",
+      "file": "packages/db/src/policies.ts",
+      "line": 60,
+      "signature": "(userColumn: PgColumn): PgPolicy[]",
+      "summary": "A read-only policy letting a person see their own rows (e.g. their memberships) before any account is chosen: rows whose column equals `app.user_id`. Writes still need the table's account or store policy. Use alongside `createAccountScopedPolicies`.",
+      "params": [
+        {
+          "name": "userColumn",
+          "description": "The table's `user_id` column."
+        }
+      ],
+      "returns": "The policies, for the table's extra config.",
+      "throws": [],
+      "see": [
+        {
+          "target": "runInTenantContext",
+          "reason": "sets `app.user_id`."
         }
       ],
       "calls": [],
@@ -1905,7 +2505,14 @@
       ],
       "calls": [],
       "calledBy": [
-        "db.assertTenantIsolation"
+        "accounts.createAccountForOwner",
+        "accounts.listUserAccountIds",
+        "db.assertTenantIsolation",
+        "stores.chooseStorePlan",
+        "stores.createStore",
+        "stores.listUserStores",
+        "stores.updateStoreDetails",
+        "stores.updateStoreMarkets"
       ]
     },
     {
@@ -3553,8 +4160,10 @@
         "admin.PasswordRules",
         "admin.ProfilePage",
         "admin.ResetPasswordPage",
+        "admin.SetupLayout",
         "admin.SignInPage",
         "admin.SignUpPage",
+        "admin.StoreReadyPage",
         "admin.TwoFactorChallengePage",
         "admin.TwoFactorSetupPage",
         "admin.VerifyEmailPage"
@@ -3587,7 +4196,7 @@
       "name": "createIdentityAuth",
       "module": "identity",
       "file": "packages/core/src/modules/identity/auth.ts",
-      "line": 397,
+      "line": 428,
       "signature": "(options: IdentityAuthOptions): IdentityAuth",
       "summary": "Creates the identity service: Better Auth configured per ADR-0012.",
       "params": [
@@ -4705,6 +5314,377 @@
       ]
     },
     {
+      "id": "stores.calculateMonthlyPrice",
+      "name": "calculateMonthlyPrice",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/catalog.ts",
+      "line": 87,
+      "signature": "(monthlyPriceUsd: number, interval: BillingInterval): number",
+      "summary": "Monthly price of a plan for a billing interval: yearly billing takes the discount.",
+      "params": [
+        {
+          "name": "monthlyPriceUsd",
+          "description": "The plan's monthly price."
+        },
+        {
+          "name": "interval",
+          "description": "Monthly or yearly."
+        }
+      ],
+      "returns": "USD per month, rounded to cents.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "stores.checkSubdomainAvailability",
+      "name": "checkSubdomainAvailability",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 191,
+      "signature": "(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
+      "summary": "Checks a subdomain against the rules and the platform-wide registry.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "input",
+          "description": "The typed address."
+        }
+      ],
+      "returns": "The normalised subdomain and why it cannot be used (`null` when free).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.findSubdomainProblem",
+        "stores.normalizeSubdomain"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "stores.chooseStorePlan",
+      "name": "chooseStorePlan",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 326,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>",
+      "summary": "Screen 05: records the plan and starts the free trial (no charge before phase 5); completes the wizard. Choosing again keeps the original trial end.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "Their store."
+        },
+        {
+          "name": "input",
+          "description": "Plan and billing interval."
+        },
+        {
+          "name": "now",
+          "description": "The current time (tests pass a fixed one)."
+        }
+      ],
+      "returns": "The updated store, at the `done` step.",
+      "throws": [
+        "StoreSetupError `NOT_FOUND`, `VALIDATION` or `STEP_ORDER` (markets not saved yet)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "stores.createStore",
+      "name": "createStore",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 216,
+      "signature": "(client: DatabaseClient, userId: string, input: StoreDetailsInput): Promise<Store>",
+      "summary": "Screen 03: creates a store, and the person's first account when they have none. The address is claimed in the same transaction as the store.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person creating it (becomes the account owner)."
+        },
+        {
+          "name": "input",
+          "description": "Name, subdomain, industry, country and selling stage."
+        }
+      ],
+      "returns": "The store, at the `markets` step.",
+      "throws": [
+        "StoreSetupError `VALIDATION` or `SUBDOMAIN_TAKEN`."
+      ],
+      "see": [
+        {
+          "target": "createAccountForOwner",
+          "reason": "the first account."
+        }
+      ],
+      "calls": [
+        "accounts.createAccountForOwner",
+        "accounts.listUserAccountIds",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "stores.findSubdomainProblem",
+      "name": "findSubdomainProblem",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/subdomain.ts",
+      "line": 66,
+      "signature": "(subdomain: string): SubdomainProblem | null",
+      "summary": "Finds the first rule a subdomain breaks (availability is checked separately).",
+      "params": [
+        {
+          "name": "subdomain",
+          "description": "A normalised subdomain."
+        }
+      ],
+      "returns": "The problem, or `null` when it is acceptable.",
+      "throws": [],
+      "see": [
+        {
+          "target": "normalizeSubdomain",
+          "reason": "apply first."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "stores.checkSubdomainAvailability",
+        "stores.suggestSubdomain"
+      ]
+    },
+    {
+      "id": "stores.findUserStore",
+      "name": "findUserStore",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 176,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>",
+      "summary": "Reads one of the person's stores.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store, or `null` when it is not theirs (never revealing that it exists).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "stores.listUserStores",
+      "name": "listUserStores",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 156,
+      "signature": "(client: DatabaseClient, userId: string): Promise<Store[]>",
+      "summary": "Lists the stores in all of the person's accounts, oldest first.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        }
+      ],
+      "returns": "The stores.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findUserStore",
+          "reason": "one store."
+        }
+      ],
+      "calls": [
+        "accounts.listUserAccountIds",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "stores.normalizeSubdomain",
+      "name": "normalizeSubdomain",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/subdomain.ts",
+      "line": 55,
+      "signature": "(input: string): string",
+      "summary": "Normalises what the person typed: trimmed and lower-cased (hostnames are case-insensitive).",
+      "params": [
+        {
+          "name": "input",
+          "description": "The typed address."
+        }
+      ],
+      "returns": "The normalised subdomain.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "stores.checkSubdomainAvailability"
+      ]
+    },
+    {
+      "id": "stores.registerStoreGraphql",
+      "name": "registerStoreGraphql",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/graphql.ts",
+      "line": 274,
+      "signature": "(): readonly string[]",
+      "summary": "Marks the stores module's GraphQL types as registered; importing this file adds them to the shared builder, and `createGraphqlSchema` calls this to make that explicit.",
+      "params": [],
+      "returns": "The names of the root fields this module adds.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "stores.suggestMarketDefaults",
+      "name": "suggestMarketDefaults",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/catalog.ts",
+      "line": 105,
+      "signature": "(country: MarketCountry): MarketDefaults",
+      "summary": "Suggests markets from the country chosen on screen 03: its currency first, then USD.",
+      "params": [
+        {
+          "name": "country",
+          "description": "The store's country."
+        }
+      ],
+      "returns": "Currencies, default currency and primary market.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "stores.suggestSubdomain",
+      "name": "suggestSubdomain",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/subdomain.ts",
+      "line": 83,
+      "signature": "(storeName: string): string",
+      "summary": "Suggests a subdomain from the store name: Latin letters and digits, accents removed, other characters as single hyphens. Names with no Latin letters (e.g. Arabic) give an empty suggestion, and the person types one.",
+      "params": [
+        {
+          "name": "storeName",
+          "description": "The store name."
+        }
+      ],
+      "returns": "A suggestion that passes `findSubdomainProblem`, or an empty string.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.findSubdomainProblem"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "stores.updateStoreDetails",
+      "name": "updateStoreDetails",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 252,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>",
+      "summary": "Screen 03 again (from \"Back\" or settings): saves the details; a new address releases the old one in the same transaction.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "Their store."
+        },
+        {
+          "name": "input",
+          "description": "The details."
+        }
+      ],
+      "returns": "The updated store.",
+      "throws": [
+        "StoreSetupError `NOT_FOUND`, `VALIDATION` or `SUBDOMAIN_TAKEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "stores.updateStoreMarkets",
+      "name": "updateStoreMarkets",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 293,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>",
+      "summary": "Screen 04: saves languages, currencies and markets, and moves the wizard to the plan.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "Their store."
+        },
+        {
+          "name": "input",
+          "description": "Languages, currencies and markets."
+        }
+      ],
+      "returns": "The updated store.",
+      "throws": [
+        "StoreSetupError `NOT_FOUND` or `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "testing.buildTestMatrixProjects",
       "name": "buildTestMatrixProjects",
       "module": "testing",
@@ -4726,6 +5706,26 @@
           "reason": "reads a cell back from a project name."
         }
       ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "testing.createNodeAlignedResolve",
+      "name": "createNodeAlignedResolve",
+      "module": "testing",
+      "file": "packages/testing/src/vitest-resolve.ts",
+      "line": 18,
+      "signature": "(packageDirectory: string): {\n  resolve: { alias: { find: RegExp; replacement: string }[] };\n}",
+      "summary": "Builds the config fragment for a package that uses GraphQL.",
+      "params": [
+        {
+          "name": "packageDirectory",
+          "description": "The package's folder (its `import.meta.dirname` in the config)."
+        }
+      ],
+      "returns": "`resolve.alias` sending `graphql` to the file Node resolves for that package.",
+      "throws": [],
+      "see": [],
       "calls": [],
       "calledBy": []
     },
@@ -6328,6 +7328,9 @@
     }
   ],
   "moduleDependencies": {
+    "accounts": [
+      "db"
+    ],
     "admin": [
       "i18n",
       "identity",
@@ -6335,12 +7338,16 @@
     ],
     "api": [
       "config",
+      "core",
       "db",
       "i18n",
       "identity",
       "mail"
     ],
     "config": [],
+    "core": [
+      "stores"
+    ],
     "db": [
       "config"
     ],
@@ -6354,6 +7361,10 @@
     ],
     "mail": [],
     "registry": [],
+    "stores": [
+      "accounts",
+      "db"
+    ],
     "testing": [],
     "ui": []
   }

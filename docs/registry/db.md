@@ -2,7 +2,7 @@
 
 # Module `db`
 
-11 functions · calls into: config
+12 functions · calls into: config
 
 ### `assertTenantIsolation`
 
@@ -59,7 +59,7 @@ Policies for a table owned by an account: rows are visible and writable only whe
 createAccountScopedPolicies(accountColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:28`
+- **File:** `packages/db/src/policies.ts:29`
 - **Param `accountColumn`:** The table's `account_id` column (or `accounts.id`).
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -90,12 +90,27 @@ Policies for a table owned by a store: rows are visible and writable only when t
 createStoreScopedPolicies(storeColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:43`
+- **File:** `packages/db/src/policies.ts:44`
 - **Param `storeColumn`:** The table's `store_id` column.
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
 - **Called by:** —
 - **See:** `runInTenantContext` — sets `app.store_id`.
+
+### `createUserReadPolicies`
+
+A read-only policy letting a person see their own rows (e.g. their memberships) before any account is chosen: rows whose column equals `app.user_id`. Writes still need the table's account or store policy. Use alongside `createAccountScopedPolicies`.
+
+```ts
+createUserReadPolicies(userColumn: PgColumn): PgPolicy[]
+```
+
+- **File:** `packages/db/src/policies.ts:60`
+- **Param `userColumn`:** The table's `user_id` column.
+- **Returns:** The policies, for the table's extra config.
+- **Calls:** —
+- **Called by:** —
+- **See:** `runInTenantContext` — sets `app.user_id`.
 
 ### `findUnprotectedTables`
 
@@ -158,7 +173,7 @@ runInTenantContext(client: DatabaseClient, context: TenantContext, work: (tx: Te
 - **Returns:** What the work returns.
 - **Throws:** Error naming the field when an id is not a UUID, or whatever the work throws.
 - **Calls:** —
-- **Called by:** [`db.assertTenantIsolation`](db.md#asserttenantisolation)
+- **Called by:** [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`db.assertTenantIsolation`](db.md#asserttenantisolation), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.listUserStores`](stores.md#listuserstores), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
 - **See:** `createAccountScopedPolicies` — policies that read `app.account_id`.
 - **See:** `createStoreScopedPolicies` — policies that read `app.store_id`.
 

@@ -1,0 +1,138 @@
+/**
+ * The admin GraphQL API on `/graphql` (ADR-0013): GraphQL Yoga over the core schema, the
+ * session from the cookie, query limits, and CSRF guards (POST with JSON only, trusted
+ * origins only).
+ * @module api
+ */
+import type { IdentityAuth } from '@zkzok/core/identity';
+import {
+  QUERY_LIMITS,
+  createGraphqlSchema,
+  createQueryLimitRules,
+  type GraphqlContext,
+} from '@zkzok/core/graphql';
+import type { DatabaseClient } from '@zkzok/db';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { parse, type ParseOptions, type Source } from 'graphql';
+import { createYoga, type Plugin } from 'graphql-yoga';
+import type { RateLimitDecision, RateLimitRule } from './rate-limit.ts';
+
+/** Where the API answers GraphQL. */
+const GRAPHQL_PATH = '/graphql';
+
+/** What `registerGraphqlRoute` needs. */
+export interface GraphqlRouteDependencies {
+  /** Reads who is signed in from the request cookies. */
+  readonly readSession: IdentityAuth['readSession'];
+  /** Database client (app role). */
+  readonly database: DatabaseClient;
+  /** Root domain of store addresses. */
+  readonly storefrontDomain: string;
+  /** Origins allowed to call (the admin). */
+  readonly trustedOrigins: readonly string[];
+  /** The shared rate-limit counter. */
+  readonly consumeRateLimit: (key: string, rule: RateLimitRule) => Promise<RateLimitDecision>;
+}
+
+/**
+ * A Yoga plugin applying the query limits: the parser's token cap, then depth, alias and
+ * cost rules during validation.
+ *
+ * @returns The plugin.
+ * @see createQueryLimitRules - the rules.
+ */
+function useQueryLimits(): Plugin {
+  const rules = createQueryLimitRules();
+  return {
+    onParse({ setParseFn }) {
+      setParseFn((source: string | Source, options?: ParseOptions) =>
+        parse(source, { ...options, maxLexicalTokens: QUERY_LIMITS.maxTokens }),
+      );
+    },
+    onValidate({ addValidationRule }) {
+      for (const validateLimit of rules) addValidationRule(validateLimit);
+    },
+  };
+}
+
+/**
+ * Refuses requests a browser could forge from another site: a body that is not JSON (an
+ * HTML form) or an `Origin` that is not trusted.
+ *
+ * @param request - The Fastify request.
+ * @param reply - The Fastify reply.
+ * @param trustedOrigins - The admin's origins.
+ * @returns The reply when refused, otherwise nothing.
+ */
+async function refuseForgedRequest(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  trustedOrigins: ReadonlySet<string>,
+): Promise<FastifyReply | undefined> {
+  const contentType = request.headers['content-type'] ?? '';
+  if (!/^application\/(graphql-response\+)?json\b/i.test(contentType)) {
+    return reply.code(415).send({ error: { code: 'unsupported_media_type' } });
+  }
+  const origin = request.headers.origin;
+  if (origin !== undefined && !trustedOrigins.has(origin)) {
+    return reply.code(403).send({ error: { code: 'forbidden_origin' } });
+  }
+  return undefined;
+}
+
+/**
+ * Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let
+ * another site trigger queries with the person's cookie.
+ *
+ * @param app - The Fastify instance.
+ * @param dependencies - Session reader, database, domain, origins and rate-limit counter.
+ * @returns Nothing; the route is added to `app`.
+ * @see createGraphqlSchema - the schema.
+ */
+export function registerGraphqlRoute(
+  app: FastifyInstance,
+  {
+    readSession,
+    database,
+    storefrontDomain,
+    trustedOrigins,
+    consumeRateLimit,
+  }: GraphqlRouteDependencies,
+): void {
+  const origins = new Set(trustedOrigins);
+  const handleGraphqlRequest = createYoga<
+    { req: FastifyRequest; reply: FastifyReply },
+    GraphqlContext
+  >({
+    schema: createGraphqlSchema(),
+    graphqlEndpoint: GRAPHQL_PATH,
+    graphiql: false,
+    landingPage: false,
+    cors: false,
+    maskedErrors: true,
+    logging: false,
+    plugins: [useQueryLimits()],
+    context: async ({ request, req }): Promise<GraphqlContext> => ({
+      viewer: await readSession(request.headers),
+      database,
+      storefrontDomain,
+      consumeRateLimit: (name, rule) => consumeRateLimit(`graphql:${name}:${req.ip}`, rule),
+    }),
+  });
+  app.route({
+    method: 'POST',
+    url: GRAPHQL_PATH,
+    preHandler: (request, reply) => refuseForgedRequest(request, reply, origins),
+    handler: async (request, reply) => {
+      const response = await handleGraphqlRequest.handleNodeRequestAndResponse(request, reply, {
+        req: request,
+        reply,
+      });
+      response.headers.forEach((value, name) => {
+        void reply.header(name, value);
+      });
+      void reply.status(response.status);
+      return reply.send(response.body);
+    },
+  });
+}
