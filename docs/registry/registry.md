@@ -2,7 +2,7 @@
 
 # Module `registry`
 
-33 functions · calls into: —
+34 functions · calls into: —
 
 ### `buildDeclarationKey`
 
@@ -59,7 +59,7 @@ Loads the given files and collects every exported function with its docs and cal
 collectExportedFunctions(repoRoot: string, filePaths: readonly string[]): CollectedFunction[]
 ```
 
-- **File:** `tools/registry/src/collect.ts:204`
+- **File:** `tools/registry/src/collect.ts:224`
 - **Param `repoRoot`:** Absolute path of the repository root.
 - **Param `filePaths`:** Absolute paths of the source files to read.
 - **Returns:** Collected functions, in file order.
@@ -92,7 +92,7 @@ Finds the keys of all functions a declaration calls, following imports to the or
 findCalledDeclarationKeys(repoRoot: string, declaration: FunctionLike): string[]
 ```
 
-- **File:** `tools/registry/src/collect.ts:140`
+- **File:** `tools/registry/src/collect.ts:160`
 - **Param `repoRoot`:** Absolute path of the repository root.
 - **Param `declaration`:** The calling function.
 - **Returns:** Unique call keys, sorted.
@@ -172,7 +172,7 @@ formatSignature(declaration: FunctionLike): string
 - **File:** `tools/registry/src/collect.ts:109`
 - **Param `declaration`:** The function or arrow-function variable.
 - **Returns:** The signature, e.g. `(id: string): Promise<Order>`.
-- **Calls:** —
+- **Calls:** [`registry.normalizeTypeText`](registry.md#normalizetypetext)
 - **Called by:** [`registry.collectExportedFunctions`](registry.md#collectexportedfunctions)
 
 ### `isCallableVariable`
@@ -183,7 +183,7 @@ Tells whether an exported variable holds a function: an arrow or function expres
 isCallableVariable(variable: VariableDeclaration): boolean
 ```
 
-- **File:** `tools/registry/src/collect.ts:162`
+- **File:** `tools/registry/src/collect.ts:182`
 - **Param `variable`:** The variable declaration.
 - **Returns:** True when the registry should record it as a function.
 - **Calls:** —
@@ -227,7 +227,7 @@ Lists the exported function-like declarations of a source file with their docs.
 listExportedFunctions(sourceFile: SourceFile): { declaration: FunctionLike; docs: JSDoc[] }[]
 ```
 
-- **File:** `tools/registry/src/collect.ts:176`
+- **File:** `tools/registry/src/collect.ts:196`
 - **Param `sourceFile`:** The file to read.
 - **Returns:** Pairs of declaration and its JSDoc blocks.
 - **Calls:** [`registry.isCallableVariable`](registry.md#iscallablevariable)
@@ -306,6 +306,21 @@ normalizeFunctionName(name: string): string
 - **Calls:** [`registry.splitIdentifierWords`](registry.md#splitidentifierwords)
 - **Called by:** [`registry.findSimilarNames`](registry.md#findsimilarnames)
 - **See:** `splitIdentifierWords` — splits the name into words.
+
+### `normalizeTypeText`
+
+Removes machine-specific paths from an inferred type's text, so the registry is the same on every machine: `import("/abs/node_modules/.pnpm/x/node_modules/pkg/file")` becomes `import("pkg/file")`, and any other absolute path keeps only its last two parts.
+
+```ts
+normalizeTypeText(text: string): string
+```
+
+- **File:** `tools/registry/src/collect.ts:141`
+- **Param `text`:** The type as the compiler prints it.
+- **Returns:** The text without absolute paths.
+- **Calls:** —
+- **Called by:** [`registry.formatSignature`](registry.md#formatsignature)
+- **See:** `formatSignature` — the caller.
 
 ### `parseSeeTag`
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildRegistry, runRegistryCli } from '../src/cli.ts';
-import { parseSeeTag } from '../src/collect.ts';
+import { normalizeTypeText, parseSeeTag } from '../src/collect.ts';
 import { normalizeFunctionName } from '../src/similarity.ts';
 
 const FIXTURE = join(import.meta.dirname, 'fixtures', 'sample-repo');
@@ -82,5 +82,19 @@ describe('runRegistryCli --check', () => {
     expect(runRegistryCli(['--check', '--root', repo])).toBe(1);
     expect(runRegistryCli(['--root', repo])).toBe(0);
     expect(runRegistryCli(['--check', '--root', repo])).toBe(0);
+  });
+});
+
+describe('normalizeTypeText', () => {
+  it('drops machine paths from inferred types, so every machine writes the same registry', () => {
+    expect(
+      normalizeTypeText(
+        'import("/home/a/repo/node_modules/.pnpm/gql.tada@1.11.6_x/node_modules/gql.tada/dist/index").s[In]',
+      ),
+    ).toBe('import("gql.tada/dist/index").s[In]');
+    expect(normalizeTypeText('import("/tmp/clone/packages/core/src/errors").ServiceError')).toBe(
+      'import("src/errors").ServiceError',
+    );
+    expect(normalizeTypeText('Promise<string>')).toBe('Promise<string>');
   });
 });

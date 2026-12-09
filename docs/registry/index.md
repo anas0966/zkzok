@@ -20,7 +20,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [identity](identity.md) | 8 | 6 | [i18n](i18n.md), [mail](mail.md) |
 | [mail](mail.md) | 2 | 2 | [i18n](i18n.md) |
 | [permissions](permissions.md) | 21 | 3 | [accounts](accounts.md), [db](db.md), [stores](stores.md) |
-| [registry](registry.md) | 33 | 7 | — |
+| [registry](registry.md) | 34 | 7 | — |
 | [stores](stores.md) | 19 | 4 | [accounts](accounts.md), [db](db.md) |
 | [team](team.md) | 15 | 3 | [accounts](accounts.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |
 | [testing](testing.md) | 10 | 6 | — |

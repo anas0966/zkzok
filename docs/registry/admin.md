@@ -758,7 +758,7 @@ OrdersPage(): React.JSX.Element
 Parses a GraphQL operation into a typed document (results and variables inferred).
 
 ```ts
-parseGraphql(input, fragments): import("/home/user/zkzok/node_modules/.pnpm/gql.tada@1.11.6_graphql@17.1.0_typescript@6.0.3/node_modules/gql.tada/dist/chunks/index-chunk").s[In]
+parseGraphql(input, fragments): import("gql.tada/dist/chunks/index-chunk").s[In]
 ```
 
 - **File:** `apps/admin/src/graphql/tada.ts:17`

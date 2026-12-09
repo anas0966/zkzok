@@ -118,14 +118,34 @@ export function formatSignature(declaration: FunctionLike): string {
       .getParameters()
       .map((p) => p.getName())
       .join(', ');
-    return `(${params}): ${signature.getReturnType().getText()}`;
+    return `(${params}): ${normalizeTypeText(signature.getReturnType().getText())}`;
   }
   const params = fn
     .getParameters()
     .map((p) => p.getText().replace(/\s+/g, ' '))
     .join(', ');
-  const returnType = fn.getReturnTypeNode()?.getText() ?? fn.getReturnType().getText();
+  const returnType =
+    fn.getReturnTypeNode()?.getText() ?? normalizeTypeText(fn.getReturnType().getText());
   return `(${params}): ${returnType}`;
+}
+
+/**
+ * Removes machine-specific paths from an inferred type's text, so the registry is the same on
+ * every machine: `import("/abs/node_modules/.pnpm/x/node_modules/pkg/file")` becomes
+ * `import("pkg/file")`, and any other absolute path keeps only its last two parts.
+ *
+ * @param text - The type as the compiler prints it.
+ * @returns The text without absolute paths.
+ * @see formatSignature - the caller.
+ */
+export function normalizeTypeText(text: string): string {
+  return text.replaceAll(/import\("([^"]+)"\)/gu, (_match, path: string) => {
+    const marker = '/node_modules/';
+    const inModules = path.lastIndexOf(marker);
+    const short =
+      inModules >= 0 ? path.slice(inModules + marker.length) : path.split('/').slice(-2).join('/');
+    return `import("${short}")`;
+  });
 }
 
 /**

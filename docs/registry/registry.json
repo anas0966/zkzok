@@ -1621,7 +1621,7 @@
       "module": "admin",
       "file": "apps/admin/src/graphql/tada.ts",
       "line": 17,
-      "signature": "(input, fragments): import(\"/home/user/zkzok/node_modules/.pnpm/gql.tada@1.11.6_graphql@17.1.0_typescript@6.0.3/node_modules/gql.tada/dist/chunks/index-chunk\").s[In]",
+      "signature": "(input, fragments): import(\"gql.tada/dist/chunks/index-chunk\").s[In]",
       "summary": "Parses a GraphQL operation into a typed document (results and variables inferred).",
       "params": [
         {
@@ -7482,7 +7482,7 @@
       "name": "collectExportedFunctions",
       "module": "registry",
       "file": "tools/registry/src/collect.ts",
-      "line": 204,
+      "line": 224,
       "signature": "(repoRoot: string, filePaths: readonly string[]): CollectedFunction[]",
       "summary": "Loads the given files and collects every exported function with its docs and calls.",
       "params": [
@@ -7558,7 +7558,7 @@
       "name": "findCalledDeclarationKeys",
       "module": "registry",
       "file": "tools/registry/src/collect.ts",
-      "line": 140,
+      "line": 160,
       "signature": "(repoRoot: string, declaration: FunctionLike): string[]",
       "summary": "Finds the keys of all functions a declaration calls, following imports to the original declaration.",
       "params": [
@@ -7712,7 +7712,9 @@
       "returns": "The signature, e.g. `(id: string): Promise<Order>`.",
       "throws": [],
       "see": [],
-      "calls": [],
+      "calls": [
+        "registry.normalizeTypeText"
+      ],
       "calledBy": [
         "registry.collectExportedFunctions"
       ]
@@ -7722,7 +7724,7 @@
       "name": "isCallableVariable",
       "module": "registry",
       "file": "tools/registry/src/collect.ts",
-      "line": 162,
+      "line": 182,
       "signature": "(variable: VariableDeclaration): boolean",
       "summary": "Tells whether an exported variable holds a function: an arrow or function expression, or any value whose type can be called (e.g. `cva(...)`, a re-exported component).",
       "params": [
@@ -7799,7 +7801,7 @@
       "name": "listExportedFunctions",
       "module": "registry",
       "file": "tools/registry/src/collect.ts",
-      "line": 176,
+      "line": 196,
       "signature": "(sourceFile: SourceFile): { declaration: FunctionLike; docs: JSDoc[] }[]",
       "summary": "Lists the exported function-like declarations of a source file with their docs.",
       "params": [
@@ -7953,6 +7955,33 @@
       ],
       "calledBy": [
         "registry.findSimilarNames"
+      ]
+    },
+    {
+      "id": "registry.normalizeTypeText",
+      "name": "normalizeTypeText",
+      "module": "registry",
+      "file": "tools/registry/src/collect.ts",
+      "line": 141,
+      "signature": "(text: string): string",
+      "summary": "Removes machine-specific paths from an inferred type's text, so the registry is the same on every machine: `import(\"/abs/node_modules/.pnpm/x/node_modules/pkg/file\")` becomes `import(\"pkg/file\")`, and any other absolute path keeps only its last two parts.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The type as the compiler prints it."
+        }
+      ],
+      "returns": "The text without absolute paths.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatSignature",
+          "reason": "the caller."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "registry.formatSignature"
       ]
     },
     {
