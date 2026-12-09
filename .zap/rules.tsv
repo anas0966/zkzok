@@ -1,2 +1,3 @@
 10055	IGNORE	(CSP: style-src unsafe-inline; accepted: Radix dialog scroll lock, see apps/admin/src/security-headers.ts)
 10109	IGNORE	(Modern Web Application; informational, the admin is a single-page app)
+10049	IGNORE	(Storable but Non-Cacheable Content; informational, caching of the build is set by the production host, hashed assets as immutable)
