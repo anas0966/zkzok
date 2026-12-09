@@ -7,15 +7,15 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 
 | Module | Functions | Files | Calls into |
 | --- | --- | --- | --- |
-| [admin](admin.md) | 46 | 12 | [i18n](i18n.md), [identity](identity.md), [ui](ui.md) |
+| [admin](admin.md) | 54 | 13 | [i18n](i18n.md), [identity](identity.md), [ui](ui.md) |
 | [api](api.md) | 12 | 7 | [config](config.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md) |
 | [config](config.md) | 1 | 1 | — |
 | [db](db.md) | 11 | 7 | [config](config.md) |
 | [dependency-freshness](dependency-freshness.md) | 17 | 5 | [registry](registry.md) |
 | [design-tokens](design-tokens.md) | 23 | 5 | — |
 | [i18n](i18n.md) | 15 | 6 | — |
-| [identity](identity.md) | 3 | 3 | [i18n](i18n.md) |
+| [identity](identity.md) | 5 | 4 | [i18n](i18n.md) |
 | [mail](mail.md) | 1 | 1 | — |
 | [registry](registry.md) | 33 | 7 | — |
-| [testing](testing.md) | 8 | 4 | — |
+| [testing](testing.md) | 9 | 5 | — |
 | [ui](ui.md) | 59 | 24 | — |

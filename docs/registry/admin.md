@@ -2,7 +2,21 @@
 
 # Module `admin`
 
-46 functions · calls into: i18n, identity, ui
+54 functions · calls into: i18n, identity, ui
+
+### `addPasskey`
+
+Adds a passkey on this device for the signed-in person (screen 84b).
+
+```ts
+addPasskey(): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:406`
+- **Returns:** Resolves once saved.
+- **Throws:** AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_EXISTS`, `PASSKEY_FAILED`, or the server's refusal.
+- **Calls:** —
+- **Called by:** —
 
 ### `AdminApp`
 
@@ -84,7 +98,7 @@ The split layout of every guest screen: brand and switches on top, the form cent
 AuthLayout(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:49`
+- **File:** `apps/admin/src/auth-pages.tsx:51`
 - **Returns:** The layout around the current guest route.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -230,7 +244,7 @@ Screen 51: ask for a reset link. The same confirmation shows whether or not the 
 ForgotPasswordPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:372`
+- **File:** `apps/admin/src/auth-pages.tsx:406`
 - **Returns:** The page.
 - **Calls:** [`admin.requestPasswordReset`](admin.md#requestpasswordreset), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -248,6 +262,33 @@ HomePage(): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `isPasskeySupported`
+
+Tells whether this browser can use passkeys with the WebAuthn JSON helpers (Chrome 129+, Firefox 119+, Safari 18.4+). The passkey button and section hide otherwise.
+
+```ts
+isPasskeySupported(): boolean
+```
+
+- **File:** `apps/admin/src/auth.ts:351`
+- **Returns:** True when passkeys can be created and used here.
+- **Calls:** —
+- **Called by:** [`admin.PasskeysDialog`](admin.md#passkeysdialog), [`admin.SignInPage`](admin.md#signinpage)
+
+### `listPasskeys`
+
+Lists the signed-in person's passkeys, oldest first.
+
+```ts
+listPasskeys(): Promise<readonly PasskeySummary[]>
+```
+
+- **File:** `apps/admin/src/auth.ts:429`
+- **Returns:** The passkeys.
+- **Throws:** AuthRequestError when signed out or unreachable.
+- **Calls:** —
+- **Called by:** —
+
 ### `OrdersPage`
 
 Orders (phase 1).
@@ -260,6 +301,20 @@ OrdersPage(): React.JSX.Element
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
+
+### `PasskeysDialog`
+
+The "Manage passkeys" button and its dialog.
+
+```ts
+PasskeysDialog(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/passkeys-dialog.tsx:152`
+- **Returns:** The trigger and the dialog.
+- **Calls:** [`admin.isPasskeySupported`](admin.md#ispasskeysupported), [`admin.usePasskeys`](admin.md#usepasskeys), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+- **See:** `addPasskey` — adds one on this device.
 
 ### `PasswordInput`
 
@@ -311,7 +366,7 @@ Screen 84, "My profile": personal settings that follow the person across account
 ProfilePage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/profile-page.tsx:185`
+- **File:** `apps/admin/src/profile-page.tsx:197`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -324,7 +379,7 @@ Maps a failed identity request to the message the form shows.
 readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey
 ```
 
-- **File:** `apps/admin/src/auth.ts:287`
+- **File:** `apps/admin/src/auth.ts:290`
 - **Param `error`:** What the request threw.
 - **Returns:** The message key.
 - **Calls:** —
@@ -367,7 +422,7 @@ Keeps a post-sign-in destination only when it is a path inside the admin (no ope
 readSafeRedirectPath(value: unknown): string
 ```
 
-- **File:** `apps/admin/src/auth.ts:341`
+- **File:** `apps/admin/src/auth.ts:479`
 - **Param `value`:** The `redirect` search parameter.
 - **Returns:** The path, or `/`.
 - **Calls:** —
@@ -395,7 +450,7 @@ Reads the secret out of an `otpauth://` link for people who type it instead of s
 readTotpSecret(totpUri: string): string
 ```
 
-- **File:** `apps/admin/src/auth.ts:325`
+- **File:** `apps/admin/src/auth.ts:463`
 - **Param `totpUri`:** The link from `enableTwoFactor`.
 - **Returns:** The secret, e.g. `JBSW Y3DP EHPK 3PXP`; empty when the link has none.
 - **Calls:** —
@@ -414,6 +469,21 @@ readVerifyEmailSearch(search: Record<string, unknown>): VerifyEmailSearch
 - **Returns:** Only the valid ones.
 - **Calls:** —
 - **Called by:** [`admin.VerifyEmailPage`](admin.md#verifyemailpage)
+
+### `removePasskey`
+
+Removes a passkey; that device can no longer sign in with it.
+
+```ts
+removePasskey(id: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:452`
+- **Param `id`:** The passkey.
+- **Returns:** Resolves once removed.
+- **Throws:** AuthRequestError when it is not the person's passkey.
+- **Calls:** —
+- **Called by:** —
 
 ### `replaceBackupCodes`
 
@@ -469,7 +539,7 @@ Screen 52: choose a new password from the emailed link; then log in again.
 ResetPasswordPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:421`
+- **File:** `apps/admin/src/auth-pages.tsx:455`
 - **Returns:** The page.
 - **Calls:** [`admin.readResetPasswordSearch`](admin.md#readresetpasswordsearch), [`admin.resetPassword`](admin.md#resetpassword), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
 - **Called by:** —
@@ -510,9 +580,9 @@ Screen 50: log in. An unconfirmed account goes to the code screen (a new code is
 SignInPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:118`
+- **File:** `apps/admin/src/auth-pages.tsx:120`
 - **Returns:** The page.
-- **Calls:** [`admin.readSafeRedirectPath`](admin.md#readsaferedirectpath), [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.signInWithEmail`](admin.md#signinwithemail), [`i18n.useI18n`](i18n.md#usei18n)
+- **Calls:** [`admin.isPasskeySupported`](admin.md#ispasskeysupported), [`admin.readSafeRedirectPath`](admin.md#readsaferedirectpath), [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.signInWithEmail`](admin.md#signinwithemail), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `signInWithEmail`
@@ -530,6 +600,20 @@ signInWithEmail(input: { email: string; password: string; rememberMe: boolean; }
 - **Calls:** —
 - **Called by:** [`admin.SignInPage`](admin.md#signinpage)
 - **See:** `verifyTwoFactorCode` — the second step.
+
+### `signInWithPasskey`
+
+Signs in with a passkey (screen 50b): the browser offers the passkeys saved for zkzok, the person confirms with a fingerprint, face or PIN, and a session opens. No email or password; it counts as both factors.
+
+```ts
+signInWithPasskey(): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:383`
+- **Returns:** Resolves once the session is open.
+- **Throws:** AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_FAILED`, or the server's refusal.
+- **Calls:** —
+- **Called by:** —
 
 ### `signOut`
 
@@ -553,7 +637,7 @@ Screen 01: create an account; then the code screen.
 SignUpPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:205`
+- **File:** `apps/admin/src/auth-pages.tsx:239`
 - **Returns:** The page.
 - **Calls:** [`admin.signUpWithEmail`](admin.md#signupwithemail), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
 - **Called by:** —
@@ -603,6 +687,36 @@ TwoFactorSetupPage(): React.JSX.Element
 - **See:** `enableTwoFactor` — step 1.
 - **See:** `confirmTwoFactorSetup` — completes step 1.
 
+### `updatePasskeyName`
+
+Renames a passkey.
+
+```ts
+updatePasskeyName(id: string, name: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:441`
+- **Param `id`:** The passkey.
+- **Param `name`:** The new label.
+- **Returns:** Resolves once saved.
+- **Throws:** AuthRequestError when it is not the person's passkey.
+- **Calls:** —
+- **Called by:** —
+
+### `usePasskeys`
+
+Reads the passkey list through the cache (shared by the card's count and the dialog).
+
+```ts
+usePasskeys(): ReturnType<typeof useQuery<readonly PasskeySummary[]>>
+```
+
+- **File:** `apps/admin/src/passkeys-dialog.tsx:44`
+- **Returns:** The query.
+- **Calls:** —
+- **Called by:** [`admin.PasskeysDialog`](admin.md#passkeysdialog)
+- **See:** `listPasskeys` — the request.
+
 ### `verifyBackupCode`
 
 Second sign-in step with a backup code (screen 54); each code works once.
@@ -643,7 +757,7 @@ Screen 02: enter the 6-digit code; success signs in and opens the admin.
 VerifyEmailPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:291`
+- **File:** `apps/admin/src/auth-pages.tsx:325`
 - **Returns:** The page.
 - **Calls:** [`admin.readVerifyEmailSearch`](admin.md#readverifyemailsearch), [`admin.sendVerificationCode`](admin.md#sendverificationcode), [`admin.verifyEmailCode`](admin.md#verifyemailcode), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —

@@ -7,8 +7,11 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { waitForEmail } from '@zkzok/testing';
 
-/** Where Playwright serves the built admin (playwright.config.ts). */
-export const ADMIN_URL = 'http://127.0.0.1:4320';
+/**
+ * Where Playwright opens the built admin (served on 127.0.0.1, playwright.config.ts). The
+ * name `localhost` is required: passkeys cannot use an IP address as their site (P1-03).
+ */
+export const ADMIN_URL = 'http://localhost:4320';
 
 /** Password every test user gets; meets the policy (8+ characters with a number). */
 export const TEST_PASSWORD = 'e2e password 1';

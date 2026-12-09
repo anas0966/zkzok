@@ -2,7 +2,7 @@
 
 # Module `testing`
 
-8 functions · calls into: —
+9 functions · calls into: —
 
 ### `buildTestMatrixProjects`
 
@@ -18,6 +18,20 @@ buildTestMatrixProjects(browsers: readonly TestBrowser[] = TEST_BROWSERS): Proje
 - **Calls:** —
 - **Called by:** —
 - **See:** `readTestMatrix` — reads a cell back from a project name.
+
+### `createSoftwareAuthenticator`
+
+Creates a software passkey authenticator: user-verifying, discoverable, ES256, "none" attestation. Each instance is one device.
+
+```ts
+createSoftwareAuthenticator({ origin, }: SoftwareAuthenticatorOptions): SoftwareAuthenticator
+```
+
+- **File:** `packages/testing/src/webauthn.ts:137`
+- **Param `options`:** The origin it reports.
+- **Returns:** The authenticator.
+- **Calls:** —
+- **Called by:** —
 
 ### `expectDocumentDirection`
 

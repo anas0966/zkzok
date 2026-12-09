@@ -833,5 +833,5 @@ useToast(): ToastQueue
 - **Returns:** The toast queue.
 - **Throws:** Error outside a `ToastQueueProvider`.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.PasskeysDialog`](admin.md#passkeysdialog)
 - **See:** `ToastQueueProvider` — provides it.

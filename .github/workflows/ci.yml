@@ -172,7 +172,7 @@ jobs:
           docker run -d --name api \
             -e DATABASE_URL=postgres://zkzok_app:unused@127.0.0.1:5432/zkzok \
             -e REDIS_URL=redis://127.0.0.1:6379 \
-            -e APP_URL=http://127.0.0.1:4320 \
+            -e APP_URL=http://localhost:4320 \
             -e AUTH_SECRET=ci-only-placeholder-not-a-real-secret-value \
             -e SMTP_URL=smtp://127.0.0.1:1025 \
             zkzok-api:ci

@@ -23,10 +23,18 @@ export {
   type IdentityEmail,
   type RenderedEmail,
 } from './emails.ts';
+export { listPasskeySummaries, type PasskeySummary } from './passkey-list.ts';
 export {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   findPasswordPolicyProblems,
   type PasswordPolicyProblem,
 } from './password-policy.ts';
-export { authAccounts, authSessions, authTwoFactors, authVerifications, users } from './schema.ts';
+export {
+  authAccounts,
+  authPasskeys,
+  authSessions,
+  authTwoFactors,
+  authVerifications,
+  users,
+} from './schema.ts';

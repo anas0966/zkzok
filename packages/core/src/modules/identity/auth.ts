@@ -5,6 +5,7 @@
  * @module identity
  */
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
+import { passkey } from '@better-auth/passkey';
 import {
   DEFAULT_LOCALE,
   parseAcceptLanguage,
@@ -14,15 +15,24 @@ import {
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { emailOTP, haveIBeenPwned, twoFactor } from 'better-auth/plugins';
+import { and, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { Mailer } from '../mail/index.ts';
 import { renderIdentityEmail, type IdentityEmail } from './emails.ts';
+import { createPasskeyListPlugin } from './passkey-list.ts';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   findPasswordPolicyProblems,
 } from './password-policy.ts';
-import { authAccounts, authSessions, authTwoFactors, authVerifications, users } from './schema.ts';
+import {
+  authAccounts,
+  authPasskeys,
+  authSessions,
+  authTwoFactors,
+  authVerifications,
+  users,
+} from './schema.ts';
 
 /** Where Better Auth answers, relative to the API root (`/api/auth` through the proxy). */
 export const IDENTITY_BASE_PATH = '/auth';
@@ -60,6 +70,13 @@ export const IDENTITY_HTTP_ROUTES = [
   { method: 'POST', path: '/two-factor/verify-backup-code' },
   { method: 'POST', path: '/two-factor/generate-backup-codes' },
   { method: 'POST', path: '/two-factor/disable' },
+  { method: 'GET', path: '/passkey/generate-register-options' },
+  { method: 'POST', path: '/passkey/verify-registration' },
+  { method: 'GET', path: '/passkey/generate-authenticate-options' },
+  { method: 'POST', path: '/passkey/verify-authentication' },
+  { method: 'GET', path: '/passkey/list' },
+  { method: 'POST', path: '/passkey/update-passkey' },
+  { method: 'POST', path: '/passkey/delete-passkey' },
 ] as const satisfies readonly { method: 'GET' | 'POST'; path: string }[];
 
 /** Endpoints that would bypass the flows above (passwordless sign-in, code-based reset…). */
@@ -80,6 +97,8 @@ const DISABLED_PATHS = [
   '/two-factor/send-otp',
   '/two-factor/verify-otp',
   '/two-factor/get-totp-uri',
+  // Returns key material and no "last used"; `/passkey/list` replaces it.
+  '/passkey/list-user-passkeys',
 ];
 
 /** Endpoints whose body carries a new password that must meet the policy. */
@@ -98,6 +117,9 @@ const RATE_LIMIT_RULES = {
   '/two-factor/enable': { window: 60, max: 5 },
   '/two-factor/disable': { window: 60, max: 5 },
   '/two-factor/generate-backup-codes': { window: 60, max: 5 },
+  '/passkey/generate-authenticate-options': { window: 60, max: 20 },
+  '/passkey/verify-authentication': { window: 60, max: 10 },
+  '/passkey/verify-registration': { window: 60, max: 10 },
 };
 
 /** Code an `APIError` carries when the new password breaks the policy. */
@@ -159,7 +181,7 @@ function readUserLocale(value: unknown): SupportedLocale {
  * @param options - See `IdentityAuthOptions`.
  * @returns The Better Auth instance.
  */
-function buildIdentityAuth(options: IdentityAuthOptions) {
+function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
   const { database, secret, appUrl, mailer, rateLimitStorage, checkLeakedPasswords, logger } =
     options;
 
@@ -201,6 +223,7 @@ function buildIdentityAuth(options: IdentityAuthOptions) {
         auth_accounts: authAccounts,
         auth_verifications: authVerifications,
         auth_two_factors: authTwoFactors,
+        auth_passkeys: authPasskeys,
       },
     }),
     user: {
@@ -274,8 +297,29 @@ function buildIdentityAuth(options: IdentityAuthOptions) {
         trustDeviceMaxAge: SESSION_TTL_SECONDS,
         accountLockout: { enabled: true, maxFailedAttempts: 10, durationSeconds: 900 },
       }),
+      // Passkeys must be discoverable (sign in without typing the email) and confirmed by a
+      // fingerprint, face or device PIN, so one alone counts as two factors (P1-03).
+      passkey({
+        rpID: new URL(appUrl).hostname,
+        rpName: 'zkzok',
+        origin: appUrl,
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+        schema: { passkey: { modelName: 'auth_passkeys' } },
+      }),
+      createPasskeyListPlugin(database),
     ],
     hooks: {
+      // Records when a passkey was last used (screen 84b); Better Auth keeps no such field.
+      after: createAuthMiddleware(async (context) => {
+        if (context.path !== '/passkey/verify-authentication') return;
+        const userId = context.context.newSession?.user.id;
+        const credentialId = ((context.body ?? {}) as { response?: { id?: unknown } }).response?.id;
+        if (!userId || typeof credentialId !== 'string') return;
+        await database
+          .update(authPasskeys)
+          .set({ lastUsedAt: new Date() })
+          .where(and(eq(authPasskeys.userId, userId), eq(authPasskeys.credentialID, credentialId)));
+      }),
       before: createAuthMiddleware(async (context) => {
         const body = (context.body ?? {}) as Record<string, unknown>;
         if (
@@ -330,8 +374,16 @@ function buildIdentityAuth(options: IdentityAuthOptions) {
   });
 }
 
-/** The configured Better Auth instance: `handler` for HTTP, `api` for server calls. */
-export type IdentityAuth = ReturnType<typeof buildIdentityAuth>;
+/**
+ * What the rest of the code uses of the identity service: the HTTP handler and the resolved
+ * options. Kept narrow so Better Auth's internal types do not leak into the API.
+ */
+export interface IdentityAuth {
+  /** Answers one request to `/auth/*`. */
+  readonly handler: (request: Request) => Promise<Response>;
+  /** The options in force (telemetry, rate limits…), for checks and tests. */
+  readonly options: BetterAuthOptions;
+}
 
 /**
  * Creates the identity service: Better Auth configured per ADR-0012.

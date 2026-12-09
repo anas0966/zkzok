@@ -21,7 +21,9 @@ import {
   requestPasswordReset,
   resetPassword,
   sendVerificationCode,
+  isPasskeySupported,
   signInWithEmail,
+  signInWithPasskey,
   signUpWithEmail,
   verifyEmailCode,
   AuthRequestError,
@@ -144,6 +146,14 @@ export function SignInPage(): React.JSX.Element {
     event.preventDefault();
     signIn.mutate();
   };
+  const passkey = useMutation({
+    mutationFn: signInWithPasskey,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+      await navigate({ to: readSafeRedirectPath(search.redirect) });
+    },
+  });
+  const passkeySupported = isPasskeySupported();
   return (
     <>
       <AuthHeading
@@ -153,7 +163,31 @@ export function SignInPage(): React.JSX.Element {
       {search.reset === 1 && (
         <Alert variant="success" title={t('admin.auth.signIn.passwordChanged')} role="status" />
       )}
-      <AuthErrorAlert error={signIn.error} />
+      <AuthErrorAlert error={signIn.error ?? passkey.error} />
+      {/* Figma 50b: passkey first, then "or with email". */}
+      {passkeySupported && (
+        <div className="flex flex-col gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            icon="key"
+            className="w-full"
+            disabled={passkey.isPending}
+            onClick={() => {
+              signIn.reset();
+              passkey.mutate();
+            }}
+          >
+            {t('admin.auth.passkey.signIn')}
+          </Button>
+          <p className="text-body-small text-muted-foreground">{t('admin.auth.passkey.hint')}</p>
+          <div className="flex items-center gap-3 text-body-small text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {t('admin.auth.orWithEmail')}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </div>
+      )}
       <form className="flex flex-col gap-4" onSubmit={submit} noValidate={false}>
         <FormField label={t('admin.auth.email')}>
           <Input

@@ -116,3 +116,31 @@ export const authTwoFactors = pgTable(
   },
   (table) => [index('auth_two_factors_user_id_idx').on(table.userId)],
 );
+
+/**
+ * Passkeys (P1-03, screens 50b and 84b): one WebAuthn credential per row. Better Auth writes
+ * every column but `last_used_at`, which the identity module records after a passkey sign-in.
+ */
+export const authPasskeys = pgTable(
+  'auth_passkeys',
+  {
+    id: createPrimaryKeyColumn(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The person's own label; the admin falls back to the authenticator's name. */
+    name: text('name'),
+    publicKey: text('public_key').notNull(),
+    credentialID: text('credential_id').notNull().unique('auth_passkeys_credential_id_unique'),
+    /** Signature counter, checked against clones where the authenticator keeps one. */
+    counter: integer('counter').notNull(),
+    deviceType: text('device_type').notNull(),
+    backedUp: boolean('backed_up').notNull(),
+    transports: text('transports'),
+    /** Authenticator model (e.g. iCloud Keychain), not a device or a person. */
+    aaguid: text('aaguid'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  },
+  (table) => [index('auth_passkeys_user_id_idx').on(table.userId)],
+);

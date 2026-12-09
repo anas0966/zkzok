@@ -276,6 +276,9 @@ export type AuthErrorMessageKey =
   | 'admin.auth.error.wrongPassword'
   | 'admin.auth.error.locked'
   | 'admin.auth.error.challengeExpired'
+  | 'admin.auth.error.passkeyCancelled'
+  | 'admin.auth.error.passkeyExists'
+  | 'admin.auth.error.passkeyFailed'
   | 'admin.auth.error.unknown';
 
 /**
@@ -309,10 +312,145 @@ export function readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey {
       return 'admin.auth.error.locked';
     case 'INVALID_TWO_FACTOR_COOKIE':
       return 'admin.auth.error.challengeExpired';
+    case 'PASSKEY_CANCELLED':
+    case 'AUTH_CANCELLED':
+    case 'REGISTRATION_CANCELLED':
+      return 'admin.auth.error.passkeyCancelled';
+    case 'PASSKEY_EXISTS':
+    case 'PREVIOUSLY_REGISTERED':
+      return 'admin.auth.error.passkeyExists';
+    case 'PASSKEY_FAILED':
+    case 'PASSKEY_NOT_FOUND':
+    case 'AUTHENTICATION_FAILED':
+    case 'CHALLENGE_NOT_FOUND':
+    case 'FAILED_TO_VERIFY_REGISTRATION':
+    case 'FAILED_TO_UPDATE_PASSKEY':
+      return 'admin.auth.error.passkeyFailed';
     default:
       // Sign-in refuses an unknown email and a wrong password alike.
       return error.status === 401 ? 'admin.auth.error.credentials' : 'admin.auth.error.unknown';
   }
+}
+
+/** One passkey as screen 84b lists it (`GET /passkey/list`). */
+export interface PasskeySummary {
+  readonly id: string;
+  readonly name: string | null;
+  /** Authenticator model, e.g. "iCloud Keychain", when known. */
+  readonly provider: string | null;
+  readonly createdAt: string;
+  readonly lastUsedAt: string | null;
+}
+
+/**
+ * Tells whether this browser can use passkeys with the WebAuthn JSON helpers (Chrome 129+,
+ * Firefox 119+, Safari 18.4+). The passkey button and section hide otherwise.
+ *
+ * @returns True when passkeys can be created and used here.
+ */
+export function isPasskeySupported(): boolean {
+  return (
+    typeof PublicKeyCredential !== 'undefined' &&
+    typeof PublicKeyCredential.parseCreationOptionsFromJSON === 'function' &&
+    typeof PublicKeyCredential.parseRequestOptionsFromJSON === 'function'
+  );
+}
+
+/**
+ * Turns a browser WebAuthn failure into an `AuthRequestError`: cancelled by the person,
+ * already registered on this device, or anything else.
+ *
+ * @param error - What `navigator.credentials` threw.
+ * @returns The error to throw.
+ */
+function convertWebAuthnError(error: unknown): AuthRequestError {
+  const name = error instanceof DOMException ? error.name : '';
+  if (name === 'NotAllowedError' || name === 'AbortError') {
+    return new AuthRequestError(400, 'PASSKEY_CANCELLED');
+  }
+  if (name === 'InvalidStateError') return new AuthRequestError(400, 'PASSKEY_EXISTS');
+  return new AuthRequestError(400, 'PASSKEY_FAILED');
+}
+
+/**
+ * Signs in with a passkey (screen 50b): the browser offers the passkeys saved for zkzok,
+ * the person confirms with a fingerprint, face or PIN, and a session opens. No email or
+ * password; it counts as both factors.
+ *
+ * @returns Resolves once the session is open.
+ * @throws AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_FAILED`, or the server's refusal.
+ */
+export async function signInWithPasskey(): Promise<void> {
+  const options = (await requestAuth(
+    '/passkey/generate-authenticate-options',
+  )) as PublicKeyCredentialRequestOptionsJSON;
+  let credential: Credential | null;
+  try {
+    credential = await navigator.credentials.get({
+      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+    });
+  } catch (error) {
+    throw convertWebAuthnError(error);
+  }
+  if (!(credential instanceof PublicKeyCredential))
+    throw new AuthRequestError(400, 'PASSKEY_FAILED');
+  await requestAuth('/passkey/verify-authentication', { response: credential.toJSON() });
+}
+
+/**
+ * Adds a passkey on this device for the signed-in person (screen 84b).
+ *
+ * @returns Resolves once saved.
+ * @throws AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_EXISTS`, `PASSKEY_FAILED`, or the server's refusal.
+ */
+export async function addPasskey(): Promise<void> {
+  const options = (await requestAuth(
+    '/passkey/generate-register-options',
+  )) as PublicKeyCredentialCreationOptionsJSON;
+  let credential: Credential | null;
+  try {
+    credential = await navigator.credentials.create({
+      publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+    });
+  } catch (error) {
+    throw convertWebAuthnError(error);
+  }
+  if (!(credential instanceof PublicKeyCredential))
+    throw new AuthRequestError(400, 'PASSKEY_FAILED');
+  await requestAuth('/passkey/verify-registration', { response: credential.toJSON() });
+}
+
+/**
+ * Lists the signed-in person's passkeys, oldest first.
+ *
+ * @returns The passkeys.
+ * @throws AuthRequestError when signed out or unreachable.
+ */
+export async function listPasskeys(): Promise<readonly PasskeySummary[]> {
+  return ((await requestAuth('/passkey/list')) ?? []) as PasskeySummary[];
+}
+
+/**
+ * Renames a passkey.
+ *
+ * @param id - The passkey.
+ * @param name - The new label.
+ * @returns Resolves once saved.
+ * @throws AuthRequestError when it is not the person's passkey.
+ */
+export async function updatePasskeyName(id: string, name: string): Promise<void> {
+  await requestAuth('/passkey/update-passkey', { id, name: name.trim() });
+}
+
+/**
+ * Removes a passkey; that device can no longer sign in with it.
+ *
+ * @param id - The passkey.
+ * @returns Resolves once removed.
+ * @throws AuthRequestError when it is not the person's passkey.
+ */
+export async function removePasskey(id: string): Promise<void> {
+  await requestAuth('/passkey/delete-passkey', { id });
 }
 
 /**

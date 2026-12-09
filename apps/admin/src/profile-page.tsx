@@ -1,6 +1,6 @@
 /**
  * My profile (Figma 84). P1-03 brings its "Sign-in & security" card: two-factor status,
- * new backup codes and turning it off. The rest of the screen arrives with its own task.
+ * new backup codes, turning it off, and passkeys (84b). The rest of the screen arrives with its own task.
  * @module admin
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { AuthErrorAlert, PasswordInput } from './auth-parts.tsx';
 import { disableTwoFactor, fetchSession, replaceBackupCodes } from './auth.ts';
 import type { AdminCatalog } from './messages.ts';
+import { PasskeysDialog, usePasskeys } from './passkeys-dialog.tsx';
 import { SESSION_QUERY_KEY } from './session.ts';
 import { BackupCodeList } from './two-factor-pages.tsx';
 
@@ -122,6 +123,7 @@ function SecurityCard(): React.JSX.Element {
   const session = useQuery({ queryKey: SESSION_QUERY_KEY, queryFn: fetchSession });
   const [turnedOff, setTurnedOff] = useState(false);
   const enabled = session.data?.twoFactorEnabled === true;
+  const passkeys = usePasskeys();
   return (
     <Card className="max-w-md">
       <CardHeader title={t('admin.profile.security.title')} />
@@ -172,6 +174,16 @@ function SecurityCard(): React.JSX.Element {
             <Link to="/profile/two-factor">{t('admin.profile.security.turnOn')}</Link>
           </Button>
         )}
+        <div className="h-px bg-border" />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-body-default text-muted-foreground">
+            {t('admin.profile.security.passkey')}
+          </span>
+          <Badge variant="secondary">
+            {t('admin.profile.security.passkeyCount', { count: passkeys.data?.length ?? 0 })}
+          </Badge>
+        </div>
+        <PasskeysDialog />
       </CardContent>
     </Card>
   );

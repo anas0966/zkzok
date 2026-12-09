@@ -16,3 +16,10 @@ export {
 export { expectDocumentDirection, expectNoAccessibilityViolations } from './assertions.ts';
 export { waitForEmail, type CapturedEmail, type WaitForEmailOptions } from './mailpit.ts';
 export { generateTotpCode, readTotpSecretFromUri } from './totp.ts';
+export {
+  createSoftwareAuthenticator,
+  type CredentialCreationOptionsJson,
+  type CredentialRequestOptionsJson,
+  type SoftwareAuthenticator,
+  type SoftwareAuthenticatorOptions,
+} from './webauthn.ts';

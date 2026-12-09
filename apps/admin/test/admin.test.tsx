@@ -54,6 +54,7 @@ const SESSION_OPENERS = new Set([
   '/auth/email-otp/verify-email',
   '/auth/two-factor/verify-totp',
   '/auth/two-factor/verify-backup-code',
+  '/auth/passkey/verify-authentication',
 ]);
 
 // Fakes the API: health answers ready unless `healthDown`, the session follows sign-in,
@@ -99,6 +100,7 @@ function stubApi({
     if (path === '/auth/get-session') {
       return json(session ? { user: { ...USER, twoFactorEnabled }, session: {} } : null);
     }
+    if (path === '/auth/passkey/list') return json([]);
     if (path === '/auth/sign-out') {
       session = false;
       return json({ success: true });
@@ -475,5 +477,151 @@ describe('readTotpSecret', () => {
     expect(readTotpSecret(TOTP_URI)).toBe('JBSW Y3DP EHPK 3PXP');
     expect(readTotpSecret('not a link')).toBe('');
     expect(readTotpSecret('otpauth://totp/x')).toBe('');
+  });
+});
+
+// A browser with WebAuthn: `get` and `create` answer with a credential whose JSON is fixed,
+// or fail with the given DOMException name.
+function stubWebAuthn(failWith?: string): { created: () => number } {
+  let created = 0;
+  class FakePublicKeyCredential {
+    static parseCreationOptionsFromJSON(options: unknown): unknown {
+      return options;
+    }
+    static parseRequestOptionsFromJSON(options: unknown): unknown {
+      return options;
+    }
+    toJSON(): unknown {
+      return { id: 'cred-1', type: 'public-key' };
+    }
+  }
+  const answer = () => {
+    if (failWith) return Promise.reject(new DOMException('no', failWith));
+    return Promise.resolve(new FakePublicKeyCredential());
+  };
+  vi.stubGlobal('PublicKeyCredential', FakePublicKeyCredential);
+  Object.defineProperty(navigator, 'credentials', {
+    configurable: true,
+    value: {
+      get: answer,
+      create: () => {
+        created += 1;
+        return answer();
+      },
+    },
+  });
+  return { created: () => created };
+}
+
+const PASSKEYS = [
+  {
+    id: 'pk-1',
+    name: null,
+    provider: 'iCloud Keychain',
+    createdAt: '2026-12-03T10:00:00.000Z',
+    lastUsedAt: '2026-12-08T09:00:00.000Z',
+  },
+  {
+    id: 'pk-2',
+    name: 'Work laptop',
+    provider: null,
+    createdAt: '2026-12-05T10:00:00.000Z',
+    lastUsedAt: null,
+  },
+];
+
+describe('passkey sign-in (screen 50b)', () => {
+  it('signs in with a passkey and no email', async () => {
+    stubWebAuthn();
+    const { requests } = stubApi({
+      routes: {
+        '/auth/passkey/generate-authenticate-options': () =>
+          new Response(JSON.stringify({ challenge: 'abc', rpId: 'localhost' })),
+        '/auth/passkey/verify-authentication': ok,
+      },
+    });
+    renderAdmin('/orders');
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in with a passkey' }));
+    expect(await screen.findByRole('heading', { name: 'No orders yet' })).toBeInTheDocument();
+    expect(requests.find((r) => r.path === '/auth/passkey/verify-authentication')?.body).toEqual({
+      response: { id: 'cred-1', type: 'public-key' },
+    });
+  });
+
+  it('explains a cancelled passkey request in Arabic', async () => {
+    stubWebAuthn('NotAllowedError');
+    stubApi({
+      routes: {
+        '/auth/passkey/generate-authenticate-options': () =>
+          new Response(JSON.stringify({ challenge: 'abc' })),
+      },
+    });
+    renderAdmin('/sign-in', 'ar');
+    await userEvent.click(await screen.findByRole('button', { name: 'الدخول بمفتاح مرور' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('أُلغي طلب مفتاح المرور');
+  });
+
+  it('hides the passkey button where the browser cannot use passkeys', async () => {
+    stubApi();
+    renderAdmin('/sign-in');
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign in with a passkey' })).toBeNull();
+  });
+});
+
+describe('managing passkeys (screen 84b)', () => {
+  it('lists, renames, removes and adds passkeys', async () => {
+    const webAuthn = stubWebAuthn();
+    const { requests } = stubApi({
+      signedIn: true,
+      routes: {
+        '/auth/passkey/list': () => new Response(JSON.stringify(PASSKEYS)),
+        '/auth/passkey/update-passkey': ok,
+        '/auth/passkey/delete-passkey': ok,
+        '/auth/passkey/generate-register-options': () =>
+          new Response(
+            JSON.stringify({ challenge: 'abc', rp: { name: 'zkzok' }, user: { id: 'u' } }),
+          ),
+        '/auth/passkey/verify-registration': ok,
+      },
+    });
+    renderAdmin('/profile');
+    expect(await screen.findByText('2 keys')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Manage passkeys' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Passkeys' });
+    expect(within(dialog).getByText('iCloud Keychain')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/^Added \W?Dec 3, 2026\W? · Last used \W?Dec 8, 2026\W?$/u),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/Not used yet/)).toBeInTheDocument();
+
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: /^Rename \W?Work laptop\W?$/u }),
+    );
+    const field = within(dialog).getByLabelText('Passkey name');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Office PC');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: /^Remove \W?iCloud Keychain\W?$/u }),
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add a passkey' }));
+    expect(await screen.findByText('Passkey added.')).toBeInTheDocument();
+
+    expect(requests.find((r) => r.path === '/auth/passkey/update-passkey')?.body).toEqual({
+      id: 'pk-2',
+      name: 'Office PC',
+    });
+    expect(requests.find((r) => r.path === '/auth/passkey/delete-passkey')?.body).toEqual({
+      id: 'pk-1',
+    });
+    expect(webAuthn.created()).toBe(1);
+    expect(requests.some((r) => r.path === '/auth/passkey/verify-registration')).toBe(true);
+  });
+
+  it('shows "Not set" without passkeys', async () => {
+    stubApi({ signedIn: true });
+    renderAdmin('/profile');
+    expect(await screen.findByText('Not set')).toBeInTheDocument();
   });
 });

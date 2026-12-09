@@ -2,7 +2,7 @@
 
 # Module `identity`
 
-3 functions · calls into: i18n
+5 functions · calls into: i18n
 
 ### `createIdentityAuth`
 
@@ -12,7 +12,7 @@ Creates the identity service: Better Auth configured per ADR-0012.
 createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 ```
 
-- **File:** `packages/core/src/modules/identity/auth.ts:345`
+- **File:** `packages/core/src/modules/identity/auth.ts:397`
 - **Param `options`:** Database, secret, admin origin, mailer, rate-limit store, leak check, logger.
 - **Returns:** The Better Auth instance.
 - **Calls:** —
@@ -20,6 +20,21 @@ createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 - **See:** `renderIdentityEmail` — the emails it sends.
 - **See:** `findPasswordPolicyProblems` — the password rule it enforces.
 - **See:** `registerAuthRoutes` — exposes `IDENTITY_HTTP_ROUTES` over HTTP.
+
+### `createPasskeyListPlugin`
+
+A Better Auth plugin adding `GET /passkey/list` for the signed-in user (replaces the plugin's own list, which returns key material and lacks "last used").
+
+```ts
+createPasskeyListPlugin(database: PostgresJsDatabase): BetterAuthPlugin
+```
+
+- **File:** `packages/core/src/modules/identity/passkey-list.ts:64`
+- **Param `database`:** Drizzle over the app role.
+- **Returns:** The plugin.
+- **Calls:** [`identity.listPasskeySummaries`](identity.md#listpasskeysummaries)
+- **Called by:** —
+- **See:** `listPasskeySummaries` — the query.
 
 ### `findPasswordPolicyProblems`
 
@@ -34,6 +49,22 @@ findPasswordPolicyProblems(password: string): PasswordPolicyProblem[]
 - **Returns:** The broken rules; empty when the password is acceptable.
 - **Calls:** —
 - **Called by:** [`admin.PasswordRules`](admin.md#passwordrules), [`admin.ResetPasswordPage`](admin.md#resetpasswordpage), [`admin.SignUpPage`](admin.md#signuppage)
+
+### `listPasskeySummaries`
+
+Lists a user's passkeys, oldest first, without public keys or counters.
+
+```ts
+listPasskeySummaries(database: PostgresJsDatabase, userId: string): Promise<PasskeySummary[]>
+```
+
+- **File:** `packages/core/src/modules/identity/passkey-list.ts:32`
+- **Param `database`:** Drizzle over the app role.
+- **Param `userId`:** Whose passkeys.
+- **Returns:** The summaries.
+- **Calls:** —
+- **Called by:** [`identity.createPasskeyListPlugin`](identity.md#createpasskeylistplugin)
+- **See:** `createPasskeyListPlugin` — serves them at `GET /passkey/list`.
 
 ### `renderIdentityEmail`
 
