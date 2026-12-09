@@ -42,15 +42,10 @@ import {
 } from '@zkzok/ui';
 import { useMemo, useState } from 'react';
 import { buildCsv, downloadCsvFile } from './csv.ts';
+import { useCurrentAccount } from './current-account.ts';
 import type { AdminCatalog } from './messages.ts';
 import { formatRoleName } from './permission-matrix.tsx';
-import {
-  ACCOUNTS_QUERY_KEY,
-  createRolesQueryKey,
-  fetchAccountRoles,
-  fetchMyAccounts,
-  type AccountRole,
-} from './roles-api.ts';
+import { createRolesQueryKey, fetchAccountRoles, type AccountRole } from './roles-api.ts';
 import { SESSION_QUERY_KEY, STORES_QUERY_KEY } from './session.ts';
 import { fetchSession } from './auth.ts';
 import { fetchMyStores } from './setup-api.ts';
@@ -131,8 +126,7 @@ function formatTeamDate(locale: SupportedLocale, value: string): string {
  */
 export function TeamPage(): React.JSX.Element {
   const { t, locale } = useI18n<AdminCatalog>();
-  const accounts = useQuery({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts });
-  const account = accounts.data?.[0];
+  const { account } = useCurrentAccount();
   const accountId = account?.id ?? '';
   const session = useQuery({ queryKey: SESSION_QUERY_KEY, queryFn: fetchSession });
   const members = useQuery({

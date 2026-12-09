@@ -48,6 +48,7 @@ import {
 } from '@zkzok/ui';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { GraphqlRequestError } from './graphql-client.ts';
+import { useCurrentAccount } from './current-account.ts';
 import type { AdminCatalog } from './messages.ts';
 import {
   checkSubdomain,
@@ -359,6 +360,7 @@ export function StoreDetailsPage(): React.JSX.Element {
  * @see saveStoreDetails - the save.
  */
 function StoreDetailsForm({ store }: { readonly store: SetupStore | null }): React.JSX.Element {
+  const { account } = useCurrentAccount();
   const { t, locale } = useI18n<AdminCatalog>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -385,7 +387,9 @@ function StoreDetailsForm({ store }: { readonly store: SetupStore | null }): Rea
     localProblem ?? (normalized === store?.subdomain ? null : (availability.data?.problem ?? null));
 
   const save = useMutation({
-    mutationFn: (input: StoreDetails) => saveStoreDetails(input, store?.id),
+    // A new store goes to the account being worked in, when the person owns it.
+    mutationFn: (input: StoreDetails) =>
+      saveStoreDetails(input, store?.id, account?.isOwner ? account.id : undefined),
     onSuccess: async (saved) => {
       queryClient.setQueryData(createStoreQueryKey(saved.id), saved);
       await queryClient.invalidateQueries({ queryKey: STORES_QUERY_KEY });

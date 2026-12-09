@@ -4,7 +4,7 @@
  * @module accounts
  */
 import { builder, requireViewer } from '../../graphql/builder.ts';
-import { listUserAccounts, type AccountSummary } from './service.ts';
+import { findAccountMemberRole, listUserAccounts, type AccountSummary } from './service.ts';
 
 /** An account as GraphQL serves it (the team module adds the two-factor hold). */
 export const AccountType = builder.objectRef<AccountSummary>('Account').implement({
@@ -12,6 +12,13 @@ export const AccountType = builder.objectRef<AccountSummary>('Account').implemen
   fields: (t) => ({
     id: t.exposeID('id'),
     name: t.exposeString('name'),
+    isOwner: t.boolean({
+      description: 'Whether the signed-in person owns it (archiving, new stores, ownership).',
+      resolve: async (account, _args, context) => {
+        const { viewer, database } = requireViewer(context);
+        return (await findAccountMemberRole(database, viewer.userId, account.id)) === 'owner';
+      },
+    }),
   }),
 });
 

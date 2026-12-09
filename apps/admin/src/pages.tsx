@@ -7,7 +7,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
 import { Alert, Button, EmptyState, type IconName } from '@zkzok/ui';
-import { RecentActivityCard } from './activity-page.tsx';
 import type { AdminCatalog } from './messages.ts';
 import { ACCOUNTS_QUERY_KEY, fetchMyAccounts } from './roles-api.ts';
 import { STORES_QUERY_KEY } from './session.ts';
@@ -74,7 +73,6 @@ export function HomePage(): React.JSX.Element {
       {!heldBack && stores.data?.length === 0 && (
         <Alert variant="info" title={t('admin.home.noStores')} />
       )}
-      <RecentActivityCard />
       {unfinished && (
         <Alert variant="info" title={t('admin.home.continueSetup', { name: unfinished.name })}>
           <Button variant="outline" className="mt-2" asChild>

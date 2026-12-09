@@ -107,3 +107,62 @@ export function suggestMarketDefaults(country: MarketCountry): MarketDefaults {
   const currencies = local === 'USD' ? (['USD'] as const) : ([local, 'USD'] as const);
   return { currencies, defaultCurrency: local, primaryMarket: country };
 }
+
+/** Where a store stands (screens 07 and 08). */
+export const STORE_STATUSES = ['setup', 'trial', 'active', 'archived'] as const;
+
+/** One store status. */
+export type StoreStatus = (typeof STORE_STATUSES)[number];
+
+/** What a store's status depends on. */
+export interface StoreStatusFacts {
+  readonly setupStep: string;
+  readonly trialEndsAt: Date | string | null;
+  readonly archivedAt: Date | string | null;
+}
+
+/**
+ * Tells where a store stands: archived, still in the setup wizard, in its free trial, or
+ * active (charging starts in phase 5; until then a finished trial reads as active).
+ *
+ * @param store - Setup step, trial end and archive date.
+ * @param now - The current time.
+ * @returns The status.
+ * @see calculateNextRenewal - its next charge.
+ */
+export function readStoreStatus(store: StoreStatusFacts, now: Date = new Date()): StoreStatus {
+  if (store.archivedAt !== null) return 'archived';
+  if (store.setupStep !== 'done') return 'setup';
+  if (store.trialEndsAt !== null && new Date(store.trialEndsAt).getTime() > now.getTime()) {
+    return 'trial';
+  }
+  return 'active';
+}
+
+/**
+ * Finds a store's next charge: the trial's end while it lasts, then every month or year
+ * from that day.
+ *
+ * @param trialEndsAt - When the free trial ends (or ended).
+ * @param interval - Monthly or yearly billing.
+ * @param now - The current time.
+ * @returns The next charge date, or `null` when the store has no plan yet.
+ * @see readStoreStatus - whether it is still in trial.
+ */
+export function calculateNextRenewal(
+  trialEndsAt: Date | string | null,
+  interval: BillingInterval | null,
+  now: Date = new Date(),
+): Date | null {
+  if (trialEndsAt === null || interval === null) return null;
+  const start = new Date(trialEndsAt);
+  const step = interval === 'yearly' ? 12 : 1;
+  let cycles = 0;
+  let next = new Date(start);
+  while (next.getTime() <= now.getTime()) {
+    cycles += step;
+    next = new Date(start);
+    next.setUTCMonth(start.getUTCMonth() + cycles);
+  }
+  return next;
+}

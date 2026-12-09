@@ -9,10 +9,18 @@ import {
 import { assertTenantIsolation, findUnprotectedTables } from '@zkzok/db/testing';
 import { count, eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
-import { accountMembers, listUserAccountIds } from '../src/modules/accounts/index.ts';
+import {
+  accountMembers,
+  createAccountForOwner,
+  listUserAccountIds,
+} from '../src/modules/accounts/index.ts';
 import {
   StoreSetupError,
+  archiveStore,
   calculateMonthlyPrice,
+  calculateNextRenewal,
+  readStoreStatus,
+  restoreStore,
   checkSubdomainAvailability,
   chooseStorePlan,
   createStore,
@@ -287,5 +295,81 @@ describe('the wizard steps (screens 04, 05)', () => {
       updateStoreMarkets(client, user, store.id, { ...MARKETS, ...change } as never),
     );
     expect(refused).toMatchObject({ code: 'VALIDATION', field });
+  });
+});
+
+describe('store status and renewals (screens 07 and 08)', () => {
+  const now = new Date('2026-12-09T12:00:00.000Z');
+  it.each([
+    [{ setupStep: 'plan', trialEndsAt: null, archivedAt: null }, 'setup'],
+    [{ setupStep: 'done', trialEndsAt: '2026-12-20T00:00:00.000Z', archivedAt: null }, 'trial'],
+    [{ setupStep: 'done', trialEndsAt: '2026-12-09T12:00:00.000Z', archivedAt: null }, 'active'],
+    [{ setupStep: 'done', trialEndsAt: null, archivedAt: '2026-12-01T00:00:00.000Z' }, 'archived'],
+  ])('%j → %s', (store, status) => {
+    expect(readStoreStatus(store, now)).toBe(status);
+  });
+
+  it('charges at the end of the trial, then every month or year from that day', () => {
+    expect(calculateNextRenewal(null, 'monthly', now)).toBeNull();
+    expect(calculateNextRenewal('2026-12-20T00:00:00.000Z', null, now)).toBeNull();
+    expect(calculateNextRenewal('2026-12-20T00:00:00.000Z', 'monthly', now)?.toISOString()).toBe(
+      '2026-12-20T00:00:00.000Z',
+    );
+    expect(calculateNextRenewal('2026-10-15T00:00:00.000Z', 'monthly', now)?.toISOString()).toBe(
+      '2026-12-15T00:00:00.000Z',
+    );
+    expect(calculateNextRenewal('2026-12-09T12:00:00.000Z', 'monthly', now)?.toISOString()).toBe(
+      '2027-01-09T12:00:00.000Z',
+    );
+    expect(calculateNextRenewal('2025-03-01T00:00:00.000Z', 'yearly', now)?.toISOString()).toBe(
+      '2027-03-01T00:00:00.000Z',
+    );
+  });
+});
+
+describe('archiving and creating in an account (screen 07)', () => {
+  it('lets the owner archive and restore, freezing settings meanwhile; others are refused', async () => {
+    const owner = randomUUID();
+    const store = await createStore(client, owner, details());
+    const member = randomUUID();
+    await runInTenantContext(client, { accountId: store.accountId }, (tx) =>
+      tx
+        .insert(accountMembers)
+        .values({ accountId: store.accountId, userId: member, role: 'member' }),
+    );
+    expect((await catchSetupError(archiveStore(client, member, store.id))).code).toBe('FORBIDDEN');
+    expect((await catchSetupError(archiveStore(client, randomUUID(), store.id))).code).toBe(
+      'NOT_FOUND',
+    );
+
+    const archived = await archiveStore(client, owner, store.id);
+    expect(archived.archivedAt).toBeInstanceOf(Date);
+    expect(readStoreStatus(archived)).toBe('archived');
+    expect((await catchSetupError(updateStoreMarkets(client, owner, store.id, MARKETS))).code).toBe(
+      'ARCHIVED',
+    );
+    const restored = await restoreStore(client, owner, store.id);
+    expect(restored.archivedAt).toBeNull();
+    expect((await updateStoreMarkets(client, owner, store.id, MARKETS)).setupStep).toBe('plan');
+  });
+
+  it('creates a store in a chosen account the person owns, and refuses any other', async () => {
+    const owner = randomUUID();
+    const first = await createStore(client, owner, details());
+    const secondAccount = await createAccountForOwner(client, {
+      ownerUserId: owner,
+      name: 'Second',
+    });
+    const inSecond = await createStore(client, owner, details(), secondAccount);
+    expect(inSecond.accountId).toBe(secondAccount);
+    expect((await createStore(client, owner, details())).accountId).toBe(first.accountId);
+
+    const stranger = randomUUID();
+    expect(
+      (await catchSetupError(createStore(client, stranger, details(), first.accountId))).code,
+    ).toBe('FORBIDDEN');
+    expect(
+      (await catchSetupError(createStore(client, stranger, details(), 'not-a-uuid'))).field,
+    ).toBe('accountId');
   });
 });

@@ -31,7 +31,8 @@ import { findSubdomainProblem, normalizeSubdomain, type SubdomainProblem } from 
 export type Store = typeof stores.$inferSelect;
 
 /** Why a setup request was refused; GraphQL passes `code` and `field` to the admin. */
-export type StoreSetupErrorCode = 'VALIDATION' | 'SUBDOMAIN_TAKEN' | 'NOT_FOUND' | 'STEP_ORDER';
+export type StoreSetupErrorCode =
+  'VALIDATION' | 'SUBDOMAIN_TAKEN' | 'NOT_FOUND' | 'STEP_ORDER' | 'FORBIDDEN' | 'ARCHIVED';
 
 /** A refused setup request. */
 export class StoreSetupError extends ServiceError<StoreSetupErrorCode> {}
@@ -131,6 +132,26 @@ async function findStoreWithAccount(
     if (store) return { accountId, store };
   }
   return null;
+}
+
+/**
+ * Finds a store the person may change: theirs, and not archived.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - The store.
+ * @returns The account id and store.
+ * @throws StoreSetupError `NOT_FOUND`, or `ARCHIVED` until it is restored.
+ */
+async function findEditableStore(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<{ accountId: string; store: Store }> {
+  const found = await findStoreWithAccount(client, userId, storeId);
+  if (!found) throw new StoreSetupError('NOT_FOUND');
+  if (found.store.archivedAt !== null) throw new StoreSetupError('ARCHIVED');
+  return found;
 }
 
 /**
@@ -242,19 +263,30 @@ export async function checkSubdomainAvailability(
  * @param client - The database client.
  * @param userId - The person creating it (becomes the account owner).
  * @param input - Name, subdomain, industry, country and selling stage.
+ * @param targetAccountId - The account to add it to (the hub's current one); the first
+ *   account the person owns, or a new one, when omitted.
  * @returns The store, at the `markets` step.
- * @throws StoreSetupError `VALIDATION` or `SUBDOMAIN_TAKEN`.
+ * @throws StoreSetupError `VALIDATION`, `SUBDOMAIN_TAKEN`, or `FORBIDDEN` for an account
+ *   they do not own.
  * @see createAccountForOwner - the first account.
  */
 export async function createStore(
   client: DatabaseClient,
   userId: string,
   input: StoreDetailsInput,
+  targetAccountId?: string,
 ): Promise<Store> {
   const details = parseSetupInput(STORE_DETAILS, input);
   // Only an account the person owns: a member never adds stores to someone else's account.
   let existing: string | undefined;
-  for (const accountId of await listUserAccountIds(client, userId)) {
+  if (targetAccountId !== undefined) {
+    const role = z.uuid().safeParse(targetAccountId).success
+      ? await findAccountMemberRole(client, userId, targetAccountId)
+      : null;
+    if (role !== 'owner') throw new StoreSetupError('FORBIDDEN', 'accountId');
+    existing = targetAccountId;
+  }
+  for (const accountId of existing ? [] : await listUserAccountIds(client, userId)) {
     if ((await findAccountMemberRole(client, userId, accountId)) === 'owner') {
       existing = accountId;
       break;
@@ -287,7 +319,7 @@ export async function createStore(
  * @param storeId - Their store.
  * @param input - The details.
  * @returns The updated store.
- * @throws StoreSetupError `NOT_FOUND`, `VALIDATION` or `SUBDOMAIN_TAKEN`.
+ * @throws StoreSetupError `NOT_FOUND`, `ARCHIVED`, `VALIDATION` or `SUBDOMAIN_TAKEN`.
  */
 export async function updateStoreDetails(
   client: DatabaseClient,
@@ -296,8 +328,7 @@ export async function updateStoreDetails(
   input: StoreDetailsInput,
 ): Promise<Store> {
   const details = parseSetupInput(STORE_DETAILS, input);
-  const found = await findStoreWithAccount(client, userId, storeId);
-  if (!found) throw new StoreSetupError('NOT_FOUND');
+  const found = await findEditableStore(client, userId, storeId);
   try {
     return await runInTenantContext(client, { userId, accountId: found.accountId }, async (tx) => {
       if (details.subdomain !== found.store.subdomain) {
@@ -328,7 +359,7 @@ export async function updateStoreDetails(
  * @param storeId - Their store.
  * @param input - Languages, currencies and markets.
  * @returns The updated store.
- * @throws StoreSetupError `NOT_FOUND` or `VALIDATION`.
+ * @throws StoreSetupError `NOT_FOUND`, `ARCHIVED` or `VALIDATION`.
  */
 export async function updateStoreMarkets(
   client: DatabaseClient,
@@ -337,8 +368,7 @@ export async function updateStoreMarkets(
   input: StoreMarketsInput,
 ): Promise<Store> {
   const markets = parseSetupInput(STORE_MARKETS, input);
-  const found = await findStoreWithAccount(client, userId, storeId);
-  if (!found) throw new StoreSetupError('NOT_FOUND');
+  const found = await findEditableStore(client, userId, storeId);
   const setupStep = found.store.setupStep === 'markets' ? 'plan' : found.store.setupStep;
   const [store] = await runInTenantContext(client, { userId, accountId: found.accountId }, (tx) =>
     tx
@@ -361,7 +391,7 @@ export async function updateStoreMarkets(
  * @param input - Plan and billing interval.
  * @param now - The current time (tests pass a fixed one).
  * @returns The updated store, at the `done` step.
- * @throws StoreSetupError `NOT_FOUND`, `VALIDATION` or `STEP_ORDER` (markets not saved yet).
+ * @throws StoreSetupError `NOT_FOUND`, `ARCHIVED`, `VALIDATION` or `STEP_ORDER` (markets not saved yet).
  */
 export async function chooseStorePlan(
   client: DatabaseClient,
@@ -371,8 +401,7 @@ export async function chooseStorePlan(
   now: Date = new Date(),
 ): Promise<Store> {
   const choice = parseSetupInput(STORE_PLAN, input);
-  const found = await findStoreWithAccount(client, userId, storeId);
-  if (!found) throw new StoreSetupError('NOT_FOUND');
+  const found = await findEditableStore(client, userId, storeId);
   if (found.store.setupStep === 'markets') throw new StoreSetupError('STEP_ORDER');
   const trialEndsAt =
     found.store.trialEndsAt ?? new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
@@ -387,6 +416,71 @@ export async function chooseStorePlan(
       })
       .where(eq(stores.id, storeId))
       .returning(),
+  );
+  if (!store) throw new StoreSetupError('NOT_FOUND');
+  return store;
+}
+
+/**
+ * Archives a store (screen 07): it leaves the lists and switchers, and its settings are
+ * frozen until restored. Only an account owner may do it.
+ *
+ * @param client - The database client.
+ * @param userId - The owner.
+ * @param storeId - The store.
+ * @returns The store.
+ * @throws StoreSetupError `NOT_FOUND`, `FORBIDDEN` (not the owner).
+ * @see restoreStore - the way back.
+ */
+export async function archiveStore(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<Store> {
+  return setStoreArchived(client, userId, storeId, new Date());
+}
+
+/**
+ * Restores an archived store (screen 07). Only an account owner may do it.
+ *
+ * @param client - The database client.
+ * @param userId - The owner.
+ * @param storeId - The store.
+ * @returns The store.
+ * @throws StoreSetupError `NOT_FOUND`, `FORBIDDEN` (not the owner).
+ * @see archiveStore - the opposite.
+ */
+export async function restoreStore(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<Store> {
+  return setStoreArchived(client, userId, storeId, null);
+}
+
+/**
+ * Sets or clears a store's archive date, for an owner of its account.
+ *
+ * @param client - The database client.
+ * @param userId - The owner.
+ * @param storeId - The store.
+ * @param archivedAt - When archived, or `null` to restore.
+ * @returns The store.
+ * @throws StoreSetupError `NOT_FOUND`, `FORBIDDEN`.
+ */
+async function setStoreArchived(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  archivedAt: Date | null,
+): Promise<Store> {
+  const found = await findStoreWithAccount(client, userId, storeId);
+  if (!found) throw new StoreSetupError('NOT_FOUND');
+  if ((await findAccountMemberRole(client, userId, found.accountId)) !== 'owner') {
+    throw new StoreSetupError('FORBIDDEN');
+  }
+  const [store] = await runInTenantContext(client, { userId, accountId: found.accountId }, (tx) =>
+    tx.update(stores).set({ archivedAt }).where(eq(stores.id, storeId)).returning(),
   );
   if (!store) throw new StoreSetupError('NOT_FOUND');
   return store;

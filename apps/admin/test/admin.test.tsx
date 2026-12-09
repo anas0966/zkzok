@@ -71,6 +71,8 @@ const DONE_STORE: FakeStore = {
   plan: 'pro',
   billingInterval: 'monthly',
   trialEndsAt: '2026-12-23T10:00:00.000Z',
+  status: 'active',
+  archivedAt: null,
 };
 
 const TAKEN_SUBDOMAIN = 'taken-shop';
@@ -118,6 +120,7 @@ function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]): Resp
       name: String(input['name']),
       address: `${String(input['subdomain'])}.zkzok.com`,
       setupStep: 'markets',
+      status: 'setup',
       languages: [],
       currencies: [],
       defaultLanguage: null,
@@ -132,7 +135,18 @@ function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]): Resp
   }
   // A person with no store belongs to no account yet (the guard then opens the wizard).
   if (query.includes('myAccounts'))
-    return reply({ myAccounts: stores.length > 0 ? [FAKE_ACCOUNT] : [] });
+    return reply({ myAccounts: stores.length > 0 ? fakeAccounts : [] });
+  if (query.includes('archiveStore') || query.includes('restoreStore')) {
+    const target = find();
+    const archiving = query.includes('archiveStore');
+    if (target) {
+      Object.assign(target, {
+        archivedAt: archiving ? '2026-12-09T10:00:00.000Z' : null,
+        status: archiving ? 'archived' : 'active',
+      });
+    }
+    return reply({ [archiving ? 'archiveStore' : 'restoreStore']: target });
+  }
   const roleAnswer = answerRolesGraphql(query, variables, input);
   if (roleAnswer) return roleAnswer;
   const teamAnswer = answerTeamGraphql(query, variables);
@@ -145,7 +159,11 @@ function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]): Resp
     return reply({ updateStoreMarkets: store });
   }
   if (query.includes('chooseStorePlan') && store) {
-    Object.assign(store, input, { setupStep: 'done', trialEndsAt: '2026-12-23T10:00:00.000Z' });
+    Object.assign(store, input, {
+      setupStep: 'done',
+      status: 'trial',
+      trialEndsAt: '2026-12-23T10:00:00.000Z',
+    });
     return reply({ chooseStorePlan: store });
   }
   if (query.includes('store(id')) return reply({ store });
@@ -223,9 +241,13 @@ function answerRolesGraphql(
 const FAKE_ACCOUNT = {
   id: 'account-1',
   name: 'Odeh Retail',
+  isOwner: true,
   twoFactorSetupRequired: false,
   permissions: ROLE_AREAS.map((area) => ({ area, level: 'edit', export: true })),
 };
+
+// The accounts the fake API answers with (the switcher tests add a second one).
+let fakeAccounts: Record<string, unknown>[] = [FAKE_ACCOUNT];
 
 // The fake team (screen 09), shared by the team tests and reset in each.
 const fakeMember = (
@@ -1451,10 +1473,10 @@ describe('activity log (screen 86) and recent activity', () => {
     expect(csv).toContain('"Lina Khalil","Odeh Home"');
   });
 
-  it('shows the latest events on the home page, in Arabic too', async () => {
+  it('shows the latest events on the stores page, in Arabic too', async () => {
     seedTeamForActivity();
     stubApi({ signedIn: true });
-    renderAdmin('/');
+    renderAdmin('/stores');
     expect(await screen.findByRole('heading', { name: 'Recent activity' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View log' })).toHaveAttribute('href', '/activity');
     cleanup();
@@ -1464,5 +1486,104 @@ describe('activity log (screen 86) and recent activity', () => {
       await screen.findByText(/دعا \W*sami@odeh\.test\W* بدور \W*محاسب\W* في \W*Odeh Home/u),
     ).toBeInTheDocument();
     expect(screen.getByText('دخول فاشل · كلمة مرور خاطئة')).toBeInTheDocument();
+  });
+});
+
+describe('account hub (screens 07, 08) and switchers', () => {
+  // A second, archived store of the same account, and a store of another account.
+  const ARCHIVED_STORE: FakeStore = {
+    ...DONE_STORE,
+    id: 'store-old',
+    name: 'Old Outlet',
+    address: 'old-outlet.zkzok.com',
+    plan: 'basic',
+    status: 'archived',
+    archivedAt: '2026-12-01T10:00:00.000Z',
+  };
+  const OTHER_STORE: FakeStore = {
+    ...DONE_STORE,
+    id: 'store-other',
+    accountId: 'account-2',
+    name: 'Sister Brand',
+    address: 'sister.zkzok.com',
+  };
+
+  afterEach(() => {
+    fakeAccounts = [FAKE_ACCOUNT];
+    window.localStorage.clear();
+  });
+
+  it('lists the stores with status and plan, filters, switches to a list, and archives', async () => {
+    seedTeamForActivity();
+    const { requests } = stubApi({
+      signedIn: true,
+      stores: [{ ...DONE_STORE }, { ...ARCHIVED_STORE }],
+    });
+    renderAdmin('/stores');
+    expect(await screen.findByRole('heading', { name: 'Stores', level: 1 })).toBeInTheDocument();
+    expect(screen.getByText(/1 store in this account/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Odeh Home' })).toBeInTheDocument();
+    expect(screen.getByText('Live')).toBeInTheDocument();
+    expect(screen.getByText('$79.00')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Old Outlet' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('switch', { name: /Show archived \W*1/ }));
+    expect(await screen.findByRole('heading', { name: 'Old Outlet' })).toBeInTheDocument();
+    const search = screen.getByRole('searchbox', { name: 'Search stores…' });
+    await userEvent.type(search, 'outlet');
+    expect(screen.queryByRole('heading', { name: 'Odeh Home' })).not.toBeInTheDocument();
+    await userEvent.clear(search);
+
+    await userEvent.click(screen.getByRole('button', { name: 'List' }));
+    const row = await screen.findByRole('row', { name: /Odeh Home/ });
+    await userEvent.click(within(row).getByRole('button', { name: /Actions for \W*Odeh Home/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Archive store' }));
+    const dialog = await screen.findByRole('dialog', { name: /Archive \W*Odeh Home/ });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Archive store' }));
+    expect(await screen.findByText(/Odeh Home\W* was archived/)).toBeInTheDocument();
+    expect(requests.some((r) => String(r.body['query']).includes('archiveStore'))).toBe(true);
+  });
+
+  it('opens a store as the current one from its card', async () => {
+    seedTeamForActivity();
+    stubApi({ signedIn: true });
+    renderAdmin('/stores');
+    await userEvent.click(await screen.findByRole('button', { name: 'Open admin' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to your store' }),
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem('zkzok.storeId')).toBe('store-done');
+    const navigation = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(within(navigation).getByRole('button', { name: 'Odeh Home' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('sums the plans, shows each store’s renewal, and switches to yearly amounts', async () => {
+    seedTeamForActivity();
+    stubApi({ signedIn: true, stores: [{ ...DONE_STORE, status: 'trial' }] });
+    renderAdmin('/subscriptions');
+    expect(await screen.findByRole('heading', { name: 'Subscriptions' })).toBeInTheDocument();
+    expect(screen.getByText(/1\W* of \W*1/)).toBeInTheDocument();
+    expect(screen.getByText('1 on free trial')).toBeInTheDocument();
+    const row = screen.getByRole('row', { name: /Odeh Home/ });
+    expect(within(row).getByText('Dec 23, 2026')).toBeInTheDocument();
+    expect(within(row).getByText('$79.00')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Yearly' }));
+    expect(within(row).getByText('$948.00')).toBeInTheDocument();
+  });
+
+  it('switches between accounts, each with its own stores', async () => {
+    seedTeamForActivity();
+    fakeAccounts = [FAKE_ACCOUNT, { ...FAKE_ACCOUNT, id: 'account-2', name: 'Sister Group' }];
+    stubApi({ signedIn: true, stores: [{ ...DONE_STORE }, { ...OTHER_STORE }] });
+    renderAdmin('/stores');
+    expect(await screen.findByRole('heading', { name: 'Odeh Home' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Switch account' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sister Group' }));
+    expect(await screen.findByRole('heading', { name: 'Sister Brand' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Odeh Home' })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('zkzok.accountId')).toBe('account-2');
   });
 });

@@ -30,6 +30,7 @@ import {
 } from '@zkzok/ui';
 import { useState } from 'react';
 import { GraphqlRequestError } from './graphql-client.ts';
+import { useCurrentAccount } from './current-account.ts';
 import type { AdminCatalog } from './messages.ts';
 import {
   PermissionMatrix,
@@ -38,12 +39,10 @@ import {
   type MatrixGrant,
 } from './permission-matrix.tsx';
 import {
-  ACCOUNTS_QUERY_KEY,
   createAccountRole,
   createRolesQueryKey,
   deleteAccountRole,
   fetchAccountRoles,
-  fetchMyAccounts,
   updateAccountRole,
   type AccountRole,
   type AreaPermission,
@@ -142,8 +141,7 @@ function useRoleIdParam(): string | undefined {
 export function RolesPage(): React.JSX.Element {
   const { t } = useI18n<AdminCatalog>();
   const roleId = useRoleIdParam();
-  const accounts = useQuery({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts });
-  const accountId = accounts.data?.[0]?.id;
+  const accountId = useCurrentAccount().account?.id;
   const overview = useQuery({
     queryKey: createRolesQueryKey(accountId ?? 'none'),
     queryFn: () => fetchAccountRoles(accountId ?? ''),

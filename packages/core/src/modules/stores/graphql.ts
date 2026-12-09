@@ -19,13 +19,17 @@ import {
   SELLING_STAGES,
   STORE_CURRENCIES,
   STORE_PLANS,
+  STORE_STATUSES,
   STOREFRONT_LANGUAGES,
   TRIAL_DAYS,
   YEARLY_DISCOUNT_PERCENT,
+  readStoreStatus,
 } from './catalog.ts';
 import { SETUP_STEPS } from './schema.ts';
 import {
+  archiveStore,
   checkSubdomainAvailability,
+  restoreStore,
   chooseStorePlan,
   createStore,
   findUserStore,
@@ -49,6 +53,8 @@ const SetupStepEnum = builder.enumType('SetupStep', { values: SETUP_STEPS });
 const SubdomainProblemEnum = builder.enumType('SubdomainProblem', {
   values: ['tooShort', 'tooLong', 'invalidCharacters', 'edgeHyphen', 'reserved', 'taken'] as const,
 });
+
+const StoreStatusEnum = builder.enumType('StoreStatus', { values: STORE_STATUSES });
 
 const StoreType = builder.objectRef<Store>('Store').implement({
   description: 'A store in one of the signed-in person’s accounts.',
@@ -95,6 +101,16 @@ const StoreType = builder.objectRef<Store>('Store').implement({
       resolve: (store) => store.trialEndsAt,
     }),
     createdAt: t.field({ type: 'DateTime', resolve: (store) => store.createdAt }),
+    archivedAt: t.field({
+      type: 'DateTime',
+      nullable: true,
+      resolve: (store) => store.archivedAt,
+    }),
+    status: t.field({
+      type: StoreStatusEnum,
+      description: 'Setup, trial, active or archived (screens 07 and 08).',
+      resolve: (store) => readStoreStatus(store),
+    }),
   }),
 });
 
@@ -211,13 +227,18 @@ builder.mutationFields((t) => ({
     type: StoreType,
     description: 'Screen 03: creates a store (and the first account).',
     authScopes: { signedIn: true },
-    args: { input: t.arg({ type: StoreDetailsInput, required: true }) },
-    resolve: (_root, { input }, context) => {
+    args: {
+      input: t.arg({ type: StoreDetailsInput, required: true }),
+      accountId: t.arg.id({
+        description: 'The account to add it to (one the person owns); the first one when omitted.',
+      }),
+    },
+    resolve: (_root, { input, accountId }, context) => {
       const signedIn = requireViewer(context);
       return runAudited(
         signedIn.database,
         readAuditOrigin(signedIn),
-        (client) => createStore(client, signedIn.viewer.userId, input),
+        (client) => createStore(client, signedIn.viewer.userId, input, accountId ?? undefined),
         (store) => ({
           accountId: store.accountId,
           storeIds: [store.id],
@@ -309,6 +330,46 @@ builder.mutationFields((t) => ({
       ).catch(rethrowAsGraphqlError);
     },
   }),
+  archiveStore: t.field({
+    type: StoreType,
+    description: 'Screen 07: hides a store from lists and freezes its settings (owners only).',
+    authScopes: { signedIn: true },
+    args: { storeId: t.arg.id({ required: true }) },
+    resolve: (_root, { storeId }, context) => {
+      const signedIn = requireViewer(context);
+      return runAudited(
+        signedIn.database,
+        readAuditOrigin(signedIn),
+        (client) => archiveStore(client, signedIn.viewer.userId, storeId),
+        (store) => ({
+          accountId: store.accountId,
+          storeIds: [store.id],
+          action: 'store.archived',
+          details: { storeName: store.name },
+        }),
+      ).catch(rethrowAsGraphqlError);
+    },
+  }),
+  restoreStore: t.field({
+    type: StoreType,
+    description: 'Screen 07: brings an archived store back (owners only).',
+    authScopes: { signedIn: true },
+    args: { storeId: t.arg.id({ required: true }) },
+    resolve: (_root, { storeId }, context) => {
+      const signedIn = requireViewer(context);
+      return runAudited(
+        signedIn.database,
+        readAuditOrigin(signedIn),
+        (client) => restoreStore(client, signedIn.viewer.userId, storeId),
+        (store) => ({
+          accountId: store.accountId,
+          storeIds: [store.id],
+          action: 'store.restored',
+          details: { storeName: store.name },
+        }),
+      ).catch(rethrowAsGraphqlError);
+    },
+  }),
 }));
 
 /**
@@ -327,5 +388,7 @@ export function registerStoreGraphql(): readonly string[] {
     'updateStoreDetails',
     'updateStoreMarkets',
     'chooseStorePlan',
+    'archiveStore',
+    'restoreStore',
   ];
 }

@@ -37,6 +37,8 @@ import {
   StoreReadyPage,
 } from './setup-pages.tsx';
 import { AdminShell } from './shell.tsx';
+import { StoresPage } from './stores-page.tsx';
+import { SubscriptionsPage } from './subscriptions-page.tsx';
 import { TeamPage } from './team-page.tsx';
 import { TwoFactorChallengePage, TwoFactorSetupPage } from './two-factor-pages.tsx';
 
@@ -193,6 +195,8 @@ const routeTree = rootRoute.addChildren([
     createPageRoute('/customers', CustomersPage),
     createPageRoute('/settings', SettingsPage),
     createPageRoute('/profile', ProfilePage),
+    createPageRoute('/stores', StoresPage),
+    createPageRoute('/subscriptions', SubscriptionsPage),
     createPageRoute('/team', TeamPage),
     createPageRoute('/activity', ActivityPage),
     createPageRoute('/team/roles', RolesPage),

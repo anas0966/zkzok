@@ -9,6 +9,7 @@ export { registerStoreGraphql } from './graphql.ts';
 export { SETUP_STEPS, stores, storeSubdomains, type SetupStep } from './schema.ts';
 export {
   StoreSetupError,
+  archiveStore,
   checkSubdomainAvailability,
   chooseStorePlan,
   createStore,
@@ -16,6 +17,7 @@ export {
   findUserStoreAccount,
   listAccountStoreNames,
   listUserStores,
+  restoreStore,
   updateStoreDetails,
   updateStoreMarkets,
   type Store,

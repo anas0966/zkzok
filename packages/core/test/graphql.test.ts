@@ -494,3 +494,50 @@ describe('the activity log over GraphQL (P1-07)', () => {
     );
   });
 });
+
+describe('the account hub over GraphQL (P1-08)', () => {
+  it('archives and restores a store for its owner, records it, and refuses a member', async () => {
+    const owner = randomUUID();
+    const created = await run(
+      `mutation ($input: StoreDetailsInput!) { createStore(input: $input) { id accountId status archivedAt } }`,
+      createContext(owner),
+      { input: detailsInput() },
+    );
+    const store = (
+      created.data as { createStore: { id: string; accountId: string; status: string } }
+    ).createStore;
+    expect(store.status).toBe('setup');
+    const member = randomUUID();
+    await runInTenantContext(database, { accountId: store.accountId }, (tx) =>
+      tx
+        .insert(accountMembers)
+        .values({ accountId: store.accountId, userId: member, role: 'member' }),
+    );
+    const ARCHIVE = 'mutation ($id: ID!) { archiveStore(storeId: $id) { status archivedAt } }';
+    expect(readErrorCode(await run(ARCHIVE, createContext(member), { id: store.id }))).toBe(
+      'FORBIDDEN',
+    );
+    const archived = await run(ARCHIVE, createContext(owner), { id: store.id });
+    expect((archived.data as { archiveStore: { status: string } }).archiveStore.status).toBe(
+      'archived',
+    );
+    const restored = await run(
+      'mutation ($id: ID!) { restoreStore(storeId: $id) { status } }',
+      createContext(owner),
+      { id: store.id },
+    );
+    expect((restored.data as { restoreStore: { status: string } }).restoreStore.status).toBe(
+      'setup',
+    );
+    const log = await run(
+      'query ($id: ID!) { activityLog(accountId: $id, first: 5) { events { action } } }',
+      createContext(owner),
+      { id: store.accountId },
+    );
+    expect(
+      (log.data as { activityLog: { events: { action: string }[] } }).activityLog.events.map(
+        (event) => event.action,
+      ),
+    ).toEqual(['store.restored', 'store.archived', 'store.created']);
+  });
+});

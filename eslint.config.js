@@ -19,6 +19,7 @@ const FUNCTION_VERBS = [
   'add',
   'apply',
   'approve',
+  'archive',
   'assert',
   'assign',
   'build',
@@ -45,6 +46,7 @@ const FUNCTION_VERBS = [
   'count',
   'create',
   'decode',
+  // P1-08: the account hub archives stores.
   // P1-07: the audit log masks addresses and escapes search patterns.
   // P1-06: the team describes access, resends and revokes invitations, transfers ownership.
   'describe',

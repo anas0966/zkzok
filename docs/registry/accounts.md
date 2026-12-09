@@ -160,7 +160,7 @@ Marks the accounts module's GraphQL types as registered (importing this file add
 registerAccountGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/accounts/graphql.ts:35`
+- **File:** `packages/core/src/modules/accounts/graphql.ts:42`
 - **Returns:** The root fields it adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

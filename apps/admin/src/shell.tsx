@@ -6,10 +6,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
+import { hasAccess } from '@zkzok/core/permissions/catalog';
 import {
   applyColorTheme,
+  Avatar,
   Badge,
   Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Icon,
   readPreferredColorTheme,
   SidebarItem,
   Switch,
@@ -18,18 +25,121 @@ import {
 import { useLayoutEffect, useState } from 'react';
 import { fetchApiHealth } from './api.ts';
 import { fetchSession, signOut } from './auth.ts';
+import {
+  chooseCurrentAccount,
+  chooseCurrentStore,
+  useCurrentAccount,
+  useCurrentStoreId,
+} from './current-account.ts';
+import { useAccountStores } from './hub-parts.tsx';
 import type { AdminCatalog } from './messages.ts';
+import { readInitials } from './team-dialogs.tsx';
 import { SESSION_QUERY_KEY } from './session.ts';
 
-/** Sidebar entries: path, icon and label key. */
+/** Sidebar entries of the current store: path, icon and label key. */
 const NAVIGATION = [
   { to: '/', icon: 'home', label: 'admin.nav.home' },
   { to: '/orders', icon: 'cart', label: 'admin.nav.orders' },
   { to: '/products', icon: 'tag', label: 'admin.nav.products' },
   { to: '/customers', icon: 'users', label: 'admin.nav.customers' },
   { to: '/settings', icon: 'settings', label: 'admin.nav.settings' },
-  { to: '/team', icon: 'users', label: 'admin.nav.team' },
 ] as const satisfies readonly { to: string; icon: IconName; label: keyof AdminCatalog }[];
+
+/**
+ * The account switcher (top of the sidebar): the current account and its store count; with
+ * several accounts, a menu to change it.
+ *
+ * @returns The switcher.
+ * @see chooseCurrentAccount - saves the choice.
+ */
+function AccountSwitcher(): React.JSX.Element | null {
+  const { t } = useI18n<AdminCatalog>();
+  const navigate = useNavigate();
+  const { account, accounts } = useCurrentAccount();
+  const { stores } = useAccountStores();
+  if (!account) return null;
+  const summary = (
+    <span className="flex min-w-0 flex-1 items-center gap-2 text-start">
+      <Avatar initials={readInitials(account.name)} />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-label-default">{account.name}</span>
+        <span className="text-body-small text-muted-foreground">
+          {t('admin.accountSwitcher.summary', {
+            count: stores.filter((store) => store.status !== 'archived').length,
+          })}
+        </span>
+      </span>
+    </span>
+  );
+  if (accounts.length < 2) {
+    return <div className="flex rounded-lg border border-border p-2">{summary}</div>;
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={t('admin.accountSwitcher.label')}
+          className="flex items-center gap-2 rounded-lg border border-border p-2 hover:bg-accent"
+        >
+          {summary}
+          <Icon name="updown" size={16} />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {accounts.map((option) => (
+          <DropdownMenuItem
+            key={option.id}
+            icon={option.id === account.id ? 'check' : 'building'}
+            onSelect={() => {
+              chooseCurrentAccount(option.id);
+              void navigate({ to: '/stores' });
+            }}
+          >
+            {option.name}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/**
+ * The store switcher: the current account's stores (archived ones left out); choosing one
+ * makes it the current store and opens its home.
+ *
+ * @returns The list.
+ * @see chooseCurrentStore - saves the choice.
+ */
+function StoreSwitcher(): React.JSX.Element | null {
+  const { t } = useI18n<AdminCatalog>();
+  const navigate = useNavigate();
+  const { stores } = useAccountStores();
+  const open = stores.filter((store) => store.status !== 'archived');
+  const currentId = useCurrentStoreId(open.map((store) => store.id));
+  if (open.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="px-2 pt-2 text-label-small text-muted-foreground">
+        {t('admin.nav.storesGroup')}
+      </span>
+      {open.map((store) => (
+        <SidebarItem key={store.id} icon="circle" active={store.id === currentId} asChild>
+          <button
+            type="button"
+            className="w-full text-start"
+            onClick={() => {
+              chooseCurrentStore(store.id);
+              void navigate({ to: '/' });
+            }}
+          >
+            {store.name}
+          </button>
+        </SidebarItem>
+      ))}
+    </div>
+  );
+}
 
 /** How often the API status is refreshed while connected, and while not, in milliseconds. */
 const HEALTH_REFRESH_MS = { ready: 15_000, down: 5_000 } as const;
@@ -120,11 +230,41 @@ export function AdminShell(): React.JSX.Element {
     applyColorTheme(theme);
   }, [theme]);
   const otherLocale = locale === 'ar' ? 'en' : 'ar';
+  const { account, stores } = useAccountStores();
+  const openStoreCount = stores.filter((store) => store.status !== 'archived').length;
+  const canSeeBilling = hasAccess(
+    account?.permissions.find((row) => row.area === 'payouts'),
+    'view',
+  );
   return (
     <div className="flex min-h-svh bg-background text-foreground">
       <aside className="flex w-60 shrink-0 flex-col gap-4 border-e border-border bg-sidebar p-3">
         <span className="px-2 pt-1 text-heading-h5">{t('admin.appName')}</span>
+        <AccountSwitcher />
         <nav aria-label={t('admin.navigation')} className="flex flex-col gap-0.5">
+          <span className="px-2 text-label-small text-muted-foreground">
+            {t('admin.nav.account')}
+          </span>
+          <SidebarItem
+            icon="store"
+            active={pathname.startsWith('/stores')}
+            {...(openStoreCount > 0 ? { count: openStoreCount } : {})}
+            asChild
+          >
+            <Link to="/stores">{t('admin.nav.stores')}</Link>
+          </SidebarItem>
+          {canSeeBilling && (
+            <SidebarItem icon="receipt" active={pathname.startsWith('/subscriptions')} asChild>
+              <Link to="/subscriptions">{t('admin.nav.subscriptions')}</Link>
+            </SidebarItem>
+          )}
+          <SidebarItem icon="users" active={pathname.startsWith('/team')} asChild>
+            <Link to="/team">{t('admin.nav.team')}</Link>
+          </SidebarItem>
+          <StoreSwitcher />
+          <span className="px-2 pt-2 text-label-small text-muted-foreground">
+            {t('admin.nav.storeGroup')}
+          </span>
           {NAVIGATION.map((item) => (
             <SidebarItem
               key={item.to}

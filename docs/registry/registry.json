@@ -323,7 +323,7 @@
       "name": "registerAccountGraphql",
       "module": "accounts",
       "file": "packages/core/src/modules/accounts/graphql.ts",
-      "line": 35,
+      "line": 42,
       "signature": "(): readonly string[]",
       "summary": "Marks the accounts module's GraphQL types as registered (importing this file adds them).",
       "params": [],
@@ -468,7 +468,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 241,
+      "line": 236,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86: the account's activity log.",
       "params": [],
@@ -534,7 +534,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 115,
+      "line": 225,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.",
       "params": [],
@@ -547,7 +547,9 @@
         }
       ],
       "calls": [
+        "admin.useAccountStores",
         "i18n.useI18n",
+        "permissions.hasAccess",
         "ui.applyColorTheme",
         "ui.readPreferredColorTheme"
       ],
@@ -558,7 +560,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 43,
+      "line": 153,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -573,6 +575,30 @@
       "calls": [
         "admin.fetchApiHealth",
         "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.archiveAccountStore",
+      "name": "archiveAccountStore",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 209,
+      "signature": "(storeId: string): Promise<SetupStore>",
+      "summary": "Archives a store (screen 07, owners only): it leaves the lists until restored.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store.",
+      "throws": [
+        "GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
       ],
       "calledBy": []
     },
@@ -690,11 +716,41 @@
       ]
     },
     {
+      "id": "admin.calculateStoreMonthlyUsd",
+      "name": "calculateStoreMonthlyUsd",
+      "module": "admin",
+      "file": "apps/admin/src/hub-parts.tsx",
+      "line": 87,
+      "signature": "(store: SetupStore): number",
+      "summary": "What a store's plan costs per month in USD (yearly plans at their discounted monthly rate).",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        }
+      ],
+      "returns": "The monthly amount, or 0 without a plan.",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateMonthlyPrice",
+          "reason": "the discount."
+        }
+      ],
+      "calls": [
+        "stores.calculateMonthlyPrice"
+      ],
+      "calledBy": [
+        "admin.StoresPage",
+        "admin.SubscriptionsPage"
+      ]
+    },
+    {
       "id": "admin.checkSubdomain",
       "name": "checkSubdomain",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 121,
+      "line": 125,
       "signature": "(subdomain: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
       "summary": "Asks whether an address is free (rules and the platform-wide registry).",
       "params": [
@@ -711,6 +767,46 @@
       "calls": [
         "admin.requestGraphql"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.chooseCurrentAccount",
+      "name": "chooseCurrentAccount",
+      "module": "admin",
+      "file": "apps/admin/src/current-account.ts",
+      "line": 73,
+      "signature": "(accountId: string): void",
+      "summary": "Makes an account the current one (account switcher).",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.chooseCurrentStore",
+      "name": "chooseCurrentStore",
+      "module": "admin",
+      "file": "apps/admin/src/current-account.ts",
+      "line": 83,
+      "signature": "(storeId: string): void",
+      "summary": "Makes a store the current one (store switcher, \"Open admin\").",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -762,7 +858,7 @@
       "name": "createAccountRole",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 102,
+      "line": 104,
       "signature": "(accountId: string, draft: RoleDraft): Promise<AccountRole>",
       "summary": "Creates a custom role (\"New role\", \"Duplicate\").",
       "params": [
@@ -790,7 +886,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 226,
+      "line": 230,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -825,7 +921,7 @@
       "name": "createRolesQueryKey",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 54,
+      "line": 56,
       "signature": "(accountId: string): readonly [\"roles\", string]",
       "summary": "Builds the cache key of an account's roles (the roles editor and the team screens share it).",
       "params": [
@@ -873,7 +969,7 @@
       "name": "CustomersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 124,
+      "line": 122,
       "signature": "(): React.JSX.Element",
       "summary": "Customers (phase 1).",
       "params": [],
@@ -888,7 +984,7 @@
       "name": "deleteAccountRole",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 133,
+      "line": 135,
       "signature": "(roleId: string): Promise<void>",
       "summary": "Deletes a custom role nobody holds.",
       "params": [
@@ -989,7 +1085,7 @@
       "name": "fetchAccountRoles",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 83,
+      "line": 85,
       "signature": "(accountId: string): Promise<{ ownerCount: number; roles: readonly AccountRole[] }>",
       "summary": "Reads an account's roles and its owner count.",
       "params": [
@@ -1105,7 +1201,7 @@
       "name": "fetchMyAccounts",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 69,
+      "line": 71,
       "signature": "(): Promise<readonly AccountRef[]>",
       "summary": "Lists the accounts the person belongs to (the first is the current one until the account hub, P1-08).",
       "params": [],
@@ -1124,7 +1220,7 @@
       "name": "fetchMyStores",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 79,
+      "line": 83,
       "signature": "(): Promise<readonly SetupStore[]>",
       "summary": "Lists the signed-in person's stores (the guard sends people without one to the wizard).",
       "params": [],
@@ -1160,7 +1256,7 @@
       "name": "fetchSetupOptions",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 107,
+      "line": 111,
       "signature": "(): Promise<SetupOptions>",
       "summary": "Reads the plans, trial length and store domain.",
       "params": [],
@@ -1179,7 +1275,7 @@
       "name": "fetchSetupStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 93,
+      "line": 97,
       "signature": "(id: string): Promise<SetupStore | null>",
       "summary": "Reads one of the person's stores.",
       "params": [
@@ -1221,6 +1317,7 @@
         "admin.requestGraphql"
       ],
       "calledBy": [
+        "admin.StoresPage",
         "admin.TeamPage"
       ]
     },
@@ -1248,8 +1345,29 @@
       ],
       "calledBy": [
         "admin.ActivityPage",
+        "admin.StoresPage",
         "admin.TeamPage"
       ]
+    },
+    {
+      "id": "admin.FilterSelect",
+      "name": "FilterSelect",
+      "module": "admin",
+      "file": "apps/admin/src/filter-select.tsx",
+      "line": 23,
+      "signature": "({ label, value, onChange, options, }: FilterSelectProps): React.JSX.Element",
+      "summary": "One filter of a list: a select labelled for assistive technology.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label, value, change handler and options."
+        }
+      ],
+      "returns": "The select.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.ForgotPasswordPage",
@@ -1300,7 +1418,7 @@
       "name": "HomePage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 52,
+      "line": 51,
       "signature": "(): React.JSX.Element",
       "summary": "Home: a welcome until the dashboard arrives, a way back into an unfinished setup (after \"Save & exit\"), and for a member, what keeps them from their stores (two-factor asked by their invitation, or no store given yet).",
       "params": [],
@@ -1414,7 +1532,7 @@
       "name": "NewStoreDetailsPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 338,
+      "line": 339,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 03 for a new store (`/setup`).",
       "params": [],
@@ -1429,7 +1547,7 @@
       "name": "OrdersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 94,
+      "line": 92,
       "signature": "(): React.JSX.Element",
       "summary": "Orders (phase 1).",
       "params": [],
@@ -1541,7 +1659,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 109,
+      "line": 107,
       "signature": "(): React.JSX.Element",
       "summary": "Products (phase 1).",
       "params": [],
@@ -1825,7 +1943,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 495,
+      "line": 456,
       "signature": "(): React.JSX.Element | null",
       "summary": "\"Recent activity\" (Figma 07): the five latest events with a link to the log. Hidden for people who may not see the log.",
       "params": [],
@@ -1969,6 +2087,7 @@
       "calls": [],
       "calledBy": [
         "admin.acceptTeamInvitation",
+        "admin.archiveAccountStore",
         "admin.checkSubdomain",
         "admin.createAccountRole",
         "admin.deleteAccountRole",
@@ -1983,6 +2102,7 @@
         "admin.fetchTeamMembers",
         "admin.removeTeamMemberAccess",
         "admin.resendTeamInvitation",
+        "admin.restoreAccountStore",
         "admin.revokeTeamInvitation",
         "admin.saveStoreDetails",
         "admin.saveStoreMarkets",
@@ -2090,6 +2210,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.restoreAccountStore",
+      "name": "restoreAccountStore",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 224,
+      "signature": "(storeId: string): Promise<SetupStore>",
+      "summary": "Restores an archived store (screen 07, owners only).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store.",
+      "throws": [
+        "GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.revokeTeamInvitation",
       "name": "revokeTeamInvitation",
       "module": "admin",
@@ -2118,7 +2262,7 @@
       "name": "RolesPage",
       "module": "admin",
       "file": "apps/admin/src/roles-page.tsx",
-      "line": 142,
+      "line": 141,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 85: the roles list and the selected role's editor.",
       "params": [],
@@ -2129,6 +2273,7 @@
         "admin.createRolesQueryKey",
         "admin.fetchAccountRoles",
         "admin.formatRoleName",
+        "admin.useCurrentAccount",
         "i18n.useI18n"
       ],
       "calledBy": []
@@ -2138,8 +2283,8 @@
       "name": "saveStoreDetails",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 141,
-      "signature": "(input: StoreDetails, storeId?: string): Promise<SetupStore>",
+      "line": 146,
+      "signature": "(input: StoreDetails, storeId?: string, accountId?: string): Promise<SetupStore>",
       "summary": "Screen 03: creates the store, or saves its details when it exists.",
       "params": [
         {
@@ -2149,11 +2294,15 @@
         {
           "name": "storeId",
           "description": "The store when editing it."
+        },
+        {
+          "name": "accountId",
+          "description": "For a new store: the account to add it to (one the person owns)."
         }
       ],
       "returns": "The store.",
       "throws": [
-        "GraphqlRequestError `SUBDOMAIN_TAKEN`, `VALIDATION`, `NOT_FOUND`."
+        "GraphqlRequestError `SUBDOMAIN_TAKEN`, `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`."
       ],
       "see": [],
       "calls": [
@@ -2166,7 +2315,7 @@
       "name": "saveStoreMarkets",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 164,
+      "line": 173,
       "signature": "(storeId: string, input: StoreMarkets): Promise<SetupStore>",
       "summary": "Screen 04: saves languages, currencies and markets.",
       "params": [
@@ -2194,7 +2343,7 @@
       "name": "saveStorePlan",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 181,
+      "line": 190,
       "signature": "(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>",
       "summary": "Screen 05: records the plan and starts the trial.",
       "params": [
@@ -2314,7 +2463,7 @@
       "name": "SettingsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 139,
+      "line": 137,
       "signature": "(): React.JSX.Element",
       "summary": "Settings (phase 1).",
       "params": [],
@@ -2329,7 +2478,7 @@
       "name": "SetupLayout",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 164,
+      "line": 165,
       "signature": "(): React.JSX.Element",
       "summary": "The wizard's full-screen layout (Figma 03–06): brand, step dots, \"Save & exit\".",
       "params": [],
@@ -2495,7 +2644,7 @@
       "name": "StoreDetailsPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 347,
+      "line": 348,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 03 for an existing store (`/setup/$storeId/details`, from \"Back\").",
       "params": [],
@@ -2510,7 +2659,7 @@
       "name": "StoreMarketsPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 605,
+      "line": 609,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 04 (`/setup/$storeId/markets`).",
       "params": [],
@@ -2525,7 +2674,7 @@
       "name": "StorePlanPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 856,
+      "line": 860,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 05 (`/setup/$storeId/plan`).",
       "params": [],
@@ -2540,7 +2689,7 @@
       "name": "StoreReadyPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 1025,
+      "line": 1029,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 06 (`/setup/$storeId/ready`): the store's address and trial, an honest checklist, and the way into the admin. AI setup and the storefront preview arrive in later phases.",
       "params": [],
@@ -2553,11 +2702,79 @@
       "calledBy": []
     },
     {
+      "id": "admin.StoresPage",
+      "name": "StoresPage",
+      "module": "admin",
+      "file": "apps/admin/src/stores-page.tsx",
+      "line": 83,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 07: the account's stores.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.calculateStoreMonthlyUsd",
+        "admin.fetchTeamInvitations",
+        "admin.fetchTeamMembers",
+        "admin.useAccountStores",
+        "i18n.formatDate",
+        "i18n.useI18n",
+        "permissions.hasAccess",
+        "stores.calculateNextRenewal"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.StoreStatusBadge",
+      "name": "StoreStatusBadge",
+      "module": "admin",
+      "file": "apps/admin/src/hub-parts.tsx",
+      "line": 69,
+      "signature": "({ store }: { readonly store: SetupStore }): React.JSX.Element",
+      "summary": "A store's status: \"Setting up\", \"Trial · 9 days\", \"Live\" or \"Archived\".",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store."
+        }
+      ],
+      "returns": "The badge.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.SubscriptionsPage",
+      "name": "SubscriptionsPage",
+      "module": "admin",
+      "file": "apps/admin/src/subscriptions-page.tsx",
+      "line": 88,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 08: the account's subscriptions. Needs \"payouts & billing: view\" on the account.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.calculateStoreMonthlyUsd",
+        "admin.useAccountStores",
+        "i18n.formatDate",
+        "i18n.useI18n",
+        "permissions.hasAccess",
+        "stores.calculateNextRenewal"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.TeamPage",
       "name": "TeamPage",
       "module": "admin",
       "file": "apps/admin/src/team-page.tsx",
-      "line": 132,
+      "line": 127,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 09: the account's team.",
       "params": [],
@@ -2571,6 +2788,7 @@
         "admin.fetchTeamInvitations",
         "admin.fetchTeamMembers",
         "admin.readTeamErrorKey",
+        "admin.useCurrentAccount",
         "i18n.useI18n",
         "permissions.hasAccess"
       ],
@@ -2704,7 +2922,7 @@
       "name": "updateAccountRole",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 118,
+      "line": 120,
       "signature": "(roleId: string, draft: RoleDraft): Promise<AccountRole>",
       "summary": "Saves a role (\"Save role\").",
       "params": [
@@ -2750,6 +2968,103 @@
         "AuthRequestError when it is not the person's passkey."
       ],
       "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.UsdAmount",
+      "name": "UsdAmount",
+      "module": "admin",
+      "file": "apps/admin/src/hub-parts.tsx",
+      "line": 99,
+      "signature": "({ amount }: { readonly amount: number }): React.JSX.Element",
+      "summary": "A USD amount kept left-to-right, so Arabic text around it does not reorder \"US$ 79.00\".",
+      "params": [
+        {
+          "name": "props",
+          "description": "The amount."
+        }
+      ],
+      "returns": "The amount.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.useAccountStores",
+      "name": "useAccountStores",
+      "module": "admin",
+      "file": "apps/admin/src/hub-parts.tsx",
+      "line": 41,
+      "signature": "(): AccountStores",
+      "summary": "Reads the stores of the account the admin is working in.",
+      "params": [],
+      "returns": "The account, its stores, and whether they are still loading.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useCurrentAccount",
+          "reason": "which account."
+        }
+      ],
+      "calls": [
+        "admin.useCurrentAccount"
+      ],
+      "calledBy": [
+        "admin.AdminShell",
+        "admin.StoresPage",
+        "admin.SubscriptionsPage"
+      ]
+    },
+    {
+      "id": "admin.useCurrentAccount",
+      "name": "useCurrentAccount",
+      "module": "admin",
+      "file": "apps/admin/src/current-account.ts",
+      "line": 115,
+      "signature": "(): CurrentAccount",
+      "summary": "Reads the account the admin is working in.",
+      "params": [],
+      "returns": "The current account, all accounts, and whether they are still loading.",
+      "throws": [],
+      "see": [
+        {
+          "target": "chooseCurrentAccount",
+          "reason": "changes it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.RolesPage",
+        "admin.TeamPage",
+        "admin.useAccountStores"
+      ]
+    },
+    {
+      "id": "admin.useCurrentStoreId",
+      "name": "useCurrentStoreId",
+      "module": "admin",
+      "file": "apps/admin/src/current-account.ts",
+      "line": 133,
+      "signature": "(storeIds: readonly string[]): string | undefined",
+      "summary": "Reads the store the admin is working in, among the given ones.",
+      "params": [
+        {
+          "name": "storeIds",
+          "description": "The stores to choose from (the current account's, not archived)."
+        }
+      ],
+      "returns": "The saved store while it is among them, otherwise the first, or `undefined`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "chooseCurrentStore",
+          "reason": "changes it."
+        }
+      ],
       "calls": [],
       "calledBy": []
     },
@@ -2878,6 +3193,26 @@
       "calledBy": [
         "admin.TwoFactorChallengePage"
       ]
+    },
+    {
+      "id": "admin.ViewToggle",
+      "name": "ViewToggle",
+      "module": "admin",
+      "file": "apps/admin/src/hub-parts.tsx",
+      "line": 136,
+      "signature": "({ label, value, onChange, options, }: ViewToggleProps<V>): React.JSX.Element",
+      "summary": "A two-way switch between views (Grid / List, Monthly / Yearly): pressed buttons in a labelled group, since nothing below is a tab panel.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label, value, change handler and options."
+        }
+      ],
+      "returns": "The group.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "api.buildServer",
@@ -3370,7 +3705,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 65,
+      "line": 67,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -5528,6 +5863,8 @@
         "i18n.toIntlLocale"
       ],
       "calledBy": [
+        "admin.StoresPage",
+        "admin.SubscriptionsPage",
         "i18n.I18nProvider"
       ]
     },
@@ -5817,10 +6154,14 @@
         "admin.SignInPage",
         "admin.SignUpPage",
         "admin.StoreReadyPage",
+        "admin.StoreStatusBadge",
+        "admin.StoresPage",
+        "admin.SubscriptionsPage",
         "admin.TeamPage",
         "admin.TransferOwnershipDialog",
         "admin.TwoFactorChallengePage",
         "admin.TwoFactorSetupPage",
+        "admin.UsdAmount",
         "admin.VerifyEmailPage"
       ]
     },
@@ -6473,6 +6814,9 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.AdminShell",
+        "admin.StoresPage",
+        "admin.SubscriptionsPage",
         "admin.TeamPage",
         "permissions.checkRoleGrantable"
       ]
@@ -7803,6 +8147,41 @@
       ]
     },
     {
+      "id": "stores.archiveStore",
+      "name": "archiveStore",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 435,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
+      "summary": "Archives a store (screen 07): it leaves the lists and switchers, and its settings are frozen until restored. Only an account owner may do it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The owner."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store.",
+      "throws": [
+        "StoreSetupError `NOT_FOUND`, `FORBIDDEN` (not the owner)."
+      ],
+      "see": [
+        {
+          "target": "restoreStore",
+          "reason": "the way back."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "stores.calculateMonthlyPrice",
       "name": "calculateMonthlyPrice",
       "module": "stores",
@@ -7824,14 +8203,52 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.calculateStoreMonthlyUsd"
+      ]
+    },
+    {
+      "id": "stores.calculateNextRenewal",
+      "name": "calculateNextRenewal",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/catalog.ts",
+      "line": 152,
+      "signature": "(trialEndsAt: Date | string | null, interval: BillingInterval | null, now: Date = new Date()): Date | null",
+      "summary": "Finds a store's next charge: the trial's end while it lasts, then every month or year from that day.",
+      "params": [
+        {
+          "name": "trialEndsAt",
+          "description": "When the free trial ends (or ended)."
+        },
+        {
+          "name": "interval",
+          "description": "Monthly or yearly billing."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The next charge date, or `null` when the store has no plan yet.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreStatus",
+          "reason": "whether it is still in trial."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.StoresPage",
+        "admin.SubscriptionsPage"
+      ]
     },
     {
       "id": "stores.checkSubdomainAvailability",
       "name": "checkSubdomainAvailability",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 224,
+      "line": 245,
       "signature": "(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
       "summary": "Checks a subdomain against the rules and the platform-wide registry.",
       "params": [
@@ -7858,7 +8275,7 @@
       "name": "chooseStorePlan",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 366,
+      "line": 396,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>",
       "summary": "Screen 05: records the plan and starts the free trial (no charge before phase 5); completes the wizard. Choosing again keeps the original trial end.",
       "params": [
@@ -7885,7 +8302,7 @@
       ],
       "returns": "The updated store, at the `done` step.",
       "throws": [
-        "StoreSetupError `NOT_FOUND`, `VALIDATION` or `STEP_ORDER` (markets not saved yet)."
+        "StoreSetupError `NOT_FOUND`, `ARCHIVED`, `VALIDATION` or `STEP_ORDER` (markets not saved yet)."
       ],
       "see": [],
       "calls": [
@@ -7898,8 +8315,8 @@
       "name": "createStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 249,
-      "signature": "(client: DatabaseClient, userId: string, input: StoreDetailsInput): Promise<Store>",
+      "line": 273,
+      "signature": "(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>",
       "summary": "Screen 03: creates a store, and the person's first account when they have none. The address is claimed in the same transaction as the store.",
       "params": [
         {
@@ -7913,11 +8330,15 @@
         {
           "name": "input",
           "description": "Name, subdomain, industry, country and selling stage."
+        },
+        {
+          "name": "targetAccountId",
+          "description": "The account to add it to (the hub's current one); the first account the person owns, or a new one, when omitted."
         }
       ],
       "returns": "The store, at the `markets` step.",
       "throws": [
-        "StoreSetupError `VALIDATION` or `SUBDOMAIN_TAKEN`."
+        "StoreSetupError `VALIDATION`, `SUBDOMAIN_TAKEN`, or `FORBIDDEN` for an account they do not own."
       ],
       "see": [
         {
@@ -7966,7 +8387,7 @@
       "name": "findUserStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 209,
+      "line": 230,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>",
       "summary": "Reads one of the person's stores.",
       "params": [
@@ -7994,7 +8415,7 @@
       "name": "findUserStoreAccount",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 145,
+      "line": 166,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>",
       "summary": "Finds which of the person's accounts holds a store (permissions evaluate roles there).",
       "params": [
@@ -8029,7 +8450,7 @@
       "name": "listAccountStoreNames",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 188,
+      "line": 209,
       "signature": "(client: DatabaseClient, accountId: string): Promise<StoreName[]>",
       "summary": "Lists an account's stores by name, oldest first, in the account's context. The caller has checked the asker's link to the account (a member, or an invitation's token).",
       "params": [
@@ -8064,7 +8485,7 @@
       "name": "listUserStores",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 161,
+      "line": 182,
       "signature": "(client: DatabaseClient, userId: string): Promise<Store[]>",
       "summary": "Lists the stores in all of the person's accounts, oldest first.",
       "params": [
@@ -8114,11 +8535,40 @@
       ]
     },
     {
+      "id": "stores.readStoreStatus",
+      "name": "readStoreStatus",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/catalog.ts",
+      "line": 133,
+      "signature": "(store: StoreStatusFacts, now: Date = new Date()): StoreStatus",
+      "summary": "Tells where a store stands: archived, still in the setup wizard, in its free trial, or active (charging starts in phase 5; until then a finished trial reads as active).",
+      "params": [
+        {
+          "name": "store",
+          "description": "Setup step, trial end and archive date."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The status.",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateNextRenewal",
+          "reason": "its next charge."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "stores.registerStoreGraphql",
       "name": "registerStoreGraphql",
       "module": "stores",
       "file": "packages/core/src/modules/stores/graphql.ts",
-      "line": 320,
+      "line": 381,
       "signature": "(): readonly string[]",
       "summary": "Marks the stores module's GraphQL types as registered; importing this file adds them to the shared builder, and `createGraphqlSchema` calls this to make that explicit.",
       "params": [],
@@ -8129,6 +8579,41 @@
       "calledBy": [
         "core.createGraphqlSchema"
       ]
+    },
+    {
+      "id": "stores.restoreStore",
+      "name": "restoreStore",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 453,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
+      "summary": "Restores an archived store (screen 07). Only an account owner may do it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The owner."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store.",
+      "throws": [
+        "StoreSetupError `NOT_FOUND`, `FORBIDDEN` (not the owner)."
+      ],
+      "see": [
+        {
+          "target": "archiveStore",
+          "reason": "the opposite."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "stores.suggestMarketDefaults",
@@ -8177,7 +8662,7 @@
       "name": "updateStoreDetails",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 292,
+      "line": 324,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>",
       "summary": "Screen 03 again (from \"Back\" or settings): saves the details; a new address releases the old one in the same transaction.",
       "params": [
@@ -8200,7 +8685,7 @@
       ],
       "returns": "The updated store.",
       "throws": [
-        "StoreSetupError `NOT_FOUND`, `VALIDATION` or `SUBDOMAIN_TAKEN`."
+        "StoreSetupError `NOT_FOUND`, `ARCHIVED`, `VALIDATION` or `SUBDOMAIN_TAKEN`."
       ],
       "see": [],
       "calls": [
@@ -8213,7 +8698,7 @@
       "name": "updateStoreMarkets",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 333,
+      "line": 364,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>",
       "summary": "Screen 04: saves languages, currencies and markets, and moves the wizard to the plan.",
       "params": [
@@ -8236,7 +8721,7 @@
       ],
       "returns": "The updated store.",
       "throws": [
-        "StoreSetupError `NOT_FOUND` or `VALIDATION`."
+        "StoreSetupError `NOT_FOUND`, `ARCHIVED` or `VALIDATION`."
       ],
       "see": [],
       "calls": [
@@ -10441,6 +10926,7 @@
       "i18n",
       "identity",
       "permissions",
+      "stores",
       "ui"
     ],
     "api": [

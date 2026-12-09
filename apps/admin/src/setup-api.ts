@@ -10,6 +10,7 @@ import type {
   StoreCurrency,
   StorefrontLanguage,
   StorePlanId,
+  StoreStatus,
 } from '@zkzok/core/stores/catalog';
 import type { SubdomainProblem } from '@zkzok/core/stores/subdomain';
 import { requestGraphql } from './graphql-client.ts';
@@ -38,6 +39,9 @@ export interface SetupStore {
   readonly plan: StorePlanId | null;
   readonly billingInterval: BillingInterval | null;
   readonly trialEndsAt: string | null;
+  /** Setup, trial, active or archived (screens 07 and 08). */
+  readonly status: StoreStatus;
+  readonly archivedAt: string | null;
 }
 
 /** Screen 03. */
@@ -67,7 +71,7 @@ export interface SetupOptions {
   readonly plans: readonly { id: StorePlanId; monthlyPriceUsd: number; popular: boolean }[];
 }
 
-const STORE_FIELDS = `id accountId name subdomain address industry country sellingStage setupStep languages
+const STORE_FIELDS = `id accountId status archivedAt name subdomain address industry country sellingStage setupStep languages
   defaultLanguage currencies defaultCurrency primaryMarket otherMarkets plan billingInterval trialEndsAt`;
 
 /**
@@ -135,10 +139,15 @@ export async function checkSubdomain(
  *
  * @param input - The details.
  * @param storeId - The store when editing it.
+ * @param accountId - For a new store: the account to add it to (one the person owns).
  * @returns The store.
- * @throws GraphqlRequestError `SUBDOMAIN_TAKEN`, `VALIDATION`, `NOT_FOUND`.
+ * @throws GraphqlRequestError `SUBDOMAIN_TAKEN`, `VALIDATION`, `NOT_FOUND`, `FORBIDDEN`.
  */
-export async function saveStoreDetails(input: StoreDetails, storeId?: string): Promise<SetupStore> {
+export async function saveStoreDetails(
+  input: StoreDetails,
+  storeId?: string,
+  accountId?: string,
+): Promise<SetupStore> {
   if (storeId) {
     const result = await requestGraphql<{ updateStoreDetails: SetupStore }>(
       `mutation ($id: ID!, $input: StoreDetailsInput!) { updateStoreDetails(storeId: $id, input: $input) { ${STORE_FIELDS} } }`,
@@ -147,8 +156,8 @@ export async function saveStoreDetails(input: StoreDetails, storeId?: string): P
     return result.updateStoreDetails;
   }
   const result = await requestGraphql<{ createStore: SetupStore }>(
-    `mutation ($input: StoreDetailsInput!) { createStore(input: $input) { ${STORE_FIELDS} } }`,
-    { input },
+    `mutation ($input: StoreDetailsInput!, $accountId: ID) { createStore(input: $input, accountId: $accountId) { ${STORE_FIELDS} } }`,
+    { input, ...(accountId ? { accountId } : {}) },
   );
   return result.createStore;
 }
@@ -188,4 +197,34 @@ export async function saveStorePlan(
     { id: storeId, input: { plan, billingInterval } },
   );
   return result.chooseStorePlan;
+}
+
+/**
+ * Archives a store (screen 07, owners only): it leaves the lists until restored.
+ *
+ * @param storeId - The store.
+ * @returns The store.
+ * @throws GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
+ */
+export async function archiveAccountStore(storeId: string): Promise<SetupStore> {
+  const result = await requestGraphql<{ archiveStore: SetupStore }>(
+    `mutation ($id: ID!) { archiveStore(storeId: $id) { ${STORE_FIELDS} } }`,
+    { id: storeId },
+  );
+  return result.archiveStore;
+}
+
+/**
+ * Restores an archived store (screen 07, owners only).
+ *
+ * @param storeId - The store.
+ * @returns The store.
+ * @throws GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
+ */
+export async function restoreAccountStore(storeId: string): Promise<SetupStore> {
+  const result = await requestGraphql<{ restoreStore: SetupStore }>(
+    `mutation ($id: ID!) { restoreStore(storeId: $id) { ${STORE_FIELDS} } }`,
+    { id: storeId },
+  );
+  return result.restoreStore;
 }

@@ -9,6 +9,8 @@ import { requestGraphql } from './graphql-client.ts';
 export interface AccountRef {
   readonly id: string;
   readonly name: string;
+  /** Whether the person owns it (archiving, new stores, ownership transfer). */
+  readonly isOwner: boolean;
   /** True while their invitation's two-factor condition is unmet (P1-06). */
   readonly twoFactorSetupRequired: boolean;
   /** What they may do across the account (actions are shown or hidden by it). */
@@ -68,7 +70,7 @@ const ROLE_FIELDS =
  */
 export async function fetchMyAccounts(): Promise<readonly AccountRef[]> {
   const result = await requestGraphql<{ myAccounts: AccountRef[] }>(
-    '{ myAccounts { id name twoFactorSetupRequired permissions { area level export } } }',
+    '{ myAccounts { id name isOwner twoFactorSetupRequired permissions { area level export } } }',
   );
   return result.myAccounts;
 }

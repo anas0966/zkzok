@@ -2,7 +2,25 @@
 
 # Module `stores`
 
-15 functions · calls into: accounts, db
+19 functions · calls into: accounts, db
+
+### `archiveStore`
+
+Archives a store (screen 07): it leaves the lists and switchers, and its settings are frozen until restored. Only an account owner may do it.
+
+```ts
+archiveStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
+```
+
+- **File:** `packages/core/src/modules/stores/service.ts:435`
+- **Param `client`:** The database client.
+- **Param `userId`:** The owner.
+- **Param `storeId`:** The store.
+- **Returns:** The store.
+- **Throws:** StoreSetupError `NOT_FOUND`, `FORBIDDEN` (not the owner).
+- **Calls:** —
+- **Called by:** —
+- **See:** `restoreStore` — the way back.
 
 ### `calculateMonthlyPrice`
 
@@ -17,7 +35,24 @@ calculateMonthlyPrice(monthlyPriceUsd: number, interval: BillingInterval): numbe
 - **Param `interval`:** Monthly or yearly.
 - **Returns:** USD per month, rounded to cents.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.calculateStoreMonthlyUsd`](admin.md#calculatestoremonthlyusd)
+
+### `calculateNextRenewal`
+
+Finds a store's next charge: the trial's end while it lasts, then every month or year from that day.
+
+```ts
+calculateNextRenewal(trialEndsAt: Date | string | null, interval: BillingInterval | null, now: Date = new Date()): Date | null
+```
+
+- **File:** `packages/core/src/modules/stores/catalog.ts:152`
+- **Param `trialEndsAt`:** When the free trial ends (or ended).
+- **Param `interval`:** Monthly or yearly billing.
+- **Param `now`:** The current time.
+- **Returns:** The next charge date, or `null` when the store has no plan yet.
+- **Calls:** —
+- **Called by:** [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage)
+- **See:** `readStoreStatus` — whether it is still in trial.
 
 ### `checkSubdomainAvailability`
 
@@ -27,7 +62,7 @@ Checks a subdomain against the rules and the platform-wide registry.
 checkSubdomainAvailability(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:224`
+- **File:** `packages/core/src/modules/stores/service.ts:245`
 - **Param `client`:** The database client.
 - **Param `input`:** The typed address.
 - **Returns:** The normalised subdomain and why it cannot be used (`null` when free).
@@ -42,14 +77,14 @@ Screen 05: records the plan and starts the free trial (no charge before phase 5)
 chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:366`
+- **File:** `packages/core/src/modules/stores/service.ts:396`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
 - **Param `input`:** Plan and billing interval.
 - **Param `now`:** The current time (tests pass a fixed one).
 - **Returns:** The updated store, at the `done` step.
-- **Throws:** StoreSetupError `NOT_FOUND`, `VALIDATION` or `STEP_ORDER` (markets not saved yet).
+- **Throws:** StoreSetupError `NOT_FOUND`, `ARCHIVED`, `VALIDATION` or `STEP_ORDER` (markets not saved yet).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
 
@@ -58,15 +93,16 @@ chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: 
 Screen 03: creates a store, and the person's first account when they have none. The address is claimed in the same transaction as the store.
 
 ```ts
-createStore(client: DatabaseClient, userId: string, input: StoreDetailsInput): Promise<Store>
+createStore(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:249`
+- **File:** `packages/core/src/modules/stores/service.ts:273`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person creating it (becomes the account owner).
 - **Param `input`:** Name, subdomain, industry, country and selling stage.
+- **Param `targetAccountId`:** The account to add it to (the hub's current one); the first account the person owns, or a new one, when omitted.
 - **Returns:** The store, at the `markets` step.
-- **Throws:** StoreSetupError `VALIDATION` or `SUBDOMAIN_TAKEN`.
+- **Throws:** StoreSetupError `VALIDATION`, `SUBDOMAIN_TAKEN`, or `FORBIDDEN` for an account they do not own.
 - **Calls:** [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMemberRole`](accounts.md#findaccountmemberrole), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
 - **See:** `createAccountForOwner` — the first account.
@@ -94,7 +130,7 @@ Reads one of the person's stores.
 findUserStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:209`
+- **File:** `packages/core/src/modules/stores/service.ts:230`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -110,7 +146,7 @@ Finds which of the person's accounts holds a store (permissions evaluate roles t
 findUserStoreAccount(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:145`
+- **File:** `packages/core/src/modules/stores/service.ts:166`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -127,7 +163,7 @@ Lists an account's stores by name, oldest first, in the account's context. The c
 listAccountStoreNames(client: DatabaseClient, accountId: string): Promise<StoreName[]>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:188`
+- **File:** `packages/core/src/modules/stores/service.ts:209`
 - **Param `client`:** The database client.
 - **Param `accountId`:** The account.
 - **Returns:** Ids and names.
@@ -143,7 +179,7 @@ Lists the stores in all of the person's accounts, oldest first.
 listUserStores(client: DatabaseClient, userId: string): Promise<Store[]>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:161`
+- **File:** `packages/core/src/modules/stores/service.ts:182`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Returns:** The stores.
@@ -165,6 +201,22 @@ normalizeSubdomain(input: string): string
 - **Calls:** —
 - **Called by:** [`stores.checkSubdomainAvailability`](stores.md#checksubdomainavailability)
 
+### `readStoreStatus`
+
+Tells where a store stands: archived, still in the setup wizard, in its free trial, or active (charging starts in phase 5; until then a finished trial reads as active).
+
+```ts
+readStoreStatus(store: StoreStatusFacts, now: Date = new Date()): StoreStatus
+```
+
+- **File:** `packages/core/src/modules/stores/catalog.ts:133`
+- **Param `store`:** Setup step, trial end and archive date.
+- **Param `now`:** The current time.
+- **Returns:** The status.
+- **Calls:** —
+- **Called by:** —
+- **See:** `calculateNextRenewal` — its next charge.
+
 ### `registerStoreGraphql`
 
 Marks the stores module's GraphQL types as registered; importing this file adds them to the shared builder, and `createGraphqlSchema` calls this to make that explicit.
@@ -173,10 +225,28 @@ Marks the stores module's GraphQL types as registered; importing this file adds 
 registerStoreGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/stores/graphql.ts:320`
+- **File:** `packages/core/src/modules/stores/graphql.ts:381`
 - **Returns:** The names of the root fields this module adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+
+### `restoreStore`
+
+Restores an archived store (screen 07). Only an account owner may do it.
+
+```ts
+restoreStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
+```
+
+- **File:** `packages/core/src/modules/stores/service.ts:453`
+- **Param `client`:** The database client.
+- **Param `userId`:** The owner.
+- **Param `storeId`:** The store.
+- **Returns:** The store.
+- **Throws:** StoreSetupError `NOT_FOUND`, `FORBIDDEN` (not the owner).
+- **Calls:** —
+- **Called by:** —
+- **See:** `archiveStore` — the opposite.
 
 ### `suggestMarketDefaults`
 
@@ -214,13 +284,13 @@ Screen 03 again (from "Back" or settings): saves the details; a new address rele
 updateStoreDetails(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:292`
+- **File:** `packages/core/src/modules/stores/service.ts:324`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
 - **Param `input`:** The details.
 - **Returns:** The updated store.
-- **Throws:** StoreSetupError `NOT_FOUND`, `VALIDATION` or `SUBDOMAIN_TAKEN`.
+- **Throws:** StoreSetupError `NOT_FOUND`, `ARCHIVED`, `VALIDATION` or `SUBDOMAIN_TAKEN`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
 
@@ -232,12 +302,12 @@ Screen 04: saves languages, currencies and markets, and moves the wizard to the 
 updateStoreMarkets(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:333`
+- **File:** `packages/core/src/modules/stores/service.ts:364`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
 - **Param `input`:** Languages, currencies and markets.
 - **Returns:** The updated store.
-- **Throws:** StoreSetupError `NOT_FOUND` or `VALIDATION`.
+- **Throws:** StoreSetupError `NOT_FOUND`, `ARCHIVED` or `VALIDATION`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —

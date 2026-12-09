@@ -20,11 +20,6 @@ import {
   EmptyState,
   Icon,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -36,9 +31,10 @@ import {
 import { useState } from 'react';
 import { fetchActivityPage, type ActivityEvent, type ActivityFilter } from './activity-api.ts';
 import { buildCsv, downloadCsvFile } from './csv.ts';
+import { useCurrentAccount } from './current-account.ts';
+import { FilterSelect } from './filter-select.tsx';
 import type { AdminCatalog } from './messages.ts';
 import { formatRoleName } from './permission-matrix.tsx';
-import { ACCOUNTS_QUERY_KEY, fetchMyAccounts } from './roles-api.ts';
 import { STORES_QUERY_KEY } from './session.ts';
 import { fetchMyStores } from './setup-api.ts';
 import { fetchTeamMembers } from './team-api.ts';
@@ -216,9 +212,8 @@ function describeEventSource(t: Translate, event: ActivityEvent): string {
  * @returns The account (if loaded), its stores' names, and whether they may export.
  */
 function useActivityAccount() {
-  const accounts = useQuery({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts });
   const stores = useQuery({ queryKey: STORES_QUERY_KEY, queryFn: fetchMyStores });
-  const account = accounts.data?.[0];
+  const { account } = useCurrentAccount();
   const settings = account?.permissions.find((row) => row.area === 'settings');
   const storeNames = new Map(
     (stores.data ?? [])
@@ -449,40 +444,6 @@ export function ActivityPage(): React.JSX.Element {
         </Button>
       )}
     </section>
-  );
-}
-
-/** Props of `FilterSelect`. */
-interface FilterSelectProps {
-  readonly label: string;
-  readonly value: string;
-  readonly onChange: (value: string) => void;
-  /** Value and label pairs. */
-  readonly options: readonly (readonly [string, string])[];
-}
-
-/**
- * One filter of screen 86: a labelled select.
- *
- * @param props - Label, value, change handler and options.
- * @returns The select.
- */
-function FilterSelect({ label, value, onChange, options }: FilterSelectProps): React.JSX.Element {
-  return (
-    <div className="w-44">
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger aria-label={label}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map(([optionValue, optionLabel]) => (
-            <SelectItem key={optionValue} value={optionValue}>
-              {optionLabel}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
   );
 }
 

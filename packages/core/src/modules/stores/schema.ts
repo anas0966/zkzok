@@ -58,6 +58,8 @@ export const stores = pgTable(
     plan: text('plan').$type<StorePlanId>(),
     billingInterval: text('billing_interval').$type<BillingInterval>(),
     trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
+    /** Set by the owner (screen 07): hidden from lists and switchers, settings frozen. */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     /** Who created it; a user of the identity module (no cross-module foreign key). */
     createdBy: uuid('created_by'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

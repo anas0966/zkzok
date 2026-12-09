@@ -11,6 +11,8 @@ export const AUDIT_ACTIONS = [
   'store.detailsUpdated',
   'store.marketsUpdated',
   'store.planChosen',
+  'store.archived',
+  'store.restored',
   'role.created',
   'role.updated',
   'role.deleted',
