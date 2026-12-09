@@ -19,6 +19,11 @@ import { and, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { Mailer } from '../mail/index.ts';
 import { renderIdentityEmail, type IdentityEmail } from './emails.ts';
+import {
+  INVITATION_SIGN_UP_PATH,
+  createInvitationSignUpPlugin,
+  type ReadInvitedEmail,
+} from './invitation-sign-up.ts';
 import { createPasskeyListPlugin } from './passkey-list.ts';
 import {
   PASSWORD_MAX_LENGTH,
@@ -77,6 +82,7 @@ export const IDENTITY_HTTP_ROUTES = [
   { method: 'GET', path: '/passkey/list' },
   { method: 'POST', path: '/passkey/update-passkey' },
   { method: 'POST', path: '/passkey/delete-passkey' },
+  { method: 'POST', path: '/invitation/sign-up' },
 ] as const satisfies readonly { method: 'GET' | 'POST'; path: string }[];
 
 /** Endpoints that would bypass the flows above (passwordless sign-in, code-based reset…). */
@@ -102,12 +108,18 @@ const DISABLED_PATHS = [
 ];
 
 /** Endpoints whose body carries a new password that must meet the policy. */
-const PASSWORD_PATHS = new Set(['/sign-up/email', '/reset-password', '/change-password']);
+const PASSWORD_PATHS = new Set([
+  '/sign-up/email',
+  '/reset-password',
+  '/change-password',
+  INVITATION_SIGN_UP_PATH,
+]);
 
 /** Stricter per-address limits on endpoints worth guessing or flooding (window in seconds). */
 const RATE_LIMIT_RULES = {
   '/sign-up/email': { window: 60, max: 5 },
   '/sign-in/email': { window: 60, max: 10 },
+  [INVITATION_SIGN_UP_PATH]: { window: 60, max: 5 },
   '/request-password-reset': { window: 60, max: 3 },
   '/reset-password': { window: 60, max: 5 },
   '/email-otp/send-verification-otp': { window: 60, max: 3 },
@@ -152,6 +164,8 @@ export interface IdentityAuthOptions {
   readonly checkLeakedPasswords: boolean;
   /** Receives warnings and errors only. */
   readonly logger: IdentityLogger;
+  /** Resolves a team invitation link to its address (team module), for `/invitation/sign-up`. */
+  readonly readInvitedEmail: ReadInvitedEmail;
 }
 
 /**
@@ -182,8 +196,16 @@ function readUserLocale(value: unknown): SupportedLocale {
  * @returns The Better Auth instance.
  */
 function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
-  const { database, secret, appUrl, mailer, rateLimitStorage, checkLeakedPasswords, logger } =
-    options;
+  const {
+    database,
+    secret,
+    appUrl,
+    mailer,
+    rateLimitStorage,
+    checkLeakedPasswords,
+    logger,
+    readInvitedEmail,
+  } = options;
 
   /**
    * Sends an identity email without delaying the response (equal timing whether or not the
@@ -288,7 +310,10 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
           await Promise.resolve();
         },
       }),
-      haveIBeenPwned({ enabled: checkLeakedPasswords }),
+      haveIBeenPwned({
+        enabled: checkLeakedPasswords,
+        paths: ['/sign-up/email', '/change-password', '/reset-password', INVITATION_SIGN_UP_PATH],
+      }),
       twoFactor({
         issuer: 'zkzok',
         twoFactorTable: 'auth_two_factors',
@@ -307,6 +332,7 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
         schema: { passkey: { modelName: 'auth_passkeys' } },
       }),
       createPasskeyListPlugin(database),
+      createInvitationSignUpPlugin(readInvitedEmail),
     ],
     hooks: {
       // Records when a passkey was last used (screen 84b); Better Auth keeps no such field.

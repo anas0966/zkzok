@@ -15,6 +15,7 @@ const TENANT_SETTINGS = {
   account: sql`nullif(current_setting('app.account_id', true), '')::uuid`,
   store: sql`nullif(current_setting('app.store_id', true), '')::uuid`,
   user: sql`nullif(current_setting('app.user_id', true), '')::uuid`,
+  secretHash: sql`nullif(current_setting('app.secret_hash', true), '')`,
 } as const;
 
 /**
@@ -62,6 +63,25 @@ export function createUserReadPolicies(userColumn: PgColumn): PgPolicy[] {
     pgPolicy('tenant_user_self_read', {
       for: 'select',
       using: sql`${userColumn} = ${TENANT_SETTINGS.user}`,
+    }),
+  ];
+}
+
+/**
+ * A read-only policy for rows reached by a secret before any membership exists (e.g. an
+ * invitation opened from its emailed link): rows whose stored SHA-256 equals
+ * `app.secret_hash`. Only someone holding the secret can produce the hash, so no other row
+ * of any tenant becomes readable. Use alongside `createAccountScopedPolicies`.
+ *
+ * @param secretHashColumn - The table's column holding the secret's SHA-256 (hex).
+ * @returns The policies, for the table's extra config.
+ * @see runInTenantContext - sets `app.secret_hash`.
+ */
+export function createSecretReadPolicies(secretHashColumn: PgColumn): PgPolicy[] {
+  return [
+    pgPolicy('tenant_secret_read', {
+      for: 'select',
+      using: sql`${secretHashColumn} = ${TENANT_SETTINGS.secretHash}`,
     }),
   ];
 }

@@ -1,5 +1,5 @@
 import { createMemoryHistory } from '@tanstack/react-router';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { compareCatalogs } from '@zkzok/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -54,6 +54,7 @@ type FakeStore = Record<string, unknown> & { id: string; name: string; setupStep
 // A finished store, so the guard lets signed-in tests into the admin.
 const DONE_STORE: FakeStore = {
   id: 'store-done',
+  accountId: 'account-1',
   name: 'Odeh Home',
   subdomain: 'odeh-home',
   address: 'odeh-home.zkzok.com',
@@ -129,8 +130,13 @@ function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]): Resp
     stores.push(store);
     return reply({ createStore: store });
   }
+  // A person with no store belongs to no account yet (the guard then opens the wizard).
+  if (query.includes('myAccounts'))
+    return reply({ myAccounts: stores.length > 0 ? [FAKE_ACCOUNT] : [] });
   const roleAnswer = answerRolesGraphql(query, variables, input);
   if (roleAnswer) return roleAnswer;
+  const teamAnswer = answerTeamGraphql(query, variables);
+  if (teamAnswer) return teamAnswer;
   const store = find();
   if (query.includes('updateStoreMarkets') && store) {
     Object.assign(store, input, {
@@ -188,8 +194,6 @@ function answerRolesGraphql(
     new Response(JSON.stringify({ data: result }));
   const fail = (code: string) =>
     new Response(JSON.stringify({ errors: [{ extensions: { code } }] }));
-  if (query.includes('myAccounts'))
-    return reply({ myAccounts: [{ id: 'account-1', name: 'Odeh Retail' }] });
   if (query.includes('accountRoles'))
     return reply({ accountRoles: { ownerCount: 1, roles: fakeRoles } });
   if (query.includes('createRole')) {
@@ -215,6 +219,119 @@ function answerRolesGraphql(
   return null;
 }
 
+// The fake account: its owner may do everything.
+const FAKE_ACCOUNT = {
+  id: 'account-1',
+  name: 'Odeh Retail',
+  twoFactorSetupRequired: false,
+  permissions: ROLE_AREAS.map((area) => ({ area, level: 'edit', export: true })),
+};
+
+// The fake team (screen 09), shared by the team tests and reset in each.
+const fakeMember = (
+  userId: string,
+  name: string,
+  stores: { roleId: string; roleName: string; roleTemplate: string | null }[],
+  extra: Record<string, unknown> = {},
+) => ({
+  userId,
+  name,
+  email: `${name.split(' ')[0]?.toLowerCase() ?? 'x'}@odeh.test`,
+  isOwner: false,
+  twoFactorEnabled: true,
+  twoFactorRequired: false,
+  lastActiveAt: null,
+  joinedAt: '2026-12-01T10:00:00.000Z',
+  stores: stores.map((store) => ({ storeId: 'store-done', storeName: 'Odeh Home', ...store })),
+  ...extra,
+});
+let fakeMembers: ReturnType<typeof fakeMember>[] = [];
+let fakeInvitations: Record<string, unknown>[] = [];
+
+// What the invitation link `good` offers (screen 55).
+const FAKE_PREVIEW = {
+  accountName: 'Odeh Retail',
+  inviterName: 'Ahmad Odeh',
+  email: 'lina@odeh.test',
+  name: 'Lina',
+  twoFactorRequired: false,
+  hasAccount: false,
+  expiresAt: '2026-12-16T10:00:00.000Z',
+  stores: [
+    {
+      storeId: 'store-done',
+      storeName: 'Odeh Home',
+      roleName: 'Accountant',
+      roleTemplate: 'accountant',
+      permissions: ROLE_AREAS.map((area) => ({
+        area,
+        level: area === 'orders' ? 'view' : 'none',
+        export: false,
+      })),
+    },
+  ],
+};
+
+// Answers the team operations, or `null` for other operations.
+function answerTeamGraphql(query: string, variables: Record<string, unknown>): Response | null {
+  const reply = (result: unknown) =>
+    // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
+    new Response(JSON.stringify({ data: result }));
+  const fail = (code: string) =>
+    new Response(JSON.stringify({ errors: [{ extensions: { code } }] }));
+  if (query.includes('teamMembers')) return reply({ teamMembers: fakeMembers });
+  if (query.includes('teamInvitations')) return reply({ teamInvitations: fakeInvitations });
+  if (query.includes('updateTeamMember')) return reply({ updateTeamMember: true });
+  if (query.includes('removeTeamMember')) {
+    fakeMembers = fakeMembers.filter((member) => member.userId !== variables['user']);
+    return reply({ removeTeamMember: true });
+  }
+  if (query.includes('transferAccountOwnership')) {
+    return variables['confirmation'] === 'Odeh Retail'
+      ? reply({ transferAccountOwnership: true })
+      : fail('CONFIRMATION_MISMATCH');
+  }
+  if (query.includes('inviteTeamMember')) {
+    const input = variables['input'] as Record<string, unknown>;
+    if (fakeMembers.some((member) => member.email === input['email']))
+      return fail('ALREADY_MEMBER');
+    const invitation = {
+      id: `invite-${String(fakeInvitations.length + 1)}`,
+      email: input['email'],
+      name: input['name'],
+      twoFactorRequired: input['twoFactorRequired'],
+      sentAt: '2026-12-09T10:00:00.000Z',
+      expiresAt: '2026-12-16T10:00:00.000Z',
+      stores: input['stores'],
+    };
+    fakeInvitations.push(invitation);
+    return reply({ inviteTeamMember: invitation });
+  }
+  if (query.includes('resendInvitation'))
+    return reply({ resendInvitation: { id: variables['id'] } });
+  if (query.includes('revokeInvitation')) {
+    fakeInvitations = fakeInvitations.filter((invitation) => invitation['id'] !== variables['id']);
+    return reply({ revokeInvitation: true });
+  }
+  if (query.includes('acceptInvitation')) {
+    return reply({
+      acceptInvitation: {
+        accountId: 'account-1',
+        storeIds: ['store-done'],
+        twoFactorSetupRequired: false,
+      },
+    });
+  }
+  if (query.includes('invitation(token')) {
+    if (variables['token'] === 'good') return reply({ invitation: FAKE_PREVIEW });
+    if (variables['token'] === 'known') {
+      return reply({ invitation: { ...FAKE_PREVIEW, email: USER.email, hasAccount: true } });
+    }
+    return fail('INVITATION_INVALID');
+  }
+  return null;
+}
+
 // Paths whose success opens a session (unless sign-in asks for a second step).
 const SESSION_OPENERS = new Set([
   '/auth/sign-in/email',
@@ -222,6 +339,7 @@ const SESSION_OPENERS = new Set([
   '/auth/two-factor/verify-totp',
   '/auth/two-factor/verify-backup-code',
   '/auth/passkey/verify-authentication',
+  '/auth/invitation/sign-up',
 ]);
 
 // Fakes the API: health answers ready unless `healthDown`, the session follows sign-in,
@@ -999,5 +1117,248 @@ describe('roles & permissions (screen 85)', () => {
     renderAdmin('/team/roles/role-accountant', 'ar');
     expect(await screen.findByRole('heading', { name: 'محاسب' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: cellName('الطلبات', 'عرض') })).toBeChecked();
+  });
+});
+
+describe('team (screens 09, 10, 55)', () => {
+  // An owner (the signed-in person), an accountant and a member without two-factor.
+  function seedTeam(): void {
+    fakeRoles = [
+      fakeRole('role-accountant', 'Accountant', 'accountant', { orders: 'view', payouts: 'edit' }),
+      fakeRole('role-support', 'Support', 'support', { orders: 'view', customers: 'edit' }),
+    ];
+    fakeMembers = [
+      fakeMember(USER.id, USER.name, [], { email: USER.email, isOwner: true }),
+      fakeMember('user-lina', 'Lina Khalil', [
+        { roleId: 'role-accountant', roleName: 'Accountant', roleTemplate: 'accountant' },
+      ]),
+      fakeMember(
+        'user-omar',
+        'Omar Saeed',
+        [{ roleId: 'role-support', roleName: 'Support', roleTemplate: 'support' }],
+        { twoFactorEnabled: false, lastActiveAt: '2026-12-08T09:30:00.000Z' },
+      ),
+    ];
+    fakeInvitations = [
+      {
+        id: 'invite-1',
+        email: 'sara@odeh.test',
+        name: null,
+        twoFactorRequired: true,
+        sentAt: '2026-12-08T10:00:00.000Z',
+        expiresAt: '2099-12-15T10:00:00.000Z',
+        stores: [{ storeId: 'store-done', roleId: 'role-support' }],
+      },
+    ];
+  }
+
+  it('lists the team with stores and roles, searches, and resends a pending invite', async () => {
+    seedTeam();
+    const { requests } = stubApi({ signedIn: true });
+    renderAdmin('/team');
+    expect(await screen.findByRole('heading', { name: 'Team' })).toBeInTheDocument();
+    const owner = screen.getByRole('row', { name: /Rania Odeh/ });
+    expect(within(owner).getByText(/All stores · Owner/)).toBeInTheDocument();
+    const lina = screen.getByRole('row', { name: /Lina Khalil/ });
+    expect(within(lina).getByText(/Odeh Home · Accountant/)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('row', { name: /Omar Saeed/ })).getByText('Off'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Actions for Rania/ })).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search members…' }), 'omar');
+    expect(screen.queryByRole('row', { name: /Lina Khalil/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Omar Saeed/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: /Pending invites/ }));
+    const invite = await screen.findByRole('row', { name: /sara@odeh\.test/ });
+    expect(within(invite).getByText(/Odeh Home · Support/)).toBeInTheDocument();
+    await userEvent.click(within(invite).getByRole('button', { name: 'Resend' }));
+    expect(await screen.findByText('The invitation was sent again')).toBeInTheDocument();
+    expect(requests.some((r) => String(r.body['query']).includes('resendInvitation'))).toBe(true);
+  });
+
+  it('invites someone with a role per store, previewing the role read-only', async () => {
+    seedTeam();
+    const { requests } = stubApi({ signedIn: true });
+    renderAdmin('/team');
+    await userEvent.click(await screen.findByRole('button', { name: 'Invite member' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Invite a team member' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send invite' }));
+    expect(within(dialog).getByText('Choose at least one store.')).toBeInTheDocument();
+
+    await userEvent.type(within(dialog).getByLabelText('Email'), 'sami@odeh.test');
+    await userEvent.click(
+      within(dialog).getByRole('checkbox', { name: /Give access to .?Odeh Home/ }),
+    );
+    expect(
+      within(dialog).getByText(/Permissions · .?Support.? in .?Odeh Home/),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('radio', { name: cellName('Customers', 'Edit') }),
+    ).toBeChecked();
+    expect(
+      within(dialog).getByRole('radio', { name: cellName('Customers', 'Edit') }),
+    ).toBeDisabled();
+    await userEvent.click(
+      within(dialog).getByRole('checkbox', { name: 'Require two-factor authentication' }),
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send invite' }));
+    expect(await screen.findByText(/Invitation sent to .?sami@odeh\.test/)).toBeInTheDocument();
+    const sent = requests.find((r) => String(r.body['query']).includes('inviteTeamMember'))?.body[
+      'variables'
+    ] as { input: unknown };
+    expect(sent.input).toEqual({
+      email: 'sami@odeh.test',
+      name: null,
+      stores: [{ storeId: 'store-done', roleId: 'role-support' }],
+      twoFactorRequired: true,
+      expiresInDays: 7,
+    });
+  });
+
+  it('lets a new person join from the link with a password', async () => {
+    seedTeam();
+    const { requests } = stubApi({ routes: { '/auth/invitation/sign-up': ok } });
+    renderAdmin('/invite/good');
+    expect(
+      await screen.findByRole('heading', { name: /Join the team, .?Lina/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Ahmad Odeh.? invited you/)).toBeInTheDocument();
+    expect(screen.getByText(/Orders.? \(.?View/)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('lina@odeh.test')).toHaveAttribute('readonly');
+    await userEvent.type(screen.getByLabelText('Create a password'), 'correct-horse-7');
+    await userEvent.click(screen.getByRole('button', { name: 'Accept & join' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to your store' }),
+    ).toBeInTheDocument();
+    const signUp = requests.find((r) => r.path === '/auth/invitation/sign-up');
+    expect(signUp?.body).toEqual({ token: 'good', name: 'Lina', password: 'correct-horse-7' });
+    expect(requests.some((r) => String(r.body['query']).includes('acceptInvitation'))).toBe(true);
+  });
+
+  it('explains an unusable link, and speaks Arabic', async () => {
+    seedTeam();
+    stubApi();
+    renderAdmin('/invite/bad');
+    expect(await screen.findByText('This invite can’t be used')).toBeInTheDocument();
+    cleanup();
+    stubApi({ signedIn: true });
+    renderAdmin('/team', 'ar');
+    expect(await screen.findByRole('heading', { name: 'الفريق' })).toBeInTheDocument();
+  });
+
+  it('edits a member’s access, removes a member, and refuses an existing member', async () => {
+    seedTeam();
+    const { requests } = stubApi({ signedIn: true });
+    renderAdmin('/team');
+    await userEvent.click(await screen.findByRole('button', { name: /Actions for .?Lina Khalil/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit access' }));
+    let dialog = await screen.findByRole('dialog', { name: /Edit access · .?Lina Khalil/ });
+    await userEvent.click(
+      within(dialog).getByRole('checkbox', { name: 'Same role in all selected stores' }),
+    );
+    await userEvent.click(
+      within(dialog).getByRole('checkbox', { name: /Give access to .?Odeh Home/ }),
+    );
+    await userEvent.click(
+      within(dialog).getByRole('checkbox', { name: /Give access to .?Odeh Home/ }),
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save access' }));
+    expect(await screen.findByText('Access saved')).toBeInTheDocument();
+    const saved = requests.find((r) => String(r.body['query']).includes('updateTeamMember'))?.body[
+      'variables'
+    ];
+    expect(saved).toEqual({
+      id: 'account-1',
+      user: 'user-lina',
+      stores: [{ storeId: 'store-done', roleId: 'role-support' }],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /Actions for .?Omar Saeed/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Remove from team' }));
+    dialog = await screen.findByRole('dialog', { name: /Remove .?Omar Saeed/ });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove from team' }));
+    expect(await screen.findByText(/Omar Saeed.? was removed from the team/)).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Omar Saeed/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Invite member' }));
+    dialog = await screen.findByRole('dialog', { name: 'Invite a team member' });
+    await userEvent.type(within(dialog).getByLabelText('Email'), 'lina@odeh.test');
+    await userEvent.click(
+      within(dialog).getByRole('checkbox', { name: /Give access to .?Odeh Home/ }),
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send invite' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'This person is already in the team.',
+    );
+  });
+
+  it('transfers ownership after the account name is typed, and exports the team as CSV', async () => {
+    seedTeam();
+    const files: Blob[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (blob: Blob) => {
+          files.push(blob);
+          return 'blob:team';
+        },
+        revokeObjectURL: () => undefined,
+      }),
+    );
+    fakeMembers.push(fakeMember('user-eq', '=HYPERLINK(1)', []));
+    const { requests } = stubApi({ signedIn: true });
+    renderAdmin('/team');
+    await userEvent.click(await screen.findByRole('button', { name: 'Export' }));
+    const csv = await files[0]?.text();
+    expect(csv).toContain('"Lina Khalil","lina@odeh.test","Odeh Home · Accountant","on",""');
+    expect(csv).toContain(`"'=HYPERLINK(1)"`);
+
+    await userEvent.click(screen.getByRole('button', { name: /Actions for .?Lina Khalil/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Transfer ownership' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Transfer account ownership' });
+    expect(within(dialog).getByText(/Lina Khalil.? becomes the owner/)).toBeInTheDocument();
+    const transfer = within(dialog).getByRole('button', { name: 'Transfer ownership' });
+    expect(transfer).toBeDisabled();
+    const confirm = within(dialog).getByLabelText(/Type “.?Odeh Retail.?” to confirm/);
+    await userEvent.type(confirm, 'Odeh Retail');
+    await userEvent.click(transfer);
+    expect(await screen.findByText(/Lina Khalil.? is now the owner/)).toBeInTheDocument();
+    expect(
+      requests.find((r) => String(r.body['query']).includes('transferAccountOwnership'))?.body[
+        'variables'
+      ],
+    ).toEqual({ id: 'account-1', owner: 'user-lina', confirmation: 'Odeh Retail' });
+  });
+
+  it('shows the way in that fits who opens the link', async () => {
+    seedTeam();
+    stubApi({ signedIn: true });
+    renderAdmin('/invite/good');
+    expect(
+      await screen.findByText(
+        /signed in as .?rania@odeh\.test.?, but this invite is for .?lina@odeh\.test/,
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByLabelText('Create a password')).toBeInTheDocument();
+    cleanup();
+
+    stubApi({ signedIn: true });
+    renderAdmin('/invite/known');
+    await userEvent.click(await screen.findByRole('button', { name: 'Accept & join' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to your store' }),
+    ).toBeInTheDocument();
+    cleanup();
+
+    stubApi();
+    renderAdmin('/invite/known');
+    expect(await screen.findByRole('link', { name: 'Sign in to accept' })).toHaveAttribute(
+      'href',
+      '/sign-in?redirect=%2Finvite%2Fknown',
+    );
   });
 });

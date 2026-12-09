@@ -10,6 +10,7 @@ import {
   type IdentityRateLimitStorage,
 } from '../src/modules/identity/index.ts';
 import type { Mailer, OutgoingEmail } from '../src/modules/mail/index.ts';
+import { readInvitedEmail } from '../src/modules/team/index.ts';
 
 const config = readDatabaseConfig({
   DATABASE_URL: process.env['TEST_DATABASE_URL'],
@@ -49,6 +50,7 @@ export const auth = createIdentityAuth({
   mailer,
   rateLimitStorage,
   checkLeakedPasswords: false,
+  readInvitedEmail: (token) => readInvitedEmail(client, token),
   logger: {
     warn: (message) => logged.push(message),
     error: (message) => logged.push(message),

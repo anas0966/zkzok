@@ -6,7 +6,8 @@
 import { builder, requireViewer } from '../../graphql/builder.ts';
 import { listUserAccounts, type AccountSummary } from './service.ts';
 
-const AccountType = builder.objectRef<AccountSummary>('Account').implement({
+/** An account as GraphQL serves it (the team module adds the two-factor hold). */
+export const AccountType = builder.objectRef<AccountSummary>('Account').implement({
   description: 'An account the signed-in person belongs to.',
   fields: (t) => ({
     id: t.exposeID('id'),

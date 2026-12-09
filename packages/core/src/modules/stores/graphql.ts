@@ -48,6 +48,7 @@ const StoreType = builder.objectRef<Store>('Store').implement({
   description: 'A store in one of the signed-in person’s accounts.',
   fields: (t) => ({
     id: t.exposeID('id'),
+    accountId: t.exposeID('accountId'),
     name: t.exposeString('name'),
     subdomain: t.exposeString('subdomain'),
     address: t.string({

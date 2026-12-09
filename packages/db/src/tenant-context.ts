@@ -16,6 +16,11 @@ export interface TenantContext {
   readonly accountId?: string;
   /** The store whose data is visible. */
   readonly storeId?: string;
+  /**
+   * SHA-256 (hex) of a secret the caller holds, e.g. an invitation link's token: rows whose
+   * stored hash matches become readable before any membership exists.
+   */
+  readonly secretHash?: string;
 }
 
 /** A transaction opened by `runInTenantContext` (Drizzle's own transaction type). */
@@ -26,15 +31,19 @@ const TENANT_CONTEXT = z.object({
   userId: z.uuid().optional(),
   accountId: z.uuid().optional(),
   storeId: z.uuid().optional(),
+  secretHash: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/u)
+    .optional(),
 });
 
 /**
  * Runs work in one transaction whose tenant settings (`app.user_id`, `app.account_id`,
- * `app.store_id`) are local to that transaction, so they never leak to another request on
+ * `app.store_id`, `app.secret_hash`) are local to that transaction, so they never leak to another request on
  * the same pooled connection. Everything is rolled back when the work fails.
  *
  * @param client - The database client (app role).
- * @param context - User, account and store ids (UUIDs).
+ * @param context - User, account and store ids (UUIDs), and a secret's hash.
  * @param work - The queries to run.
  * @returns What the work returns.
  * @throws Error naming the field when an id is not a UUID, or whatever the work throws.
@@ -49,13 +58,34 @@ export async function runInTenantContext<T>(
   const parsed = TENANT_CONTEXT.safeParse(context);
   if (!parsed.success) {
     const fields = parsed.error.issues.map((issue) => String(issue.path[0])).join(', ');
-    throw new Error(`Invalid tenant context: ${fields} must be a UUID.`);
+    throw new Error(`Invalid tenant context: ${fields} must be a UUID (or a SHA-256 hex).`);
   }
-  const { userId = '', accountId = '', storeId = '' } = parsed.data;
+  const { userId = '', accountId = '', storeId = '', secretHash = '' } = parsed.data;
   return client.db.transaction(async (tx) => {
     await tx.execute(
-      sql`select set_config('app.user_id', ${userId}, true), set_config('app.account_id', ${accountId}, true), set_config('app.store_id', ${storeId}, true)`,
+      sql`select set_config('app.user_id', ${userId}, true), set_config('app.account_id', ${accountId}, true), set_config('app.store_id', ${storeId}, true), set_config('app.secret_hash', ${secretHash}, true)`,
     );
     return work(tx);
   });
+}
+
+/**
+ * Runs several services in one transaction, so their writes commit or roll back together
+ * (e.g. accepting an invitation adds a member and their store roles). Each service still
+ * opens its own `runInTenantContext`, which becomes a savepoint inside this transaction.
+ *
+ * @param client - The database client (app role).
+ * @param work - Receives a client bound to the transaction; pass it to the services.
+ * @returns What the work returns.
+ * @throws Whatever the work throws, after rolling everything back.
+ * @see runInTenantContext - what each service opens inside it.
+ */
+export async function runInTransaction<T>(
+  client: DatabaseClient,
+  work: (client: DatabaseClient) => Promise<T>,
+): Promise<T> {
+  return client.db.transaction(async (tx) =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a transaction offers the same query API, and its `transaction()` opens a savepoint.
+    work({ ...client, db: tx }),
+  );
 }

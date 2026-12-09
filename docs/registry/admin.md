@@ -2,7 +2,35 @@
 
 # Module `admin`
 
-75 functions · calls into: i18n, identity, ui
+99 functions · calls into: i18n, identity, permissions, ui
+
+### `AcceptInvitePage`
+
+Screen 55: the invitation page.
+
+```ts
+AcceptInvitePage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/invite-page.tsx:70`
+- **Returns:** The page.
+- **Calls:** [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `acceptTeamInvitation`
+
+Accepts an invitation as the signed-in person ("Accept & join").
+
+```ts
+acceptTeamInvitation(token: string): Promise<AcceptedInvitation>
+```
+
+- **File:** `apps/admin/src/team-api.ts:242`
+- **Param `token`:** The token from the link.
+- **Returns:** The account and stores joined.
+- **Throws:** GraphqlRequestError `INVITATION_INVALID`, `EMAIL_MISMATCH`, `ALREADY_MEMBER`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `addPasskey`
 
@@ -12,7 +40,7 @@ Adds a passkey on this device for the signed-in person (screen 84b).
 addPasskey(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:406`
+- **File:** `apps/admin/src/auth.ts:422`
 - **Returns:** Resolves once saved.
 - **Throws:** AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_EXISTS`, `PASSKEY_FAILED`, or the server's refusal.
 - **Calls:** —
@@ -125,7 +153,7 @@ Asks whether an address is free (rules and the platform-wide registry).
 checkSubdomain(subdomain: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:119`
+- **File:** `apps/admin/src/setup-api.ts:121`
 - **Param `subdomain`:** The typed address.
 - **Returns:** The normalised address and why it cannot be used, `null` when free.
 - **Throws:** GraphqlRequestError e.g. `RATE_LIMITED`.
@@ -154,7 +182,7 @@ Completes the setup with the first code from the app (screen 53); turns two-fact
 confirmTwoFactorSetup(code: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:158`
+- **File:** `apps/admin/src/auth.ts:174`
 - **Param `code`:** The 6 digits the app shows.
 - **Returns:** Resolves once on.
 - **Throws:** AuthRequestError 401 `INVALID_CODE`.
@@ -169,7 +197,7 @@ Creates a custom role ("New role", "Duplicate").
 createAccountRole(accountId: string, draft: RoleDraft): Promise<AccountRole>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:85`
+- **File:** `apps/admin/src/roles-api.ts:102`
 - **Param `accountId`:** The account.
 - **Param `draft`:** Name, grants and limits.
 - **Returns:** The role.
@@ -185,7 +213,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:200`
+- **File:** `apps/admin/src/router.tsx:224`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -193,6 +221,34 @@ createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRoute
 - **Called by:** [`admin.AdminApp`](admin.md#adminapp)
 - **See:** `AdminShell` — the signed-in layout.
 - **See:** `AuthLayout` — the guest layout.
+
+### `createRolesQueryKey`
+
+Builds the cache key of an account's roles (the roles editor and the team screens share it).
+
+```ts
+createRolesQueryKey(accountId: string): readonly ["roles", string]
+```
+
+- **File:** `apps/admin/src/roles-api.ts:54`
+- **Param `accountId`:** The account whose roles are cached.
+- **Returns:** The query key.
+- **Calls:** —
+- **Called by:** [`admin.RolesPage`](admin.md#rolespage), [`admin.TeamPage`](admin.md#teampage)
+
+### `createTeamQueryKey`
+
+Builds the cache key prefix of an account's team (members and invitations).
+
+```ts
+createTeamQueryKey(accountId: string): readonly ["team", string]
+```
+
+- **File:** `apps/admin/src/team-dialogs.tsx:57`
+- **Param `accountId`:** The account.
+- **Returns:** The query key.
+- **Calls:** —
+- **Called by:** [`admin.InviteMemberDialog`](admin.md#invitememberdialog), [`admin.MemberAccessDialog`](admin.md#memberaccessdialog), [`admin.RemoveMemberDialog`](admin.md#removememberdialog), [`admin.TeamPage`](admin.md#teampage)
 
 ### `CustomersPage`
 
@@ -202,7 +258,7 @@ Customers (phase 1).
 CustomersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:105`
+- **File:** `apps/admin/src/pages.tsx:122`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -215,7 +271,7 @@ Deletes a custom role nobody holds.
 deleteAccountRole(roleId: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:116`
+- **File:** `apps/admin/src/roles-api.ts:133`
 - **Param `roleId`:** The role.
 - **Returns:** Resolves once deleted.
 - **Throws:** GraphqlRequestError `ROLE_IN_USE`, `FORBIDDEN`.
@@ -230,7 +286,7 @@ Turns two-factor off; sign-in is one step again.
 disableTwoFactor(password: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:207`
+- **File:** `apps/admin/src/auth.ts:223`
 - **Param `password`:** The current password.
 - **Returns:** Resolves once off.
 - **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
@@ -245,7 +301,7 @@ Starts the two-factor setup (screen 53, step 1). Nothing changes for sign-in unt
 enableTwoFactor(password: string): Promise<TwoFactorEnrollment>
 ```
 
-- **File:** `apps/admin/src/auth.ts:143`
+- **File:** `apps/admin/src/auth.ts:159`
 - **Param `password`:** The current password.
 - **Returns:** The QR link and the backup codes.
 - **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
@@ -261,12 +317,12 @@ Reads an account's roles and its owner count.
 fetchAccountRoles(accountId: string): Promise<{ ownerCount: number; roles: readonly AccountRole[] }>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:66`
+- **File:** `apps/admin/src/roles-api.ts:83`
 - **Param `accountId`:** The account.
 - **Returns:** Roles (templates first) and how many owners it has.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.RolesPage`](admin.md#rolespage)
+- **Called by:** [`admin.RolesPage`](admin.md#rolespage), [`admin.TeamPage`](admin.md#teampage)
 
 ### `fetchApiHealth`
 
@@ -283,6 +339,21 @@ fetchApiHealth(fetchImpl: typeof fetch = fetch): Promise<ApiHealth>
 - **Calls:** —
 - **Called by:** [`admin.ApiStatusBadge`](admin.md#apistatusbadge)
 
+### `fetchInvitationPreview`
+
+Reads what an invitation link offers (screen 55), signed in or not.
+
+```ts
+fetchInvitationPreview(token: string): Promise<InvitationPreview>
+```
+
+- **File:** `apps/admin/src/team-api.ts:227`
+- **Param `token`:** The token from the link.
+- **Returns:** The preview.
+- **Throws:** GraphqlRequestError `INVITATION_INVALID`, `RATE_LIMITED`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.AcceptInvitePage`](admin.md#acceptinvitepage)
+
 ### `fetchMyAccounts`
 
 Lists the accounts the person belongs to (the first is the current one until the account hub, P1-08).
@@ -291,7 +362,7 @@ Lists the accounts the person belongs to (the first is the current one until the
 fetchMyAccounts(): Promise<readonly AccountRef[]>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:54`
+- **File:** `apps/admin/src/roles-api.ts:69`
 - **Returns:** The accounts.
 - **Throws:** GraphqlRequestError when signed out or unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -305,7 +376,7 @@ Lists the signed-in person's stores (the guard sends people without one to the w
 fetchMyStores(): Promise<readonly SetupStore[]>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:77`
+- **File:** `apps/admin/src/setup-api.ts:79`
 - **Returns:** The stores, oldest first.
 - **Throws:** GraphqlRequestError when signed out or unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -333,7 +404,7 @@ Reads the plans, trial length and store domain.
 fetchSetupOptions(): Promise<SetupOptions>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:105`
+- **File:** `apps/admin/src/setup-api.ts:107`
 - **Returns:** The setup options.
 - **Throws:** GraphqlRequestError when unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -347,12 +418,42 @@ Reads one of the person's stores.
 fetchSetupStore(id: string): Promise<SetupStore | null>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:91`
+- **File:** `apps/admin/src/setup-api.ts:93`
 - **Param `id`:** The store.
 - **Returns:** The store, or `null` when it is not theirs.
 - **Throws:** GraphqlRequestError when unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `fetchTeamInvitations`
+
+Reads the invitations waiting for an answer (screen 09, "Pending invites").
+
+```ts
+fetchTeamInvitations(accountId: string): Promise<readonly TeamInvitation[]>
+```
+
+- **File:** `apps/admin/src/team-api.ts:112`
+- **Param `accountId`:** The account.
+- **Returns:** Newest first.
+- **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.TeamPage`](admin.md#teampage)
+
+### `fetchTeamMembers`
+
+Reads the account's team (screen 09).
+
+```ts
+fetchTeamMembers(accountId: string): Promise<readonly TeamMember[]>
+```
+
+- **File:** `apps/admin/src/team-api.ts:97`
+- **Param `accountId`:** The account.
+- **Returns:** Owners first, then members.
+- **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.TeamPage`](admin.md#teampage)
 
 ### `ForgotPasswordPage`
 
@@ -362,23 +463,53 @@ Screen 51: ask for a reset link. The same confirmation shows whether or not the 
 ForgotPasswordPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:406`
+- **File:** `apps/admin/src/auth-pages.tsx:408`
 - **Returns:** The page.
 - **Calls:** [`admin.requestPasswordReset`](admin.md#requestpasswordreset), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `formatRoleName`
+
+The name to show for a role: templates in the admin's language, custom roles as named.
+
+```ts
+formatRoleName(t: ReturnType<typeof useI18n<AdminCatalog>>['t'], role: { readonly template: RoleTemplate | null; readonly name: string }): string
+```
+
+- **File:** `apps/admin/src/permission-matrix.tsx:42`
+- **Param `t`:** The admin translator.
+- **Param `role`:** The role's template and stored name.
+- **Returns:** The name.
+- **Calls:** —
+- **Called by:** [`admin.RolesPage`](admin.md#rolespage)
+
 ### `HomePage`
 
-Home: a welcome until the dashboard arrives, and a way back into an unfinished setup (after "Save & exit").
+Home: a welcome until the dashboard arrives, a way back into an unfinished setup (after "Save & exit"), and for a member, what keeps them from their stores (two-factor asked by their invitation, or no store given yet).
 
 ```ts
 HomePage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:49`
+- **File:** `apps/admin/src/pages.tsx:51`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `InviteMemberDialog`
+
+Screen 10: invite someone with a role per store, the two-factor condition and an expiry. Render inside a `Dialog`.
+
+```ts
+InviteMemberDialog({ accountId, stores, roles, onDone, }: InviteMemberDialogProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/team-dialogs.tsx:265`
+- **Param `props`:** Account, its stores and roles, and what to do when sent.
+- **Returns:** The dialog's content.
+- **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+- **See:** `sendTeamInvitation` — "Send invite".
 
 ### `isPasskeySupported`
 
@@ -388,7 +519,7 @@ Tells whether this browser can use passkeys with the WebAuthn JSON helpers (Chro
 isPasskeySupported(): boolean
 ```
 
-- **File:** `apps/admin/src/auth.ts:351`
+- **File:** `apps/admin/src/auth.ts:367`
 - **Returns:** True when passkeys can be created and used here.
 - **Calls:** —
 - **Called by:** [`admin.PasskeysDialog`](admin.md#passkeysdialog), [`admin.SignInPage`](admin.md#signinpage)
@@ -401,11 +532,26 @@ Lists the signed-in person's passkeys, oldest first.
 listPasskeys(): Promise<readonly PasskeySummary[]>
 ```
 
-- **File:** `apps/admin/src/auth.ts:429`
+- **File:** `apps/admin/src/auth.ts:445`
 - **Returns:** The passkeys.
 - **Throws:** AuthRequestError when signed out or unreachable.
 - **Calls:** —
 - **Called by:** —
+
+### `MemberAccessDialog`
+
+"Edit access": the member's role in each store the person manages.
+
+```ts
+MemberAccessDialog({ accountId, member, stores, roles, onDone, }: MemberDialogProps & { readonly stores: readonly TeamStore[]; readonly roles: readonly AccountRole[]; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/team-dialogs.tsx:412`
+- **Param `props`:** Account, member, the account's stores and roles, and what to do when done.
+- **Returns:** The dialog's content.
+- **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+- **See:** `saveTeamMemberAccess` — "Save access".
 
 ### `NewStoreDetailsPage`
 
@@ -428,7 +574,7 @@ Orders (phase 1).
 OrdersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:75`
+- **File:** `apps/admin/src/pages.tsx:92`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -476,6 +622,20 @@ PasswordRules({ password }: { readonly password: string }): React.JSX.Element
 - **Called by:** —
 - **See:** `findPasswordPolicyProblems` — the same rules the server enforces.
 
+### `PermissionMatrix`
+
+The matrix (screen 85): one row per area with none / view / edit (a radio group per row) and export (a checkbox, only with view or edit).
+
+```ts
+PermissionMatrix({ permissions, disabled, onChange, title, description, }: PermissionMatrixProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/permission-matrix.tsx:73`
+- **Param `props`:** The grants, whether editing is allowed, the change handler, and headings.
+- **Returns:** The card with the table.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
 ### `ProductsPage`
 
 Products (phase 1).
@@ -484,7 +644,7 @@ Products (phase 1).
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:90`
+- **File:** `apps/admin/src/pages.tsx:107`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -510,7 +670,7 @@ Maps a failed identity request to the message the form shows.
 readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey
 ```
 
-- **File:** `apps/admin/src/auth.ts:290`
+- **File:** `apps/admin/src/auth.ts:306`
 - **Param `error`:** What the request threw.
 - **Returns:** The message key.
 - **Calls:** —
@@ -546,6 +706,34 @@ readCachedStores(queryClient: QueryClient): Promise<readonly SetupStore[] | null
 - **Called by:** —
 - **See:** `fetchMyStores` — the request.
 
+### `readInitials`
+
+Makes up to two initials from a name (avatars).
+
+```ts
+readInitials(name: string): string
+```
+
+- **File:** `apps/admin/src/team-dialogs.tsx:65`
+- **Param `name`:** A person's or store's name.
+- **Returns:** The initials, upper-cased.
+- **Calls:** —
+- **Called by:** —
+
+### `readMatrixGrants`
+
+Turns the API's matrix rows into grants per area (missing areas read as none).
+
+```ts
+readMatrixGrants(rows: readonly ({ readonly area: PermissionArea } & MatrixGrant)[]): Record<PermissionArea, MatrixGrant>
+```
+
+- **File:** `apps/admin/src/permission-matrix.tsx:55`
+- **Param `rows`:** One row per area.
+- **Returns:** The grants.
+- **Calls:** —
+- **Called by:** —
+
 ### `readResetPasswordSearch`
 
 Reads the new-password screen's parameters.
@@ -568,7 +756,7 @@ Keeps a post-sign-in destination only when it is a path inside the admin (no ope
 readSafeRedirectPath(value: unknown): string
 ```
 
-- **File:** `apps/admin/src/auth.ts:479`
+- **File:** `apps/admin/src/auth.ts:495`
 - **Param `value`:** The `redirect` search parameter.
 - **Returns:** The path, or `/`.
 - **Calls:** —
@@ -588,6 +776,20 @@ readSignInSearch(search: Record<string, unknown>): SignInSearch
 - **Calls:** —
 - **Called by:** [`admin.SignInPage`](admin.md#signinpage), [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage)
 
+### `readTeamErrorKey`
+
+Maps a refused team request to the message the dialog shows.
+
+```ts
+readTeamErrorKey(error: unknown): keyof AdminCatalog
+```
+
+- **File:** `apps/admin/src/team-dialogs.tsx:80`
+- **Param `error`:** What the request threw.
+- **Returns:** The message key.
+- **Calls:** —
+- **Called by:** [`admin.InviteMemberDialog`](admin.md#invitememberdialog), [`admin.MemberAccessDialog`](admin.md#memberaccessdialog), [`admin.RemoveMemberDialog`](admin.md#removememberdialog), [`admin.TeamPage`](admin.md#teampage), [`admin.TransferOwnershipDialog`](admin.md#transferownershipdialog)
+
 ### `readTotpSecret`
 
 Reads the secret out of an `otpauth://` link for people who type it instead of scanning (screen 53), in groups of four for reading.
@@ -596,7 +798,7 @@ Reads the secret out of an `otpauth://` link for people who type it instead of s
 readTotpSecret(totpUri: string): string
 ```
 
-- **File:** `apps/admin/src/auth.ts:463`
+- **File:** `apps/admin/src/auth.ts:479`
 - **Param `totpUri`:** The link from `enableTwoFactor`.
 - **Returns:** The secret, e.g. `JBSW Y3DP EHPK 3PXP`; empty when the link has none.
 - **Calls:** —
@@ -616,6 +818,21 @@ readVerifyEmailSearch(search: Record<string, unknown>): VerifyEmailSearch
 - **Calls:** —
 - **Called by:** [`admin.VerifyEmailPage`](admin.md#verifyemailpage)
 
+### `RemoveMemberDialog`
+
+"Remove from team": confirms, then removes the member at once.
+
+```ts
+RemoveMemberDialog({ accountId, member, onDone, }: MemberDialogProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/team-dialogs.tsx:480`
+- **Param `props`:** Account, member and what to do when done.
+- **Returns:** The dialog's content.
+- **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+- **See:** `removeTeamMemberAccess` — the request.
+
 ### `removePasskey`
 
 Removes a passkey; that device can no longer sign in with it.
@@ -624,12 +841,28 @@ Removes a passkey; that device can no longer sign in with it.
 removePasskey(id: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:452`
+- **File:** `apps/admin/src/auth.ts:468`
 - **Param `id`:** The passkey.
 - **Returns:** Resolves once removed.
 - **Throws:** AuthRequestError when it is not the person's passkey.
 - **Calls:** —
 - **Called by:** —
+
+### `removeTeamMemberAccess`
+
+Removes a member from the account.
+
+```ts
+removeTeamMemberAccess(accountId: string, userId: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/team-api.ts:193`
+- **Param `accountId`:** The account.
+- **Param `userId`:** The member.
+- **Returns:** Resolves once removed.
+- **Throws:** GraphqlRequestError `OWNER_LOCKED`, `SELF`, `FORBIDDEN`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.RemoveMemberDialog`](admin.md#removememberdialog)
 
 ### `replaceBackupCodes`
 
@@ -639,7 +872,7 @@ Replaces the backup codes; the old ones stop working.
 replaceBackupCodes(password: string): Promise<readonly string[]>
 ```
 
-- **File:** `apps/admin/src/auth.ts:193`
+- **File:** `apps/admin/src/auth.ts:209`
 - **Param `password`:** The current password.
 - **Returns:** The new codes, shown once.
 - **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
@@ -660,7 +893,7 @@ requestGraphql(query: string, variables: Record<string, unknown> = {}): Promise<
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.updateAccountRole`](admin.md#updateaccountrole)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole)
 
 ### `requestPasswordReset`
 
@@ -670,12 +903,27 @@ Asks for a reset link (screen 51). Answers the same whether or not the address e
 requestPasswordReset(email: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:251`
+- **File:** `apps/admin/src/auth.ts:267`
 - **Param `email`:** The address.
 - **Returns:** Resolves once requested.
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
 - **Calls:** —
 - **Called by:** [`admin.ForgotPasswordPage`](admin.md#forgotpasswordpage)
+
+### `resendTeamInvitation`
+
+Sends an invitation again with a new link.
+
+```ts
+resendTeamInvitation(invitationId: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/team-api.ts:146`
+- **Param `invitationId`:** The invitation.
+- **Returns:** Resolves once sent.
+- **Throws:** GraphqlRequestError `NOT_FOUND`, `FORBIDDEN`, `EMAIL_FAILED`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `resetPassword`
 
@@ -685,7 +933,7 @@ Sets a new password from a reset link (screen 52); every session ends.
 resetPassword(token: string, newPassword: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:263`
+- **File:** `apps/admin/src/auth.ts:279`
 - **Param `token`:** The token from the link.
 - **Param `newPassword`:** The new password.
 - **Returns:** Resolves once changed.
@@ -701,9 +949,24 @@ Screen 52: choose a new password from the emailed link; then log in again.
 ResetPasswordPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:455`
+- **File:** `apps/admin/src/auth-pages.tsx:457`
 - **Returns:** The page.
 - **Calls:** [`admin.readResetPasswordSearch`](admin.md#readresetpasswordsearch), [`admin.resetPassword`](admin.md#resetpassword), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
+- **Called by:** —
+
+### `revokeTeamInvitation`
+
+Cancels an invitation; its link stops working.
+
+```ts
+revokeTeamInvitation(invitationId: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/team-api.ts:159`
+- **Param `invitationId`:** The invitation.
+- **Returns:** Resolves once cancelled.
+- **Throws:** GraphqlRequestError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
 ### `RolesPage`
@@ -714,9 +977,9 @@ Screen 85: the roles list and the selected role's editor.
 RolesPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/roles-page.tsx:165`
+- **File:** `apps/admin/src/roles-page.tsx:142`
 - **Returns:** The page.
-- **Calls:** [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`i18n.useI18n`](i18n.md#usei18n)
+- **Calls:** [`admin.createRolesQueryKey`](admin.md#createrolesquerykey), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.formatRoleName`](admin.md#formatrolename), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `saveStoreDetails`
@@ -727,7 +990,7 @@ Screen 03: creates the store, or saves its details when it exists.
 saveStoreDetails(input: StoreDetails, storeId?: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:139`
+- **File:** `apps/admin/src/setup-api.ts:141`
 - **Param `input`:** The details.
 - **Param `storeId`:** The store when editing it.
 - **Returns:** The store.
@@ -743,7 +1006,7 @@ Screen 04: saves languages, currencies and markets.
 saveStoreMarkets(storeId: string, input: StoreMarkets): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:162`
+- **File:** `apps/admin/src/setup-api.ts:164`
 - **Param `storeId`:** The store.
 - **Param `input`:** Markets.
 - **Returns:** The store, now at the plan step.
@@ -759,7 +1022,7 @@ Screen 05: records the plan and starts the trial.
 saveStorePlan(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:179`
+- **File:** `apps/admin/src/setup-api.ts:181`
 - **Param `storeId`:** The store.
 - **Param `plan`:** The plan.
 - **Param `billingInterval`:** Monthly or yearly.
@@ -767,6 +1030,39 @@ saveStorePlan(storeId: string, plan: StorePlanId, billingInterval: BillingInterv
 - **Throws:** GraphqlRequestError `STEP_ORDER`, `NOT_FOUND`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `saveTeamMemberAccess`
+
+Sets a member's roles in the stores the person manages ("Edit access").
+
+```ts
+saveTeamMemberAccess(accountId: string, userId: string, stores: readonly StoreRoleChoice[]): Promise<void>
+```
+
+- **File:** `apps/admin/src/team-api.ts:174`
+- **Param `accountId`:** The account.
+- **Param `userId`:** The member.
+- **Param `stores`:** The roles to hold.
+- **Returns:** Resolves once saved.
+- **Throws:** GraphqlRequestError `OWNER_LOCKED`, `SELF`, `GRANT_EXCEEDS_OWN`, `FORBIDDEN`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.MemberAccessDialog`](admin.md#memberaccessdialog)
+
+### `sendTeamInvitation`
+
+Invites someone (screen 10 "Send invite"); the email goes out at once.
+
+```ts
+sendTeamInvitation(accountId: string, draft: InvitationDraft): Promise<TeamInvitation>
+```
+
+- **File:** `apps/admin/src/team-api.ts:128`
+- **Param `accountId`:** The account.
+- **Param `draft`:** Address, name, stores and roles, two-factor, expiry.
+- **Returns:** The invitation.
+- **Throws:** GraphqlRequestError `ALREADY_MEMBER`, `GRANT_EXCEEDS_OWN`, `VALIDATION`, `EMAIL_FAILED`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.InviteMemberDialog`](admin.md#invitememberdialog)
 
 ### `sendVerificationCode`
 
@@ -776,7 +1072,7 @@ Emails a new 6-digit code (screen 02 "Resend"); the previous code stops working.
 sendVerificationCode(email: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:228`
+- **File:** `apps/admin/src/auth.ts:244`
 - **Param `email`:** The address to confirm.
 - **Returns:** Resolves once requested.
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
@@ -791,7 +1087,7 @@ Settings (phase 1).
 SettingsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:120`
+- **File:** `apps/admin/src/pages.tsx:137`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -817,7 +1113,7 @@ Screen 50: log in. An unconfirmed account goes to the code screen (a new code is
 SignInPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:120`
+- **File:** `apps/admin/src/auth-pages.tsx:122`
 - **Returns:** The page.
 - **Calls:** [`admin.isPasskeySupported`](admin.md#ispasskeysupported), [`admin.readSafeRedirectPath`](admin.md#readsaferedirectpath), [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.signInWithEmail`](admin.md#signinwithemail), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -830,7 +1126,7 @@ Signs in (screen 50). With two-factor on, no session is opened until `verifyTwoF
 signInWithEmail(input: { email: string; password: string; rememberMe: boolean; }): Promise<SignInResult>
 ```
 
-- **File:** `apps/admin/src/auth.ts:115`
+- **File:** `apps/admin/src/auth.ts:131`
 - **Param `input`:** Email, password, and whether to stay signed in for 30 days.
 - **Returns:** Whether a second step is needed.
 - **Throws:** AuthRequestError 401 for wrong credentials, 403 `EMAIL_NOT_VERIFIED`.
@@ -846,7 +1142,7 @@ Signs in with a passkey (screen 50b): the browser offers the passkeys saved for 
 signInWithPasskey(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:383`
+- **File:** `apps/admin/src/auth.ts:399`
 - **Returns:** Resolves once the session is open.
 - **Throws:** AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_FAILED`, or the server's refusal.
 - **Calls:** —
@@ -860,9 +1156,24 @@ Signs out and ends the session on the server.
 signOut(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:217`
+- **File:** `apps/admin/src/auth.ts:233`
 - **Returns:** Resolves once the cookie is cleared.
 - **Throws:** AuthRequestError when the server cannot be reached.
+- **Calls:** —
+- **Called by:** —
+
+### `signUpFromInvitation`
+
+Creates the account of someone joining from an invitation link (screen 55): the address comes from the invitation, so no email code is needed, and they are signed in at once.
+
+```ts
+signUpFromInvitation(input: { token: string; name: string; password: string; }): Promise<void>
+```
+
+- **File:** `apps/admin/src/auth.ts:108`
+- **Param `input`:** The link's token, their name and a password.
+- **Returns:** Resolves once signed in.
+- **Throws:** AuthRequestError `INVITATION_INVALID`, `USER_EXISTS` (409), `PASSWORD_POLICY_VIOLATION`.
 - **Calls:** —
 - **Called by:** —
 
@@ -874,7 +1185,7 @@ Screen 01: create an account; then the code screen.
 SignUpPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:239`
+- **File:** `apps/admin/src/auth-pages.tsx:241`
 - **Returns:** The page.
 - **Calls:** [`admin.signUpWithEmail`](admin.md#signupwithemail), [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
 - **Called by:** —
@@ -946,6 +1257,51 @@ StoreReadyPage(): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `TeamPage`
+
+Screen 09: the account's team.
+
+```ts
+TeamPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/team-page.tsx:161`
+- **Returns:** The page.
+- **Calls:** [`admin.createRolesQueryKey`](admin.md#createrolesquerykey), [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess)
+- **Called by:** —
+
+### `transferOwnership`
+
+Makes another member the owner (screen 09b).
+
+```ts
+transferOwnership(accountId: string, newOwnerUserId: string, confirmation: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/team-api.ts:209`
+- **Param `accountId`:** The account.
+- **Param `newOwnerUserId`:** The member taking over.
+- **Param `confirmation`:** The account's name, as typed.
+- **Returns:** Resolves once transferred.
+- **Throws:** GraphqlRequestError `TWO_FACTOR_REQUIRED`, `CONFIRMATION_MISMATCH`, `FORBIDDEN`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.TransferOwnershipDialog`](admin.md#transferownershipdialog)
+
+### `TransferOwnershipDialog`
+
+Figma 09b: make another member the owner. Needs a member with two-factor on, and the account's name typed exactly.
+
+```ts
+TransferOwnershipDialog({ accountId, accountName, members, initialUserId, onDone, }: TransferOwnershipDialogProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/team-dialogs.tsx:544`
+- **Param `props`:** Account, members, the preselected one, and what to do when done.
+- **Returns:** The dialog's content.
+- **Calls:** [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.transferOwnership`](admin.md#transferownership), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+- **See:** `transferOwnership` — the request.
+
 ### `TwoFactorChallengePage`
 
 Screen 54: the second sign-in step. A code from the app, or a backup code; optionally trust this browser for 30 days. Codes by WhatsApp are deferred (phase 1 decision).
@@ -984,7 +1340,7 @@ Saves a role ("Save role").
 updateAccountRole(roleId: string, draft: RoleDraft): Promise<AccountRole>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:101`
+- **File:** `apps/admin/src/roles-api.ts:118`
 - **Param `roleId`:** The role.
 - **Param `draft`:** Name, grants and limits.
 - **Returns:** The role.
@@ -1000,7 +1356,7 @@ Renames a passkey.
 updatePasskeyName(id: string, name: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:441`
+- **File:** `apps/admin/src/auth.ts:457`
 - **Param `id`:** The passkey.
 - **Param `name`:** The new label.
 - **Returns:** Resolves once saved.
@@ -1030,7 +1386,7 @@ Second sign-in step with a backup code (screen 54); each code works once.
 verifyBackupCode(code: string, trustDevice: boolean): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:182`
+- **File:** `apps/admin/src/auth.ts:198`
 - **Param `code`:** One of the backup codes.
 - **Param `trustDevice`:** Skip this step on this browser for 30 days.
 - **Returns:** Resolves once the session is open.
@@ -1046,7 +1402,7 @@ Confirms the email with its code and opens a session (screen 02).
 verifyEmailCode(email: string, otp: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:240`
+- **File:** `apps/admin/src/auth.ts:256`
 - **Param `email`:** The address being confirmed.
 - **Param `otp`:** The 6 digits from the email.
 - **Returns:** Resolves once confirmed and signed in.
@@ -1062,7 +1418,7 @@ Screen 02: enter the 6-digit code; success signs in and opens the admin.
 VerifyEmailPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/auth-pages.tsx:325`
+- **File:** `apps/admin/src/auth-pages.tsx:327`
 - **Returns:** The page.
 - **Calls:** [`admin.readVerifyEmailSearch`](admin.md#readverifyemailsearch), [`admin.sendVerificationCode`](admin.md#sendverificationcode), [`admin.verifyEmailCode`](admin.md#verifyemailcode), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -1075,7 +1431,7 @@ Second sign-in step with the app code (screen 54).
 verifyTwoFactorCode(code: string, trustDevice: boolean): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:170`
+- **File:** `apps/admin/src/auth.ts:186`
 - **Param `code`:** The 6 digits the app shows.
 - **Param `trustDevice`:** Skip this step on this browser for 30 days.
 - **Returns:** Resolves once the session is open.

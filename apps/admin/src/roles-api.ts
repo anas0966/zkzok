@@ -9,6 +9,10 @@ import { requestGraphql } from './graphql-client.ts';
 export interface AccountRef {
   readonly id: string;
   readonly name: string;
+  /** True while their invitation's two-factor condition is unmet (P1-06). */
+  readonly twoFactorSetupRequired: boolean;
+  /** What they may do across the account (actions are shown or hidden by it). */
+  readonly permissions: readonly AreaPermission[];
 }
 
 /** One row of the matrix. */
@@ -41,6 +45,17 @@ export interface RoleDraft {
   readonly limits: RoleLimitsValue;
 }
 
+/**
+ * Builds the cache key of an account's roles (the roles editor and the team screens share it).
+ *
+ * @param accountId - The account whose roles are cached.
+ * @returns The query key.
+ */
+export const createRolesQueryKey = (accountId: string) => ['roles', accountId] as const;
+
+/** Cache key of the person's accounts. */
+export const ACCOUNTS_QUERY_KEY = ['my-accounts'] as const;
+
 const ROLE_FIELDS =
   'id name template memberCount permissions { area level export } limits { hideCustomerContact refundApprovalThresholdUsd }';
 
@@ -52,7 +67,9 @@ const ROLE_FIELDS =
  * @throws GraphqlRequestError when signed out or unreachable.
  */
 export async function fetchMyAccounts(): Promise<readonly AccountRef[]> {
-  const result = await requestGraphql<{ myAccounts: AccountRef[] }>('{ myAccounts { id name } }');
+  const result = await requestGraphql<{ myAccounts: AccountRef[] }>(
+    '{ myAccounts { id name twoFactorSetupRequired permissions { area level export } } }',
+  );
   return result.myAccounts;
 }
 

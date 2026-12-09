@@ -20,8 +20,10 @@ import {
   SignUpPage,
   VerifyEmailPage,
 } from './auth-pages.tsx';
+import { AcceptInvitePage } from './invite-page.tsx';
 import { CustomersPage, HomePage, OrdersPage, ProductsPage, SettingsPage } from './pages.tsx';
 import { ProfilePage } from './profile-page.tsx';
+import { ACCOUNTS_QUERY_KEY, fetchMyAccounts } from './roles-api.ts';
 import { RolesPage } from './roles-page.tsx';
 import { readResetPasswordSearch, readSignInSearch, readVerifyEmailSearch } from './search.ts';
 import { readCachedSession, readCachedStores } from './session.ts';
@@ -34,6 +36,7 @@ import {
   StoreReadyPage,
 } from './setup-pages.tsx';
 import { AdminShell } from './shell.tsx';
+import { TeamPage } from './team-page.tsx';
 import { TwoFactorChallengePage, TwoFactorSetupPage } from './two-factor-pages.tsx';
 
 /** What every route can reach. */
@@ -63,12 +66,25 @@ const appRoute = createRoute({
     const user = await readCachedSession(context.queryClient);
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     if (!user) throw redirect({ to: '/sign-in', search: { redirect: location.href } });
-    // A person without a store starts with the setup wizard (screen 03).
+    // A person without any store or account starts with the setup wizard (screen 03); a
+    // member without a store yet (or waiting on two-factor) stays in the admin.
     const stores = await readCachedStores(context.queryClient);
-    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-    if (stores?.length === 0) throw redirect({ to: '/setup' });
+    if (stores?.length === 0) {
+      const accounts = await context.queryClient
+        .query({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts })
+        .catch(() => null);
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      if (accounts?.length === 0) throw redirect({ to: '/setup' });
+    }
     return { user };
   },
+});
+
+/** An invitation link (screen 55): open to everyone, signed in or not, in the guest layout. */
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: '_invite',
+  component: AuthLayout,
 });
 
 /** The setup wizard (screens 03–06): signed in, full screen, outside the admin shell. */
@@ -137,6 +153,13 @@ const routeTree = rootRoute.addChildren([
       validateSearch: readResetPasswordSearch,
     }),
   ]),
+  inviteRoute.addChildren([
+    createRoute({
+      getParentRoute: () => inviteRoute,
+      path: '/invite/$token',
+      component: AcceptInvitePage,
+    }),
+  ]),
   setupRoute.addChildren([
     createRoute({
       getParentRoute: () => setupRoute,
@@ -169,6 +192,7 @@ const routeTree = rootRoute.addChildren([
     createPageRoute('/customers', CustomersPage),
     createPageRoute('/settings', SettingsPage),
     createPageRoute('/profile', ProfilePage),
+    createPageRoute('/team', TeamPage),
     createPageRoute('/team/roles', RolesPage),
     createPageRoute('/team/roles/$roleId', RolesPage),
     createPageRoute('/profile/two-factor', TwoFactorSetupPage),

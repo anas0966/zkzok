@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { createIdentityAuth } from '@zkzok/core/identity';
 import type { Mailer, OutgoingEmail } from '@zkzok/core/mail';
+import { readInvitedEmail } from '@zkzok/core/team';
 import { closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { readApiConfig } from '../src/config.ts';
@@ -29,6 +30,7 @@ const auth = createIdentityAuth({
   mailer,
   rateLimitStorage: createValkeyRateLimitStorage(valkey),
   checkLeakedPasswords: false,
+  readInvitedEmail: (token) => readInvitedEmail(database, token),
   logger: { warn: () => undefined, error: () => undefined },
 });
 

@@ -9,6 +9,7 @@ import type { DatabaseClient } from '@zkzok/db';
 import { GraphQLError } from 'graphql';
 import { ServiceError } from '../errors.ts';
 import type { SignedInUser } from '../modules/identity/index.ts';
+import type { Mailer } from '../modules/mail/index.ts';
 import {
   hasAccess,
   type PermissionArea,
@@ -59,6 +60,10 @@ export interface GraphqlContext {
   readonly database: DatabaseClient;
   /** Root domain of store addresses, e.g. `zkzok.com` (`<subdomain>.zkzok.com`). */
   readonly storefrontDomain: string;
+  /** Sends emails the API triggers (team invitations). */
+  readonly mailer: Mailer;
+  /** Public origin of the admin, for links in emails. */
+  readonly appUrl: string;
   /** Counts one request against a named limit for this client. */
   readonly consumeRateLimit: (
     name: string,
@@ -184,7 +189,13 @@ export function requireViewer(context: GraphqlContext): SignedInGraphqlContext {
 /** The one builder every module adds to; `createGraphqlSchema` turns it into a schema. */
 export const builder = new SchemaBuilder<{
   Context: GraphqlContext;
-  AuthScopes: { signedIn: boolean; storeAccess: ScopedAccess; accountAccess: ScopedAccess };
+  AuthScopes: {
+    /** Open to anyone, stated on purpose (an invitation preview); rate-limit such fields. */
+    public: boolean;
+    signedIn: boolean;
+    storeAccess: ScopedAccess;
+    accountAccess: ScopedAccess;
+  };
   DefaultFieldNullability: false;
   Scalars: { DateTime: { Input: Date; Output: Date } };
 }>({
@@ -192,6 +203,7 @@ export const builder = new SchemaBuilder<{
   defaultFieldNullability: false,
   scopeAuth: {
     authScopes: (context) => ({
+      public: true,
       signedIn: context.viewer !== null,
       storeAccess: (scope) => checkScopedAccess(context, 'store', scope),
       accountAccess: (scope) => checkScopedAccess(context, 'account', scope),

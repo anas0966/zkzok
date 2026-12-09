@@ -2,7 +2,23 @@
 
 # Module `accounts`
 
-6 functions · calls into: db
+12 functions · calls into: db
+
+### `addAccountMember`
+
+Adds a person to an account (accepting an invitation). The caller has checked the invitation; nothing changes when they are already a member.
+
+```ts
+addAccountMember(client: DatabaseClient, { accountId, userId, role, twoFactorRequired }: NewAccountMember): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:161`
+- **Param `client`:** The database client (app role).
+- **Param `member`:** Account, person, role and the two-factor condition.
+- **Returns:** True when they were added, false when they already belonged.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`team.acceptInvitation`](team.md#acceptinvitation)
+- **See:** `acceptInvitation` — the only caller.
 
 ### `countAccountOwners`
 
@@ -12,7 +28,7 @@ Counts an account's owners (screen 85 shows it next to the Owner role).
 countAccountOwners(client: DatabaseClient, userId: string, accountId: string): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/accounts/service.ts:95`
+- **File:** `packages/core/src/modules/accounts/service.ts:251`
 - **Param `client`:** The database client (app role).
 - **Param `userId`:** Who is asking (a member of the account).
 - **Param `accountId`:** The account.
@@ -37,6 +53,23 @@ createAccountForOwner(client: DatabaseClient, { ownerUserId, name }: NewAccount)
 - **Called by:** [`stores.createStore`](stores.md#createstore)
 - **See:** `listUserAccountIds` — finds it again.
 
+### `findAccountMember`
+
+Reads a person's membership of an account, within that account's context.
+
+```ts
+findAccountMember(client: DatabaseClient, userId: string, accountId: string): Promise<AccountMember | null>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:90`
+- **Param `client`:** The database client (app role).
+- **Param `userId`:** The person.
+- **Param `accountId`:** The account.
+- **Returns:** Their membership, or `null` when they are not a member.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`accounts.findAccountMemberRole`](accounts.md#findaccountmemberrole), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.inviteTeamMember`](team.md#inviteteammember), [`team.isTwoFactorSetupRequired`](team.md#istwofactorsetuprequired), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **See:** `findAccountMemberRole` — the role alone.
+
 ### `findAccountMemberRole`
 
 Reads a person's role on an account, within that account's context.
@@ -45,14 +78,47 @@ Reads a person's role on an account, within that account's context.
 findAccountMemberRole(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRole | null>
 ```
 
-- **File:** `packages/core/src/modules/accounts/service.ts:73`
+- **File:** `packages/core/src/modules/accounts/service.ts:113`
 - **Param `client`:** The database client (app role).
 - **Param `userId`:** The person.
 - **Param `accountId`:** The account.
 - **Returns:** Their account role (`owner`), or `null` when they are not a member.
+- **Calls:** [`accounts.findAccountMember`](accounts.md#findaccountmember)
+- **Called by:** [`stores.createStore`](stores.md#createstore)
+- **See:** `findAccountMember` — the whole membership.
+
+### `findAccountName`
+
+Reads an account's name in its own context, for someone who is not a member yet (an invitation's preview and email). The caller has proven the link to the account.
+
+```ts
+findAccountName(client: DatabaseClient, accountId: string): Promise<string | null>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:233`
+- **Param `client`:** The database client (app role).
+- **Param `accountId`:** The account.
+- **Returns:** Its name, or `null` when it does not exist.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`permissions.filterVisibleStoreIds`](permissions.md#filtervisiblestoreids), [`permissions.resolveAccountAccess`](permissions.md#resolveaccountaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.createStore`](stores.md#createstore)
-- **See:** `listUserAccountIds` — their accounts.
+- **Called by:** [`accounts.listUserAccounts`](accounts.md#listuseraccounts), [`team.describeInvitation`](team.md#describeinvitation), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **See:** `listUserAccounts` — for members.
+
+### `listAccountMembers`
+
+Lists an account's members, oldest first. The caller checks the asker may see the team.
+
+```ts
+listAccountMembers(client: DatabaseClient, userId: string, accountId: string): Promise<AccountMember[]>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:130`
+- **Param `client`:** The database client (app role).
+- **Param `userId`:** Who asks (a member).
+- **Param `accountId`:** The account.
+- **Returns:** The memberships.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`team.listTeamMembers`](team.md#listteammembers)
+- **See:** `listTeamMembers` — the team list built on it.
 
 ### `listUserAccountIds`
 
@@ -78,11 +144,11 @@ Lists the accounts a person belongs to, with their names, oldest membership firs
 listUserAccounts(client: DatabaseClient, userId: string): Promise<AccountSummary[]>
 ```
 
-- **File:** `packages/core/src/modules/accounts/service.ts:123`
+- **File:** `packages/core/src/modules/accounts/service.ts:279`
 - **Param `client`:** The database client (app role).
 - **Param `userId`:** The person.
 - **Returns:** The accounts.
-- **Calls:** [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`accounts.findAccountName`](accounts.md#findaccountname), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids)
 - **Called by:** —
 - **See:** `listUserAccountIds` — ids only.
 
@@ -94,7 +160,44 @@ Marks the accounts module's GraphQL types as registered (importing this file add
 registerAccountGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/accounts/graphql.ts:34`
+- **File:** `packages/core/src/modules/accounts/graphql.ts:35`
 - **Returns:** The root fields it adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+
+### `removeAccountMember`
+
+Removes a person from an account. The caller checks the right to do so.
+
+```ts
+removeAccountMember(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:185`
+- **Param `client`:** The database client (app role).
+- **Param `userId`:** Who removes them.
+- **Param `accountId`:** The account.
+- **Param `memberUserId`:** The person leaving.
+- **Returns:** Resolves once removed.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`team.removeTeamMember`](team.md#removeteammember)
+- **See:** `removeTeamMember` — the checks.
+
+### `setAccountMemberRole`
+
+Changes a person's role on an account (ownership transfer). The caller checks the right.
+
+```ts
+setAccountMemberRole(client: DatabaseClient, userId: string, accountId: string, memberUserId: string, role: AccountRole): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:209`
+- **Param `client`:** The database client (app role).
+- **Param `userId`:** Who changes it.
+- **Param `accountId`:** The account.
+- **Param `memberUserId`:** The person.
+- **Param `role`:** Their new role.
+- **Returns:** Resolves once changed.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **See:** `transferAccountOwnership` — the checks.

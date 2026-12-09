@@ -47,6 +47,8 @@ function createContext(userId: string | null, allowed = true): GraphqlContext {
     access: userId ? createAccessEvaluator(database, userId) : null,
     database,
     storefrontDomain: 'zkzok.com',
+    mailer: { sendMail: () => Promise.resolve(), close: () => undefined },
+    appUrl: 'http://localhost:4320',
     consumeRateLimit: () => Promise.resolve({ allowed }),
   };
 }
@@ -88,6 +90,19 @@ describe('default deny', () => {
         });
       }
     }
+  });
+
+  it('opens only the invitation preview to anyone, on purpose', () => {
+    const open: string[] = [];
+    for (const type of [schema.getQueryType(), schema.getMutationType()]) {
+      if (!type || !isObjectType(type)) throw new Error('missing root type');
+      for (const field of Object.values(type.getFields())) {
+        const options = field.extensions['pothosOptions'] as { authScopes?: unknown } | undefined;
+        const scopes = options?.authScopes as { public?: boolean } | undefined;
+        if (typeof scopes === 'object' && scopes.public) open.push(field.name);
+      }
+    }
+    expect(open).toEqual(['invitation']);
   });
 
   it('refuses a request without a session', async () => {
@@ -362,5 +377,46 @@ describe('permissions over GraphQL (P1-05)', () => {
     expect(role.template).toBeNull();
     expect(role.permissions.find((row) => row.area === 'marketing')?.level).toBe('edit');
     expect(role.limits).toEqual({ hideCustomerContact: true, refundApprovalThresholdUsd: null });
+  });
+});
+
+describe('the team over GraphQL (P1-06)', () => {
+  it('answers an unusable invitation link the same way, signed in or not, within a rate limit', async () => {
+    const query = 'query ($token: String!) { invitation(token: $token) { email } }';
+    for (const context of [createContext(null), createContext(randomUUID())]) {
+      expect(readErrorCode(await run(query, context, { token: 'nope' }))).toBe(
+        'INVITATION_INVALID',
+      );
+    }
+    expect(readErrorCode(await run(query, createContext(null, false), { token: 'nope' }))).toBe(
+      'RATE_LIMITED',
+    );
+  });
+
+  it('serves the team to who may see it, and hides it from others', async () => {
+    const owner = randomUUID();
+    await run(
+      `mutation ($input: StoreDetailsInput!) { createStore(input: $input) { id } }`,
+      createContext(owner),
+      { input: detailsInput() },
+    );
+    const accounts = await run('{ myAccounts { id } }', createContext(owner));
+    const accountId = (accounts.data as { myAccounts: { id: string }[] }).myAccounts[0]?.id ?? '';
+    const query =
+      'query ($id: ID!) { teamMembers(accountId: $id) { userId isOwner } teamInvitations(accountId: $id) { id } }';
+    expect(readErrorCode(await run(query, createContext(randomUUID()), { id: accountId }))).toBe(
+      'NOT_FOUND',
+    );
+    const member = randomUUID();
+    await runInTenantContext(database, { accountId }, (tx) =>
+      tx.insert(accountMembers).values({ accountId, userId: member, role: 'member' }),
+    );
+    expect(readErrorCode(await run(query, createContext(member), { id: accountId }))).toBe(
+      'FORBIDDEN',
+    );
+    const own = await run(query, createContext(owner), { id: accountId });
+    // The owner here has no identity row (stand-in session), so the list is empty.
+    expect(own.errors).toBeUndefined();
+    expect(own.data).toEqual({ teamMembers: [], teamInvitations: [] });
   });
 });

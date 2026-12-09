@@ -55,6 +55,8 @@ export function AuthLayout(): React.JSX.Element {
   const onSignIn = pathname === '/sign-in';
   // Figma 54: the second step offers "Use another account" instead.
   const onChallenge = pathname === '/two-factor';
+  // Figma 55: the invitation page leads the visitor itself (join, sign in, or sign out).
+  const onInvite = pathname.startsWith('/invite/');
   return (
     <div className="flex min-h-svh bg-background text-foreground">
       <div className="flex flex-1 flex-col p-6">
@@ -64,7 +66,7 @@ export function AuthLayout(): React.JSX.Element {
             {t('admin.appName')}
           </span>
           <div className="flex items-center gap-2">
-            {onChallenge ? (
+            {onInvite ? null : onChallenge ? (
               <Button variant="ghost" asChild>
                 <Link to="/sign-in">{t('admin.auth.twoFactor.otherAccount')}</Link>
               </Button>

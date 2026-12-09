@@ -3,7 +3,8 @@
  * every sentence from `messages/<locale>.json`.
  * @module identity
  */
-import { createTranslator, getTextDirection, type SupportedLocale } from '@zkzok/i18n';
+import { createTranslator, type SupportedLocale } from '@zkzok/i18n';
+import { renderEmailDocument, type EmailBlock } from '../mail/index.ts';
 import ar from './messages/ar.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 
@@ -45,66 +46,6 @@ export interface RenderedEmail {
   readonly html: string;
 }
 
-/** Characters that change meaning inside HTML text or a quoted attribute. */
-const HTML_ESCAPES: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-/**
- * Escapes text for HTML content or a double-quoted attribute.
- *
- * @param text - Untrusted text, e.g. a user's name.
- * @returns The text with `& < > " '` escaped.
- */
-function encodeHtmlEntities(text: string): string {
-  return text.replaceAll(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
-}
-
-/** One block of an email body. */
-type EmailBlock =
-  | { readonly type: 'paragraph'; readonly text: string }
-  | { readonly type: 'code'; readonly text: string }
-  | { readonly type: 'link'; readonly label: string; readonly url: string };
-
-/**
- * Lays the blocks out as plain text: one paragraph per block, links as `label: url`.
- *
- * @param blocks - The body.
- * @returns The plain-text body.
- */
-function renderTextBody(blocks: readonly EmailBlock[]): string {
-  return blocks
-    .map((block) => (block.type === 'link' ? `${block.label}: ${block.url}` : block.text))
-    .join('\n\n');
-}
-
-/**
- * Lays the blocks out as a minimal, inline-styled HTML document in the language's direction.
- * Every value is escaped.
- *
- * @param blocks - The body.
- * @param locale - Sets `lang` and `dir`.
- * @returns The HTML document.
- */
-function renderHtmlBody(blocks: readonly EmailBlock[], locale: SupportedLocale): string {
-  const body = blocks
-    .map((block) => {
-      if (block.type === 'code') {
-        return `<p style="font-size:28px;letter-spacing:6px;font-weight:700;margin:16px 0" dir="ltr">${encodeHtmlEntities(block.text)}</p>`;
-      }
-      if (block.type === 'link') {
-        return `<p style="margin:16px 0"><a href="${encodeHtmlEntities(block.url)}" style="font-weight:600">${encodeHtmlEntities(block.label)}</a></p>`;
-      }
-      return `<p style="margin:12px 0">${encodeHtmlEntities(block.text)}</p>`;
-    })
-    .join('');
-  return `<!doctype html><html lang="${locale}" dir="${getTextDirection(locale)}"><body style="font-family:system-ui,sans-serif;line-height:1.6">${body}</body></html>`;
-}
-
 /**
  * Renders an identity email in the recipient's language.
  *
@@ -112,6 +53,7 @@ function renderHtmlBody(blocks: readonly EmailBlock[], locale: SupportedLocale):
  * @param locale - The recipient's language.
  * @returns Subject, plain text and HTML.
  * @see createTranslator - every sentence comes from the identity catalogs.
+ * @see renderEmailDocument - the shared layout.
  */
 export function renderIdentityEmail(email: IdentityEmail, locale: SupportedLocale): RenderedEmail {
   const t = createTranslator(locale, IDENTITY_EMAIL_CATALOGS[locale]);
@@ -158,5 +100,5 @@ export function renderIdentityEmail(email: IdentityEmail, locale: SupportedLocal
       break;
   }
   blocks.push({ type: 'paragraph', text: t('email.footer') });
-  return { subject, text: renderTextBody(blocks), html: renderHtmlBody(blocks, locale) };
+  return { subject, ...renderEmailDocument(blocks, locale) };
 }

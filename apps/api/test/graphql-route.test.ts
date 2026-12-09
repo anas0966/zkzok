@@ -24,6 +24,8 @@ const app = buildServer({
     storefrontDomain: 'zkzok.com',
     trustedOrigins: [config.APP_URL],
     consumeRateLimit: () => Promise.resolve({ allowed: true, retryAfter: null }),
+    mailer: { sendMail: () => Promise.resolve(), close: () => undefined },
+    appUrl: config.APP_URL,
   },
 });
 

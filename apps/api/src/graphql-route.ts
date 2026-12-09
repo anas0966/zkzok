@@ -5,6 +5,7 @@
  * @module api
  */
 import type { IdentityAuth } from '@zkzok/core/identity';
+import type { Mailer } from '@zkzok/core/mail';
 import {
   QUERY_LIMITS,
   createGraphqlSchema,
@@ -33,6 +34,10 @@ export interface GraphqlRouteDependencies {
   readonly trustedOrigins: readonly string[];
   /** The shared rate-limit counter. */
   readonly consumeRateLimit: (key: string, rule: RateLimitRule) => Promise<RateLimitDecision>;
+  /** Sends emails the API triggers (team invitations). */
+  readonly mailer: Mailer;
+  /** Public origin of the admin, for links in emails. */
+  readonly appUrl: string;
 }
 
 /**
@@ -86,7 +91,7 @@ async function refuseForgedRequest(
  * another site trigger queries with the person's cookie.
  *
  * @param app - The Fastify instance.
- * @param dependencies - Session reader, database, domain, origins and rate-limit counter.
+ * @param dependencies - Session reader, database, domain, origins, rate-limit counter, mailer.
  * @returns Nothing; the route is added to `app`.
  * @see createGraphqlSchema - the schema.
  */
@@ -98,6 +103,8 @@ export function registerGraphqlRoute(
     storefrontDomain,
     trustedOrigins,
     consumeRateLimit,
+    mailer,
+    appUrl,
   }: GraphqlRouteDependencies,
 ): void {
   const origins = new Set(trustedOrigins);
@@ -121,6 +128,8 @@ export function registerGraphqlRoute(
         access: viewer ? createAccessEvaluator(database, viewer.userId) : null,
         database,
         storefrontDomain,
+        mailer,
+        appUrl,
         consumeRateLimit: (name, rule) => consumeRateLimit(`graphql:${name}:${req.ip}`, rule),
       };
     },

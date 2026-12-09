@@ -2,7 +2,7 @@
 
 # Module `db`
 
-12 functions · calls into: config
+14 functions · calls into: config
 
 ### `assertTenantIsolation`
 
@@ -59,7 +59,7 @@ Policies for a table owned by an account: rows are visible and writable only whe
 createAccountScopedPolicies(accountColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:29`
+- **File:** `packages/db/src/policies.ts:30`
 - **Param `accountColumn`:** The table's `account_id` column (or `accounts.id`).
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -82,6 +82,21 @@ createDatabaseClient(url: string, options: DatabaseClientOptions = {}): Database
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`db.runMigrations`](db.md#runmigrations)
 - **See:** `closeDatabaseClient` — closes it.
 
+### `createSecretReadPolicies`
+
+A read-only policy for rows reached by a secret before any membership exists (e.g. an invitation opened from its emailed link): rows whose stored SHA-256 equals `app.secret_hash`. Only someone holding the secret can produce the hash, so no other row of any tenant becomes readable. Use alongside `createAccountScopedPolicies`.
+
+```ts
+createSecretReadPolicies(secretHashColumn: PgColumn): PgPolicy[]
+```
+
+- **File:** `packages/db/src/policies.ts:80`
+- **Param `secretHashColumn`:** The table's column holding the secret's SHA-256 (hex).
+- **Returns:** The policies, for the table's extra config.
+- **Calls:** —
+- **Called by:** —
+- **See:** `runInTenantContext` — sets `app.secret_hash`.
+
 ### `createStoreScopedPolicies`
 
 Policies for a table owned by a store: rows are visible and writable only when the column equals `app.store_id`.
@@ -90,7 +105,7 @@ Policies for a table owned by a store: rows are visible and writable only when t
 createStoreScopedPolicies(storeColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:44`
+- **File:** `packages/db/src/policies.ts:45`
 - **Param `storeColumn`:** The table's `store_id` column.
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -105,7 +120,7 @@ A read-only policy letting a person see their own rows (e.g. their memberships) 
 createUserReadPolicies(userColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:60`
+- **File:** `packages/db/src/policies.ts:61`
 - **Param `userColumn`:** The table's `user_id` column.
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -160,22 +175,39 @@ readDatabaseConfig(environment: Readonly<Record<string, string | undefined>>): D
 
 ### `runInTenantContext`
 
-Runs work in one transaction whose tenant settings (`app.user_id`, `app.account_id`, `app.store_id`) are local to that transaction, so they never leak to another request on the same pooled connection. Everything is rolled back when the work fails.
+Runs work in one transaction whose tenant settings (`app.user_id`, `app.account_id`, `app.store_id`, `app.secret_hash`) are local to that transaction, so they never leak to another request on the same pooled connection. Everything is rolled back when the work fails.
 
 ```ts
 runInTenantContext(client: DatabaseClient, context: TenantContext, work: (tx: TenantTransaction) => Promise<T>): Promise<T>
 ```
 
-- **File:** `packages/db/src/tenant-context.ts:44`
+- **File:** `packages/db/src/tenant-context.ts:53`
 - **Param `client`:** The database client (app role).
-- **Param `context`:** User, account and store ids (UUIDs).
+- **Param `context`:** User, account and store ids (UUIDs), and a secret's hash.
 - **Param `work`:** The queries to run.
 - **Returns:** What the work returns.
 - **Throws:** Error naming the field when an id is not a UUID, or whatever the work throws.
 - **Calls:** —
-- **Called by:** [`accounts.countAccountOwners`](accounts.md#countaccountowners), [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMemberRole`](accounts.md#findaccountmemberrole), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`accounts.listUserAccounts`](accounts.md#listuseraccounts), [`db.assertTenantIsolation`](db.md#asserttenantisolation), [`permissions.assignStoreRole`](permissions.md#assignstorerole), [`permissions.createRole`](permissions.md#createrole), [`permissions.deleteRole`](permissions.md#deleterole), [`permissions.filterVisibleStoreIds`](permissions.md#filtervisiblestoreids), [`permissions.listAccountRoles`](permissions.md#listaccountroles), [`permissions.resolveAccountAccess`](permissions.md#resolveaccountaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`permissions.updateRole`](permissions.md#updaterole), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.listUserStores`](stores.md#listuserstores), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
+- **Called by:** [`accounts.addAccountMember`](accounts.md#addaccountmember), [`accounts.countAccountOwners`](accounts.md#countaccountowners), [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMember`](accounts.md#findaccountmember), [`accounts.findAccountName`](accounts.md#findaccountname), [`accounts.listAccountMembers`](accounts.md#listaccountmembers), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`accounts.removeAccountMember`](accounts.md#removeaccountmember), [`accounts.setAccountMemberRole`](accounts.md#setaccountmemberrole), [`db.assertTenantIsolation`](db.md#asserttenantisolation), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.createRole`](permissions.md#createrole), [`permissions.deleteRole`](permissions.md#deleterole), [`permissions.filterVisibleStoreIds`](permissions.md#filtervisiblestoreids), [`permissions.findTemplateRoleId`](permissions.md#findtemplateroleid), [`permissions.listAccountRoleAssignments`](permissions.md#listaccountroleassignments), [`permissions.listAccountRoles`](permissions.md#listaccountroles), [`permissions.listAccountRolesById`](permissions.md#listaccountrolesbyid), [`permissions.removeMemberStoreRoles`](permissions.md#removememberstoreroles), [`permissions.replaceMemberStoreRoles`](permissions.md#replacememberstoreroles), [`permissions.resolveAccountAccess`](permissions.md#resolveaccountaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`permissions.updateRole`](permissions.md#updaterole), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.listAccountStoreNames`](stores.md#listaccountstorenames), [`stores.listUserStores`](stores.md#listuserstores), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.inviteTeamMember`](team.md#inviteteammember), [`team.listPendingInvitations`](team.md#listpendinginvitations), [`team.resendInvitation`](team.md#resendinvitation), [`team.revokeInvitation`](team.md#revokeinvitation)
 - **See:** `createAccountScopedPolicies` — policies that read `app.account_id`.
 - **See:** `createStoreScopedPolicies` — policies that read `app.store_id`.
+
+### `runInTransaction`
+
+Runs several services in one transaction, so their writes commit or roll back together (e.g. accepting an invitation adds a member and their store roles). Each service still opens its own `runInTenantContext`, which becomes a savepoint inside this transaction.
+
+```ts
+runInTransaction(client: DatabaseClient, work: (client: DatabaseClient) => Promise<T>): Promise<T>
+```
+
+- **File:** `packages/db/src/tenant-context.ts:83`
+- **Param `client`:** The database client (app role).
+- **Param `work`:** Receives a client bound to the transaction; pass it to the services.
+- **Returns:** What the work returns.
+- **Throws:** Whatever the work throws, after rolling everything back.
+- **Calls:** —
+- **Called by:** [`team.acceptInvitation`](team.md#acceptinvitation), [`team.removeTeamMember`](team.md#removeteammember), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **See:** `runInTenantContext` — what each service opens inside it.
 
 ### `runMigrations`
 

@@ -170,6 +170,34 @@ export async function listUserStores(client: DatabaseClient, userId: string): Pr
   return found;
 }
 
+/** A store as lists of names show it (team, invitations). */
+export interface StoreName {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * Lists an account's stores by name, oldest first, in the account's context. The caller has
+ * checked the asker's link to the account (a member, or an invitation's token).
+ *
+ * @param client - The database client.
+ * @param accountId - The account.
+ * @returns Ids and names.
+ * @see listUserStores - a person's stores in full.
+ */
+export async function listAccountStoreNames(
+  client: DatabaseClient,
+  accountId: string,
+): Promise<StoreName[]> {
+  return runInTenantContext(client, { accountId }, (tx) =>
+    tx
+      .select({ id: stores.id, name: stores.name })
+      .from(stores)
+      .where(eq(stores.accountId, accountId))
+      .orderBy(stores.createdAt),
+  );
+}
+
 /**
  * Reads one of the person's stores.
  *

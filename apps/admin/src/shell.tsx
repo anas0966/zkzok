@@ -28,7 +28,7 @@ const NAVIGATION = [
   { to: '/products', icon: 'tag', label: 'admin.nav.products' },
   { to: '/customers', icon: 'users', label: 'admin.nav.customers' },
   { to: '/settings', icon: 'settings', label: 'admin.nav.settings' },
-  { to: '/team/roles', icon: 'shield', label: 'admin.nav.team' },
+  { to: '/team', icon: 'users', label: 'admin.nav.team' },
 ] as const satisfies readonly { to: string; icon: IconName; label: keyof AdminCatalog }[];
 
 /** How often the API status is refreshed while connected, and while not, in milliseconds. */

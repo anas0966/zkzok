@@ -2,7 +2,7 @@
 
 # Module `identity`
 
-5 functions · calls into: i18n
+8 functions · calls into: i18n, mail
 
 ### `createIdentityAuth`
 
@@ -12,7 +12,7 @@ Creates the identity service: Better Auth configured per ADR-0012.
 createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 ```
 
-- **File:** `packages/core/src/modules/identity/auth.ts:428`
+- **File:** `packages/core/src/modules/identity/auth.ts:454`
 - **Param `options`:** Database, secret, admin origin, mailer, rate-limit store, leak check, logger.
 - **Returns:** The Better Auth instance.
 - **Calls:** —
@@ -20,6 +20,22 @@ createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 - **See:** `renderIdentityEmail` — the emails it sends.
 - **See:** `findPasswordPolicyProblems` — the password rule it enforces.
 - **See:** `registerAuthRoutes` — exposes `IDENTITY_HTTP_ROUTES` over HTTP.
+
+### `createInvitationSignUpPlugin`
+
+A Better Auth plugin adding `POST /invitation/sign-up`: creates the invited person with a verified address and a password (the password policy and leak check apply), then signs them in. The invitation itself is accepted afterwards, signed in, over GraphQL.
+
+```ts
+createInvitationSignUpPlugin(readInvitedEmail: ReadInvitedEmail): BetterAuthPlugin
+```
+
+- **File:** `packages/core/src/modules/identity/invitation-sign-up.ts:42`
+- **Param `readInvitedEmail`:** Resolves the token to its address.
+- **Returns:** The plugin.
+- **Throws:** APIError `INVITATION_INVALID` for an unusable token, `USER_EXISTS` when the address already has an account (the person signs in instead).
+- **Calls:** —
+- **Called by:** —
+- **See:** `readInvitedEmail` — team module.
 
 ### `createPasskeyListPlugin`
 
@@ -50,6 +66,22 @@ findPasswordPolicyProblems(password: string): PasswordPolicyProblem[]
 - **Calls:** —
 - **Called by:** [`admin.PasswordRules`](admin.md#passwordrules), [`admin.ResetPasswordPage`](admin.md#resetpasswordpage), [`admin.SignUpPage`](admin.md#signuppage)
 
+### `findUserIdByEmail`
+
+Finds who holds an address (case-insensitive, as stored lowercase by sign-up).
+
+```ts
+findUserIdByEmail(database: PostgresJsDatabase, email: string): Promise<string | null>
+```
+
+- **File:** `packages/core/src/modules/identity/users.ts:63`
+- **Param `database`:** Drizzle over the app role.
+- **Param `email`:** The address.
+- **Returns:** Their id, or `null` when nobody has an account with it.
+- **Calls:** —
+- **Called by:** [`team.describeInvitation`](team.md#describeinvitation), [`team.inviteTeamMember`](team.md#inviteteammember)
+- **See:** `listUserProfiles` — their details.
+
 ### `listPasskeySummaries`
 
 Lists a user's passkeys, oldest first, without public keys or counters.
@@ -66,6 +98,22 @@ listPasskeySummaries(database: PostgresJsDatabase, userId: string): Promise<Pass
 - **Called by:** [`identity.createPasskeyListPlugin`](identity.md#createpasskeylistplugin)
 - **See:** `createPasskeyListPlugin` — serves them at `GET /passkey/list`.
 
+### `listUserProfiles`
+
+Reads several people's profiles at once.
+
+```ts
+listUserProfiles(database: PostgresJsDatabase, userIds: readonly string[]): Promise<UserProfile[]>
+```
+
+- **File:** `packages/core/src/modules/identity/users.ts:28`
+- **Param `database`:** Drizzle over the app role.
+- **Param `userIds`:** The people.
+- **Returns:** Their profiles, in no particular order; unknown ids are left out.
+- **Calls:** —
+- **Called by:** [`team.acceptInvitation`](team.md#acceptinvitation), [`team.describeInvitation`](team.md#describeinvitation), [`team.isTwoFactorSetupRequired`](team.md#istwofactorsetuprequired), [`team.listTeamMembers`](team.md#listteammembers), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **See:** `findUserIdByEmail` — by address.
+
 ### `renderIdentityEmail`
 
 Renders an identity email in the recipient's language.
@@ -74,10 +122,11 @@ Renders an identity email in the recipient's language.
 renderIdentityEmail(email: IdentityEmail, locale: SupportedLocale): RenderedEmail
 ```
 
-- **File:** `packages/core/src/modules/identity/emails.ts:116`
+- **File:** `packages/core/src/modules/identity/emails.ts:58`
 - **Param `email`:** Which email and its values.
 - **Param `locale`:** The recipient's language.
 - **Returns:** Subject, plain text and HTML.
-- **Calls:** [`i18n.createTranslator`](i18n.md#createtranslator)
+- **Calls:** [`i18n.createTranslator`](i18n.md#createtranslator), [`mail.renderEmailDocument`](mail.md#renderemaildocument)
 - **Called by:** —
 - **See:** `createTranslator` — every sentence comes from the identity catalogs.
+- **See:** `renderEmailDocument` — the shared layout.

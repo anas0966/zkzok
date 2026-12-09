@@ -24,7 +24,9 @@ export {
   type IdentityEmail,
   type RenderedEmail,
 } from './emails.ts';
+export { INVITATION_SIGN_UP_PATH, type ReadInvitedEmail } from './invitation-sign-up.ts';
 export { listPasskeySummaries, type PasskeySummary } from './passkey-list.ts';
+export { findUserIdByEmail, listUserProfiles, type UserProfile } from './users.ts';
 export {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,

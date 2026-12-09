@@ -20,6 +20,8 @@ export type SetupStep = 'markets' | 'plan' | 'done';
 /** A store as the wizard reads it. */
 export interface SetupStore {
   readonly id: string;
+  /** The account that owns it (team screens list its stores). */
+  readonly accountId: string;
   readonly name: string;
   readonly subdomain: string;
   readonly address: string;
@@ -65,7 +67,7 @@ export interface SetupOptions {
   readonly plans: readonly { id: StorePlanId; monthlyPriceUsd: number; popular: boolean }[];
 }
 
-const STORE_FIELDS = `id name subdomain address industry country sellingStage setupStep languages
+const STORE_FIELDS = `id accountId name subdomain address industry country sellingStage setupStep languages
   defaultLanguage currencies defaultCurrency primaryMarket otherMarkets plan billingInterval trialEndsAt`;
 
 /**

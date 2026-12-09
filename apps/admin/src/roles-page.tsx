@@ -7,11 +7,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import {
-  ACCESS_LEVELS,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_USD,
   OWNER_PERMISSIONS,
   PERMISSION_AREAS,
-  type AccessLevel,
   type PermissionArea,
 } from '@zkzok/core/permissions/catalog';
 import { useI18n } from '@zkzok/i18n/react';
@@ -21,7 +19,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  Checkbox,
   Dialog,
   DialogContent,
   DialogTrigger,
@@ -35,7 +32,15 @@ import { useState } from 'react';
 import { GraphqlRequestError } from './graphql-client.ts';
 import type { AdminCatalog } from './messages.ts';
 import {
+  PermissionMatrix,
+  formatRoleName,
+  readMatrixGrants,
+  type MatrixGrant,
+} from './permission-matrix.tsx';
+import {
+  ACCOUNTS_QUERY_KEY,
   createAccountRole,
+  createRolesQueryKey,
   deleteAccountRole,
   fetchAccountRoles,
   fetchMyAccounts,
@@ -45,18 +50,10 @@ import {
   type RoleDraft,
 } from './roles-api.ts';
 
-/**
- * Builds the cache key of an account's roles.
- *
- * @param accountId - The account whose roles are cached.
- * @returns The query key.
- */
-const createRolesQueryKey = (accountId: string) => ['roles', accountId] as const;
-
 /** The editable copy of a role. */
 interface RoleForm {
   readonly name: string;
-  readonly permissions: Readonly<Record<PermissionArea, { level: AccessLevel; export: boolean }>>;
+  readonly permissions: Readonly<Record<PermissionArea, MatrixGrant>>;
   readonly hideCustomerContact: boolean;
   readonly refundLimitOn: boolean;
   readonly refundLimit: string;
@@ -69,15 +66,9 @@ interface RoleForm {
  * @returns The form values.
  */
 function createRoleForm(role: AccountRole | null): RoleForm {
-  const byArea = new Map(role?.permissions.map((row) => [row.area, row]));
   return {
     name: role?.template ? '' : (role?.name ?? ''),
-    permissions: Object.fromEntries(
-      PERMISSION_AREAS.map((area) => [
-        area,
-        { level: byArea.get(area)?.level ?? 'none', export: byArea.get(area)?.export ?? false },
-      ]),
-    ) as RoleForm['permissions'],
+    permissions: readMatrixGrants(role?.permissions ?? []),
     hideCustomerContact: role?.limits.hideCustomerContact ?? false,
     refundLimitOn: role?.limits.refundApprovalThresholdUsd != null,
     refundLimit: String(
@@ -134,20 +125,6 @@ function readRolesErrorKey(error: unknown): keyof AdminCatalog {
 }
 
 /**
- * The display name of a role: translated for templates, as typed for custom roles.
- *
- * @param t - The translator.
- * @param role - The role.
- * @returns The name.
- */
-function formatRoleName(
-  t: ReturnType<typeof useI18n<AdminCatalog>>['t'],
-  role: AccountRole,
-): string {
-  return role.template ? t(`admin.roles.template.${role.template}`) : role.name;
-}
-
-/**
  * Reads the `$roleId` path parameter (`new` for a new role, absent for the owner).
  *
  * @returns The parameter.
@@ -165,7 +142,7 @@ function useRoleIdParam(): string | undefined {
 export function RolesPage(): React.JSX.Element {
   const { t } = useI18n<AdminCatalog>();
   const roleId = useRoleIdParam();
-  const accounts = useQuery({ queryKey: ['my-accounts'], queryFn: fetchMyAccounts });
+  const accounts = useQuery({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts });
   const accountId = accounts.data?.[0]?.id;
   const overview = useQuery({
     queryKey: createRolesQueryKey(accountId ?? 'none'),
@@ -258,104 +235,8 @@ function OwnerRoleView({ ownerCount }: { readonly ownerCount: number }): React.J
         </p>
       </div>
       <Alert variant="info" title={t('admin.roles.ownerNote')} />
-      <PermissionMatrix form={form} disabled onChange={() => undefined} />
+      <PermissionMatrix permissions={form.permissions} disabled onChange={() => undefined} />
     </div>
-  );
-}
-
-/**
- * The matrix (screen 85): one row per area with none / view / edit (a radio group per row)
- * and export (a checkbox, only with view or edit).
- *
- * @param props - The values, whether editing is allowed, and the change handler.
- * @returns The card with the table.
- */
-function PermissionMatrix({
-  form,
-  disabled,
-  onChange,
-}: {
-  readonly form: RoleForm;
-  readonly disabled: boolean;
-  readonly onChange: (area: PermissionArea, grant: { level: AccessLevel; export: boolean }) => void;
-}): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
-  return (
-    <Card>
-      <CardHeader
-        title={t('admin.roles.permissions')}
-        description={t('admin.roles.permissionsHint')}
-      />
-      <CardContent>
-        <table className="w-full text-body-default">
-          <thead>
-            <tr className="border-b border-border text-body-small text-muted-foreground">
-              <th scope="col" className="py-2 text-start font-normal">
-                {t('admin.roles.column.area')}
-              </th>
-              {ACCESS_LEVELS.map((level) => (
-                <th key={level} scope="col" className="w-16 py-2 text-center font-normal">
-                  {t(`admin.roles.column.${level}`)}
-                </th>
-              ))}
-              <th scope="col" className="w-16 py-2 text-center font-normal">
-                {t('admin.roles.column.export')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {PERMISSION_AREAS.map((area) => {
-              const grant = form.permissions[area];
-              const areaName = t(`admin.roles.area.${area}`);
-              return (
-                <tr key={area} className="border-b border-border last:border-0">
-                  <th scope="row" className="py-2 text-start font-normal">
-                    {areaName}
-                  </th>
-                  {ACCESS_LEVELS.map((level) => (
-                    <td key={level} className="py-2 text-center">
-                      <input
-                        type="radio"
-                        name={`level-${area}`}
-                        value={level}
-                        checked={grant.level === level}
-                        disabled={disabled}
-                        aria-label={t('admin.roles.cellLabel', {
-                          area: areaName,
-                          level: t(`admin.roles.column.${level}`),
-                        })}
-                        className="size-4 accent-primary"
-                        onChange={() => {
-                          onChange(area, {
-                            level,
-                            export: level === 'none' ? false : grant.export,
-                          });
-                        }}
-                      />
-                    </td>
-                  ))}
-                  <td className="py-2 text-center">
-                    <span className="inline-flex justify-center">
-                      <Checkbox
-                        checked={grant.export && grant.level !== 'none'}
-                        disabled={disabled || grant.level === 'none'}
-                        aria-label={t('admin.roles.cellLabel', {
-                          area: areaName,
-                          level: t('admin.roles.column.export'),
-                        })}
-                        onCheckedChange={(checked) => {
-                          onChange(area, { level: grant.level, export: checked === true });
-                        }}
-                      />
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -478,7 +359,7 @@ function RoleEditor({
         </FormField>
       )}
       <PermissionMatrix
-        form={form}
+        permissions={form.permissions}
         disabled={false}
         onChange={(area, grant) => {
           setForm({ ...form, permissions: { ...form.permissions, [area]: grant } });

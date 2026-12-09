@@ -2,7 +2,7 @@
 
 # Module `mail`
 
-1 functions · calls into: —
+2 functions · calls into: i18n
 
 ### `createSmtpMailer`
 
@@ -18,3 +18,20 @@ createSmtpMailer({ url, from }: SmtpMailerOptions): Mailer
 - **Calls:** —
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `renderIdentityEmail` — builds the emails it sends.
+
+### `renderEmailDocument`
+
+Renders an email body as plain text (one paragraph per block) and as an HTML document whose `lang` and `dir` follow the recipient's language.
+
+```ts
+renderEmailDocument(blocks: readonly EmailBlock[], locale: SupportedLocale): RenderedEmailBody
+```
+
+- **File:** `packages/core/src/modules/mail/render.ts:96`
+- **Param `blocks`:** The body, already translated.
+- **Param `locale`:** The recipient's language.
+- **Returns:** Plain text and HTML.
+- **Calls:** [`i18n.getTextDirection`](i18n.md#gettextdirection)
+- **Called by:** [`identity.renderIdentityEmail`](identity.md#renderidentityemail), [`team.renderTeamEmail`](team.md#renderteamemail)
+- **See:** `renderIdentityEmail` — identity emails.
+- **See:** `renderTeamEmail` — the team invite (screen 171).

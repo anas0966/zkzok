@@ -13,11 +13,13 @@ export { POSTGRES_URL, readDatabaseConfig, type DatabaseConfig } from './config.
 export { runMigrations } from './migrate.ts';
 export {
   runInTenantContext,
+  runInTransaction,
   type TenantContext,
   type TenantTransaction,
 } from './tenant-context.ts';
 export {
   createAccountScopedPolicies,
+  createSecretReadPolicies,
   createStoreScopedPolicies,
   createUserReadPolicies,
 } from './policies.ts';

@@ -8,14 +8,24 @@ export { roles, storeRoleAssignments } from './schema.ts';
 export {
   AccessError,
   assignStoreRole,
+  checkRoleGrantable,
   createAccessEvaluator,
   createRole,
   deleteRole,
   filterVisibleStoreIds,
+  findTemplateRoleId,
+  listAccountRoleAssignments,
   listAccountRoles,
+  listAccountRolesById,
+  removeMemberStoreRoles,
+  replaceMemberStoreRoles,
   resolveAccountAccess,
   resolveStoreAccess,
   updateRole,
+  type AccountRoleAssignment,
+  type GrantableRole,
+  type MemberStoreRoles,
+  type StoreRole,
   type AccessErrorCode,
   type AccessEvaluator,
   type EffectiveAccess,
@@ -24,4 +34,9 @@ export {
   type RoleSummary,
   type StoreRoleAssignment,
 } from './service.ts';
-export { registerPermissionGraphql } from './graphql.ts';
+export {
+  AreaPermissionType,
+  RoleTemplateEnum,
+  listAreaPermissions,
+  registerPermissionGraphql,
+} from './graphql.ts';

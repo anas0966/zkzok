@@ -97,6 +97,22 @@ export async function signUpWithEmail(input: {
   await requestAuth('/sign-up/email', input);
 }
 
+/**
+ * Creates the account of someone joining from an invitation link (screen 55): the address
+ * comes from the invitation, so no email code is needed, and they are signed in at once.
+ *
+ * @param input - The link's token, their name and a password.
+ * @returns Resolves once signed in.
+ * @throws AuthRequestError `INVITATION_INVALID`, `USER_EXISTS` (409), `PASSWORD_POLICY_VIOLATION`.
+ */
+export async function signUpFromInvitation(input: {
+  token: string;
+  name: string;
+  password: string;
+}): Promise<void> {
+  await requestAuth('/invitation/sign-up', input);
+}
+
 /** What the first sign-in step leads to. */
 export interface SignInResult {
   /** True when an authenticator code is still needed (screen 54); no session yet. */

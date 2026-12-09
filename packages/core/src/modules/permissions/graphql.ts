@@ -6,6 +6,7 @@
  * @module permissions
  */
 import { builder, requireViewer, rethrowAsGraphqlError } from '../../graphql/builder.ts';
+import { AccountType } from '../accounts/index.ts';
 import {
   ACCESS_LEVELS,
   PERMISSION_AREAS,
@@ -27,10 +28,11 @@ import {
 
 const AreaEnum = builder.enumType('PermissionArea', { values: PERMISSION_AREAS });
 const LevelEnum = builder.enumType('AccessLevel', { values: ACCESS_LEVELS });
-const TemplateEnum = builder.enumType('RoleTemplate', { values: ROLE_TEMPLATE_KEYS });
+/** The role templates as a GraphQL enum (the team module reuses it). */
+export const RoleTemplateEnum = builder.enumType('RoleTemplate', { values: ROLE_TEMPLATE_KEYS });
 
-/** One row of the matrix: an area with its level and export right. */
-const AreaPermissionType = builder
+/** One row of the matrix: an area with its level and export right (reused by team). */
+export const AreaPermissionType = builder
   .objectRef<AreaGrant & { area: PermissionArea }>('AreaPermission')
   .implement({
     fields: (t) => ({
@@ -53,7 +55,9 @@ const RoleLimitsType = builder.objectRef<RoleLimits>('RoleLimits').implement({
  * @param permissions - The set.
  * @returns One row per area.
  */
-function listAreaPermissions(permissions: PermissionSet): (AreaGrant & { area: PermissionArea })[] {
+export function listAreaPermissions(
+  permissions: PermissionSet,
+): (AreaGrant & { area: PermissionArea })[] {
   return PERMISSION_AREAS.map((area) => ({ area, ...permissions[area] }));
 }
 
@@ -63,7 +67,7 @@ const RoleType = builder.objectRef<Role & { memberCount?: number }>('Role').impl
     id: t.exposeID('id'),
     accountId: t.exposeID('accountId'),
     name: t.exposeString('name'),
-    template: t.field({ type: TemplateEnum, nullable: true, resolve: (role) => role.template }),
+    template: t.field({ type: RoleTemplateEnum, nullable: true, resolve: (role) => role.template }),
     permissions: t.field({
       type: [AreaPermissionType],
       resolve: (role) => listAreaPermissions(role.permissions),
@@ -73,6 +77,18 @@ const RoleType = builder.objectRef<Role & { memberCount?: number }>('Role').impl
     updatedAt: t.field({ type: 'DateTime', resolve: (role) => role.updatedAt }),
   }),
 });
+
+builder.objectField(AccountType, 'permissions', (t) =>
+  t.field({
+    type: [AreaPermissionType],
+    description:
+      'What the signed-in person may do across this account (the admin shows or hides actions).',
+    resolve: async (account, _args, context) => {
+      const access = await context.access?.account(account.id);
+      return access ? listAreaPermissions(access.permissions) : [];
+    },
+  }),
+);
 
 const AccountRolesType = builder
   .objectRef<{ roles: RoleSummary[]; ownerCount: number }>('AccountRoles')

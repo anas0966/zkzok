@@ -64,6 +64,20 @@
       "when": 1796804008250,
       "tag": "0008_force_rls_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796808493454,
+      "tag": "0009_team_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796808501302,
+      "tag": "0010_force_rls_team",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import {
   createDatabaseClient,
   readDatabaseConfig,
   runInTenantContext,
+  runInTransaction,
 } from '../src/index.ts';
 
 const config = readDatabaseConfig({
@@ -59,5 +60,38 @@ describe('runInTenantContext', () => {
     await expect(
       runInTenantContext(client, { accountId: ACCOUNT_A }, () => Promise.reject(new Error('boom'))),
     ).rejects.toThrow('boom');
+  });
+
+  it('sets a secret hash, and refuses one that is not SHA-256 hex', async () => {
+    const hash = 'a'.repeat(64);
+    const [row] = await runInTenantContext(client, { secretHash: hash }, (tx) =>
+      tx.execute<{ secret: string }>(
+        sql`select current_setting('app.secret_hash', true) as secret`,
+      ),
+    );
+    expect(row?.secret).toBe(hash);
+    await expect(
+      runInTenantContext(client, { secretHash: "' or 1=1" }, () => Promise.resolve()),
+    ).rejects.toThrow(/secretHash/);
+  });
+});
+
+describe('runInTransaction', () => {
+  it('runs every service in one transaction, each with its own tenant', async () => {
+    /** The current transaction id and account setting. */
+    const readTransaction = sql`select txid_current()::text as id, current_setting('app.account_id', true) as account`;
+    const seen = await runInTransaction(client, async (inner) => [
+      ...(await runInTenantContext(inner, { accountId: ACCOUNT_A }, (tx) =>
+        tx.execute<{ id: string; account: string }>(readTransaction),
+      )),
+      ...(await runInTenantContext(inner, { accountId: ACCOUNT_B }, (tx) =>
+        tx.execute<{ id: string; account: string }>(readTransaction),
+      )),
+    ]);
+    expect(seen.map((row) => row.account)).toEqual([ACCOUNT_A, ACCOUNT_B]);
+    expect(seen[0]?.id).toBe(seen[1]?.id);
+    await expect(
+      runInTransaction(client, () => Promise.reject(new Error('second failed'))),
+    ).rejects.toThrow('second failed');
   });
 });

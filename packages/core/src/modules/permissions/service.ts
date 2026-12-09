@@ -7,9 +7,11 @@
  */
 import {
   countAccountOwners,
-  findAccountMemberRole,
+  findAccountMember,
   listUserAccountIds,
+  type AccountMember,
 } from '../accounts/index.ts';
+import { listUserProfiles } from '../identity/index.ts';
 import { findUserStoreAccount } from '../stores/index.ts';
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
 import { ServiceError } from '../../errors.ts';
@@ -118,6 +120,22 @@ function isUniqueViolation(error: unknown): boolean {
   return record?.code === '23505' || record?.cause?.code === '23505';
 }
 
+/** Codes of a referencing row blocking a delete: foreign key (23503) or RESTRICT (23001). */
+const REFERENCE_VIOLATION_CODES = new Set(['23503', '23001']);
+
+/**
+ * Tells whether a database error is a referencing row blocking the change.
+ *
+ * @param error - What the query threw (Drizzle wraps the driver error in `cause`).
+ * @returns True for a foreign-key or RESTRICT violation.
+ */
+function isForeignKeyViolation(error: unknown): boolean {
+  const record = error as { code?: unknown; cause?: { code?: unknown } } | null;
+  return [record?.code, record?.cause?.code].some(
+    (code) => typeof code === 'string' && REFERENCE_VIOLATION_CODES.has(code),
+  );
+}
+
 /**
  * Seeds an account's template roles the first time they are needed; later calls change
  * nothing (one row per template, kept by a unique key).
@@ -149,6 +167,28 @@ async function ensureTemplateRoles(
 }
 
 /**
+ * Reads a person's membership, treating it as absent while their invitation's condition is
+ * unmet: a member who must use two-factor (screen 10) and has not turned it on sees nothing
+ * of the account. Owners are never held back (they set the rule).
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param accountId - The account.
+ * @returns Their membership, or `null` when absent or held back.
+ * @see resolveAccountAccess - uses it.
+ */
+async function findActiveMember(
+  client: DatabaseClient,
+  userId: string,
+  accountId: string,
+): Promise<AccountMember | null> {
+  const member = await findAccountMember(client, userId, accountId);
+  if (!member || member.role === 'owner' || !member.twoFactorRequired) return member;
+  const [profile] = await listUserProfiles(client.db, [userId]);
+  return profile?.twoFactorEnabled ? member : null;
+}
+
+/**
  * The person's effective permissions across an account: everything for an owner, otherwise
  * the most their store roles allow.
  *
@@ -163,9 +203,9 @@ export async function resolveAccountAccess(
   userId: string,
   accountId: string,
 ): Promise<EffectiveAccess | null> {
-  const memberRole = await findAccountMemberRole(client, userId, accountId);
-  if (!memberRole) return null;
-  if (memberRole === 'owner') {
+  const member = await findActiveMember(client, userId, accountId);
+  if (!member) return null;
+  if (member.role === 'owner') {
     return { accountId, isOwner: true, permissions: OWNER_PERMISSIONS, limits: NO_LIMITS };
   }
   const held = await runInTenantContext(client, { userId, accountId }, (tx) =>
@@ -200,8 +240,9 @@ export async function resolveStoreAccess(
 ): Promise<EffectiveAccess | null> {
   const accountId = await findUserStoreAccount(client, userId, storeId);
   if (!accountId) return null;
-  const memberRole = await findAccountMemberRole(client, userId, accountId);
-  if (memberRole === 'owner') {
+  const member = await findActiveMember(client, userId, accountId);
+  if (!member) return null;
+  if (member.role === 'owner') {
     return { accountId, isOwner: true, permissions: OWNER_PERMISSIONS, limits: NO_LIMITS };
   }
   const [held] = await runInTenantContext(client, { userId, accountId }, (tx) =>
@@ -411,6 +452,10 @@ export async function deleteRole(
       .limit(1);
     if (assigned) throw new AccessError('ROLE_IN_USE');
     await tx.delete(roles).where(eq(roles.id, roleId));
+  }).catch((error: unknown) => {
+    // A pending invitation still offers it (team_invitation_stores restricts the delete).
+    if (isForeignKeyViolation(error)) throw new AccessError('ROLE_IN_USE');
+    throw error;
   });
 }
 
@@ -422,23 +467,35 @@ export interface StoreRoleAssignment {
   readonly roleId: string;
 }
 
+/** A role the asker may hand out in a store, with the account both belong to. */
+export interface GrantableRole {
+  readonly accountId: string;
+  readonly role: Role;
+}
+
 /**
- * Gives a member a role in a store, replacing any role they held there (team, P1-06).
+ * Checks the person may hand out a role in a store: "settings: edit" there, the role is the
+ * account's, and it grants nothing beyond their own access there.
  *
  * @param client - The database client.
- * @param userId - Who assigns it (needs settings: edit in that store, and every grant).
- * @param assignment - Store, member and role.
- * @returns Resolves once assigned.
- * @throws AccessError `NOT_FOUND` (store or role not in the account), `FORBIDDEN`, `GRANT_EXCEEDS_OWN`.
+ * @param userId - Who hands it out.
+ * @param storeId - The store.
+ * @param roleId - The role.
+ * @returns The role and its account.
+ * @throws AccessError `NOT_FOUND` (store, or `roleId`), `FORBIDDEN`, `GRANT_EXCEEDS_OWN`.
+ * @see assignStoreRole - gives it.
+ * @see inviteTeamMember - offers it in an invitation.
  */
-export async function assignStoreRole(
+export async function checkRoleGrantable(
   client: DatabaseClient,
   userId: string,
-  { storeId, memberUserId, roleId }: StoreRoleAssignment,
-): Promise<void> {
+  storeId: string,
+  roleId: string,
+): Promise<GrantableRole> {
   const access = await resolveStoreAccess(client, userId, storeId);
-  if (!access) throw new AccessError('NOT_FOUND');
+  if (!access) throw new AccessError('NOT_FOUND', 'storeId');
   if (!hasAccess(access.permissions.settings, 'edit')) throw new AccessError('FORBIDDEN');
+  if (!z.uuid().safeParse(roleId).success) throw new AccessError('NOT_FOUND', 'roleId');
   const [role] = await runInTenantContext(client, { userId, accountId: access.accountId }, (tx) =>
     tx
       .select()
@@ -447,15 +504,203 @@ export async function assignStoreRole(
   );
   if (!role) throw new AccessError('NOT_FOUND', 'roleId');
   assertGrantWithinOwn(access, role.permissions);
-  await runInTenantContext(client, { userId, accountId: access.accountId }, (tx) =>
-    tx
-      .insert(storeRoleAssignments)
-      .values({ accountId: access.accountId, storeId, userId: memberUserId, roleId })
-      .onConflictDoUpdate({
-        target: [storeRoleAssignments.storeId, storeRoleAssignments.userId],
-        set: { roleId },
-      }),
+  return { accountId: access.accountId, role };
+}
+
+/** What `assignStoreRole` needs. */
+export interface StoreRoleAssignment {
+  readonly storeId: string;
+  /** The member receiving the role (already in the account). */
+  readonly memberUserId: string;
+  readonly roleId: string;
+}
+
+/**
+ * Gives a member a role in a store, replacing any role they held there.
+ *
+ * @param client - The database client.
+ * @param userId - Who assigns it (needs settings: edit in that store, and every grant).
+ * @param assignment - Store, member and role.
+ * @returns Resolves once assigned.
+ * @throws AccessError `NOT_FOUND` (store or role not in the account), `FORBIDDEN`, `GRANT_EXCEEDS_OWN`.
+ * @see checkRoleGrantable - the checks.
+ */
+export async function assignStoreRole(
+  client: DatabaseClient,
+  userId: string,
+  { storeId, memberUserId, roleId }: StoreRoleAssignment,
+): Promise<void> {
+  const { accountId } = await checkRoleGrantable(client, userId, storeId, roleId);
+  await replaceMemberStoreRoles(client, {
+    accountId,
+    actorUserId: userId,
+    memberUserId,
+    storeIds: [storeId],
+    assignments: [{ storeId, roleId }],
+  });
+}
+
+/** One store and the role held there. */
+export interface StoreRole {
+  readonly storeId: string;
+  readonly roleId: string;
+}
+
+/** What `replaceMemberStoreRoles` needs. */
+export interface MemberStoreRoles {
+  readonly accountId: string;
+  /** Who makes the change (the member themself when accepting an invitation). */
+  readonly actorUserId: string;
+  readonly memberUserId: string;
+  /** The stores being decided: roles there not listed in `assignments` are removed. */
+  readonly storeIds: readonly string[];
+  /** The roles to hold, each in one of `storeIds`. */
+  readonly assignments: readonly StoreRole[];
+}
+
+/**
+ * Sets a member's roles in some stores of an account: listed ones are given (replacing the
+ * role held there), others among `storeIds` are taken away, stores outside are untouched.
+ * The caller has checked the right to do so (`checkRoleGrantable` per store).
+ *
+ * @param client - The database client.
+ * @param change - Account, actor, member, the stores decided and the roles to hold.
+ * @returns Resolves once saved.
+ * @see checkRoleGrantable - the checks callers make first.
+ */
+export async function replaceMemberStoreRoles(
+  client: DatabaseClient,
+  { accountId, actorUserId, memberUserId, storeIds, assignments }: MemberStoreRoles,
+): Promise<void> {
+  if (storeIds.length === 0) return;
+  const kept = new Set(assignments.map((assignment) => assignment.storeId));
+  const dropped = storeIds.filter((storeId) => !kept.has(storeId));
+  await runInTenantContext(client, { userId: actorUserId, accountId }, async (tx) => {
+    if (dropped.length > 0) {
+      await tx
+        .delete(storeRoleAssignments)
+        .where(
+          and(
+            eq(storeRoleAssignments.userId, memberUserId),
+            inArray(storeRoleAssignments.storeId, dropped),
+          ),
+        );
+    }
+    for (const { storeId, roleId } of assignments) {
+      await tx
+        .insert(storeRoleAssignments)
+        .values({ accountId, storeId, userId: memberUserId, roleId })
+        .onConflictDoUpdate({
+          target: [storeRoleAssignments.storeId, storeRoleAssignments.userId],
+          set: { roleId },
+        });
+    }
+  });
+}
+
+/**
+ * Takes away every store role a member holds in an account (removal from the team).
+ *
+ * @param client - The database client.
+ * @param userId - Who removes them (checked by the caller).
+ * @param accountId - The account.
+ * @param memberUserId - The member.
+ * @returns Resolves once removed.
+ * @see removeTeamMember - the checks.
+ */
+export async function removeMemberStoreRoles(
+  client: DatabaseClient,
+  userId: string,
+  accountId: string,
+  memberUserId: string,
+): Promise<void> {
+  await runInTenantContext(client, { userId, accountId }, (tx) =>
+    tx.delete(storeRoleAssignments).where(eq(storeRoleAssignments.userId, memberUserId)),
   );
+}
+
+/** A member's role in a store, as the team list shows it. */
+export interface AccountRoleAssignment {
+  readonly storeId: string;
+  readonly userId: string;
+  readonly roleId: string;
+}
+
+/**
+ * Lists every store role held in an account. The caller checks the asker may see the team.
+ *
+ * @param client - The database client.
+ * @param userId - Who asks (a member).
+ * @param accountId - The account.
+ * @returns The assignments.
+ * @see listTeamMembers - the team list.
+ */
+export async function listAccountRoleAssignments(
+  client: DatabaseClient,
+  userId: string,
+  accountId: string,
+): Promise<AccountRoleAssignment[]> {
+  return runInTenantContext(client, { userId, accountId }, (tx) =>
+    tx
+      .select({
+        storeId: storeRoleAssignments.storeId,
+        userId: storeRoleAssignments.userId,
+        roleId: storeRoleAssignments.roleId,
+      })
+      .from(storeRoleAssignments),
+  );
+}
+
+/**
+ * Reads some of an account's roles in the account's context (an invitation's preview and
+ * email, before the reader is a member). The caller has proven the link to the account.
+ *
+ * @param client - The database client.
+ * @param accountId - The account.
+ * @param roleIds - The roles.
+ * @returns The roles found.
+ * @see listAccountRoles - for members, with counts.
+ */
+export async function listAccountRolesById(
+  client: DatabaseClient,
+  accountId: string,
+  roleIds: readonly string[],
+): Promise<Role[]> {
+  if (roleIds.length === 0) return [];
+  return runInTenantContext(client, { accountId }, (tx) =>
+    tx
+      .select()
+      .from(roles)
+      .where(and(eq(roles.accountId, accountId), inArray(roles.id, [...roleIds]))),
+  );
+}
+
+/**
+ * Finds an account's role made from a template, seeding the templates first if needed
+ * (ownership transfer gives the previous owner the Admin role everywhere).
+ *
+ * @param client - The database client.
+ * @param userId - Who asks (a member).
+ * @param accountId - The account.
+ * @param template - Which template.
+ * @returns The role's id.
+ * @throws Error when the template row is missing after seeding (should not happen).
+ */
+export async function findTemplateRoleId(
+  client: DatabaseClient,
+  userId: string,
+  accountId: string,
+  template: RoleTemplate,
+): Promise<string> {
+  await ensureTemplateRoles(client, userId, accountId);
+  const [role] = await runInTenantContext(client, { userId, accountId }, (tx) =>
+    tx
+      .select({ id: roles.id })
+      .from(roles)
+      .where(and(eq(roles.accountId, accountId), eq(roles.template, template))),
+  );
+  if (!role) throw new Error(`Template role "${template}" is missing.`);
+  return role.id;
 }
 
 /** Checks access for one request, reading each store and account once. */
@@ -525,7 +770,9 @@ export async function filterVisibleStoreIds(
   accountId: string,
   storeIds: readonly string[],
 ): Promise<string[]> {
-  if ((await findAccountMemberRole(client, userId, accountId)) === 'owner') return [...storeIds];
+  const member = await findActiveMember(client, userId, accountId);
+  if (!member) return [];
+  if (member.role === 'owner') return [...storeIds];
   if (storeIds.length === 0) return [];
   const rows = await runInTenantContext(client, { userId, accountId }, (tx) =>
     tx

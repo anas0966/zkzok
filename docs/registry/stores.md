@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-14 functions · calls into: accounts, db
+15 functions · calls into: accounts, db
 
 ### `calculateMonthlyPrice`
 
@@ -27,7 +27,7 @@ Checks a subdomain against the rules and the platform-wide registry.
 checkSubdomainAvailability(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:196`
+- **File:** `packages/core/src/modules/stores/service.ts:224`
 - **Param `client`:** The database client.
 - **Param `input`:** The typed address.
 - **Returns:** The normalised subdomain and why it cannot be used (`null` when free).
@@ -42,7 +42,7 @@ Screen 05: records the plan and starts the free trial (no charge before phase 5)
 chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:338`
+- **File:** `packages/core/src/modules/stores/service.ts:366`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -61,7 +61,7 @@ Screen 03: creates a store, and the person's first account when they have none. 
 createStore(client: DatabaseClient, userId: string, input: StoreDetailsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:221`
+- **File:** `packages/core/src/modules/stores/service.ts:249`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person creating it (becomes the account owner).
 - **Param `input`:** Name, subdomain, industry, country and selling stage.
@@ -94,7 +94,7 @@ Reads one of the person's stores.
 findUserStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:181`
+- **File:** `packages/core/src/modules/stores/service.ts:209`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -118,6 +118,22 @@ findUserStoreAccount(client: DatabaseClient, userId: string, storeId: string): P
 - **Calls:** —
 - **Called by:** [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess)
 - **See:** `findUserStore` — the store itself.
+
+### `listAccountStoreNames`
+
+Lists an account's stores by name, oldest first, in the account's context. The caller has checked the asker's link to the account (a member, or an invitation's token).
+
+```ts
+listAccountStoreNames(client: DatabaseClient, accountId: string): Promise<StoreName[]>
+```
+
+- **File:** `packages/core/src/modules/stores/service.ts:188`
+- **Param `client`:** The database client.
+- **Param `accountId`:** The account.
+- **Returns:** Ids and names.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`team.describeInvitation`](team.md#describeinvitation), [`team.listTeamMembers`](team.md#listteammembers), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **See:** `listUserStores` — a person's stores in full.
 
 ### `listUserStores`
 
@@ -157,7 +173,7 @@ Marks the stores module's GraphQL types as registered; importing this file adds 
 registerStoreGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/stores/graphql.ts:269`
+- **File:** `packages/core/src/modules/stores/graphql.ts:270`
 - **Returns:** The names of the root fields this module adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
@@ -198,7 +214,7 @@ Screen 03 again (from "Back" or settings): saves the details; a new address rele
 updateStoreDetails(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:264`
+- **File:** `packages/core/src/modules/stores/service.ts:292`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -216,7 +232,7 @@ Screen 04: saves languages, currencies and markets, and moves the wizard to the 
 updateStoreMarkets(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:305`
+- **File:** `packages/core/src/modules/stores/service.ts:333`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
