@@ -124,7 +124,7 @@
 - الاستضافة عند الإطلاق ترسل ترويسات `apps/admin/src/security-headers.ts` نفسها. CSP يسمح بـ `style-src 'unsafe-inline'` فقط (قفل التمرير في Radix)؛ يُراجع إن صار للاستضافة nonce.
 - ZAP لا يغطي مسارات `/auth/*` (لا تُكتشف بالزحف)؛ مغطاة باختبارات التكامل.
 - عدد الرموز الاحتياطية المتبقية لا يظهر في بطاقة الأمان (لا مسار له في Better Auth).
-- الإنتاج يحتاج `TRUST_PROXY` بعناوين الموزّع (المرحلة 12)، و`AUTH_SECRET` من Secrets Manager، و`SMTP_URL` لـ SES.
+- الإنتاج يحتاج `TRUST_PROXY` بعناوين الموزّع (المرحلة 12)، و`AUTH_SECRET` من Secrets Manager، و`SMTP_URL` لـ SES، ومتغيرات `MEDIA_*` (S3 وخدمة الصور، P2-04).
 - `.env` المحلي: `APP_URL=http://localhost:4320` (لا 127.0.0.1، لأن مفاتيح المرور لا تقبل IP) و`AUTH_SECRET` من `.env.example`. من عنده `.env` قديم يعدّله يدويًا.
 
 - الاستضافة: Docker الآن و AWS عند الإطلاق (ADR-0008). P0-14 (Terraform) مؤجّلة لما قبل الإطلاق.

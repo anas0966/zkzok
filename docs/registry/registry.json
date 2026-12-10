@@ -6931,7 +6931,7 @@
       "name": "createRegistryReaders",
       "module": "dependency-freshness",
       "file": "tools/dependency-freshness/src/registries.ts",
-      "line": 175,
+      "line": 178,
       "signature": "(): RegistryReaders",
       "summary": "Builds the readers that talk to the real registries.",
       "params": [],

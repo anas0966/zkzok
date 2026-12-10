@@ -150,6 +150,9 @@ export function fetchGitCommitDate(repository: string, sha: string): Promise<Dat
       folder,
       'fetch',
       '-q',
+      // No background maintenance: it rewrites the shallow file while the next fetch reads it.
+      '--no-auto-maintenance',
+      '--no-auto-gc',
       '--depth=1',
       `https://github.com/${repository}`,
       sha,

@@ -33,7 +33,7 @@ Builds the readers that talk to the real registries.
 createRegistryReaders(): RegistryReaders
 ```
 
-- **File:** `tools/dependency-freshness/src/registries.ts:175`
+- **File:** `tools/dependency-freshness/src/registries.ts:178`
 - **Returns:** The registry readers.
 - **Calls:** —
 - **Called by:** [`dependency-freshness.runDependencyFreshnessCli`](dependency-freshness.md#rundependencyfreshnesscli)

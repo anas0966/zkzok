@@ -208,6 +208,13 @@ jobs:
             -e APP_URL=http://localhost:4320 \
             -e AUTH_SECRET=ci-only-placeholder-not-a-real-secret-value \
             -e SMTP_URL=smtp://127.0.0.1:1025 \
+            -e MEDIA_S3_REGION=us-east-1 \
+            -e MEDIA_S3_BUCKET=ci-media \
+            -e MEDIA_S3_ACCESS_KEY_ID=unused \
+            -e MEDIA_S3_SECRET_ACCESS_KEY=unused \
+            -e MEDIA_IMGPROXY_URL=http://127.0.0.1:8088 \
+            -e MEDIA_IMGPROXY_KEY=00 \
+            -e MEDIA_IMGPROXY_SALT=00 \
             zkzok-api:ci
           for _ in $(seq 1 30); do
             status=$(docker inspect --format '{{.State.Health.Status}}' api)
