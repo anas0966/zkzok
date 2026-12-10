@@ -162,3 +162,107 @@ export async function signInAsNewUser(
   if (withStore) await createFinishedStore(page);
   return email;
 }
+
+/** The admin's texts in one language. */
+type AdminText = (typeof TEXT)['en'];
+
+/** Below this width the admin uses the phone layout: tab bar, "More" page, no sidebar. */
+const PHONE_LAYOUT_MAX_WIDTH = 767;
+
+/**
+ * Whether the page shows the phone layout (P1-11, Figma 213 and 224b).
+ *
+ * @param page - The test page.
+ * @returns True on a phone-sized viewport.
+ */
+export function isPhoneLayout(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 1280) <= PHONE_LAYOUT_MAX_WIDTH;
+}
+
+/**
+ * Opens the phone's "More" page from its tab bar.
+ *
+ * @param page - The test page.
+ * @param text - The admin's texts in the page language.
+ * @returns Resolves once the page is open.
+ */
+export async function openMorePage(page: Page, text: AdminText): Promise<void> {
+  await page
+    .getByRole('navigation', { name: text['admin.navigation'] })
+    .getByRole('link', { name: text['admin.nav.more'] })
+    .click();
+  await page.getByRole('heading', { name: text['admin.nav.more'] }).waitFor();
+}
+
+/**
+ * Opens an account page (stores, subscriptions, team): from the sidebar on a computer,
+ * from the "More" page on a phone.
+ *
+ * @param page - The test page.
+ * @param text - The admin's texts in the page language.
+ * @param label - The link's name.
+ * @returns Resolves after the click.
+ */
+export async function openAccountPage(page: Page, text: AdminText, label: string): Promise<void> {
+  if (isPhoneLayout(page)) {
+    await openMorePage(page, text);
+    await page.getByRole('main').getByRole('link', { name: label }).click();
+    return;
+  }
+  await page
+    .getByRole('navigation', { name: text['admin.navigation'] })
+    .getByRole('link', { name: label })
+    .click();
+}
+
+/**
+ * Makes a store the current one: from the sidebar on a computer, from the top bar's menu on
+ * a phone.
+ *
+ * @param page - The test page.
+ * @param text - The admin's texts in the page language.
+ * @param storeName - The store's name.
+ * @returns Resolves after the choice.
+ */
+export async function switchToStore(page: Page, text: AdminText, storeName: string): Promise<void> {
+  if (isPhoneLayout(page)) {
+    await page.getByRole('button', { name: text['admin.mobile.switchStore'] }).click();
+    await page.getByRole('menuitem', { name: storeName }).first().click();
+    return;
+  }
+  await page
+    .getByRole('navigation', { name: text['admin.navigation'] })
+    .getByRole('button', { name: storeName })
+    .last()
+    .click();
+}
+
+/**
+ * Switches the admin's language and returns to the same page: the header button on a
+ * computer, the "More" page on a phone.
+ *
+ * @param page - The test page.
+ * @param text - The admin's texts in the current language.
+ * @returns Resolves once switched.
+ */
+export async function switchAdminLanguage(page: Page, text: AdminText): Promise<void> {
+  if (isPhoneLayout(page)) {
+    await openMorePage(page, text);
+    await page.getByRole('button', { name: text['admin.more.language'] }).click();
+    await page.goBack();
+    return;
+  }
+  await page.getByRole('button', { name: text['admin.otherLanguage'] }).click();
+}
+
+/**
+ * Logs out: the header button on a computer, the "More" page on a phone.
+ *
+ * @param page - The test page.
+ * @param text - The admin's texts in the page language.
+ * @returns Resolves after the click.
+ */
+export async function signOutFromAdmin(page: Page, text: AdminText): Promise<void> {
+  if (isPhoneLayout(page)) await openMorePage(page, text);
+  await page.getByRole('button', { name: text['admin.account.signOut'] }).click();
+}

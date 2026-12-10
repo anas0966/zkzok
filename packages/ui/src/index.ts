@@ -29,15 +29,9 @@ export {
   SelectTrigger,
   SelectValue,
 } from './components/select.tsx';
-export {
-  Checkbox,
-  Radio,
-  RadioGroup,
-  Switch,
-  type CheckboxProps,
-  type RadioProps,
-  type SwitchProps,
-} from './components/choice.tsx';
+export { Checkbox, type CheckboxProps } from './components/checkbox.tsx';
+export { Radio, RadioGroup, type RadioProps } from './components/radio.tsx';
+export { Switch, type SwitchProps } from './components/choice.tsx';
 export { STATUS_TONE_CLASSES, type StatusTone } from './lib/tones.ts';
 export { Badge, getBadgeClasses, type BadgeProps } from './components/badge.tsx';
 export { Avatar, readInitials, type AvatarProps } from './components/avatar.tsx';

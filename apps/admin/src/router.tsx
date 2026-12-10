@@ -45,6 +45,7 @@ const ResetPasswordPage = lazyRouteComponent(() => import('./auth-pages.tsx'), '
 const ActivityPage = lazyRouteComponent(() => import('./activity-page.tsx'), 'ActivityPage');
 const AcceptInvitePage = lazyRouteComponent(() => import('./invite-page.tsx'), 'AcceptInvitePage');
 const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
+const MorePage = lazyRouteComponent(() => import('./more-page.tsx'), 'MorePage');
 const RolesPage = lazyRouteComponent(() => import('./roles-page.tsx'), 'RolesPage');
 const StoresPage = lazyRouteComponent(() => import('./stores-page.tsx'), 'StoresPage');
 const SubscriptionsPage = lazyRouteComponent(
@@ -331,6 +332,7 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('settings', STORE_SECTIONS.settings),
     ]),
     createPageRoute('/profile', ProfilePage),
+    createPageRoute('/more', MorePage),
     createPageRoute('/stores', StoresPage),
     createPageRoute('/subscriptions', SubscriptionsPage),
     createPageRoute('/team', TeamPage),

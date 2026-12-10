@@ -540,5 +540,11 @@
   "admin.notFound.action": "الذهاب إلى متاجرك",
   "admin.error.title": "حدث خطأ",
   "admin.error.body": "تعذّر تحميل هذه الصفحة. حاول مرة أخرى، وإن تكرر ذلك فأعد تحميل الصفحة.",
-  "admin.error.retry": "حاول مرة أخرى"
+  "admin.error.retry": "حاول مرة أخرى",
+  "admin.nav.more": "المزيد",
+  "admin.more.storeCount": "{count, plural, zero {لا متاجر} one {متجر واحد} two {متجران} few {# متاجر} many {# متجرًا} other {# متجر}}",
+  "admin.more.language": "اللغة",
+  "admin.more.memberRole": "عضو",
+  "admin.more.profileSummary": "{role} · {account}",
+  "admin.mobile.switchStore": "تبديل المتجر"
 }

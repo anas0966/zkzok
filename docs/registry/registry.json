@@ -481,6 +481,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.AccountSwitcher",
+      "name": "AccountSwitcher",
+      "module": "admin",
+      "file": "apps/admin/src/shell.tsx",
+      "line": 54,
+      "signature": "(): React.JSX.Element | null",
+      "summary": "The account switcher (top of the sidebar): the current account and its store count; with several accounts, a menu to change it.",
+      "params": [],
+      "returns": "The switcher.",
+      "throws": [],
+      "see": [
+        {
+          "target": "chooseCurrentAccount",
+          "reason": "saves the choice."
+        }
+      ],
+      "calls": [
+        "admin.chooseCurrentAccount",
+        "admin.useAccountStores",
+        "admin.useCurrentAccount",
+        "i18n.useI18n",
+        "ui.readInitials"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.ActivityPage",
       "name": "ActivityPage",
       "module": "admin",
@@ -524,13 +550,13 @@
       "name": "AdminApp",
       "module": "admin",
       "file": "apps/admin/src/app.tsx",
-      "line": 44,
-      "signature": "({ initialLocale, history }: AdminAppProps): React.JSX.Element",
+      "line": 46,
+      "signature": "({ initialLocale, initialCatalog, history, }: AdminAppProps): React.JSX.Element",
       "summary": "The whole admin app.",
       "params": [
         {
           "name": "props",
-          "description": "Starting language and optional router history."
+          "description": "Starting language and its catalog, and optional router history."
         }
       ],
       "returns": "The app.",
@@ -551,9 +577,9 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 266,
+      "line": 383,
       "signature": "(): React.JSX.Element",
-      "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.",
+      "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page. Below 768px the sidebar and header give way to a top bar and a tab bar (Figma 213, 224b).",
       "params": [],
       "returns": "The shell around the current route.",
       "throws": [],
@@ -561,14 +587,17 @@
         {
           "target": "ApiStatusBadge",
           "reason": "the header status."
+        },
+        {
+          "target": "MorePage",
+          "reason": "what the phone's \"More\" tab opens."
         }
       ],
       "calls": [
         "admin.useAccountStores",
+        "admin.useColorThemeChoice",
         "i18n.useI18n",
-        "permissions.hasAccess",
-        "ui.applyColorTheme",
-        "ui.readPreferredColorTheme"
+        "permissions.hasAccess"
       ],
       "calledBy": []
     },
@@ -577,7 +606,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 190,
+      "line": 188,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -819,7 +848,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.AccountSwitcher"
+      ]
     },
     {
       "id": "admin.chooseCurrentStore",
@@ -846,7 +877,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 165,
+      "line": 166,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -942,7 +973,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 372,
+      "line": 374,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -1553,6 +1584,31 @@
       "calledBy": []
     },
     {
+      "id": "admin.loadAdminCatalog",
+      "name": "loadAdminCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 20,
+      "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
+      "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "Its merged catalog.",
+      "throws": [],
+      "see": [
+        {
+          "target": "I18nProvider",
+          "reason": "calls it on a language switch."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.MemberAccessDialog",
       "name": "MemberAccessDialog",
       "module": "admin",
@@ -1580,6 +1636,34 @@
         "admin.saveTeamMemberAccess",
         "i18n.useI18n",
         "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.MorePage",
+      "name": "MorePage",
+      "module": "admin",
+      "file": "apps/admin/src/more-page.tsx",
+      "line": 128,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 224b: everything the phone's tab bar has no room for.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [
+        {
+          "target": "AdminShell",
+          "reason": "its phone tab bar opens this page."
+        }
+      ],
+      "calls": [
+        "admin.useAccountStores",
+        "admin.useCurrentAccount",
+        "admin.useCurrentStoreId",
+        "admin.useSignOut",
+        "i18n.useI18n",
+        "permissions.hasAccess",
+        "ui.readInitials"
       ],
       "calledBy": []
     },
@@ -1810,7 +1894,7 @@
       "name": "readCachedSession",
       "module": "admin",
       "file": "apps/admin/src/session.ts",
-      "line": 27,
+      "line": 34,
       "signature": "(queryClient: QueryClient): Promise<SessionUser | null>",
       "summary": "Reads the session through the cache. An unreachable server counts as signed out, so the admin falls back to the sign-in screen (which then reports the connection problem).",
       "params": [
@@ -1835,7 +1919,7 @@
       "name": "readCachedStores",
       "module": "admin",
       "file": "apps/admin/src/session.ts",
-      "line": 67,
+      "line": 74,
       "signature": "(queryClient: QueryClient): Promise<readonly SetupStore[] | null>",
       "summary": "Reads the person's stores through the cache, for the route guards. A failure (server unreachable) reads as `null`, so the guard does not send anyone in circles.",
       "params": [
@@ -3136,9 +3220,33 @@
         "admin.useCurrentAccount"
       ],
       "calledBy": [
+        "admin.AccountSwitcher",
         "admin.AdminShell",
+        "admin.MorePage",
         "admin.StoresPage",
         "admin.SubscriptionsPage"
+      ]
+    },
+    {
+      "id": "admin.useColorThemeChoice",
+      "name": "useColorThemeChoice",
+      "module": "admin",
+      "file": "apps/admin/src/preferences.ts",
+      "line": 53,
+      "signature": "(): readonly [ColorTheme, (theme: ColorTheme) => void]",
+      "summary": "The theme and a way to change it, kept in step across every switch.",
+      "params": [],
+      "returns": "`[theme, chooseColorTheme]`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "applyColorTheme",
+          "reason": "sets the chosen theme on the document."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.AdminShell"
       ]
     },
     {
@@ -3160,6 +3268,8 @@
       ],
       "calls": [],
       "calledBy": [
+        "admin.AccountSwitcher",
+        "admin.MorePage",
         "admin.RolesPage",
         "admin.TeamPage",
         "admin.useAccountStores"
@@ -3188,7 +3298,9 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.MorePage"
+      ]
     },
     {
       "id": "admin.usePasskeys",
@@ -3210,6 +3322,28 @@
       "calls": [],
       "calledBy": [
         "admin.PasskeysDialog"
+      ]
+    },
+    {
+      "id": "admin.useSignOut",
+      "name": "useSignOut",
+      "module": "admin",
+      "file": "apps/admin/src/session.ts",
+      "line": 91,
+      "signature": "(): UseMutationResult<void, Error, void>",
+      "summary": "Logging out: ends the session on the server, clears the cached session and returns to the sign-in screen. Shared by the desktop header and the phone's \"More\" page.",
+      "params": [],
+      "returns": "The mutation; `mutate()` logs out, `isPending` while it runs.",
+      "throws": [],
+      "see": [
+        {
+          "target": "signOut",
+          "reason": "the request."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.MorePage"
       ]
     },
     {
@@ -6240,13 +6374,13 @@
       "name": "I18nProvider",
       "module": "i18n",
       "file": "packages/i18n/src/react.tsx",
-      "line": 72,
-      "signature": "({ initialLocale, catalogs, region, applyToDocument = true, onError, children, }: I18nProviderProps<C>): React.JSX.Element",
+      "line": 82,
+      "signature": "({ initialLocale, catalogs, loadCatalog, region, applyToDocument = true, onError, children, }: I18nProviderProps<C>): React.JSX.Element",
       "summary": "Holds the current language and gives the tree a translator and formatters for it.",
       "params": [
         {
           "name": "props",
-          "description": "Starting language, catalogs, region and options."
+          "description": "Starting language, catalogs (and how to load the others), region and options."
         }
       ],
       "returns": "The provider.",
@@ -6383,7 +6517,7 @@
       "name": "useI18n",
       "module": "i18n",
       "file": "packages/i18n/src/react.tsx",
-      "line": 111,
+      "line": 140,
       "signature": "(): I18nValue<C>",
       "summary": "Returns the language, translator and formatters of the nearest `I18nProvider`. Pass the catalog type for typed keys: `useI18n<typeof en>()`.",
       "params": [],
@@ -6401,6 +6535,7 @@
       "calledBy": [
         "admin.AcceptInvitePage",
         "admin.AccountNotices",
+        "admin.AccountSwitcher",
         "admin.ActivityPage",
         "admin.AdminShell",
         "admin.ApiStatusBadge",
@@ -6411,6 +6546,7 @@
         "admin.HomePage",
         "admin.InviteMemberDialog",
         "admin.MemberAccessDialog",
+        "admin.MorePage",
         "admin.NotFoundPage",
         "admin.PasskeysDialog",
         "admin.PasswordInput",
@@ -7174,6 +7310,7 @@
       "calls": [],
       "calledBy": [
         "admin.AdminShell",
+        "admin.MorePage",
         "admin.StoresPage",
         "admin.SubscriptionsPage",
         "admin.TeamPage",
@@ -9987,9 +10124,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "admin.AdminShell"
-      ]
+      "calledBy": []
     },
     {
       "id": "ui.Avatar",
@@ -10166,8 +10301,8 @@
       "id": "ui.Checkbox",
       "name": "Checkbox",
       "module": "ui",
-      "file": "packages/ui/src/components/choice.tsx",
-      "line": 59,
+      "file": "packages/ui/src/components/checkbox.tsx",
+      "line": 26,
       "signature": "({ label, className, id, ...props }: CheckboxProps): React.JSX.Element",
       "summary": "A 16px checkbox: off → ring border; on → primary with a check; `checked=\"indeterminate\"` → primary with a minus.",
       "params": [
@@ -10194,7 +10329,7 @@
       "name": "ChoiceLabel",
       "module": "ui",
       "file": "packages/ui/src/components/choice.tsx",
-      "line": 34,
+      "line": 29,
       "signature": "({ htmlFor, children }: ChoiceLabelProps): React.JSX.Element",
       "summary": "The Body/Medium label next to a checkbox, radio or switch, 8px from the control.",
       "params": [
@@ -10634,8 +10769,8 @@
       "id": "ui.Radio",
       "name": "Radio",
       "module": "ui",
-      "file": "packages/ui/src/components/choice.tsx",
-      "line": 126,
+      "file": "packages/ui/src/components/radio.tsx",
+      "line": 40,
       "signature": "({ label, className, id, ...props }: RadioProps): React.JSX.Element",
       "summary": "One radio inside a `RadioGroup`: 16px circle with a primary border and an 8px dot when selected.",
       "params": [
@@ -10661,8 +10796,8 @@
       "id": "ui.RadioGroup",
       "name": "RadioGroup",
       "module": "ui",
-      "file": "packages/ui/src/components/choice.tsx",
-      "line": 104,
+      "file": "packages/ui/src/components/radio.tsx",
+      "line": 18,
       "signature": "({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Root>): React.JSX.Element",
       "summary": "Group of radios; arrow keys move between them, following the page direction.",
       "params": [
@@ -10708,7 +10843,9 @@
       ],
       "calls": [],
       "calledBy": [
-        "admin.ActivityPage"
+        "admin.AccountSwitcher",
+        "admin.ActivityPage",
+        "admin.MorePage"
       ]
     },
     {
@@ -10729,9 +10866,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "admin.AdminShell"
-      ]
+      "calledBy": []
     },
     {
       "id": "ui.Select",
@@ -10884,7 +11019,7 @@
       "name": "Switch",
       "module": "ui",
       "file": "packages/ui/src/components/choice.tsx",
-      "line": 161,
+      "line": 54,
       "signature": "({ label, className, id, ...props }: SwitchProps): React.JSX.Element",
       "summary": "A 36×20 switch: input-coloured track when off, primary when on; the 16px thumb slides toward the inline end, so it moves left in Arabic.",
       "params": [
@@ -10911,9 +11046,9 @@
       "name": "Table",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 26,
+      "line": 27,
       "signature": "({ className, label, ...props }: TableProps): React.JSX.Element",
-      "summary": "The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens. The wrapper takes keyboard focus so the hidden columns can be scrolled into view without a pointer (WCAG 2.1.1; axe `scrollable-region-focusable`), and with a `label` it is a named region.",
+      "summary": "The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens. The wrapper takes keyboard focus so the hidden columns can be scrolled into view without a pointer (WCAG 2.1.1; axe `scrollable-region-focusable`), and with a `label` it is a named region. It is `relative` so positioned content in the rows (such as screen-reader-only text) scrolls with it instead of widening the page on phones.",
       "params": [
         {
           "name": "props",
@@ -10942,7 +11077,7 @@
       "name": "TableBody",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 58,
+      "line": 59,
       "signature": "(props: ComponentProps<'tbody'>): React.JSX.Element",
       "summary": "The table body section.",
       "params": [
@@ -10962,7 +11097,7 @@
       "name": "TableCell",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 104,
+      "line": 105,
       "signature": "({ className, ...props }: ComponentProps<'td'>): React.JSX.Element",
       "summary": "A body cell: 52px, 16px inline padding, Body/Default.",
       "params": [
@@ -10984,7 +11119,7 @@
       "name": "TableHead",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 86,
+      "line": 87,
       "signature": "({ className, ...props }: ComponentProps<'th'>): React.JSX.Element",
       "summary": "A header cell: 40px, 16px inline padding, 50% muted fill, Label/Default muted, start-aligned.",
       "params": [
@@ -11006,7 +11141,7 @@
       "name": "TableHeader",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 48,
+      "line": 49,
       "signature": "(props: ComponentProps<'thead'>): React.JSX.Element",
       "summary": "The table head section.",
       "params": [
@@ -11026,7 +11161,7 @@
       "name": "TableRow",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 68,
+      "line": 69,
       "signature": "({ className, ...props }: ComponentProps<'tr'>): React.JSX.Element",
       "summary": "A row with a bottom border (none on the last body row, the wrapper border closes it).",
       "params": [

@@ -4,6 +4,7 @@
  * @module i18n
  */
 import {
+  useCallback,
   createContext,
   useContext,
   useLayoutEffect,
@@ -48,8 +49,17 @@ const I18nContext = createContext<I18nValue | null>(null);
 export interface I18nProviderProps<C extends MessageCatalog> {
   /** Language at start (from the URL, the user's setting or `resolveLocale`). */
   readonly initialLocale: SupportedLocale;
-  /** One catalog per language, all with the same keys (check with `compareCatalogs`). */
-  readonly catalogs: Readonly<Record<SupportedLocale, C>>;
+  /**
+   * The catalogs at hand, all with the same keys (check with `compareCatalogs`). The start
+   * language's must be there; the others may come from `loadCatalog`.
+   */
+  readonly catalogs: Readonly<Partial<Record<SupportedLocale, C>>>;
+  /**
+   * Fetches a language's catalog the first time someone switches to it, so an app ships
+   * only the language in use (P1-11). The switch happens once it has arrived; a failure
+   * keeps the current language.
+   */
+  readonly loadCatalog?: (locale: SupportedLocale) => Promise<C>;
   /** Store or customer country for formatting, e.g. `SA`. */
   readonly region?: string;
   /** Set `lang`/`dir` on `<html>` when the language changes (default true). */
@@ -63,7 +73,7 @@ export interface I18nProviderProps<C extends MessageCatalog> {
 /**
  * Holds the current language and gives the tree a translator and formatters for it.
  *
- * @param props - Starting language, catalogs, region and options.
+ * @param props - Starting language, catalogs (and how to load the others), region and options.
  * @returns The provider.
  * @see useI18n - reads it.
  * @see createTranslator - builds the translator.
@@ -72,12 +82,31 @@ export interface I18nProviderProps<C extends MessageCatalog> {
 export function I18nProvider<C extends MessageCatalog>({
   initialLocale,
   catalogs,
+  loadCatalog,
   region,
   applyToDocument = true,
   onError,
   children,
 }: I18nProviderProps<C>): React.JSX.Element {
   const [locale, setLocale] = useState(initialLocale);
+  const [loaded, setLoaded] = useState(catalogs);
+  // Switches at once when the catalog is at hand, otherwise after loading it.
+  const chooseLocale = useCallback(
+    (next: SupportedLocale) => {
+      if (loaded[next] || !loadCatalog) {
+        setLocale(next);
+        return;
+      }
+      loadCatalog(next).then(
+        (catalog) => {
+          setLoaded((current) => ({ ...current, [next]: catalog }));
+          setLocale(next);
+        },
+        () => undefined,
+      );
+    },
+    [loaded, loadCatalog],
+  );
   useLayoutEffect(() => {
     if (applyToDocument) applyDocumentLocale(locale);
   }, [locale, applyToDocument]);
@@ -85,8 +114,8 @@ export function I18nProvider<C extends MessageCatalog>({
     () => ({
       locale,
       dir: getTextDirection(locale),
-      setLocale,
-      t: createTranslator(locale, catalogs[locale], {
+      setLocale: chooseLocale,
+      t: createTranslator(locale, loaded[locale] ?? ({} as C), {
         ...(region === undefined ? {} : { region }),
         ...(onError ? { onError } : {}),
       }),
@@ -95,7 +124,7 @@ export function I18nProvider<C extends MessageCatalog>({
       formatDate: (date, options) => formatDate(locale, date, options, region),
       formatList: (items, options) => formatList(locale, items, options),
     }),
-    [locale, catalogs, region, onError],
+    [locale, loaded, chooseLocale, region, onError],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

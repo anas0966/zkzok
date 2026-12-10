@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-124 functions · calls into: i18n, identity, permissions, stores, ui
+129 functions · calls into: i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -45,6 +45,20 @@ AccountNotices(): React.JSX.Element | null
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `AccountSwitcher`
+
+The account switcher (top of the sidebar): the current account and its store count; with several accounts, a menu to change it.
+
+```ts
+AccountSwitcher(): React.JSX.Element | null
+```
+
+- **File:** `apps/admin/src/shell.tsx:54`
+- **Returns:** The switcher.
+- **Calls:** [`admin.chooseCurrentAccount`](admin.md#choosecurrentaccount), [`admin.useAccountStores`](admin.md#useaccountstores), [`admin.useCurrentAccount`](admin.md#usecurrentaccount), [`i18n.useI18n`](i18n.md#usei18n), [`ui.readInitials`](ui.md#readinitials)
+- **Called by:** —
+- **See:** `chooseCurrentAccount` — saves the choice.
+
 ### `ActivityPage`
 
 Screen 86: the account's activity log.
@@ -77,11 +91,11 @@ addPasskey(): Promise<void>
 The whole admin app.
 
 ```ts
-AdminApp({ initialLocale, history }: AdminAppProps): React.JSX.Element
+AdminApp({ initialLocale, initialCatalog, history, }: AdminAppProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/app.tsx:44`
-- **Param `props`:** Starting language and optional router history.
+- **File:** `apps/admin/src/app.tsx:46`
+- **Param `props`:** Starting language and its catalog, and optional router history.
 - **Returns:** The app.
 - **Calls:** [`admin.createAdminRouter`](admin.md#createadminrouter)
 - **Called by:** —
@@ -89,17 +103,18 @@ AdminApp({ initialLocale, history }: AdminAppProps): React.JSX.Element
 
 ### `AdminShell`
 
-The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.
+The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page. Below 768px the sidebar and header give way to a top bar and a tab bar (Figma 213, 224b).
 
 ```ts
 AdminShell(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:266`
+- **File:** `apps/admin/src/shell.tsx:383`
 - **Returns:** The shell around the current route.
-- **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`ui.applyColorTheme`](ui.md#applycolortheme), [`ui.readPreferredColorTheme`](ui.md#readpreferredcolortheme)
+- **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`admin.useColorThemeChoice`](admin.md#usecolorthemechoice), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —
 - **See:** `ApiStatusBadge` — the header status.
+- **See:** `MorePage` — what the phone's "More" tab opens.
 
 ### `ApiStatusBadge`
 
@@ -109,7 +124,7 @@ Shows whether the API answers: checking, connected or unavailable.
 ApiStatusBadge(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:190`
+- **File:** `apps/admin/src/shell.tsx:188`
 - **Returns:** The status badge.
 - **Calls:** [`admin.fetchApiHealth`](admin.md#fetchapihealth), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -256,7 +271,7 @@ chooseCurrentAccount(accountId: string): void
 - **Param `accountId`:** The account.
 - **Returns:** Nothing.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher)
 
 ### `chooseCurrentStore`
 
@@ -280,7 +295,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:165`
+- **File:** `apps/admin/src/router.tsx:166`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -340,7 +355,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:372`
+- **File:** `apps/admin/src/router.tsx:374`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -712,6 +727,21 @@ listPasskeys(): Promise<readonly PasskeySummary[]>
 - **Calls:** —
 - **Called by:** —
 
+### `loadAdminCatalog`
+
+Loads one language's catalog: the shared messages merged with the admin's own.
+
+```ts
+loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
+```
+
+- **File:** `apps/admin/src/messages.ts:20`
+- **Param `locale`:** The language.
+- **Returns:** Its merged catalog.
+- **Calls:** —
+- **Called by:** —
+- **See:** `I18nProvider` — calls it on a language switch.
+
 ### `MemberAccessDialog`
 
 "Edit access": the member's role in each store the person manages.
@@ -726,6 +756,20 @@ MemberAccessDialog({ accountId, member, stores, roles, onDone, }: MemberDialogPr
 - **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
 - **Called by:** —
 - **See:** `saveTeamMemberAccess` — "Save access".
+
+### `MorePage`
+
+Screen 224b: everything the phone's tab bar has no room for.
+
+```ts
+MorePage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/more-page.tsx:128`
+- **Returns:** The page.
+- **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`admin.useCurrentAccount`](admin.md#usecurrentaccount), [`admin.useCurrentStoreId`](admin.md#usecurrentstoreid), [`admin.useSignOut`](admin.md#usesignout), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`ui.readInitials`](ui.md#readinitials)
+- **Called by:** —
+- **See:** `AdminShell` — its phone tab bar opens this page.
 
 ### `NewStoreDetailsPage`
 
@@ -886,7 +930,7 @@ Reads the session through the cache. An unreachable server counts as signed out,
 readCachedSession(queryClient: QueryClient): Promise<SessionUser | null>
 ```
 
-- **File:** `apps/admin/src/session.ts:27`
+- **File:** `apps/admin/src/session.ts:34`
 - **Param `queryClient`:** The app's query client.
 - **Returns:** The signed-in user, or `null`.
 - **Calls:** —
@@ -901,7 +945,7 @@ Reads the person's stores through the cache, for the route guards. A failure (se
 readCachedStores(queryClient: QueryClient): Promise<readonly SetupStore[] | null>
 ```
 
-- **File:** `apps/admin/src/session.ts:67`
+- **File:** `apps/admin/src/session.ts:74`
 - **Param `queryClient`:** The app's query client.
 - **Returns:** The stores, or `null` when they could not be read.
 - **Calls:** —
@@ -1675,8 +1719,22 @@ useAccountStores(): AccountStores
 - **File:** `apps/admin/src/hub-parts.tsx:42`
 - **Returns:** The account, its stores, and whether they are still loading.
 - **Calls:** [`admin.useCurrentAccount`](admin.md#usecurrentaccount)
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage)
+- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher), [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage)
 - **See:** `useCurrentAccount` — which account.
+
+### `useColorThemeChoice`
+
+The theme and a way to change it, kept in step across every switch.
+
+```ts
+useColorThemeChoice(): readonly [ColorTheme, (theme: ColorTheme) => void]
+```
+
+- **File:** `apps/admin/src/preferences.ts:53`
+- **Returns:** `[theme, chooseColorTheme]`.
+- **Calls:** —
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell)
+- **See:** `applyColorTheme` — sets the chosen theme on the document.
 
 ### `useCurrentAccount`
 
@@ -1689,7 +1747,7 @@ useCurrentAccount(): CurrentAccount
 - **File:** `apps/admin/src/current-account.ts:126`
 - **Returns:** The current account, all accounts, and whether they are still loading.
 - **Calls:** —
-- **Called by:** [`admin.RolesPage`](admin.md#rolespage), [`admin.TeamPage`](admin.md#teampage), [`admin.useAccountStores`](admin.md#useaccountstores)
+- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher), [`admin.MorePage`](admin.md#morepage), [`admin.RolesPage`](admin.md#rolespage), [`admin.TeamPage`](admin.md#teampage), [`admin.useAccountStores`](admin.md#useaccountstores)
 - **See:** `chooseCurrentAccount` — changes it.
 
 ### `useCurrentStoreId`
@@ -1704,7 +1762,7 @@ useCurrentStoreId(storeIds: readonly string[]): string | undefined
 - **Param `storeIds`:** The stores to choose from (the current account's, not archived).
 - **Returns:** The saved store while it is among them, otherwise the first, or `undefined`.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.MorePage`](admin.md#morepage)
 - **See:** `chooseCurrentStore` — changes it.
 
 ### `usePasskeys`
@@ -1720,6 +1778,20 @@ usePasskeys(): ReturnType<typeof useQuery<readonly PasskeySummary[]>>
 - **Calls:** —
 - **Called by:** [`admin.PasskeysDialog`](admin.md#passkeysdialog)
 - **See:** `listPasskeys` — the request.
+
+### `useSignOut`
+
+Logging out: ends the session on the server, clears the cached session and returns to the sign-in screen. Shared by the desktop header and the phone's "More" page.
+
+```ts
+useSignOut(): UseMutationResult<void, Error, void>
+```
+
+- **File:** `apps/admin/src/session.ts:91`
+- **Returns:** The mutation; `mutate()` logs out, `isPending` while it runs.
+- **Calls:** —
+- **Called by:** [`admin.MorePage`](admin.md#morepage)
+- **See:** `signOut` — the request.
 
 ### `verifyBackupCode`
 

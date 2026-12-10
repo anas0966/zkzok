@@ -31,7 +31,7 @@ applyColorTheme(theme: ColorTheme, root: HTMLElement = document.documentElement)
 - **Param `root`:** Element to update; defaults to `<html>`.
 - **Returns:** Nothing.
 - **Calls:** —
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell)
+- **Called by:** —
 
 ### `Avatar`
 
@@ -142,7 +142,7 @@ A 16px checkbox: off → ring border; on → primary with a check; `checked="ind
 Checkbox({ label, className, id, ...props }: CheckboxProps): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/choice.tsx:59`
+- **File:** `packages/ui/src/components/checkbox.tsx:26`
 - **Param `props`:** Optional label and Radix checkbox props.
 - **Returns:** The checkbox, with its label when given.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -157,7 +157,7 @@ The Body/Medium label next to a checkbox, radio or switch, 8px from the control.
 ChoiceLabel({ htmlFor, children }: ChoiceLabelProps): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/choice.tsx:34`
+- **File:** `packages/ui/src/components/choice.tsx:29`
 - **Param `props`:** Target id and text.
 - **Returns:** The label.
 - **Calls:** —
@@ -415,7 +415,7 @@ One radio inside a `RadioGroup`: 16px circle with a primary border and an 8px do
 Radio({ label, className, id, ...props }: RadioProps): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/choice.tsx:126`
+- **File:** `packages/ui/src/components/radio.tsx:40`
 - **Param `props`:** Label and Radix radio item props (`value` is required).
 - **Returns:** The radio with its label.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -430,7 +430,7 @@ Group of radios; arrow keys move between them, following the page direction.
 RadioGroup({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Root>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/choice.tsx:104`
+- **File:** `packages/ui/src/components/radio.tsx:18`
 - **Param `props`:** Radix radio group props (`value`, `onValueChange`, `aria-label`…).
 - **Returns:** The group.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -449,7 +449,7 @@ readInitials(name: string): string
 - **Param `name`:** A person's or store's name.
 - **Returns:** The initials, upper-cased.
 - **Calls:** —
-- **Called by:** [`admin.ActivityPage`](admin.md#activitypage)
+- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher), [`admin.ActivityPage`](admin.md#activitypage), [`admin.MorePage`](admin.md#morepage)
 - **See:** `Avatar` — shows them when there is no picture.
 
 ### `readPreferredColorTheme`
@@ -464,7 +464,7 @@ readPreferredColorTheme(queryMedia: ((query: string) => { matches: boolean }) | 
 - **Param `queryMedia`:** `matchMedia`, replaceable in tests.
 - **Returns:** `dark` when the system prefers dark, otherwise `light`.
 - **Calls:** —
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell)
+- **Called by:** —
 
 ### `Select`
 
@@ -569,7 +569,7 @@ A 36×20 switch: input-coloured track when off, primary when on; the 16px thumb 
 Switch({ label, className, id, ...props }: SwitchProps): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/choice.tsx:161`
+- **File:** `packages/ui/src/components/choice.tsx:54`
 - **Param `props`:** Optional label and Radix switch props.
 - **Returns:** The switch, with its label when given.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -578,13 +578,13 @@ Switch({ label, className, id, ...props }: SwitchProps): React.JSX.Element
 
 ### `Table`
 
-The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens. The wrapper takes keyboard focus so the hidden columns can be scrolled into view without a pointer (WCAG 2.1.1; axe `scrollable-region-focusable`), and with a `label` it is a named region.
+The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens. The wrapper takes keyboard focus so the hidden columns can be scrolled into view without a pointer (WCAG 2.1.1; axe `scrollable-region-focusable`), and with a `label` it is a named region. It is `relative` so positioned content in the rows (such as screen-reader-only text) scrolls with it instead of widening the page on phones.
 
 ```ts
 Table({ className, label, ...props }: TableProps): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:26`
+- **File:** `packages/ui/src/components/table.tsx:27`
 - **Param `props`:** Native table props and the optional `label`.
 - **Returns:** The wrapped table.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -600,7 +600,7 @@ The table body section.
 TableBody(props: ComponentProps<'tbody'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:58`
+- **File:** `packages/ui/src/components/table.tsx:59`
 - **Param `props`:** Native tbody props.
 - **Returns:** The tbody.
 - **Calls:** —
@@ -614,7 +614,7 @@ A body cell: 52px, 16px inline padding, Body/Default.
 TableCell({ className, ...props }: ComponentProps<'td'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:104`
+- **File:** `packages/ui/src/components/table.tsx:105`
 - **Param `props`:** Native td props.
 - **Returns:** The cell.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -628,7 +628,7 @@ A header cell: 40px, 16px inline padding, 50% muted fill, Label/Default muted, s
 TableHead({ className, ...props }: ComponentProps<'th'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:86`
+- **File:** `packages/ui/src/components/table.tsx:87`
 - **Param `props`:** Native th props.
 - **Returns:** The header cell.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -642,7 +642,7 @@ The table head section.
 TableHeader(props: ComponentProps<'thead'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:48`
+- **File:** `packages/ui/src/components/table.tsx:49`
 - **Param `props`:** Native thead props.
 - **Returns:** The thead.
 - **Calls:** —
@@ -656,7 +656,7 @@ A row with a bottom border (none on the last body row, the wrapper border closes
 TableRow({ className, ...props }: ComponentProps<'tr'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:68`
+- **File:** `packages/ui/src/components/table.tsx:69`
 - **Param `props`:** Native tr props.
 - **Returns:** The row.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)

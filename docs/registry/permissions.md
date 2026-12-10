@@ -157,7 +157,7 @@ hasAccess(grant: AreaGrant | undefined, required: RequiredAccess): boolean
 - **Param `required`:** What the field needs.
 - **Returns:** True when allowed.
 - **Calls:** —
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable)
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable)
 
 ### `listAccountRoleAssignments`
 

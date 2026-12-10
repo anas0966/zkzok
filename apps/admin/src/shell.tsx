@@ -3,12 +3,11 @@
  * switches, and the live API status.
  * @module admin
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
 import { hasAccess } from '@zkzok/core/permissions/catalog';
 import {
-  applyColorTheme,
   Avatar,
   Badge,
   Button,
@@ -17,15 +16,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Icon,
-  readPreferredColorTheme,
   SidebarItem,
   Switch,
   type IconName,
   readInitials,
 } from '@zkzok/ui';
-import { useLayoutEffect, useState } from 'react';
 import { fetchApiHealth } from './api.ts';
-import { fetchSession, signOut } from './auth.ts';
+import { fetchSession } from './auth.ts';
 import {
   chooseCurrentAccount,
   chooseCurrentStore,
@@ -35,7 +32,8 @@ import {
 import { useAccountStores } from './hub-parts.tsx';
 import type { AdminCatalog } from './messages.ts';
 import { AccountNotices } from './pages.tsx';
-import { SESSION_QUERY_KEY, SESSION_STALE_MS } from './session.ts';
+import { useColorThemeChoice } from './preferences.ts';
+import { SESSION_QUERY_KEY, SESSION_STALE_MS, useSignOut } from './session.ts';
 
 /** The current store's sections: path under `/s/$storeId`, icon and label key. */
 const STORE_NAVIGATION = [
@@ -53,7 +51,7 @@ const STORE_NAVIGATION = [
  * @returns The switcher.
  * @see chooseCurrentAccount - saves the choice.
  */
-function AccountSwitcher(): React.JSX.Element | null {
+export function AccountSwitcher(): React.JSX.Element | null {
   const { t } = useI18n<AdminCatalog>();
   const navigate = useNavigate();
   const { account, accounts } = useCurrentAccount();
@@ -215,7 +213,7 @@ export function ApiStatusBadge(): React.JSX.Element {
  * returns to the sign-in screen.
  *
  * @returns The account controls of the header.
- * @see signOut - ends the session on the server.
+ * @see useSignOut - logs out.
  */
 function AccountMenu(): React.JSX.Element {
   const { t } = useI18n<AdminCatalog>();
@@ -225,15 +223,7 @@ function AccountMenu(): React.JSX.Element {
     queryFn: fetchSession,
     staleTime: SESSION_STALE_MS,
   });
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const logOut = useMutation({
-    mutationFn: signOut,
-    onSettled: async () => {
-      queryClient.setQueryData(SESSION_QUERY_KEY, null);
-      await navigate({ to: '/sign-in' });
-    },
-  });
+  const logOut = useSignOut();
   return (
     <div className="flex items-center gap-2">
       <Link
@@ -257,19 +247,143 @@ function AccountMenu(): React.JSX.Element {
 }
 
 /**
+ * The current store's tabs on a phone (Figma 213): its sections without "Settings", which
+ * lives on the "More" page.
+ */
+const PHONE_STORE_TABS = STORE_NAVIGATION.filter((item) => item.section !== 'settings');
+
+/** One tab of the phone's tab bar. */
+interface PhoneTab {
+  readonly key: string;
+  readonly path: string;
+  readonly icon: IconName;
+  readonly label: string;
+  readonly active: boolean;
+}
+
+/** Tab look: icon over label; the open tab is in the foreground colour. */
+const PHONE_TAB_CLASSES =
+  'flex flex-1 flex-col items-center gap-1 py-2 text-label-small text-muted-foreground aria-[current=page]:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+/**
+ * The phone's tab bar (Figma 213, below 768px): the current store's sections and "More";
+ * without an open store, "Stores" and "More".
+ *
+ * @param props - The current path, to mark the open tab.
+ * @returns The bottom navigation.
+ * @see MorePage - what "More" opens.
+ */
+function PhoneTabBar({ pathname }: { readonly pathname: string }): React.JSX.Element {
+  const { t } = useI18n<AdminCatalog>();
+  const { stores } = useAccountStores();
+  const open = stores.filter((store) => store.status !== 'archived');
+  const storeId = useCurrentStoreId(open.map((store) => store.id));
+  const base = storeId ? `/s/${storeId}` : null;
+  const tabs: PhoneTab[] = base
+    ? PHONE_STORE_TABS.map((item) => {
+        const path = item.section ? `${base}/${item.section}` : base;
+        const active = item.section ? pathname.startsWith(path) : pathname === base;
+        return { key: item.section || 'home', path, icon: item.icon, label: t(item.label), active };
+      })
+    : [
+        {
+          key: 'stores',
+          path: '/stores',
+          icon: 'store',
+          label: t('admin.nav.stores'),
+          active: pathname.startsWith('/stores'),
+        },
+      ];
+  tabs.push({
+    key: 'more',
+    path: '/more',
+    icon: 'more',
+    label: t('admin.nav.more'),
+    active: pathname === '/more',
+  });
+  return (
+    <nav
+      aria-label={t('admin.navigation')}
+      className="fixed inset-x-0 bottom-0 z-10 flex border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      {tabs.map((tab) => (
+        <Link
+          key={tab.key}
+          to={tab.path}
+          className={PHONE_TAB_CLASSES}
+          {...(tab.active ? { 'aria-current': 'page' as const } : {})}
+        >
+          <Icon name={tab.icon} size={22} />
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * The phone's top bar (Figma 213): the open store (or the account) with a menu to switch
+ * store or see them all, and the API status.
+ *
+ * @returns The bar, shown below 768px.
+ * @see chooseCurrentStore - saves the choice.
+ */
+function PhoneTopBar(): React.JSX.Element {
+  const { t } = useI18n<AdminCatalog>();
+  const navigate = useNavigate();
+  const { account, stores } = useAccountStores();
+  const open = stores.filter((store) => store.status !== 'archived');
+  const currentId = useCurrentStoreId(open.map((store) => store.id));
+  const title = open.find((store) => store.id === currentId)?.name ?? account?.name ?? '';
+  return (
+    <header className="flex h-14 items-center justify-between gap-3 border-b border-border px-4 md:hidden">
+      <DropdownMenu>
+        <DropdownMenuTrigger className="flex min-w-0 items-center gap-2 rounded-lg p-1 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Avatar initials={readInitials(title)} size="sm" />
+          <span className="truncate text-label-default">{title}</span>
+          <span className="sr-only">{t('admin.mobile.switchStore')}</span>
+          <Icon name="updown" size={16} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {open.map((store) => (
+            <DropdownMenuItem
+              key={store.id}
+              onSelect={() => {
+                chooseCurrentStore(store.id);
+                void navigate({ to: '/s/$storeId', params: { storeId: store.id } });
+              }}
+            >
+              {store.name}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuItem
+            icon="store"
+            onSelect={() => {
+              void navigate({ to: '/stores' });
+            }}
+          >
+            {t('admin.nav.stores')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <ApiStatusBadge />
+    </header>
+  );
+}
+
+/**
  * The page frame: sidebar with the current page marked, a header with the API status and
- * the language and theme switches, and the routed page.
+ * the language and theme switches, and the routed page. Below 768px the sidebar and header
+ * give way to a top bar and a tab bar (Figma 213, 224b).
  *
  * @returns The shell around the current route.
  * @see ApiStatusBadge - the header status.
+ * @see MorePage - what the phone's "More" tab opens.
  */
 export function AdminShell(): React.JSX.Element {
   const { t, locale, setLocale } = useI18n<AdminCatalog>();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [theme, setTheme] = useState(() => readPreferredColorTheme());
-  useLayoutEffect(() => {
-    applyColorTheme(theme);
-  }, [theme]);
+  const [theme, setTheme] = useColorThemeChoice();
   const otherLocale = locale === 'ar' ? 'en' : 'ar';
   const { account, stores } = useAccountStores();
   const openStoreCount = stores.filter((store) => store.status !== 'archived').length;
@@ -279,7 +393,7 @@ export function AdminShell(): React.JSX.Element {
   );
   return (
     <div className="flex min-h-svh bg-background text-foreground">
-      <aside className="flex w-60 shrink-0 flex-col gap-4 border-e border-border bg-sidebar p-3">
+      <aside className="hidden w-60 shrink-0 flex-col gap-4 border-e border-border bg-sidebar p-3 md:flex">
         <span className="px-2 pt-1 text-heading-h5">{t('admin.appName')}</span>
         <AccountSwitcher />
         <nav aria-label={t('admin.navigation')} className="flex flex-col gap-0.5">
@@ -307,7 +421,8 @@ export function AdminShell(): React.JSX.Element {
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-end gap-4 border-b border-border px-6">
+        <PhoneTopBar />
+        <header className="hidden h-14 items-center justify-end gap-4 border-b border-border px-6 md:flex">
           <ApiStatusBadge />
           <Switch
             label={t('admin.darkTheme')}
@@ -328,10 +443,12 @@ export function AdminShell(): React.JSX.Element {
           </Button>
           <AccountMenu />
         </header>
-        <main className="flex flex-1 flex-col gap-6 p-6">
+        {/* On a phone the tab bar covers the bottom, so the page leaves room for it. */}
+        <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 pb-24 md:p-6">
           <AccountNotices />
           <Outlet />
         </main>
+        <PhoneTabBar pathname={pathname} />
       </div>
     </div>
   );

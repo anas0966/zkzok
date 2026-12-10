@@ -540,5 +540,11 @@
   "admin.notFound.action": "Go to your stores",
   "admin.error.title": "Something went wrong",
   "admin.error.body": "This page couldn’t be loaded. Try again; if it keeps happening, reload the page.",
-  "admin.error.retry": "Try again"
+  "admin.error.retry": "Try again",
+  "admin.nav.more": "More",
+  "admin.more.storeCount": "{count, plural, one {# store} other {# stores}}",
+  "admin.more.language": "Language",
+  "admin.more.memberRole": "Member",
+  "admin.more.profileSummary": "{role} · {account}",
+  "admin.mobile.switchStore": "Switch store"
 }

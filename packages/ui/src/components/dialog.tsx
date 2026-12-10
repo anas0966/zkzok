@@ -57,13 +57,13 @@ export function DialogContent({
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
       <DialogPrimitive.Content
         className={mergeClassNames(
-          'fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100vh-2rem)] w-120 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-lg outline-none',
+          'fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-120 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-lg outline-none',
           className,
         )}
         {...(description === undefined ? { 'aria-describedby': undefined } : {})}
         {...props}
       >
-        <div className="flex items-start gap-3 px-6 pt-6 pb-2">
+        <div className="flex shrink-0 items-start gap-3 px-6 pt-6 pb-2">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <DialogPrimitive.Title className={SURFACE_TITLE_CLASSES}>{title}</DialogPrimitive.Title>
             {description !== undefined && (
@@ -76,8 +76,13 @@ export function DialogContent({
             <IconButton icon="x" label={closeLabel} size="sm" className="-me-2 -mt-1" />
           </DialogPrimitive.Close>
         </div>
-        {children !== undefined && <div className="px-6 py-4">{children}</div>}
-        {footer !== undefined && <div className={SURFACE_FOOTER_CLASSES}>{footer}</div>}
+        {/* A tall body scrolls between the fixed title and actions (phones, P1-11). */}
+        {children !== undefined && (
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">{children}</div>
+        )}
+        {footer !== undefined && (
+          <div className={mergeClassNames('shrink-0', SURFACE_FOOTER_CLASSES)}>{footer}</div>
+        )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

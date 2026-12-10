@@ -18,6 +18,7 @@ import {
   readVerificationCode,
   signInAsNewUser,
   useOwnClientAddress,
+  signOutFromAdmin,
 } from './session.ts';
 
 test.describe('identity', () => {
@@ -55,7 +56,7 @@ test.describe('identity', () => {
     await createFinishedStore(page);
     await page.goto(`${ADMIN_URL}/`);
     await expect(page.getByRole('heading', { name: text['admin.home.title'] })).toBeVisible();
-    await page.getByRole('button', { name: text['admin.account.signOut'] }).click();
+    await signOutFromAdmin(page, text);
     await expect(
       page.getByRole('heading', { name: text['admin.auth.signIn.title'] }),
     ).toBeVisible();

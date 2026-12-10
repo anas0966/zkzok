@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Button, IconButton } from '../src/components/button.tsx';
-import { Checkbox, Radio, RadioGroup, Switch } from '../src/components/choice.tsx';
+import { Checkbox } from '../src/components/checkbox.tsx';
+import { Switch } from '../src/components/choice.tsx';
+import { Radio, RadioGroup } from '../src/components/radio.tsx';
 import { FormField } from '../src/components/form-field.tsx';
 import { Input, Textarea } from '../src/components/input.tsx';
 import {

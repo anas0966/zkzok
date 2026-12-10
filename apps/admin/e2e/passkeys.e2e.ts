@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
 import sharedAr from '@zkzok/i18n/messages/ar.json' with { type: 'json' };
 import sharedEn from '@zkzok/i18n/messages/en.json' with { type: 'json' };
-import { ADMIN_URL, TEXT, signInAsNewUser } from './session.ts';
+import { ADMIN_URL, TEXT, signInAsNewUser, signOutFromAdmin } from './session.ts';
 
 /** Shared product texts (e.g. the dialog's Close), per language. */
 const shared = { ar: sharedAr, en: sharedEn } as const;
@@ -50,7 +50,7 @@ test('adds a passkey, signs in with it alone, and removes it', async ({
   await expect(dialog).toBeHidden();
 
   // Log out, then sign in with the passkey: no email, no password.
-  await page.getByRole('button', { name: text['admin.account.signOut'] }).click();
+  await signOutFromAdmin(page, text);
   await page.getByRole('button', { name: text['admin.auth.passkey.signIn'] }).click();
   await expect(page.getByRole('heading', { name: text['admin.home.title'] })).toBeVisible();
 

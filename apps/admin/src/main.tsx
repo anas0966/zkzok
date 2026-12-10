@@ -3,7 +3,8 @@
  * before the first render.
  * @module admin
  */
-import { parseAcceptLanguage, resolveLocale } from '@zkzok/i18n';
+// First import: starts downloading the language's messages before the rest evaluates.
+import { INITIAL_CATALOG, INITIAL_LOCALE } from './initial-catalog.ts';
 import { applyDocumentLocale } from '@zkzok/i18n/document';
 import { applyColorTheme, readPreferredColorTheme } from '@zkzok/ui';
 import { StrictMode } from 'react';
@@ -11,17 +12,15 @@ import { createRoot } from 'react-dom/client';
 import { AdminApp } from './app.tsx';
 import './styles.css';
 
-const requested = new URLSearchParams(location.search).get('locale');
-const initialLocale = resolveLocale(
-  requested ? [requested] : parseAcceptLanguage(navigator.languages.join(',')),
-);
-applyDocumentLocale(initialLocale);
+applyDocumentLocale(INITIAL_LOCALE);
 applyColorTheme(readPreferredColorTheme());
-const root = document.getElementById('root');
-if (root) {
+// No top-level await: it would make the bundler split the shared code into many small files.
+void INITIAL_CATALOG.then((initialCatalog) => {
+  const root = document.getElementById('root');
+  if (!root) return;
   createRoot(root).render(
     <StrictMode>
-      <AdminApp initialLocale={initialLocale} />
+      <AdminApp initialLocale={INITIAL_LOCALE} initialCatalog={initialCatalog} />
     </StrictMode>,
   );
-}
+});

@@ -2,8 +2,15 @@
  * The session in the server-state cache: one query every screen and route guard shares.
  * @module admin
  */
-import { queryOptions, type QueryClient } from '@tanstack/react-query';
-import { fetchSession, type SessionUser } from './auth.ts';
+import {
+  queryOptions,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+  type UseMutationResult,
+} from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { fetchSession, signOut, type SessionUser } from './auth.ts';
 import { ACCOUNTS_QUERY_KEY, fetchMyAccounts } from './roles-api.ts';
 import { fetchMyStores, type SetupStore } from './setup-api.ts';
 
@@ -72,4 +79,23 @@ export async function readCachedStores(
   } catch {
     return null;
   }
+}
+
+/**
+ * Logging out: ends the session on the server, clears the cached session and returns to the
+ * sign-in screen. Shared by the desktop header and the phone's "More" page.
+ *
+ * @returns The mutation; `mutate()` logs out, `isPending` while it runs.
+ * @see signOut - the request.
+ */
+export function useSignOut(): UseMutationResult<void, Error, void> {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: signOut,
+    onSettled: async () => {
+      queryClient.setQueryData(SESSION_QUERY_KEY, null);
+      await navigate({ to: '/sign-in' });
+    },
+  });
 }

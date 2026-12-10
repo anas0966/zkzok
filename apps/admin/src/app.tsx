@@ -8,7 +8,7 @@ import type { SupportedLocale } from '@zkzok/i18n';
 import { I18nProvider, useI18n } from '@zkzok/i18n/react';
 import { UiProviders } from '@zkzok/ui';
 import { useState, type ReactNode } from 'react';
-import { ADMIN_CATALOGS, type AdminCatalog } from './messages.ts';
+import { loadAdminCatalog, type AdminCatalog } from './messages.ts';
 import { createAdminRouter } from './router.tsx';
 
 /**
@@ -30,6 +30,8 @@ function AdminUiProviders({ children }: { readonly children: ReactNode }): React
 export interface AdminAppProps {
   /** Language at start, already applied to `<html>`. */
   readonly initialLocale: SupportedLocale;
+  /** That language's catalog, loaded before the first render (`loadAdminCatalog`). */
+  readonly initialCatalog: AdminCatalog;
   /** History for the router; browser history when omitted. */
   readonly history?: RouterHistory;
 }
@@ -37,15 +39,23 @@ export interface AdminAppProps {
 /**
  * The whole admin app.
  *
- * @param props - Starting language and optional router history.
+ * @param props - Starting language and its catalog, and optional router history.
  * @returns The app.
  * @see createAdminRouter - the routes.
  */
-export function AdminApp({ initialLocale, history }: AdminAppProps): React.JSX.Element {
+export function AdminApp({
+  initialLocale,
+  initialCatalog,
+  history,
+}: AdminAppProps): React.JSX.Element {
   const [queryClient] = useState(() => new QueryClient());
   const [router] = useState(() => createAdminRouter(queryClient, history));
   return (
-    <I18nProvider initialLocale={initialLocale} catalogs={ADMIN_CATALOGS}>
+    <I18nProvider
+      initialLocale={initialLocale}
+      catalogs={{ [initialLocale]: initialCatalog }}
+      loadCatalog={loadAdminCatalog}
+    >
       <AdminUiProviders>
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />

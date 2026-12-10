@@ -2,7 +2,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { compareCatalogs } from '@zkzok/i18n';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
 import { fetchApiHealth } from '../src/api.ts';
@@ -13,6 +13,7 @@ import {
   readTotpSecret,
 } from '../src/auth.ts';
 import { AdminApp } from '../src/app.tsx';
+import { loadAdminCatalog } from '../src/messages.ts';
 import { chooseStoreHomeId } from '../src/router.tsx';
 
 // Answers /api/health/ready with the given status code and body.
@@ -461,10 +462,22 @@ function stubApi({
   return { requests };
 }
 
+// Both catalogs, loaded the way the app loads them.
+const CATALOGS = { en: await loadAdminCatalog('en'), ar: await loadAdminCatalog('ar') };
+
+// The sidebar's navigation (the phone tab bar is also in the DOM, since jsdom applies no CSS).
+async function findSidebarNavigation(name: string): Promise<HTMLElement> {
+  return within(await screen.findByRole('complementary')).getByRole('navigation', { name });
+}
+
 // Renders the admin at a path.
 function renderAdmin(path: string, locale: 'ar' | 'en' = 'en'): void {
   render(
-    <AdminApp initialLocale={locale} history={createMemoryHistory({ initialEntries: [path] })} />,
+    <AdminApp
+      initialLocale={locale}
+      initialCatalog={CATALOGS[locale]}
+      history={createMemoryHistory({ initialEntries: [path] })}
+    />,
   );
 }
 
@@ -484,13 +497,13 @@ describe('AdminApp shell', () => {
   it('shows the shell in Arabic, marks the current page, shows the API status and switches language', async () => {
     stubApi({ signedIn: true });
     renderAdmin('/orders', 'ar');
-    const nav = await screen.findByRole('navigation', { name: 'التنقل الرئيسي' });
+    const nav = await findSidebarNavigation('التنقل الرئيسي');
     expect(await within(nav).findByRole('link', { name: 'الطلبات' })).toHaveAttribute(
       'aria-current',
       'page',
     );
     expect(screen.getByRole('heading', { name: 'لا طلبات بعد' })).toBeInTheDocument();
-    expect(await screen.findByText('الخادم متصل')).toBeInTheDocument();
+    expect((await screen.findAllByText('الخادم متصل')).length).toBeGreaterThan(0);
     expect(document.documentElement).toHaveAttribute('dir', 'rtl');
 
     await userEvent.click(screen.getByRole('button', { name: 'English' }));
@@ -504,7 +517,8 @@ describe('AdminApp shell', () => {
   it('shows the server as unavailable when the health check cannot reach the API', async () => {
     stubApi({ signedIn: true, healthDown: true });
     renderAdmin('/');
-    expect(await screen.findByText('Server unavailable')).toBeInTheDocument();
+    // The desktop header and the phone top bar both carry the status.
+    expect((await screen.findAllByText('Server unavailable')).length).toBeGreaterThan(0);
   });
 
   it('logs out and returns to the sign-in screen', async () => {
@@ -1554,7 +1568,7 @@ describe('account hub (screens 07, 08) and switchers', () => {
       await screen.findByRole('heading', { name: 'Welcome to your store' }),
     ).toBeInTheDocument();
     expect(window.localStorage.getItem('zkzok.storeId')).toBe('store-done');
-    const navigation = screen.getByRole('navigation', { name: 'Main navigation' });
+    const navigation = await findSidebarNavigation('Main navigation');
     expect(within(navigation).getByRole('button', { name: 'Odeh Home' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -1604,7 +1618,7 @@ describe('admin structure (P1-09)', () => {
     expect(
       await screen.findByRole('heading', { name: 'Welcome to your store' }),
     ).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    const nav = await findSidebarNavigation('Main navigation');
     expect(await within(nav).findByRole('link', { name: 'Home' })).toHaveAttribute(
       'href',
       '/s/store-two',
@@ -1612,7 +1626,7 @@ describe('admin structure (P1-09)', () => {
     cleanup();
     stubApi({ signedIn: true });
     renderAdmin('/customers');
-    const links = await screen.findByRole('navigation', { name: 'Main navigation' });
+    const links = await findSidebarNavigation('Main navigation');
     expect(await within(links).findByRole('link', { name: 'Customers' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -1660,5 +1674,108 @@ describe('admin structure (P1-09)', () => {
     expect(chooseStoreHomeId(stores, 'a')).toBe('b');
     expect(chooseStoreHomeId(stores, null)).toBe('b');
     expect(chooseStoreHomeId([stores[0] ?? { id: 'x', status: 'archived' }], null)).toBeNull();
+  });
+});
+
+describe('phone layout (Figma 213, 224b; P1-11)', () => {
+  beforeEach(() => {
+    fakeAccounts = [FAKE_ACCOUNT];
+    window.localStorage.clear();
+  });
+
+  // The phone's tab bar: the main navigation outside the sidebar.
+  async function findPhoneTabs(name = 'Main navigation'): Promise<HTMLElement> {
+    await screen.findAllByRole('navigation', { name });
+    const tabs = screen.getAllByRole('navigation', { name }).find((nav) => !nav.closest('aside'));
+    if (!tabs) throw new Error('no phone tab bar');
+    return tabs;
+  }
+
+  it('shows the store tabs and "More", marking the open one', async () => {
+    stubApi({ signedIn: true });
+    renderAdmin('/');
+    const tabs = await findPhoneTabs();
+    expect(await within(tabs).findByRole('link', { name: 'Home' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    for (const name of ['Orders', 'Products', 'Customers', 'More']) {
+      expect(within(tabs).getByRole('link', { name })).toBeInTheDocument();
+    }
+    expect(within(tabs).queryByRole('link', { name: 'Settings' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Odeh Home.*Switch store/ })).toBeInTheDocument();
+  });
+
+  it('shows "Stores" and "More" while no store is open, and the account in the top bar', async () => {
+    stubApi({
+      signedIn: true,
+      stores: [{ ...DONE_STORE, status: 'archived', archivedAt: '2026-12-01' }],
+    });
+    renderAdmin('/stores');
+    const tabs = await findPhoneTabs();
+    expect(await within(tabs).findByRole('link', { name: 'Stores' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(tabs).queryByRole('link', { name: 'Home' })).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: /Odeh Retail.*Switch store/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('lists the profile, the account pages and the store settings on "More"', async () => {
+    stubApi({ signedIn: true });
+    renderAdmin('/more');
+    expect(await screen.findByRole('heading', { name: 'More', level: 1 })).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(await within(main).findByRole('link', { name: /Rania Odeh/ })).toHaveTextContent(
+      /Owner\W*·\W*Odeh Retail/,
+    );
+    expect(within(main).getByRole('link', { name: /Stores/ })).toHaveTextContent('1 store');
+    for (const [name, href] of [
+      ['Subscriptions', '/subscriptions'],
+      ['Team', '/team'],
+      ['Activity log', '/activity'],
+      ['Settings', '/s/store-done/settings'],
+    ] as const) {
+      expect(within(main).getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+  });
+
+  it('hides billing from a member without it, and names the role', async () => {
+    fakeAccounts = [
+      {
+        ...FAKE_ACCOUNT,
+        isOwner: false,
+        permissions: ROLE_AREAS.map((area) => ({ area, level: 'none', export: false })),
+      },
+    ];
+    stubApi({ signedIn: true });
+    renderAdmin('/more');
+    const main = await screen.findByRole('main');
+    expect(await within(main).findByText(/Member\W*·\W*Odeh Retail/)).toBeInTheDocument();
+    expect(within(main).queryByRole('link', { name: 'Subscriptions' })).toBeNull();
+  });
+
+  it('switches theme and language from "More", and logs out', async () => {
+    const { requests } = stubApi({ signedIn: true });
+    renderAdmin('/more');
+    await screen.findByRole('heading', { name: 'More', level: 1 });
+    const before = document.documentElement.dataset['theme'];
+    await userEvent.click(
+      within(screen.getByRole('main')).getByRole('switch', { name: 'Dark theme' }),
+    );
+    expect(document.documentElement.dataset['theme']).toBe(before === 'dark' ? 'light' : 'dark');
+
+    // Arabic is loaded on this first switch, then shown.
+    await userEvent.click(screen.getByRole('button', { name: /Language/ }));
+    expect(await screen.findByRole('heading', { name: 'المزيد', level: 1 })).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('lang', 'ar');
+
+    await userEvent.click(
+      within(screen.getByRole('main')).getByRole('button', { name: 'تسجيل الخروج' }),
+    );
+    expect(await screen.findByRole('heading', { name: 'أهلًا بعودتك' })).toBeInTheDocument();
+    expect(requests.some((request) => request.path === '/auth/sign-out')).toBe(true);
   });
 });

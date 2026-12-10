@@ -8,7 +8,13 @@ import {
   expectNoAccessibilityViolations,
   readTestMatrix,
 } from '@zkzok/testing';
-import { ADMIN_URL, signInAsNewUser } from './session.ts';
+import {
+  ADMIN_URL,
+  TEXT as ADMIN_TEXT,
+  isPhoneLayout,
+  signInAsNewUser,
+  switchAdminLanguage,
+} from './session.ts';
 
 /** Text the tests look for, per language. */
 const TEXT = {
@@ -69,12 +75,14 @@ test.describe('merchant admin', () => {
     // A store's sections live under its id (P1-09).
     const products = /\/s\/[\da-f-]{36}\/products$/u;
     await expect(page).toHaveURL(products);
-    await page.getByRole('button', { name: text.other }).click();
+    await switchAdminLanguage(page, ADMIN_TEXT[locale]);
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'ltr' : 'rtl');
     await expect(page).toHaveURL(products);
   });
 
   test('keeps the sidebar at the inline start of the page', async ({ page }, testInfo) => {
+    // Phones have no sidebar: their tab bar is covered by mobile.e2e.ts.
+    test.skip(isPhoneLayout(page), 'phone layout');
     const { dir } = readTestMatrix(testInfo.project.name);
     await page.goto(ADMIN_URL);
     const sidebar = await page.locator('aside').boundingBox();

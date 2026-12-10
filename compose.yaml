@@ -33,11 +33,13 @@ services:
       retries: 30
 
   meilisearch:
-    image: getmeili/meilisearch:v1.59
+    image: getmeili/meilisearch:v1.60
     environment:
       MEILI_ENV: development
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set in .env}
       MEILI_NO_ANALYTICS: 'true'
+      # Each minor release (ADR-0010 keeps it current) needs the data upgraded on start.
+      MEILI_UPGRADE_DB: 'true'
     ports: ['127.0.0.1:7700:7700']
     volumes:
       - meilisearch-data:/meili_data

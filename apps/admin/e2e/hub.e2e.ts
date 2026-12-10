@@ -5,7 +5,14 @@
  */
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, createFinishedStore, signInAsNewUser } from './session.ts';
+import {
+  ADMIN_URL,
+  TEXT,
+  createFinishedStore,
+  openAccountPage,
+  signInAsNewUser,
+  switchToStore,
+} from './session.ts';
 
 test('the owner archives and restores a store, switches stores and reads subscriptions', async ({
   page,
@@ -40,11 +47,10 @@ test('the owner archives and restores a store, switches stores and reads subscri
   await page.getByRole('menuitem', { name: text['admin.stores.restore'] }).click();
   await expect(archivedCard).toHaveCount(0);
 
-  const navigation = page.getByRole('navigation', { name: text['admin.navigation'] });
-  await navigation.getByRole('button', { name: 'E2E Store' }).last().click();
+  await switchToStore(page, text, 'E2E Store');
   await expect(page.getByRole('heading', { name: text['admin.home.title'] })).toBeVisible();
 
-  await navigation.getByRole('link', { name: text['admin.nav.subscriptions'] }).click();
+  await openAccountPage(page, text, text['admin.nav.subscriptions']);
   await expect(
     page.getByRole('heading', { name: text['admin.subscriptions.title'] }),
   ).toBeVisible();

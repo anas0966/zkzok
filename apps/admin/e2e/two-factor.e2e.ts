@@ -10,7 +10,7 @@ import {
   generateUnusedTotpCode,
   readTestMatrix,
 } from '@zkzok/testing';
-import { ADMIN_URL, TEST_PASSWORD, TEXT, signInAsNewUser } from './session.ts';
+import { ADMIN_URL, TEST_PASSWORD, TEXT, signInAsNewUser, signOutFromAdmin } from './session.ts';
 
 type Text = (typeof TEXT)[keyof typeof TEXT];
 
@@ -23,7 +23,7 @@ type Text = (typeof TEXT)[keyof typeof TEXT];
  * @returns Resolves on the two-factor screen.
  */
 async function signInUntilSecondStep(page: Page, text: Text, email: string): Promise<void> {
-  await page.getByRole('button', { name: text['admin.account.signOut'] }).click();
+  await signOutFromAdmin(page, text);
   await expect(page.getByRole('heading', { name: text['admin.auth.signIn.title'] })).toBeVisible();
   await page.getByLabel(text['admin.auth.email']).fill(email);
   await page.getByLabel(text['admin.auth.password'], { exact: true }).fill(TEST_PASSWORD);
