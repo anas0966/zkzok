@@ -11,7 +11,7 @@ import {
   listUserAccountIds,
 } from '../accounts/index.ts';
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
-import { ServiceError } from '../../errors.ts';
+import { ServiceError, isUniqueViolation, parseServiceInput } from '../../errors.ts';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -82,34 +82,6 @@ const STORE_PLAN = z.object({
   billingInterval: z.enum(BILLING_INTERVALS),
 });
 export type StorePlanInput = z.input<typeof STORE_PLAN>;
-
-/**
- * Validates input, turning the first Zod issue into a `VALIDATION` error naming its field.
- *
- * @param schema - The input schema.
- * @param input - What the client sent.
- * @returns The parsed input.
- * @throws StoreSetupError `VALIDATION`.
- */
-function parseSetupInput<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
-  const parsed = schema.safeParse(input);
-  if (!parsed.success) {
-    const path = parsed.error.issues[0]?.path ?? [];
-    throw new StoreSetupError('VALIDATION', path.length > 0 ? path.join('.') : undefined);
-  }
-  return parsed.data;
-}
-
-/**
- * Tells whether a database error is a unique-key violation (PostgreSQL 23505).
- *
- * @param error - What the query threw (Drizzle wraps the driver error in `cause`).
- * @returns True for a duplicate key.
- */
-function isUniqueViolation(error: unknown): boolean {
-  const record = error as { code?: unknown; cause?: { code?: unknown } } | null;
-  return record?.code === '23505' || record?.cause?.code === '23505';
-}
 
 /**
  * Finds which of the person's accounts holds a store, and the store.
@@ -282,7 +254,11 @@ export async function createStore(
   input: StoreDetailsInput,
   targetAccountId?: string,
 ): Promise<Store> {
-  const details = parseSetupInput(STORE_DETAILS, input);
+  const details = parseServiceInput(
+    STORE_DETAILS,
+    input,
+    (field) => new StoreSetupError('VALIDATION', field),
+  );
   // Only an account the person owns: a member never adds stores to someone else's account.
   let existing: string | undefined;
   if (targetAccountId !== undefined) {
@@ -333,7 +309,11 @@ export async function updateStoreDetails(
   storeId: string,
   input: StoreDetailsInput,
 ): Promise<Store> {
-  const details = parseSetupInput(STORE_DETAILS, input);
+  const details = parseServiceInput(
+    STORE_DETAILS,
+    input,
+    (field) => new StoreSetupError('VALIDATION', field),
+  );
   const found = await findEditableStore(client, userId, storeId);
   try {
     return await runInTenantContext(client, { userId, accountId: found.accountId }, async (tx) => {
@@ -373,7 +353,11 @@ export async function updateStoreMarkets(
   storeId: string,
   input: StoreMarketsInput,
 ): Promise<Store> {
-  const markets = parseSetupInput(STORE_MARKETS, input);
+  const markets = parseServiceInput(
+    STORE_MARKETS,
+    input,
+    (field) => new StoreSetupError('VALIDATION', field),
+  );
   const found = await findEditableStore(client, userId, storeId);
   const setupStep = found.store.setupStep === 'markets' ? 'plan' : found.store.setupStep;
   const [store] = await runInTenantContext(client, { userId, accountId: found.accountId }, (tx) =>
@@ -406,7 +390,11 @@ export async function chooseStorePlan(
   input: StorePlanInput,
   now: Date = new Date(),
 ): Promise<Store> {
-  const choice = parseSetupInput(STORE_PLAN, input);
+  const choice = parseServiceInput(
+    STORE_PLAN,
+    input,
+    (field) => new StoreSetupError('VALIDATION', field),
+  );
   const found = await findEditableStore(client, userId, storeId);
   if (found.store.setupStep === 'markets') throw new StoreSetupError('STEP_ORDER');
   const trialEndsAt =

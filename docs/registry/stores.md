@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-19 functions · calls into: accounts, db
+21 functions · calls into: accounts, core, db
 
 ### `archiveStore`
 
@@ -12,7 +12,7 @@ Archives a store (screen 07): it leaves the lists and switchers, and its setting
 archiveStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:441`
+- **File:** `packages/core/src/modules/stores/service.ts:429`
 - **Param `client`:** The database client.
 - **Param `userId`:** The owner.
 - **Param `storeId`:** The store.
@@ -62,7 +62,7 @@ Checks a subdomain against the rules and the platform-wide registry.
 checkSubdomainAvailability(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:251`
+- **File:** `packages/core/src/modules/stores/service.ts:223`
 - **Param `client`:** The database client.
 - **Param `input`:** The typed address.
 - **Returns:** The normalised subdomain and why it cannot be used (`null` when free).
@@ -77,7 +77,7 @@ Screen 05: records the plan and starts the free trial (no charge before phase 5)
 chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:402`
+- **File:** `packages/core/src/modules/stores/service.ts:386`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -85,7 +85,7 @@ chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: 
 - **Param `now`:** The current time (tests pass a fixed one).
 - **Returns:** The updated store, at the `done` step.
 - **Throws:** StoreSetupError `NOT_FOUND`, `ARCHIVED`, `VALIDATION` or `STEP_ORDER` (markets not saved yet).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
 
 ### `createStore`
@@ -96,14 +96,14 @@ Screen 03: creates a store, and the person's first account when they have none. 
 createStore(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:279`
+- **File:** `packages/core/src/modules/stores/service.ts:251`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person creating it (becomes the account owner).
 - **Param `input`:** Name, subdomain, industry, country and selling stage.
 - **Param `targetAccountId`:** The account to add it to (the hub's current one); the first account the person owns, or a new one, when omitted.
 - **Returns:** The store, at the `markets` step.
 - **Throws:** StoreSetupError `VALIDATION`, `SUBDOMAIN_TAKEN`, or `FORBIDDEN` for an account they do not own.
-- **Calls:** [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMemberRole`](accounts.md#findaccountmemberrole), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMemberRole`](accounts.md#findaccountmemberrole), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`core.isUniqueViolation`](core.md#isuniqueviolation), [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
 - **See:** `createAccountForOwner` — the first account.
 
@@ -130,13 +130,13 @@ Reads one of the person's stores.
 findUserStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:236`
+- **File:** `packages/core/src/modules/stores/service.ts:208`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
 - **Returns:** The store, or `null` when it is not theirs (never revealing that it exists).
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess)
 
 ### `findUserStoreAccount`
 
@@ -146,7 +146,7 @@ Finds which of the person's accounts holds a store (permissions evaluate roles t
 findUserStoreAccount(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:165`
+- **File:** `packages/core/src/modules/stores/service.ts:137`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -154,6 +154,22 @@ findUserStoreAccount(client: DatabaseClient, userId: string, storeId: string): P
 - **Calls:** —
 - **Called by:** [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess)
 - **See:** `findUserStore` — the store itself.
+
+### `formatMinorUnits`
+
+Writes an amount in minor units as plain decimal text with the currency's digits ("12.50"), for inputs and exports; for display use `formatCurrency` from `@zkzok/i18n`.
+
+```ts
+formatMinorUnits(minor: number, currency: StoreCurrency): string
+```
+
+- **File:** `packages/core/src/modules/stores/money.ts:66`
+- **Param `minor`:** The amount in minor units (a non-negative integer).
+- **Param `currency`:** Its currency.
+- **Returns:** The decimal text.
+- **Calls:** —
+- **Called by:** —
+- **See:** `parseMinorUnits` — the way in.
 
 ### `listAccountStoreNames`
 
@@ -163,7 +179,7 @@ Lists an account's stores by name, oldest first, in the account's context. The c
 listAccountStoreNames(client: DatabaseClient, accountId: string): Promise<StoreName[]>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:215`
+- **File:** `packages/core/src/modules/stores/service.ts:187`
 - **Param `client`:** The database client.
 - **Param `accountId`:** The account.
 - **Returns:** Ids and names.
@@ -179,7 +195,7 @@ Lists the stores in all of the person's accounts: by account (oldest membership 
 listUserStores(client: DatabaseClient, userId: string): Promise<Store[]>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:182`
+- **File:** `packages/core/src/modules/stores/service.ts:154`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Returns:** The stores.
@@ -200,6 +216,22 @@ normalizeSubdomain(input: string): string
 - **Returns:** The normalised subdomain.
 - **Calls:** —
 - **Called by:** [`stores.checkSubdomainAvailability`](stores.md#checksubdomainavailability)
+
+### `parseMinorUnits`
+
+Reads a typed amount ("12.5", "١٢٫٥") as an integer in the currency's minor unit. Only plain decimals are accepted: no sign, grouping, exponent, or more digits than the currency has (refused, never rounded).
+
+```ts
+parseMinorUnits(text: string, currency: StoreCurrency): number | null
+```
+
+- **File:** `packages/core/src/modules/stores/money.ts:42`
+- **Param `text`:** The amount as typed.
+- **Param `currency`:** Its currency.
+- **Returns:** The amount in minor units, or `null` when not a valid amount.
+- **Calls:** —
+- **Called by:** —
+- **See:** `formatMinorUnits` — the way back.
 
 ### `readStoreStatus`
 
@@ -238,7 +270,7 @@ Restores an archived store (screen 07). Only an account owner may do it.
 restoreStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:459`
+- **File:** `packages/core/src/modules/stores/service.ts:447`
 - **Param `client`:** The database client.
 - **Param `userId`:** The owner.
 - **Param `storeId`:** The store.
@@ -284,14 +316,14 @@ Screen 03 again (from "Back" or settings): saves the details; a new address rele
 updateStoreDetails(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:330`
+- **File:** `packages/core/src/modules/stores/service.ts:306`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
 - **Param `input`:** The details.
 - **Returns:** The updated store.
 - **Throws:** StoreSetupError `NOT_FOUND`, `ARCHIVED`, `VALIDATION` or `SUBDOMAIN_TAKEN`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`core.isUniqueViolation`](core.md#isuniqueviolation), [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
 
 ### `updateStoreMarkets`
@@ -302,12 +334,12 @@ Screen 04: saves languages, currencies and markets, and moves the wizard to the 
 updateStoreMarkets(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:370`
+- **File:** `packages/core/src/modules/stores/service.ts:350`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
 - **Param `input`:** Languages, currencies and markets.
 - **Returns:** The updated store.
 - **Throws:** StoreSetupError `NOT_FOUND`, `ARCHIVED` or `VALIDATION`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —

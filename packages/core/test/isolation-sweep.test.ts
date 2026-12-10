@@ -14,10 +14,15 @@ import { getNamedType, graphql, type ExecutionResult } from 'graphql';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.ts';
 import { recordAuditEvent } from '../src/modules/audit/index.ts';
+import {
+  createProduct,
+  saveProductTranslation,
+  saveVariantMarketPrices,
+} from '../src/modules/catalog/index.ts';
 import { users, type SignedInUser } from '../src/modules/identity/index.ts';
 import type { Mailer } from '../src/modules/mail/index.ts';
 import { createAccessEvaluator, listAccountRoles } from '../src/modules/permissions/index.ts';
-import { createStore } from '../src/modules/stores/index.ts';
+import { createStore, updateStoreMarkets } from '../src/modules/stores/index.ts';
 import { acceptInvitation, inviteTeamMember } from '../src/modules/team/index.ts';
 import { client, closeIdentityHarness, newEmail } from './identity-harness.ts';
 
@@ -77,18 +82,33 @@ async function createTenant(): Promise<{ person: SignedInUser; context: Tenant }
   };
 }
 
-// Lists every table with an `account_id` column, plus `accounts` itself.
-async function listTenantTables(): Promise<string[]> {
-  const rows = await owner.db.execute<{ table: string }>(sql`
-    select c.table_name as table from information_schema.columns c
-    join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
-    where c.table_schema = 'public' and t.table_type = 'BASE TABLE' and c.column_name = 'account_id'
-    union select 'accounts' order by 1`);
-  return rows.map((row) => row.table);
+/** A tenant table and the column naming its owner: an account, or a store (P2-02). */
+interface TenantTable {
+  readonly table: string;
+  readonly column: 'id' | 'account_id' | 'store_id';
 }
 
-// The column that names a table's account.
-const readAccountColumn = (table: string) => (table === 'accounts' ? 'id' : 'account_id');
+// Lists every table with an `account_id` column (plus `accounts` itself), and every table
+// owned by a store (`store_id` without `account_id`).
+async function listTenantTables(): Promise<TenantTable[]> {
+  const rows = await owner.db.execute<{ table: string; columns: string[] }>(sql`
+    select c.table_name as table, array_agg(c.column_name::text) as columns
+    from information_schema.columns c
+    join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+    where c.table_schema = 'public' and t.table_type = 'BASE TABLE'
+      and c.column_name in ('account_id', 'store_id')
+    group by c.table_name
+    union select 'accounts', array['id'] order by 1`);
+  return rows.map(({ table, columns }) => ({
+    table,
+    column:
+      table === 'accounts' ? 'id' : columns.includes('account_id') ? 'account_id' : 'store_id',
+  }));
+}
+
+// The id a tenant table's owner column holds for a tenant.
+const readOwnerId = (tenant: Tenant, { column }: TenantTable) =>
+  column === 'store_id' ? tenant.storeId : tenant.accountId;
 
 // Runs a statement in a tenant's context; a refusal (permission denied) counts as zero rows touched.
 async function touchAsTenant(context: TenantContext, statement: ReturnType<typeof sql>) {
@@ -139,6 +159,27 @@ beforeAll(async () => {
     stores,
   });
   target.invitationId = pending.id;
+  // A product with every catalog row: option, variant, translation and market price (P2-02).
+  await updateStoreMarkets(client, tenantA.person.userId, storeId, {
+    languages: ['ar', 'en'],
+    defaultLanguage: 'ar',
+    currencies: ['JOD'],
+    defaultCurrency: 'JOD',
+    primaryMarket: 'JO',
+    otherMarkets: [],
+  });
+  const product = await createProduct(client, tenantA.person.userId, storeId, {
+    title: 'Sweep Shirt',
+    options: [{ name: 'Size', values: ['M'] }],
+    variants: [{ optionValues: ['M'], sku: 'SWEEP-M', priceMinor: 1000 }],
+  });
+  await saveProductTranslation(client, tenantA.person.userId, storeId, product.product.id, {
+    locale: 'en',
+    title: 'Sweep Shirt',
+  });
+  await saveVariantMarketPrices(client, tenantA.person.userId, storeId, product.product.id, [
+    { variantId: product.variants[0]?.id ?? '', market: 'JO', priceMinor: 900 },
+  ]);
   await recordAuditEvent(
     client,
     { type: 'user', userId: tenantA.person.userId, name: 'Sweep', source: 'web', ipMasked: null },
@@ -149,23 +190,24 @@ beforeAll(async () => {
 describe('tenant isolation sweep', () => {
   it('seeds a row of account A in every tenant table, visible to A itself', async () => {
     const empty: string[] = [];
-    for (const table of await listTenantTables()) {
-      const column = sql.identifier(readAccountColumn(table));
+    for (const tenantTable of await listTenantTables()) {
+      const column = sql.identifier(tenantTable.column);
       const seen = await touchAsTenant(
         a,
-        sql`select 1 from ${sql.identifier(table)} where ${column} = ${a.accountId}`,
+        sql`select 1 from ${sql.identifier(tenantTable.table)} where ${column} = ${readOwnerId(a, tenantTable)}`,
       );
-      if (seen === 0) empty.push(table);
+      if (seen === 0) empty.push(tenantTable.table);
     }
     expect(empty).toEqual([]);
   });
 
   it('lets account B read, change and delete none of A’s rows', async () => {
     const leaks: string[] = [];
-    for (const table of await listTenantTables()) {
+    for (const tenantTable of await listTenantTables()) {
+      const { table } = tenantTable;
       const target = sql.identifier(table);
-      const column = sql.identifier(readAccountColumn(table));
-      const owned = sql`${column} = ${a.accountId}`;
+      const column = sql.identifier(tenantTable.column);
+      const owned = sql`${column} = ${readOwnerId(a, tenantTable)}`;
       const probes = {
         read: sql`select 1 from ${target} where ${owned}`,
         update: sql`update ${target} set ${column} = ${column} where ${owned} returning 1`,

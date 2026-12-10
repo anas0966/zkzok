@@ -1,0 +1,244 @@
+/**
+ * Tables of the catalog module (P2-02): products, their options and variants, translations
+ * and fixed market prices. Every table is owned by a store (`store_id`, ADR-0014), so a store
+ * never sees another's catalog, even within one account. Amounts are integers in minor units
+ * (ADR-0016).
+ * @module catalog
+ */
+import { createStoreScopedPolicies } from '@zkzok/db';
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
+import {
+  stores,
+  type MarketCountry,
+  type StoreCurrency,
+  type StorefrontLanguage,
+} from '../stores/index.ts';
+import type { ProductStatus } from './rules.ts';
+
+/**
+ * An amount column in minor units; JavaScript numbers hold it exactly (`MAX_MINOR_AMOUNT`).
+ *
+ * @param name - The column's name.
+ * @returns The column.
+ */
+function createMinorAmountColumn(name: string) {
+  return bigint(name, { mode: 'number' });
+}
+
+/**
+ * The `store_id` column naming the store a row belongs to.
+ *
+ * @returns The column.
+ */
+function createStoreColumn() {
+  return uuid('store_id')
+    .notNull()
+    .references(() => stores.id, { onDelete: 'restrict' });
+}
+
+/** A product: its texts in the store's default language, status and organisation. */
+export const products = pgTable(
+  'products',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    storeId: createStoreColumn(),
+    title: text('title').notNull(),
+    /** Sanitized HTML (`sanitizeRichText`), never raw input. */
+    descriptionHtml: text('description_html').notNull().default(''),
+    handle: text('handle').notNull(),
+    status: text('status').$type<ProductStatus>().notNull().default('draft'),
+    /** When an active product goes on sale; `null` for at once. */
+    publishAt: timestamp('publish_at', { withTimezone: true }),
+    productType: text('product_type'),
+    vendor: text('vendor'),
+    tags: text('tags')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    seoTitle: text('seo_title'),
+    seoDescription: text('seo_description'),
+    /** The product this one was copied from in another store (sync, phase 8). */
+    sourceProductId: uuid('source_product_id'),
+    /** Who created it; a user of the identity module (no cross-module foreign key). */
+    createdBy: uuid('created_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('products_store_handle_unique').on(table.storeId, table.handle),
+    // Children reference (id, store_id), so none can point at another store's product.
+    unique('products_id_store_unique').on(table.id, table.storeId),
+    index('products_store_status_updated_idx').on(table.storeId, table.status, table.updatedAt),
+    check('products_status_check', sql`${table.status} in ('draft', 'active', 'archived')`),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/**
+ * A child row's link to its product within the same store: (product_id, store_id) must be
+ * a product of that store, and goes with it when it is deleted.
+ *
+ * @param table - The child table's name, for the constraint name.
+ * @param columns - Its `product_id` and `store_id` columns.
+ * @returns The foreign key, for the table's extra config.
+ */
+function createProductReference(
+  table: string,
+  columns: { productId: AnyPgColumn; storeId: AnyPgColumn },
+) {
+  return foreignKey({
+    name: `${table}_product_fk`,
+    columns: [columns.productId, columns.storeId],
+    foreignColumns: [products.id, products.storeId],
+  }).onDelete('cascade');
+}
+
+/** One of a product's options (up to 3), e.g. Color with its values in order. */
+export const productOptions = pgTable(
+  'product_options',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    storeId: createStoreColumn(),
+    productId: uuid('product_id').notNull(),
+    position: smallint('position').notNull(),
+    name: text('name').notNull(),
+    values: text('values').array().notNull(),
+  },
+  (table) => [
+    uniqueIndex('product_options_product_position_unique').on(table.productId, table.position),
+    createProductReference('product_options', table),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/**
+ * A sellable version of a product: one value of each option (none for a product without
+ * options), its codes, prices in the store's default currency, and shipping facts. SKUs are
+ * unique in a store by a deferrable constraint (migration 0017), so a save may swap them.
+ */
+export const productVariants = pgTable(
+  'product_variants',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    storeId: createStoreColumn(),
+    productId: uuid('product_id').notNull(),
+    position: smallint('position').notNull(),
+    /** One value per option, in option order. */
+    optionValues: text('option_values')
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    sku: text('sku'),
+    barcode: text('barcode'),
+    priceMinor: createMinorAmountColumn('price_minor').notNull(),
+    compareAtPriceMinor: createMinorAmountColumn('compare_at_price_minor'),
+    costMinor: createMinorAmountColumn('cost_minor'),
+    taxable: boolean('taxable').notNull().default(true),
+    trackQuantity: boolean('track_quantity').notNull().default(true),
+    continueSellingWhenOutOfStock: boolean('continue_selling_when_out_of_stock')
+      .notNull()
+      .default(false),
+    /** Physical (shipped) or digital. */
+    requiresShipping: boolean('requires_shipping').notNull().default(true),
+    weightGrams: integer('weight_grams'),
+    lengthMm: integer('length_mm'),
+    widthMm: integer('width_mm'),
+    heightMm: integer('height_mm'),
+    /** Harmonized System code, for customs. */
+    hsCode: text('hs_code'),
+    /** Country of origin (ISO 3166-1 alpha-2). */
+    originCountry: text('origin_country'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('product_variants_product_idx').on(table.productId),
+    unique('product_variants_id_store_unique').on(table.id, table.storeId),
+    createProductReference('product_variants', table),
+    check(
+      'product_variants_amounts_check',
+      sql`${table.priceMinor} >= 0 and coalesce(${table.compareAtPriceMinor}, 0) >= 0 and coalesce(${table.costMinor}, 0) >= 0`,
+    ),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/** Translated names of a product's options and their values, by option id. */
+export type OptionTranslations = Record<
+  string,
+  { readonly name?: string; readonly values?: Readonly<Record<string, string>> }
+>;
+
+/** A product's texts in one of the store's other languages (ADR-0016). */
+export const productTranslations = pgTable(
+  'product_translations',
+  {
+    storeId: createStoreColumn(),
+    productId: uuid('product_id').notNull(),
+    locale: text('locale').$type<StorefrontLanguage>().notNull(),
+    title: text('title'),
+    descriptionHtml: text('description_html'),
+    seoTitle: text('seo_title'),
+    seoDescription: text('seo_description'),
+    options: jsonb('options').$type<OptionTranslations>().notNull().default({}),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.productId, table.locale] }),
+    createProductReference('product_translations', table),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/** A variant's fixed price in one of the store's markets, in that market's currency. */
+export const variantMarketPrices = pgTable(
+  'variant_market_prices',
+  {
+    storeId: createStoreColumn(),
+    productId: uuid('product_id').notNull(),
+    variantId: uuid('variant_id').notNull(),
+    market: text('market').$type<MarketCountry>().notNull(),
+    currency: text('currency').$type<StoreCurrency>().notNull(),
+    priceMinor: createMinorAmountColumn('price_minor').notNull(),
+    compareAtPriceMinor: createMinorAmountColumn('compare_at_price_minor'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.variantId, table.market] }),
+    index('variant_market_prices_product_idx').on(table.productId),
+    createProductReference('variant_market_prices', table),
+    foreignKey({
+      name: 'variant_market_prices_variant_fk',
+      columns: [table.variantId, table.storeId],
+      foreignColumns: [productVariants.id, productVariants.storeId],
+    }).onDelete('cascade'),
+    check(
+      'variant_market_prices_amounts_check',
+      sql`${table.priceMinor} >= 0 and coalesce(${table.compareAtPriceMinor}, 0) >= 0`,
+    ),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();

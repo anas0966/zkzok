@@ -9,7 +9,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { runInTenantContext, runInTransaction, type DatabaseClient } from '@zkzok/db';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { ServiceError } from '../../errors.ts';
+import { ServiceError, parseServiceInput } from '../../errors.ts';
 import {
   addAccountMember,
   findAccountMember,
@@ -120,11 +120,11 @@ export type InviteInput = z.input<typeof INVITE_INPUT>;
  * @throws TeamError `VALIDATION`.
  */
 function parseTeamInput<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
-  const parsed = schema.safeParse(input);
-  if (!parsed.success) {
-    throw new TeamError('VALIDATION', String(parsed.error.issues[0]?.path[0] ?? 'input'));
-  }
-  return parsed.data;
+  return parseServiceInput(
+    schema,
+    input,
+    (field) => new TeamError('VALIDATION', field?.split('.')[0] ?? 'input'),
+  );
 }
 
 /**

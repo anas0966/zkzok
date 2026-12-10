@@ -4211,6 +4211,684 @@
       "calledBy": []
     },
     {
+      "id": "catalog.createHandleWithSuffix",
+      "name": "createHandleWithSuffix",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rules.ts",
+      "line": 63,
+      "signature": "(handle: string, suffix: string): string",
+      "summary": "Cuts a handle so that it, with a suffix (e.g. `-2` for a taken one), fits the length limit, without splitting a character.",
+      "params": [
+        {
+          "name": "handle",
+          "description": "The handle."
+        },
+        {
+          "name": "suffix",
+          "description": "What to append (may be empty)."
+        }
+      ],
+      "returns": "The handle and suffix, at most `PRODUCT_LIMITS.handleLength` characters.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.createProductHandle"
+      ]
+    },
+    {
+      "id": "catalog.createProduct",
+      "name": "createProduct",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 266,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>",
+      "summary": "Creates a product with its options and variants. The handle comes from the input or the title, with a number added when taken.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who creates it (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "Fields, options and variants (at least one variant)."
+        }
+      ],
+      "returns": "The product with everything saved.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `SKU_TAKEN`."
+      ],
+      "see": [
+        {
+          "target": "updateProduct",
+          "reason": "saving it again."
+        }
+      ],
+      "calls": [
+        "catalog.createProductHandle",
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "catalog.requireProductDetails",
+        "catalog.runCatalogWrite",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.createProductHandle",
+      "name": "createProductHandle",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rules.ts",
+      "line": 42,
+      "signature": "(title: string): string",
+      "summary": "Builds a product's address from its title: letters (Arabic or Latin, lowercased, without Arabic vowel marks) and digits, joined by single hyphens.",
+      "params": [
+        {
+          "name": "title",
+          "description": "The product title."
+        }
+      ],
+      "returns": "The handle, at most `PRODUCT_LIMITS.handleLength` characters.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "catalog.createHandleWithSuffix"
+      ],
+      "calledBy": [
+        "catalog.createProduct"
+      ]
+    },
+    {
+      "id": "catalog.deleteProducts",
+      "name": "deleteProducts",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 522,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<number>",
+      "summary": "Deletes products with their options, variants, translations and market prices.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes them (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productIds",
+          "description": "The products (up to 250); ids not in the store are ignored."
+        }
+      ],
+      "returns": "How many products were deleted.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.deleteProductTranslation",
+      "name": "deleteProductTranslation",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/translations.ts",
+      "line": 105,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, locale: StorefrontLanguage): Promise<boolean>",
+      "summary": "Removes a product's translation in one language.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who removes it (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "True when a translation was removed.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "catalog.requireProductDetails",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.findProduct",
+      "name": "findProduct",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 347,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>",
+      "summary": "Reads a product with its options, variants, translations and market prices.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        }
+      ],
+      "returns": "The details.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.requireCatalogAccess",
+        "catalog.requireProductDetails",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.isProductPublished",
+      "name": "isProductPublished",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rules.ts",
+      "line": 76,
+      "signature": "(product: { readonly status: ProductStatus; readonly publishAt: Date | null }, now: Date = new Date()): boolean",
+      "summary": "Tells whether a product is on sale now: active, and its publishing time (if any) has come.",
+      "params": [
+        {
+          "name": "product",
+          "description": "Its status and publishing time."
+        },
+        {
+          "name": "now",
+          "description": "The moment to judge at."
+        }
+      ],
+      "returns": "True when shoppers may see it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.listCatalogFacets",
+      "name": "listCatalogFacets",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 563,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>",
+      "summary": "Lists the product types, vendors and tags a store's products use, for the filters and the editor's suggestions.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The values in use, sorted.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.listProducts",
+      "name": "listProducts",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 407,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>",
+      "summary": "Lists a store's products, most recently changed first: by status tab, search (title or SKU) and filters (type, vendor, tag), a page at a time.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "query",
+          "description": "Tab, search, filters and page."
+        }
+      ],
+      "returns": "The page, the total and the count per tab.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.listVariantCombinations",
+      "name": "listVariantCombinations",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rules.ts",
+      "line": 90,
+      "signature": "(options: readonly { readonly values: readonly string[] }[]): string[][]",
+      "summary": "Lists every combination of option values, in option order (the variants the editor offers to create). A product with no options has one, empty, combination.",
+      "params": [
+        {
+          "name": "options",
+          "description": "The options and their values, in order."
+        }
+      ],
+      "returns": "The combinations.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.parseCatalogInput",
+      "name": "parseCatalogInput",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/inputs.ts",
+      "line": 198,
+      "signature": "(schema: S, input: unknown): z.output<S>",
+      "summary": "Validates input, naming the field at fault.",
+      "params": [
+        {
+          "name": "schema",
+          "description": "The expected shape."
+        },
+        {
+          "name": "input",
+          "description": "What the client sent."
+        }
+      ],
+      "returns": "The parsed value.",
+      "throws": [
+        "CatalogError `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "catalog.createProduct",
+        "catalog.deleteProductTranslation",
+        "catalog.deleteProducts",
+        "catalog.listProducts",
+        "catalog.saveProductTranslation",
+        "catalog.saveVariantMarketPrices",
+        "catalog.setProductsStatus",
+        "catalog.updateProduct"
+      ]
+    },
+    {
+      "id": "catalog.requireCatalogAccess",
+      "name": "requireCatalogAccess",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/access.ts",
+      "line": 58,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<CatalogScope>",
+      "summary": "Checks the person's `products` access in a store and reads the store's settings.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to write."
+        }
+      ],
+      "returns": "The tenant context and the store.",
+      "throws": [
+        "CatalogError `NOT_FOUND` (not their store), `FORBIDDEN`, `ARCHIVED` (writes to an archived store)."
+      ],
+      "see": [],
+      "calls": [
+        "permissions.hasAccess",
+        "permissions.resolveStoreAccess",
+        "stores.findUserStore"
+      ],
+      "calledBy": [
+        "catalog.createProduct",
+        "catalog.deleteProductTranslation",
+        "catalog.deleteProducts",
+        "catalog.findProduct",
+        "catalog.listCatalogFacets",
+        "catalog.listProducts",
+        "catalog.saveProductTranslation",
+        "catalog.saveVariantMarketPrices",
+        "catalog.setProductsStatus",
+        "catalog.updateProduct"
+      ]
+    },
+    {
+      "id": "catalog.requireProductDetails",
+      "name": "requireProductDetails",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/access.ts",
+      "line": 142,
+      "signature": "(tx: TenantTransaction, productId: string): Promise<ProductDetails>",
+      "summary": "Reads a product or refuses.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        }
+      ],
+      "returns": "The details.",
+      "throws": [
+        "CatalogError `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.createProduct",
+        "catalog.deleteProductTranslation",
+        "catalog.findProduct",
+        "catalog.saveProductTranslation",
+        "catalog.saveVariantMarketPrices",
+        "catalog.updateProduct"
+      ]
+    },
+    {
+      "id": "catalog.runCatalogWrite",
+      "name": "runCatalogWrite",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/access.ts",
+      "line": 82,
+      "signature": "(work: () => Promise<T>): Promise<T>",
+      "summary": "Runs a catalog write, turning a duplicate SKU or handle that slipped past the checks (two saves at once) into its error.",
+      "params": [
+        {
+          "name": "work",
+          "description": "The write."
+        }
+      ],
+      "returns": "What it returns.",
+      "throws": [
+        "CatalogError `SKU_TAKEN` or `HANDLE_TAKEN`, or whatever the work throws."
+      ],
+      "see": [],
+      "calls": [
+        "core.isUniqueViolation"
+      ],
+      "calledBy": [
+        "catalog.createProduct",
+        "catalog.updateProduct"
+      ]
+    },
+    {
+      "id": "catalog.sanitizeRichText",
+      "name": "sanitizeRichText",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rich-text.ts",
+      "line": 69,
+      "signature": "(html: string): string",
+      "summary": "Sanitizes a description: keeps paragraphs, headings (h2–h4), lists, quotes, emphasis and `http`/`https`/`mailto` links (with `rel=\"noopener noreferrer nofollow\"`), and an element's `dir`; drops everything else (scripts, styles, frames, images, event handlers). Text of a dropped element is kept unless the element only holds code (`script`, `style`, `svg`…).",
+      "params": [
+        {
+          "name": "html",
+          "description": "The HTML as written or imported."
+        }
+      ],
+      "returns": "Safe HTML; empty when nothing visible remains.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.saveProductTranslation",
+      "name": "saveProductTranslation",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/translations.ts",
+      "line": 32,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslation>",
+      "summary": "Saves a product's texts in one of the store's other languages (replacing that language's translation). Option translations are kept only for this product's options and values.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        },
+        {
+          "name": "input",
+          "description": "The language and its texts."
+        }
+      ],
+      "returns": "The saved translation.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locale` when not one of the store's other languages; `options.<id>` for an unknown option or value)."
+      ],
+      "see": [
+        {
+          "target": "deleteProductTranslation",
+          "reason": "removing it."
+        }
+      ],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "catalog.requireProductDetails",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.saveVariantMarketPrices",
+      "name": "saveVariantMarketPrices",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/market-prices.ts",
+      "line": 31,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, prices: readonly VariantMarketPriceInput[]): Promise<VariantMarketPrice[]>",
+      "summary": "Replaces a product's fixed market prices: each in one of the store's markets, in that market's currency. Markets without a fixed price use the store price (conversion between currencies arrives with checkout, phase 4).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves them (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        },
+        {
+          "name": "prices",
+          "description": "Every fixed price the product should have; the rest are removed."
+        }
+      ],
+      "returns": "The saved prices.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`<index>.market` outside the store's markets, `<index>.variantId` of another product, repeated pairs)."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "catalog.requireProductDetails",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.setProductsStatus",
+      "name": "setProductsStatus",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 492,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>",
+      "summary": "Moves products to a status (activate, archive, back to draft) in one go.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who changes them (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productIds",
+          "description": "The products (up to 250); ids not in the store are ignored."
+        },
+        {
+          "name": "status",
+          "description": "The new status."
+        }
+      ],
+      "returns": "How many products changed.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.updateProduct",
+      "name": "updateProduct",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 307,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>",
+      "summary": "Saves a product: its fields, options and variants as sent. Variants sent with their id keep it; those left out are deleted. The handle changes only when one is sent (a taken one is refused, not renumbered, since the merchant chose it).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        },
+        {
+          "name": "input",
+          "description": "Fields, options and variants."
+        }
+      ],
+      "returns": "The product with everything saved.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `SKU_TAKEN`, `HANDLE_TAKEN`."
+      ],
+      "see": [
+        {
+          "target": "createProduct",
+          "reason": "the first save."
+        }
+      ],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "catalog.requireProductDetails",
+        "catalog.runCatalogWrite",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "config.loadConfig",
       "name": "loadConfig",
       "module": "config",
@@ -4361,6 +5039,72 @@
         "core.createDepthLimitRule"
       ],
       "calledBy": []
+    },
+    {
+      "id": "core.isUniqueViolation",
+      "name": "isUniqueViolation",
+      "module": "core",
+      "file": "packages/core/src/errors.ts",
+      "line": 66,
+      "signature": "(error: unknown, constraint?: string): boolean",
+      "summary": "Tells whether a database error is a unique-key violation (PostgreSQL 23505), optionally of one constraint or index.",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the query threw (Drizzle wraps the driver error in `cause`)."
+        },
+        {
+          "name": "constraint",
+          "description": "The constraint's or index's name, to tell several apart."
+        }
+      ],
+      "returns": "True for that duplicate key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.runCatalogWrite",
+        "permissions.createRole",
+        "permissions.updateRole",
+        "stores.createStore",
+        "stores.updateStoreDetails"
+      ]
+    },
+    {
+      "id": "core.parseServiceInput",
+      "name": "parseServiceInput",
+      "module": "core",
+      "file": "packages/core/src/errors.ts",
+      "line": 40,
+      "signature": "(schema: S, input: unknown, refuse: (field: string | undefined) => ServiceError): output<S>",
+      "summary": "Validates a service's input, turning the first issue into a `VALIDATION` error that names its field by path (`variants.2.sku`), so the admin can point at it.",
+      "params": [
+        {
+          "name": "schema",
+          "description": "The expected shape (a Zod schema)."
+        },
+        {
+          "name": "input",
+          "description": "What the client sent."
+        },
+        {
+          "name": "refuse",
+          "description": "Builds the module's error, e.g. `(field) => new CatalogError('VALIDATION', field)`."
+        }
+      ],
+      "returns": "The parsed value.",
+      "throws": [
+        "What `refuse` builds."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.parseCatalogInput",
+        "stores.chooseStorePlan",
+        "stores.createStore",
+        "stores.updateStoreDetails",
+        "stores.updateStoreMarkets"
+      ]
     },
     {
       "id": "core.readAuditOrigin",
@@ -4873,6 +5617,16 @@
         "accounts.setAccountMemberRole",
         "audit.listAuditEvents",
         "audit.recordAuditEvent",
+        "catalog.createProduct",
+        "catalog.deleteProductTranslation",
+        "catalog.deleteProducts",
+        "catalog.findProduct",
+        "catalog.listCatalogFacets",
+        "catalog.listProducts",
+        "catalog.saveProductTranslation",
+        "catalog.saveVariantMarketPrices",
+        "catalog.setProductsStatus",
+        "catalog.updateProduct",
         "db.assertTenantIsolation",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
@@ -7076,7 +7830,7 @@
       "name": "assignStoreRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 549,
+      "line": 533,
       "signature": "(client: DatabaseClient, userId: string, { storeId, memberUserId, roleId }: StoreRoleAssignment): Promise<void>",
       "summary": "Gives a member a role in a store, replacing any role they held there.",
       "params": [
@@ -7114,7 +7868,7 @@
       "name": "checkRoleGrantable",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 510,
+      "line": 494,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, roleId: string): Promise<GrantableRole>",
       "summary": "Checks the person may hand out a role in a store: \"settings: edit\" there, the role is the account's, and it grants nothing beyond their own access there.",
       "params": [
@@ -7163,7 +7917,7 @@
       "name": "createAccessEvaluator",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 763,
+      "line": 747,
       "signature": "(client: DatabaseClient, userId: string): AccessEvaluator",
       "summary": "Creates the evaluator for one request (a new one per request, so role changes apply to the next request, never mid-way through one).",
       "params": [
@@ -7206,7 +7960,7 @@
       "name": "createRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 384,
+      "line": 368,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, input: RoleInput): Promise<Role>",
       "summary": "Creates a custom role (screen 85 \"New role\" and \"Duplicate\").",
       "params": [
@@ -7233,6 +7987,7 @@
       ],
       "see": [],
       "calls": [
+        "core.isUniqueViolation",
         "db.runInTenantContext"
       ],
       "calledBy": []
@@ -7242,7 +7997,7 @@
       "name": "deleteRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 458,
+      "line": 442,
       "signature": "(client: DatabaseClient, userId: string, roleId: string): Promise<Role>",
       "summary": "Deletes a custom role that nobody holds.",
       "params": [
@@ -7274,7 +8029,7 @@
       "name": "filterVisibleStoreIds",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 801,
+      "line": 785,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, storeIds: readonly string[]): Promise<string[]>",
       "summary": "Lists the stores a person can see in an account: all for an owner, otherwise those where they hold a role.",
       "params": [
@@ -7334,7 +8089,7 @@
       "name": "findTemplateRoleId",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 710,
+      "line": 694,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, template: RoleTemplate): Promise<string>",
       "summary": "Finds an account's role made from a template, seeding the templates first if needed (ownership transfer gives the previous owner the Admin role everywhere).",
       "params": [
@@ -7395,6 +8150,7 @@
         "admin.StoresPage",
         "admin.SubscriptionsPage",
         "admin.TeamPage",
+        "catalog.requireCatalogAccess",
         "permissions.checkRoleGrantable"
       ]
     },
@@ -7403,7 +8159,7 @@
       "name": "listAccountRoleAssignments",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 659,
+      "line": 643,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRoleAssignment[]>",
       "summary": "Lists every store role held in an account. The caller checks the asker may see the team.",
       "params": [
@@ -7441,7 +8197,7 @@
       "name": "listAccountRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 325,
+      "line": 309,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<{ roles: RoleSummary[]; ownerCount: number }>",
       "summary": "Lists an account's roles (templates seeded on first use) with their member counts.",
       "params": [
@@ -7474,7 +8230,7 @@
       "name": "listAccountRolesById",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 685,
+      "line": 669,
       "signature": "(client: DatabaseClient, accountId: string, roleIds: readonly string[]): Promise<Role[]>",
       "summary": "Reads some of an account's roles in the account's context (an invitation's preview and email, before the reader is a member). The caller has proven the link to the account.",
       "params": [
@@ -7591,7 +8347,7 @@
       "name": "removeMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 632,
+      "line": 616,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>",
       "summary": "Takes away every store role a member holds in an account (removal from the team).",
       "params": [
@@ -7632,7 +8388,7 @@
       "name": "replaceMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 592,
+      "line": 576,
       "signature": "(client: DatabaseClient, { accountId, actorUserId, memberUserId, storeIds, assignments }: MemberStoreRoles): Promise<void>",
       "summary": "Sets a member's roles in some stores of an account: listed ones are given (replacing the role held there), others among `storeIds` are taken away, stores outside are untouched. The caller has checked the right to do so (`checkRoleGrantable` per store).",
       "params": [
@@ -7668,7 +8424,7 @@
       "name": "resolveAccountAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 217,
+      "line": 201,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions across an account: everything for an owner, otherwise the most their store roles allow.",
       "params": [
@@ -7710,7 +8466,7 @@
       "name": "resolveStoreAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 255,
+      "line": 239,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions in one store: everything for an account owner, otherwise their role there. No role there means no access, and the store reads as missing.",
       "params": [
@@ -7744,6 +8500,7 @@
         "stores.findUserStoreAccount"
       ],
       "calledBy": [
+        "catalog.requireCatalogAccess",
         "permissions.checkRoleGrantable",
         "permissions.createAccessEvaluator"
       ]
@@ -7753,7 +8510,7 @@
       "name": "updateRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 419,
+      "line": 403,
       "signature": "(client: DatabaseClient, userId: string, roleId: string, input: RoleInput): Promise<Role>",
       "summary": "Saves a role's name, grants and limits (screen 85 \"Save role\"); applies to the next request of everyone holding it.",
       "params": [
@@ -7780,6 +8537,7 @@
       ],
       "see": [],
       "calls": [
+        "core.isUniqueViolation",
         "db.runInTenantContext"
       ],
       "calledBy": []
@@ -8765,7 +9523,7 @@
       "name": "archiveStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 441,
+      "line": 429,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
       "summary": "Archives a store (screen 07): it leaves the lists and switchers, and its settings are frozen until restored. Only an account owner may do it.",
       "params": [
@@ -8862,7 +9620,7 @@
       "name": "checkSubdomainAvailability",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 251,
+      "line": 223,
       "signature": "(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
       "summary": "Checks a subdomain against the rules and the platform-wide registry.",
       "params": [
@@ -8889,7 +9647,7 @@
       "name": "chooseStorePlan",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 402,
+      "line": 386,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>",
       "summary": "Screen 05: records the plan and starts the free trial (no charge before phase 5); completes the wizard. Choosing again keeps the original trial end.",
       "params": [
@@ -8920,6 +9678,7 @@
       ],
       "see": [],
       "calls": [
+        "core.parseServiceInput",
         "db.runInTenantContext"
       ],
       "calledBy": []
@@ -8929,7 +9688,7 @@
       "name": "createStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 279,
+      "line": 251,
       "signature": "(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>",
       "summary": "Screen 03: creates a store, and the person's first account when they have none. The address is claimed in the same transaction as the store.",
       "params": [
@@ -8964,6 +9723,8 @@
         "accounts.createAccountForOwner",
         "accounts.findAccountMemberRole",
         "accounts.listUserAccountIds",
+        "core.isUniqueViolation",
+        "core.parseServiceInput",
         "db.runInTenantContext"
       ],
       "calledBy": []
@@ -9001,7 +9762,7 @@
       "name": "findUserStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 236,
+      "line": 208,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>",
       "summary": "Reads one of the person's stores.",
       "params": [
@@ -9022,14 +9783,16 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "catalog.requireCatalogAccess"
+      ]
     },
     {
       "id": "stores.findUserStoreAccount",
       "name": "findUserStoreAccount",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 165,
+      "line": 137,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>",
       "summary": "Finds which of the person's accounts holds a store (permissions evaluate roles there).",
       "params": [
@@ -9060,11 +9823,40 @@
       ]
     },
     {
+      "id": "stores.formatMinorUnits",
+      "name": "formatMinorUnits",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/money.ts",
+      "line": 66,
+      "signature": "(minor: number, currency: StoreCurrency): string",
+      "summary": "Writes an amount in minor units as plain decimal text with the currency's digits (\"12.50\"), for inputs and exports; for display use `formatCurrency` from `@zkzok/i18n`.",
+      "params": [
+        {
+          "name": "minor",
+          "description": "The amount in minor units (a non-negative integer)."
+        },
+        {
+          "name": "currency",
+          "description": "Its currency."
+        }
+      ],
+      "returns": "The decimal text.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseMinorUnits",
+          "reason": "the way in."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "stores.listAccountStoreNames",
       "name": "listAccountStoreNames",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 215,
+      "line": 187,
       "signature": "(client: DatabaseClient, accountId: string): Promise<StoreName[]>",
       "summary": "Lists an account's stores by name, oldest first, in the account's context. The caller has checked the asker's link to the account (a member, or an invitation's token).",
       "params": [
@@ -9099,7 +9891,7 @@
       "name": "listUserStores",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 182,
+      "line": 154,
       "signature": "(client: DatabaseClient, userId: string): Promise<Store[]>",
       "summary": "Lists the stores in all of the person's accounts: by account (oldest membership first), then oldest first, with one query for the stores whatever the number of accounts (P2-01).",
       "params": [
@@ -9147,6 +9939,35 @@
       "calledBy": [
         "stores.checkSubdomainAvailability"
       ]
+    },
+    {
+      "id": "stores.parseMinorUnits",
+      "name": "parseMinorUnits",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/money.ts",
+      "line": 42,
+      "signature": "(text: string, currency: StoreCurrency): number | null",
+      "summary": "Reads a typed amount (\"12.5\", \"١٢٫٥\") as an integer in the currency's minor unit. Only plain decimals are accepted: no sign, grouping, exponent, or more digits than the currency has (refused, never rounded).",
+      "params": [
+        {
+          "name": "text",
+          "description": "The amount as typed."
+        },
+        {
+          "name": "currency",
+          "description": "Its currency."
+        }
+      ],
+      "returns": "The amount in minor units, or `null` when not a valid amount.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatMinorUnits",
+          "reason": "the way back."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "stores.readStoreStatus",
@@ -9199,7 +10020,7 @@
       "name": "restoreStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 459,
+      "line": 447,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
       "summary": "Restores an archived store (screen 07). Only an account owner may do it.",
       "params": [
@@ -9276,7 +10097,7 @@
       "name": "updateStoreDetails",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 330,
+      "line": 306,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>",
       "summary": "Screen 03 again (from \"Back\" or settings): saves the details; a new address releases the old one in the same transaction.",
       "params": [
@@ -9303,6 +10124,8 @@
       ],
       "see": [],
       "calls": [
+        "core.isUniqueViolation",
+        "core.parseServiceInput",
         "db.runInTenantContext"
       ],
       "calledBy": []
@@ -9312,7 +10135,7 @@
       "name": "updateStoreMarkets",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 370,
+      "line": 350,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>",
       "summary": "Screen 04: saves languages, currencies and markets, and moves the wizard to the plan.",
       "params": [
@@ -9339,6 +10162,7 @@
       ],
       "see": [],
       "calls": [
+        "core.parseServiceInput",
         "db.runInTenantContext"
       ],
       "calledBy": []
@@ -11618,6 +12442,12 @@
       "identity"
     ],
     "bundle-budget": [],
+    "catalog": [
+      "core",
+      "db",
+      "permissions",
+      "stores"
+    ],
     "config": [],
     "core": [
       "accounts",
@@ -11642,12 +12472,14 @@
     ],
     "permissions": [
       "accounts",
+      "core",
       "db",
       "stores"
     ],
     "registry": [],
     "stores": [
       "accounts",
+      "core",
       "db"
     ],
     "team": [

@@ -8,6 +8,8 @@
     "./accounts": "./src/modules/accounts/index.ts",
     "./audit": "./src/modules/audit/index.ts",
     "./audit/catalog": "./src/modules/audit/catalog.ts",
+    "./catalog": "./src/modules/catalog/index.ts",
+    "./catalog/rules": "./src/modules/catalog/rules.ts",
     "./graphql": "./src/graphql/index.ts",
     "./identity": "./src/modules/identity/index.ts",
     "./identity/password-policy": "./src/modules/identity/password-policy.ts",
@@ -16,6 +18,7 @@
     "./permissions/catalog": "./src/modules/permissions/catalog.ts",
     "./stores": "./src/modules/stores/index.ts",
     "./stores/catalog": "./src/modules/stores/catalog.ts",
+    "./stores/money": "./src/modules/stores/money.ts",
     "./stores/subdomain": "./src/modules/stores/subdomain.ts",
     "./team": "./src/modules/team/index.ts"
   },
@@ -35,10 +38,12 @@
     "drizzle-orm": "0.45.4",
     "graphql": "17.1.0",
     "nodemailer": "10.6.4",
+    "sanitize-html": "2.18.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/nodemailer": "8.0.2",
+    "@types/sanitize-html": "2.16.2",
     "@zkzok/testing": "workspace:*"
   }
 }

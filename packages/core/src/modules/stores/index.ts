@@ -5,6 +5,12 @@
  * @module stores
  */
 export * from './catalog.ts';
+export {
+  CURRENCY_MINOR_DIGITS,
+  MAX_MINOR_AMOUNT,
+  formatMinorUnits,
+  parseMinorUnits,
+} from './money.ts';
 export { registerStoreGraphql } from './graphql.ts';
 export { SETUP_STEPS, stores, storeSubdomains, type SetupStep } from './schema.ts';
 export {

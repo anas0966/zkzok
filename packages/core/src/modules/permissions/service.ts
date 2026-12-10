@@ -16,7 +16,7 @@ import {
 import { listUserProfiles } from '../identity/index.ts';
 import { findUserStoreAccount } from '../stores/index.ts';
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
-import { ServiceError } from '../../errors.ts';
+import { ServiceError, isUniqueViolation, parseServiceInput } from '../../errors.ts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -94,12 +94,7 @@ export type RoleInput = z.input<typeof ROLE_INPUT>;
  * @throws AccessError `VALIDATION`.
  */
 function parseRoleInput(input: unknown): z.output<typeof ROLE_INPUT> {
-  const parsed = ROLE_INPUT.safeParse(input);
-  if (!parsed.success) {
-    const path = parsed.error.issues[0]?.path ?? [];
-    throw new AccessError('VALIDATION', path.length > 0 ? path.join('.') : undefined);
-  }
-  return parsed.data;
+  return parseServiceInput(ROLE_INPUT, input, (field) => new AccessError('VALIDATION', field));
 }
 
 /** English names of the templates (the admin shows translated ones). */
@@ -110,17 +105,6 @@ const TEMPLATE_NAMES: Readonly<Record<RoleTemplate, string>> = {
   support: 'Support',
   fulfillment: 'Fulfillment',
 };
-
-/**
- * Tells whether a database error is a unique-key violation (PostgreSQL 23505).
- *
- * @param error - What the query threw (Drizzle wraps the driver error in `cause`).
- * @returns True for a duplicate key.
- */
-function isUniqueViolation(error: unknown): boolean {
-  const record = error as { code?: unknown; cause?: { code?: unknown } } | null;
-  return record?.code === '23505' || record?.cause?.code === '23505';
-}
 
 /** Codes of a referencing row blocking a delete: foreign key (23503) or RESTRICT (23001). */
 const REFERENCE_VIOLATION_CODES = new Set(['23503', '23001']);

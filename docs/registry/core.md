@@ -2,7 +2,7 @@
 
 # Module `core`
 
-10 functions · calls into: accounts, permissions, stores, team
+12 functions · calls into: accounts, permissions, stores, team
 
 ### `createAliasLimitRule`
 
@@ -74,6 +74,38 @@ createQueryLimitRules(): ValidationRule[]
 - **Calls:** [`core.createAliasLimitRule`](core.md#createaliaslimitrule), [`core.createCostLimitRule`](core.md#createcostlimitrule), [`core.createDepthLimitRule`](core.md#createdepthlimitrule)
 - **Called by:** —
 - **See:** `createDepthLimitRule` — and the alias and cost rules it combines.
+
+### `isUniqueViolation`
+
+Tells whether a database error is a unique-key violation (PostgreSQL 23505), optionally of one constraint or index.
+
+```ts
+isUniqueViolation(error: unknown, constraint?: string): boolean
+```
+
+- **File:** `packages/core/src/errors.ts:66`
+- **Param `error`:** What the query threw (Drizzle wraps the driver error in `cause`).
+- **Param `constraint`:** The constraint's or index's name, to tell several apart.
+- **Returns:** True for that duplicate key.
+- **Calls:** —
+- **Called by:** [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`permissions.createRole`](permissions.md#createrole), [`permissions.updateRole`](permissions.md#updaterole), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails)
+
+### `parseServiceInput`
+
+Validates a service's input, turning the first issue into a `VALIDATION` error that names its field by path (`variants.2.sku`), so the admin can point at it.
+
+```ts
+parseServiceInput(schema: S, input: unknown, refuse: (field: string | undefined) => ServiceError): output<S>
+```
+
+- **File:** `packages/core/src/errors.ts:40`
+- **Param `schema`:** The expected shape (a Zod schema).
+- **Param `input`:** What the client sent.
+- **Param `refuse`:** Builds the module's error, e.g. `(field) => new CatalogError('VALIDATION', field)`.
+- **Returns:** The parsed value.
+- **Throws:** What `refuse` builds.
+- **Calls:** —
+- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
 
 ### `readAuditOrigin`
 
