@@ -32,6 +32,7 @@ export type {
   ProductTranslationInput,
   VariantMarketPriceInput,
 } from './inputs.ts';
+export { registerCatalogGraphql } from './graphql.ts';
 export { saveVariantMarketPrices } from './market-prices.ts';
 export { setProductMedia, type ProductMediaInput } from './media.ts';
 export {

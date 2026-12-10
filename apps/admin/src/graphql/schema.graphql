@@ -91,6 +91,12 @@ enum BillingInterval {
   yearly
 }
 
+type CatalogFacets {
+  productTypes: [String!]!
+  tags: [String!]!
+  vendors: [String!]!
+}
+
 enum Country {
   AE
   BH
@@ -129,6 +135,12 @@ enum Currency {
 """A moment in time, as an ISO 8601 string in UTC."""
 scalar DateTime
 
+enum ImageFormat {
+  avif
+  original
+  webp
+}
+
 enum Industry {
   beauty
   electronics
@@ -166,6 +178,41 @@ input InviteTeamMemberInput {
   twoFactorRequired: Boolean!
 }
 
+"""An uploaded image of the store."""
+type MediaImage {
+  alt: String!
+  byteSize: Int!
+  contentType: String!
+  fileName: String!
+  height: Int
+  id: ID!
+  ready: Boolean!
+
+  """
+  A signed link at one of the offered widths (64, 128, 256, 512, 768, 1024, 1536, 2048).
+  """
+  url(format: ImageFormat = webp, width: Int!): String!
+  width: Int
+}
+
+"""A signed form: POST its fields, then the file as `file`, to `url`."""
+type MediaUpload {
+  fields: [UploadField!]!
+  media: MediaImage!
+  url: String!
+}
+
+input MediaUploadInput {
+  byteSize: Int!
+  contentType: String!
+  fileName: String!
+}
+
+"""
+An amount in a currency’s minor unit (ADR-0016): a non-negative integer up to 10^12, beyond GraphQL’s 32-bit Int.
+"""
+scalar MinorAmount
+
 type Mutation {
   acceptInvitation(token: String!): AcceptedInvitation!
 
@@ -176,6 +223,10 @@ type Mutation {
 
   """Screen 05: the plan and its free trial; finishes the wizard."""
   chooseStorePlan(input: StorePlanInput!, storeId: ID!): Store!
+
+  """Checks an uploaded file (its real type and size) and makes it usable."""
+  confirmMediaUpload(mediaId: ID!, storeId: ID!): MediaImage!
+  createProduct(input: ProductInput!, storeId: ID!): Product!
 
   """A custom role ("New role", "Duplicate")."""
   createRole(accountId: ID!, input: RoleInput!): Role!
@@ -189,16 +240,32 @@ type Mutation {
     input: StoreDetailsInput!
   ): Store!
 
+  """Deletes an image and takes it off every product."""
+  deleteMedia(mediaId: ID!, storeId: ID!): Boolean!
+
+  """Deletes products; returns how many were deleted."""
+  deleteProducts(ids: [ID!]!, storeId: ID!): Int!
+
   """Deletes a custom role nobody holds."""
   deleteRole(roleId: ID!): Boolean!
   inviteTeamMember(accountId: ID!, input: InviteTeamMemberInput!): TeamInvitation!
   removeTeamMember(accountId: ID!, userId: ID!): Boolean!
+
+  """Starts an image upload: a signed form valid for 10 minutes."""
+  requestMediaUpload(input: MediaUploadInput!, storeId: ID!): MediaUpload!
   resendInvitation(invitationId: ID!): TeamInvitation!
 
   """Screen 07: brings an archived store back (owners only)."""
   restoreStore(storeId: ID!): Store!
   revokeInvitation(invitationId: ID!): Boolean!
+
+  """Sets a product’s images in order, with their alternative text."""
+  setProductMedia(media: [ProductMediaInput!]!, productId: ID!, storeId: ID!): [MediaImage!]!
+
+  """Activates, archives or drafts products; returns how many changed."""
+  setProductsStatus(ids: [ID!]!, status: ProductStatus!, storeId: ID!): Int!
   transferAccountOwnership(accountId: ID!, confirmation: String!, newOwnerUserId: ID!): Boolean!
+  updateProduct(id: ID!, input: ProductInput!, storeId: ID!): Product!
 
   """"Save role": applies to everyone holding it from their next request."""
   updateRole(input: RoleInput!, roleId: ID!): Role!
@@ -234,6 +301,164 @@ type PlanOption {
   popular: Boolean!
 }
 
+"""A product with its options, variants and images (screen 18)."""
+type Product {
+  createdAt: DateTime!
+
+  """Sanitized HTML (ADR-0016)."""
+  descriptionHtml: String!
+  handle: String!
+  id: ID!
+  media: [MediaImage!]!
+  options: [ProductOption!]!
+  productType: String
+  publishAt: DateTime
+  seoDescription: String
+  seoTitle: String
+  status: ProductStatus!
+  tags: [String!]!
+  title: String!
+  updatedAt: DateTime!
+  variants: [ProductVariant!]!
+  vendor: String
+}
+
+"""
+A product as the editor saves it: fields, options and variants together.
+"""
+input ProductInput {
+  descriptionHtml: String
+  handle: String
+  options: [ProductOptionInput!]
+  productType: String
+  publishAt: DateTime
+  seoDescription: String
+  seoTitle: String
+  status: ProductStatus
+  tags: [String!]
+  title: String!
+  variants: [ProductVariantInput!]!
+  vendor: String
+}
+
+"""A row of the products list (screen 15)."""
+type ProductListItem {
+  cover: MediaImage
+  handle: String!
+  id: ID!
+  maxPriceMinor: MinorAmount!
+  minPriceMinor: MinorAmount!
+  productType: String
+  publishAt: DateTime
+  sku: String
+  status: ProductStatus!
+  tags: [String!]!
+  title: String!
+  updatedAt: DateTime!
+  variantCount: Int!
+  vendor: String
+}
+
+type ProductListPage {
+  counts: ProductTabCounts!
+  currency: String
+  items: [ProductListItem!]!
+  page: Int!
+  pageSize: Int!
+
+  """Products matching the query, all pages."""
+  total: Int!
+  variantTotal: Int!
+}
+
+input ProductListQuery {
+  page: Int
+  pageSize: Int
+  productType: String
+  search: String
+  status: ProductTab
+  tag: String
+  vendor: String
+}
+
+input ProductMediaInput {
+  alt: String
+  mediaId: ID!
+}
+
+type ProductOption {
+  id: ID!
+  name: String!
+  values: [String!]!
+}
+
+input ProductOptionInput {
+  id: ID
+  name: String!
+  values: [String!]!
+}
+
+enum ProductStatus {
+  active
+  archived
+  draft
+}
+
+enum ProductTab {
+  active
+  all
+  archived
+  draft
+}
+
+type ProductTabCounts {
+  active: Int!
+  all: Int!
+  archived: Int!
+  draft: Int!
+}
+
+"""A sellable version of a product; amounts in the store’s minor unit."""
+type ProductVariant {
+  barcode: String
+  compareAtPriceMinor: MinorAmount
+  continueSellingWhenOutOfStock: Boolean!
+  costMinor: MinorAmount
+  heightMm: Int
+  hsCode: String
+  id: ID!
+  lengthMm: Int
+  optionValues: [String!]!
+  originCountry: String
+  priceMinor: MinorAmount!
+  requiresShipping: Boolean!
+  sku: String
+  taxable: Boolean!
+  trackQuantity: Boolean!
+  weightGrams: Int
+  widthMm: Int
+}
+
+input ProductVariantInput {
+  barcode: String
+  compareAtPriceMinor: MinorAmount
+  continueSellingWhenOutOfStock: Boolean
+  costMinor: MinorAmount
+  heightMm: Int
+  hsCode: String
+  id: ID
+  lengthMm: Int
+  optionValues: [String!]
+  originCountry: String
+  priceMinor: MinorAmount!
+  requiresShipping: Boolean
+  sku: String
+  taxable: Boolean
+  trackQuantity: Boolean
+  weightGrams: Int
+  widthMm: Int
+}
+
 type Query {
   """
   Screen 85: the account’s roles (templates seeded on first use) and owner count.
@@ -245,6 +470,11 @@ type Query {
   """
   activityLog(accountId: ID!, after: String, filter: ActivityFilterInput, first: Int!): AuditEventPage!
 
+  """
+  Types, vendors and tags in use: the list filters and the editor’s suggestions.
+  """
+  catalogFacets(storeId: ID!): CatalogFacets!
+
   """What an invitation link offers; open to its holder, signed in or not."""
   invitation(token: String!): InvitationPreview!
 
@@ -253,6 +483,12 @@ type Query {
 
   """Stores the signed-in person can see in their accounts, oldest first."""
   myStores: [Store!]!
+
+  """Screen 18: one product, everything the editor shows."""
+  product(id: ID!, storeId: ID!): Product!
+
+  """Screen 15: a page of the store’s products, by tab, search and filters."""
+  products(query: ProductListQuery, storeId: ID!): ProductListPage!
   setupOptions: SetupOptions!
   store(id: ID!): Store
   subdomainAvailability(subdomain: String!): SubdomainAvailability!
@@ -441,6 +677,11 @@ type TeamMemberStore {
   roleTemplate: RoleTemplate
   storeId: ID!
   storeName: String!
+}
+
+type UploadField {
+  name: String!
+  value: String!
 }
 
 """The signed-in person."""

@@ -5,6 +5,10 @@ import { closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { readApiConfig } from '../src/config.ts';
 import { buildServer } from '../src/server.ts';
+import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/media';
+import { readMediaConfig } from '../src/media-config.ts';
+
+const mediaConfig = readMediaConfig(process.env);
 
 const config = readApiConfig({ ...process.env, LOG_LEVEL: 'silent' });
 const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'api-graphql-test' });
@@ -26,6 +30,10 @@ const app = buildServer({
     consumeRateLimit: () => Promise.resolve({ allowed: true, retryAfter: null }),
     mailer: { sendMail: () => Promise.resolve(), close: () => undefined },
     appUrl: config.APP_URL,
+    media: {
+      storage: createS3MediaStorage(mediaConfig.storage),
+      urls: createImgproxyUrlBuilder(mediaConfig.imgproxy),
+    },
   },
 });
 

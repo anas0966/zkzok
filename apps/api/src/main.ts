@@ -4,10 +4,12 @@
  */
 import { createIdentityAuth } from '@zkzok/core/identity';
 import { createSmtpMailer } from '@zkzok/core/mail';
+import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/media';
 import { recordUserSecurityEvent } from '@zkzok/core/audit';
 import { readInvitedEmail } from '@zkzok/core/team';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { readApiConfig } from './config.ts';
+import { readMediaConfig } from './media-config.ts';
 import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
 import { buildServer } from './server.ts';
 import { checkValkeyConnection, closeValkeyClient, createValkeyClient } from './valkey.ts';
@@ -28,6 +30,11 @@ export async function startApiServer(
   const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'api' });
   const valkey = createValkeyClient(config.REDIS_URL);
   const mailer = createSmtpMailer({ url: config.SMTP_URL, from: config.MAIL_FROM });
+  const mediaConfig = readMediaConfig(environment);
+  const media = {
+    storage: createS3MediaStorage(mediaConfig.storage),
+    urls: createImgproxyUrlBuilder(mediaConfig.imgproxy),
+  };
   // Assigned once the server exists, so identity warnings go to the request log.
   let logWarning: (message: string) => void = () => undefined;
   let logError: (message: string) => void = () => undefined;
@@ -70,6 +77,7 @@ export async function startApiServer(
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
       mailer,
       appUrl: config.APP_URL,
+      media,
     },
   });
   logWarning = (message) => {

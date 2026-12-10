@@ -21,6 +21,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { z } from 'zod';
+import { listReadyMedia, type MediaAsset } from '../media/index.ts';
 import type { StoreCurrency } from '../stores/index.ts';
 import {
   CatalogError,
@@ -45,7 +46,7 @@ import {
   createProductHandle,
   type ProductStatus,
 } from './rules.ts';
-import { productOptions, products, productVariants } from './schema.ts';
+import { productMedia, productOptions, products, productVariants } from './schema.ts';
 
 /**
  * Finds a free handle in the store: the wanted one, or it with `-2`, `-3`… appended.
@@ -378,6 +379,8 @@ export interface ProductListItem {
   /** The first variant's SKU, if any. */
   readonly sku: string | null;
   readonly updatedAt: Date;
+  /** The first image, if any (P2-04). */
+  readonly cover: MediaAsset | null;
 }
 
 /** A page of the products list, with the count of each status tab. */
@@ -391,6 +394,40 @@ export interface ProductListPage {
   readonly pageSize: number;
   /** The currency prices are in (the store's default). */
   readonly currency: StoreCurrency | null;
+  /** Variants of every product in the store, whatever the query (the page header). */
+  readonly variantTotal: number;
+}
+
+/**
+ * Reads the first image of each listed product.
+ *
+ * @param tx - The store's transaction.
+ * @param productIds - The listed products.
+ * @returns Each product's cover image, by product id (products without one are absent).
+ */
+async function readCoverImages(
+  tx: TenantTransaction,
+  productIds: readonly string[],
+): Promise<Map<string, MediaAsset>> {
+  if (productIds.length === 0) return new Map();
+  const firsts = await tx
+    .select({ productId: productMedia.productId, mediaId: productMedia.mediaId })
+    .from(productMedia)
+    .where(and(inArray(productMedia.productId, [...productIds]), eq(productMedia.position, 0)));
+  const assets = new Map(
+    (
+      await listReadyMedia(
+        tx,
+        firsts.map((row) => row.mediaId),
+      )
+    ).map((asset) => [asset.id, asset]),
+  );
+  return new Map(
+    firsts.flatMap(({ productId, mediaId }) => {
+      const asset = assets.get(mediaId);
+      return asset ? [[productId, asset] as const] : [];
+    }),
+  );
 }
 
 /**
@@ -431,7 +468,7 @@ export async function listProducts(
       'sku', (array_agg(${productVariants.sku} order by ${productVariants.position}))[1])
     from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID})`;
   return runInTenantContext(client, scope.context, async (tx) => {
-    const [rows, tabs] = await Promise.all([
+    const [rows, tabs, [variantTotal]] = await Promise.all([
       tx
         .select({
           id: products.id,
@@ -455,7 +492,12 @@ export async function listProducts(
         .from(products)
         .where(matching)
         .groupBy(products.status),
+      tx.select({ total: count() }).from(productVariants),
     ]);
+    const covers = await readCoverImages(
+      tx,
+      rows.map((row) => row.id),
+    );
     const counts = { all: 0, draft: 0, active: 0, archived: 0 };
     for (const tab of tabs) {
       counts[tab.status] = tab.total;
@@ -468,12 +510,14 @@ export async function listProducts(
         minPriceMinor: variants.min,
         maxPriceMinor: variants.max,
         sku: variants.sku,
+        cover: covers.get(row.id) ?? null,
       })),
       total: counts[parsed.status],
       counts,
       page: parsed.page,
       pageSize: parsed.pageSize,
       currency: scope.store.defaultCurrency,
+      variantTotal: variantTotal?.total ?? 0,
     };
   });
 }

@@ -2,7 +2,7 @@
 
 # Module `api`
 
-16 functions · calls into: audit, config, core, db, i18n, identity, mail, permissions, team
+16 functions · calls into: audit, config, core, db, i18n, identity, mail, media, permissions, team
 
 ### `buildServer`
 
@@ -164,7 +164,7 @@ readMediaConfig(environment: Readonly<Record<string, string | undefined>>): {
 - **Returns:** The storage and imgproxy settings, and the admin's origin.
 - **Throws:** ConfigError naming every missing or invalid variable, without values.
 - **Calls:** [`config.loadConfig`](config.md#loadconfig)
-- **Called by:** —
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `loadConfig` — validation and error format.
 
 ### `registerAuthRoutes`
@@ -189,12 +189,12 @@ registerAuthRoutes(app: FastifyInstance, { auth, appUrl, consumeRateLimit }: Aut
 Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.
 
 ```ts
-registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, mailer, appUrl, }: GraphqlRouteDependencies): void
+registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, mailer, appUrl, media, }: GraphqlRouteDependencies): void
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:98`
+- **File:** `apps/api/src/graphql-route.ts:100`
 - **Param `app`:** The Fastify instance.
-- **Param `dependencies`:** Session reader, database, domain, origins, rate-limit counter, mailer.
+- **Param `dependencies`:** Session reader, database, domain, origins, rate-limit counter, mailer, media.
 - **Returns:** Nothing; the route is added to `app`.
 - **Calls:** [`core.createGraphqlSchema`](core.md#creategraphqlschema), [`permissions.createAccessEvaluator`](permissions.md#createaccessevaluator)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
@@ -258,10 +258,10 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:24`
+- **File:** `apps/api/src/main.ts:26`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`team.readInvitedEmail`](team.md#readinvitedemail)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`api.readMediaConfig`](api.md#readmediaconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`team.readInvitedEmail`](team.md#readinvitedemail)
 - **Called by:** —
 - **See:** `buildServer` — the server.

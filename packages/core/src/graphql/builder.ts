@@ -10,6 +10,10 @@ import { GraphQLError } from 'graphql';
 import { ServiceError } from '../errors.ts';
 import type { SignedInUser } from '../modules/identity/index.ts';
 import type { Mailer } from '../modules/mail/index.ts';
+// Media's contracts only (no module code), so the media services can be in the context
+// without the builder importing a module that imports the builder.
+import type { MediaUrlBuilder } from '../modules/media/delivery.ts';
+import type { MediaStorage } from '../modules/media/storage.ts';
 import {
   hasAccess,
   type PermissionArea,
@@ -84,6 +88,8 @@ export interface GraphqlContext {
   readonly mailer: Mailer;
   /** Public origin of the admin, for links in emails. */
   readonly appUrl: string;
+  /** Object storage and image links for product media (P2-03, P2-04). */
+  readonly media: { readonly storage: MediaStorage; readonly urls: MediaUrlBuilder };
   /** Where the request came from (the audit log keeps it masked). */
   readonly origin: { readonly ip: string | null };
   /** Counts one request against a named limit for this client. */
@@ -233,7 +239,10 @@ export const builder = new SchemaBuilder<{
     accountAccess: ScopedAccess;
   };
   DefaultFieldNullability: false;
-  Scalars: { DateTime: { Input: Date; Output: Date } };
+  Scalars: {
+    DateTime: { Input: Date; Output: Date };
+    MinorAmount: { Input: number; Output: number };
+  };
 }>({
   plugins: [ScopeAuthPlugin],
   defaultFieldNullability: false,
@@ -256,6 +265,18 @@ builder.scalarType('DateTime', {
     const date = new Date(String(value));
     if (Number.isNaN(date.getTime())) throw new GraphQLError('Invalid DateTime.');
     return date;
+  },
+});
+
+builder.scalarType('MinorAmount', {
+  description:
+    'An amount in a currency’s minor unit (ADR-0016): a non-negative integer up to 10^12, beyond GraphQL’s 32-bit Int.',
+  serialize: (value) => value,
+  parseValue: (value) => {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > 1e12) {
+      throw new GraphQLError('Invalid MinorAmount.');
+    }
+    return value;
   },
 });
 

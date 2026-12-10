@@ -27,7 +27,7 @@ import { createAccessEvaluator, listAccountRoles } from '../src/modules/permissi
 import { createStore, updateStoreMarkets } from '../src/modules/stores/index.ts';
 import { acceptInvitation, inviteTeamMember } from '../src/modules/team/index.ts';
 import { client, closeIdentityHarness, newEmail } from './identity-harness.ts';
-import { createPng, storage, uploadWithForm } from './media-harness.ts';
+import { createPng, imgproxy, storage, uploadWithForm } from './media-harness.ts';
 
 const config = readDatabaseConfig({
   DATABASE_URL: process.env['TEST_DATABASE_URL'],
@@ -130,7 +130,14 @@ async function touchAsTenant(context: TenantContext, statement: ReturnType<typeo
 let a: Tenant;
 let b: Tenant;
 // Account A's ids that an outsider will aim at, and B's own role (for mixed inputs).
-const target = { roleId: '', invitationId: '', memberId: '', otherRoleId: '' };
+const target = {
+  roleId: '',
+  invitationId: '',
+  memberId: '',
+  otherRoleId: '',
+  productId: '',
+  mediaId: '',
+};
 
 beforeAll(async () => {
   const tenantA = await createTenant();
@@ -192,6 +199,8 @@ beforeAll(async () => {
   });
   await uploadWithForm(upload.form, new Uint8Array(png), 'image/png');
   await confirmMediaUpload(client, storage, tenantA.person.userId, storeId, upload.media.id);
+  target.productId = product.product.id;
+  target.mediaId = upload.media.id;
   await setProductMedia(client, tenantA.person.userId, storeId, product.product.id, [
     { mediaId: upload.media.id },
   ]);
@@ -250,6 +259,7 @@ function createContext(userId: string): GraphqlContext {
     storefrontDomain: 'zkzok.com',
     mailer,
     appUrl: 'http://localhost:4320',
+    media: { storage, urls: imgproxy },
     origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed: true }),
   };
@@ -262,6 +272,7 @@ function runAs(tenant: Tenant, source: string): Promise<ExecutionResult> {
 
 const ROLE_INPUT = `{ name: "Sweep", permissions: [{ area: orders, level: edit, export: true }],
   limits: { hideCustomerContact: false } }`;
+const PRODUCT_INPUT = `{ title: "Taken", variants: [{ priceMinor: 1 }] }`;
 const DETAILS_INPUT = `{ name: "Taken", subdomain: "sweep-${randomUUID().slice(0, 8)}",
   industry: fashion, country: JO, sellingStage: starting }`;
 
@@ -300,6 +311,26 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
       stores: [{ storeId: "${a.storeId}", roleId: "${target.roleId}" }]) }`,
   removeTeamMember: () =>
     `mutation { removeTeamMember(accountId: "${a.accountId}", userId: "${target.memberId}") }`,
+  products: () => `{ products(storeId: "${a.storeId}") { total } }`,
+  product: () => `{ product(storeId: "${a.storeId}", id: "${target.productId}") { id } }`,
+  catalogFacets: () => `{ catalogFacets(storeId: "${a.storeId}") { vendors } }`,
+  createProduct: () =>
+    `mutation { createProduct(storeId: "${a.storeId}", input: ${PRODUCT_INPUT}) { id } }`,
+  updateProduct: () =>
+    `mutation { updateProduct(storeId: "${a.storeId}", id: "${target.productId}", input: ${PRODUCT_INPUT}) { id } }`,
+  setProductsStatus: () =>
+    `mutation { setProductsStatus(storeId: "${a.storeId}", ids: ["${target.productId}"], status: archived) }`,
+  deleteProducts: () =>
+    `mutation { deleteProducts(storeId: "${a.storeId}", ids: ["${target.productId}"]) }`,
+  setProductMedia: () =>
+    `mutation { setProductMedia(storeId: "${a.storeId}", productId: "${target.productId}", media: []) { id } }`,
+  requestMediaUpload: () =>
+    `mutation { requestMediaUpload(storeId: "${a.storeId}",
+      input: { fileName: "x.png", contentType: "image/png", byteSize: 10 }) { url } }`,
+  confirmMediaUpload: () =>
+    `mutation { confirmMediaUpload(storeId: "${a.storeId}", mediaId: "${target.mediaId}") { id } }`,
+  deleteMedia: () =>
+    `mutation { deleteMedia(storeId: "${a.storeId}", mediaId: "${target.mediaId}") }`,
   transferAccountOwnership: () =>
     `mutation { transferAccountOwnership(accountId: "${a.accountId}",
       newOwnerUserId: "${b.userId}", confirmation: "TRANSFER") }`,
@@ -321,7 +352,8 @@ async function readAccountSnapshot(): Promise<unknown> {
     `{ store(id: "${a.storeId}") { name status plan setupStep }
        accountRoles(accountId: "${a.accountId}") { roles { id name } }
        teamMembers(accountId: "${a.accountId}") { userId isOwner stores { storeId roleId } }
-       teamInvitations(accountId: "${a.accountId}") { id } }`,
+       teamInvitations(accountId: "${a.accountId}") { id }
+       product(storeId: "${a.storeId}", id: "${target.productId}") { title status media { id } } }`,
   );
   expect(result.errors).toBeUndefined();
   return result.data;
@@ -346,6 +378,38 @@ describe('GraphQL isolation sweep', () => {
     }
     expect(leaks).toEqual([]);
     expect(await readAccountSnapshot()).toEqual(before);
+  });
+
+  it('refuses A’s product and image through B’s own store (mixed ids)', async () => {
+    const read = await runAs(
+      b,
+      `{ product(storeId: "${b.storeId}", id: "${target.productId}") { id } }`,
+    );
+    expect(read.errors?.[0]?.extensions['code']).toBe('NOT_FOUND');
+    const deleted = await runAs(
+      b,
+      `mutation { deleteProducts(storeId: "${b.storeId}", ids: ["${target.productId}"]) }`,
+    );
+    expect(deleted.data).toEqual({ deleteProducts: 0 });
+    const media = await runAs(
+      b,
+      `mutation { confirmMediaUpload(storeId: "${b.storeId}", mediaId: "${target.mediaId}") { id } }`,
+    );
+    expect(media.errors?.[0]?.extensions['code']).toBe('NOT_FOUND');
+    const own = await runAs(
+      b,
+      `mutation { createProduct(storeId: "${b.storeId}", input: ${PRODUCT_INPUT}) { id } }`,
+    );
+    const ownId = (own.data as { createProduct: { id: string } }).createProduct.id;
+    const attached = await runAs(
+      b,
+      `mutation { setProductMedia(storeId: "${b.storeId}", productId: "${ownId}",
+        media: [{ mediaId: "${target.mediaId}" }]) { id } }`,
+    );
+    expect(attached.errors?.[0]?.extensions).toMatchObject({
+      code: 'VALIDATION',
+      field: '0.mediaId',
+    });
   });
 
   it('refuses A’s store inside B’s own account (mixed ids)', async () => {

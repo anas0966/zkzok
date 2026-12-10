@@ -28,6 +28,7 @@ import {
   createAccessEvaluator,
   listAccountRoles,
 } from '../src/modules/permissions/index.ts';
+import { imgproxy, storage } from './media-harness.ts';
 
 const config = readDatabaseConfig({
   DATABASE_URL: process.env['TEST_DATABASE_URL'],
@@ -51,6 +52,7 @@ function createContext(userId: string | null, allowed = true): GraphqlContext {
     storefrontDomain: 'zkzok.com',
     mailer: { sendMail: () => Promise.resolve(), close: () => undefined },
     appUrl: 'http://localhost:4320',
+    media: { storage, urls: imgproxy },
     origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed }),
   };

@@ -3776,7 +3776,9 @@
       "calls": [
         "config.loadConfig"
       ],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "api.registerAuthRoutes",
@@ -3818,8 +3820,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 98,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, mailer, appUrl, }: GraphqlRouteDependencies): void",
+      "line": 100,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, mailer, appUrl, media, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -3828,7 +3830,7 @@
         },
         {
           "name": "dependencies",
-          "description": "Session reader, database, domain, origins, rate-limit counter, mailer."
+          "description": "Session reader, database, domain, origins, rate-limit counter, mailer, media."
         }
       ],
       "returns": "Nothing; the route is added to `app`.",
@@ -3945,7 +3947,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 24,
+      "line": 26,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -3972,12 +3974,15 @@
         "api.createValkeyClient",
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
+        "api.readMediaConfig",
         "audit.recordUserSecurityEvent",
         "db.checkDatabaseConnection",
         "db.closeDatabaseClient",
         "db.createDatabaseClient",
         "identity.createIdentityAuth",
         "mail.createSmtpMailer",
+        "media.createImgproxyUrlBuilder",
+        "media.createS3MediaStorage",
         "team.readInvitedEmail"
       ],
       "calledBy": []
@@ -4270,7 +4275,7 @@
       "name": "createProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 266,
+      "line": 267,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Creates a product with its options and variants. The handle comes from the input or the title, with a number added when taken.",
       "params": [
@@ -4309,7 +4314,9 @@
         "catalog.runCatalogWrite",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "catalog.createProductHandle",
@@ -4340,7 +4347,7 @@
       "name": "deleteProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 522,
+      "line": 566,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<number>",
       "summary": "Deletes products with their options, variants, translations and market prices.",
       "params": [
@@ -4371,7 +4378,9 @@
         "catalog.requireCatalogAccess",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "catalog.deleteProductTranslation",
@@ -4421,7 +4430,7 @@
       "name": "findProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 347,
+      "line": 348,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>",
       "summary": "Reads a product with its options, variants, translations and market prices.",
       "params": [
@@ -4452,7 +4461,9 @@
         "catalog.requireProductDetails",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "catalog.isProductPublished",
@@ -4483,7 +4494,7 @@
       "name": "listCatalogFacets",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 563,
+      "line": 607,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>",
       "summary": "Lists the product types, vendors and tags a store's products use, for the filters and the editor's suggestions.",
       "params": [
@@ -4509,14 +4520,16 @@
         "catalog.requireCatalogAccess",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "catalog.listProducts",
       "name": "listProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 407,
+      "line": 444,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>",
       "summary": "Lists a store's products, most recently changed first: by status tab, search (title or SKU) and filters (type, vendor, tag), a page at a time.",
       "params": [
@@ -4547,7 +4560,9 @@
         "catalog.requireCatalogAccess",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "catalog.listVariantCombinations",
@@ -4605,6 +4620,41 @@
         "catalog.setProductMedia",
         "catalog.setProductsStatus",
         "catalog.updateProduct"
+      ]
+    },
+    {
+      "id": "catalog.registerCatalogGraphql",
+      "name": "registerCatalogGraphql",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/graphql.ts",
+      "line": 311,
+      "signature": "(): void",
+      "summary": "Registers the catalog's (and the editor's media) types and fields on the shared builder.",
+      "params": [],
+      "returns": "Nothing; the schema is built once by `createGraphqlSchema`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createGraphqlSchema",
+          "reason": "where it is called."
+        }
+      ],
+      "calls": [
+        "catalog.createProduct",
+        "catalog.deleteProducts",
+        "catalog.findProduct",
+        "catalog.listCatalogFacets",
+        "catalog.listProducts",
+        "catalog.setProductMedia",
+        "catalog.setProductsStatus",
+        "catalog.updateProduct",
+        "core.requireViewer",
+        "media.confirmMediaUpload",
+        "media.deleteMedia",
+        "media.requestMediaUpload"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
       ]
     },
     {
@@ -4870,14 +4920,16 @@
         "media.listReadyMedia",
         "media.saveMediaAltTexts"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "catalog.setProductsStatus",
       "name": "setProductsStatus",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 492,
+      "line": 536,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status (activate, archive, back to draft) in one go.",
       "params": [
@@ -4912,14 +4964,16 @@
         "catalog.requireCatalogAccess",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "catalog.updateProduct",
       "name": "updateProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 307,
+      "line": 308,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Saves a product: its fields, options and variants as sent. Variants sent with their id keep it; those left out are deleted. The handle changes only when one is sent (a taken one is refused, not renumbered, since the merchant chose it).",
       "params": [
@@ -4961,7 +5015,9 @@
         "catalog.runCatalogWrite",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "config.loadConfig",
@@ -5069,7 +5125,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 41,
+      "line": 42,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -5083,6 +5139,7 @@
       ],
       "calls": [
         "accounts.registerAccountGraphql",
+        "catalog.registerCatalogGraphql",
         "permissions.registerPermissionGraphql",
         "stores.registerStoreGraphql",
         "team.registerTeamGraphql"
@@ -5188,7 +5245,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 217,
+      "line": 223,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -5232,7 +5289,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 202,
+      "line": 208,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -5247,14 +5304,16 @@
       ],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "core.rethrowAsGraphqlError",
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 180,
+      "line": 186,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -7949,7 +8008,9 @@
       "calls": [
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "media.createImgproxyUrlBuilder",
@@ -7971,7 +8032,9 @@
       ],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "media.createS3MediaStorage",
@@ -7996,7 +8059,9 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "media.deleteMedia",
@@ -8036,7 +8101,9 @@
       "calls": [
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "media.detectImageType",
@@ -8152,7 +8219,9 @@
         "core.parseServiceInput",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
     },
     {
       "id": "media.saveMediaAltTexts",
@@ -12835,6 +12904,7 @@
       "i18n",
       "identity",
       "mail",
+      "media",
       "permissions",
       "team"
     ],
@@ -12853,6 +12923,7 @@
     "config": [],
     "core": [
       "accounts",
+      "catalog",
       "permissions",
       "stores",
       "team"

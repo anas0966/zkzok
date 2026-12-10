@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-20 functions · calls into: core, db, media, permissions
+21 functions · calls into: core, db, media, permissions
 
 ### `createHandleWithSuffix`
 
@@ -27,7 +27,7 @@ Creates a product with its options and variants. The handle comes from the input
 createProduct(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:266`
+- **File:** `packages/core/src/modules/catalog/service.ts:267`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who creates it (needs products: edit).
 - **Param `storeId`:** The store.
@@ -35,7 +35,7 @@ createProduct(client: DatabaseClient, userId: string, storeId: string, input: Pr
 - **Returns:** The product with everything saved.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `SKU_TAKEN`.
 - **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 - **See:** `updateProduct` — saving it again.
 
 ### `createProductHandle`
@@ -60,7 +60,7 @@ Deletes products with their options, variants, translations and market prices.
 deleteProducts(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:522`
+- **File:** `packages/core/src/modules/catalog/service.ts:566`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -68,7 +68,7 @@ deleteProducts(client: DatabaseClient, userId: string, storeId: string, productI
 - **Returns:** How many products were deleted.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
 ### `deleteProductTranslation`
 
@@ -97,7 +97,7 @@ Reads a product with its options, variants, translations and market prices.
 findProduct(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:347`
+- **File:** `packages/core/src/modules/catalog/service.ts:348`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -105,7 +105,7 @@ findProduct(client: DatabaseClient, userId: string, storeId: string, productId: 
 - **Returns:** The details.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
 ### `isProductPublished`
 
@@ -130,14 +130,14 @@ Lists the product types, vendors and tags a store's products use, for the filter
 listCatalogFacets(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:563`
+- **File:** `packages/core/src/modules/catalog/service.ts:607`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
 - **Returns:** The values in use, sorted.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
 ### `listProducts`
 
@@ -147,7 +147,7 @@ Lists a store's products, most recently changed first: by status tab, search (ti
 listProducts(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:407`
+- **File:** `packages/core/src/modules/catalog/service.ts:444`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -155,7 +155,7 @@ listProducts(client: DatabaseClient, userId: string, storeId: string, query: Pro
 - **Returns:** The page, the total and the count per tab.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`.
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
 ### `listVariantCombinations`
 
@@ -186,6 +186,20 @@ parseCatalogInput(schema: S, input: unknown): z.output<S>
 - **Throws:** CatalogError `VALIDATION`.
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
 - **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct)
+
+### `registerCatalogGraphql`
+
+Registers the catalog's (and the editor's media) types and fields on the shared builder.
+
+```ts
+registerCatalogGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/catalog/graphql.ts:311`
+- **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
+- **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.requireViewer`](core.md#requireviewer), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload)
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **See:** `createGraphqlSchema` — where it is called.
 
 ### `requireCatalogAccess`
 
@@ -306,7 +320,7 @@ setProductMedia(client: DatabaseClient, userId: string, storeId: string, product
 - **Returns:** The product's images in order.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`<index>.mediaId` for an image that is not one of the store's ready images).
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`media.saveMediaAltTexts`](media.md#savemediaalttexts)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
 ### `setProductsStatus`
 
@@ -316,7 +330,7 @@ Moves products to a status (activate, archive, back to draft) in one go.
 setProductsStatus(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:492`
+- **File:** `packages/core/src/modules/catalog/service.ts:536`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -325,7 +339,7 @@ setProductsStatus(client: DatabaseClient, userId: string, storeId: string, produ
 - **Returns:** How many products changed.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
 ### `updateProduct`
 
@@ -335,7 +349,7 @@ Saves a product: its fields, options and variants as sent. Variants sent with th
 updateProduct(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:307`
+- **File:** `packages/core/src/modules/catalog/service.ts:308`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves it (needs products: edit).
 - **Param `storeId`:** The store.
@@ -344,5 +358,5 @@ updateProduct(client: DatabaseClient, userId: string, storeId: string, productId
 - **Returns:** The product with everything saved.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `SKU_TAKEN`, `HANDLE_TAKEN`.
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 - **See:** `createProduct` — the first save.

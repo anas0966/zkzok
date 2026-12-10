@@ -21,7 +21,7 @@ confirmMediaUpload(client: DatabaseClient, storage: MediaStorage, userId: string
 - **Returns:** The ready image (as it was, when already confirmed).
 - **Throws:** MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `NOT_UPLOADED` (nothing stored yet), `VALIDATION` (not an accepted image; deleted).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 - **See:** `requestMediaUpload` — the step before.
 
 ### `createImgproxyUrlBuilder`
@@ -37,7 +37,7 @@ createImgproxyUrlBuilder(config: ImgproxyConfig): MediaUrlBuilder
 - **Returns:** The builder.
 - **Throws:** Error from `buildImageUrl` for a width not in `MEDIA_WIDTHS`.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `createS3MediaStorage`
 
@@ -51,7 +51,7 @@ createS3MediaStorage(config: MediaStorageConfig): MediaStorage
 - **Param `config`:** Where the storage is and its credentials.
 - **Returns:** The storage.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `ensureMediaBucket` — creating the bucket in development.
 
 ### `deleteMedia`
@@ -71,7 +71,7 @@ deleteMedia(client: DatabaseClient, storage: MediaStorage, userId: string, store
 - **Returns:** Resolves once deleted.
 - **Throws:** MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
 ### `detectImageType`
 
@@ -134,7 +134,7 @@ requestMediaUpload(client: DatabaseClient, storage: MediaStorage, userId: string
 - **Returns:** The pending image and its upload form.
 - **Throws:** MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (type not accepted, too large).
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 - **See:** `confirmMediaUpload` — the step after the browser uploads.
 
 ### `saveMediaAltTexts`
