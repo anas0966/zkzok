@@ -25,6 +25,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import { mediaAssets } from '../media/index.ts';
 import {
   stores,
   type MarketCountry,
@@ -239,6 +240,27 @@ export const variantMarketPrices = pgTable(
       'variant_market_prices_amounts_check',
       sql`${table.priceMinor} >= 0 and coalesce(${table.compareAtPriceMinor}, 0) >= 0`,
     ),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/** A product's images, in order; the image itself (and its alternative text) is media's. */
+export const productMedia = pgTable(
+  'product_media',
+  {
+    storeId: createStoreColumn(),
+    productId: uuid('product_id').notNull(),
+    mediaId: uuid('media_id').notNull(),
+    position: smallint('position').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.productId, table.mediaId] }),
+    createProductReference('product_media', table),
+    foreignKey({
+      name: 'product_media_media_fk',
+      columns: [table.mediaId, table.storeId],
+      foreignColumns: [mediaAssets.id, mediaAssets.storeId],
+    }).onDelete('cascade'),
     ...createStoreScopedPolicies(table.storeId),
   ],
 ).enableRLS();

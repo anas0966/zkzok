@@ -9,10 +9,10 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | --- | --- | --- | --- |
 | [accounts](accounts.md) | 12 | 2 | [db](db.md) |
 | [admin](admin.md) | 129 | 36 | [i18n](i18n.md), [identity](identity.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
-| [api](api.md) | 15 | 9 | [audit](audit.md), [config](config.md), [core](core.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [team](team.md) |
+| [api](api.md) | 16 | 10 | [audit](audit.md), [config](config.md), [core](core.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [team](team.md) |
 | [audit](audit.md) | 6 | 2 | [accounts](accounts.md), [db](db.md), [identity](identity.md) |
 | [bundle-budget](bundle-budget.md) | 2 | 1 | — |
-| [catalog](catalog.md) | 19 | 7 | [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
+| [catalog](catalog.md) | 20 | 8 | [core](core.md), [db](db.md), [media](media.md), [permissions](permissions.md) |
 | [config](config.md) | 1 | 1 | — |
 | [core](core.md) | 12 | 5 | [accounts](accounts.md), [permissions](permissions.md), [stores](stores.md), [team](team.md) |
 | [db](db.md) | 16 | 7 | [config](config.md) |
@@ -21,7 +21,8 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [i18n](i18n.md) | 16 | 6 | — |
 | [identity](identity.md) | 11 | 7 | [i18n](i18n.md), [mail](mail.md) |
 | [mail](mail.md) | 2 | 2 | [i18n](i18n.md) |
-| [permissions](permissions.md) | 21 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [stores](stores.md) |
+| [media](media.md) | 9 | 4 | [core](core.md), [db](db.md) |
+| [permissions](permissions.md) | 22 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [registry](registry.md) | 34 | 7 | — |
 | [stores](stores.md) | 21 | 5 | [accounts](accounts.md), [core](core.md), [db](db.md) |
 | [team](team.md) | 15 | 3 | [accounts](accounts.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |

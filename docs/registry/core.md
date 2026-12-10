@@ -105,7 +105,7 @@ parseServiceInput(schema: S, input: unknown, refuse: (field: string | undefined)
 - **Returns:** The parsed value.
 - **Throws:** What `refuse` builds.
 - **Calls:** —
-- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
+- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`media.requestMediaUpload`](media.md#requestmediaupload), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
 
 ### `readAuditOrigin`
 

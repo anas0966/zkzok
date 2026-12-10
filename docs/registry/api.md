@@ -2,7 +2,7 @@
 
 # Module `api`
 
-15 functions · calls into: audit, config, core, db, i18n, identity, mail, permissions, team
+16 functions · calls into: audit, config, core, db, i18n, identity, mail, permissions, team
 
 ### `buildServer`
 
@@ -145,6 +145,26 @@ readApiConfig(environment: Readonly<Record<string, string | undefined>>): ApiCon
 - **Throws:** ConfigError naming every missing or invalid variable, without values.
 - **Calls:** [`config.loadConfig`](config.md#loadconfig)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `loadConfig` — validation and error format.
+
+### `readMediaConfig`
+
+Reads and validates the media configuration.
+
+```ts
+readMediaConfig(environment: Readonly<Record<string, string | undefined>>): {
+  readonly storage: MediaStorageConfig;
+  readonly imgproxy: ImgproxyConfig;
+  readonly appUrl: string;
+}
+```
+
+- **File:** `apps/api/src/media-config.ts:37`
+- **Param `environment`:** Usually `process.env`.
+- **Returns:** The storage and imgproxy settings, and the admin's origin.
+- **Throws:** ConfigError naming every missing or invalid variable, without values.
+- **Calls:** [`config.loadConfig`](config.md#loadconfig)
+- **Called by:** —
 - **See:** `loadConfig` — validation and error format.
 
 ### `registerAuthRoutes`

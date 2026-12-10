@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-19 functions · calls into: core, db, permissions, stores
+20 functions · calls into: core, db, media, permissions
 
 ### `createHandleWithSuffix`
 
@@ -185,7 +185,7 @@ parseCatalogInput(schema: S, input: unknown): z.output<S>
 - **Returns:** The parsed value.
 - **Throws:** CatalogError `VALIDATION`.
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
-- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct)
 
 ### `requireCatalogAccess`
 
@@ -195,15 +195,15 @@ Checks the person's `products` access in a store and reads the store's settings.
 requireCatalogAccess(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<CatalogScope>
 ```
 
-- **File:** `packages/core/src/modules/catalog/access.ts:58`
+- **File:** `packages/core/src/modules/catalog/access.ts:65`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
 - **Param `required`:** View to read, edit to write.
 - **Returns:** The tenant context and the store.
 - **Throws:** CatalogError `NOT_FOUND` (not their store), `FORBIDDEN`, `ARCHIVED` (writes to an archived store).
-- **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.findUserStore`](stores.md#finduserstore)
-- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct)
 
 ### `requireProductDetails`
 
@@ -213,13 +213,13 @@ Reads a product or refuses.
 requireProductDetails(tx: TenantTransaction, productId: string): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/access.ts:142`
+- **File:** `packages/core/src/modules/catalog/access.ts:161`
 - **Param `tx`:** The store's transaction.
 - **Param `productId`:** The product.
 - **Returns:** The details.
 - **Throws:** CatalogError `NOT_FOUND`.
 - **Calls:** —
-- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.updateProduct`](catalog.md#updateproduct)
 
 ### `runCatalogWrite`
 
@@ -229,7 +229,7 @@ Runs a catalog write, turning a duplicate SKU or handle that slipped past the ch
 runCatalogWrite(work: () => Promise<T>): Promise<T>
 ```
 
-- **File:** `packages/core/src/modules/catalog/access.ts:82`
+- **File:** `packages/core/src/modules/catalog/access.ts:84`
 - **Param `work`:** The write.
 - **Returns:** What it returns.
 - **Throws:** CatalogError `SKU_TAKEN` or `HANDLE_TAKEN`, or whatever the work throws.
@@ -287,6 +287,25 @@ saveVariantMarketPrices(client: DatabaseClient, userId: string, storeId: string,
 - **Returns:** The saved prices.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`<index>.market` outside the store's markets, `<index>.variantId` of another product, repeated pairs).
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** —
+
+### `setProductMedia`
+
+Sets a product's images: the store's ready images in the order given, each with its alternative text; images left out are taken off the product (not deleted).
+
+```ts
+setProductMedia(client: DatabaseClient, userId: string, storeId: string, productId: string, items: ProductMediaInput): Promise<ProductImage[]>
+```
+
+- **File:** `packages/core/src/modules/catalog/media.ts:43`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves them (needs products: edit).
+- **Param `storeId`:** The store.
+- **Param `productId`:** The product.
+- **Param `items`:** Image ids in order, with their alternative text (up to 50).
+- **Returns:** The product's images in order.
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`<index>.mediaId` for an image that is not one of the store's ready images).
+- **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`media.saveMediaAltTexts`](media.md#savemediaalttexts)
 - **Called by:** —
 
 ### `setProductsStatus`

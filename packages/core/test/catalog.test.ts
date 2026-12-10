@@ -2,15 +2,9 @@
 // variants, saves that keep variant ids, SKUs and handles, the list, statuses, translations,
 // market prices, archived stores, permissions and store isolation.
 import { randomUUID } from 'node:crypto';
-import {
-  closeDatabaseClient,
-  createDatabaseClient,
-  readDatabaseConfig,
-  runInTenantContext,
-} from '@zkzok/db';
+import { runInTenantContext } from '@zkzok/db';
 import { assertTenantIsolation } from '@zkzok/db/testing';
-import { afterAll, describe, expect, it } from 'vitest';
-import { accountMembers } from '../src/modules/accounts/index.ts';
+import { describe, expect, it } from 'vitest';
 import {
   CatalogError,
   createProduct,
@@ -27,72 +21,8 @@ import {
   updateProduct,
   type ProductInput,
 } from '../src/modules/catalog/index.ts';
-import { assignStoreRole, findTemplateRoleId } from '../src/modules/permissions/index.ts';
-import {
-  archiveStore,
-  chooseStorePlan,
-  createStore,
-  updateStoreMarkets,
-} from '../src/modules/stores/index.ts';
-
-const config = readDatabaseConfig({
-  DATABASE_URL: process.env['TEST_DATABASE_URL'],
-  DATABASE_OWNER_URL: process.env['TEST_DATABASE_OWNER_URL'],
-});
-const client = createDatabaseClient(config.DATABASE_URL, { applicationName: 'catalog-test' });
-
-afterAll(async () => {
-  await closeDatabaseClient(client);
-});
-
-// A store with markets set: Arabic by default plus English, JOD, Jordan plus Saudi Arabia.
-async function createCatalogStore(owner = randomUUID(), accountId?: string) {
-  const store = await createStore(
-    client,
-    owner,
-    {
-      name: 'Urban Threads',
-      subdomain: `cat-${randomUUID().slice(0, 8)}`,
-      industry: 'fashion',
-      country: 'JO',
-      sellingStage: 'starting',
-    },
-    accountId,
-  );
-  await updateStoreMarkets(client, owner, store.id, {
-    languages: ['ar', 'en'],
-    defaultLanguage: 'ar',
-    currencies: ['JOD'],
-    defaultCurrency: 'JOD',
-    primaryMarket: 'JO',
-    otherMarkets: ['SA'],
-  });
-  await chooseStorePlan(client, owner, store.id, { plan: 'pro', billingInterval: 'monthly' });
-  return { owner, storeId: store.id, accountId: store.accountId };
-}
-
-// Adds a member with a template role in a store.
-async function addMemberWithRole(
-  owner: string,
-  accountId: string,
-  storeId: string,
-  template: 'manager' | 'accountant' | 'support',
-): Promise<string> {
-  const member = randomUUID();
-  await runInTenantContext(client, { accountId }, (tx) =>
-    tx.insert(accountMembers).values({ accountId, userId: member, role: 'member' }),
-  );
-  const roleId = await findTemplateRoleId(client, owner, accountId, template);
-  await assignStoreRole(client, owner, { storeId, memberUserId: member, roleId });
-  return member;
-}
-
-// The item at an index, failing the test when it is missing.
-function readItem<T>(items: readonly T[], index: number): T {
-  const item = items[index];
-  if (item === undefined) throw new Error(`missing item ${String(index)}`);
-  return item;
-}
+import { archiveStore } from '../src/modules/stores/index.ts';
+import { addMemberWithRole, client, createCatalogStore, readItem } from './store-harness.ts';
 
 // The error a catalog call throws.
 async function catchCatalogError(work: Promise<unknown>): Promise<CatalogError> {

@@ -12,6 +12,7 @@ export {
   products,
   productVariants,
   variantMarketPrices,
+  productMedia,
   type OptionTranslations,
 } from './schema.ts';
 export {
@@ -19,6 +20,7 @@ export {
   type CatalogErrorCode,
   type Product,
   type ProductDetails,
+  type ProductImage,
   type ProductOption,
   type ProductTranslation,
   type ProductVariant,
@@ -31,6 +33,7 @@ export type {
   VariantMarketPriceInput,
 } from './inputs.ts';
 export { saveVariantMarketPrices } from './market-prices.ts';
+export { setProductMedia, type ProductMediaInput } from './media.ts';
 export {
   createProduct,
   deleteProducts,

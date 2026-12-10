@@ -14,6 +14,8 @@
     "./identity": "./src/modules/identity/index.ts",
     "./identity/password-policy": "./src/modules/identity/password-policy.ts",
     "./mail": "./src/modules/mail/index.ts",
+    "./media": "./src/modules/media/index.ts",
+    "./media/rules": "./src/modules/media/rules.ts",
     "./permissions": "./src/modules/permissions/index.ts",
     "./permissions/catalog": "./src/modules/permissions/catalog.ts",
     "./stores": "./src/modules/stores/index.ts",
@@ -28,6 +30,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1185.0",
+    "@aws-sdk/s3-presigned-post": "3.1185.0",
     "@better-auth/drizzle-adapter": "1.7.30",
     "@better-auth/passkey": "1.7.30",
     "@pothos/core": "4.18.1",
@@ -37,6 +41,7 @@
     "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
     "graphql": "17.1.0",
+    "image-size": "2.3.0",
     "nodemailer": "10.6.4",
     "sanitize-html": "2.18.2",
     "zod": "4.6.7"

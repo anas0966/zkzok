@@ -18,13 +18,16 @@ import {
   createProduct,
   saveProductTranslation,
   saveVariantMarketPrices,
+  setProductMedia,
 } from '../src/modules/catalog/index.ts';
+import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { users, type SignedInUser } from '../src/modules/identity/index.ts';
 import type { Mailer } from '../src/modules/mail/index.ts';
 import { createAccessEvaluator, listAccountRoles } from '../src/modules/permissions/index.ts';
 import { createStore, updateStoreMarkets } from '../src/modules/stores/index.ts';
 import { acceptInvitation, inviteTeamMember } from '../src/modules/team/index.ts';
 import { client, closeIdentityHarness, newEmail } from './identity-harness.ts';
+import { createPng, storage, uploadWithForm } from './media-harness.ts';
 
 const config = readDatabaseConfig({
   DATABASE_URL: process.env['TEST_DATABASE_URL'],
@@ -179,6 +182,18 @@ beforeAll(async () => {
   });
   await saveVariantMarketPrices(client, tenantA.person.userId, storeId, product.product.id, [
     { variantId: product.variants[0]?.id ?? '', market: 'JO', priceMinor: 900 },
+  ]);
+  // An image on that product (P2-03): media_assets and product_media.
+  const png = createPng(8, 8);
+  const upload = await requestMediaUpload(client, storage, tenantA.person.userId, storeId, {
+    fileName: 'sweep.png',
+    contentType: 'image/png',
+    byteSize: png.length,
+  });
+  await uploadWithForm(upload.form, new Uint8Array(png), 'image/png');
+  await confirmMediaUpload(client, storage, tenantA.person.userId, storeId, upload.media.id);
+  await setProductMedia(client, tenantA.person.userId, storeId, product.product.id, [
+    { mediaId: upload.media.id },
   ]);
   await recordAuditEvent(
     client,

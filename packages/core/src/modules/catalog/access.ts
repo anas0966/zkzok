@@ -7,9 +7,14 @@ import type { DatabaseClient, TenantTransaction } from '@zkzok/db';
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { ServiceError, isUniqueViolation } from '../../errors.ts';
-import { hasAccess, resolveStoreAccess, type RequiredAccess } from '../permissions/index.ts';
-import { findUserStore, type Store } from '../stores/index.ts';
+import { listReadyMedia, type MediaAsset } from '../media/index.ts';
 import {
+  resolveStoreAreaScope,
+  type RequiredAccess,
+  type StoreAreaScope,
+} from '../permissions/index.ts';
+import {
+  productMedia,
   productOptions,
   productTranslations,
   products,
@@ -37,13 +42,15 @@ export interface ProductDetails {
   readonly variants: ProductVariant[];
   readonly translations: ProductTranslation[];
   readonly marketPrices: VariantMarketPrice[];
+  /** Its images in order (P2-03). */
+  readonly media: ProductImage[];
 }
 
+/** One of a product's images: the stored image and its place. */
+export type ProductImage = MediaAsset & { readonly position: number };
+
 /** The store a catalog request runs in, after its access check. */
-export interface CatalogScope {
-  readonly context: { userId: string; accountId: string; storeId: string };
-  readonly store: Store;
-}
+export type CatalogScope = StoreAreaScope;
 
 /**
  * Checks the person's `products` access in a store and reads the store's settings.
@@ -61,14 +68,9 @@ export async function requireCatalogAccess(
   storeId: string,
   required: RequiredAccess,
 ): Promise<CatalogScope> {
-  const access = z.uuid().safeParse(storeId).success
-    ? await resolveStoreAccess(client, userId, storeId)
-    : null;
-  const store = access ? await findUserStore(client, userId, storeId) : null;
-  if (!access || !store) throw new CatalogError('NOT_FOUND');
-  if (!hasAccess(access.permissions.products, required)) throw new CatalogError('FORBIDDEN');
-  if (required !== 'view' && store.archivedAt) throw new CatalogError('ARCHIVED');
-  return { context: { userId, accountId: access.accountId, storeId }, store };
+  const scope = await resolveStoreAreaScope(client, userId, storeId, 'products', required);
+  if (typeof scope === 'string') throw new CatalogError(scope);
+  return scope;
 }
 
 /**
@@ -106,7 +108,7 @@ async function readProductDetails(
 ): Promise<ProductDetails | null> {
   const [product] = await tx.select().from(products).where(eq(products.id, productId));
   if (!product) return null;
-  const [options, variants, translations, marketPrices] = await Promise.all([
+  const [options, variants, translations, marketPrices, placed] = await Promise.all([
     tx
       .select()
       .from(productOptions)
@@ -127,8 +129,25 @@ async function readProductDetails(
       .from(variantMarketPrices)
       .where(eq(variantMarketPrices.productId, productId))
       .orderBy(asc(variantMarketPrices.variantId), asc(variantMarketPrices.market)),
+    tx
+      .select({ mediaId: productMedia.mediaId, position: productMedia.position })
+      .from(productMedia)
+      .where(eq(productMedia.productId, productId))
+      .orderBy(asc(productMedia.position)),
   ]);
-  return { product, options, variants, translations, marketPrices };
+  const assets = new Map(
+    (
+      await listReadyMedia(
+        tx,
+        placed.map((row) => row.mediaId),
+      )
+    ).map((asset) => [asset.id, asset]),
+  );
+  const media = placed.flatMap(({ mediaId, position }) => {
+    const asset = assets.get(mediaId);
+    return asset ? [{ ...asset, position }] : [];
+  });
+  return { product, options, variants, translations, marketPrices, media };
 }
 
 /**

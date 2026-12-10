@@ -3750,6 +3750,35 @@
       ]
     },
     {
+      "id": "api.readMediaConfig",
+      "name": "readMediaConfig",
+      "module": "api",
+      "file": "apps/api/src/media-config.ts",
+      "line": 37,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): {\n  readonly storage: MediaStorageConfig;\n  readonly imgproxy: ImgproxyConfig;\n  readonly appUrl: string;\n}",
+      "summary": "Reads and validates the media configuration.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The storage and imgproxy settings, and the admin's origin.",
+      "throws": [
+        "ConfigError naming every missing or invalid variable, without values."
+      ],
+      "see": [
+        {
+          "target": "loadConfig",
+          "reason": "validation and error format."
+        }
+      ],
+      "calls": [
+        "config.loadConfig"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "api.registerAuthRoutes",
       "name": "registerAuthRoutes",
       "module": "api",
@@ -4573,6 +4602,7 @@
         "catalog.listProducts",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
+        "catalog.setProductMedia",
         "catalog.setProductsStatus",
         "catalog.updateProduct"
       ]
@@ -4582,7 +4612,7 @@
       "name": "requireCatalogAccess",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/access.ts",
-      "line": 58,
+      "line": 65,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<CatalogScope>",
       "summary": "Checks the person's `products` access in a store and reads the store's settings.",
       "params": [
@@ -4609,9 +4639,7 @@
       ],
       "see": [],
       "calls": [
-        "permissions.hasAccess",
-        "permissions.resolveStoreAccess",
-        "stores.findUserStore"
+        "permissions.resolveStoreAreaScope"
       ],
       "calledBy": [
         "catalog.createProduct",
@@ -4622,6 +4650,7 @@
         "catalog.listProducts",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
+        "catalog.setProductMedia",
         "catalog.setProductsStatus",
         "catalog.updateProduct"
       ]
@@ -4631,7 +4660,7 @@
       "name": "requireProductDetails",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/access.ts",
-      "line": 142,
+      "line": 161,
       "signature": "(tx: TenantTransaction, productId: string): Promise<ProductDetails>",
       "summary": "Reads a product or refuses.",
       "params": [
@@ -4656,6 +4685,7 @@
         "catalog.findProduct",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
+        "catalog.setProductMedia",
         "catalog.updateProduct"
       ]
     },
@@ -4664,7 +4694,7 @@
       "name": "runCatalogWrite",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/access.ts",
-      "line": 82,
+      "line": 84,
       "signature": "(work: () => Promise<T>): Promise<T>",
       "summary": "Runs a catalog write, turning a duplicate SKU or handle that slipped past the checks (two saves at once) into its error.",
       "params": [
@@ -4798,6 +4828,51 @@
       "calledBy": []
     },
     {
+      "id": "catalog.setProductMedia",
+      "name": "setProductMedia",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/media.ts",
+      "line": 43,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, items: ProductMediaInput): Promise<ProductImage[]>",
+      "summary": "Sets a product's images: the store's ready images in the order given, each with its alternative text; images left out are taken off the product (not deleted).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves them (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        },
+        {
+          "name": "items",
+          "description": "Image ids in order, with their alternative text (up to 50)."
+        }
+      ],
+      "returns": "The product's images in order.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`<index>.mediaId` for an image that is not one of the store's ready images)."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "catalog.requireProductDetails",
+        "db.runInTenantContext",
+        "media.listReadyMedia",
+        "media.saveMediaAltTexts"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "catalog.setProductsStatus",
       "name": "setProductsStatus",
       "module": "catalog",
@@ -4914,6 +4989,7 @@
       "calls": [],
       "calledBy": [
         "api.readApiConfig",
+        "api.readMediaConfig",
         "db.readDatabaseConfig"
       ]
     },
@@ -5100,6 +5176,7 @@
       "calls": [],
       "calledBy": [
         "catalog.parseCatalogInput",
+        "media.requestMediaUpload",
         "stores.chooseStorePlan",
         "stores.createStore",
         "stores.updateStoreDetails",
@@ -5625,9 +5702,13 @@
         "catalog.listProducts",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
+        "catalog.setProductMedia",
         "catalog.setProductsStatus",
         "catalog.updateProduct",
         "db.assertTenantIsolation",
+        "media.confirmMediaUpload",
+        "media.deleteMedia",
+        "media.requestMediaUpload",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
         "permissions.deleteRole",
@@ -7826,11 +7907,285 @@
       ]
     },
     {
+      "id": "media.confirmMediaUpload",
+      "name": "confirmMediaUpload",
+      "module": "media",
+      "file": "packages/core/src/modules/media/service.ts",
+      "line": 178,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, mediaId: string): Promise<MediaAsset>",
+      "summary": "Confirms an upload: checks the stored file's size and real type (from its bytes, not its name) and reads its dimensions. A file that is not an accepted image, or larger than declared, is deleted with its record.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "userId",
+          "description": "Who uploaded (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "mediaId",
+          "description": "The pending image."
+        }
+      ],
+      "returns": "The ready image (as it was, when already confirmed).",
+      "throws": [
+        "MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `NOT_UPLOADED` (nothing stored yet), `VALIDATION` (not an accepted image; deleted)."
+      ],
+      "see": [
+        {
+          "target": "requestMediaUpload",
+          "reason": "the step before."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "media.createImgproxyUrlBuilder",
+      "name": "createImgproxyUrlBuilder",
+      "module": "media",
+      "file": "packages/core/src/modules/media/delivery.ts",
+      "line": 45,
+      "signature": "(config: ImgproxyConfig): MediaUrlBuilder",
+      "summary": "Creates a builder of signed imgproxy links: the image fitted to the width (never enlarged), in the format asked.",
+      "params": [
+        {
+          "name": "config",
+          "description": "imgproxy's address and secrets."
+        }
+      ],
+      "returns": "The builder.",
+      "throws": [
+        "Error from `buildImageUrl` for a width not in `MEDIA_WIDTHS`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "media.createS3MediaStorage",
+      "name": "createS3MediaStorage",
+      "module": "media",
+      "file": "packages/core/src/modules/media/storage.ts",
+      "line": 121,
+      "signature": "(config: MediaStorageConfig): MediaStorage",
+      "summary": "Creates media storage over the S3 API.",
+      "params": [
+        {
+          "name": "config",
+          "description": "Where the storage is and its credentials."
+        }
+      ],
+      "returns": "The storage.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ensureMediaBucket",
+          "reason": "creating the bucket in development."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "media.deleteMedia",
+      "name": "deleteMedia",
+      "module": "media",
+      "file": "packages/core/src/modules/media/service.ts",
+      "line": 225,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, mediaId: string): Promise<void>",
+      "summary": "Deletes an image: its file and its record, and with it its place on any product.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes it (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "mediaId",
+          "description": "The image."
+        }
+      ],
+      "returns": "Resolves once deleted.",
+      "throws": [
+        "MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "media.detectImageType",
+      "name": "detectImageType",
+      "module": "media",
+      "file": "packages/core/src/modules/media/rules.ts",
+      "line": 67,
+      "signature": "(bytes: Uint8Array): MediaType | null",
+      "summary": "Tells an image's real type from its first bytes (\"magic numbers\"), whatever its name or declared type say.",
+      "params": [
+        {
+          "name": "bytes",
+          "description": "At least the file's first 16 bytes."
+        }
+      ],
+      "returns": "The type, or `null` when it is not an accepted image.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "media.ensureMediaBucket",
+      "name": "ensureMediaBucket",
+      "module": "media",
+      "file": "packages/core/src/modules/media/storage.ts",
+      "line": 172,
+      "signature": "(config: MediaStorageConfig, allowedOrigins: readonly string[]): Promise<void>",
+      "summary": "Creates the media bucket if missing and lets only the admin's origins upload to it from a browser (CORS). For development and tests; at launch the bucket is infrastructure.",
+      "params": [
+        {
+          "name": "config",
+          "description": "Where the storage is and its credentials."
+        },
+        {
+          "name": "allowedOrigins",
+          "description": "Origins allowed to POST uploads, e.g. the admin's."
+        }
+      ],
+      "returns": "Resolves once the bucket is ready.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "media.listReadyMedia",
+      "name": "listReadyMedia",
+      "module": "media",
+      "file": "packages/core/src/modules/media/service.ts",
+      "line": 250,
+      "signature": "(tx: TenantTransaction, mediaIds: readonly string[]): Promise<MediaAsset[]>",
+      "summary": "Reads the store's ready images among some ids, inside the caller's store transaction (the catalog uses it to check and show a product's images). Pending images and other stores' ids are left out.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A transaction in the store's context."
+        },
+        {
+          "name": "mediaIds",
+          "description": "The images wanted."
+        }
+      ],
+      "returns": "The ready ones found, in no particular order.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.setProductMedia"
+      ]
+    },
+    {
+      "id": "media.requestMediaUpload",
+      "name": "requestMediaUpload",
+      "module": "media",
+      "file": "packages/core/src/modules/media/service.ts",
+      "line": 94,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: MediaUploadInput): Promise<MediaUpload>",
+      "summary": "Starts an upload: records a pending image and signs a form that lets the browser upload exactly that file (its key, declared type and at most its declared size) for 10 minutes.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "userId",
+          "description": "Who uploads (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The file's name, type and size."
+        }
+      ],
+      "returns": "The pending image and its upload form.",
+      "throws": [
+        "MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (type not accepted, too large)."
+      ],
+      "see": [
+        {
+          "target": "confirmMediaUpload",
+          "reason": "the step after the browser uploads."
+        }
+      ],
+      "calls": [
+        "core.parseServiceInput",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "media.saveMediaAltTexts",
+      "name": "saveMediaAltTexts",
+      "module": "media",
+      "file": "packages/core/src/modules/media/service.ts",
+      "line": 268,
+      "signature": "(tx: TenantTransaction, texts: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<void>",
+      "summary": "Saves images' alternative text, inside the caller's store transaction.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A transaction in the store's context."
+        },
+        {
+          "name": "texts",
+          "description": "Image id and its text."
+        }
+      ],
+      "returns": "Resolves once saved.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.setProductMedia"
+      ]
+    },
+    {
       "id": "permissions.assignStoreRole",
       "name": "assignStoreRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 533,
+      "line": 579,
       "signature": "(client: DatabaseClient, userId: string, { storeId, memberUserId, roleId }: StoreRoleAssignment): Promise<void>",
       "summary": "Gives a member a role in a store, replacing any role they held there.",
       "params": [
@@ -7868,7 +8223,7 @@
       "name": "checkRoleGrantable",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 494,
+      "line": 540,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, roleId: string): Promise<GrantableRole>",
       "summary": "Checks the person may hand out a role in a store: \"settings: edit\" there, the role is the account's, and it grants nothing beyond their own access there.",
       "params": [
@@ -7917,7 +8272,7 @@
       "name": "createAccessEvaluator",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 747,
+      "line": 793,
       "signature": "(client: DatabaseClient, userId: string): AccessEvaluator",
       "summary": "Creates the evaluator for one request (a new one per request, so role changes apply to the next request, never mid-way through one).",
       "params": [
@@ -7960,7 +8315,7 @@
       "name": "createRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 368,
+      "line": 414,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, input: RoleInput): Promise<Role>",
       "summary": "Creates a custom role (screen 85 \"New role\" and \"Duplicate\").",
       "params": [
@@ -7997,7 +8352,7 @@
       "name": "deleteRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 442,
+      "line": 488,
       "signature": "(client: DatabaseClient, userId: string, roleId: string): Promise<Role>",
       "summary": "Deletes a custom role that nobody holds.",
       "params": [
@@ -8029,7 +8384,7 @@
       "name": "filterVisibleStoreIds",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 785,
+      "line": 831,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, storeIds: readonly string[]): Promise<string[]>",
       "summary": "Lists the stores a person can see in an account: all for an owner, otherwise those where they hold a role.",
       "params": [
@@ -8089,7 +8444,7 @@
       "name": "findTemplateRoleId",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 694,
+      "line": 740,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, template: RoleTemplate): Promise<string>",
       "summary": "Finds an account's role made from a template, seeding the templates first if needed (ownership transfer gives the previous owner the Admin role everywhere).",
       "params": [
@@ -8150,8 +8505,8 @@
         "admin.StoresPage",
         "admin.SubscriptionsPage",
         "admin.TeamPage",
-        "catalog.requireCatalogAccess",
-        "permissions.checkRoleGrantable"
+        "permissions.checkRoleGrantable",
+        "permissions.resolveStoreAreaScope"
       ]
     },
     {
@@ -8159,7 +8514,7 @@
       "name": "listAccountRoleAssignments",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 643,
+      "line": 689,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRoleAssignment[]>",
       "summary": "Lists every store role held in an account. The caller checks the asker may see the team.",
       "params": [
@@ -8197,7 +8552,7 @@
       "name": "listAccountRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 309,
+      "line": 355,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<{ roles: RoleSummary[]; ownerCount: number }>",
       "summary": "Lists an account's roles (templates seeded on first use) with their member counts.",
       "params": [
@@ -8230,7 +8585,7 @@
       "name": "listAccountRolesById",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 669,
+      "line": 715,
       "signature": "(client: DatabaseClient, accountId: string, roleIds: readonly string[]): Promise<Role[]>",
       "summary": "Reads some of an account's roles in the account's context (an invitation's preview and email, before the reader is a member). The caller has proven the link to the account.",
       "params": [
@@ -8347,7 +8702,7 @@
       "name": "removeMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 616,
+      "line": 662,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>",
       "summary": "Takes away every store role a member holds in an account (removal from the team).",
       "params": [
@@ -8388,7 +8743,7 @@
       "name": "replaceMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 576,
+      "line": 622,
       "signature": "(client: DatabaseClient, { accountId, actorUserId, memberUserId, storeIds, assignments }: MemberStoreRoles): Promise<void>",
       "summary": "Sets a member's roles in some stores of an account: listed ones are given (replacing the role held there), others among `storeIds` are taken away, stores outside are untouched. The caller has checked the right to do so (`checkRoleGrantable` per store).",
       "params": [
@@ -8424,7 +8779,7 @@
       "name": "resolveAccountAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 201,
+      "line": 202,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions across an account: everything for an owner, otherwise the most their store roles allow.",
       "params": [
@@ -8466,7 +8821,7 @@
       "name": "resolveStoreAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 239,
+      "line": 240,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions in one store: everything for an account owner, otherwise their role there. No role there means no access, and the store reads as missing.",
       "params": [
@@ -8500,9 +8855,56 @@
         "stores.findUserStoreAccount"
       ],
       "calledBy": [
-        "catalog.requireCatalogAccess",
         "permissions.checkRoleGrantable",
-        "permissions.createAccessEvaluator"
+        "permissions.createAccessEvaluator",
+        "permissions.resolveStoreAreaScope"
+      ]
+    },
+    {
+      "id": "permissions.resolveStoreAreaScope",
+      "name": "resolveStoreAreaScope",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 294,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, area: PermissionArea, required: RequiredAccess): Promise<StoreAreaScope | StoreAreaRefusal>",
+      "summary": "Checks the person may work in one area of a store, the shared first step of every store service (catalog, media…): the store is theirs, their role reaches the area, and a write is not to an archived store. Each module turns a refusal into its own error.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store (anything not a UUID is \"not found\")."
+        },
+        {
+          "name": "area",
+          "description": "The area, e.g. `products`."
+        },
+        {
+          "name": "required",
+          "description": "View to read; edit or export otherwise (refused in archived stores)."
+        }
+      ],
+      "returns": "The scope, or why it was refused.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveStoreAccess",
+          "reason": "the permissions it reads."
+        }
+      ],
+      "calls": [
+        "permissions.hasAccess",
+        "permissions.resolveStoreAccess",
+        "stores.findUserStore"
+      ],
+      "calledBy": [
+        "catalog.requireCatalogAccess"
       ]
     },
     {
@@ -8510,7 +8912,7 @@
       "name": "updateRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 403,
+      "line": 449,
       "signature": "(client: DatabaseClient, userId: string, roleId: string, input: RoleInput): Promise<Role>",
       "summary": "Saves a role's name, grants and limits (screen 85 \"Save role\"); applies to the next request of everyone holding it.",
       "params": [
@@ -9784,7 +10186,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "catalog.requireCatalogAccess"
+        "permissions.resolveStoreAreaScope"
       ]
     },
     {
@@ -12445,8 +12847,8 @@
     "catalog": [
       "core",
       "db",
-      "permissions",
-      "stores"
+      "media",
+      "permissions"
     ],
     "config": [],
     "core": [
@@ -12469,6 +12871,10 @@
     ],
     "mail": [
       "i18n"
+    ],
+    "media": [
+      "core",
+      "db"
     ],
     "permissions": [
       "accounts",

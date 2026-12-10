@@ -136,7 +136,7 @@ findUserStore(client: DatabaseClient, userId: string, storeId: string): Promise<
 - **Param `storeId`:** The store.
 - **Returns:** The store, or `null` when it is not theirs (never revealing that it exists).
 - **Calls:** —
-- **Called by:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess)
+- **Called by:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
 
 ### `findUserStoreAccount`
 

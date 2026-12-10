@@ -14,7 +14,7 @@ import {
   type AccountSummary,
 } from '../accounts/index.ts';
 import { listUserProfiles } from '../identity/index.ts';
-import { findUserStoreAccount } from '../stores/index.ts';
+import { findUserStore, findUserStoreAccount, type Store } from '../stores/index.ts';
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
 import { ServiceError, isUniqueViolation, parseServiceInput } from '../../errors.ts';
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -30,6 +30,7 @@ import {
   findGrantViolations,
   hasAccess,
   normalizePermissions,
+  type PermissionArea,
   type PermissionSet,
   type RequiredAccess,
   type RoleLimits,
@@ -260,6 +261,51 @@ export async function resolveStoreAccess(
   );
   if (!held) return null;
   return { accountId, isOwner: false, permissions: held.permissions, limits: held.limits };
+}
+
+/** A store the person may work in for one area: its tenant context, settings and access. */
+export interface StoreAreaScope {
+  /** For `runInTenantContext`: the person, the store's account and the store. */
+  readonly context: {
+    readonly userId: string;
+    readonly accountId: string;
+    readonly storeId: string;
+  };
+  readonly store: Store;
+  readonly access: EffectiveAccess;
+}
+
+/** Why a store area was refused: not theirs (or no such store), no right, or archived. */
+export type StoreAreaRefusal = 'NOT_FOUND' | 'FORBIDDEN' | 'ARCHIVED';
+
+/**
+ * Checks the person may work in one area of a store, the shared first step of every store
+ * service (catalog, media…): the store is theirs, their role reaches the area, and a write
+ * is not to an archived store. Each module turns a refusal into its own error.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - The store (anything not a UUID is "not found").
+ * @param area - The area, e.g. `products`.
+ * @param required - View to read; edit or export otherwise (refused in archived stores).
+ * @returns The scope, or why it was refused.
+ * @see resolveStoreAccess - the permissions it reads.
+ */
+export async function resolveStoreAreaScope(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  area: PermissionArea,
+  required: RequiredAccess,
+): Promise<StoreAreaScope | StoreAreaRefusal> {
+  const access = z.uuid().safeParse(storeId).success
+    ? await resolveStoreAccess(client, userId, storeId)
+    : null;
+  const store = access ? await findUserStore(client, userId, storeId) : null;
+  if (!access || !store) return 'NOT_FOUND';
+  if (!hasAccess(access.permissions[area], required)) return 'FORBIDDEN';
+  if (required !== 'view' && store.archivedAt) return 'ARCHIVED';
+  return { context: { userId, accountId: access.accountId, storeId }, store, access };
 }
 
 /**

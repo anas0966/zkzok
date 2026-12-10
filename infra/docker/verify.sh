@@ -22,6 +22,13 @@ ok "postgres: zkzok_app cannot create tables (migrations use zkzok_owner)"
 curl -fsS http://127.0.0.1:7700/health | grep -q available && ok "meilisearch: healthy"
 curl -fsS -H "Authorization: Bearer $MEILI_MASTER_KEY" http://127.0.0.1:7700/indexes >/dev/null && ok "meilisearch: master key accepted"
 curl -fsS http://127.0.0.1:8025/api/v1/info >/dev/null && ok "mailpit: API reachable"
+curl -fsS http://127.0.0.1:8333/healthz >/dev/null && ok "seaweedfs: S3 API healthy"
+# Anonymous access must be refused: only signed requests reach the media bucket.
+status=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8333/$MEDIA_S3_BUCKET")
+[ "$status" = "403" ] && ok "seaweedfs: anonymous listing refused" || { echo "✗ seaweedfs: anonymous listing answered $status"; exit 1; }
+curl -fsS http://127.0.0.1:8088/health >/dev/null && ok "imgproxy: healthy"
+status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/unsigned/rs:fit:64:0:0/czM6Ly94)
+[ "$status" = "403" ] && ok "imgproxy: unsigned URLs refused" || { echo "✗ imgproxy: unsigned URL answered $status"; exit 1; }
 
 owner() { dc -e PGPASSWORD="$ZKZOK_OWNER_PASSWORD" postgres psql -h 127.0.0.1 -U zkzok_owner -d zkzok_test -v ON_ERROR_STOP=1 -tAc "$1"; }
 app() { dc -e PGPASSWORD="$ZKZOK_APP_PASSWORD" postgres psql -h 127.0.0.1 -U zkzok_app -d zkzok_test -v ON_ERROR_STOP=1 -tAc "$1"; }

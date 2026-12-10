@@ -21,6 +21,7 @@ export {
   replaceMemberStoreRoles,
   resolveAccountAccess,
   resolveStoreAccess,
+  resolveStoreAreaScope,
   updateRole,
   type AccountRoleAssignment,
   type GrantableRole,
@@ -33,6 +34,8 @@ export {
   type RoleInput,
   type RoleSummary,
   type StoreRoleAssignment,
+  type StoreAreaRefusal,
+  type StoreAreaScope,
 } from './service.ts';
 export {
   AreaPermissionType,

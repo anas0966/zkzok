@@ -127,6 +127,20 @@
       "when": 1796909878944,
       "tag": "0017_catalog_force_rls_and_sku",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796913125285,
+      "tag": "0018_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796913127039,
+      "tag": "0019_media_force_rls",
+      "breakpoints": true
     }
   ]
 }
