@@ -2,7 +2,7 @@
 
 # Module `db`
 
-15 functions · calls into: config
+16 functions · calls into: config
 
 ### `assertTenantIsolation`
 
@@ -74,7 +74,7 @@ Policies for a log owned by an account that nobody may change: rows can be read 
 createAppendOnlyPolicies(accountColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:98`
+- **File:** `packages/db/src/policies.ts:118`
 - **Param `accountColumn`:** The table's `account_id` column.
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -97,6 +97,21 @@ createDatabaseClient(url: string, options: DatabaseClientOptions = {}): Database
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`db.runMigrations`](db.md#runmigrations)
 - **See:** `closeDatabaseClient` — closes it.
 
+### `createMemberReadPolicies`
+
+A read-only policy letting the members of an account read its rows before choosing it, so a person's accounts or stores come back in one query (P2-01): rows whose account the person in `app.user_id` belongs to. Membership is checked by the SQL function `app_is_account_member` (accounts module, migration 0014), which reads memberships under their own policies. Writes still need the table's account or store policy.
+
+```ts
+createMemberReadPolicies(accountColumn: PgColumn): PgPolicy[]
+```
+
+- **File:** `packages/db/src/policies.ts:81`
+- **Param `accountColumn`:** The table's `account_id` column (or `accounts.id`).
+- **Returns:** The policies, for the table's extra config.
+- **Calls:** —
+- **Called by:** —
+- **See:** `createUserReadPolicies` — the memberships themselves.
+
 ### `createSecretReadPolicies`
 
 A read-only policy for rows reached by a secret before any membership exists (e.g. an invitation opened from its emailed link): rows whose stored SHA-256 equals `app.secret_hash`. Only someone holding the secret can produce the hash, so no other row of any tenant becomes readable. Use alongside `createAccountScopedPolicies`.
@@ -105,7 +120,7 @@ A read-only policy for rows reached by a secret before any membership exists (e.
 createSecretReadPolicies(secretHashColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:80`
+- **File:** `packages/db/src/policies.ts:100`
 - **Param `secretHashColumn`:** The table's column holding the secret's SHA-256 (hex).
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -203,7 +218,7 @@ runInTenantContext(client: DatabaseClient, context: TenantContext, work: (tx: Te
 - **Returns:** What the work returns.
 - **Throws:** Error naming the field when an id is not a UUID, or whatever the work throws.
 - **Calls:** —
-- **Called by:** [`accounts.addAccountMember`](accounts.md#addaccountmember), [`accounts.countAccountOwners`](accounts.md#countaccountowners), [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMember`](accounts.md#findaccountmember), [`accounts.findAccountName`](accounts.md#findaccountname), [`accounts.listAccountMembers`](accounts.md#listaccountmembers), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`accounts.removeAccountMember`](accounts.md#removeaccountmember), [`accounts.setAccountMemberRole`](accounts.md#setaccountmemberrole), [`audit.listAuditEvents`](audit.md#listauditevents), [`audit.recordAuditEvent`](audit.md#recordauditevent), [`db.assertTenantIsolation`](db.md#asserttenantisolation), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.createRole`](permissions.md#createrole), [`permissions.deleteRole`](permissions.md#deleterole), [`permissions.filterVisibleStoreIds`](permissions.md#filtervisiblestoreids), [`permissions.findTemplateRoleId`](permissions.md#findtemplateroleid), [`permissions.listAccountRoleAssignments`](permissions.md#listaccountroleassignments), [`permissions.listAccountRoles`](permissions.md#listaccountroles), [`permissions.listAccountRolesById`](permissions.md#listaccountrolesbyid), [`permissions.removeMemberStoreRoles`](permissions.md#removememberstoreroles), [`permissions.replaceMemberStoreRoles`](permissions.md#replacememberstoreroles), [`permissions.resolveAccountAccess`](permissions.md#resolveaccountaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`permissions.updateRole`](permissions.md#updaterole), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.listAccountStoreNames`](stores.md#listaccountstorenames), [`stores.listUserStores`](stores.md#listuserstores), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.inviteTeamMember`](team.md#inviteteammember), [`team.listPendingInvitations`](team.md#listpendinginvitations), [`team.resendInvitation`](team.md#resendinvitation), [`team.revokeInvitation`](team.md#revokeinvitation)
+- **Called by:** [`accounts.addAccountMember`](accounts.md#addaccountmember), [`accounts.countAccountOwners`](accounts.md#countaccountowners), [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMember`](accounts.md#findaccountmember), [`accounts.findAccountName`](accounts.md#findaccountname), [`accounts.listAccountMembers`](accounts.md#listaccountmembers), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`accounts.listUserAccounts`](accounts.md#listuseraccounts), [`accounts.removeAccountMember`](accounts.md#removeaccountmember), [`accounts.setAccountMemberRole`](accounts.md#setaccountmemberrole), [`audit.listAuditEvents`](audit.md#listauditevents), [`audit.recordAuditEvent`](audit.md#recordauditevent), [`db.assertTenantIsolation`](db.md#asserttenantisolation), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.createRole`](permissions.md#createrole), [`permissions.deleteRole`](permissions.md#deleterole), [`permissions.filterVisibleStoreIds`](permissions.md#filtervisiblestoreids), [`permissions.findTemplateRoleId`](permissions.md#findtemplateroleid), [`permissions.listAccountRoleAssignments`](permissions.md#listaccountroleassignments), [`permissions.listAccountRoles`](permissions.md#listaccountroles), [`permissions.listAccountRolesById`](permissions.md#listaccountrolesbyid), [`permissions.removeMemberStoreRoles`](permissions.md#removememberstoreroles), [`permissions.replaceMemberStoreRoles`](permissions.md#replacememberstoreroles), [`permissions.resolveAccountAccess`](permissions.md#resolveaccountaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`permissions.updateRole`](permissions.md#updaterole), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.listAccountStoreNames`](stores.md#listaccountstorenames), [`stores.listUserStores`](stores.md#listuserstores), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.inviteTeamMember`](team.md#inviteteammember), [`team.listPendingInvitations`](team.md#listpendinginvitations), [`team.resendInvitation`](team.md#resendinvitation), [`team.revokeInvitation`](team.md#revokeinvitation)
 - **See:** `createAccountScopedPolicies` — policies that read `app.account_id`.
 - **See:** `createStoreScopedPolicies` — policies that read `app.store_id`.
 

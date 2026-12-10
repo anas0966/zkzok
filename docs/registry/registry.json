@@ -208,7 +208,6 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "accounts.listUserAccounts",
         "team.describeInvitation",
         "team.transferAccountOwnership"
       ]
@@ -280,7 +279,6 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "accounts.listUserAccounts",
         "audit.recordUserSecurityEvent",
         "stores.createStore",
         "stores.listUserStores"
@@ -291,9 +289,9 @@
       "name": "listUserAccounts",
       "module": "accounts",
       "file": "packages/core/src/modules/accounts/service.ts",
-      "line": 279,
+      "line": 285,
       "signature": "(client: DatabaseClient, userId: string): Promise<AccountSummary[]>",
-      "summary": "Lists the accounts a person belongs to, with their names, oldest membership first.",
+      "summary": "Lists the accounts a person belongs to, with their names and the person's role, oldest membership first, in one query (P2-01): the members' read policy on `accounts` lets the person read them without choosing one.",
       "params": [
         {
           "name": "client",
@@ -313,17 +311,18 @@
         }
       ],
       "calls": [
-        "accounts.findAccountName",
-        "accounts.listUserAccountIds"
+        "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "permissions.createAccessEvaluator"
+      ]
     },
     {
       "id": "accounts.registerAccountGraphql",
       "name": "registerAccountGraphql",
       "module": "accounts",
       "file": "packages/core/src/modules/accounts/graphql.ts",
-      "line": 42,
+      "line": 41,
       "signature": "(): readonly string[]",
       "summary": "Marks the accounts module's GraphQL types as registered (importing this file adds them).",
       "params": [],
@@ -4161,6 +4160,57 @@
       "calledBy": []
     },
     {
+      "id": "bundle-budget.listInitialScripts",
+      "name": "listInitialScripts",
+      "module": "bundle-budget",
+      "file": "tools/bundle-budget/src/measure.ts",
+      "line": 52,
+      "signature": "(html: string): string[]",
+      "summary": "Lists the scripts `index.html` loads or preloads.",
+      "params": [
+        {
+          "name": "html",
+          "description": "The built page."
+        }
+      ],
+      "returns": "Their paths inside the build output, without the leading slash.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "bundle-budget.measureFirstLoad"
+      ]
+    },
+    {
+      "id": "bundle-budget.measureFirstLoad",
+      "name": "measureFirstLoad",
+      "module": "bundle-budget",
+      "file": "tools/bundle-budget/src/measure.ts",
+      "line": 68,
+      "signature": "(distDir: string): FirstLoadSize",
+      "summary": "Measures the first load of a built admin.",
+      "params": [
+        {
+          "name": "distDir",
+          "description": "The build output (with `index.html` and `.vite/manifest.json`)."
+        }
+      ],
+      "returns": "The sizes.",
+      "throws": [
+        "Error when the page or the manifest is missing (build with `manifest: true`)."
+      ],
+      "see": [
+        {
+          "target": "listInitialScripts",
+          "reason": "which scripts count."
+        }
+      ],
+      "calls": [
+        "bundle-budget.listInitialScripts"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "config.loadConfig",
       "name": "loadConfig",
       "module": "config",
@@ -4317,7 +4367,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 197,
+      "line": 217,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -4361,7 +4411,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 182,
+      "line": 202,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -4383,7 +4433,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 160,
+      "line": 180,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -4540,7 +4590,7 @@
       "name": "createAppendOnlyPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 98,
+      "line": 118,
       "signature": "(accountColumn: PgColumn): PgPolicy[]",
       "summary": "Policies for a log owned by an account that nobody may change: rows can be read and added within the account (`app.account_id`), never updated or deleted (no policy allows it). Pair it with a migration revoking UPDATE and DELETE from the app role, and FORCE RLS.",
       "params": [
@@ -4593,11 +4643,36 @@
       ]
     },
     {
+      "id": "db.createMemberReadPolicies",
+      "name": "createMemberReadPolicies",
+      "module": "db",
+      "file": "packages/db/src/policies.ts",
+      "line": 81,
+      "signature": "(accountColumn: PgColumn): PgPolicy[]",
+      "summary": "A read-only policy letting the members of an account read its rows before choosing it, so a person's accounts or stores come back in one query (P2-01): rows whose account the person in `app.user_id` belongs to. Membership is checked by the SQL function `app_is_account_member` (accounts module, migration 0014), which reads memberships under their own policies. Writes still need the table's account or store policy.",
+      "params": [
+        {
+          "name": "accountColumn",
+          "description": "The table's `account_id` column (or `accounts.id`)."
+        }
+      ],
+      "returns": "The policies, for the table's extra config.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createUserReadPolicies",
+          "reason": "the memberships themselves."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "db.createSecretReadPolicies",
       "name": "createSecretReadPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 80,
+      "line": 100,
       "signature": "(secretHashColumn: PgColumn): PgPolicy[]",
       "summary": "A read-only policy for rows reached by a secret before any membership exists (e.g. an invitation opened from its emailed link): rows whose stored SHA-256 equals `app.secret_hash`. Only someone holding the secret can produce the hash, so no other row of any tenant becomes readable. Use alongside `createAccountScopedPolicies`.",
       "params": [
@@ -4793,6 +4868,7 @@
         "accounts.findAccountName",
         "accounts.listAccountMembers",
         "accounts.listUserAccountIds",
+        "accounts.listUserAccounts",
         "accounts.removeAccountMember",
         "accounts.setAccountMemberRole",
         "audit.listAuditEvents",
@@ -7000,7 +7076,7 @@
       "name": "assignStoreRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 529,
+      "line": 549,
       "signature": "(client: DatabaseClient, userId: string, { storeId, memberUserId, roleId }: StoreRoleAssignment): Promise<void>",
       "summary": "Gives a member a role in a store, replacing any role they held there.",
       "params": [
@@ -7038,7 +7114,7 @@
       "name": "checkRoleGrantable",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 490,
+      "line": 510,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, roleId: string): Promise<GrantableRole>",
       "summary": "Checks the person may hand out a role in a store: \"settings: edit\" there, the role is the account's, and it grants nothing beyond their own access there.",
       "params": [
@@ -7087,7 +7163,7 @@
       "name": "createAccessEvaluator",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 735,
+      "line": 763,
       "signature": "(client: DatabaseClient, userId: string): AccessEvaluator",
       "summary": "Creates the evaluator for one request (a new one per request, so role changes apply to the next request, never mid-way through one).",
       "params": [
@@ -7110,9 +7186,14 @@
         {
           "target": "resolveAccountAccess",
           "reason": "account access."
+        },
+        {
+          "target": "listUserAccounts",
+          "reason": "the memberships, read once."
         }
       ],
       "calls": [
+        "accounts.listUserAccounts",
         "permissions.resolveAccountAccess",
         "permissions.resolveStoreAccess"
       ],
@@ -7125,7 +7206,7 @@
       "name": "createRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 364,
+      "line": 384,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, input: RoleInput): Promise<Role>",
       "summary": "Creates a custom role (screen 85 \"New role\" and \"Duplicate\").",
       "params": [
@@ -7161,7 +7242,7 @@
       "name": "deleteRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 438,
+      "line": 458,
       "signature": "(client: DatabaseClient, userId: string, roleId: string): Promise<Role>",
       "summary": "Deletes a custom role that nobody holds.",
       "params": [
@@ -7193,7 +7274,7 @@
       "name": "filterVisibleStoreIds",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 768,
+      "line": 801,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, storeIds: readonly string[]): Promise<string[]>",
       "summary": "Lists the stores a person can see in an account: all for an owner, otherwise those where they hold a role.",
       "params": [
@@ -7253,7 +7334,7 @@
       "name": "findTemplateRoleId",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 690,
+      "line": 710,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, template: RoleTemplate): Promise<string>",
       "summary": "Finds an account's role made from a template, seeding the templates first if needed (ownership transfer gives the previous owner the Admin role everywhere).",
       "params": [
@@ -7322,7 +7403,7 @@
       "name": "listAccountRoleAssignments",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 639,
+      "line": 659,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRoleAssignment[]>",
       "summary": "Lists every store role held in an account. The caller checks the asker may see the team.",
       "params": [
@@ -7360,7 +7441,7 @@
       "name": "listAccountRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 305,
+      "line": 325,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<{ roles: RoleSummary[]; ownerCount: number }>",
       "summary": "Lists an account's roles (templates seeded on first use) with their member counts.",
       "params": [
@@ -7393,7 +7474,7 @@
       "name": "listAccountRolesById",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 665,
+      "line": 685,
       "signature": "(client: DatabaseClient, accountId: string, roleIds: readonly string[]): Promise<Role[]>",
       "summary": "Reads some of an account's roles in the account's context (an invitation's preview and email, before the reader is a member). The caller has proven the link to the account.",
       "params": [
@@ -7510,7 +7591,7 @@
       "name": "removeMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 612,
+      "line": 632,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>",
       "summary": "Takes away every store role a member holds in an account (removal from the team).",
       "params": [
@@ -7551,7 +7632,7 @@
       "name": "replaceMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 572,
+      "line": 592,
       "signature": "(client: DatabaseClient, { accountId, actorUserId, memberUserId, storeIds, assignments }: MemberStoreRoles): Promise<void>",
       "summary": "Sets a member's roles in some stores of an account: listed ones are given (replacing the role held there), others among `storeIds` are taken away, stores outside are untouched. The caller has checked the right to do so (`checkRoleGrantable` per store).",
       "params": [
@@ -7587,8 +7668,8 @@
       "name": "resolveAccountAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 201,
-      "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<EffectiveAccess | null>",
+      "line": 217,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions across an account: everything for an owner, otherwise the most their store roles allow.",
       "params": [
         {
@@ -7602,6 +7683,10 @@
         {
           "name": "accountId",
           "description": "The account."
+        },
+        {
+          "name": "readMember",
+          "description": "How to read the membership (a per-request list; one query when omitted)."
         }
       ],
       "returns": "Their access, or `null` when they are not a member.",
@@ -7625,8 +7710,8 @@
       "name": "resolveStoreAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 236,
-      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<EffectiveAccess | null>",
+      "line": 255,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions in one store: everything for an account owner, otherwise their role there. No role there means no access, and the store reads as missing.",
       "params": [
         {
@@ -7640,6 +7725,10 @@
         {
           "name": "storeId",
           "description": "The store."
+        },
+        {
+          "name": "readMember",
+          "description": "How to read the membership (a per-request list; one query when omitted)."
         }
       ],
       "returns": "Their access, or `null` when the store is not theirs to see.",
@@ -7664,7 +7753,7 @@
       "name": "updateRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 399,
+      "line": 419,
       "signature": "(client: DatabaseClient, userId: string, roleId: string, input: RoleInput): Promise<Role>",
       "summary": "Saves a role's name, grants and limits (screen 85 \"Save role\"); applies to the next request of everyone holding it.",
       "params": [
@@ -8676,7 +8765,7 @@
       "name": "archiveStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 435,
+      "line": 441,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
       "summary": "Archives a store (screen 07): it leaves the lists and switchers, and its settings are frozen until restored. Only an account owner may do it.",
       "params": [
@@ -8773,7 +8862,7 @@
       "name": "checkSubdomainAvailability",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 245,
+      "line": 251,
       "signature": "(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
       "summary": "Checks a subdomain against the rules and the platform-wide registry.",
       "params": [
@@ -8800,7 +8889,7 @@
       "name": "chooseStorePlan",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 396,
+      "line": 402,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>",
       "summary": "Screen 05: records the plan and starts the free trial (no charge before phase 5); completes the wizard. Choosing again keeps the original trial end.",
       "params": [
@@ -8840,7 +8929,7 @@
       "name": "createStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 273,
+      "line": 279,
       "signature": "(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>",
       "summary": "Screen 03: creates a store, and the person's first account when they have none. The address is claimed in the same transaction as the store.",
       "params": [
@@ -8912,7 +9001,7 @@
       "name": "findUserStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 230,
+      "line": 236,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>",
       "summary": "Reads one of the person's stores.",
       "params": [
@@ -8940,7 +9029,7 @@
       "name": "findUserStoreAccount",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 166,
+      "line": 165,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>",
       "summary": "Finds which of the person's accounts holds a store (permissions evaluate roles there).",
       "params": [
@@ -8975,7 +9064,7 @@
       "name": "listAccountStoreNames",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 209,
+      "line": 215,
       "signature": "(client: DatabaseClient, accountId: string): Promise<StoreName[]>",
       "summary": "Lists an account's stores by name, oldest first, in the account's context. The caller has checked the asker's link to the account (a member, or an invitation's token).",
       "params": [
@@ -9012,7 +9101,7 @@
       "file": "packages/core/src/modules/stores/service.ts",
       "line": 182,
       "signature": "(client: DatabaseClient, userId: string): Promise<Store[]>",
-      "summary": "Lists the stores in all of the person's accounts, oldest first.",
+      "summary": "Lists the stores in all of the person's accounts: by account (oldest membership first), then oldest first, with one query for the stores whatever the number of accounts (P2-01).",
       "params": [
         {
           "name": "client",
@@ -9110,7 +9199,7 @@
       "name": "restoreStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 453,
+      "line": 459,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
       "summary": "Restores an archived store (screen 07). Only an account owner may do it.",
       "params": [
@@ -9187,7 +9276,7 @@
       "name": "updateStoreDetails",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 324,
+      "line": 330,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>",
       "summary": "Screen 03 again (from \"Back\" or settings): saves the details; a new address releases the old one in the same transaction.",
       "params": [
@@ -9223,7 +9312,7 @@
       "name": "updateStoreMarkets",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 364,
+      "line": 370,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>",
       "summary": "Screen 04: saves languages, currencies and markets, and moves the wizard to the plan.",
       "params": [
@@ -9520,7 +9609,7 @@
       "name": "registerTeamGraphql",
       "module": "team",
       "file": "packages/core/src/modules/team/graphql.ts",
-      "line": 518,
+      "line": 521,
       "signature": "(): readonly string[]",
       "summary": "Marks the team module's GraphQL types as registered (importing this file adds them).",
       "params": [],
@@ -11528,6 +11617,7 @@
       "db",
       "identity"
     ],
+    "bundle-budget": [],
     "config": [],
     "core": [
       "accounts",

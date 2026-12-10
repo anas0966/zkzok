@@ -3,21 +3,19 @@
  * belongs to (the admin picks the current one; the account hub arrives in P1-08).
  * @module accounts
  */
-import { builder, requireViewer } from '../../graphql/builder.ts';
-import { findAccountMemberRole, listUserAccounts, type AccountSummary } from './service.ts';
+import { builder, requireViewer, type GraphqlAccountStanding } from '../../graphql/builder.ts';
+import { listUserAccounts } from './service.ts';
 
 /** An account as GraphQL serves it (the team module adds the two-factor hold). */
-export const AccountType = builder.objectRef<AccountSummary>('Account').implement({
+export const AccountType = builder.objectRef<GraphqlAccountStanding>('Account').implement({
   description: 'An account the signed-in person belongs to.',
   fields: (t) => ({
     id: t.exposeID('id'),
     name: t.exposeString('name'),
     isOwner: t.boolean({
       description: 'Whether the signed-in person owns it (archiving, new stores, ownership).',
-      resolve: async (account, _args, context) => {
-        const { viewer, database } = requireViewer(context);
-        return (await findAccountMemberRole(database, viewer.userId, account.id)) === 'owner';
-      },
+      // Read with the account itself, no query of its own (P2-01).
+      resolve: (account) => account.role === 'owner',
     }),
   }),
 });
@@ -28,8 +26,9 @@ builder.queryField('myAccounts', (t) =>
     description: 'Accounts the signed-in person belongs to, oldest membership first.',
     authScopes: { signedIn: true },
     resolve: (_root, _args, context) => {
-      const { viewer, database } = requireViewer(context);
-      return listUserAccounts(database, viewer.userId);
+      const { viewer, database, access } = requireViewer(context);
+      // The access checks of this request reuse the same list (P2-01).
+      return access ? access.accounts() : listUserAccounts(database, viewer.userId);
     },
   }),
 );

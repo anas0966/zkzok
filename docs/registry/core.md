@@ -87,7 +87,7 @@ readAuditOrigin(context: SignedInGraphqlContext): {
 }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:197`
+- **File:** `packages/core/src/graphql/builder.ts:217`
 - **Param `context`:** A signed-in request's context.
 - **Returns:** The person and their address.
 - **Calls:** —
@@ -115,7 +115,7 @@ Narrows a context to a signed-in one inside a field guarded by `signedIn`.
 requireViewer(context: GraphqlContext): SignedInGraphqlContext
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:182`
+- **File:** `packages/core/src/graphql/builder.ts:202`
 - **Param `context`:** The request context.
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
@@ -130,7 +130,7 @@ Turns a refused service request into a GraphQL error the admin can read (`code`,
 rethrowAsGraphqlError(error: unknown): never
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:160`
+- **File:** `packages/core/src/graphql/builder.ts:180`
 - **Param `error`:** What the service threw.
 - **Returns:** Never; always throws.
 - **Throws:** GraphQLError for a `ServiceError`, the original error otherwise.

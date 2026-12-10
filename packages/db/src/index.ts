@@ -20,6 +20,7 @@ export {
 export {
   createAccountScopedPolicies,
   createAppendOnlyPolicies,
+  createMemberReadPolicies,
   createSecretReadPolicies,
   createStoreScopedPolicies,
   createUserReadPolicies,

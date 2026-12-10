@@ -217,7 +217,10 @@ const ActivityFilterInput = builder.inputType('ActivityFilterInput', {
 builder.objectField(AccountType, 'twoFactorSetupRequired', (t) =>
   t.boolean({
     description: 'True while the person must turn two-factor on to see this account.',
-    resolve: (account, _args, context) => {
+    resolve: async (account, _args, context) => {
+      // The membership came with the account; the person's two-factor status is read only
+      // when the account requires it (P2-01).
+      if (account.role === 'owner' || !account.twoFactorRequired) return false;
       const { viewer, database } = requireViewer(context);
       return isTwoFactorSetupRequired(database, viewer.userId, account.id);
     },

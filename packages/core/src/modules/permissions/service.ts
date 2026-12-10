@@ -9,7 +9,9 @@ import {
   countAccountOwners,
   findAccountMember,
   listUserAccountIds,
+  listUserAccounts,
   type AccountMember,
+  type AccountSummary,
 } from '../accounts/index.ts';
 import { listUserProfiles } from '../identity/index.ts';
 import { findUserStoreAccount } from '../stores/index.ts';
@@ -166,6 +168,15 @@ async function ensureTemplateRoles(
   );
 }
 
+/** What access decisions need from a membership: the role and the two-factor hold. */
+type MemberStanding = Pick<AccountMember, 'role' | 'twoFactorRequired'>;
+
+/**
+ * Reads the person's membership of an account: one query by default, or a list read once
+ * per request (`createAccessEvaluator`, P2-01).
+ */
+type MemberLookup = (accountId: string) => Promise<MemberStanding | null>;
+
 /**
  * Reads a person's membership, treating it as absent while their invitation's condition is
  * unmet: a member who must use two-factor (screen 10) and has not turned it on sees nothing
@@ -174,6 +185,8 @@ async function ensureTemplateRoles(
  * @param client - The database client.
  * @param userId - The person.
  * @param accountId - The account.
+ * @param readMember - How to read the membership (a per-request list; one query when
+ *   omitted).
  * @returns Their membership, or `null` when absent or held back.
  * @see resolveAccountAccess - uses it.
  */
@@ -181,8 +194,9 @@ async function findActiveMember(
   client: DatabaseClient,
   userId: string,
   accountId: string,
-): Promise<AccountMember | null> {
-  const member = await findAccountMember(client, userId, accountId);
+  readMember: MemberLookup = (id) => findAccountMember(client, userId, id),
+): Promise<MemberStanding | null> {
+  const member = await readMember(accountId);
   if (!member || member.role === 'owner' || !member.twoFactorRequired) return member;
   const [profile] = await listUserProfiles(client.db, [userId]);
   return profile?.twoFactorEnabled ? member : null;
@@ -195,6 +209,8 @@ async function findActiveMember(
  * @param client - The database client.
  * @param userId - The person.
  * @param accountId - The account.
+ * @param readMember - How to read the membership (a per-request list; one query when
+ *   omitted).
  * @returns Their access, or `null` when they are not a member.
  * @see resolveStoreAccess - in one store.
  */
@@ -202,8 +218,9 @@ export async function resolveAccountAccess(
   client: DatabaseClient,
   userId: string,
   accountId: string,
+  readMember?: MemberLookup,
 ): Promise<EffectiveAccess | null> {
-  const member = await findActiveMember(client, userId, accountId);
+  const member = await findActiveMember(client, userId, accountId, readMember);
   if (!member) return null;
   if (member.role === 'owner') {
     return { accountId, isOwner: true, permissions: OWNER_PERMISSIONS, limits: NO_LIMITS };
@@ -230,6 +247,8 @@ export async function resolveAccountAccess(
  * @param client - The database client.
  * @param userId - The person.
  * @param storeId - The store.
+ * @param readMember - How to read the membership (a per-request list; one query when
+ *   omitted).
  * @returns Their access, or `null` when the store is not theirs to see.
  * @see resolveAccountAccess - across the account.
  */
@@ -237,10 +256,11 @@ export async function resolveStoreAccess(
   client: DatabaseClient,
   userId: string,
   storeId: string,
+  readMember?: MemberLookup,
 ): Promise<EffectiveAccess | null> {
   const accountId = await findUserStoreAccount(client, userId, storeId);
   if (!accountId) return null;
-  const member = await findActiveMember(client, userId, accountId);
+  const member = await findActiveMember(client, userId, accountId, readMember);
   if (!member) return null;
   if (member.role === 'owner') {
     return { accountId, isOwner: true, permissions: OWNER_PERMISSIONS, limits: NO_LIMITS };
@@ -720,6 +740,13 @@ export interface AccessEvaluator {
    * @returns Their access.
    */
   account(accountId: string): Promise<EffectiveAccess | null>;
+  /**
+   * The person's accounts with their standing, read once per request and shared by every
+   * access check (P2-01).
+   *
+   * @returns The accounts, oldest membership first.
+   */
+  accounts(): Promise<AccountSummary[]>;
 }
 
 /**
@@ -731,15 +758,21 @@ export interface AccessEvaluator {
  * @returns The evaluator.
  * @see resolveStoreAccess - store access.
  * @see resolveAccountAccess - account access.
+ * @see listUserAccounts - the memberships, read once.
  */
 export function createAccessEvaluator(client: DatabaseClient, userId: string): AccessEvaluator {
   const stores = new Map<string, Promise<EffectiveAccess | null>>();
   const accounts = new Map<string, Promise<EffectiveAccess | null>>();
+  let memberships: Promise<AccountSummary[]> | undefined;
+  const listMemberships = () => (memberships ??= listUserAccounts(client, userId));
+  const readMember: MemberLookup = async (accountId) =>
+    (await listMemberships()).find((account) => account.id === accountId) ?? null;
   return {
+    accounts: listMemberships,
     store(storeId) {
       let found = stores.get(storeId);
       if (!found) {
-        found = resolveStoreAccess(client, userId, storeId);
+        found = resolveStoreAccess(client, userId, storeId, readMember);
         stores.set(storeId, found);
       }
       return found;
@@ -747,7 +780,7 @@ export function createAccessEvaluator(client: DatabaseClient, userId: string): A
     account(accountId) {
       let found = accounts.get(accountId);
       if (!found) {
-        found = resolveAccountAccess(client, userId, accountId);
+        found = resolveAccountAccess(client, userId, accountId, readMember);
         accounts.set(accountId, found);
       }
       return found;

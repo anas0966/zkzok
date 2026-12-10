@@ -1,0 +1,2 @@
+CREATE POLICY "tenant_member_read" ON "accounts" AS PERMISSIVE FOR SELECT TO public USING (app_is_account_member("accounts"."id"));--> statement-breakpoint
+CREATE POLICY "tenant_member_read" ON "stores" AS PERMISSIVE FOR SELECT TO public USING (app_is_account_member("stores"."account_id"));

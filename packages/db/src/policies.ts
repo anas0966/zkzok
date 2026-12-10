@@ -68,6 +68,26 @@ export function createUserReadPolicies(userColumn: PgColumn): PgPolicy[] {
 }
 
 /**
+ * A read-only policy letting the members of an account read its rows before choosing it, so
+ * a person's accounts or stores come back in one query (P2-01): rows whose account the
+ * person in `app.user_id` belongs to. Membership is checked by the SQL function
+ * `app_is_account_member` (accounts module, migration 0014), which reads memberships under
+ * their own policies. Writes still need the table's account or store policy.
+ *
+ * @param accountColumn - The table's `account_id` column (or `accounts.id`).
+ * @returns The policies, for the table's extra config.
+ * @see createUserReadPolicies - the memberships themselves.
+ */
+export function createMemberReadPolicies(accountColumn: PgColumn): PgPolicy[] {
+  return [
+    pgPolicy('tenant_member_read', {
+      for: 'select',
+      using: sql`app_is_account_member(${accountColumn})`,
+    }),
+  ];
+}
+
+/**
  * A read-only policy for rows reached by a secret before any membership exists (e.g. an
  * invitation opened from its emailed link): rows whose stored SHA-256 equals
  * `app.secret_hash`. Only someone holding the secret can produce the hash, so no other row

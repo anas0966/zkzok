@@ -12,7 +12,7 @@ import {
 } from '../accounts/index.ts';
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
 import { ServiceError } from '../../errors.ts';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   BILLING_INTERVALS,
@@ -125,13 +125,12 @@ async function findStoreWithAccount(
   storeId: string,
 ): Promise<{ accountId: string; store: Store } | null> {
   if (!z.uuid().safeParse(storeId).success) return null;
-  for (const accountId of await listUserAccountIds(client, userId)) {
-    const [store] = await runInTenantContext(client, { userId, accountId }, (tx) =>
-      tx.select().from(stores).where(eq(stores.id, storeId)),
-    );
-    if (store) return { accountId, store };
-  }
-  return null;
+  // One query whatever the number of accounts: the members' read policy only returns a
+  // store of the person's accounts (P2-01).
+  const [store] = await runInTenantContext(client, { userId }, (tx) =>
+    tx.select().from(stores).where(eq(stores.id, storeId)),
+  );
+  return store ? { accountId: store.accountId, store } : null;
 }
 
 /**
@@ -172,7 +171,8 @@ export async function findUserStoreAccount(
 }
 
 /**
- * Lists the stores in all of the person's accounts, oldest first.
+ * Lists the stores in all of the person's accounts: by account (oldest membership first),
+ * then oldest first, with one query for the stores whatever the number of accounts (P2-01).
  *
  * @param client - The database client.
  * @param userId - The person.
@@ -180,15 +180,21 @@ export async function findUserStoreAccount(
  * @see findUserStore - one store.
  */
 export async function listUserStores(client: DatabaseClient, userId: string): Promise<Store[]> {
-  const found: Store[] = [];
-  for (const accountId of await listUserAccountIds(client, userId)) {
-    found.push(
-      ...(await runInTenantContext(client, { userId, accountId }, (tx) =>
-        tx.select().from(stores).where(eq(stores.accountId, accountId)).orderBy(stores.createdAt),
-      )),
-    );
-  }
-  return found;
+  const accountOrder = await listUserAccountIds(client, userId);
+  if (accountOrder.length === 0) return [];
+  // One query for every account's stores (P2-01). The filter uses the account index; the
+  // members' read policy then checks only those rows, never the whole table.
+  const found = await runInTenantContext(client, { userId }, (tx) =>
+    tx
+      .select()
+      .from(stores)
+      .where(inArray(stores.accountId, accountOrder))
+      .orderBy(stores.createdAt),
+  );
+  const findAccountRank = (accountId: string) => accountOrder.indexOf(accountId);
+  return found
+    .filter((store) => findAccountRank(store.accountId) >= 0)
+    .sort((first, second) => findAccountRank(first.accountId) - findAccountRank(second.accountId));
 }
 
 /** A store as lists of names show it (team, invitations). */

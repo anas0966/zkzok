@@ -3,7 +3,7 @@
  * collects (screens 03–05) and a platform-wide registry of taken subdomains.
  * @module stores
  */
-import { createAccountScopedPolicies } from '@zkzok/db';
+import { createAccountScopedPolicies, createMemberReadPolicies } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { accounts } from '../accounts/index.ts';
@@ -68,6 +68,9 @@ export const stores = pgTable(
     index('stores_account_id_idx').on(table.accountId),
     uniqueIndex('stores_subdomain_unique').on(table.subdomain),
     ...createAccountScopedPolicies(table.accountId),
+    // Members read the stores of their accounts in one query (P2-01); the API still decides
+    // which of them a member may open.
+    ...createMemberReadPolicies(table.accountId),
   ],
 ).enableRLS();
 

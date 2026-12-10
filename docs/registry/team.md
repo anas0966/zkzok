@@ -134,7 +134,7 @@ Marks the team module's GraphQL types as registered (importing this file adds th
 registerTeamGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/team/graphql.ts:518`
+- **File:** `packages/core/src/modules/team/graphql.ts:521`
 - **Returns:** The root fields it adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

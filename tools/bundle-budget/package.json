@@ -1,0 +1,12 @@
+{
+  "name": "@zkzok/bundle-budget",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Measures the admin's first load (JavaScript and the larger language's messages, gzipped) against its budget (P2-01).",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "lint": "eslint ."
+  }
+}

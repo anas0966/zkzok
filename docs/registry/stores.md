@@ -12,7 +12,7 @@ Archives a store (screen 07): it leaves the lists and switchers, and its setting
 archiveStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:435`
+- **File:** `packages/core/src/modules/stores/service.ts:441`
 - **Param `client`:** The database client.
 - **Param `userId`:** The owner.
 - **Param `storeId`:** The store.
@@ -62,7 +62,7 @@ Checks a subdomain against the rules and the platform-wide registry.
 checkSubdomainAvailability(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:245`
+- **File:** `packages/core/src/modules/stores/service.ts:251`
 - **Param `client`:** The database client.
 - **Param `input`:** The typed address.
 - **Returns:** The normalised subdomain and why it cannot be used (`null` when free).
@@ -77,7 +77,7 @@ Screen 05: records the plan and starts the free trial (no charge before phase 5)
 chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:396`
+- **File:** `packages/core/src/modules/stores/service.ts:402`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -96,7 +96,7 @@ Screen 03: creates a store, and the person's first account when they have none. 
 createStore(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:273`
+- **File:** `packages/core/src/modules/stores/service.ts:279`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person creating it (becomes the account owner).
 - **Param `input`:** Name, subdomain, industry, country and selling stage.
@@ -130,7 +130,7 @@ Reads one of the person's stores.
 findUserStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:230`
+- **File:** `packages/core/src/modules/stores/service.ts:236`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -146,7 +146,7 @@ Finds which of the person's accounts holds a store (permissions evaluate roles t
 findUserStoreAccount(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:166`
+- **File:** `packages/core/src/modules/stores/service.ts:165`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -163,7 +163,7 @@ Lists an account's stores by name, oldest first, in the account's context. The c
 listAccountStoreNames(client: DatabaseClient, accountId: string): Promise<StoreName[]>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:209`
+- **File:** `packages/core/src/modules/stores/service.ts:215`
 - **Param `client`:** The database client.
 - **Param `accountId`:** The account.
 - **Returns:** Ids and names.
@@ -173,7 +173,7 @@ listAccountStoreNames(client: DatabaseClient, accountId: string): Promise<StoreN
 
 ### `listUserStores`
 
-Lists the stores in all of the person's accounts, oldest first.
+Lists the stores in all of the person's accounts: by account (oldest membership first), then oldest first, with one query for the stores whatever the number of accounts (P2-01).
 
 ```ts
 listUserStores(client: DatabaseClient, userId: string): Promise<Store[]>
@@ -238,7 +238,7 @@ Restores an archived store (screen 07). Only an account owner may do it.
 restoreStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:453`
+- **File:** `packages/core/src/modules/stores/service.ts:459`
 - **Param `client`:** The database client.
 - **Param `userId`:** The owner.
 - **Param `storeId`:** The store.
@@ -284,7 +284,7 @@ Screen 03 again (from "Back" or settings): saves the details; a new address rele
 updateStoreDetails(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:324`
+- **File:** `packages/core/src/modules/stores/service.ts:330`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -302,7 +302,7 @@ Screen 04: saves languages, currencies and markets, and moves the wizard to the 
 updateStoreMarkets(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:364`
+- **File:** `packages/core/src/modules/stores/service.ts:370`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.

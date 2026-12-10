@@ -54,6 +54,8 @@ jobs:
         run: pnpm tokens:check
       - id: graphql-check
         run: pnpm graphql:check
+      - id: budget
+        run: pnpm budget
       - id: dup
         run: pnpm dup
       - id: deps

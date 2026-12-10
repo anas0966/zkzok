@@ -23,6 +23,20 @@ export interface GraphqlRateLimitDecision {
 }
 
 /**
+ * An account with the person's standing in it, as the access evaluator reads it (P2-01).
+ * The accounts module's `AccountSummary` has this shape; declared here so the builder
+ * imports no module.
+ */
+export interface GraphqlAccountStanding {
+  readonly id: string;
+  readonly name: string;
+  /** Their role there (`owner`, `admin`, …). */
+  readonly role: string;
+  /** Whether the account requires two-factor sign-in. */
+  readonly twoFactorRequired: boolean;
+}
+
+/**
  * Evaluates the signed-in person's permissions for one request (from the permissions
  * module, injected by the API so the builder imports no module).
  */
@@ -41,6 +55,12 @@ export interface GraphqlAccessEvaluator {
    * @returns Their permissions there.
    */
   account(accountId: string): Promise<{ readonly permissions: PermissionSet } | null>;
+  /**
+   * The person's accounts with their standing, read once per request (P2-01).
+   *
+   * @returns The accounts, oldest membership first.
+   */
+  accounts(): Promise<readonly GraphqlAccountStanding[]>;
 }
 
 /** What a field needs in a store or account (scopes `storeAccess` and `accountAccess`). */

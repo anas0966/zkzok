@@ -3,7 +3,11 @@
  * person can own an account; P1-06 adds members who joined by invitation.
  * @module accounts
  */
-import { createAccountScopedPolicies, createUserReadPolicies } from '@zkzok/db';
+import {
+  createAccountScopedPolicies,
+  createMemberReadPolicies,
+  createUserReadPolicies,
+} from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import { boolean, index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
@@ -17,7 +21,8 @@ export const accounts = pgTable(
     name: text('name').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => createAccountScopedPolicies(table.id),
+  // Members also read their accounts' rows without choosing one (P2-01, one query per list).
+  (table) => [...createAccountScopedPolicies(table.id), ...createMemberReadPolicies(table.id)],
 ).enableRLS();
 
 /**

@@ -262,14 +262,20 @@ export async function countAccountOwners(
   return rows.length;
 }
 
-/** An account as its members see it. */
+/** An account as its members see it, with the person's standing in it. */
 export interface AccountSummary {
   readonly id: string;
   readonly name: string;
+  /** The person's account role (`owner` or `member`). */
+  readonly role: AccountRole;
+  /** Whether the account requires this member to use two-factor. */
+  readonly twoFactorRequired: boolean;
 }
 
 /**
- * Lists the accounts a person belongs to, with their names, oldest membership first.
+ * Lists the accounts a person belongs to, with their names and the person's role, oldest
+ * membership first, in one query (P2-01): the members' read policy on `accounts` lets the
+ * person read them without choosing one.
  *
  * @param client - The database client (app role).
  * @param userId - The person.
@@ -280,10 +286,17 @@ export async function listUserAccounts(
   client: DatabaseClient,
   userId: string,
 ): Promise<AccountSummary[]> {
-  const found: AccountSummary[] = [];
-  for (const accountId of await listUserAccountIds(client, userId)) {
-    const name = await findAccountName(client, accountId);
-    if (name !== null) found.push({ id: accountId, name });
-  }
-  return found;
+  return runInTenantContext(client, { userId }, (tx) =>
+    tx
+      .select({
+        id: accounts.id,
+        name: accounts.name,
+        role: accountMembers.role,
+        twoFactorRequired: accountMembers.twoFactorRequired,
+      })
+      .from(accountMembers)
+      .innerJoin(accounts, eq(accounts.id, accountMembers.accountId))
+      .where(eq(accountMembers.userId, userId))
+      .orderBy(asc(accountMembers.createdAt)),
+  );
 }
