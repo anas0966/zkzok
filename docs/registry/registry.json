@@ -426,7 +426,7 @@
       "name": "AcceptInvitePage",
       "module": "admin",
       "file": "apps/admin/src/invite-page.tsx",
-      "line": 70,
+      "line": 79,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 55: the invitation page.",
       "params": [],
@@ -468,7 +468,7 @@
       "name": "AccountNotices",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 50,
+      "line": 48,
       "signature": "(): React.JSX.Element | null",
       "summary": "What keeps a member from their stores, on every page of the admin: two-factor asked by their invitation, or no store given yet.",
       "params": [],
@@ -497,8 +497,8 @@
         "admin.downloadCsvFile",
         "admin.fetchActivityPage",
         "admin.fetchTeamMembers",
-        "admin.readInitials",
-        "i18n.useI18n"
+        "i18n.useI18n",
+        "ui.readInitials"
       ],
       "calledBy": []
     },
@@ -551,7 +551,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 262,
+      "line": 266,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page.",
       "params": [],
@@ -752,7 +752,7 @@
       "name": "calculateStoreMonthlyUsd",
       "module": "admin",
       "file": "apps/admin/src/hub-parts.tsx",
-      "line": 87,
+      "line": 88,
       "signature": "(store: SetupStore): number",
       "summary": "What a store's plan costs per month in USD (yearly plans at their discounted monthly rate).",
       "params": [
@@ -806,7 +806,7 @@
       "name": "chooseCurrentAccount",
       "module": "admin",
       "file": "apps/admin/src/current-account.ts",
-      "line": 73,
+      "line": 74,
       "signature": "(accountId: string): void",
       "summary": "Makes an account the current one (account switcher).",
       "params": [
@@ -826,7 +826,7 @@
       "name": "chooseCurrentStore",
       "module": "admin",
       "file": "apps/admin/src/current-account.ts",
-      "line": 83,
+      "line": 84,
       "signature": "(storeId: string): void",
       "summary": "Makes a store the current one (store switcher, \"Open admin\").",
       "params": [
@@ -846,7 +846,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 159,
+      "line": 165,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -942,7 +942,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 366,
+      "line": 372,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -1000,7 +1000,7 @@
       "name": "createTeamQueryKey",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 57,
+      "line": 58,
       "signature": "(accountId: string): readonly [\"team\", string]",
       "summary": "Builds the cache key prefix of an account's team (members and invitations).",
       "params": [
@@ -1025,7 +1025,7 @@
       "name": "CustomersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 137,
+      "line": 135,
       "signature": "(): React.JSX.Element",
       "summary": "Customers (phase 1).",
       "params": [],
@@ -1474,7 +1474,7 @@
       "name": "HomePage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 81,
+      "line": 79,
       "signature": "(): React.JSX.Element",
       "summary": "A store's home: a welcome until the dashboard arrives, and a way back into an unfinished setup (after \"Save & exit\").",
       "params": [],
@@ -1491,7 +1491,7 @@
       "name": "InviteMemberDialog",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 265,
+      "line": 251,
       "signature": "({ accountId, stores, roles, onDone, }: InviteMemberDialogProps): React.JSX.Element",
       "summary": "Screen 10: invite someone with a role per store, the two-factor condition and an expiry. Render inside a `Dialog`.",
       "params": [
@@ -1557,7 +1557,7 @@
       "name": "MemberAccessDialog",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 412,
+      "line": 398,
       "signature": "({ accountId, member, stores, roles, onDone, }: MemberDialogProps & { readonly stores: readonly TeamStore[]; readonly roles: readonly AccountRole[]; }): React.JSX.Element",
       "summary": "\"Edit access\": the member's role in each store the person manages.",
       "params": [
@@ -1603,7 +1603,7 @@
       "name": "NotFoundPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 167,
+      "line": 165,
       "signature": "(): React.JSX.Element",
       "summary": "\"Not found\": an unknown address, or a store the person cannot see (never revealing which).",
       "params": [],
@@ -1620,7 +1620,7 @@
       "name": "OrdersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 107,
+      "line": 105,
       "signature": "(): React.JSX.Element",
       "summary": "Orders (phase 1).",
       "params": [],
@@ -1756,7 +1756,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 122,
+      "line": 120,
       "signature": "(): React.JSX.Element",
       "summary": "Products (phase 1).",
       "params": [],
@@ -1810,7 +1810,7 @@
       "name": "readCachedSession",
       "module": "admin",
       "file": "apps/admin/src/session.ts",
-      "line": 23,
+      "line": 27,
       "signature": "(queryClient: QueryClient): Promise<SessionUser | null>",
       "summary": "Reads the session through the cache. An unreachable server counts as signed out, so the admin falls back to the sign-in screen (which then reports the connection problem).",
       "params": [
@@ -1835,7 +1835,7 @@
       "name": "readCachedStores",
       "module": "admin",
       "file": "apps/admin/src/session.ts",
-      "line": 46,
+      "line": 67,
       "signature": "(queryClient: QueryClient): Promise<readonly SetupStore[] | null>",
       "summary": "Reads the person's stores through the cache, for the route guards. A failure (server unreachable) reads as `null`, so the guard does not send anyone in circles.",
       "params": [
@@ -1860,7 +1860,7 @@
       "name": "readCurrentStoreChoice",
       "module": "admin",
       "file": "apps/admin/src/current-account.ts",
-      "line": 93,
+      "line": 94,
       "signature": "(): string | null",
       "summary": "Reads the saved current store outside React (route guards).",
       "params": [],
@@ -1874,28 +1874,6 @@
       ],
       "calls": [],
       "calledBy": []
-    },
-    {
-      "id": "admin.readInitials",
-      "name": "readInitials",
-      "module": "admin",
-      "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 65,
-      "signature": "(name: string): string",
-      "summary": "Makes up to two initials from a name (avatars).",
-      "params": [
-        {
-          "name": "name",
-          "description": "A person's or store's name."
-        }
-      ],
-      "returns": "The initials, upper-cased.",
-      "throws": [],
-      "see": [],
-      "calls": [],
-      "calledBy": [
-        "admin.ActivityPage"
-      ]
     },
     {
       "id": "admin.readMatrixGrants",
@@ -1990,7 +1968,7 @@
       "name": "readTeamErrorKey",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 80,
+      "line": 66,
       "signature": "(error: unknown): keyof AdminCatalog",
       "summary": "Maps a refused team request to the message the dialog shows.",
       "params": [
@@ -2078,7 +2056,7 @@
       "name": "RemoveMemberDialog",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 480,
+      "line": 466,
       "signature": "({ accountId, member, onDone, }: MemberDialogProps): React.JSX.Element",
       "summary": "\"Remove from team\": confirms, then removes the member at once.",
       "params": [
@@ -2405,7 +2383,7 @@
       "name": "RouteErrorPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 191,
+      "line": 189,
       "signature": "({ reset }: { readonly reset: () => void }): React.JSX.Element",
       "summary": "A page that failed to load: says so, without internals, and offers a retry.",
       "params": [
@@ -2607,7 +2585,7 @@
       "name": "SettingsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 152,
+      "line": 150,
       "signature": "(): React.JSX.Element",
       "summary": "Settings (phase 1).",
       "params": [],
@@ -2850,7 +2828,7 @@
       "name": "StoresPage",
       "module": "admin",
       "file": "apps/admin/src/stores-page.tsx",
-      "line": 83,
+      "line": 88,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 07: the account's stores.",
       "params": [],
@@ -2874,7 +2852,7 @@
       "name": "StoreStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/hub-parts.tsx",
-      "line": 69,
+      "line": 70,
       "signature": "({ store }: { readonly store: SetupStore }): React.JSX.Element",
       "summary": "A store's status: \"Setting up\", \"Trial · 9 days\", \"Live\" or \"Archived\".",
       "params": [
@@ -2977,7 +2955,7 @@
       "name": "TransferOwnershipDialog",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 544,
+      "line": 530,
       "signature": "({ accountId, accountName, members, initialUserId, onDone, }: TransferOwnershipDialogProps): React.JSX.Element",
       "summary": "Figma 09b: make another member the owner. Needs a member with two-factor on, and the account's name typed exactly.",
       "params": [
@@ -3120,7 +3098,7 @@
       "name": "UsdAmount",
       "module": "admin",
       "file": "apps/admin/src/hub-parts.tsx",
-      "line": 99,
+      "line": 100,
       "signature": "({ amount }: { readonly amount: number }): React.JSX.Element",
       "summary": "A USD amount kept left-to-right, so Arabic text around it does not reorder \"US$ 79.00\".",
       "params": [
@@ -3142,7 +3120,7 @@
       "name": "useAccountStores",
       "module": "admin",
       "file": "apps/admin/src/hub-parts.tsx",
-      "line": 41,
+      "line": 42,
       "signature": "(): AccountStores",
       "summary": "Reads the stores of the account the admin is working in.",
       "params": [],
@@ -3168,7 +3146,7 @@
       "name": "useCurrentAccount",
       "module": "admin",
       "file": "apps/admin/src/current-account.ts",
-      "line": 125,
+      "line": 126,
       "signature": "(): CurrentAccount",
       "summary": "Reads the account the admin is working in.",
       "params": [],
@@ -3192,7 +3170,7 @@
       "name": "useCurrentStoreId",
       "module": "admin",
       "file": "apps/admin/src/current-account.ts",
-      "line": 143,
+      "line": 144,
       "signature": "(storeIds: readonly string[]): string | undefined",
       "summary": "Reads the store the admin is working in, among the given ones.",
       "params": [
@@ -3343,7 +3321,7 @@
       "name": "ViewToggle",
       "module": "admin",
       "file": "apps/admin/src/hub-parts.tsx",
-      "line": 136,
+      "line": 137,
       "signature": "({ label, value, onChange, options, }: ViewToggleProps<V>): React.JSX.Element",
       "summary": "A two-way switch between views (Grid / List, Monthly / Yearly): pressed buttons in a labelled group, since nothing below is a tab panel.",
       "params": [
@@ -5997,11 +5975,42 @@
       "calledBy": []
     },
     {
+      "id": "i18n.compileMessageCatalog",
+      "name": "compileMessageCatalog",
+      "module": "i18n",
+      "file": "packages/i18n/src/catalog.ts",
+      "line": 113,
+      "signature": "(catalog: MessageCatalog): CompiledMessageCatalog",
+      "summary": "Parses every message of a catalog ahead of time (at build). The browser then formats the trees directly and ships no ICU parser (P1-11: the admin's first-load budget).",
+      "params": [
+        {
+          "name": "catalog",
+          "description": "Messages in ICU syntax."
+        }
+      ],
+      "returns": "The same keys with their syntax trees.",
+      "throws": [
+        "SyntaxError when a message is not valid ICU (the build stops)."
+      ],
+      "see": [
+        {
+          "target": "createTranslator",
+          "reason": "accepts the result in place of the strings."
+        },
+        {
+          "target": "compareCatalogs",
+          "reason": "checks the catalogs before this runs."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "i18n.createTranslator",
       "name": "createTranslator",
       "module": "i18n",
       "file": "packages/i18n/src/translator.ts",
-      "line": 97,
+      "line": 101,
       "signature": "(locale: SupportedLocale, catalog: C, options: TranslatorOptions = {}): Translator<C>",
       "summary": "Creates a translator for one language and catalog. Messages are compiled once and cached; numbers inside messages use Western digits. Never throws: a missing or broken message returns its key and is reported to `onError`.",
       "params": [
@@ -6028,6 +6037,10 @@
         {
           "target": "toIntlLocale",
           "reason": "the locale used for numbers and dates in messages."
+        },
+        {
+          "target": "compileMessageCatalog",
+          "reason": "the precompiled form a catalog may take."
         }
       ],
       "calls": [
@@ -6429,7 +6442,7 @@
       "name": "wrapBidiIsolate",
       "module": "i18n",
       "file": "packages/i18n/src/translator.ts",
-      "line": 52,
+      "line": 55,
       "signature": "(text: string): string",
       "summary": "Wraps text in Unicode isolates so it keeps its own direction inside a sentence, e.g. an order number or an English product name in an Arabic sentence.",
       "params": [
@@ -10670,6 +10683,33 @@
         "ui.mergeClassNames"
       ],
       "calledBy": []
+    },
+    {
+      "id": "ui.readInitials",
+      "name": "readInitials",
+      "module": "ui",
+      "file": "packages/ui/src/components/avatar.tsx",
+      "line": 68,
+      "signature": "(name: string): string",
+      "summary": "Makes up to two initials from a name, for `Avatar`'s fallback.",
+      "params": [
+        {
+          "name": "name",
+          "description": "A person's or store's name."
+        }
+      ],
+      "returns": "The initials, upper-cased.",
+      "throws": [],
+      "see": [
+        {
+          "target": "Avatar",
+          "reason": "shows them when there is no picture."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.ActivityPage"
+      ]
     },
     {
       "id": "ui.readPreferredColorTheme",

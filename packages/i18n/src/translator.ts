@@ -10,7 +10,10 @@ import { toIntlLocale, type SupportedLocale } from './locales.ts';
 const FIRST_STRONG_ISOLATE = '⁨';
 const POP_DIRECTIONAL_ISOLATE = '⁩';
 
-/** A message catalog: key → ICU message. */
+/**
+ * A message catalog: key → ICU message. In a production build the values arrive already
+ * parsed (`compileMessageCatalog`); the type stays the JSON's for key checking.
+ */
 export type MessageCatalog = Readonly<Record<string, string>>;
 
 /** Values a message can take; text values are isolated by default. */
@@ -93,6 +96,7 @@ interface CompiledMessage {
  * @returns The translate function.
  * @see wrapBidiIsolate - applied to text arguments that are printed.
  * @see toIntlLocale - the locale used for numbers and dates in messages.
+ * @see compileMessageCatalog - the precompiled form a catalog may take.
  */
 export function createTranslator<C extends MessageCatalog>(
   locale: SupportedLocale,
@@ -103,7 +107,8 @@ export function createTranslator<C extends MessageCatalog>(
   const intlLocale = toIntlLocale(locale, region);
   const compiled = new Map<string, CompiledMessage>();
   return (key, values) => {
-    const source = catalog[key];
+    // A string, or its syntax tree when the build precompiled the catalog.
+    const source = catalog[key] as string | MessageFormatElement[] | undefined;
     if (source === undefined) {
       reportError?.({ key, reason: 'missing' });
       return key;

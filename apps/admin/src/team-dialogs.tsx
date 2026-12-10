@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
   useToast,
+  readInitials,
 } from '@zkzok/ui';
 import { useState } from 'react';
 import { GraphqlRequestError } from './graphql-client.ts';
@@ -55,21 +56,6 @@ export interface TeamStore {
  * @returns The query key.
  */
 export const createTeamQueryKey = (accountId: string) => ['team', accountId] as const;
-
-/**
- * Makes up to two initials from a name (avatars).
- *
- * @param name - A person's or store's name.
- * @returns The initials, upper-cased.
- */
-export function readInitials(name: string): string {
-  const words = name.trim().split(/\s+/u).filter(Boolean);
-  return words
-    .slice(0, 2)
-    .map((word) => String.fromCodePoint(word.codePointAt(0) ?? 0x20).trim())
-    .join('')
-    .toUpperCase();
-}
 
 /**
  * Maps a refused team request to the message the dialog shows.

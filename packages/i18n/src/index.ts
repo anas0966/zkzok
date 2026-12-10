@@ -24,4 +24,9 @@ export {
   type TranslatorOptions,
 } from './translator.ts';
 export { formatCurrency, formatDate, formatList, formatNumber } from './format.ts';
-export { compareCatalogs, type CatalogProblem } from './catalog.ts';
+export {
+  compareCatalogs,
+  compileMessageCatalog,
+  type CatalogProblem,
+  type CompiledMessageCatalog,
+} from './catalog.ts';

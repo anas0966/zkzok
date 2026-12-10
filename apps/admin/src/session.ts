@@ -2,15 +2,19 @@
  * The session in the server-state cache: one query every screen and route guard shares.
  * @module admin
  */
-import type { QueryClient } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { fetchSession, type SessionUser } from './auth.ts';
+import { ACCOUNTS_QUERY_KEY, fetchMyAccounts } from './roles-api.ts';
 import { fetchMyStores, type SetupStore } from './setup-api.ts';
 
 /** Cache key of the current session. */
 export const SESSION_QUERY_KEY = ['session'] as const;
 
-/** How long a read session is reused before asking the server again, in milliseconds. */
-const SESSION_STALE_MS = 30_000;
+/**
+ * How long the session, accounts and stores are reused before asking the server again, in
+ * milliseconds (route guards and screens share the same reads).
+ */
+export const SESSION_STALE_MS = 30_000;
 
 /**
  * Reads the session through the cache. An unreachable server counts as signed out, so the
@@ -36,6 +40,23 @@ export async function readCachedSession(queryClient: QueryClient): Promise<Sessi
 export const STORES_QUERY_KEY = ['stores'] as const;
 
 /**
+ * The person's stores as every guard and screen reads them: one definition, so a screen
+ * reuses what its guard just read instead of asking again (P1-11).
+ */
+export const MY_STORES_QUERY = queryOptions({
+  queryKey: STORES_QUERY_KEY,
+  queryFn: fetchMyStores,
+  staleTime: SESSION_STALE_MS,
+});
+
+/** The person's accounts, shared the same way as `MY_STORES_QUERY`. */
+export const MY_ACCOUNTS_QUERY = queryOptions({
+  queryKey: ACCOUNTS_QUERY_KEY,
+  queryFn: fetchMyAccounts,
+  staleTime: SESSION_STALE_MS,
+});
+
+/**
  * Reads the person's stores through the cache, for the route guards. A failure (server
  * unreachable) reads as `null`, so the guard does not send anyone in circles.
  *
@@ -47,11 +68,7 @@ export async function readCachedStores(
   queryClient: QueryClient,
 ): Promise<readonly SetupStore[] | null> {
   try {
-    return await queryClient.query({
-      queryKey: STORES_QUERY_KEY,
-      queryFn: fetchMyStores,
-      staleTime: SESSION_STALE_MS,
-    });
+    return await queryClient.query(MY_STORES_QUERY);
   } catch {
     return null;
   }

@@ -10,7 +10,17 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { PERMISSION_AREAS } from '@zkzok/core/permissions/catalog';
 import { formatDate, formatList } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
-import { Alert, Avatar, Badge, Button, EmptyState, FormField, Input, useToast } from '@zkzok/ui';
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  FormField,
+  Input,
+  useToast,
+  readInitials,
+} from '@zkzok/ui';
 import { useState } from 'react';
 import { AuthErrorAlert, AuthHeading, PasswordInput, PasswordRules } from './auth-parts.tsx';
 import { AuthRequestError, fetchSession, signOut, signUpFromInvitation } from './auth.ts';
@@ -24,7 +34,6 @@ import {
   type InvitationPreview,
   type InvitationPreviewStore,
 } from './team-api.ts';
-import { readInitials } from './team-dialogs.tsx';
 
 /**
  * Reads the `$token` path parameter.

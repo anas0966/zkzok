@@ -40,9 +40,9 @@ import {
   TableHeader,
   TableRow,
   useToast,
+  readInitials,
 } from '@zkzok/ui';
-import { useState } from 'react';
-import { RecentActivityCard } from './activity-page.tsx';
+import { Suspense, lazy, useState } from 'react';
 import { chooseCurrentStore } from './current-account.ts';
 import { GraphqlRequestError } from './graphql-client.ts';
 import {
@@ -57,10 +57,15 @@ import type { AdminCatalog } from './messages.ts';
 import { STORES_QUERY_KEY } from './session.ts';
 import { archiveAccountStore, restoreAccountStore, type SetupStore } from './setup-api.ts';
 import { fetchTeamInvitations, fetchTeamMembers, type TeamMember } from './team-api.ts';
-import { readInitials } from './team-dialogs.tsx';
 
 /** Team avatars shown on a store card at most. */
 const CARD_AVATARS = 4;
+
+// Secondary: the card (and the activity page it lives in) loads after the stores have
+// rendered, so it never delays the first paint of the hub (P1-11).
+const RecentActivityCard = lazy(async () => ({
+  default: (await import('./activity-page.tsx')).RecentActivityCard,
+}));
 
 /**
  * Lists the people who can reach a store: its owners and the members with a role there.
@@ -279,7 +284,9 @@ export function StoresPage(): React.JSX.Element {
           onArchive={setArchiving}
         />
       )}
-      <RecentActivityCard />
+      <Suspense fallback={null}>
+        <RecentActivityCard />
+      </Suspense>
       <Dialog
         open={archiving !== null}
         onOpenChange={(open) => {

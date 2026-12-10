@@ -27,6 +27,7 @@ import {
   TableHeader,
   TableRow,
   type IconName,
+  readInitials,
 } from '@zkzok/ui';
 import { useState } from 'react';
 import { fetchActivityPage, type ActivityEvent, type ActivityFilter } from './activity-api.ts';
@@ -35,10 +36,9 @@ import { useCurrentAccount } from './current-account.ts';
 import { FilterSelect } from './filter-select.tsx';
 import type { AdminCatalog } from './messages.ts';
 import { formatRoleName } from './permission-matrix.tsx';
-import { STORES_QUERY_KEY } from './session.ts';
-import { fetchMyStores } from './setup-api.ts';
+
 import { fetchTeamMembers } from './team-api.ts';
-import { readInitials } from './team-dialogs.tsx';
+import { MY_STORES_QUERY } from './session.ts';
 
 /** The admin translator. */
 type Translate = ReturnType<typeof useI18n<AdminCatalog>>['t'];
@@ -212,7 +212,7 @@ function describeEventSource(t: Translate, event: ActivityEvent): string {
  * @returns The account (if loaded), its stores' names, and whether they may export.
  */
 function useActivityAccount() {
-  const stores = useQuery({ queryKey: STORES_QUERY_KEY, queryFn: fetchMyStores });
+  const stores = useQuery(MY_STORES_QUERY);
   const { account } = useCurrentAccount();
   const settings = account?.permissions.find((row) => row.area === 'settings');
   const storeNames = new Map(

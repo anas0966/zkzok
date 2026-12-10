@@ -32,6 +32,7 @@ const FUNCTION_VERBS = [
   'close',
   'collect',
   'compare',
+  'compile',
   'compute',
   'configure',
   'confirm',

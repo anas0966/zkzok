@@ -40,7 +40,7 @@ export {
 } from './components/choice.tsx';
 export { STATUS_TONE_CLASSES, type StatusTone } from './lib/tones.ts';
 export { Badge, getBadgeClasses, type BadgeProps } from './components/badge.tsx';
-export { Avatar, type AvatarProps } from './components/avatar.tsx';
+export { Avatar, readInitials, type AvatarProps } from './components/avatar.tsx';
 export { Alert, type AlertProps } from './components/alert.tsx';
 export {
   Toast,

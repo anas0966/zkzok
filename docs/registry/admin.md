@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-125 functions · calls into: i18n, identity, permissions, stores, ui
+124 functions · calls into: i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -12,7 +12,7 @@ Screen 55: the invitation page.
 AcceptInvitePage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/invite-page.tsx:70`
+- **File:** `apps/admin/src/invite-page.tsx:79`
 - **Returns:** The page.
 - **Calls:** [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -40,7 +40,7 @@ What keeps a member from their stores, on every page of the admin: two-factor as
 AccountNotices(): React.JSX.Element | null
 ```
 
-- **File:** `apps/admin/src/pages.tsx:50`
+- **File:** `apps/admin/src/pages.tsx:48`
 - **Returns:** The notices, or nothing.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -55,7 +55,7 @@ ActivityPage(): React.JSX.Element
 
 - **File:** `apps/admin/src/activity-page.tsx:236`
 - **Returns:** The page.
-- **Calls:** [`admin.buildCsv`](admin.md#buildcsv), [`admin.downloadCsvFile`](admin.md#downloadcsvfile), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.readInitials`](admin.md#readinitials), [`i18n.useI18n`](i18n.md#usei18n)
+- **Calls:** [`admin.buildCsv`](admin.md#buildcsv), [`admin.downloadCsvFile`](admin.md#downloadcsvfile), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`i18n.useI18n`](i18n.md#usei18n), [`ui.readInitials`](ui.md#readinitials)
 - **Called by:** —
 
 ### `addPasskey`
@@ -95,7 +95,7 @@ The page frame: sidebar with the current page marked, a header with the API stat
 AdminShell(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:262`
+- **File:** `apps/admin/src/shell.tsx:266`
 - **Returns:** The shell around the current route.
 - **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`ui.applyColorTheme`](ui.md#applycolortheme), [`ui.readPreferredColorTheme`](ui.md#readpreferredcolortheme)
 - **Called by:** —
@@ -222,7 +222,7 @@ What a store's plan costs per month in USD (yearly plans at their discounted mon
 calculateStoreMonthlyUsd(store: SetupStore): number
 ```
 
-- **File:** `apps/admin/src/hub-parts.tsx:87`
+- **File:** `apps/admin/src/hub-parts.tsx:88`
 - **Param `store`:** The store.
 - **Returns:** The monthly amount, or 0 without a plan.
 - **Calls:** [`stores.calculateMonthlyPrice`](stores.md#calculatemonthlyprice)
@@ -252,7 +252,7 @@ Makes an account the current one (account switcher).
 chooseCurrentAccount(accountId: string): void
 ```
 
-- **File:** `apps/admin/src/current-account.ts:73`
+- **File:** `apps/admin/src/current-account.ts:74`
 - **Param `accountId`:** The account.
 - **Returns:** Nothing.
 - **Calls:** —
@@ -266,7 +266,7 @@ Makes a store the current one (store switcher, "Open admin").
 chooseCurrentStore(storeId: string): void
 ```
 
-- **File:** `apps/admin/src/current-account.ts:83`
+- **File:** `apps/admin/src/current-account.ts:84`
 - **Param `storeId`:** The store.
 - **Returns:** Nothing.
 - **Calls:** —
@@ -280,7 +280,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:159`
+- **File:** `apps/admin/src/router.tsx:165`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -340,7 +340,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:366`
+- **File:** `apps/admin/src/router.tsx:372`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -371,7 +371,7 @@ Builds the cache key prefix of an account's team (members and invitations).
 createTeamQueryKey(accountId: string): readonly ["team", string]
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:57`
+- **File:** `apps/admin/src/team-dialogs.tsx:58`
 - **Param `accountId`:** The account.
 - **Returns:** The query key.
 - **Calls:** —
@@ -385,7 +385,7 @@ Customers (phase 1).
 CustomersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:137`
+- **File:** `apps/admin/src/pages.tsx:135`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -665,7 +665,7 @@ A store's home: a welcome until the dashboard arrives, and a way back into an un
 HomePage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:81`
+- **File:** `apps/admin/src/pages.tsx:79`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -678,7 +678,7 @@ Screen 10: invite someone with a role per store, the two-factor condition and an
 InviteMemberDialog({ accountId, stores, roles, onDone, }: InviteMemberDialogProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:265`
+- **File:** `apps/admin/src/team-dialogs.tsx:251`
 - **Param `props`:** Account, its stores and roles, and what to do when sent.
 - **Returns:** The dialog's content.
 - **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
@@ -720,7 +720,7 @@ listPasskeys(): Promise<readonly PasskeySummary[]>
 MemberAccessDialog({ accountId, member, stores, roles, onDone, }: MemberDialogProps & { readonly stores: readonly TeamStore[]; readonly roles: readonly AccountRole[]; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:412`
+- **File:** `apps/admin/src/team-dialogs.tsx:398`
 - **Param `props`:** Account, member, the account's stores and roles, and what to do when done.
 - **Returns:** The dialog's content.
 - **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
@@ -748,7 +748,7 @@ NewStoreDetailsPage(): React.JSX.Element
 NotFoundPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:167`
+- **File:** `apps/admin/src/pages.tsx:165`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -761,7 +761,7 @@ Orders (phase 1).
 OrdersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:107`
+- **File:** `apps/admin/src/pages.tsx:105`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -846,7 +846,7 @@ Products (phase 1).
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:122`
+- **File:** `apps/admin/src/pages.tsx:120`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -886,7 +886,7 @@ Reads the session through the cache. An unreachable server counts as signed out,
 readCachedSession(queryClient: QueryClient): Promise<SessionUser | null>
 ```
 
-- **File:** `apps/admin/src/session.ts:23`
+- **File:** `apps/admin/src/session.ts:27`
 - **Param `queryClient`:** The app's query client.
 - **Returns:** The signed-in user, or `null`.
 - **Calls:** —
@@ -901,7 +901,7 @@ Reads the person's stores through the cache, for the route guards. A failure (se
 readCachedStores(queryClient: QueryClient): Promise<readonly SetupStore[] | null>
 ```
 
-- **File:** `apps/admin/src/session.ts:46`
+- **File:** `apps/admin/src/session.ts:67`
 - **Param `queryClient`:** The app's query client.
 - **Returns:** The stores, or `null` when they could not be read.
 - **Calls:** —
@@ -916,25 +916,11 @@ Reads the saved current store outside React (route guards).
 readCurrentStoreChoice(): string | null
 ```
 
-- **File:** `apps/admin/src/current-account.ts:93`
+- **File:** `apps/admin/src/current-account.ts:94`
 - **Returns:** The saved store id, or `null`.
 - **Calls:** —
 - **Called by:** —
 - **See:** `chooseCurrentStore` — saves it.
-
-### `readInitials`
-
-Makes up to two initials from a name (avatars).
-
-```ts
-readInitials(name: string): string
-```
-
-- **File:** `apps/admin/src/team-dialogs.tsx:65`
-- **Param `name`:** A person's or store's name.
-- **Returns:** The initials, upper-cased.
-- **Calls:** —
-- **Called by:** [`admin.ActivityPage`](admin.md#activitypage)
 
 ### `readMatrixGrants`
 
@@ -1000,7 +986,7 @@ Maps a refused team request to the message the dialog shows.
 readTeamErrorKey(error: unknown): keyof AdminCatalog
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:80`
+- **File:** `apps/admin/src/team-dialogs.tsx:66`
 - **Param `error`:** What the request threw.
 - **Returns:** The message key.
 - **Calls:** —
@@ -1055,7 +1041,7 @@ RecentActivityCard(): React.JSX.Element | null
 RemoveMemberDialog({ accountId, member, onDone, }: MemberDialogProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:480`
+- **File:** `apps/admin/src/team-dialogs.tsx:466`
 - **Param `props`:** Account, member and what to do when done.
 - **Returns:** The dialog's content.
 - **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
@@ -1235,7 +1221,7 @@ A page that failed to load: says so, without internals, and offers a retry.
 RouteErrorPage({ reset }: { readonly reset: () => void }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:191`
+- **File:** `apps/admin/src/pages.tsx:189`
 - **Param `props`:** The router's reset callback.
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -1347,7 +1333,7 @@ Settings (phase 1).
 SettingsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:152`
+- **File:** `apps/admin/src/pages.tsx:150`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -1525,7 +1511,7 @@ Screen 07: the account's stores.
 StoresPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/stores-page.tsx:83`
+- **File:** `apps/admin/src/stores-page.tsx:88`
 - **Returns:** The page.
 - **Calls:** [`admin.calculateStoreMonthlyUsd`](admin.md#calculatestoremonthlyusd), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.useAccountStores`](admin.md#useaccountstores), [`i18n.formatDate`](i18n.md#formatdate), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`stores.calculateNextRenewal`](stores.md#calculatenextrenewal)
 - **Called by:** —
@@ -1538,7 +1524,7 @@ A store's status: "Setting up", "Trial · 9 days", "Live" or "Archived".
 StoreStatusBadge({ store }: { readonly store: SetupStore }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/hub-parts.tsx:69`
+- **File:** `apps/admin/src/hub-parts.tsx:70`
 - **Param `props`:** The store.
 - **Returns:** The badge.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -1595,7 +1581,7 @@ Figma 09b: make another member the owner. Needs a member with two-factor on, and
 TransferOwnershipDialog({ accountId, accountName, members, initialUserId, onDone, }: TransferOwnershipDialogProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:544`
+- **File:** `apps/admin/src/team-dialogs.tsx:530`
 - **Param `props`:** Account, members, the preselected one, and what to do when done.
 - **Returns:** The dialog's content.
 - **Calls:** [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.transferOwnership`](admin.md#transferownership), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
@@ -1672,7 +1658,7 @@ A USD amount kept left-to-right, so Arabic text around it does not reorder "US$ 
 UsdAmount({ amount }: { readonly amount: number }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/hub-parts.tsx:99`
+- **File:** `apps/admin/src/hub-parts.tsx:100`
 - **Param `props`:** The amount.
 - **Returns:** The amount.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -1686,7 +1672,7 @@ Reads the stores of the account the admin is working in.
 useAccountStores(): AccountStores
 ```
 
-- **File:** `apps/admin/src/hub-parts.tsx:41`
+- **File:** `apps/admin/src/hub-parts.tsx:42`
 - **Returns:** The account, its stores, and whether they are still loading.
 - **Calls:** [`admin.useCurrentAccount`](admin.md#usecurrentaccount)
 - **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage)
@@ -1700,7 +1686,7 @@ Reads the account the admin is working in.
 useCurrentAccount(): CurrentAccount
 ```
 
-- **File:** `apps/admin/src/current-account.ts:125`
+- **File:** `apps/admin/src/current-account.ts:126`
 - **Returns:** The current account, all accounts, and whether they are still loading.
 - **Calls:** —
 - **Called by:** [`admin.RolesPage`](admin.md#rolespage), [`admin.TeamPage`](admin.md#teampage), [`admin.useAccountStores`](admin.md#useaccountstores)
@@ -1714,7 +1700,7 @@ Reads the store the admin is working in, among the given ones.
 useCurrentStoreId(storeIds: readonly string[]): string | undefined
 ```
 
-- **File:** `apps/admin/src/current-account.ts:143`
+- **File:** `apps/admin/src/current-account.ts:144`
 - **Param `storeIds`:** The stores to choose from (the current account's, not archived).
 - **Returns:** The saved store while it is among them, otherwise the first, or `undefined`.
 - **Calls:** —
@@ -1804,7 +1790,7 @@ A two-way switch between views (Grid / List, Monthly / Yearly): pressed buttons 
 ViewToggle({ label, value, onChange, options, }: ViewToggleProps<V>): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/hub-parts.tsx:136`
+- **File:** `apps/admin/src/hub-parts.tsx:137`
 - **Param `props`:** Label, value, change handler and options.
 - **Returns:** The group.
 - **Calls:** —

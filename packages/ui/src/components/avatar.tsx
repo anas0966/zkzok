@@ -57,3 +57,19 @@ export function Avatar({
     </AvatarPrimitive.Root>
   );
 }
+
+/**
+ * Makes up to two initials from a name, for `Avatar`'s fallback.
+ *
+ * @param name - A person's or store's name.
+ * @returns The initials, upper-cased.
+ * @see Avatar - shows them when there is no picture.
+ */
+export function readInitials(name: string): string {
+  const words = name.trim().split(/\s+/u).filter(Boolean);
+  return words
+    .slice(0, 2)
+    .map((word) => String.fromCodePoint(word.codePointAt(0) ?? 0x20).trim())
+    .join('')
+    .toUpperCase();
+}

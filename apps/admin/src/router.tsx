@@ -15,14 +15,6 @@ import {
   type RouteComponent,
   type RouterHistory,
 } from '@tanstack/react-router';
-import {
-  AuthLayout,
-  ForgotPasswordPage,
-  ResetPasswordPage,
-  SignInPage,
-  SignUpPage,
-  VerifyEmailPage,
-} from './auth-pages.tsx';
 import { chooseCurrentStore, readCurrentStoreChoice } from './current-account.ts';
 import {
   CustomersPage,
@@ -33,13 +25,23 @@ import {
   RouteErrorPage,
   SettingsPage,
 } from './pages.tsx';
-import { ACCOUNTS_QUERY_KEY, fetchMyAccounts } from './roles-api.ts';
+
 import { readResetPasswordSearch, readSignInSearch, readVerifyEmailSearch } from './search.ts';
-import { readCachedSession, readCachedStores } from './session.ts';
+import { readCachedSession, readCachedStores, MY_ACCOUNTS_QUERY } from './session.ts';
 import type { SetupStore } from './setup-api.ts';
 import { AdminShell } from './shell.tsx';
 
 // Screens load on demand, so the first page carries only the shell and the sign-in screens.
+// Guest screens load on their own: a signed-in person never downloads them (P1-11 budget).
+const AuthLayout = lazyRouteComponent(() => import('./auth-pages.tsx'), 'AuthLayout');
+const SignInPage = lazyRouteComponent(() => import('./auth-pages.tsx'), 'SignInPage');
+const SignUpPage = lazyRouteComponent(() => import('./auth-pages.tsx'), 'SignUpPage');
+const VerifyEmailPage = lazyRouteComponent(() => import('./auth-pages.tsx'), 'VerifyEmailPage');
+const ForgotPasswordPage = lazyRouteComponent(
+  () => import('./auth-pages.tsx'),
+  'ForgotPasswordPage',
+);
+const ResetPasswordPage = lazyRouteComponent(() => import('./auth-pages.tsx'), 'ResetPasswordPage');
 const ActivityPage = lazyRouteComponent(() => import('./activity-page.tsx'), 'ActivityPage');
 const AcceptInvitePage = lazyRouteComponent(() => import('./invite-page.tsx'), 'AcceptInvitePage');
 const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
@@ -92,16 +94,20 @@ const appRoute = createRoute({
   id: '_app',
   component: AdminShell,
   beforeLoad: async ({ context, location }) => {
-    const user = await readCachedSession(context.queryClient);
+    // The session, the stores and the accounts are asked for together: every screen needs
+    // them, and asking one after another cost the first screen a round trip each (P1-11).
+    // Without a session the other two simply fail and are asked again after sign-in.
+    void context.queryClient.query(MY_ACCOUNTS_QUERY).catch(() => undefined);
+    const [user, stores] = await Promise.all([
+      readCachedSession(context.queryClient),
+      readCachedStores(context.queryClient),
+    ]);
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     if (!user) throw redirect({ to: '/sign-in', search: { redirect: location.href } });
     // A person without any store or account starts with the setup wizard (screen 03); a
     // member without a store yet (or waiting on two-factor) stays in the admin.
-    const stores = await readCachedStores(context.queryClient);
     if (stores?.length === 0) {
-      const accounts = await context.queryClient
-        .query({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts })
-        .catch(() => null);
+      const accounts = await context.queryClient.query(MY_ACCOUNTS_QUERY).catch(() => null);
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
       if (accounts?.length === 0) throw redirect({ to: '/setup' });
     }
@@ -364,7 +370,24 @@ export type AdminRouter = ReturnType<typeof buildRouter>;
  * @see AuthLayout - the guest layout.
  */
 export function createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter {
-  return buildRouter(queryClient, history);
+  const router = buildRouter(queryClient, history);
+  loadInitialScreens(router);
+  return router;
+}
+
+/**
+ * Starts downloading the screens of the first URL right away, alongside the session check,
+ * instead of after it (P1-11: first-screen time). A failure is left to the normal load.
+ *
+ * @param router - The new router, before its first load.
+ * @returns Nothing; the downloads run in the background.
+ * @see createAdminRouter - the caller.
+ */
+function loadInitialScreens(router: AdminRouter): void {
+  const [routes] = router.getMatchedRoutes(router.state.location.pathname);
+  for (const route of routes) {
+    void Promise.resolve(router.loadRouteChunk(route)).catch(() => undefined);
+  }
 }
 
 declare module '@tanstack/react-router' {

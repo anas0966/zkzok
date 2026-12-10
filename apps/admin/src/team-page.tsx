@@ -39,6 +39,7 @@ import {
   TabsList,
   TabsTrigger,
   useToast,
+  readInitials,
 } from '@zkzok/ui';
 import { useMemo, useState } from 'react';
 import { buildCsv, downloadCsvFile } from './csv.ts';
@@ -46,9 +47,9 @@ import { useCurrentAccount } from './current-account.ts';
 import type { AdminCatalog } from './messages.ts';
 import { formatRoleName } from './permission-matrix.tsx';
 import { createRolesQueryKey, fetchAccountRoles, type AccountRole } from './roles-api.ts';
-import { SESSION_QUERY_KEY, STORES_QUERY_KEY } from './session.ts';
+import { SESSION_QUERY_KEY, MY_STORES_QUERY } from './session.ts';
 import { fetchSession } from './auth.ts';
-import { fetchMyStores } from './setup-api.ts';
+
 import {
   fetchTeamInvitations,
   fetchTeamMembers,
@@ -63,7 +64,6 @@ import {
   RemoveMemberDialog,
   TransferOwnershipDialog,
   createTeamQueryKey,
-  readInitials,
   readTeamErrorKey,
   type TeamStore,
 } from './team-dialogs.tsx';
@@ -144,7 +144,7 @@ export function TeamPage(): React.JSX.Element {
     queryFn: () => fetchAccountRoles(accountId),
     enabled: account !== undefined,
   });
-  const allStores = useQuery({ queryKey: STORES_QUERY_KEY, queryFn: fetchMyStores });
+  const allStores = useQuery(MY_STORES_QUERY);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const stores: TeamStore[] = (allStores.data ?? [])
     .filter((store) => store.accountId === accountId)

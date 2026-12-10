@@ -6,7 +6,8 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
-import { ACCOUNTS_QUERY_KEY, fetchMyAccounts, type AccountRef } from './roles-api.ts';
+import type { AccountRef } from './roles-api.ts';
+import { MY_ACCOUNTS_QUERY } from './session.ts';
 
 /** Browser storage keys of the choices. */
 const STORAGE_KEYS = { account: 'zkzok.accountId', store: 'zkzok.storeId' } as const;
@@ -123,7 +124,7 @@ export interface CurrentAccount {
  * @see chooseCurrentAccount - changes it.
  */
 export function useCurrentAccount(): CurrentAccount {
-  const accounts = useQuery({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts });
+  const accounts = useQuery(MY_ACCOUNTS_QUERY);
   const saved = useSavedChoice('account');
   const list = accounts.data ?? [];
   return {

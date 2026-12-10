@@ -8,9 +8,7 @@ import { Link } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
 import { Alert, Button, EmptyState, type IconName } from '@zkzok/ui';
 import type { AdminCatalog } from './messages.ts';
-import { ACCOUNTS_QUERY_KEY, fetchMyAccounts } from './roles-api.ts';
-import { STORES_QUERY_KEY } from './session.ts';
-import { fetchMyStores } from './setup-api.ts';
+import { MY_STORES_QUERY, MY_ACCOUNTS_QUERY } from './session.ts';
 
 /** Props of `SectionPlaceholder`. */
 interface SectionPlaceholderProps {
@@ -49,8 +47,8 @@ function SectionPlaceholder({
  */
 export function AccountNotices(): React.JSX.Element | null {
   const { t } = useI18n<AdminCatalog>();
-  const stores = useQuery({ queryKey: STORES_QUERY_KEY, queryFn: fetchMyStores });
-  const accounts = useQuery({ queryKey: ACCOUNTS_QUERY_KEY, queryFn: fetchMyAccounts });
+  const stores = useQuery(MY_STORES_QUERY);
+  const accounts = useQuery(MY_ACCOUNTS_QUERY);
   const heldBack = accounts.data?.find((account) => account.twoFactorSetupRequired);
   if (!heldBack && stores.data?.length !== 0) return null;
   return (
@@ -80,7 +78,7 @@ export function AccountNotices(): React.JSX.Element | null {
  */
 export function HomePage(): React.JSX.Element {
   const { t } = useI18n<AdminCatalog>();
-  const stores = useQuery({ queryKey: STORES_QUERY_KEY, queryFn: fetchMyStores });
+  const stores = useQuery(MY_STORES_QUERY);
   const unfinished = stores.data?.find((store) => store.setupStep !== 'done');
   return (
     <section className="flex flex-col gap-4">

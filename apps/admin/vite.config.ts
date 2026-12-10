@@ -4,8 +4,41 @@
  */
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { readFile } from 'node:fs/promises';
+import { compileMessageCatalog } from '@zkzok/i18n';
+import { defineConfig, type Plugin } from 'vite';
 import { ADMIN_SECURITY_HEADERS } from './src/security-headers.ts';
+
+/** The translation catalogs the admin imports (its own and the shared ones). */
+const MESSAGE_CATALOG = /[\\/]messages[\\/](ar|en)\.json$/u;
+
+/**
+ * Parses the translation catalogs at build time, so the browser gets syntax trees and no
+ * ICU parser (P1-11: first-load budget). A broken message stops the build.
+ *
+ * @returns The Vite plugin.
+ * @see compileMessageCatalog - the parsing.
+ */
+function createMessageCompilerPlugin(): Plugin {
+  return {
+    name: 'zkzok:precompile-message-catalogs',
+    enforce: 'pre',
+    async transform(_code, id) {
+      if (!MESSAGE_CATALOG.test(id)) return null;
+      const catalog = JSON.parse(await readFile(id, 'utf8')) as Record<string, string>;
+      // Still JSON: Vite's own JSON plugin turns it into a module next.
+      return { code: JSON.stringify(compileMessageCatalog(catalog)), map: null };
+    },
+  };
+}
+
+/** Every catalog is precompiled, so the parser is replaced by FormatJS's parser-free entry. */
+const PARSER_ALIAS = [
+  {
+    find: /^@formatjs\/icu-messageformat-parser$/u,
+    replacement: '@formatjs/icu-messageformat-parser/no-parser.js',
+  },
+];
 
 /** Local API address and the proxy that reaches it. */
 const API_PROXY = {
@@ -17,20 +50,29 @@ const API_PROXY = {
 
 /**
  * Framework code in its own chunks: it changes far less often than the admin, so browsers keep
- * it cached across releases (and no chunk passes the size warning).
+ * it cached across releases (and no chunk passes the size warning). Only code every screen
+ * needs is grouped: a group is loaded whole, so grouping the UI libraries would pull every
+ * screen's components into the first load (P1-11).
  */
 const VENDOR_GROUPS = [
   { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/u },
   { name: 'tanstack', test: /node_modules[\\/]@tanstack[\\/]/u },
   {
-    name: 'ui-vendor',
-    test: /node_modules[\\/](@radix-ui|@floating-ui|lucide-react|tailwind-merge)[\\/]/u,
+    // Components the account screens share and the shell never uses: one request for any
+    // screen instead of one per component (P1-11: each costs a round trip on mobile).
+    name: 'screens-ui',
+    test: /packages[\\/]ui[\\/]src[\\/]components[\\/](card|table|input|dialog|select|textarea|tabs|progress|skeleton)\.tsx$|node_modules[\\/]@radix-ui[\\/](react-dialog|react-select|react-tabs|react-progress)[\\/]/u,
   },
 ];
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  build: { rolldownOptions: { output: { codeSplitting: { groups: VENDOR_GROUPS } } } },
+  plugins: [createMessageCompilerPlugin(), react(), tailwindcss()],
+  resolve: { alias: PARSER_ALIAS },
+  build: {
+    rolldownOptions: {
+      output: { codeSplitting: { groups: VENDOR_GROUPS, includeDependenciesRecursively: false } },
+    },
+  },
   server: { host: '127.0.0.1', port: 4320, strictPort: true, proxy: API_PROXY },
   // Served like production, with its security headers (P1-10).
   preview: {

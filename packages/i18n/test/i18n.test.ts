@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import ar from '../src/messages/ar.json' with { type: 'json' };
 import en from '../src/messages/en.json' with { type: 'json' };
-import { compareCatalogs } from '../src/catalog.ts';
+import { compareCatalogs, compileMessageCatalog } from '../src/catalog.ts';
 import { formatCurrency, formatDate, formatList, formatNumber } from '../src/format.ts';
 import {
   DEFAULT_LOCALE,
@@ -148,5 +148,38 @@ describe('compareCatalogs', () => {
 
   it('accepts the shipped Arabic catalog against the English one', () => {
     expect(compareCatalogs(en, ar)).toEqual([]);
+  });
+});
+
+describe('compileMessageCatalog (P1-11)', () => {
+  const catalog = {
+    plain: 'Save changes',
+    greeting: 'Hello {name}',
+    items:
+      '{count, plural, zero {no items} one {one item} two {two items} few {# items} many {# items} other {# items}}',
+    status: '{status, select, active {Active} archived {Archived} other {Unknown}}',
+    price: 'Total: {amount, number}',
+    bold: 'Read <b>this</b> first',
+  };
+  const values = { name: 'Rania', count: 3, status: 'archived', amount: 1234.5 };
+
+  it('formats the parsed trees exactly like the strings, in both languages', () => {
+    const compiled = compileMessageCatalog(catalog) as unknown as typeof catalog;
+    for (const locale of ['ar', 'en'] as const) {
+      const fromStrings = createTranslator(locale, catalog);
+      const fromTrees = createTranslator(locale, compiled);
+      for (const key of Object.keys(catalog) as (keyof typeof catalog)[]) {
+        const tagValues = { ...values, b: (chunks: unknown) => `*${String(chunks)}*` };
+        expect(fromTrees(key, key === 'bold' ? tagValues : values)).toBe(
+          fromStrings(key, key === 'bold' ? tagValues : values),
+        );
+      }
+    }
+  });
+
+  it('compiles the shared catalogs, and stops at a broken message', () => {
+    expect(Object.keys(compileMessageCatalog(en))).toEqual(Object.keys(en));
+    expect(Object.keys(compileMessageCatalog(ar))).toEqual(Object.keys(ar));
+    expect(() => compileMessageCatalog({ broken: 'Hello {name' })).toThrow();
   });
 });

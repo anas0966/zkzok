@@ -2,7 +2,7 @@
 
 # Module `ui`
 
-59 functions · calls into: —
+60 functions · calls into: —
 
 ### `Alert`
 
@@ -436,6 +436,21 @@ RadioGroup({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Ro
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 - **See:** `Radio` — its items.
+
+### `readInitials`
+
+Makes up to two initials from a name, for `Avatar`'s fallback.
+
+```ts
+readInitials(name: string): string
+```
+
+- **File:** `packages/ui/src/components/avatar.tsx:68`
+- **Param `name`:** A person's or store's name.
+- **Returns:** The initials, upper-cased.
+- **Calls:** —
+- **Called by:** [`admin.ActivityPage`](admin.md#activitypage)
+- **See:** `Avatar` — shows them when there is no picture.
 
 ### `readPreferredColorTheme`
 

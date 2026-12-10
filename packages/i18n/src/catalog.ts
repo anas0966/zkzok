@@ -96,3 +96,20 @@ export function compareCatalogs(
   }
   return problems;
 }
+
+/** A catalog whose messages are already parsed: key → ICU syntax tree. */
+export type CompiledMessageCatalog = Readonly<Record<string, MessageFormatElement[]>>;
+
+/**
+ * Parses every message of a catalog ahead of time (at build). The browser then formats the
+ * trees directly and ships no ICU parser (P1-11: the admin's first-load budget).
+ *
+ * @param catalog - Messages in ICU syntax.
+ * @returns The same keys with their syntax trees.
+ * @throws SyntaxError when a message is not valid ICU (the build stops).
+ * @see createTranslator - accepts the result in place of the strings.
+ * @see compareCatalogs - checks the catalogs before this runs.
+ */
+export function compileMessageCatalog(catalog: MessageCatalog): CompiledMessageCatalog {
+  return Object.fromEntries(Object.entries(catalog).map(([key, message]) => [key, parse(message)]));
+}

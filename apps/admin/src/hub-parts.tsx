@@ -10,8 +10,9 @@ import { useI18n } from '@zkzok/i18n/react';
 import { Badge, type BadgeProps } from '@zkzok/ui';
 import { useCurrentAccount } from './current-account.ts';
 import type { AdminCatalog } from './messages.ts';
-import { STORES_QUERY_KEY } from './session.ts';
-import { fetchMyStores, type SetupStore } from './setup-api.ts';
+
+import type { SetupStore } from './setup-api.ts';
+import { MY_STORES_QUERY } from './session.ts';
 
 /** One day in milliseconds. */
 const DAY_MS = 86_400_000;
@@ -40,7 +41,7 @@ export interface AccountStores {
  */
 export function useAccountStores(): AccountStores {
   const { account, isPending } = useCurrentAccount();
-  const stores = useQuery({ queryKey: STORES_QUERY_KEY, queryFn: fetchMyStores });
+  const stores = useQuery(MY_STORES_QUERY);
   return {
     account,
     stores: (stores.data ?? []).filter((store) => store.accountId === account?.id),

@@ -21,6 +21,14 @@ import {
 
 afterAll(closeIdentityHarness);
 
+// Moves matching codes and links one second into the past, as if their time had run out.
+async function expireVerifications(identifierPattern: string): Promise<void> {
+  await client.db
+    .update(authVerifications)
+    .set({ expiresAt: new Date(Date.now() - 1000) })
+    .where(like(authVerifications.identifier, identifierPattern));
+}
+
 describe('sign-up and email code (screens 01, 02)', () => {
   it('creates the user without a session and emails a 6-digit code in the request language', async () => {
     const email = newEmail();
@@ -63,6 +71,17 @@ describe('sign-up and email code (screens 01, 02)', () => {
     const body = (await session.json()) as { user: { email: string; emailVerified: boolean } };
     expect(body.user.email).toBe(email);
     expect(body.user.emailVerified).toBe(true);
+  });
+
+  it('refuses a correct code once its 10 minutes have passed (P1-11)', async () => {
+    const email = newEmail();
+    await callAuth('/sign-up/email', { name: 'R', email, password: PASSWORD });
+    const otp = readCode(await waitForSentEmail(email));
+    await expireVerifications(`%${email}%`);
+    const late = await callAuth('/email-otp/verify-email', { email, otp });
+    expect(late.status).toBe(400);
+    const [row] = await client.db.select().from(users).where(eq(users.email, email));
+    expect(row?.emailVerified).toBe(false);
   });
 
   it('voids the code after 3 wrong guesses', async () => {
@@ -178,6 +197,19 @@ describe('password reset (screens 51, 52)', () => {
     const message = await waitForSentEmail(email, 2);
     expect(message.text).toMatch(new RegExp(`${APP_URL}/reset-password\\?token=\\S+`));
     expect(message.text).toContain('30');
+  });
+
+  it('refuses a reset link once its 30 minutes have passed (P1-11)', async () => {
+    const email = newEmail();
+    await createVerifiedUser(email);
+    await callAuth('/request-password-reset', { email });
+    const link = /reset-password\?token=(\S+)/.exec((await waitForSentEmail(email, 2)).text);
+    const token = decodeURIComponent(link?.[1] ?? '');
+    await expireVerifications(`reset-password:${token}`);
+    const late = await callAuth('/reset-password', { token, newPassword: 'new password 2' });
+    expect(late.status).toBe(400);
+    const signIn = await callAuth('/sign-in/email', { email, password: PASSWORD });
+    expect(signIn.status).toBe(200);
   });
 
   it('enforces the policy, then sets the password and ends every other session', async () => {

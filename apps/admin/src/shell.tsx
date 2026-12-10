@@ -21,6 +21,7 @@ import {
   SidebarItem,
   Switch,
   type IconName,
+  readInitials,
 } from '@zkzok/ui';
 import { useLayoutEffect, useState } from 'react';
 import { fetchApiHealth } from './api.ts';
@@ -34,8 +35,7 @@ import {
 import { useAccountStores } from './hub-parts.tsx';
 import type { AdminCatalog } from './messages.ts';
 import { AccountNotices } from './pages.tsx';
-import { readInitials } from './team-dialogs.tsx';
-import { SESSION_QUERY_KEY } from './session.ts';
+import { SESSION_QUERY_KEY, SESSION_STALE_MS } from './session.ts';
 
 /** The current store's sections: path under `/s/$storeId`, icon and label key. */
 const STORE_NAVIGATION = [
@@ -220,7 +220,11 @@ export function ApiStatusBadge(): React.JSX.Element {
 function AccountMenu(): React.JSX.Element {
   const { t } = useI18n<AdminCatalog>();
   // Already loaded by the `_app` route guard.
-  const session = useQuery({ queryKey: SESSION_QUERY_KEY, queryFn: fetchSession });
+  const session = useQuery({
+    queryKey: SESSION_QUERY_KEY,
+    queryFn: fetchSession,
+    staleTime: SESSION_STALE_MS,
+  });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const logOut = useMutation({
