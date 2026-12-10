@@ -65,3 +65,46 @@ export function readResetPasswordSearch(search: Record<string, unknown>): ResetP
   const token = readOptionalText(search['token']);
   return token ? { token } : {};
 }
+
+/** Tabs of the products list (screen 15). */
+export const PRODUCT_TABS = ['all', 'active', 'draft', 'archived'] as const;
+export type ProductTab = (typeof PRODUCT_TABS)[number];
+
+/** Rows per page the products list offers. */
+export const PRODUCT_PAGE_SIZES = [10, 25, 50, 100] as const;
+
+/** `/s/$storeId/products`: tab, search, filters, page and view, so a list can be shared. */
+export interface ProductListSearch {
+  readonly tab?: ProductTab;
+  readonly q?: string;
+  readonly vendor?: string;
+  readonly type?: string;
+  readonly page?: number;
+  readonly size?: (typeof PRODUCT_PAGE_SIZES)[number];
+  readonly view?: 'grid';
+}
+
+/**
+ * Reads the products list parameters, keeping only valid ones (defaults are left out, so
+ * the plain address is the default list).
+ *
+ * @param search - Raw search parameters.
+ * @returns Only the valid ones.
+ */
+export function readProductListSearch(search: Record<string, unknown>): ProductListSearch {
+  const tab = PRODUCT_TABS.find((value) => value === search['tab'] && value !== 'all');
+  const page = Number(search['page']);
+  const size = PRODUCT_PAGE_SIZES.find((value) => value === Number(search['size']) && value !== 25);
+  const q = readOptionalText(search['q'])?.slice(0, 255);
+  const vendor = readOptionalText(search['vendor']);
+  const type = readOptionalText(search['type']);
+  return {
+    ...(tab ? { tab } : {}),
+    ...(q ? { q } : {}),
+    ...(vendor ? { vendor } : {}),
+    ...(type ? { type } : {}),
+    ...(Number.isInteger(page) && page > 1 && page <= 10_000 ? { page } : {}),
+    ...(size ? { size } : {}),
+    ...(search['view'] === 'grid' ? { view: 'grid' as const } : {}),
+  };
+}

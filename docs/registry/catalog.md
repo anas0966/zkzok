@@ -50,7 +50,7 @@ createProductHandle(title: string): string
 - **Param `title`:** The product title.
 - **Returns:** The handle, at most `PRODUCT_LIMITS.handleLength` characters.
 - **Calls:** [`catalog.createHandleWithSuffix`](catalog.md#createhandlewithsuffix)
-- **Called by:** [`catalog.createProduct`](catalog.md#createproduct)
+- **Called by:** [`admin.SeoCard`](admin.md#seocard), [`catalog.createProduct`](catalog.md#createproduct)
 
 ### `deleteProducts`
 
@@ -169,7 +169,7 @@ listVariantCombinations(options: readonly { readonly values: readonly string[] }
 - **Param `options`:** The options and their values, in order.
 - **Returns:** The combinations.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.syncVariantsWithOptions`](admin.md#syncvariantswithoptions)
 
 ### `parseCatalogInput`
 

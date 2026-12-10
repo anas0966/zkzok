@@ -575,6 +575,11 @@ type Store {
   languages: [StorefrontLanguage!]!
   name: String!
   otherMarkets: [Country!]!
+
+  """
+  What the signed-in person may do in this store (P2-04: the admin shows or hides edits).
+  """
+  permissions: [AreaPermission!]!
   plan: Plan
   primaryMarket: Country
   sellingStage: SellingStage!

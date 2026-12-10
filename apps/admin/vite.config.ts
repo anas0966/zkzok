@@ -4,10 +4,16 @@
  */
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { compileMessageCatalog } from '@zkzok/i18n';
 import { defineConfig, type Plugin } from 'vite';
-import { ADMIN_SECURITY_HEADERS } from './src/security-headers.ts';
+import { buildAdminSecurityHeaders, readMediaOrigins } from './src/security-headers.ts';
+
+// The media origins the preview's policy allows come from the repository's .env (CI copies
+// it from .env.example); variables already set win.
+const ENV_FILE = new URL('../../.env', import.meta.url);
+if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 /** The translation catalogs the admin imports (its own and the shared ones). */
 const MESSAGE_CATALOG = /[\\/]messages[\\/](ar|en)\.json$/u;
@@ -80,6 +86,6 @@ export default defineConfig({
     port: 4320,
     strictPort: true,
     proxy: API_PROXY,
-    headers: ADMIN_SECURITY_HEADERS,
+    headers: buildAdminSecurityHeaders(readMediaOrigins(process.env)),
   },
 });

@@ -82,7 +82,7 @@ describe('runRegistryCli --check', () => {
     expect(runRegistryCli(['--check', '--root', repo])).toBe(1);
     expect(runRegistryCli(['--root', repo])).toBe(0);
     expect(runRegistryCli(['--check', '--root', repo])).toBe(0);
-  });
+  }, 30_000); // Builds a TypeScript program twice: slow while the whole check runs in parallel.
 });
 
 describe('normalizeTypeText', () => {

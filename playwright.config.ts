@@ -9,6 +9,8 @@ import { defineConfig } from '@playwright/test';
 import { buildTestMatrixProjects, TEST_BROWSERS } from './packages/testing/src/matrix.ts';
 
 const isCi = process.env['CI'] === 'true';
+// Tests compare against settings of the local services (e.g. the admin's media origins).
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 /**
  * Chromium preinstalled in the cloud work environment. Its revision can lag the Playwright

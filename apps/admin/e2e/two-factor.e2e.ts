@@ -10,7 +10,14 @@ import {
   generateUnusedTotpCode,
   readTestMatrix,
 } from '@zkzok/testing';
-import { ADMIN_URL, TEST_PASSWORD, TEXT, signInAsNewUser, signOutFromAdmin } from './session.ts';
+import {
+  ADMIN_URL,
+  TEST_PASSWORD,
+  TEXT,
+  readClientHeaders,
+  signInAsNewUser,
+  signOutFromAdmin,
+} from './session.ts';
 
 type Text = (typeof TEXT)[keyof typeof TEXT];
 
@@ -93,14 +100,14 @@ test('keeps the admin closed between the password and the second step', async ({
   const text = TEXT[locale];
   const email = await signInAsNewUser(page);
   const enable = await page.request.post(`${ADMIN_URL}/api/auth/two-factor/enable`, {
-    headers: { origin: ADMIN_URL },
+    headers: readClientHeaders(page),
     // eslint-disable-next-line id-denylist -- Playwright's request option name.
     data: { password: TEST_PASSWORD },
   });
   const { totpURI } = (await enable.json()) as { totpURI: string };
   const secret = new URL(totpURI).searchParams.get('secret') ?? '';
   await page.request.post(`${ADMIN_URL}/api/auth/two-factor/verify-totp`, {
-    headers: { origin: ADMIN_URL },
+    headers: readClientHeaders(page),
     // eslint-disable-next-line id-denylist -- Playwright's request option name.
     data: { code: generateTotpCode(secret) },
   });

@@ -1,5 +1,4 @@
-import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { compareCatalogs } from '@zkzok/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,9 +11,26 @@ import {
   readSafeRedirectPath,
   readTotpSecret,
 } from '../src/auth.ts';
-import { AdminApp } from '../src/app.tsx';
-import { loadAdminCatalog } from '../src/messages.ts';
 import { chooseStoreHomeId } from '../src/router.tsx';
+import {
+  BACKUP_CODES,
+  DONE_STORE,
+  FAKE_ACCOUNT,
+  ROLE_AREAS,
+  TAKEN_SUBDOMAIN,
+  TOTP_URI,
+  USER,
+  fail,
+  fakeMember,
+  fakeRole,
+  fakeState,
+  findSidebarNavigation,
+  ok,
+  renderAdmin,
+  stubApi,
+  twoFactorRequired,
+  type FakeStore,
+} from './admin-harness.tsx';
 
 // Answers /api/health/ready with the given status code and body.
 function stubHealth(status: number, body: unknown): void {
@@ -41,457 +57,6 @@ describe('fetchApiHealth', () => {
     await expect(fetchApiHealth()).rejects.toThrow(/502/);
   });
 });
-
-// A signed-in user for the fake API.
-const USER = {
-  id: '0193a000-0000-7000-8000-0000000000c1',
-  name: 'Rania Odeh',
-  email: 'rania@odeh.test',
-  twoFactorEnabled: false,
-};
-
-// A store as the fake GraphQL API keeps it.
-type FakeStore = Record<string, unknown> & { id: string; name: string; setupStep: string };
-
-// A finished store, so the guard lets signed-in tests into the admin.
-const DONE_STORE: FakeStore = {
-  id: 'store-done',
-  accountId: 'account-1',
-  name: 'Odeh Home',
-  subdomain: 'odeh-home',
-  address: 'odeh-home.zkzok.com',
-  industry: 'home',
-  country: 'JO',
-  sellingStage: 'online',
-  setupStep: 'done',
-  languages: ['ar', 'en'],
-  defaultLanguage: 'ar',
-  currencies: ['JOD', 'USD'],
-  defaultCurrency: 'JOD',
-  primaryMarket: 'JO',
-  otherMarkets: [],
-  plan: 'pro',
-  billingInterval: 'monthly',
-  trialEndsAt: '2026-12-23T10:00:00.000Z',
-  status: 'active',
-  archivedAt: null,
-};
-
-const TAKEN_SUBDOMAIN = 'taken-shop';
-
-// Answers the wizard's GraphQL operations against an in-memory list of stores.
-function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]): Response {
-  const query = String(body['query']);
-  const variables = (body['variables'] ?? {}) as Record<string, unknown>;
-  const input = (variables['input'] ?? {}) as Record<string, unknown>;
-  // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
-  const reply = (result: unknown) => new Response(JSON.stringify({ data: result }));
-  const find = () => stores.find((store) => store.id === variables['id']) ?? null;
-  if (query.includes('setupOptions')) {
-    return reply({
-      setupOptions: {
-        storefrontDomain: 'zkzok.com',
-        trialDays: 14,
-        yearlyDiscountPercent: 20,
-        plans: [
-          { id: 'basic', monthlyPriceUsd: 29, popular: false },
-          { id: 'pro', monthlyPriceUsd: 79, popular: true },
-          { id: 'advanced', monthlyPriceUsd: 299, popular: false },
-        ],
-      },
-    });
-  }
-  if (query.includes('subdomainAvailability')) {
-    const subdomain = String(variables['subdomain']);
-    return reply({
-      subdomainAvailability: { subdomain, problem: subdomain === TAKEN_SUBDOMAIN ? 'taken' : null },
-    });
-  }
-  if (query.includes('createStore')) {
-    if (input['subdomain'] === TAKEN_SUBDOMAIN) {
-      return new Response(
-        JSON.stringify({
-          errors: [{ extensions: { code: 'SUBDOMAIN_TAKEN', field: 'subdomain' } }],
-        }),
-      );
-    }
-    const store: FakeStore = {
-      ...DONE_STORE,
-      ...input,
-      id: `store-${String(stores.length + 1)}`,
-      name: String(input['name']),
-      address: `${String(input['subdomain'])}.zkzok.com`,
-      setupStep: 'markets',
-      status: 'setup',
-      languages: [],
-      currencies: [],
-      defaultLanguage: null,
-      defaultCurrency: null,
-      primaryMarket: null,
-      plan: null,
-      billingInterval: null,
-      trialEndsAt: null,
-    };
-    stores.push(store);
-    return reply({ createStore: store });
-  }
-  // A person with no store belongs to no account yet (the guard then opens the wizard).
-  if (query.includes('myAccounts'))
-    return reply({ myAccounts: stores.length > 0 ? fakeAccounts : [] });
-  if (query.includes('archiveStore') || query.includes('restoreStore')) {
-    const target = find();
-    const archiving = query.includes('archiveStore');
-    if (target) {
-      Object.assign(target, {
-        archivedAt: archiving ? '2026-12-09T10:00:00.000Z' : null,
-        status: archiving ? 'archived' : 'active',
-      });
-    }
-    return reply({ [archiving ? 'archiveStore' : 'restoreStore']: target });
-  }
-  const roleAnswer = answerRolesGraphql(query, variables, input);
-  if (roleAnswer) return roleAnswer;
-  const teamAnswer = answerTeamGraphql(query, variables);
-  if (teamAnswer) return teamAnswer;
-  const store = find();
-  if (query.includes('updateStoreMarkets') && store) {
-    Object.assign(store, input, {
-      setupStep: store.setupStep === 'markets' ? 'plan' : store.setupStep,
-    });
-    return reply({ updateStoreMarkets: store });
-  }
-  if (query.includes('chooseStorePlan') && store) {
-    Object.assign(store, input, {
-      setupStep: 'done',
-      status: 'trial',
-      trialEndsAt: '2026-12-23T10:00:00.000Z',
-    });
-    return reply({ chooseStorePlan: store });
-  }
-  if (query.includes('store(id')) return reply({ store });
-  if (query.includes('myStores')) return reply({ myStores: stores });
-  return new Response(JSON.stringify({ errors: [{ extensions: { code: 'INTERNAL' } }] }));
-}
-
-// The fake account's roles (screen 85), shared by the roles tests and reset in each.
-const ROLE_AREAS = [
-  'orders',
-  'refunds',
-  'products',
-  'customers',
-  'marketing',
-  'analytics',
-  'payouts',
-  'warehouses',
-  'settings',
-  'ai',
-];
-// A role with the given levels (others none).
-const fakeRole = (
-  id: string,
-  name: string,
-  template: string | null,
-  levels: Record<string, string> = {},
-  memberCount = 0,
-) => ({
-  id,
-  name,
-  template,
-  memberCount,
-  permissions: ROLE_AREAS.map((area) => ({ area, level: levels[area] ?? 'none', export: false })),
-  limits: { hideCustomerContact: false, refundApprovalThresholdUsd: null },
-});
-let fakeRoles: ReturnType<typeof fakeRole>[] = [];
-
-// Answers the roles operations, or `null` for other operations.
-function answerRolesGraphql(
-  query: string,
-  variables: Record<string, unknown>,
-  input: Record<string, unknown>,
-): Response | null {
-  const reply = (result: unknown) =>
-    // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
-    new Response(JSON.stringify({ data: result }));
-  const fail = (code: string) =>
-    new Response(JSON.stringify({ errors: [{ extensions: { code } }] }));
-  if (query.includes('accountRoles'))
-    return reply({ accountRoles: { ownerCount: 1, roles: fakeRoles } });
-  if (query.includes('createRole')) {
-    if (fakeRoles.some((role) => role.name === input['name'])) return fail('NAME_TAKEN');
-    const created = {
-      ...fakeRole(`role-${String(fakeRoles.length + 1)}`, String(input['name']), null),
-      permissions: input['permissions'] as never,
-    };
-    fakeRoles.push(created);
-    return reply({ createRole: created });
-  }
-  if (query.includes('updateRole')) {
-    const role = fakeRoles.find((item) => item.id === variables['id']);
-    if (role) Object.assign(role, { permissions: input['permissions'], limits: input['limits'] });
-    return reply({ updateRole: role });
-  }
-  if (query.includes('deleteRole')) {
-    const role = fakeRoles.find((item) => item.id === variables['id']);
-    if (role && role.memberCount > 0) return fail('ROLE_IN_USE');
-    fakeRoles = fakeRoles.filter((item) => item.id !== variables['id']);
-    return reply({ deleteRole: true });
-  }
-  return null;
-}
-
-// The fake account: its owner may do everything.
-const FAKE_ACCOUNT = {
-  id: 'account-1',
-  name: 'Odeh Retail',
-  isOwner: true,
-  twoFactorSetupRequired: false,
-  permissions: ROLE_AREAS.map((area) => ({ area, level: 'edit', export: true })),
-};
-
-// The accounts the fake API answers with (the switcher tests add a second one).
-let fakeAccounts: Record<string, unknown>[] = [FAKE_ACCOUNT];
-
-// The fake team (screen 09), shared by the team tests and reset in each.
-const fakeMember = (
-  userId: string,
-  name: string,
-  stores: { roleId: string; roleName: string; roleTemplate: string | null }[],
-  extra: Record<string, unknown> = {},
-) => ({
-  userId,
-  name,
-  email: `${name.split(' ')[0]?.toLowerCase() ?? 'x'}@odeh.test`,
-  isOwner: false,
-  twoFactorEnabled: true,
-  twoFactorRequired: false,
-  lastActiveAt: null,
-  joinedAt: '2026-12-01T10:00:00.000Z',
-  stores: stores.map((store) => ({ storeId: 'store-done', storeName: 'Odeh Home', ...store })),
-  ...extra,
-});
-let fakeMembers: ReturnType<typeof fakeMember>[] = [];
-let fakeInvitations: Record<string, unknown>[] = [];
-
-// The fake activity log (screen 86): two pages.
-const fakeEvent = (id: string, action: string, details: Record<string, unknown>, extra = {}) => ({
-  id,
-  occurredAt: new Date().toISOString(),
-  actorType: 'user',
-  actorUserId: 'user-lina',
-  actorName: 'Lina Khalil',
-  action,
-  category: action.slice(0, action.indexOf('.')),
-  storeIds: ['store-done'],
-  details: JSON.stringify(details),
-  source: 'web',
-  ipMasked: '94.249.x.x',
-  ...extra,
-});
-const fakeEvents = [
-  fakeEvent('event-1', 'team.invited', {
-    email: 'sami@odeh.test',
-    stores: [{ storeName: 'Odeh Home', roleName: 'Accountant', roleTemplate: 'accountant' }],
-  }),
-  fakeEvent('event-2', 'security.signInFailed', {}, { storeIds: [], actorName: 'Omar Saeed' }),
-  fakeEvent(
-    'event-3',
-    'store.planChosen',
-    { storeName: 'Odeh Home', plan: 'pro' },
-    {
-      occurredAt: '2026-11-30T14:05:00.000Z',
-    },
-  ),
-];
-
-// What the invitation link `good` offers (screen 55).
-const FAKE_PREVIEW = {
-  accountName: 'Odeh Retail',
-  inviterName: 'Ahmad Odeh',
-  email: 'lina@odeh.test',
-  name: 'Lina',
-  twoFactorRequired: false,
-  hasAccount: false,
-  expiresAt: '2026-12-16T10:00:00.000Z',
-  stores: [
-    {
-      storeId: 'store-done',
-      storeName: 'Odeh Home',
-      roleName: 'Accountant',
-      roleTemplate: 'accountant',
-      permissions: ROLE_AREAS.map((area) => ({
-        area,
-        level: area === 'orders' ? 'view' : 'none',
-        export: false,
-      })),
-    },
-  ],
-};
-
-// Answers the team operations, or `null` for other operations.
-function answerTeamGraphql(query: string, variables: Record<string, unknown>): Response | null {
-  const reply = (result: unknown) =>
-    // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
-    new Response(JSON.stringify({ data: result }));
-  const fail = (code: string) =>
-    new Response(JSON.stringify({ errors: [{ extensions: { code } }] }));
-  if (query.includes('activityLog')) {
-    const after = variables['after'];
-    return reply({
-      activityLog:
-        after === 'page-2'
-          ? { events: [fakeEvents[2]], nextCursor: null }
-          : { events: fakeEvents.slice(0, 2), nextCursor: 'page-2' },
-    });
-  }
-  if (query.includes('teamMembers')) return reply({ teamMembers: fakeMembers });
-  if (query.includes('teamInvitations')) return reply({ teamInvitations: fakeInvitations });
-  if (query.includes('updateTeamMember')) return reply({ updateTeamMember: true });
-  if (query.includes('removeTeamMember')) {
-    fakeMembers = fakeMembers.filter((member) => member.userId !== variables['user']);
-    return reply({ removeTeamMember: true });
-  }
-  if (query.includes('transferAccountOwnership')) {
-    return variables['confirmation'] === 'Odeh Retail'
-      ? reply({ transferAccountOwnership: true })
-      : fail('CONFIRMATION_MISMATCH');
-  }
-  if (query.includes('inviteTeamMember')) {
-    const input = variables['input'] as Record<string, unknown>;
-    if (fakeMembers.some((member) => member.email === input['email']))
-      return fail('ALREADY_MEMBER');
-    const invitation = {
-      id: `invite-${String(fakeInvitations.length + 1)}`,
-      email: input['email'],
-      name: input['name'],
-      twoFactorRequired: input['twoFactorRequired'],
-      sentAt: '2026-12-09T10:00:00.000Z',
-      expiresAt: '2026-12-16T10:00:00.000Z',
-      stores: input['stores'],
-    };
-    fakeInvitations.push(invitation);
-    return reply({ inviteTeamMember: invitation });
-  }
-  if (query.includes('resendInvitation'))
-    return reply({ resendInvitation: { id: variables['id'] } });
-  if (query.includes('revokeInvitation')) {
-    fakeInvitations = fakeInvitations.filter((invitation) => invitation['id'] !== variables['id']);
-    return reply({ revokeInvitation: true });
-  }
-  if (query.includes('acceptInvitation')) {
-    return reply({
-      acceptInvitation: {
-        accountId: 'account-1',
-        storeIds: ['store-done'],
-        twoFactorSetupRequired: false,
-      },
-    });
-  }
-  if (query.includes('invitation(token')) {
-    if (variables['token'] === 'good') return reply({ invitation: FAKE_PREVIEW });
-    if (variables['token'] === 'known') {
-      return reply({ invitation: { ...FAKE_PREVIEW, email: USER.email, hasAccount: true } });
-    }
-    return fail('INVITATION_INVALID');
-  }
-  return null;
-}
-
-// Paths whose success opens a session (unless sign-in asks for a second step).
-const SESSION_OPENERS = new Set([
-  '/auth/sign-in/email',
-  '/auth/email-otp/verify-email',
-  '/auth/two-factor/verify-totp',
-  '/auth/two-factor/verify-backup-code',
-  '/auth/passkey/verify-authentication',
-  '/auth/invitation/sign-up',
-]);
-
-// Fakes the API: health answers ready unless `healthDown`, the session follows sign-in,
-// sign-out and two-factor changes, and `routes` overrides any path under /api.
-function stubApi({
-  signedIn = false,
-  healthDown = false,
-  twoFactor = false,
-  stores = [DONE_STORE],
-  routes = {},
-}: {
-  signedIn?: boolean;
-  healthDown?: boolean;
-  twoFactor?: boolean;
-  stores?: FakeStore[];
-  routes?: Record<string, (body: Record<string, unknown>) => Response>;
-} = {}): { requests: { path: string; body: Record<string, unknown>; language: string | null }[] } {
-  let session = signedIn;
-  let twoFactorEnabled = twoFactor;
-  const requests: { path: string; body: Record<string, unknown>; language: string | null }[] = [];
-  vi.stubGlobal('fetch', (input: string, init: RequestInit = {}) => {
-    const path = input.replace(/^\/api/, '');
-    const body =
-      typeof init.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
-    const language = new Headers(init.headers).get('accept-language');
-    requests.push({ path, body, language });
-    const json = (value: unknown, status = 200) =>
-      Promise.resolve(new Response(JSON.stringify(value), { status }));
-    const override = routes[path];
-    if (override) {
-      const response = override(body);
-      const secondStep = response.headers.get('x-test-two-factor') === 'required';
-      if (response.ok && SESSION_OPENERS.has(path) && !secondStep) {
-        if (session && path === '/auth/two-factor/verify-totp') twoFactorEnabled = true;
-        session = true;
-      }
-      if (response.ok && path === '/auth/two-factor/disable') twoFactorEnabled = false;
-      return Promise.resolve(response);
-    }
-    if (path === '/health/ready') {
-      return healthDown
-        ? Promise.reject(new TypeError('Failed to fetch'))
-        : json({ status: 'ready' });
-    }
-    if (path === '/auth/get-session') {
-      return json(session ? { user: { ...USER, twoFactorEnabled }, session: {} } : null);
-    }
-    if (path === '/auth/passkey/list') return json([]);
-    if (path === '/graphql') return Promise.resolve(answerGraphql(body, stores));
-    if (path === '/auth/sign-out') {
-      session = false;
-      return json({ success: true });
-    }
-    return json({ status: true });
-  });
-  return { requests };
-}
-
-// Both catalogs, loaded the way the app loads them.
-const CATALOGS = { en: await loadAdminCatalog('en'), ar: await loadAdminCatalog('ar') };
-
-// The sidebar's navigation (the phone tab bar is also in the DOM, since jsdom applies no CSS).
-async function findSidebarNavigation(name: string): Promise<HTMLElement> {
-  return within(await screen.findByRole('complementary')).getByRole('navigation', { name });
-}
-
-// Renders the admin at a path.
-function renderAdmin(path: string, locale: 'ar' | 'en' = 'en'): void {
-  render(
-    <AdminApp
-      initialLocale={locale}
-      initialCatalog={CATALOGS[locale]}
-      history={createMemoryHistory({ initialEntries: [path] })}
-    />,
-  );
-}
-
-const ok = () => new Response(JSON.stringify({ status: true }), { status: 200 });
-// Sign-in that stops before the session: Better Auth asks for the second step.
-const twoFactorRequired = () =>
-  new Response(JSON.stringify({ twoFactorRedirect: true }), {
-    status: 200,
-    headers: { 'x-test-two-factor': 'required' },
-  });
-const BACKUP_CODES = ['aaaaa-11111', 'bbbbb-22222', 'ccccc-33333', 'ddddd-44444'];
-const TOTP_URI = 'otpauth://totp/zkzok:rania%40odeh.test?secret=JBSWY3DPEHPK3PXP&issuer=zkzok';
-const fail = (status: number, code: string) =>
-  new Response(JSON.stringify({ code, message: code }), { status });
 
 describe('AdminApp shell', () => {
   it('shows the shell in Arabic, marks the current page, shows the API status and switches language', async () => {
@@ -1092,7 +657,7 @@ const cellName = (area: string, level: string): RegExp =>
 describe('roles & permissions (screen 85)', () => {
   // The account's roles: two templates and one custom role held by a member.
   function seedRoles(): void {
-    fakeRoles = [
+    fakeState.roles = [
       fakeRole(
         'role-admin',
         'Admin',
@@ -1199,19 +764,19 @@ describe('roles & permissions (screen 85)', () => {
 
 // The team the activity tests filter by.
 function seedTeamForActivity(): void {
-  fakeRoles = [fakeRole('role-accountant', 'Accountant', 'accountant', { orders: 'view' })];
-  fakeMembers = [fakeMember('user-lina', 'Lina Khalil', [])];
-  fakeInvitations = [];
+  fakeState.roles = [fakeRole('role-accountant', 'Accountant', 'accountant', { orders: 'view' })];
+  fakeState.members = [fakeMember('user-lina', 'Lina Khalil', [])];
+  fakeState.invitations = [];
 }
 
 describe('team (screens 09, 10, 55)', () => {
   // An owner (the signed-in person), an accountant and a member without two-factor.
   function seedTeam(): void {
-    fakeRoles = [
+    fakeState.roles = [
       fakeRole('role-accountant', 'Accountant', 'accountant', { orders: 'view', payouts: 'edit' }),
       fakeRole('role-support', 'Support', 'support', { orders: 'view', customers: 'edit' }),
     ];
-    fakeMembers = [
+    fakeState.members = [
       fakeMember(USER.id, USER.name, [], { email: USER.email, isOwner: true }),
       fakeMember('user-lina', 'Lina Khalil', [
         { roleId: 'role-accountant', roleName: 'Accountant', roleTemplate: 'accountant' },
@@ -1223,7 +788,7 @@ describe('team (screens 09, 10, 55)', () => {
         { twoFactorEnabled: false, lastActiveAt: '2026-12-08T09:30:00.000Z' },
       ),
     ];
-    fakeInvitations = [
+    fakeState.invitations = [
       {
         id: 'invite-1',
         email: 'sara@odeh.test',
@@ -1392,7 +957,7 @@ describe('team (screens 09, 10, 55)', () => {
         revokeObjectURL: () => undefined,
       }),
     );
-    fakeMembers.push(fakeMember('user-eq', '=HYPERLINK(1)', []));
+    fakeState.members.push(fakeMember('user-eq', '=HYPERLINK(1)', []));
     const { requests } = stubApi({ signedIn: true });
     renderAdmin('/team');
     await userEvent.click(await screen.findByRole('button', { name: 'Export' }));
@@ -1524,7 +1089,7 @@ describe('account hub (screens 07, 08) and switchers', () => {
   };
 
   afterEach(() => {
-    fakeAccounts = [FAKE_ACCOUNT];
+    fakeState.accounts = [FAKE_ACCOUNT];
     window.localStorage.clear();
   });
 
@@ -1591,7 +1156,7 @@ describe('account hub (screens 07, 08) and switchers', () => {
 
   it('switches between accounts, each with its own stores', async () => {
     seedTeamForActivity();
-    fakeAccounts = [FAKE_ACCOUNT, { ...FAKE_ACCOUNT, id: 'account-2', name: 'Sister Group' }];
+    fakeState.accounts = [FAKE_ACCOUNT, { ...FAKE_ACCOUNT, id: 'account-2', name: 'Sister Group' }];
     stubApi({ signedIn: true, stores: [{ ...DONE_STORE }, { ...OTHER_STORE }] });
     renderAdmin('/stores');
     expect(await screen.findByRole('heading', { name: 'Odeh Home' })).toBeInTheDocument();
@@ -1679,7 +1244,7 @@ describe('admin structure (P1-09)', () => {
 
 describe('phone layout (Figma 213, 224b; P1-11)', () => {
   beforeEach(() => {
-    fakeAccounts = [FAKE_ACCOUNT];
+    fakeState.accounts = [FAKE_ACCOUNT];
     window.localStorage.clear();
   });
 
@@ -1743,7 +1308,7 @@ describe('phone layout (Figma 213, 224b; P1-11)', () => {
   });
 
   it('hides billing from a member without it, and names the role', async () => {
-    fakeAccounts = [
+    fakeState.accounts = [
       {
         ...FAKE_ACCOUNT,
         isOwner: false,

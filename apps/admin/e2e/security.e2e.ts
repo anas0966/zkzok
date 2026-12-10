@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { readTestMatrix } from '@zkzok/testing';
-import { ADMIN_SECURITY_HEADERS } from '../src/security-headers.ts';
+import { buildAdminSecurityHeaders, readMediaOrigins } from '../src/security-headers.ts';
 import { ADMIN_URL, TEXT, signInAsNewUser } from './session.ts';
 
 /**
@@ -28,7 +28,9 @@ async function watchPolicyViolations(page: Page): Promise<() => Promise<string[]
 test('serves the admin with its security headers', async ({ page }) => {
   const response = await page.goto(`${ADMIN_URL}/sign-in`);
   const headers = response?.headers() ?? {};
-  for (const [name, value] of Object.entries(ADMIN_SECURITY_HEADERS)) {
+  for (const [name, value] of Object.entries(
+    buildAdminSecurityHeaders(readMediaOrigins(process.env)),
+  )) {
     expect(headers[name.toLowerCase()], name).toBe(value);
   }
   expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");

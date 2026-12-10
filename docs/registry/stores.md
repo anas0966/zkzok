@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-21 functions · calls into: accounts, core, db
+23 functions · calls into: accounts, core, db
 
 ### `archiveStore`
 
@@ -155,6 +155,22 @@ findUserStoreAccount(client: DatabaseClient, userId: string, storeId: string): P
 - **Called by:** [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess)
 - **See:** `findUserStore` — the store itself.
 
+### `formatDecimalUnits`
+
+Writes an integer of a smallest unit as plain decimal text ("0.350" for 350 grams in kg).
+
+```ts
+formatDecimalUnits(value: number, digits: number): string
+```
+
+- **File:** `packages/core/src/modules/stores/money.ts:78`
+- **Param `value`:** The integer (non-negative).
+- **Param `digits`:** Decimal digits of the smallest unit.
+- **Returns:** The decimal text.
+- **Calls:** —
+- **Called by:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
+- **See:** `parseDecimalUnits` — the way in.
+
 ### `formatMinorUnits`
 
 Writes an amount in minor units as plain decimal text with the currency's digits ("12.50"), for inputs and exports; for display use `formatCurrency` from `@zkzok/i18n`.
@@ -163,12 +179,12 @@ Writes an amount in minor units as plain decimal text with the currency's digits
 formatMinorUnits(minor: number, currency: StoreCurrency): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:66`
+- **File:** `packages/core/src/modules/stores/money.ts:92`
 - **Param `minor`:** The amount in minor units (a non-negative integer).
 - **Param `currency`:** Its currency.
 - **Returns:** The decimal text.
-- **Calls:** —
-- **Called by:** —
+- **Calls:** [`stores.formatDecimalUnits`](stores.md#formatdecimalunits)
+- **Called by:** [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatMinorAmount`](admin.md#formatminoramount)
 - **See:** `parseMinorUnits` — the way in.
 
 ### `listAccountStoreNames`
@@ -217,20 +233,37 @@ normalizeSubdomain(input: string): string
 - **Calls:** —
 - **Called by:** [`stores.checkSubdomainAvailability`](stores.md#checksubdomainavailability)
 
+### `parseDecimalUnits`
+
+Reads a typed decimal ("12.5", "١٢٫٥") as an integer of its smallest unit, given how many decimal digits that unit has (3 for grams typed in kilograms). Only plain decimals are accepted: no sign, grouping, exponent, or more digits than allowed (refused, never rounded).
+
+```ts
+parseDecimalUnits(text: string, digits: number, max: number): number | null
+```
+
+- **File:** `packages/core/src/modules/stores/money.ts:43`
+- **Param `text`:** The number as typed.
+- **Param `digits`:** Decimal digits of the smallest unit.
+- **Param `max`:** The largest value accepted, in the smallest unit.
+- **Returns:** The integer, or `null` when not a valid number.
+- **Calls:** —
+- **Called by:** [`stores.parseMinorUnits`](stores.md#parseminorunits)
+- **See:** `parseMinorUnits` — for amounts of money.
+
 ### `parseMinorUnits`
 
-Reads a typed amount ("12.5", "١٢٫٥") as an integer in the currency's minor unit. Only plain decimals are accepted: no sign, grouping, exponent, or more digits than the currency has (refused, never rounded).
+Reads a typed amount ("12.5", "١٢٫٥") as an integer in the currency's minor unit, with no more digits than the currency has.
 
 ```ts
 parseMinorUnits(text: string, currency: StoreCurrency): number | null
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:42`
+- **File:** `packages/core/src/modules/stores/money.ts:66`
 - **Param `text`:** The amount as typed.
 - **Param `currency`:** Its currency.
 - **Returns:** The amount in minor units, or `null` when not a valid amount.
-- **Calls:** —
-- **Called by:** —
+- **Calls:** [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
+- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertFormToInput`](admin.md#convertformtoinput)
 - **See:** `formatMinorUnits` — the way back.
 
 ### `readStoreStatus`

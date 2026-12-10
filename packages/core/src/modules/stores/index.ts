@@ -8,10 +8,12 @@ export * from './catalog.ts';
 export {
   CURRENCY_MINOR_DIGITS,
   MAX_MINOR_AMOUNT,
+  formatDecimalUnits,
   formatMinorUnits,
+  parseDecimalUnits,
   parseMinorUnits,
 } from './money.ts';
-export { registerStoreGraphql } from './graphql.ts';
+export { StoreType, registerStoreGraphql } from './graphql.ts';
 export { SETUP_STEPS, stores, storeSubdomains, type SetupStep } from './schema.ts';
 export {
   StoreSetupError,

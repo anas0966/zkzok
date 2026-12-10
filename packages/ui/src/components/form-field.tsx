@@ -44,9 +44,9 @@ export interface FormFieldProps {
   /** Visible label (Label/Default). */
   readonly label: string;
   /** Helper text under the control (Body/Small, muted). */
-  readonly helper?: string;
+  readonly helper?: string | undefined;
   /** Error message; replaces the helper, turns it destructive and marks the control invalid. */
-  readonly error?: string;
+  readonly error?: string | undefined;
   /** The control: Input, Textarea or a Select (its trigger picks up the field wiring). */
   readonly children: ReactNode;
   /** Extra classes for the wrapper. */

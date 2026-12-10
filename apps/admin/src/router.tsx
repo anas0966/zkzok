@@ -21,12 +21,16 @@ import {
   HomePage,
   NotFoundPage,
   OrdersPage,
-  ProductsPage,
   RouteErrorPage,
   SettingsPage,
 } from './pages.tsx';
 
-import { readResetPasswordSearch, readSignInSearch, readVerifyEmailSearch } from './search.ts';
+import {
+  readProductListSearch,
+  readResetPasswordSearch,
+  readSignInSearch,
+  readVerifyEmailSearch,
+} from './search.ts';
 import { readCachedSession, readCachedStores, MY_ACCOUNTS_QUERY } from './session.ts';
 import type { SetupStore } from './setup-api.ts';
 import { AdminShell } from './shell.tsx';
@@ -44,6 +48,12 @@ const ForgotPasswordPage = lazyRouteComponent(
 const ResetPasswordPage = lazyRouteComponent(() => import('./auth-pages.tsx'), 'ResetPasswordPage');
 const ActivityPage = lazyRouteComponent(() => import('./activity-page.tsx'), 'ActivityPage');
 const AcceptInvitePage = lazyRouteComponent(() => import('./invite-page.tsx'), 'AcceptInvitePage');
+const ProductsPage = lazyRouteComponent(() => import('./products-page.tsx'), 'ProductsPage');
+// The editor carries the rich-text editor (TipTap), so it loads only when opened (ADR-0018).
+const ProductEditorPage = lazyRouteComponent(
+  () => import('./product-editor/page.tsx'),
+  'ProductEditorPage',
+);
 const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
 const MorePage = lazyRouteComponent(() => import('./more-page.tsx'), 'MorePage');
 const RolesPage = lazyRouteComponent(() => import('./roles-page.tsx'), 'RolesPage');
@@ -327,7 +337,14 @@ const routeTree = rootRoute.addChildren([
     storeRoute.addChildren([
       createStoreSectionRoute('/', HomePage),
       createStoreSectionRoute('orders', STORE_SECTIONS.orders),
-      createStoreSectionRoute('products', STORE_SECTIONS.products),
+      createRoute({
+        getParentRoute: () => storeRoute,
+        path: 'products',
+        component: ProductsPage,
+        validateSearch: readProductListSearch,
+      }),
+      createStoreSectionRoute('products/new', ProductEditorPage),
+      createStoreSectionRoute('products/$productId', ProductEditorPage),
       createStoreSectionRoute('customers', STORE_SECTIONS.customers),
       createStoreSectionRoute('settings', STORE_SECTIONS.settings),
     ]),

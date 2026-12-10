@@ -17,6 +17,7 @@ import {
   createTestEmail,
   readVerificationCode,
   signInAsNewUser,
+  readClientHeaders,
   useOwnClientAddress,
   signOutFromAdmin,
 } from './session.ts';
@@ -143,7 +144,7 @@ test('resends a code that replaces the first', async ({ page }, testInfo) => {
   await useOwnClientAddress(page);
   const email = createTestEmail();
   await page.request.post(`${ADMIN_URL}/api/auth/sign-up/email`, {
-    headers: { origin: ADMIN_URL },
+    headers: readClientHeaders(page),
     // eslint-disable-next-line id-denylist -- Playwright's request option name.
     data: { name: 'E2E', email, password: TEST_PASSWORD },
   });

@@ -6,11 +6,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { waitForEmail } from '@zkzok/testing';
+import sharedAr from '@zkzok/i18n/messages/ar.json' with { type: 'json' };
+import sharedEn from '@zkzok/i18n/messages/en.json' with { type: 'json' };
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
 
-/** The admin's own texts, per language (tests find elements by them). */
-export const TEXT = { ar, en } as const;
+/** The admin's texts with the shared ones (`common.*`), per language (tests find elements by them). */
+export const TEXT = { ar: { ...sharedAr, ...ar }, en: { ...sharedEn, ...en } } as const;
 
 /**
  * Where Playwright opens the built admin (served on 127.0.0.1, playwright.config.ts). The
@@ -21,6 +23,9 @@ export const ADMIN_URL = 'http://localhost:4320';
 /** Password every test user gets; meets the policy (8+ characters with a number). */
 export const TEST_PASSWORD = 'e2e password 1';
 
+/** Each page's client address, for the requests a test sends itself. */
+const CLIENT_ADDRESSES = new WeakMap<Page, string>();
+
 /**
  * Gives the page its own client address (forwarded by the trusted admin proxy), so tests
  * running in parallel do not share per-address rate limits.
@@ -30,7 +35,26 @@ export const TEST_PASSWORD = 'e2e password 1';
  */
 export async function useOwnClientAddress(page: Page): Promise<void> {
   const address = `198.18.${String(randomInt(0, 255))}.${String(randomInt(1, 255))}`;
-  await page.context().setExtraHTTPHeaders({ 'x-forwarded-for': address });
+  CLIENT_ADDRESSES.set(page, address);
+  // Only the admin's own requests carry it: on cross-origin ones (images, uploads, P2-04) a
+  // custom header makes the browser ask for CORS permission no real browser would need.
+  await page
+    .context()
+    .route(`${ADMIN_URL}/**`, (route) =>
+      route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': address } }),
+    );
+}
+
+/**
+ * Headers for requests the test sends itself (not the browser): the admin's origin and the
+ * page's client address.
+ *
+ * @param page - The test page.
+ * @returns The headers.
+ */
+export function readClientHeaders(page: Page): Record<string, string> {
+  const address = CLIENT_ADDRESSES.get(page);
+  return { origin: ADMIN_URL, ...(address ? { 'x-forwarded-for': address } : {}) };
 }
 
 /**
@@ -72,7 +96,7 @@ async function requestGraphqlAsPage(
   variables: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
   const response = await page.request.post(`${ADMIN_URL}/api/graphql`, {
-    headers: { origin: ADMIN_URL, 'content-type': 'application/json' },
+    headers: { ...readClientHeaders(page), 'content-type': 'application/json' },
     // eslint-disable-next-line id-denylist -- Playwright's request option name.
     data: { query, variables },
   });
@@ -145,7 +169,7 @@ export async function signInAsNewUser(
 ): Promise<string> {
   await useOwnClientAddress(page);
   const email = createTestEmail();
-  const headers = { origin: ADMIN_URL };
+  const headers = readClientHeaders(page);
   const signUp = await page.request.post(`${ADMIN_URL}/api/auth/sign-up/email`, {
     headers,
     // eslint-disable-next-line id-denylist -- Playwright's request option name.

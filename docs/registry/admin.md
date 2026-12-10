@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-129 functions · calls into: i18n, identity, permissions, stores, ui
+166 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -201,18 +201,33 @@ BackupCodeList({ codes, }: { readonly codes: readonly string[]; }): React.JSX.El
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `buildAdminSecurityHeaders`
+
+Every security header of the admin document and its assets.
+
+```ts
+buildAdminSecurityHeaders(media: MediaOrigins): Readonly<Record<string, string>>
+```
+
+- **File:** `apps/admin/src/security-headers.ts:79`
+- **Param `media`:** The media origins to allow.
+- **Returns:** The headers.
+- **Calls:** [`admin.buildContentSecurityPolicy`](admin.md#buildcontentsecuritypolicy)
+- **Called by:** —
+
 ### `buildContentSecurityPolicy`
 
 Builds the Content-Security-Policy header value.
 
 ```ts
-buildContentSecurityPolicy(): string
+buildContentSecurityPolicy(media: MediaOrigins): string
 ```
 
-- **File:** `apps/admin/src/security-headers.ts:31`
-- **Returns:** The directives joined as the header expects (sent as `ADMIN_SECURITY_HEADERS`).
+- **File:** `apps/admin/src/security-headers.ts:46`
+- **Param `media`:** The media origins to allow.
+- **Returns:** The directives joined as the header expects.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.buildAdminSecurityHeaders`](admin.md#buildadminsecurityheaders)
 
 ### `buildCsv`
 
@@ -228,6 +243,36 @@ buildCsv(headings: readonly string[], rows: readonly (readonly string[])[]): str
 - **Returns:** The CSV text, with a BOM so spreadsheets read Arabic correctly.
 - **Calls:** —
 - **Called by:** [`admin.ActivityPage`](admin.md#activitypage)
+
+### `buildProductQueryKey`
+
+Builds a query key of the product screens. Every key of a store's catalog starts with `['products', storeId]`, so one invalidation refreshes lists, facets and products together.
+
+```ts
+buildProductQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[]
+```
+
+- **File:** `apps/admin/src/products-page.tsx:81`
+- **Param `storeId`:** The store.
+- **Param `parts`:** What is cached: `'store'`, `'facets'`, `'list', search`, `'product', id`.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
+
+### `calculateProfit`
+
+Profit and margin of a price and cost (screen 18 "Profit", "Margin").
+
+```ts
+calculateProfit(priceMinor: number | null, costMinor: number | null): { readonly profitMinor: number; readonly marginPercent: number } | null
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:293`
+- **Param `priceMinor`:** The price, in minor units.
+- **Param `costMinor`:** The cost per item, in minor units.
+- **Returns:** Profit in minor units and margin as a whole percentage, or `null` without both.
+- **Calls:** —
+- **Called by:** [`admin.PricingCard`](admin.md#pricingcard)
 
 ### `calculateStoreMonthlyUsd`
 
@@ -295,7 +340,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:166`
+- **File:** `apps/admin/src/router.tsx:176`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -331,6 +376,36 @@ confirmTwoFactorSetup(code: string): Promise<void>
 - **Calls:** —
 - **Called by:** [`admin.TwoFactorSetupPage`](admin.md#twofactorsetuppage)
 
+### `convertFormToInput`
+
+Checks the form and turns it into what the API saves. Problems are named by field, as the server names them (`variants.2.sku`), so both show the same way.
+
+```ts
+convertFormToInput(form: ProductForm, currency: StoreCurrency): { readonly input: ProductInput } | { readonly errors: ProductFormErrors }
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:346`
+- **Param `form`:** The form.
+- **Param `currency`:** The store currency.
+- **Returns:** The input, or the problems by field.
+- **Calls:** [`stores.parseMinorUnits`](stores.md#parseminorunits)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+
+### `convertProductToForm`
+
+Turns a saved product into the editor's form.
+
+```ts
+convertProductToForm(product: ProductRecord, currency: StoreCurrency): ProductForm
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:202`
+- **Param `product`:** The product as the API sends it.
+- **Param `currency`:** The store currency.
+- **Returns:** The form.
+- **Calls:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+
 ### `createAccountRole`
 
 Creates a custom role ("New role", "Duplicate").
@@ -355,7 +430,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:374`
+- **File:** `apps/admin/src/router.tsx:391`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -363,6 +438,32 @@ createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRoute
 - **Called by:** [`admin.AdminApp`](admin.md#adminapp)
 - **See:** `AdminShell` — the signed-in layout.
 - **See:** `AuthLayout` — the guest layout.
+
+### `createEmptyProductForm`
+
+The form of a new product: a draft with one variant and nothing typed.
+
+```ts
+createEmptyProductForm(): ProductForm
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:140`
+- **Returns:** The empty form.
+- **Calls:** —
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+
+### `createFormKey`
+
+Makes a key for a row created while editing (React lists need a stable one).
+
+```ts
+createFormKey(): string
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:111`
+- **Returns:** A key unique in this page.
+- **Calls:** —
+- **Called by:** [`admin.VariantsCard`](admin.md#variantscard), [`admin.syncVariantsWithOptions`](admin.md#syncvariantswithoptions)
 
 ### `createRolesQueryKey`
 
@@ -400,7 +501,7 @@ Customers (phase 1).
 CustomersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:135`
+- **File:** `apps/admin/src/pages.tsx:120`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -418,6 +519,50 @@ deleteAccountRole(roleId: string): Promise<void>
 - **Returns:** Resolves once deleted.
 - **Throws:** GraphqlRequestError `ROLE_IN_USE`, `FORBIDDEN`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `deleteStoreProducts`
+
+Deletes products.
+
+```ts
+deleteStoreProducts(storeId: string, ids: readonly string[]): Promise<number>
+```
+
+- **File:** `apps/admin/src/products-api.ts:224`
+- **Param `storeId`:** The store.
+- **Param `ids`:** The products.
+- **Returns:** How many were deleted.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
+
+### `describeProductStatus`
+
+Reads a product's status label, saying "Scheduled" for an active product whose publishing time is still ahead.
+
+```ts
+describeProductStatus(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }
+```
+
+- **File:** `apps/admin/src/products-page.tsx:104`
+- **Param `t`:** The admin translator.
+- **Param `row`:** The product's status and publishing time.
+- **Returns:** The label and badge variant.
+- **Calls:** —
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+
+### `DetailsCard`
+
+Title and description (Figma 18, first card).
+
+```ts
+DetailsCard({ form, onChange, errors, readOnly }: CardProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/cards.tsx:75`
+- **Param `props`:** The form and its handlers.
+- **Returns:** The card.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `disableTwoFactor`
@@ -514,6 +659,20 @@ fetchApiHealth(fetchImpl: typeof fetch = fetch): Promise<ApiHealth>
 - **Calls:** —
 - **Called by:** [`admin.ApiStatusBadge`](admin.md#apistatusbadge)
 
+### `fetchCatalogFacets`
+
+Reads the types, vendors and tags the store uses.
+
+```ts
+fetchCatalogFacets(storeId: string): Promise<CatalogFacets>
+```
+
+- **File:** `apps/admin/src/products-api.ts:167`
+- **Param `storeId`:** The store.
+- **Returns:** The values in use.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
+
 ### `fetchInvitationPreview`
 
 Reads what an invitation link offers (screen 55), signed in or not.
@@ -556,6 +715,50 @@ fetchMyStores(): Promise<readonly SetupStore[]>
 - **Throws:** GraphqlRequestError when signed out or unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `fetchProductList`
+
+Reads a page of the products list.
+
+```ts
+fetchProductList(storeId: string, query: ProductListQuery): Promise<ProductListPage>
+```
+
+- **File:** `apps/admin/src/products-api.ts:154`
+- **Param `storeId`:** The store.
+- **Param `query`:** Tab, search, filters and page.
+- **Returns:** The page with its counts.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ProductsPage`](admin.md#productspage)
+
+### `fetchProductRecord`
+
+Reads one product for the editor.
+
+```ts
+fetchProductRecord(storeId: string, id: string): Promise<ProductRecord>
+```
+
+- **File:** `apps/admin/src/products-api.ts:178`
+- **Param `storeId`:** The store.
+- **Param `id`:** The product.
+- **Returns:** The product.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+
+### `fetchProductStore`
+
+Reads the store facts the product screens need.
+
+```ts
+fetchProductStore(storeId: string): Promise<ProductStore | null>
+```
+
+- **File:** `apps/admin/src/products-api.ts:143`
+- **Param `storeId`:** The store.
+- **Returns:** The store, or `null` when it is not the person's.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
 
 ### `fetchSession`
 
@@ -644,6 +847,21 @@ FilterSelect({ label, value, onChange, options, }: FilterSelectProps): React.JSX
 - **Calls:** —
 - **Called by:** —
 
+### `findFormField`
+
+Finds which form field a server refusal names, so it shows where the server would. With options, the server's single-variant fields map to the shared cards.
+
+```ts
+findFormField(field: string, hasOptions: boolean): string
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:460`
+- **Param `field`:** The server's field, e.g. `variants.0.sku` or `handle`.
+- **Param `hasOptions`:** Whether the product has options.
+- **Returns:** The form field.
+- **Calls:** —
+- **Called by:** [`admin.readSaveError`](admin.md#readsaveerror)
+
 ### `ForgotPasswordPage`
 
 Screen 51: ask for a reset link. The same confirmation shows whether or not the address has an account.
@@ -655,6 +873,40 @@ ForgotPasswordPage(): React.JSX.Element
 - **File:** `apps/admin/src/auth-pages.tsx:408`
 - **Returns:** The page.
 - **Calls:** [`admin.requestPasswordReset`](admin.md#requestpasswordreset), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `formatMinorAmount`
+
+Formats an amount in minor units for display, in the admin's language.
+
+```ts
+formatMinorAmount(locale: SupportedLocale, minor: number, currency: StoreCurrency): string
+```
+
+- **File:** `apps/admin/src/money.ts:19`
+- **Param `locale`:** The admin's language.
+- **Param `minor`:** The amount in minor units.
+- **Param `currency`:** Its currency (ISO 4217).
+- **Returns:** E.g. "JOD 34.750" or "‏34.750 د.أ.‏".
+- **Calls:** [`i18n.formatNumber`](i18n.md#formatnumber), [`stores.formatMinorUnits`](stores.md#formatminorunits)
+- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.formatMinorRange`](admin.md#formatminorrange)
+- **See:** `formatMinorUnits` — the plain decimal form, for inputs.
+
+### `formatMinorRange`
+
+Formats a price, or a range when variants differ ("JOD 25.000 – JOD 27.500").
+
+```ts
+formatMinorRange(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string
+```
+
+- **File:** `apps/admin/src/money.ts:42`
+- **Param `locale`:** The admin's language.
+- **Param `min`:** The lowest price, in minor units.
+- **Param `max`:** The highest price, in minor units.
+- **Param `currency`:** The currency.
+- **Returns:** The price or range.
+- **Calls:** [`admin.formatMinorAmount`](admin.md#formatminoramount)
 - **Called by:** —
 
 ### `formatRoleName`
@@ -683,6 +935,20 @@ HomePage(): React.JSX.Element
 - **File:** `apps/admin/src/pages.tsx:79`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `InventoryCard`
+
+Inventory and shipping (Figma 18): SKU and barcode (without options), quantity tracking, selling when out of stock, physical or digital, weight, dimensions, HS code and origin.
+
+```ts
+InventoryCard(props: SharedCardProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/cards.tsx:366`
+- **Param `props`:** The form, language and handlers.
+- **Returns:** The card.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 
 ### `InviteMemberDialog`
@@ -742,6 +1008,20 @@ loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
 - **Called by:** —
 - **See:** `I18nProvider` — calls it on a language switch.
 
+### `MediaCard`
+
+The media card.
+
+```ts
+MediaCard({ storeId, items, onChange, readOnly, }: MediaCardProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/media-card.tsx:101`
+- **Param `props`:** Store, images, change handler and read-only.
+- **Returns:** The card.
+- **Calls:** [`admin.uploadProductImage`](admin.md#uploadproductimage), [`i18n.useI18n`](i18n.md#usei18n), [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
 ### `MemberAccessDialog`
 
 "Edit access": the member's role in each store the person manages.
@@ -792,7 +1072,7 @@ NewStoreDetailsPage(): React.JSX.Element
 NotFoundPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:165`
+- **File:** `apps/admin/src/pages.tsx:150`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -808,6 +1088,20 @@ OrdersPage(): React.JSX.Element
 - **File:** `apps/admin/src/pages.tsx:105`
 - **Returns:** The page.
 - **Calls:** —
+- **Called by:** —
+
+### `OrganizationCard`
+
+Product organisation (Figma 18, side column): type, vendor and tags, with the values the store already uses as suggestions.
+
+```ts
+OrganizationCard({ form, onChange, readOnly, suggestions, }: CardProps & { readonly suggestions: { readonly productTypes: readonly string[]; readonly vendors: readonly string[]; readonly tags: readonly string[]; }; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/cards.tsx:711`
+- **Param `props`:** The form, suggestions and handlers.
+- **Returns:** The card.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `parseGraphql`
@@ -882,17 +1176,44 @@ PermissionMatrix({ permissions, disabled, onChange, title, description, }: Permi
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `PricingCard`
+
+Pricing (Figma 18): price (for a product without options; new variants start from it), compare-at price, cost, profit and margin, and tax.
+
+```ts
+PricingCard(props: SharedCardProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/cards.tsx:182`
+- **Param `props`:** The form, currency and handlers.
+- **Returns:** The card.
+- **Calls:** [`admin.calculateProfit`](admin.md#calculateprofit), [`admin.formatMinorAmount`](admin.md#formatminoramount), [`i18n.formatNumber`](i18n.md#formatnumber), [`i18n.useI18n`](i18n.md#usei18n), [`stores.parseMinorUnits`](stores.md#parseminorunits)
+- **Called by:** —
+
+### `ProductEditorPage`
+
+The editor page.
+
+```ts
+ProductEditorPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/page.tsx:140`
+- **Returns:** The page.
+- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.createEmptyProductForm`](admin.md#createemptyproductform), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.describeProductStatus`](admin.md#describeproductstatus), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.readEditorParams`](admin.md#readeditorparams), [`admin.readSaveError`](admin.md#readsaveerror), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+
 ### `ProductsPage`
 
-Products (phase 1).
+The products page (screens 15, 143, 217).
 
 ```ts
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:120`
+- **File:** `apps/admin/src/products-page.tsx:442`
 - **Returns:** The page.
-- **Calls:** —
+- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.readProductListSearch`](admin.md#readproductlistsearch), [`admin.readStoreIdParam`](admin.md#readstoreidparam), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`i18n.formatNumber`](i18n.md#formatnumber), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`ui.mergeClassNames`](ui.md#mergeclassnames), [`ui.useToast`](ui.md#usetoast)
 - **Called by:** —
 
 ### `ProfilePage`
@@ -966,6 +1287,20 @@ readCurrentStoreChoice(): string | null
 - **Called by:** —
 - **See:** `chooseCurrentStore` — saves it.
 
+### `readEditorParams`
+
+Reads the editor's address parameters: the store, and the product (none for `/new`).
+
+```ts
+readEditorParams(params: unknown): { storeId: string; productId: string | null }
+```
+
+- **File:** `apps/admin/src/product-editor/page.tsx:128`
+- **Param `params`:** The route's parameters.
+- **Returns:** The store id and the product id, or `null` for a new product.
+- **Calls:** —
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+
 ### `readMatrixGrants`
 
 Turns the API's matrix rows into grants per area (missing areas read as none).
@@ -979,6 +1314,34 @@ readMatrixGrants(rows: readonly ({ readonly area: PermissionArea } & MatrixGrant
 - **Returns:** The grants.
 - **Calls:** —
 - **Called by:** —
+
+### `readMediaOrigins`
+
+Reads the media origins from the environment the build or preview runs in: the image service (`MEDIA_IMGPROXY_URL`) and the storage browsers upload to (`MEDIA_S3_PUBLIC_ENDPOINT`).
+
+```ts
+readMediaOrigins(environment: Readonly<Record<string, string | undefined>>): MediaOrigins
+```
+
+- **File:** `apps/admin/src/security-headers.ts:57`
+- **Param `environment`:** Usually `process.env`.
+- **Returns:** The origins (none when unset).
+- **Calls:** —
+- **Called by:** —
+
+### `readProductListSearch`
+
+Reads the products list parameters, keeping only valid ones (defaults are left out, so the plain address is the default list).
+
+```ts
+readProductListSearch(search: Record<string, unknown>): ProductListSearch
+```
+
+- **File:** `apps/admin/src/search.ts:94`
+- **Param `search`:** Raw search parameters.
+- **Returns:** Only the valid ones.
+- **Calls:** —
+- **Called by:** [`admin.ProductsPage`](admin.md#productspage)
 
 ### `readResetPasswordSearch`
 
@@ -1008,6 +1371,21 @@ readSafeRedirectPath(value: unknown): string
 - **Calls:** —
 - **Called by:** [`admin.SignInPage`](admin.md#signinpage), [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage)
 
+### `readSaveError`
+
+Turns a save refusal into the field it concerns, when the server named one.
+
+```ts
+readSaveError(error: unknown, hasOptions: boolean): { readonly field: string; readonly problem: ProductFormError } | null
+```
+
+- **File:** `apps/admin/src/product-editor/page.tsx:78`
+- **Param `error`:** What the save threw.
+- **Param `hasOptions`:** Whether the product has options.
+- **Returns:** The field and its problem, or `null` for a refusal not tied to a field.
+- **Calls:** [`admin.findFormField`](admin.md#findformfield)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+
 ### `readSignInSearch`
 
 Reads the sign-in parameters.
@@ -1021,6 +1399,20 @@ readSignInSearch(search: Record<string, unknown>): SignInSearch
 - **Returns:** Only the valid ones.
 - **Calls:** —
 - **Called by:** [`admin.SignInPage`](admin.md#signinpage), [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage)
+
+### `readStoreIdParam`
+
+Reads the store id from the route's parameters.
+
+```ts
+readStoreIdParam(params: unknown): string
+```
+
+- **File:** `apps/admin/src/products-page.tsx:91`
+- **Param `params`:** The route's parameters.
+- **Returns:** The store id (empty when missing, which the API reads as "not found").
+- **Calls:** —
+- **Called by:** [`admin.ProductsPage`](admin.md#productspage)
 
 ### `readTeamErrorKey`
 
@@ -1152,7 +1544,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.uploadProductImage`](admin.md#uploadproductimage)
 - **See:** `parseGraphql` — typed documents.
 
 ### `requestPasswordReset`
@@ -1244,6 +1636,20 @@ revokeTeamInvitation(invitationId: string): Promise<void>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `RichTextEditor`
+
+The description editor.
+
+```ts
+RichTextEditor({ value, onChange, labelledBy, readOnly = false, }: RichTextEditorProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/rich-text-editor.tsx:92`
+- **Param `props`:** Value, change handler, the label's id, and read-only.
+- **Returns:** The editor with its toolbar.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+
 ### `RolesPage`
 
 Screen 85: the roles list and the selected role's editor.
@@ -1265,11 +1671,43 @@ A page that failed to load: says so, without internals, and offers a retry.
 RouteErrorPage({ reset }: { readonly reset: () => void }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:189`
+- **File:** `apps/admin/src/pages.tsx:174`
 - **Param `props`:** The router's reset callback.
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `saveProduct`
+
+Saves a product: creates it without an id, else saves it.
+
+```ts
+saveProduct(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>
+```
+
+- **File:** `apps/admin/src/products-api.ts:190`
+- **Param `storeId`:** The store.
+- **Param `id`:** The product, or `null` for a new one.
+- **Param `input`:** Fields, options and variants.
+- **Returns:** The saved product.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+
+### `saveProductImages`
+
+Saves a product's images in order with their alternative text.
+
+```ts
+saveProductImages(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>
+```
+
+- **File:** `apps/admin/src/products-api.ts:239`
+- **Param `storeId`:** The store.
+- **Param `productId`:** The product.
+- **Param `media`:** Image ids and alternative text, in order.
+- **Returns:** The images as saved.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
 
 ### `saveStoreDetails`
 
@@ -1369,6 +1807,20 @@ sendVerificationCode(email: string): Promise<void>
 - **Calls:** —
 - **Called by:** [`admin.VerifyEmailPage`](admin.md#verifyemailpage)
 
+### `SeoCard`
+
+Search engine listing (Figma 18): title, description and address, with a preview of how the result reads.
+
+```ts
+SeoCard({ form, onChange, errors, readOnly, storeAddress, }: CardProps & { readonly storeAddress: string }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/cards.tsx:548`
+- **Param `props`:** The form, the store's address and handlers.
+- **Returns:** The card.
+- **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
 ### `SettingsPage`
 
 Settings (phase 1).
@@ -1377,7 +1829,7 @@ Settings (phase 1).
 SettingsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:150`
+- **File:** `apps/admin/src/pages.tsx:135`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -1495,6 +1947,20 @@ signUpWithEmail(input: { name: string; email: string; password: string; }): Prom
 - **Calls:** —
 - **Called by:** [`admin.SignUpPage`](admin.md#signuppage)
 
+### `StatusCard`
+
+Status, scheduling and sales channels (Figma 18, side column).
+
+```ts
+StatusCard({ form, onChange, readOnly }: CardProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/cards.tsx:641`
+- **Param `props`:** The form and handlers.
+- **Returns:** The card.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
 ### `StoreDetailsPage`
 
 Screen 03 for an existing store (`/setup/$storeId/details`, from "Back").
@@ -1585,6 +2051,35 @@ SubscriptionsPage(): React.JSX.Element
 - **File:** `apps/admin/src/subscriptions-page.tsx:88`
 - **Returns:** The page.
 - **Calls:** [`admin.calculateStoreMonthlyUsd`](admin.md#calculatestoremonthlyusd), [`admin.useAccountStores`](admin.md#useaccountstores), [`i18n.formatDate`](i18n.md#formatdate), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`stores.calculateNextRenewal`](stores.md#calculatenextrenewal)
+- **Called by:** —
+
+### `syncVariantsWithOptions`
+
+Regenerates the variants after the options changed: every combination of the option values, keeping the variants (ids, prices, SKUs) whose combination still exists, and giving new ones the shared price.
+
+```ts
+syncVariantsWithOptions(form: ProductForm): ProductForm
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:266`
+- **Param `form`:** The form with its new options.
+- **Returns:** The form with matching variants.
+- **Calls:** [`admin.createFormKey`](admin.md#createformkey), [`catalog.listVariantCombinations`](catalog.md#listvariantcombinations)
+- **Called by:** [`admin.VariantsCard`](admin.md#variantscard)
+- **See:** `listVariantCombinations` — the combinations.
+
+### `TagInput`
+
+The tag input.
+
+```ts
+TagInput({ id, values, onChange, label, placeholder, suggestions = [], maxLength, maxCount, disabled = false, invalid = false, describedBy, }: TagInputProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/tag-input.tsx:57`
+- **Param `props`:** Values, change handler, label, suggestions and limits.
+- **Returns:** The field.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `TeamPage`
@@ -1694,6 +2189,39 @@ updatePasskeyName(id: string, name: string): Promise<void>
 - **Calls:** —
 - **Called by:** —
 
+### `updateProductsStatus`
+
+Moves products to a status.
+
+```ts
+updateProductsStatus(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>
+```
+
+- **File:** `apps/admin/src/products-api.ts:208`
+- **Param `storeId`:** The store.
+- **Param `ids`:** The products.
+- **Param `status`:** The new status.
+- **Returns:** How many changed.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
+
+### `uploadProductImage`
+
+Uploads an image: asks the API for a signed form, sends the file straight to storage, then has the API check it (its real type and size).
+
+```ts
+uploadProductImage(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>
+```
+
+- **File:** `apps/admin/src/products-api.ts:294`
+- **Param `storeId`:** The store.
+- **Param `file`:** The chosen file.
+- **Param `onProgress`:** Called with the share sent, 0 to 1.
+- **Returns:** The checked image.
+- **Throws:** GraphqlRequestError (`VALIDATION` on `contentType`, `byteSize` or `file`), or Error `UPLOAD_REFUSED` / `NETWORK` from storage.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.MediaCard`](admin.md#mediacard)
+
 ### `UsdAmount`
 
 A USD amount kept left-to-right, so Arabic text around it does not reorder "US$ 79.00".
@@ -1792,6 +2320,20 @@ useSignOut(): UseMutationResult<void, Error, void>
 - **Calls:** —
 - **Called by:** [`admin.MorePage`](admin.md#morepage)
 - **See:** `signOut` — the request.
+
+### `VariantsCard`
+
+The variants card.
+
+```ts
+VariantsCard({ form, onChange, errors, currencyLabel, readOnly, }: VariantsCardProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/variants-card.tsx:49`
+- **Param `props`:** Form, change handler, errors, the currency's label and read-only.
+- **Returns:** The card.
+- **Calls:** [`admin.createFormKey`](admin.md#createformkey), [`admin.syncVariantsWithOptions`](admin.md#syncvariantswithoptions), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
 
 ### `verifyBackupCode`
 

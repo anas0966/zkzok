@@ -16,8 +16,8 @@ import type { introspection } from './graphql-env.d.ts';
  */
 export const parseGraphql = initGraphQLTada<{
   introspection: introspection;
-  // DateTime travels as an ISO 8601 string.
-  scalars: { DateTime: string; ID: string };
+  // DateTime travels as an ISO 8601 string; MinorAmount as a whole number (ADR-0016).
+  scalars: { DateTime: string; ID: string; MinorAmount: number };
   // Fragments spread into the result directly (no `readFragment` at every use).
   disableMasking: true;
 }>();

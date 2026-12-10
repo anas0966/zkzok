@@ -158,7 +158,7 @@ hasAccess(grant: AreaGrant | undefined, required: RequiredAccess): boolean
 - **Param `required`:** What the field needs.
 - **Returns:** True when allowed.
 - **Calls:** —
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
 
 ### `listAccountRoleAssignments`
 
@@ -219,7 +219,7 @@ Lists a permission set as matrix rows, in the catalog's order.
 listAreaPermissions(permissions: PermissionSet): (AreaGrant & { area: PermissionArea })[]
 ```
 
-- **File:** `packages/core/src/modules/permissions/graphql.ts:64`
+- **File:** `packages/core/src/modules/permissions/graphql.ts:65`
 - **Param `permissions`:** The set.
 - **Returns:** One row per area.
 - **Calls:** —
@@ -261,7 +261,7 @@ Marks the permissions module's GraphQL types as registered (importing this file 
 registerPermissionGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/permissions/graphql.ts:248`
+- **File:** `packages/core/src/modules/permissions/graphql.ts:261`
 - **Returns:** The root fields it adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

@@ -113,21 +113,6 @@ export function OrdersPage(): React.JSX.Element {
 }
 
 /**
- * Products (phase 1).
- *
- * @returns The page.
- */
-export function ProductsPage(): React.JSX.Element {
-  return (
-    <SectionPlaceholder
-      icon="tag"
-      titleKey="admin.products.emptyTitle"
-      bodyKey="admin.products.emptyBody"
-    />
-  );
-}
-
-/**
  * Customers (phase 1).
  *
  * @returns The page.

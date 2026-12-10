@@ -13,6 +13,7 @@ import {
 } from '../../graphql/builder.ts';
 import { runAudited, type AuditAction } from '../audit/index.ts';
 import { AccountType } from '../accounts/index.ts';
+import { StoreType } from '../stores/index.ts';
 import {
   ACCESS_LEVELS,
   PERMISSION_AREAS,
@@ -91,6 +92,18 @@ builder.objectField(AccountType, 'permissions', (t) =>
       'What the signed-in person may do across this account (the admin shows or hides actions).',
     resolve: async (account, _args, context) => {
       const access = await context.access?.account(account.id);
+      return access ? listAreaPermissions(access.permissions) : [];
+    },
+  }),
+);
+
+builder.objectField(StoreType, 'permissions', (t) =>
+  t.field({
+    type: [AreaPermissionType],
+    description:
+      'What the signed-in person may do in this store (P2-04: the admin shows or hides edits).',
+    resolve: async (store, _args, context) => {
+      const access = await context.access?.store(store.id);
       return access ? listAreaPermissions(access.permissions) : [];
     },
   }),

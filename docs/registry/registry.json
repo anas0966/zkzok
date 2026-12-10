@@ -735,19 +735,48 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildAdminSecurityHeaders",
+      "name": "buildAdminSecurityHeaders",
+      "module": "admin",
+      "file": "apps/admin/src/security-headers.ts",
+      "line": 79,
+      "signature": "(media: MediaOrigins): Readonly<Record<string, string>>",
+      "summary": "Every security header of the admin document and its assets.",
+      "params": [
+        {
+          "name": "media",
+          "description": "The media origins to allow."
+        }
+      ],
+      "returns": "The headers.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildContentSecurityPolicy"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildContentSecurityPolicy",
       "name": "buildContentSecurityPolicy",
       "module": "admin",
       "file": "apps/admin/src/security-headers.ts",
-      "line": 31,
-      "signature": "(): string",
+      "line": 46,
+      "signature": "(media: MediaOrigins): string",
       "summary": "Builds the Content-Security-Policy header value.",
-      "params": [],
-      "returns": "The directives joined as the header expects (sent as `ADMIN_SECURITY_HEADERS`).",
+      "params": [
+        {
+          "name": "media",
+          "description": "The media origins to allow."
+        }
+      ],
+      "returns": "The directives joined as the header expects.",
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.buildAdminSecurityHeaders"
+      ]
     },
     {
       "id": "admin.buildCsv",
@@ -773,6 +802,59 @@
       "calls": [],
       "calledBy": [
         "admin.ActivityPage"
+      ]
+    },
+    {
+      "id": "admin.buildProductQueryKey",
+      "name": "buildProductQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/products-page.tsx",
+      "line": 81,
+      "signature": "(storeId: string, ...parts: readonly unknown[]): unknown[]",
+      "summary": "Builds a query key of the product screens. Every key of a store's catalog starts with `['products', storeId]`, so one invalidation refreshes lists, facets and products together.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "parts",
+          "description": "What is cached: `'store'`, `'facets'`, `'list', search`, `'product', id`."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ProductEditorPage",
+        "admin.ProductsPage"
+      ]
+    },
+    {
+      "id": "admin.calculateProfit",
+      "name": "calculateProfit",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 293,
+      "signature": "(priceMinor: number | null, costMinor: number | null): { readonly profitMinor: number; readonly marginPercent: number } | null",
+      "summary": "Profit and margin of a price and cost (screen 18 \"Profit\", \"Margin\").",
+      "params": [
+        {
+          "name": "priceMinor",
+          "description": "The price, in minor units."
+        },
+        {
+          "name": "costMinor",
+          "description": "The cost per item, in minor units."
+        }
+      ],
+      "returns": "Profit in minor units and margin as a whole percentage, or `null` without both.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.PricingCard"
       ]
     },
     {
@@ -876,7 +958,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 166,
+      "line": 176,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -940,6 +1022,62 @@
       ]
     },
     {
+      "id": "admin.convertFormToInput",
+      "name": "convertFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 346,
+      "signature": "(form: ProductForm, currency: StoreCurrency): { readonly input: ProductInput } | { readonly errors: ProductFormErrors }",
+      "summary": "Checks the form and turns it into what the API saves. Problems are named by field, as the server names them (`variants.2.sku`), so both show the same way.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "currency",
+          "description": "The store currency."
+        }
+      ],
+      "returns": "The input, or the problems by field.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.parseMinorUnits"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage"
+      ]
+    },
+    {
+      "id": "admin.convertProductToForm",
+      "name": "convertProductToForm",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 202,
+      "signature": "(product: ProductRecord, currency: StoreCurrency): ProductForm",
+      "summary": "Turns a saved product into the editor's form.",
+      "params": [
+        {
+          "name": "product",
+          "description": "The product as the API sends it."
+        },
+        {
+          "name": "currency",
+          "description": "The store currency."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.formatMinorUnits"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage"
+      ]
+    },
+    {
       "id": "admin.createAccountRole",
       "name": "createAccountRole",
       "module": "admin",
@@ -972,7 +1110,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 374,
+      "line": 391,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -1000,6 +1138,41 @@
       "calls": [],
       "calledBy": [
         "admin.AdminApp"
+      ]
+    },
+    {
+      "id": "admin.createEmptyProductForm",
+      "name": "createEmptyProductForm",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 140,
+      "signature": "(): ProductForm",
+      "summary": "The form of a new product: a draft with one variant and nothing typed.",
+      "params": [],
+      "returns": "The empty form.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ProductEditorPage"
+      ]
+    },
+    {
+      "id": "admin.createFormKey",
+      "name": "createFormKey",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 111,
+      "signature": "(): string",
+      "summary": "Makes a key for a row created while editing (React lists need a stable one).",
+      "params": [],
+      "returns": "A key unique in this page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.VariantsCard",
+        "admin.syncVariantsWithOptions"
       ]
     },
     {
@@ -1055,7 +1228,7 @@
       "name": "CustomersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 135,
+      "line": 120,
       "signature": "(): React.JSX.Element",
       "summary": "Customers (phase 1).",
       "params": [],
@@ -1086,6 +1259,83 @@
       "see": [],
       "calls": [
         "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.deleteStoreProducts",
+      "name": "deleteStoreProducts",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 224,
+      "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
+      "summary": "Deletes products.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ids",
+          "description": "The products."
+        }
+      ],
+      "returns": "How many were deleted.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage",
+        "admin.ProductsPage"
+      ]
+    },
+    {
+      "id": "admin.describeProductStatus",
+      "name": "describeProductStatus",
+      "module": "admin",
+      "file": "apps/admin/src/products-page.tsx",
+      "line": 104,
+      "signature": "(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }",
+      "summary": "Reads a product's status label, saying \"Scheduled\" for an active product whose publishing time is still ahead.",
+      "params": [
+        {
+          "name": "t",
+          "description": "The admin translator."
+        },
+        {
+          "name": "row",
+          "description": "The product's status and publishing time."
+        }
+      ],
+      "returns": "The label and badge variant.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ProductEditorPage"
+      ]
+    },
+    {
+      "id": "admin.DetailsCard",
+      "name": "DetailsCard",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/cards.tsx",
+      "line": 75,
+      "signature": "({ form, onChange, errors, readOnly }: CardProps): React.JSX.Element",
+      "summary": "Title and description (Figma 18, first card).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The form and its handlers."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
       ],
       "calledBy": []
     },
@@ -1257,6 +1507,31 @@
       ]
     },
     {
+      "id": "admin.fetchCatalogFacets",
+      "name": "fetchCatalogFacets",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 167,
+      "signature": "(storeId: string): Promise<CatalogFacets>",
+      "summary": "Reads the types, vendors and tags the store uses.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The values in use.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage",
+        "admin.ProductsPage"
+      ]
+    },
+    {
       "id": "admin.fetchInvitationPreview",
       "name": "fetchInvitationPreview",
       "module": "admin",
@@ -1319,6 +1594,87 @@
         "admin.requestGraphql"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.fetchProductList",
+      "name": "fetchProductList",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 154,
+      "signature": "(storeId: string, query: ProductListQuery): Promise<ProductListPage>",
+      "summary": "Reads a page of the products list.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "query",
+          "description": "Tab, search, filters and page."
+        }
+      ],
+      "returns": "The page with its counts.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ProductsPage"
+      ]
+    },
+    {
+      "id": "admin.fetchProductRecord",
+      "name": "fetchProductRecord",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 178,
+      "signature": "(storeId: string, id: string): Promise<ProductRecord>",
+      "summary": "Reads one product for the editor.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "id",
+          "description": "The product."
+        }
+      ],
+      "returns": "The product.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage"
+      ]
+    },
+    {
+      "id": "admin.fetchProductStore",
+      "name": "fetchProductStore",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 143,
+      "signature": "(storeId: string): Promise<ProductStore | null>",
+      "summary": "Reads the store facts the product screens need.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store, or `null` when it is not the person's.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage",
+        "admin.ProductsPage"
+      ]
     },
     {
       "id": "admin.fetchSession",
@@ -1456,6 +1812,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.findFormField",
+      "name": "findFormField",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 460,
+      "signature": "(field: string, hasOptions: boolean): string",
+      "summary": "Finds which form field a server refusal names, so it shows where the server would. With options, the server's single-variant fields map to the shared cards.",
+      "params": [
+        {
+          "name": "field",
+          "description": "The server's field, e.g. `variants.0.sku` or `handle`."
+        },
+        {
+          "name": "hasOptions",
+          "description": "Whether the product has options."
+        }
+      ],
+      "returns": "The form field.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.readSaveError"
+      ]
+    },
+    {
       "id": "admin.ForgotPasswordPage",
       "name": "ForgotPasswordPage",
       "module": "admin",
@@ -1470,6 +1852,79 @@
       "calls": [
         "admin.requestPasswordReset",
         "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.formatMinorAmount",
+      "name": "formatMinorAmount",
+      "module": "admin",
+      "file": "apps/admin/src/money.ts",
+      "line": 19,
+      "signature": "(locale: SupportedLocale, minor: number, currency: StoreCurrency): string",
+      "summary": "Formats an amount in minor units for display, in the admin's language.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "minor",
+          "description": "The amount in minor units."
+        },
+        {
+          "name": "currency",
+          "description": "Its currency (ISO 4217)."
+        }
+      ],
+      "returns": "E.g. \"JOD 34.750\" or \"‏34.750 د.أ.‏\".",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatMinorUnits",
+          "reason": "the plain decimal form, for inputs."
+        }
+      ],
+      "calls": [
+        "i18n.formatNumber",
+        "stores.formatMinorUnits"
+      ],
+      "calledBy": [
+        "admin.PricingCard",
+        "admin.formatMinorRange"
+      ]
+    },
+    {
+      "id": "admin.formatMinorRange",
+      "name": "formatMinorRange",
+      "module": "admin",
+      "file": "apps/admin/src/money.ts",
+      "line": 42,
+      "signature": "(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string",
+      "summary": "Formats a price, or a range when variants differ (\"JOD 25.000 – JOD 27.500\").",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "min",
+          "description": "The lowest price, in minor units."
+        },
+        {
+          "name": "max",
+          "description": "The highest price, in minor units."
+        },
+        {
+          "name": "currency",
+          "description": "The currency."
+        }
+      ],
+      "returns": "The price or range.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.formatMinorAmount"
       ],
       "calledBy": []
     },
@@ -1513,6 +1968,29 @@
       "see": [],
       "calls": [
         "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.InventoryCard",
+      "name": "InventoryCard",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/cards.tsx",
+      "line": 366,
+      "signature": "(props: SharedCardProps): React.JSX.Element",
+      "summary": "Inventory and shipping (Figma 18): SKU and barcode (without options), quantity tracking, selling when out of stock, physical or digital, weight, dimensions, HS code and origin.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The form, language and handlers."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "ui.mergeClassNames"
       ],
       "calledBy": []
     },
@@ -1608,6 +2086,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.MediaCard",
+      "name": "MediaCard",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/media-card.tsx",
+      "line": 101,
+      "signature": "({ storeId, items, onChange, readOnly, }: MediaCardProps): React.JSX.Element",
+      "summary": "The media card.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Store, images, change handler and read-only."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.uploadProductImage",
+        "i18n.useI18n",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.MemberAccessDialog",
       "name": "MemberAccessDialog",
       "module": "admin",
@@ -1686,7 +2188,7 @@
       "name": "NotFoundPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 165,
+      "line": 150,
       "signature": "(): React.JSX.Element",
       "summary": "\"Not found\": an unknown address, or a store the person cannot see (never revealing which).",
       "params": [],
@@ -1711,6 +2213,28 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.OrganizationCard",
+      "name": "OrganizationCard",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/cards.tsx",
+      "line": 711,
+      "signature": "({ form, onChange, readOnly, suggestions, }: CardProps & { readonly suggestions: { readonly productTypes: readonly string[]; readonly vendors: readonly string[]; readonly tags: readonly string[]; }; }): React.JSX.Element",
+      "summary": "Product organisation (Figma 18, side column): type, vendor and tags, with the values the store already uses as suggestions.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The form, suggestions and handlers."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -1835,18 +2359,91 @@
       "calledBy": []
     },
     {
-      "id": "admin.ProductsPage",
-      "name": "ProductsPage",
+      "id": "admin.PricingCard",
+      "name": "PricingCard",
       "module": "admin",
-      "file": "apps/admin/src/pages.tsx",
-      "line": 120,
+      "file": "apps/admin/src/product-editor/cards.tsx",
+      "line": 182,
+      "signature": "(props: SharedCardProps): React.JSX.Element",
+      "summary": "Pricing (Figma 18): price (for a product without options; new variants start from it), compare-at price, cost, profit and margin, and tax.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The form, currency and handlers."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.calculateProfit",
+        "admin.formatMinorAmount",
+        "i18n.formatNumber",
+        "i18n.useI18n",
+        "stores.parseMinorUnits"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ProductEditorPage",
+      "name": "ProductEditorPage",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/page.tsx",
+      "line": 140,
       "signature": "(): React.JSX.Element",
-      "summary": "Products (phase 1).",
+      "summary": "The editor page.",
       "params": [],
       "returns": "The page.",
       "throws": [],
       "see": [],
-      "calls": [],
+      "calls": [
+        "admin.buildProductQueryKey",
+        "admin.convertFormToInput",
+        "admin.convertProductToForm",
+        "admin.createEmptyProductForm",
+        "admin.deleteStoreProducts",
+        "admin.describeProductStatus",
+        "admin.fetchCatalogFacets",
+        "admin.fetchProductRecord",
+        "admin.fetchProductStore",
+        "admin.readEditorParams",
+        "admin.readSaveError",
+        "admin.saveProduct",
+        "admin.saveProductImages",
+        "admin.updateProductsStatus",
+        "i18n.useI18n",
+        "permissions.hasAccess",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ProductsPage",
+      "name": "ProductsPage",
+      "module": "admin",
+      "file": "apps/admin/src/products-page.tsx",
+      "line": 442,
+      "signature": "(): React.JSX.Element",
+      "summary": "The products page (screens 15, 143, 217).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildProductQueryKey",
+        "admin.deleteStoreProducts",
+        "admin.fetchCatalogFacets",
+        "admin.fetchProductList",
+        "admin.fetchProductStore",
+        "admin.readProductListSearch",
+        "admin.readStoreIdParam",
+        "admin.updateProductsStatus",
+        "i18n.formatNumber",
+        "i18n.useI18n",
+        "permissions.hasAccess",
+        "ui.mergeClassNames",
+        "ui.useToast"
+      ],
       "calledBy": []
     },
     {
@@ -1959,6 +2556,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.readEditorParams",
+      "name": "readEditorParams",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/page.tsx",
+      "line": 128,
+      "signature": "(params: unknown): { storeId: string; productId: string | null }",
+      "summary": "Reads the editor's address parameters: the store, and the product (none for `/new`).",
+      "params": [
+        {
+          "name": "params",
+          "description": "The route's parameters."
+        }
+      ],
+      "returns": "The store id and the product id, or `null` for a new product.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ProductEditorPage"
+      ]
+    },
+    {
       "id": "admin.readMatrixGrants",
       "name": "readMatrixGrants",
       "module": "admin",
@@ -1977,6 +2596,48 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "admin.readMediaOrigins",
+      "name": "readMediaOrigins",
+      "module": "admin",
+      "file": "apps/admin/src/security-headers.ts",
+      "line": 57,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): MediaOrigins",
+      "summary": "Reads the media origins from the environment the build or preview runs in: the image service (`MEDIA_IMGPROXY_URL`) and the storage browsers upload to (`MEDIA_S3_PUBLIC_ENDPOINT`).",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The origins (none when unset).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readProductListSearch",
+      "name": "readProductListSearch",
+      "module": "admin",
+      "file": "apps/admin/src/search.ts",
+      "line": 94,
+      "signature": "(search: Record<string, unknown>): ProductListSearch",
+      "summary": "Reads the products list parameters, keeping only valid ones (defaults are left out, so the plain address is the default list).",
+      "params": [
+        {
+          "name": "search",
+          "description": "Raw search parameters."
+        }
+      ],
+      "returns": "Only the valid ones.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ProductsPage"
+      ]
     },
     {
       "id": "admin.readResetPasswordSearch",
@@ -2024,6 +2685,34 @@
       ]
     },
     {
+      "id": "admin.readSaveError",
+      "name": "readSaveError",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/page.tsx",
+      "line": 78,
+      "signature": "(error: unknown, hasOptions: boolean): { readonly field: string; readonly problem: ProductFormError } | null",
+      "summary": "Turns a save refusal into the field it concerns, when the server named one.",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the save threw."
+        },
+        {
+          "name": "hasOptions",
+          "description": "Whether the product has options."
+        }
+      ],
+      "returns": "The field and its problem, or `null` for a refusal not tied to a field.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.findFormField"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage"
+      ]
+    },
+    {
       "id": "admin.readSignInSearch",
       "name": "readSignInSearch",
       "module": "admin",
@@ -2044,6 +2733,28 @@
       "calledBy": [
         "admin.SignInPage",
         "admin.TwoFactorChallengePage"
+      ]
+    },
+    {
+      "id": "admin.readStoreIdParam",
+      "name": "readStoreIdParam",
+      "module": "admin",
+      "file": "apps/admin/src/products-page.tsx",
+      "line": 91,
+      "signature": "(params: unknown): string",
+      "summary": "Reads the store id from the route's parameters.",
+      "params": [
+        {
+          "name": "params",
+          "description": "The route's parameters."
+        }
+      ],
+      "returns": "The store id (empty when missing, which the API reads as \"not found\").",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ProductsPage"
       ]
     },
     {
@@ -2274,11 +2985,16 @@
         "admin.checkSubdomain",
         "admin.createAccountRole",
         "admin.deleteAccountRole",
+        "admin.deleteStoreProducts",
         "admin.fetchAccountRoles",
         "admin.fetchActivityPage",
+        "admin.fetchCatalogFacets",
         "admin.fetchInvitationPreview",
         "admin.fetchMyAccounts",
         "admin.fetchMyStores",
+        "admin.fetchProductList",
+        "admin.fetchProductRecord",
+        "admin.fetchProductStore",
         "admin.fetchSetupOptions",
         "admin.fetchSetupStore",
         "admin.fetchTeamInvitations",
@@ -2287,13 +3003,17 @@
         "admin.resendTeamInvitation",
         "admin.restoreAccountStore",
         "admin.revokeTeamInvitation",
+        "admin.saveProduct",
+        "admin.saveProductImages",
         "admin.saveStoreDetails",
         "admin.saveStoreMarkets",
         "admin.saveStorePlan",
         "admin.saveTeamMemberAccess",
         "admin.sendTeamInvitation",
         "admin.transferOwnership",
-        "admin.updateAccountRole"
+        "admin.updateAccountRole",
+        "admin.updateProductsStatus",
+        "admin.uploadProductImage"
       ]
     },
     {
@@ -2441,6 +3161,29 @@
       "calledBy": []
     },
     {
+      "id": "admin.RichTextEditor",
+      "name": "RichTextEditor",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/rich-text-editor.tsx",
+      "line": 92,
+      "signature": "({ value, onChange, labelledBy, readOnly = false, }: RichTextEditorProps): React.JSX.Element",
+      "summary": "The description editor.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Value, change handler, the label's id, and read-only."
+        }
+      ],
+      "returns": "The editor with its toolbar.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.RolesPage",
       "name": "RolesPage",
       "module": "admin",
@@ -2466,7 +3209,7 @@
       "name": "RouteErrorPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 189,
+      "line": 174,
       "signature": "({ reset }: { readonly reset: () => void }): React.JSX.Element",
       "summary": "A page that failed to load: says so, without internals, and offers a retry.",
       "params": [
@@ -2482,6 +3225,70 @@
         "i18n.useI18n"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.saveProduct",
+      "name": "saveProduct",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 190,
+      "signature": "(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>",
+      "summary": "Saves a product: creates it without an id, else saves it.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "id",
+          "description": "The product, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "Fields, options and variants."
+        }
+      ],
+      "returns": "The saved product.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage"
+      ]
+    },
+    {
+      "id": "admin.saveProductImages",
+      "name": "saveProductImages",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 239,
+      "signature": "(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>",
+      "summary": "Saves a product's images in order with their alternative text.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        },
+        {
+          "name": "media",
+          "description": "Image ids and alternative text, in order."
+        }
+      ],
+      "returns": "The images as saved.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage"
+      ]
     },
     {
       "id": "admin.saveStoreDetails",
@@ -2664,11 +3471,34 @@
       ]
     },
     {
+      "id": "admin.SeoCard",
+      "name": "SeoCard",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/cards.tsx",
+      "line": 548,
+      "signature": "({ form, onChange, errors, readOnly, storeAddress, }: CardProps & { readonly storeAddress: string }): React.JSX.Element",
+      "summary": "Search engine listing (Figma 18): title, description and address, with a preview of how the result reads.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The form, the store's address and handlers."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "catalog.createProductHandle",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.SettingsPage",
       "name": "SettingsPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 150,
+      "line": 135,
       "signature": "(): React.JSX.Element",
       "summary": "Settings (phase 1).",
       "params": [],
@@ -2845,6 +3675,28 @@
       ]
     },
     {
+      "id": "admin.StatusCard",
+      "name": "StatusCard",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/cards.tsx",
+      "line": 641,
+      "signature": "({ form, onChange, readOnly }: CardProps): React.JSX.Element",
+      "summary": "Status, scheduling and sales channels (Figma 18, side column).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The form and handlers."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.StoreDetailsPage",
       "name": "StoreDetailsPage",
       "module": "admin",
@@ -2971,6 +3823,58 @@
         "i18n.useI18n",
         "permissions.hasAccess",
         "stores.calculateNextRenewal"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.syncVariantsWithOptions",
+      "name": "syncVariantsWithOptions",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 266,
+      "signature": "(form: ProductForm): ProductForm",
+      "summary": "Regenerates the variants after the options changed: every combination of the option values, keeping the variants (ids, prices, SKUs) whose combination still exists, and giving new ones the shared price.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form with its new options."
+        }
+      ],
+      "returns": "The form with matching variants.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listVariantCombinations",
+          "reason": "the combinations."
+        }
+      ],
+      "calls": [
+        "admin.createFormKey",
+        "catalog.listVariantCombinations"
+      ],
+      "calledBy": [
+        "admin.VariantsCard"
+      ]
+    },
+    {
+      "id": "admin.TagInput",
+      "name": "TagInput",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/tag-input.tsx",
+      "line": 57,
+      "signature": "({ id, values, onChange, label, placeholder, suggestions = [], maxLength, maxCount, disabled = false, invalid = false, describedBy, }: TagInputProps): React.JSX.Element",
+      "summary": "The tag input.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Values, change handler, label, suggestions and limits."
+        }
+      ],
+      "returns": "The field.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
       ],
       "calledBy": []
     },
@@ -3177,6 +4081,73 @@
       "calledBy": []
     },
     {
+      "id": "admin.updateProductsStatus",
+      "name": "updateProductsStatus",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 208,
+      "signature": "(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>",
+      "summary": "Moves products to a status.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ids",
+          "description": "The products."
+        },
+        {
+          "name": "status",
+          "description": "The new status."
+        }
+      ],
+      "returns": "How many changed.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ProductEditorPage",
+        "admin.ProductsPage"
+      ]
+    },
+    {
+      "id": "admin.uploadProductImage",
+      "name": "uploadProductImage",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 294,
+      "signature": "(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>",
+      "summary": "Uploads an image: asks the API for a signed form, sends the file straight to storage, then has the API check it (its real type and size).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "file",
+          "description": "The chosen file."
+        },
+        {
+          "name": "onProgress",
+          "description": "Called with the share sent, 0 to 1."
+        }
+      ],
+      "returns": "The checked image.",
+      "throws": [
+        "GraphqlRequestError (`VALIDATION` on `contentType`, `byteSize` or `file`), or Error `UPLOAD_REFUSED` / `NETWORK` from storage."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.MediaCard"
+      ]
+    },
+    {
       "id": "admin.UsdAmount",
       "name": "UsdAmount",
       "module": "admin",
@@ -3344,6 +4315,30 @@
       "calledBy": [
         "admin.MorePage"
       ]
+    },
+    {
+      "id": "admin.VariantsCard",
+      "name": "VariantsCard",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/variants-card.tsx",
+      "line": 49,
+      "signature": "({ form, onChange, errors, currencyLabel, readOnly, }: VariantsCardProps): React.JSX.Element",
+      "summary": "The variants card.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Form, change handler, errors, the currency's label and read-only."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.createFormKey",
+        "admin.syncVariantsWithOptions",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.verifyBackupCode",
@@ -4339,6 +5334,7 @@
         "catalog.createHandleWithSuffix"
       ],
       "calledBy": [
+        "admin.SeoCard",
         "catalog.createProduct"
       ]
     },
@@ -4582,7 +5578,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.syncVariantsWithOptions"
+      ]
     },
     {
       "id": "catalog.parseCatalogInput",
@@ -7311,6 +8309,9 @@
         "i18n.toIntlLocale"
       ],
       "calledBy": [
+        "admin.PricingCard",
+        "admin.ProductsPage",
+        "admin.formatMinorAmount",
         "i18n.I18nProvider",
         "i18n.formatCurrency"
       ]
@@ -7512,34 +8513,46 @@
         "admin.AuthErrorAlert",
         "admin.AuthLayout",
         "admin.BackupCodeList",
+        "admin.DetailsCard",
         "admin.ForgotPasswordPage",
         "admin.HomePage",
+        "admin.InventoryCard",
         "admin.InviteMemberDialog",
+        "admin.MediaCard",
         "admin.MemberAccessDialog",
         "admin.MorePage",
         "admin.NotFoundPage",
+        "admin.OrganizationCard",
         "admin.PasskeysDialog",
         "admin.PasswordInput",
         "admin.PasswordRules",
         "admin.PermissionMatrix",
+        "admin.PricingCard",
+        "admin.ProductEditorPage",
+        "admin.ProductsPage",
         "admin.ProfilePage",
         "admin.RecentActivityCard",
         "admin.RemoveMemberDialog",
         "admin.ResetPasswordPage",
+        "admin.RichTextEditor",
         "admin.RolesPage",
         "admin.RouteErrorPage",
+        "admin.SeoCard",
         "admin.SetupLayout",
         "admin.SignInPage",
         "admin.SignUpPage",
+        "admin.StatusCard",
         "admin.StoreReadyPage",
         "admin.StoreStatusBadge",
         "admin.StoresPage",
         "admin.SubscriptionsPage",
+        "admin.TagInput",
         "admin.TeamPage",
         "admin.TransferOwnershipDialog",
         "admin.TwoFactorChallengePage",
         "admin.TwoFactorSetupPage",
         "admin.UsdAmount",
+        "admin.VariantsCard",
         "admin.VerifyEmailPage"
       ]
     },
@@ -8571,6 +9584,8 @@
       "calledBy": [
         "admin.AdminShell",
         "admin.MorePage",
+        "admin.ProductEditorPage",
+        "admin.ProductsPage",
         "admin.StoresPage",
         "admin.SubscriptionsPage",
         "admin.TeamPage",
@@ -8692,7 +9707,7 @@
       "name": "listAreaPermissions",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 64,
+      "line": 65,
       "signature": "(permissions: PermissionSet): (AreaGrant & { area: PermissionArea })[]",
       "summary": "Lists a permission set as matrix rows, in the catalog's order.",
       "params": [
@@ -8754,7 +9769,7 @@
       "name": "registerPermissionGraphql",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 248,
+      "line": 261,
       "signature": "(): readonly string[]",
       "summary": "Marks the permissions module's GraphQL types as registered (importing this file adds them).",
       "params": [],
@@ -10294,11 +11309,42 @@
       ]
     },
     {
+      "id": "stores.formatDecimalUnits",
+      "name": "formatDecimalUnits",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/money.ts",
+      "line": 78,
+      "signature": "(value: number, digits: number): string",
+      "summary": "Writes an integer of a smallest unit as plain decimal text (\"0.350\" for 350 grams in kg).",
+      "params": [
+        {
+          "name": "value",
+          "description": "The integer (non-negative)."
+        },
+        {
+          "name": "digits",
+          "description": "Decimal digits of the smallest unit."
+        }
+      ],
+      "returns": "The decimal text.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseDecimalUnits",
+          "reason": "the way in."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "stores.formatMinorUnits"
+      ]
+    },
+    {
       "id": "stores.formatMinorUnits",
       "name": "formatMinorUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 66,
+      "line": 92,
       "signature": "(minor: number, currency: StoreCurrency): string",
       "summary": "Writes an amount in minor units as plain decimal text with the currency's digits (\"12.50\"), for inputs and exports; for display use `formatCurrency` from `@zkzok/i18n`.",
       "params": [
@@ -10319,8 +11365,13 @@
           "reason": "the way in."
         }
       ],
-      "calls": [],
-      "calledBy": []
+      "calls": [
+        "stores.formatDecimalUnits"
+      ],
+      "calledBy": [
+        "admin.convertProductToForm",
+        "admin.formatMinorAmount"
+      ]
     },
     {
       "id": "stores.listAccountStoreNames",
@@ -10412,13 +11463,48 @@
       ]
     },
     {
+      "id": "stores.parseDecimalUnits",
+      "name": "parseDecimalUnits",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/money.ts",
+      "line": 43,
+      "signature": "(text: string, digits: number, max: number): number | null",
+      "summary": "Reads a typed decimal (\"12.5\", \"١٢٫٥\") as an integer of its smallest unit, given how many decimal digits that unit has (3 for grams typed in kilograms). Only plain decimals are accepted: no sign, grouping, exponent, or more digits than allowed (refused, never rounded).",
+      "params": [
+        {
+          "name": "text",
+          "description": "The number as typed."
+        },
+        {
+          "name": "digits",
+          "description": "Decimal digits of the smallest unit."
+        },
+        {
+          "name": "max",
+          "description": "The largest value accepted, in the smallest unit."
+        }
+      ],
+      "returns": "The integer, or `null` when not a valid number.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseMinorUnits",
+          "reason": "for amounts of money."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "stores.parseMinorUnits"
+      ]
+    },
+    {
       "id": "stores.parseMinorUnits",
       "name": "parseMinorUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 42,
+      "line": 66,
       "signature": "(text: string, currency: StoreCurrency): number | null",
-      "summary": "Reads a typed amount (\"12.5\", \"١٢٫٥\") as an integer in the currency's minor unit. Only plain decimals are accepted: no sign, grouping, exponent, or more digits than the currency has (refused, never rounded).",
+      "summary": "Reads a typed amount (\"12.5\", \"١٢٫٥\") as an integer in the currency's minor unit, with no more digits than the currency has.",
       "params": [
         {
           "name": "text",
@@ -10437,8 +11523,13 @@
           "reason": "the way back."
         }
       ],
-      "calls": [],
-      "calledBy": []
+      "calls": [
+        "stores.parseDecimalUnits"
+      ],
+      "calledBy": [
+        "admin.PricingCard",
+        "admin.convertFormToInput"
+      ]
     },
     {
       "id": "stores.readStoreStatus",
@@ -12088,6 +13179,10 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.InventoryCard",
+        "admin.MediaCard",
+        "admin.ProductsPage",
+        "admin.RichTextEditor",
         "ui.Alert",
         "ui.Avatar",
         "ui.Badge",
@@ -12880,6 +13975,8 @@
         "admin.InviteMemberDialog",
         "admin.MemberAccessDialog",
         "admin.PasskeysDialog",
+        "admin.ProductEditorPage",
+        "admin.ProductsPage",
         "admin.RemoveMemberDialog",
         "admin.TransferOwnershipDialog"
       ]
@@ -12890,6 +13987,7 @@
       "db"
     ],
     "admin": [
+      "catalog",
       "i18n",
       "identity",
       "permissions",

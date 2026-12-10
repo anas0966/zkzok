@@ -30,17 +30,17 @@ export const MAX_MINOR_AMOUNT = 1_000_000_000_000;
 const EASTERN_DIGITS = /[٠-٩۰-۹]/gu;
 
 /**
- * Reads a typed amount ("12.5", "١٢٫٥") as an integer in the currency's minor unit. Only
- * plain decimals are accepted: no sign, grouping, exponent, or more digits than the
- * currency has (refused, never rounded).
+ * Reads a typed decimal ("12.5", "١٢٫٥") as an integer of its smallest unit, given how many
+ * decimal digits that unit has (3 for grams typed in kilograms). Only plain decimals are
+ * accepted: no sign, grouping, exponent, or more digits than allowed (refused, never rounded).
  *
- * @param text - The amount as typed.
- * @param currency - Its currency.
- * @returns The amount in minor units, or `null` when not a valid amount.
- * @see formatMinorUnits - the way back.
+ * @param text - The number as typed.
+ * @param digits - Decimal digits of the smallest unit.
+ * @param max - The largest value accepted, in the smallest unit.
+ * @returns The integer, or `null` when not a valid number.
+ * @see parseMinorUnits - for amounts of money.
  */
-export function parseMinorUnits(text: string, currency: StoreCurrency): number | null {
-  const digits = CURRENCY_MINOR_DIGITS[currency];
+export function parseDecimalUnits(text: string, digits: number, max: number): number | null {
   const normalized = text
     .trim()
     .replace(EASTERN_DIGITS, (digit) => String((digit.codePointAt(0) ?? 0) & 0xf))
@@ -50,8 +50,34 @@ export function parseMinorUnits(text: string, currency: StoreCurrency): number |
   const fraction = match?.groups?.['fraction'] ?? '';
   if (!match || (whole === '' && fraction === '') || fraction.length > digits) return null;
   if (whole.length > 15) return null;
-  const amount = Number(whole || '0') * 10 ** digits + Number(fraction.padEnd(digits, '0') || '0');
-  return amount <= MAX_MINOR_AMOUNT ? amount : null;
+  const value = Number(whole || '0') * 10 ** digits + Number(fraction.padEnd(digits, '0') || '0');
+  return value <= max ? value : null;
+}
+
+/**
+ * Reads a typed amount ("12.5", "١٢٫٥") as an integer in the currency's minor unit, with no
+ * more digits than the currency has.
+ *
+ * @param text - The amount as typed.
+ * @param currency - Its currency.
+ * @returns The amount in minor units, or `null` when not a valid amount.
+ * @see formatMinorUnits - the way back.
+ */
+export function parseMinorUnits(text: string, currency: StoreCurrency): number | null {
+  return parseDecimalUnits(text, CURRENCY_MINOR_DIGITS[currency], MAX_MINOR_AMOUNT);
+}
+
+/**
+ * Writes an integer of a smallest unit as plain decimal text ("0.350" for 350 grams in kg).
+ *
+ * @param value - The integer (non-negative).
+ * @param digits - Decimal digits of the smallest unit.
+ * @returns The decimal text.
+ * @see parseDecimalUnits - the way in.
+ */
+export function formatDecimalUnits(value: number, digits: number): string {
+  const text = String(Math.trunc(value)).padStart(digits + 1, '0');
+  return digits === 0 ? text : `${text.slice(0, -digits)}.${text.slice(-digits)}`;
 }
 
 /**
@@ -64,7 +90,5 @@ export function parseMinorUnits(text: string, currency: StoreCurrency): number |
  * @see parseMinorUnits - the way in.
  */
 export function formatMinorUnits(minor: number, currency: StoreCurrency): string {
-  const digits: number = CURRENCY_MINOR_DIGITS[currency];
-  const text = String(Math.trunc(minor)).padStart(digits + 1, '0');
-  return digits === 0 ? text : `${text.slice(0, -digits)}.${text.slice(-digits)}`;
+  return formatDecimalUnits(minor, CURRENCY_MINOR_DIGITS[currency]);
 }

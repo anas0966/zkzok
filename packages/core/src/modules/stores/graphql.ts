@@ -56,7 +56,7 @@ const SubdomainProblemEnum = builder.enumType('SubdomainProblem', {
 
 const StoreStatusEnum = builder.enumType('StoreStatus', { values: STORE_STATUSES });
 
-const StoreType = builder.objectRef<Store>('Store').implement({
+export const StoreType = builder.objectRef<Store>('Store').implement({
   description: 'A store in one of the signed-in person’s accounts.',
   fields: (t) => ({
     id: t.exposeID('id'),
