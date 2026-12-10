@@ -432,7 +432,7 @@ function MemberList({
           description={t('admin.team.empty.body')}
         />
       ) : (
-        <Table>
+        <Table label={t('admin.team.tab.members')}>
           <TableHeader>
             <TableRow>
               <TableHead>{t('admin.team.column.member')}</TableHead>
@@ -628,7 +628,7 @@ function InvitationList({
   const storeNames = new Map(stores.map((store) => [store.id, store.name]));
   const roleNames = new Map(roles.map((role) => [role.id, formatRoleName(t, role)]));
   return (
-    <Table>
+    <Table label={t('admin.team.tab.pending')}>
       <TableHeader>
         <TableRow>
           <TableHead>{t('admin.team.column.email')}</TableHead>

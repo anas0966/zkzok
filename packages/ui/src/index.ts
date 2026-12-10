@@ -88,6 +88,7 @@ export {
   TableHead,
   TableHeader,
   TableRow,
+  type TableProps,
 } from './components/table.tsx';
 export {
   ToastQueueProvider,

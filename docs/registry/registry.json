@@ -10911,13 +10911,13 @@
       "name": "Table",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 18,
-      "signature": "({ className, ...props }: ComponentProps<'table'>): React.JSX.Element",
-      "summary": "The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens.",
+      "line": 26,
+      "signature": "({ className, label, ...props }: TableProps): React.JSX.Element",
+      "summary": "The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens. The wrapper takes keyboard focus so the hidden columns can be scrolled into view without a pointer (WCAG 2.1.1; axe `scrollable-region-focusable`), and with a `label` it is a named region.",
       "params": [
         {
           "name": "props",
-          "description": "Native table props."
+          "description": "Native table props and the optional `label`."
         }
       ],
       "returns": "The wrapped table.",
@@ -10942,7 +10942,7 @@
       "name": "TableBody",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 45,
+      "line": 58,
       "signature": "(props: ComponentProps<'tbody'>): React.JSX.Element",
       "summary": "The table body section.",
       "params": [
@@ -10962,7 +10962,7 @@
       "name": "TableCell",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 91,
+      "line": 104,
       "signature": "({ className, ...props }: ComponentProps<'td'>): React.JSX.Element",
       "summary": "A body cell: 52px, 16px inline padding, Body/Default.",
       "params": [
@@ -10984,7 +10984,7 @@
       "name": "TableHead",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 73,
+      "line": 86,
       "signature": "({ className, ...props }: ComponentProps<'th'>): React.JSX.Element",
       "summary": "A header cell: 40px, 16px inline padding, 50% muted fill, Label/Default muted, start-aligned.",
       "params": [
@@ -11006,7 +11006,7 @@
       "name": "TableHeader",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 35,
+      "line": 48,
       "signature": "(props: ComponentProps<'thead'>): React.JSX.Element",
       "summary": "The table head section.",
       "params": [
@@ -11026,7 +11026,7 @@
       "name": "TableRow",
       "module": "ui",
       "file": "packages/ui/src/components/table.tsx",
-      "line": 55,
+      "line": 68,
       "signature": "({ className, ...props }: ComponentProps<'tr'>): React.JSX.Element",
       "summary": "A row with a bottom border (none on the last body row, the wrapper border closes it).",
       "params": [

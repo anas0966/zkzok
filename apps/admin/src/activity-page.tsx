@@ -376,7 +376,7 @@ export function ActivityPage(): React.JSX.Element {
           description={t('admin.activity.empty.body')}
         />
       ) : (
-        <Table>
+        <Table label={t('admin.activity.title')}>
           <TableHeader>
             <TableRow>
               <TableHead>{t('admin.activity.column.when')}</TableHead>

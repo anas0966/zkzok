@@ -6,18 +6,31 @@
 import type { ComponentProps } from 'react';
 import { mergeClassNames } from '../lib/class-names.ts';
 
+/** Props of `Table`. */
+export interface TableProps extends ComponentProps<'table'> {
+  /** Names the scrolling area for screen readers (usually the section title). */
+  readonly label?: string;
+}
+
 /**
  * The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on
- * narrow screens.
+ * narrow screens. The wrapper takes keyboard focus so the hidden columns can be scrolled
+ * into view without a pointer (WCAG 2.1.1; axe `scrollable-region-focusable`), and with a
+ * `label` it is a named region.
  *
- * @param props - Native table props.
+ * @param props - Native table props and the optional `label`.
  * @returns The wrapped table.
  * @see TableHead - header cells.
  * @see TableCell - body cells.
  */
-export function Table({ className, ...props }: ComponentProps<'table'>): React.JSX.Element {
+export function Table({ className, label, ...props }: TableProps): React.JSX.Element {
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-border bg-background">
+    <div
+      // A scrollable region must be reachable by keyboard.
+      tabIndex={0}
+      {...(label ? { role: 'region', 'aria-label': label } : {})}
+      className="w-full overflow-x-auto rounded-lg border border-border bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <table
         className={mergeClassNames('w-full border-collapse text-foreground', className)}
         {...props}

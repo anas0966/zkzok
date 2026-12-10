@@ -578,14 +578,14 @@ Switch({ label, className, id, ...props }: SwitchProps): React.JSX.Element
 
 ### `Table`
 
-The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens.
+The table inside a bordered, rounded (radius 10) wrapper that scrolls horizontally on narrow screens. The wrapper takes keyboard focus so the hidden columns can be scrolled into view without a pointer (WCAG 2.1.1; axe `scrollable-region-focusable`), and with a `label` it is a named region.
 
 ```ts
-Table({ className, ...props }: ComponentProps<'table'>): React.JSX.Element
+Table({ className, label, ...props }: TableProps): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:18`
-- **Param `props`:** Native table props.
+- **File:** `packages/ui/src/components/table.tsx:26`
+- **Param `props`:** Native table props and the optional `label`.
 - **Returns:** The wrapped table.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
@@ -600,7 +600,7 @@ The table body section.
 TableBody(props: ComponentProps<'tbody'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:45`
+- **File:** `packages/ui/src/components/table.tsx:58`
 - **Param `props`:** Native tbody props.
 - **Returns:** The tbody.
 - **Calls:** —
@@ -614,7 +614,7 @@ A body cell: 52px, 16px inline padding, Body/Default.
 TableCell({ className, ...props }: ComponentProps<'td'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:91`
+- **File:** `packages/ui/src/components/table.tsx:104`
 - **Param `props`:** Native td props.
 - **Returns:** The cell.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -628,7 +628,7 @@ A header cell: 40px, 16px inline padding, 50% muted fill, Label/Default muted, s
 TableHead({ className, ...props }: ComponentProps<'th'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:73`
+- **File:** `packages/ui/src/components/table.tsx:86`
 - **Param `props`:** Native th props.
 - **Returns:** The header cell.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
@@ -642,7 +642,7 @@ The table head section.
 TableHeader(props: ComponentProps<'thead'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:35`
+- **File:** `packages/ui/src/components/table.tsx:48`
 - **Param `props`:** Native thead props.
 - **Returns:** The thead.
 - **Calls:** —
@@ -656,7 +656,7 @@ A row with a bottom border (none on the last body row, the wrapper border closes
 TableRow({ className, ...props }: ComponentProps<'tr'>): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/table.tsx:55`
+- **File:** `packages/ui/src/components/table.tsx:68`
 - **Param `props`:** Native tr props.
 - **Returns:** The row.
 - **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)

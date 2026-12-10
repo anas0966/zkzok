@@ -210,3 +210,33 @@ describe('Table', () => {
     expect(screen.getByRole('cell', { name: 'Ahmad Saleh' })).toHaveClass('h-13', 'px-4');
   });
 });
+
+describe('Table scrolling (P1-11)', () => {
+  it('lets the keyboard reach the scrolling area, named by its label', async () => {
+    render(
+      <Table label="Team">
+        <TableBody>
+          <TableRow>
+            <TableCell>Ahmad Saleh</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('region', { name: 'Team' })).toHaveFocus();
+  });
+
+  it('stays focusable without a label, but is not a named region', () => {
+    render(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell>Ahmad Saleh</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    expect(screen.queryByRole('region')).toBeNull();
+    expect(screen.getByRole('table').parentElement).toHaveAttribute('tabindex', '0');
+  });
+});

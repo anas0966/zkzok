@@ -169,7 +169,7 @@ export function SubscriptionsPage(): React.JSX.Element {
           {planned.length === 0 ? (
             <EmptyState icon="receipt" title={t('admin.subscriptions.empty')} />
           ) : (
-            <Table>
+            <Table label={t('admin.subscriptions.title')}>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('admin.stores.column.store')}</TableHead>

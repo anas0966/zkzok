@@ -495,7 +495,7 @@ function StoreTable({
 }): React.JSX.Element {
   const { t, locale } = useI18n<AdminCatalog>();
   return (
-    <Table>
+    <Table label={t('admin.stores.title')}>
       <TableHeader>
         <TableRow>
           <TableHead>{t('admin.stores.column.store')}</TableHead>
