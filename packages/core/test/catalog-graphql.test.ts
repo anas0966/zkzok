@@ -437,3 +437,91 @@ describe('the products list and images over GraphQL', () => {
     ).toEqual({ deleteMedia: true });
   });
 });
+
+describe('collections over GraphQL (P2-06)', () => {
+  it('previews, creates, lists, saves and deletes a collection; view may only read', async () => {
+    const { owner, storeId, accountId } = await createCatalogStore();
+    readData(
+      await runAs(owner, CREATE, {
+        storeId,
+        input: { title: 'Linen Shirt', tags: ['linen'], variants: [{ priceMinor: 25_000 }] },
+      }),
+    );
+    const rules = {
+      match: 'all',
+      conditions: [{ field: 'tag', operator: 'equals', value: 'LINEN' }],
+    };
+    expect(
+      readData(
+        await runAs(
+          owner,
+          `query ($storeId: ID!, $rules: CollectionRulesInput!) {
+            collectionPreview(storeId: $storeId, rules: $rules) { total items { title minPriceMinor } } }`,
+          { storeId, rules },
+        ),
+      ),
+    ).toEqual({
+      collectionPreview: { total: 1, items: [{ title: 'Linen Shirt', minPriceMinor: 25_000 }] },
+    });
+
+    const FIELDS =
+      'id handle kind productCount conditions { field operator value } products { title }';
+    const { createCollection: created } = readData<{
+      createCollection: { id: string; handle: string; productCount: number };
+    }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $input: CollectionInput!) {
+          createCollection(storeId: $storeId, input: $input) { ${FIELDS} } }`,
+        { storeId, input: { title: 'Linen', kind: 'automated', ...rules } },
+      ),
+    );
+    expect(created).toMatchObject({ handle: 'linen', productCount: 1 });
+    const { collections } = readData<{ collections: { id: string; productCount: number }[] }>(
+      await runAs(
+        owner,
+        `query ($storeId: ID!) { collections(storeId: $storeId) { id productCount } }`,
+        {
+          storeId,
+        },
+      ),
+    );
+    expect(collections).toEqual([{ id: created.id, productCount: 1 }]);
+
+    const invalid = await runAs(
+      owner,
+      `mutation ($storeId: ID!, $id: ID!, $input: CollectionInput!) {
+        updateCollection(storeId: $storeId, id: $id, input: $input) { id } }`,
+      {
+        storeId,
+        id: created.id,
+        input: {
+          title: 'Linen',
+          kind: 'automated',
+          conditions: [{ field: 'price', operator: 'equals', value: 'abc' }],
+        },
+      },
+    );
+    expect(invalid.errors?.[0]?.extensions).toMatchObject({
+      code: 'VALIDATION',
+      field: 'conditions.0.value',
+    });
+
+    const support = await addMemberWithRole(owner, accountId, storeId, 'support');
+    const write = await runAs(
+      support,
+      `mutation ($storeId: ID!, $ids: [ID!]!) { deleteCollections(storeId: $storeId, ids: $ids) }`,
+      { storeId, ids: [created.id] },
+    );
+    expect(write.errors?.[0]?.extensions['code']).toBe('FORBIDDEN');
+    expect(
+      readData(
+        await runAs(
+          owner,
+          `mutation ($storeId: ID!, $ids: [ID!]!) { deleteCollections(storeId: $storeId, ids: $ids) }`,
+          { storeId, ids: [created.id] },
+        ),
+      ),
+    ).toEqual({ deleteCollections: 1 });
+  });
+});

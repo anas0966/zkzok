@@ -19,6 +19,7 @@ import {
   saveProductTranslation,
   saveVariantMarketPrices,
   setProductMedia,
+  createCollection,
 } from '../src/modules/catalog/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { users, type SignedInUser } from '../src/modules/identity/index.ts';
@@ -137,6 +138,7 @@ const target = {
   otherRoleId: '',
   productId: '',
   mediaId: '',
+  collectionId: '',
 };
 
 beforeAll(async () => {
@@ -204,6 +206,13 @@ beforeAll(async () => {
   await setProductMedia(client, tenantA.person.userId, storeId, product.product.id, [
     { mediaId: upload.media.id },
   ]);
+  // A manual collection holding that product (P2-06): collections and collection_products.
+  const collection = await createCollection(client, tenantA.person.userId, storeId, {
+    title: 'Sweep picks',
+    kind: 'manual',
+    productIds: [product.product.id],
+  });
+  target.collectionId = collection.collection.id;
   await recordAuditEvent(
     client,
     { type: 'user', userId: tenantA.person.userId, name: 'Sweep', source: 'web', ipMasked: null },
@@ -331,6 +340,20 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { deleteProductTranslation(storeId: "${a.storeId}", productId: "${target.productId}", locale: en) }`,
   saveVariantMarketPrices: () =>
     `mutation { saveVariantMarketPrices(storeId: "${a.storeId}", productId: "${target.productId}", prices: []) { market } }`,
+  collections: () => `{ collections(storeId: "${a.storeId}") { id } }`,
+  collection: () => `{ collection(storeId: "${a.storeId}", id: "${target.collectionId}") { id } }`,
+  collectionPreview: () =>
+    `{ collectionPreview(storeId: "${a.storeId}",
+      rules: { conditions: [{ field: title, operator: contains, value: "Sweep" }] }) { total } }`,
+  createCollection: () =>
+    `mutation { createCollection(storeId: "${a.storeId}", input: { title: "Leak", kind: manual }) { id } }`,
+  updateCollection: () =>
+    `mutation { updateCollection(storeId: "${a.storeId}", id: "${target.collectionId}",
+      input: { title: "Leak", kind: manual }) { id } }`,
+  deleteCollections: () =>
+    `mutation { deleteCollections(storeId: "${a.storeId}", ids: ["${target.collectionId}"]) }`,
+  setCollectionsPublished: () =>
+    `mutation { setCollectionsPublished(storeId: "${a.storeId}", ids: ["${target.collectionId}"], published: false) }`,
   requestMediaUpload: () =>
     `mutation { requestMediaUpload(storeId: "${a.storeId}",
       input: { fileName: "x.png", contentType: "image/png", byteSize: 10 }) { url } }`,
@@ -361,7 +384,9 @@ async function readAccountSnapshot(): Promise<unknown> {
        teamMembers(accountId: "${a.accountId}") { userId isOwner stores { storeId roleId } }
        teamInvitations(accountId: "${a.accountId}") { id }
        product(storeId: "${a.storeId}", id: "${target.productId}") {
-         title status media { id } translations { locale title } marketPrices { market priceMinor } } }`,
+         title status media { id } translations { locale title } marketPrices { market priceMinor } }
+       collection(storeId: "${a.storeId}", id: "${target.collectionId}") {
+         title published productCount products { id } } }`,
   );
   expect(result.errors).toBeUndefined();
   return result.data;

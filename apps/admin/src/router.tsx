@@ -54,6 +54,15 @@ const ProductEditorPage = lazyRouteComponent(
   () => import('./product-editor/page.tsx'),
   'ProductEditorPage',
 );
+const CollectionsPage = lazyRouteComponent(
+  () => import('./collections-page.tsx'),
+  'CollectionsPage',
+);
+// The collection editor reuses the product editor's rich text and cards (P2-06).
+const CollectionEditorPage = lazyRouteComponent(
+  () => import('./collection-editor/page.tsx'),
+  'CollectionEditorPage',
+);
 const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
 const MorePage = lazyRouteComponent(() => import('./more-page.tsx'), 'MorePage');
 const RolesPage = lazyRouteComponent(() => import('./roles-page.tsx'), 'RolesPage');
@@ -344,6 +353,9 @@ const routeTree = rootRoute.addChildren([
         validateSearch: readProductListSearch,
       }),
       createStoreSectionRoute('products/new', ProductEditorPage),
+      createStoreSectionRoute('products/collections', CollectionsPage),
+      createStoreSectionRoute('products/collections/new', CollectionEditorPage),
+      createStoreSectionRoute('products/collections/$collectionId', CollectionEditorPage),
       createStoreSectionRoute('products/$productId', ProductEditorPage),
       createStoreSectionRoute('customers', STORE_SECTIONS.customers),
       createStoreSectionRoute('settings', STORE_SECTIONS.settings),

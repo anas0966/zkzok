@@ -24,6 +24,7 @@ import {
   useToast,
 } from '@zkzok/ui';
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { buildProductQueryKey } from '../catalog-shared.tsx';
 import type { ProductCatalog } from '../messages.ts';
 import {
   clearProductTranslation,
@@ -31,7 +32,6 @@ import {
   type ProductRecord,
   type ProductTranslationRecord,
 } from '../products-api.ts';
-import { buildProductQueryKey } from '../products-page.tsx';
 import { RichTextEditor } from './rich-text-editor.tsx';
 import {
   calculateTranslationPercent,

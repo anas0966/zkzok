@@ -1,22 +1,14 @@
 // The product screens in jsdom against the fake catalog (docs/tasks/P2-04-products-screens.md):
 // the list's tabs, search, filters, views, bulk actions and pages; the editor's fields,
 // images, variants, validation, refusals, menu, read-only mode and unsaved-changes guard.
-import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import './editor-setup.ts';
 import { DONE_STORE, renderAdmin, stubApi } from './admin-harness.tsx';
 import { createFakeImage, createFakeProduct, fakeCatalog, stubUploads } from './fake-catalog.ts';
 
 const LIST = '/s/store-done/products';
-
-// The editor is a large screen: under the full parallel run, its steps take longer.
-configure({ asyncUtilTimeout: 5_000 });
-vi.setConfig({ testTimeout: 30_000 });
-
-// ProseMirror measures text to keep the selection in view; jsdom has no layout.
-Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
-Range.prototype.getBoundingClientRect = () => new DOMRect();
-Element.prototype.scrollIntoView = () => undefined;
 
 beforeEach(() => {
   fakeCatalog.products = [];

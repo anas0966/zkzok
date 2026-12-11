@@ -2,7 +2,57 @@
 
 # Module `catalog`
 
-22 functions · calls into: core, db, media, permissions
+38 functions · calls into: core, db, media, permissions
+
+### `buildCollectionFilter`
+
+Joins a collection's conditions: every one, or any one.
+
+```ts
+buildCollectionFilter(match: CollectionMatch, conditions: readonly CollectionCondition[]): SQL
+```
+
+- **File:** `packages/core/src/modules/catalog/collections.ts:153`
+- **Param `match`:** `all` or `any`.
+- **Param `conditions`:** Validated conditions (at least one).
+- **Returns:** The SQL test on `products`.
+- **Calls:** —
+- **Called by:** [`catalog.listCollections`](catalog.md#listcollections)
+- **See:** `buildConditionFilter` — each condition.
+
+### `buildConditionFilter`
+
+Turns one condition into SQL on `products`, with its value bound (never spliced in). Text comparisons ignore case.
+
+```ts
+buildConditionFilter(condition: CollectionCondition): SQL
+```
+
+- **File:** `packages/core/src/modules/catalog/collections.ts:108`
+- **Param `condition`:** A validated condition.
+- **Returns:** The SQL test.
+- **Calls:** —
+- **Called by:** —
+- **See:** `buildCollectionFilter` — joining them.
+
+### `createCollection`
+
+Creates a collection; a taken handle gets a number appended.
+
+```ts
+createCollection(client: DatabaseClient, userId: string, storeId: string, input: CollectionInput): Promise<CollectionDetails>
+```
+
+- **File:** `packages/core/src/modules/catalog/collections.ts:367`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who creates it (needs products: edit).
+- **Param `storeId`:** The store.
+- **Param `input`:** Its texts, kind, conditions or products, visibility, image and listing.
+- **Returns:** The collection with its products.
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql)
+- **See:** `updateCollection` — saving it again.
 
 ### `createHandleWithSuffix`
 
@@ -17,7 +67,7 @@ createHandleWithSuffix(handle: string, suffix: string): string
 - **Param `suffix`:** What to append (may be empty).
 - **Returns:** The handle and suffix, at most `PRODUCT_LIMITS.handleLength` characters.
 - **Calls:** —
-- **Called by:** [`catalog.createProductHandle`](catalog.md#createproducthandle)
+- **Called by:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`catalog.findFreeHandle`](catalog.md#findfreehandle)
 
 ### `createProduct`
 
@@ -27,14 +77,14 @@ Creates a product with its options and variants. The handle comes from the input
 createProduct(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:267`
+- **File:** `packages/core/src/modules/catalog/service.ts:265`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who creates it (needs products: edit).
 - **Param `storeId`:** The store.
 - **Param `input`:** Fields, options and variants (at least one variant).
 - **Returns:** The product with everything saved.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `SKU_TAKEN`.
-- **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 - **See:** `updateProduct` — saving it again.
 
@@ -50,7 +100,25 @@ createProductHandle(title: string): string
 - **Param `title`:** The product title.
 - **Returns:** The handle, at most `PRODUCT_LIMITS.handleLength` characters.
 - **Calls:** [`catalog.createHandleWithSuffix`](catalog.md#createhandlewithsuffix)
-- **Called by:** [`admin.SeoCard`](admin.md#seocard), [`catalog.createProduct`](catalog.md#createproduct)
+- **Called by:** [`admin.SeoCard`](admin.md#seocard), [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct)
+
+### `deleteCollections`
+
+Deletes collections (never their products).
+
+```ts
+deleteCollections(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[]): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/catalog/collections.ts:553`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who deletes them (needs products: edit).
+- **Param `storeId`:** The store.
+- **Param `collectionIds`:** The collections (up to 250); ids not in the store are ignored.
+- **Returns:** How many were deleted.
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql)
 
 ### `deleteProducts`
 
@@ -60,7 +128,7 @@ Deletes products with their options, variants, translations and market prices.
 deleteProducts(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:566`
+- **File:** `packages/core/src/modules/catalog/service.ts:565`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -89,6 +157,38 @@ deleteProductTranslation(client: DatabaseClient, userId: string, storeId: string
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql)
 
+### `escapeRegex`
+
+Escapes a text for use inside a PostgreSQL regular expression.
+
+```ts
+escapeRegex(text: string): string
+```
+
+- **File:** `packages/core/src/modules/catalog/service.ts:92`
+- **Param `text`:** The literal text.
+- **Returns:** The text with regex characters escaped.
+- **Calls:** —
+- **Called by:** [`catalog.findFreeHandle`](catalog.md#findfreehandle)
+
+### `findFreeHandle`
+
+Finds a free handle in the store, among its products or its collections: the wanted one, or it with `-2`, `-3`… appended.
+
+```ts
+findFreeHandle(tx: TenantTransaction, table: typeof products | typeof collections, storeId: string, wanted: string, ownId?: string): Promise<string>
+```
+
+- **File:** `packages/core/src/modules/catalog/service.ts:63`
+- **Param `tx`:** The store's transaction.
+- **Param `table`:** Where handles must be unique: `products` or `collections`.
+- **Param `storeId`:** The store.
+- **Param `wanted`:** The handle asked for.
+- **Param `ownId`:** The row keeping its own handle (on save), if any.
+- **Returns:** A handle no other row of the store uses.
+- **Calls:** [`catalog.createHandleWithSuffix`](catalog.md#createhandlewithsuffix), [`catalog.escapeRegex`](catalog.md#escaperegex)
+- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct)
+
 ### `findProduct`
 
 Reads a product with its options, variants, translations and market prices.
@@ -97,7 +197,7 @@ Reads a product with its options, variants, translations and market prices.
 findProduct(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:348`
+- **File:** `packages/core/src/modules/catalog/service.ts:347`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -106,6 +206,54 @@ findProduct(client: DatabaseClient, userId: string, storeId: string, productId: 
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
+
+### `findStoreCollection`
+
+Reads a collection with its image and products.
+
+```ts
+findStoreCollection(client: DatabaseClient, userId: string, storeId: string, collectionId: string): Promise<CollectionDetails>
+```
+
+- **File:** `packages/core/src/modules/catalog/collections.ts:446`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs products: view).
+- **Param `storeId`:** The store.
+- **Param `collectionId`:** The collection.
+- **Returns:** The details.
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql)
+
+### `isCollectionVisible`
+
+Tells whether shoppers see a collection now: published, and its time (if any) has come.
+
+```ts
+isCollectionVisible(collection: { readonly published: boolean; readonly publishAt: Date | null }, now: Date = new Date()): boolean
+```
+
+- **File:** `packages/core/src/modules/catalog/rules.ts:182`
+- **Param `collection`:** Whether it is published and from when.
+- **Param `now`:** The moment to judge at.
+- **Returns:** True when shoppers may see it.
+- **Calls:** —
+- **Called by:** —
+- **See:** `isProductPublished` — the same for products.
+
+### `isConditionValueNeeded`
+
+Tells whether a condition's operator needs a value (`is_set` and `is_not_set` do not).
+
+```ts
+isConditionValueNeeded(operator: CollectionConditionOperator): boolean
+```
+
+- **File:** `packages/core/src/modules/catalog/rules.ts:170`
+- **Param `operator`:** The operator.
+- **Returns:** True when the condition needs a value.
+- **Calls:** —
+- **Called by:** [`admin.CollectionRulesCard`](admin.md#collectionrulescard), [`admin.convertConditionsToRules`](admin.md#convertconditionstorules)
 
 ### `isProductPublished`
 
@@ -130,7 +278,7 @@ Lists the product types, vendors and tags a store's products use, for the filter
 listCatalogFacets(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:607`
+- **File:** `packages/core/src/modules/catalog/service.ts:606`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -138,6 +286,56 @@ listCatalogFacets(client: DatabaseClient, userId: string, storeId: string): Prom
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
+
+### `listCollections`
+
+Lists a store's collections, newest first, each with its image and product count.
+
+```ts
+listCollections(client: DatabaseClient, userId: string, storeId: string): Promise<CollectionListItem[]>
+```
+
+- **File:** `packages/core/src/modules/catalog/collections.ts:467`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs products: view).
+- **Param `storeId`:** The store.
+- **Returns:** Up to 250 collections.
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`catalog.buildCollectionFilter`](catalog.md#buildcollectionfilter), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql)
+
+### `listConditionOperators`
+
+Lists the operators a condition field allows, in the order the editor offers them.
+
+```ts
+listConditionOperators(field: CollectionConditionField): readonly CollectionConditionOperator[]
+```
+
+- **File:** `packages/core/src/modules/catalog/rules.ts:158`
+- **Param `field`:** The field.
+- **Returns:** Its operators.
+- **Calls:** —
+- **Called by:** [`admin.CollectionRulesCard`](admin.md#collectionrulescard)
+
+### `listMatchingProducts`
+
+Shows which products conditions would select, before the collection is saved.
+
+```ts
+listMatchingProducts(client: DatabaseClient, userId: string, storeId: string, rules: CollectionRulesInput, limit: number): Promise<CollectionPreview>
+```
+
+- **File:** `packages/core/src/modules/catalog/collections.ts:523`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs products: view).
+- **Param `storeId`:** The store.
+- **Param `rules`:** Match, conditions (at least one) and order.
+- **Param `limit`:** How many products to return (1 to 50).
+- **Returns:** The first products and how many match in all.
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`.
+- **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql)
 
 ### `listProducts`
 
@@ -147,14 +345,14 @@ Lists a store's products, most recently changed first: by status tab, search (ti
 listProducts(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:444`
+- **File:** `packages/core/src/modules/catalog/service.ts:443`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
 - **Param `query`:** Tab, search, filters and page.
 - **Returns:** The page, the total and the count per tab.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`.
-- **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.readCoverImages`](catalog.md#readcoverimages), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
 ### `listVariantCombinations`
@@ -179,13 +377,28 @@ Validates input, naming the field at fault.
 parseCatalogInput(schema: S, input: unknown): z.output<S>
 ```
 
-- **File:** `packages/core/src/modules/catalog/inputs.ts:200`
+- **File:** `packages/core/src/modules/catalog/inputs.ts:295`
 - **Param `schema`:** The expected shape.
 - **Param `input`:** What the client sent.
 - **Returns:** The parsed value.
 - **Throws:** CatalogError `VALIDATION`.
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
-- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteCollections`](catalog.md#deletecollections), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.listMatchingProducts`](catalog.md#listmatchingproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setCollectionsPublished`](catalog.md#setcollectionspublished), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct)
+
+### `readCoverImages`
+
+Reads the first image of each listed product.
+
+```ts
+readCoverImages(tx: TenantTransaction, productIds: readonly string[]): Promise<Map<string, MediaAsset>>
+```
+
+- **File:** `packages/core/src/modules/catalog/service.ts:407`
+- **Param `tx`:** The store's transaction.
+- **Param `productIds`:** The listed products.
+- **Returns:** Each product's cover image, by product id (products without one are absent).
+- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia)
+- **Called by:** [`catalog.listProducts`](catalog.md#listproducts)
 
 ### `registerCatalogGraphql`
 
@@ -195,11 +408,26 @@ Registers the catalog's (and the editor's media) types and fields on the shared 
 registerCatalogGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/catalog/graphql.ts:312`
+- **File:** `packages/core/src/modules/catalog/graphql.ts:313`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.requireViewer`](core.md#requireviewer), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload)
+- **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.requireViewer`](core.md#requireviewer), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
+
+### `registerCollectionGraphql`
+
+Registers collections: their types, the queries and the mutations.
+
+```ts
+registerCollectionGraphql(refs: CollectionGraphqlRefs): void
+```
+
+- **File:** `packages/core/src/modules/catalog/collections-graphql.ts:149`
+- **Param `refs`:** The image and product status types defined with the products.
+- **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
+- **Calls:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.deleteCollections`](catalog.md#deletecollections), [`catalog.findStoreCollection`](catalog.md#findstorecollection), [`catalog.listCollections`](catalog.md#listcollections), [`catalog.listMatchingProducts`](catalog.md#listmatchingproducts), [`catalog.setCollectionsPublished`](catalog.md#setcollectionspublished), [`catalog.updateCollection`](catalog.md#updatecollection), [`core.requireViewer`](core.md#requireviewer)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
+- **See:** `registerCatalogGraphql` — which calls it.
 
 ### `registerProductLocalizationGraphql`
 
@@ -232,7 +460,7 @@ requireCatalogAccess(client: DatabaseClient, userId: string, storeId: string, re
 - **Returns:** The tenant context and the store.
 - **Throws:** CatalogError `NOT_FOUND` (not their store), `FORBIDDEN`, `ARCHIVED` (writes to an archived store).
 - **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
-- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteCollections`](catalog.md#deletecollections), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.findStoreCollection`](catalog.md#findstorecollection), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listCollections`](catalog.md#listcollections), [`catalog.listMatchingProducts`](catalog.md#listmatchingproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setCollectionsPublished`](catalog.md#setcollectionspublished), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct)
 
 ### `requireProductDetails`
 
@@ -242,7 +470,7 @@ Reads a product or refuses.
 requireProductDetails(tx: TenantTransaction, productId: string): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/access.ts:161`
+- **File:** `packages/core/src/modules/catalog/access.ts:164`
 - **Param `tx`:** The store's transaction.
 - **Param `productId`:** The product.
 - **Returns:** The details.
@@ -263,7 +491,7 @@ runCatalogWrite(work: () => Promise<T>): Promise<T>
 - **Returns:** What it returns.
 - **Throws:** CatalogError `SKU_TAKEN` or `HANDLE_TAKEN`, or whatever the work throws.
 - **Calls:** [`core.isUniqueViolation`](core.md#isuniqueviolation)
-- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct)
 
 ### `sanitizeRichText`
 
@@ -318,6 +546,25 @@ saveVariantMarketPrices(client: DatabaseClient, userId: string, storeId: string,
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql)
 
+### `setCollectionsPublished`
+
+Shows or hides collections on the online store in one go.
+
+```ts
+setCollectionsPublished(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/catalog/collections.ts:581`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who changes them (needs products: edit).
+- **Param `storeId`:** The store.
+- **Param `collectionIds`:** The collections (up to 250); ids not in the store are ignored.
+- **Param `published`:** Shown or hidden.
+- **Returns:** How many changed.
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql)
+
 ### `setProductMedia`
 
 Sets a product's images: the store's ready images in the order given, each with its alternative text; images left out are taken off the product (not deleted).
@@ -345,7 +592,7 @@ Moves products to a status (activate, archive, back to draft) in one go.
 setProductsStatus(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:536`
+- **File:** `packages/core/src/modules/catalog/service.ts:535`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -356,6 +603,26 @@ setProductsStatus(client: DatabaseClient, userId: string, storeId: string, produ
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
+### `updateCollection`
+
+Saves a collection as sent (its picked products are replaced). The handle changes only when one is sent; a taken one is refused, since the merchant chose it.
+
+```ts
+updateCollection(client: DatabaseClient, userId: string, storeId: string, collectionId: string, input: CollectionInput): Promise<CollectionDetails>
+```
+
+- **File:** `packages/core/src/modules/catalog/collections.ts:407`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves it (needs products: edit).
+- **Param `storeId`:** The store.
+- **Param `collectionId`:** The collection.
+- **Param `input`:** Its texts, kind, conditions or products, visibility, image and listing.
+- **Returns:** The collection with its products.
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `HANDLE_TAKEN`.
+- **Calls:** [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql)
+- **See:** `createCollection` — the first save.
+
 ### `updateProduct`
 
 Saves a product: its fields, options and variants as sent. Variants sent with their id keep it; those left out are deleted. The handle changes only when one is sent (a taken one is refused, not renumbered, since the merchant chose it).
@@ -364,7 +631,7 @@ Saves a product: its fields, options and variants as sent. Variants sent with th
 updateProduct(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:308`
+- **File:** `packages/core/src/modules/catalog/service.ts:307`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves it (needs products: edit).
 - **Param `storeId`:** The store.
@@ -372,6 +639,6 @@ updateProduct(client: DatabaseClient, userId: string, storeId: string, productId
 - **Param `input`:** Fields, options and variants.
 - **Returns:** The product with everything saved.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `SKU_TAKEN`, `HANDLE_TAKEN`.
-- **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 - **See:** `createProduct` — the first save.

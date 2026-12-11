@@ -538,11 +538,28 @@ export function InventoryCard(props: SharedCardProps): React.JSX.Element {
   );
 }
 
+/** The fields the search engine listing shows and edits (a product's or a collection's). */
+export type SeoFields = Pick<
+  ProductForm,
+  'title' | 'descriptionHtml' | 'seoTitle' | 'seoDescription' | 'handle'
+>;
+
+/** Props of `SeoCard`. */
+export interface SeoCardProps {
+  readonly form: SeoFields;
+  readonly onChange: (change: Partial<SeoFields>) => void;
+  readonly errors: ProductFormErrors;
+  readonly readOnly: boolean;
+  readonly storeAddress: string;
+  /** The storefront path the handle lives under (P2-06: collections too). */
+  readonly section?: 'products' | 'collections';
+}
+
 /**
- * Search engine listing (Figma 18): title, description and address, with a preview of how
- * the result reads.
+ * Search engine listing (Figma 18 and 65): title, description and address, with a preview of
+ * how the result reads.
  *
- * @param props - The form, the store's address and handlers.
+ * @param props - The fields, the store's address and section, and handlers.
  * @returns The card.
  */
 export function SeoCard({
@@ -551,7 +568,8 @@ export function SeoCard({
   errors,
   readOnly,
   storeAddress,
-}: CardProps & { readonly storeAddress: string }): React.JSX.Element {
+  section = 'products',
+}: SeoCardProps): React.JSX.Element {
   const { t } = useI18n<ProductCatalog>();
   const handle = form.handle || createProductHandle(form.title);
   const description =
@@ -569,10 +587,16 @@ export function SeoCard({
           aria-label={t('admin.productEditor.seo.preview')}
         >
           <span className="text-body-small text-muted-foreground" dir="ltr">
-            {t('admin.productEditor.seo.path', { address: storeAddress, handle })}
+            {t('admin.productEditor.seo.path', { address: storeAddress, section, handle })}
           </span>
           <span className="text-body-large text-info">
-            {form.seoTitle || form.title || t('admin.productEditor.untitled')}
+            {form.seoTitle ||
+              form.title ||
+              t(
+                section === 'products'
+                  ? 'admin.productEditor.untitled'
+                  : 'admin.collectionEditor.untitled',
+              )}
           </span>
           <span className="line-clamp-2 text-body-small text-muted-foreground">{description}</span>
         </div>

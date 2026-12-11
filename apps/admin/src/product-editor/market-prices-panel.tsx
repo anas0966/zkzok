@@ -15,10 +15,10 @@ import { formatRegionName } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
 import { Alert, Badge, Button, Card, CardContent, CardHeader, Switch, useToast } from '@zkzok/ui';
 import { useEffect, useState } from 'react';
+import { buildProductQueryKey } from '../catalog-shared.tsx';
 import type { ProductCatalog } from '../messages.ts';
 import { formatMinorRange } from '../money.ts';
 import { saveProductMarketPrices, type ProductRecord } from '../products-api.ts';
-import { buildProductQueryKey } from '../products-page.tsx';
 import { AmountField } from './cards.tsx';
 import type { ProductFormErrors } from './form.ts';
 import {

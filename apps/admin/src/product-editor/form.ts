@@ -186,7 +186,7 @@ function formatOptionalMeasure(value: number | null, digits: number): string {
  * @param iso - The moment (ISO 8601).
  * @returns `YYYY-MM-DDTHH:mm`.
  */
-function formatLocalDateTime(iso: string): string {
+export function formatLocalDateTime(iso: string): string {
   const date = new Date(iso);
   const formatTwoDigits = (value: number) => String(value).padStart(2, '0');
   return `${String(date.getFullYear())}-${formatTwoDigits(date.getMonth() + 1)}-${formatTwoDigits(date.getDate())}T${formatTwoDigits(date.getHours())}:${formatTwoDigits(date.getMinutes())}`;
@@ -332,7 +332,7 @@ function parseOptionalMeasure(text: string, digits: number): number | null | und
  * @param value - `YYYY-MM-DDTHH:mm`, in the browser's time zone.
  * @returns ISO 8601, or `null` when empty or invalid.
  */
-function parseLocalDateTime(value: string): string | null {
+export function parseLocalDateTime(value: string): string | null {
   if (!value) return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();

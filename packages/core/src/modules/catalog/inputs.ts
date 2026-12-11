@@ -1,6 +1,6 @@
 /**
  * The shapes catalog services accept (P2-02), validated with Zod: products with options and
- * variants, list queries, translations and market prices. Descriptions are sanitized here,
+ * variants, list queries, translations and market prices, and collections (P2-06). Descriptions are sanitized here,
  * so no service writes raw HTML.
  * @module catalog
  */
@@ -15,7 +15,19 @@ import {
 } from '../stores/index.ts';
 import { CatalogError } from './access.ts';
 import { sanitizeRichText } from './rich-text.ts';
-import { PRODUCT_LIMITS, PRODUCT_STATUSES, createProductHandle } from './rules.ts';
+import {
+  COLLECTION_CONDITION_FIELDS,
+  COLLECTION_KINDS,
+  COLLECTION_LIMITS,
+  COLLECTION_MATCHES,
+  COLLECTION_SORT_ORDERS,
+  PRODUCT_LIMITS,
+  PRODUCT_STATUSES,
+  createProductHandle,
+  isConditionValueNeeded,
+  type CollectionConditionField,
+  type CollectionConditionOperator,
+} from './rules.ts';
 
 /**
  * A short optional text: trimmed, and empty means none.
@@ -188,6 +200,89 @@ export const MARKET_PRICES_INPUT = z
 export type VariantMarketPriceInput = z.input<typeof MARKET_PRICES_INPUT>[number];
 
 export const PRODUCT_IDS = z.array(z.uuid()).min(1).max(250);
+
+/** A date as the editor sends it for `created_at` conditions. */
+const CONDITION_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+
+/** One automated-collection condition: an allowed operator, and a value of the right kind. */
+const COLLECTION_CONDITION = z
+  .object({
+    field: z.enum(
+      Object.keys(COLLECTION_CONDITION_FIELDS) as [
+        CollectionConditionField,
+        ...CollectionConditionField[],
+      ],
+    ),
+    operator: z.string(),
+    value: z.string().trim().max(COLLECTION_LIMITS.conditionValueLength).default(''),
+  })
+  .superRefine((condition, issues) => {
+    const operators: readonly string[] = COLLECTION_CONDITION_FIELDS[condition.field];
+    if (!operators.includes(condition.operator)) {
+      issues.addIssue({ code: 'custom', path: ['operator'], message: 'invalid' });
+      return;
+    }
+    if (!isConditionValueNeeded(condition.operator as CollectionConditionOperator)) return;
+    const valid =
+      condition.field === 'price'
+        ? /^\d{1,15}$/u.test(condition.value) && Number(condition.value) <= MAX_MINOR_AMOUNT
+        : condition.field === 'created_at'
+          ? CONDITION_DATE.test(condition.value) &&
+            !Number.isNaN(Date.parse(`${condition.value}T00:00:00Z`))
+          : condition.value.length > 0;
+    if (!valid) issues.addIssue({ code: 'custom', path: ['value'], message: 'invalid' });
+  })
+  .transform((condition) => ({
+    field: condition.field,
+    operator: condition.operator as CollectionConditionOperator,
+    value: isConditionValueNeeded(condition.operator as CollectionConditionOperator)
+      ? condition.value
+      : '',
+  }));
+
+/** The conditions and order that decide an automated collection's products. */
+export const COLLECTION_RULES_INPUT = z.object({
+  match: z.enum(COLLECTION_MATCHES).default('all'),
+  conditions: z.array(COLLECTION_CONDITION).max(COLLECTION_LIMITS.conditions).default([]),
+  sortOrder: z.enum(COLLECTION_SORT_ORDERS).default('created_desc'),
+});
+export type CollectionRulesInput = z.input<typeof COLLECTION_RULES_INPUT>;
+
+export const COLLECTION_INPUT = COLLECTION_RULES_INPUT.extend({
+  title: z.string().trim().min(1).max(PRODUCT_LIMITS.titleLength),
+  descriptionHtml: DESCRIPTION.default(''),
+  handle: z.string().max(PRODUCT_LIMITS.handleLength).transform(createProductHandle).optional(),
+  kind: z.enum(COLLECTION_KINDS),
+  published: z.boolean().default(true),
+  publishAt: z.coerce
+    .date()
+    .nullish()
+    .transform((value) => value ?? null),
+  image: z
+    .object({
+      mediaId: z.uuid(),
+      alt: z.string().trim().max(MEDIA_LIMITS.altLength).default(''),
+    })
+    .nullish()
+    .transform((value) => value ?? null),
+  seoTitle: createOptionalText(PRODUCT_LIMITS.seoTitleLength),
+  seoDescription: createOptionalText(PRODUCT_LIMITS.seoDescriptionLength),
+  /** A manual collection's products, in order. */
+  productIds: z
+    .array(z.uuid())
+    .max(COLLECTION_LIMITS.manualProducts)
+    .default([])
+    .refine((ids) => new Set(ids).size === ids.length, 'duplicate'),
+}).superRefine((input, issues) => {
+  if (input.kind === 'automated' && input.conditions.length === 0) {
+    issues.addIssue({ code: 'custom', path: ['conditions'], message: 'required' });
+  }
+  if (input.kind === 'automated' && input.sortOrder === 'manual') {
+    issues.addIssue({ code: 'custom', path: ['sortOrder'], message: 'invalid' });
+  }
+});
+export type CollectionInput = z.input<typeof COLLECTION_INPUT>;
+export type ParsedCollection = z.output<typeof COLLECTION_INPUT>;
 
 /**
  * Validates input, naming the field at fault.

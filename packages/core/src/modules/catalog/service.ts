@@ -46,37 +46,35 @@ import {
   createProductHandle,
   type ProductStatus,
 } from './rules.ts';
+import type { collections } from './schema.ts';
 import { productMedia, productOptions, products, productVariants } from './schema.ts';
 
 /**
- * Finds a free handle in the store: the wanted one, or it with `-2`, `-3`… appended.
+ * Finds a free handle in the store, among its products or its collections: the wanted one,
+ * or it with `-2`, `-3`… appended.
  *
  * @param tx - The store's transaction.
+ * @param table - Where handles must be unique: `products` or `collections`.
  * @param storeId - The store.
  * @param wanted - The handle asked for.
- * @param productId - The product keeping its own handle (on save), if any.
- * @returns A handle no other product of the store uses.
+ * @param ownId - The row keeping its own handle (on save), if any.
+ * @returns A handle no other row of the store uses.
  */
-async function findFreeHandle(
+export async function findFreeHandle(
   tx: TenantTransaction,
+  table: typeof products | typeof collections,
   storeId: string,
   wanted: string,
-  productId?: string,
+  ownId?: string,
 ): Promise<string> {
-  const taken = await tx
-    .select({ handle: products.handle })
-    .from(products)
-    .where(
-      and(
-        eq(products.storeId, storeId),
-        or(
-          eq(products.handle, wanted),
-          sql`${products.handle} ~ ${`^${escapeRegex(wanted)}-[0-9]+$`}`,
-        ),
-        productId ? ne(products.id, productId) : undefined,
-      ),
-    );
-  const used = new Set(taken.map((row) => row.handle));
+  const taken = await tx.execute<{ handle: string }>(
+    sql`select ${table.handle} as handle from ${table} where ${and(
+      eq(table.storeId, storeId),
+      or(eq(table.handle, wanted), sql`${table.handle} ~ ${`^${escapeRegex(wanted)}-[0-9]+$`}`),
+      ownId ? ne(table.id, ownId) : undefined,
+    )}`,
+  );
+  const used = new Set([...taken].map((row) => row.handle));
   if (!used.has(wanted)) return wanted;
   for (let suffix = 2; ; suffix += 1) {
     const tail = `-${String(suffix)}`;
@@ -91,7 +89,7 @@ async function findFreeHandle(
  * @param text - The literal text.
  * @returns The text with regex characters escaped.
  */
-function escapeRegex(text: string): string {
+export function escapeRegex(text: string): string {
   return text.replace(/[\\^$.*+?()[\]{}|-]/gu, '\\$&');
 }
 
@@ -277,6 +275,7 @@ export async function createProduct(
       await assertSkusFree(tx, storeId, parsed.variants);
       const handle = await findFreeHandle(
         tx,
+        products,
         storeId,
         parsed.handle ?? createProductHandle(parsed.title),
       );
@@ -321,7 +320,7 @@ export async function updateProduct(
       const handle = parsed.handle ?? product.handle;
       if (
         handle !== product.handle &&
-        (await findFreeHandle(tx, storeId, handle, productId)) !== handle
+        (await findFreeHandle(tx, products, storeId, handle, productId)) !== handle
       ) {
         throw new CatalogError('HANDLE_TAKEN', 'handle');
       }
@@ -360,7 +359,7 @@ export async function findProduct(
  * single-table select without their table, which inside the subquery would mean the
  * variant's own `id`; this names the outer table explicitly.
  */
-const OUTER_PRODUCT_ID = sql`"products"."id"`;
+export const OUTER_PRODUCT_ID = sql`"products"."id"`;
 
 /** A row of the products list (screen 15). */
 export interface ProductListItem {
@@ -405,7 +404,7 @@ export interface ProductListPage {
  * @param productIds - The listed products.
  * @returns Each product's cover image, by product id (products without one are absent).
  */
-async function readCoverImages(
+export async function readCoverImages(
   tx: TenantTransaction,
   productIds: readonly string[],
 ): Promise<Map<string, MediaAsset>> {

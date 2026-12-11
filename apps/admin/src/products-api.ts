@@ -49,7 +49,7 @@ const CATALOG_FACETS = parseGraphql(`
 export type CatalogFacets = ResultOf<typeof CATALOG_FACETS>['catalogFacets'];
 
 /** What the editor reads of an image. */
-const IMAGE_FIELDS = parseGraphql(`
+export const IMAGE_FIELDS = parseGraphql(`
   fragment ImageFields on MediaImage {
     id alt fileName width height ready preview: url(width: 512) thumbnail: url(width: 128)
   }

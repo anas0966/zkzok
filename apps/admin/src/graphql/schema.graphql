@@ -97,6 +97,132 @@ type CatalogFacets {
   vendors: [String!]!
 }
 
+"""A group of products: picked by hand, or by conditions."""
+type Collection {
+  conditions: [CollectionCondition!]!
+  createdAt: DateTime!
+  descriptionHtml: String!
+  handle: String!
+  id: ID!
+  image: MediaImage
+  kind: CollectionKind!
+  match: CollectionMatch!
+  productCount: Int!
+
+  """A manual collection’s products in order (in `collection` only)."""
+  products: [CollectionProduct!]!
+  publishAt: DateTime
+  published: Boolean!
+  seoDescription: String
+  seoTitle: String
+  sortOrder: CollectionSortOrder!
+  title: String!
+  updatedAt: DateTime!
+}
+
+type CollectionCondition {
+  field: CollectionConditionField!
+  operator: CollectionConditionOperator!
+
+  """
+  Text; minor units for price; YYYY-MM-DD for created_at; empty when unused.
+  """
+  value: String!
+}
+
+enum CollectionConditionField {
+  compare_at_price
+  created_at
+  price
+  product_type
+  tag
+  title
+  vendor
+}
+
+input CollectionConditionInput {
+  field: CollectionConditionField!
+  operator: CollectionConditionOperator!
+  value: String
+}
+
+enum CollectionConditionOperator {
+  after
+  before
+  contains
+  ends_with
+  equals
+  greater_than
+  is_not_set
+  is_set
+  less_than
+  not_contains
+  not_equals
+  starts_with
+}
+
+input CollectionImageInput {
+  alt: String
+  mediaId: ID!
+}
+
+input CollectionInput {
+  conditions: [CollectionConditionInput!]
+  descriptionHtml: String
+  handle: String
+  image: CollectionImageInput
+  kind: CollectionKind!
+  match: CollectionMatch
+
+  """A manual collection’s products, in order."""
+  productIds: [ID!]
+  publishAt: DateTime
+  published: Boolean
+  seoDescription: String
+  seoTitle: String
+  sortOrder: CollectionSortOrder
+  title: String!
+}
+
+enum CollectionKind {
+  automated
+  manual
+}
+
+enum CollectionMatch {
+  all
+  any
+}
+
+type CollectionPreview {
+  items: [CollectionProduct!]!
+  total: Int!
+}
+
+type CollectionProduct {
+  cover: MediaImage
+  id: ID!
+  minPriceMinor: MinorAmount!
+  status: ProductStatus!
+  title: String!
+}
+
+input CollectionRulesInput {
+  conditions: [CollectionConditionInput!]!
+  match: CollectionMatch
+  sortOrder: CollectionSortOrder
+}
+
+enum CollectionSortOrder {
+  created_asc
+  created_desc
+  manual
+  price_asc
+  price_desc
+  title_asc
+  title_desc
+}
+
 enum Country {
   AE
   BH
@@ -236,6 +362,7 @@ type Mutation {
 
   """Checks an uploaded file (its real type and size) and makes it usable."""
   confirmMediaUpload(mediaId: ID!, storeId: ID!): MediaImage!
+  createCollection(input: CollectionInput!, storeId: ID!): Collection!
   createProduct(input: ProductInput!, storeId: ID!): Product!
 
   """A custom role ("New role", "Duplicate")."""
@@ -249,6 +376,9 @@ type Mutation {
     accountId: ID
     input: StoreDetailsInput!
   ): Store!
+
+  """Deletes collections (not their products); returns how many."""
+  deleteCollections(ids: [ID!]!, storeId: ID!): Int!
 
   """Deletes an image and takes it off every product."""
   deleteMedia(mediaId: ID!, storeId: ID!): Boolean!
@@ -280,12 +410,18 @@ type Mutation {
   """Screen 18c: replaces every fixed market price of a product."""
   saveVariantMarketPrices(prices: [VariantMarketPriceInput!]!, productId: ID!, storeId: ID!): [VariantMarketPrice!]!
 
+  """
+  Shows or hides collections on the online store; returns how many changed.
+  """
+  setCollectionsPublished(ids: [ID!]!, published: Boolean!, storeId: ID!): Int!
+
   """Sets a product’s images in order, with their alternative text."""
   setProductMedia(media: [ProductMediaInput!]!, productId: ID!, storeId: ID!): [MediaImage!]!
 
   """Activates, archives or drafts products; returns how many changed."""
   setProductsStatus(ids: [ID!]!, status: ProductStatus!, storeId: ID!): Int!
   transferAccountOwnership(accountId: ID!, confirmation: String!, newOwnerUserId: ID!): Boolean!
+  updateCollection(id: ID!, input: CollectionInput!, storeId: ID!): Collection!
   updateProduct(id: ID!, input: ProductInput!, storeId: ID!): Product!
 
   """"Save role": applies to everyone holding it from their next request."""
@@ -543,6 +679,15 @@ type Query {
   Types, vendors and tags in use: the list filters and the editor’s suggestions.
   """
   catalogFacets(storeId: ID!): CatalogFacets!
+
+  """Screen 65: one collection with its products."""
+  collection(id: ID!, storeId: ID!): Collection!
+
+  """The products conditions select, before the collection is saved."""
+  collectionPreview(first: Int = 3, rules: CollectionRulesInput!, storeId: ID!): CollectionPreview!
+
+  """Screen 64: the store’s collections, newest first."""
+  collections(storeId: ID!): [Collection!]!
 
   """What an invitation link offers; open to its holder, signed in or not."""
   invitation(token: String!): InvitationPreview!

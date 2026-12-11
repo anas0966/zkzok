@@ -7,15 +7,10 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useBlocker, useNavigate, useParams } from '@tanstack/react-router';
-import { hasAccess } from '@zkzok/core/permissions/catalog';
-import type { StoreCurrency } from '@zkzok/core/stores/catalog';
 import { useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
   Badge,
-  Button,
-  Dialog,
-  DialogContent,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -31,6 +26,11 @@ import {
   useToast,
 } from '@zkzok/ui';
 import { useEffect, useMemo, useState } from 'react';
+import {
+  buildProductQueryKey,
+  shouldRetryUnlessMissing,
+  useCatalogStoreAccess,
+} from '../catalog-shared.tsx';
 import { GraphqlRequestError } from '../graphql-client.ts';
 import type { ProductCatalog } from '../messages.ts';
 import { NotFoundPage } from '../pages.tsx';
@@ -39,14 +39,13 @@ import {
   updateProductsStatus,
   fetchCatalogFacets,
   fetchProductRecord,
-  fetchProductStore,
   deleteStoreProducts,
   saveProduct,
   saveProductImages,
   type ProductInput,
   type ProductRecord,
 } from '../products-api.ts';
-import { buildProductQueryKey, describeProductStatus } from '../products-page.tsx';
+import { describeProductStatus } from '../products-page.tsx';
 import {
   DetailsCard,
   InventoryCard,
@@ -64,6 +63,7 @@ import {
   type ProductFormError,
   type ProductFormErrors,
 } from './form.ts';
+import { ConfirmDialog, LeaveGuardDialog, UnsavedChangesBar } from './editor-chrome.tsx';
 import { MarketPricesPanel } from './market-prices-panel.tsx';
 import {
   calculateTranslationPercent,
@@ -183,10 +183,7 @@ function ProductEditor(): React.JSX.Element {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
-  const store = useQuery({
-    queryKey: buildProductQueryKey(storeId, 'store'),
-    queryFn: () => fetchProductStore(storeId),
-  });
+  const { store, currency, canEdit } = useCatalogStoreAccess(storeId);
   const facets = useQuery({
     queryKey: buildProductQueryKey(storeId, 'facets'),
     queryFn: () => fetchCatalogFacets(storeId),
@@ -195,16 +192,8 @@ function ProductEditor(): React.JSX.Element {
     queryKey: buildProductQueryKey(storeId, 'product', productId ?? 'new'),
     queryFn: () => fetchProductRecord(storeId, productId ?? ''),
     enabled: productId !== null,
-    // A product that is not there (or not theirs) will not appear by asking again.
-    retry: (count, error) =>
-      !(error instanceof GraphqlRequestError && error.code === 'NOT_FOUND') && count < 3,
+    retry: shouldRetryUnlessMissing,
   });
-
-  const currency: StoreCurrency = store.data?.defaultCurrency ?? 'USD';
-  const canEdit = hasAccess(
-    store.data?.permissions.find((row) => row.area === 'products'),
-    'edit',
-  );
   const readOnly = !canEdit;
 
   const [saved, setSaved] = useState<EditorSnapshot | null>(null);
@@ -436,28 +425,7 @@ function ProductEditor(): React.JSX.Element {
       </div>
 
       {canEdit && (dirty || !productId) && (
-        <div
-          role="region"
-          aria-label={t('admin.productEditor.unsaved')}
-          className="fixed inset-x-0 bottom-16 z-40 flex items-center justify-end gap-3 border-t border-border bg-background p-3 md:bottom-4 md:start-auto md:end-6 md:inset-x-auto md:rounded-lg md:border md:bg-foreground md:text-background md:shadow-lg"
-        >
-          <span className="me-auto flex items-center gap-2 text-label-default md:me-4">
-            <Icon name="info" size={16} />
-            {t('admin.productEditor.unsaved')}
-          </span>
-          {productId && (
-            <Button type="button" variant="ghost" onClick={resetForm} disabled={save.isPending}>
-              {t('admin.productEditor.discard')}
-            </Button>
-          )}
-          <Button
-            type="submit"
-            variant={productId ? 'outline' : 'default'}
-            disabled={save.isPending}
-          >
-            {save.isPending ? t('admin.productEditor.saving') : t('common.save')}
-          </Button>
-        </div>
+        <UnsavedChangesBar saving={save.isPending} onDiscard={productId ? resetForm : null} />
       )}
     </form>
   );
@@ -623,59 +591,19 @@ function ProductEditor(): React.JSX.Element {
         details
       )}
 
-      <Dialog
-        open={blocker.status === 'blocked'}
-        onOpenChange={(open) => {
-          if (!open) blocker.reset?.();
-        }}
-      >
-        <DialogContent
-          title={t('admin.productEditor.leave.title')}
-          description={t('admin.productEditor.leave.body')}
-          closeLabel={t('common.close')}
-          footer={
-            <>
-              <Button type="button" variant="outline" onClick={() => blocker.reset?.()}>
-                {t('admin.productEditor.leave.stay')}
-              </Button>
-              <Button type="button" variant="destructive" onClick={() => blocker.proceed?.()}>
-                {t('admin.productEditor.leave.leave')}
-              </Button>
-            </>
-          }
-        />
-      </Dialog>
+      <LeaveGuardDialog blocker={blocker} />
 
-      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <DialogContent
-          title={t('admin.products.delete.title', { count: 1 })}
-          description={t('admin.products.delete.body')}
-          closeLabel={t('common.close')}
-          footer={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setConfirmDelete(false);
-                }}
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={remove.isPending}
-                onClick={() => {
-                  remove.mutate();
-                }}
-              >
-                {t('admin.products.delete.confirm', { count: 1 })}
-              </Button>
-            </>
-          }
-        />
-      </Dialog>
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={t('admin.products.delete.title', { count: 1 })}
+        description={t('admin.products.delete.body')}
+        confirmLabel={t('admin.products.delete.confirm', { count: 1 })}
+        pending={remove.isPending}
+        onConfirm={() => {
+          remove.mutate();
+        }}
+      />
     </div>
   );
 }

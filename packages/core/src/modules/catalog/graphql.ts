@@ -18,6 +18,7 @@ import {
   type MediaWidth,
 } from '../media/index.ts';
 import type { ProductDetails, ProductOption, ProductVariant } from './access.ts';
+import { registerCollectionGraphql } from './collections-graphql.ts';
 import { registerProductLocalizationGraphql } from './localization-graphql.ts';
 import { setProductMedia } from './media.ts';
 import { PRODUCT_STATUSES } from './rules.ts';
@@ -311,6 +312,7 @@ function removeNullFields<T extends object>(input: T): { [K in keyof T]: Exclude
  */
 export function registerCatalogGraphql(): void {
   registerProductLocalizationGraphql(ProductType);
+  registerCollectionGraphql({ mediaImage: MediaImageType, productStatus: ProductStatusEnum });
   builder.queryFields((t) => ({
     products: t.field({
       type: ProductListPageType,

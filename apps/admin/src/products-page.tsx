@@ -7,12 +7,10 @@
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { hasAccess } from '@zkzok/core/permissions/catalog';
 import type { StoreCurrency } from '@zkzok/core/stores/catalog';
 import { formatNumber, type SupportedLocale } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
 import {
-  Alert,
   Badge,
   Button,
   Checkbox,
@@ -33,6 +31,13 @@ import {
   useToast,
 } from '@zkzok/ui';
 import { useEffect, useState } from 'react';
+import {
+  LoadErrorAlert,
+  buildProductQueryKey,
+  useCatalogStoreAccess,
+  useRowSelection,
+} from './catalog-shared.tsx';
+import { CatalogNav } from './catalog-nav.tsx';
 import { FilterSelect } from './filter-select.tsx';
 import type { ProductCatalog } from './messages.ts';
 import { ProductMessages } from './product-messages.tsx';
@@ -41,7 +46,6 @@ import {
   updateProductsStatus,
   fetchCatalogFacets,
   fetchProductList,
-  fetchProductStore,
   deleteStoreProducts,
   type ProductListPage,
   type ProductListRow,
@@ -70,18 +74,6 @@ const STATUS_BADGES = {
   draft: 'outline',
   archived: 'secondary',
 } as const satisfies Record<ProductStatus, 'success' | 'outline' | 'secondary'>;
-
-/**
- * Builds a query key of the product screens. Every key of a store's catalog starts with
- * `['products', storeId]`, so one invalidation refreshes lists, facets and products together.
- *
- * @param storeId - The store.
- * @param parts - What is cached: `'store'`, `'facets'`, `'list', search`, `'product', id`.
- * @returns The key.
- */
-export function buildProductQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[] {
-  return ['products', storeId, ...parts];
-}
 
 /**
  * Reads the store id from the route's parameters.
@@ -119,7 +111,7 @@ export function describeProductStatus(
  * @param delay - The pause, in milliseconds.
  * @returns The value after the pause.
  */
-function useDebouncedValue(value: string, delay: number): string {
+export function useDebouncedValue(value: string, delay: number): string {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -463,7 +455,7 @@ function ProductListPage(): React.JSX.Element {
   const { showToast } = useToast();
   const [typed, setTyped] = useState(search.q ?? '');
   const settled = useDebouncedValue(typed, SEARCH_DELAY_MS);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const { selected, toggle, toggleAll, clear: clearSelection } = useRowSelection();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   /**
@@ -482,7 +474,7 @@ function ProductListPage(): React.JSX.Element {
    */
   const updateSearch = (change: Partial<Record<keyof ProductListSearch, unknown>>): void => {
     navigateToSearch(readProductListSearch({ ...search, page: undefined, ...change }));
-    setSelected(new Set());
+    clearSelection();
   };
 
   useEffect(() => {
@@ -490,10 +482,7 @@ function ProductListPage(): React.JSX.Element {
     // Only a settled change of the typed text searches.
   }, [settled]);
 
-  const store = useQuery({
-    queryKey: buildProductQueryKey(storeId, 'store'),
-    queryFn: () => fetchProductStore(storeId),
-  });
+  const { canEdit } = useCatalogStoreAccess(storeId);
   const facets = useQuery({
     queryKey: buildProductQueryKey(storeId, 'facets'),
     queryFn: () => fetchCatalogFacets(storeId),
@@ -512,8 +501,6 @@ function ProductListPage(): React.JSX.Element {
     placeholderData: keepPreviousData,
   });
 
-  const products = store.data?.permissions.find((row) => row.area === 'products');
-  const canEdit = hasAccess(products, 'edit');
   const currency = (list.data?.currency ?? null) as StoreCurrency | null;
   const rows = list.data?.items ?? [];
   const filtered = Boolean(search.q ?? search.vendor ?? search.type);
@@ -523,7 +510,7 @@ function ProductListPage(): React.JSX.Element {
     mutationFn: (status: ProductStatus) => updateProductsStatus(storeId, [...selected], status),
     onSuccess: async (count) => {
       showToast({ variant: 'success', title: t('admin.products.bulk.changed', { count }) });
-      setSelected(new Set());
+      clearSelection();
       await refresh();
     },
     onError: () => {
@@ -534,7 +521,7 @@ function ProductListPage(): React.JSX.Element {
     mutationFn: () => deleteStoreProducts(storeId, [...selected]),
     onSuccess: async (count) => {
       showToast({ variant: 'success', title: t('admin.products.bulk.deleted', { count }) });
-      setSelected(new Set());
+      clearSelection();
       setConfirmDelete(false);
       await refresh();
     },
@@ -543,19 +530,6 @@ function ProductListPage(): React.JSX.Element {
     },
   });
 
-  const toggle = (id: string): void => {
-    setSelected((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-  const toggleAll = (): void => {
-    setSelected((previous) =>
-      rows.every((row) => previous.has(row.id)) ? new Set() : new Set(rows.map((row) => row.id)),
-    );
-  };
   const viewProps: ProductViewProps = {
     storeId,
     rows,
@@ -564,7 +538,9 @@ function ProductListPage(): React.JSX.Element {
     selected,
     canEdit,
     onToggle: toggle,
-    onToggleAll: toggleAll,
+    onToggleAll: () => {
+      toggleAll(rows.map((row) => row.id));
+    },
   };
 
   const vendorOptions: [string, string][] = [
@@ -603,6 +579,7 @@ function ProductListPage(): React.JSX.Element {
           </Button>
         )}
       </header>
+      <CatalogNav storeId={storeId} current="products" />
 
       {/* Status filters: toggle buttons shaped like tabs (one list, not tab panels). */}
       <div
@@ -724,18 +701,12 @@ function ProductListPage(): React.JSX.Element {
       )}
 
       {list.error ? (
-        <Alert variant="destructive" title={t('admin.products.error.load')} role="alert">
-          <Button
-            variant="outline"
-            icon="refresh"
-            className="mt-2"
-            onClick={() => {
-              void list.refetch();
-            }}
-          >
-            {t('common.retry')}
-          </Button>
-        </Alert>
+        <LoadErrorAlert
+          title={t('admin.products.error.load')}
+          onRetry={() => {
+            void list.refetch();
+          }}
+        />
       ) : !list.data ? (
         <ProductListSkeleton />
       ) : rows.length === 0 ? (
@@ -795,7 +766,7 @@ function ProductListPage(): React.JSX.Element {
             locale={locale}
             onPage={(page) => {
               navigateToSearch(readProductListSearch({ ...search, page }));
-              setSelected(new Set());
+              clearSelection();
             }}
             onSize={(size) => {
               updateSearch({ size: size === 25 ? undefined : size });

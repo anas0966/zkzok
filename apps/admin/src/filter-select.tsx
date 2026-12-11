@@ -12,6 +12,8 @@ export interface FilterSelectProps {
   readonly onChange: (value: string) => void;
   /** Value and label pairs. */
   readonly options: readonly (readonly [string, string])[];
+  /** The width and other classes of its wrapper (a filter's width by default). */
+  readonly className?: string;
 }
 
 /**
@@ -25,9 +27,10 @@ export function FilterSelect({
   value,
   onChange,
   options,
+  className = 'w-44',
 }: FilterSelectProps): React.JSX.Element {
   return (
-    <div className="w-44">
+    <div className={className}>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger aria-label={label}>
           <SelectValue />

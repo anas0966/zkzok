@@ -88,7 +88,10 @@ export async function runCatalogWrite<T>(work: () => Promise<T>): Promise<T> {
     if (isUniqueViolation(error, 'product_variants_store_sku_unique')) {
       throw new CatalogError('SKU_TAKEN');
     }
-    if (isUniqueViolation(error, 'products_store_handle_unique')) {
+    if (
+      isUniqueViolation(error, 'products_store_handle_unique') ||
+      isUniqueViolation(error, 'collections_store_handle_unique')
+    ) {
       throw new CatalogError('HANDLE_TAKEN', 'handle');
     }
     throw error;

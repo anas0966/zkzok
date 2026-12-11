@@ -42,6 +42,10 @@ export interface MediaCardProps {
   readonly items: readonly MediaItem[];
   readonly onChange: (items: readonly MediaItem[]) => void;
   readonly readOnly: boolean;
+  /** The most images (a product's limit by default; a collection has one, P2-06). */
+  readonly maxItems?: number;
+  /** The card's title (Media by default; a collection's Image). */
+  readonly title?: string;
 }
 
 /**
@@ -84,7 +88,7 @@ function readUploadErrorKey(error: unknown): keyof ProductCatalog {
  * @param to - Its new place.
  * @returns A new list.
  */
-function moveListItem<T>(items: readonly T[], from: number, to: number): T[] {
+export function moveListItem<T>(items: readonly T[], from: number, to: number): T[] {
   const next = [...items];
   const [moved] = next.splice(from, 1);
   if (moved === undefined || to < 0 || to > next.length) return [...items];
@@ -103,8 +107,11 @@ export function MediaCard({
   items,
   onChange,
   readOnly,
+  maxItems = MEDIA_LIMITS.perProduct,
+  title,
 }: MediaCardProps): React.JSX.Element {
   const { t } = useI18n<ProductCatalog>();
+  const cardTitle = title ?? t('admin.productEditor.media.title');
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<readonly PendingUpload[]>([]);
@@ -121,7 +128,7 @@ export function MediaCard({
   };
 
   const addFiles = (files: readonly File[]): void => {
-    const room = MEDIA_LIMITS.perProduct - itemsRef.current.length;
+    const room = maxItems - itemsRef.current.length;
     for (const [index, file] of files.entries()) {
       const key = `${file.name}-${String(Date.now())}-${String(index)}`;
       const refused = index >= room ? 'admin.productEditor.media.errorCount' : checkImageFile(file);
@@ -150,14 +157,11 @@ export function MediaCard({
   return (
     <Card>
       <CardHeader
-        title={t('admin.productEditor.media.title')}
+        title={cardTitle}
         description={t('admin.productEditor.media.count', { count: items.length })}
       />
       <CardContent className="flex flex-col gap-4">
-        <ol
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-          aria-label={t('admin.productEditor.media.title')}
-        >
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label={cardTitle}>
           {items.map((item, index) => (
             <li
               key={item.image.id}
@@ -249,7 +253,7 @@ export function MediaCard({
               )}
             </li>
           ))}
-          {!readOnly && items.length < MEDIA_LIMITS.perProduct && (
+          {!readOnly && items.length < maxItems && (
             <li>
               <label
                 htmlFor={inputId}

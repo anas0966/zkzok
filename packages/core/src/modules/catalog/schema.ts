@@ -1,6 +1,6 @@
 /**
  * Tables of the catalog module (P2-02): products, their options and variants, translations
- * and fixed market prices. Every table is owned by a store (`store_id`, ADR-0014), so a store
+ * and fixed market prices, and collections (P2-06). Every table is owned by a store (`store_id`, ADR-0014), so a store
  * never sees another's catalog, even within one account. Amounts are integers in minor units
  * (ADR-0016).
  * @module catalog
@@ -32,7 +32,13 @@ import {
   type StoreCurrency,
   type StorefrontLanguage,
 } from '../stores/index.ts';
-import type { ProductStatus } from './rules.ts';
+import type {
+  CollectionCondition,
+  CollectionKind,
+  CollectionMatch,
+  CollectionSortOrder,
+  ProductStatus,
+} from './rules.ts';
 
 /**
  * An amount column in minor units; JavaScript numbers hold it exactly (`MAX_MINOR_AMOUNT`).
@@ -55,10 +61,14 @@ function createStoreColumn() {
     .references(() => stores.id, { onDelete: 'restrict' });
 }
 
-/** A product: its texts in the store's default language, status and organisation. */
-export const products = pgTable(
-  'products',
-  {
+/**
+ * The columns products and collections share: id, store, title, description and handle
+ * (unique in the store, a part of the storefront address).
+ *
+ * @returns The columns.
+ */
+function createCatalogItemColumns() {
+  return {
     id: uuid('id')
       .primaryKey()
       .default(sql`uuidv7()`),
@@ -67,6 +77,14 @@ export const products = pgTable(
     /** Sanitized HTML (`sanitizeRichText`), never raw input. */
     descriptionHtml: text('description_html').notNull().default(''),
     handle: text('handle').notNull(),
+  };
+}
+
+/** A product: its texts in the store's default language, status and organisation. */
+export const products = pgTable(
+  'products',
+  {
+    ...createCatalogItemColumns(),
     status: text('status').$type<ProductStatus>().notNull().default('draft'),
     /** When an active product goes on sale; `null` for at once. */
     publishAt: timestamp('publish_at', { withTimezone: true }),
@@ -266,6 +284,59 @@ export const productMedia = pgTable(
       columns: [table.mediaId, table.storeId],
       foreignColumns: [mediaAssets.id, mediaAssets.storeId],
     }).onDelete('cascade'),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/**
+ * A collection of products (P2-06): picked by hand (`collection_products`) or by conditions
+ * evaluated when read, so it never goes stale. Its image is one of the store's media assets,
+ * checked on save; a deleted image simply stops showing (no cross-module foreign key).
+ */
+export const collections = pgTable(
+  'collections',
+  {
+    ...createCatalogItemColumns(),
+    kind: text('kind').$type<CollectionKind>().notNull(),
+    match: text('match').$type<CollectionMatch>().notNull().default('all'),
+    conditions: jsonb('conditions').$type<CollectionCondition[]>().notNull().default([]),
+    sortOrder: text('sort_order').$type<CollectionSortOrder>().notNull().default('created_desc'),
+    /** Shown on the online store; from `publishAt`, if set. */
+    published: boolean('published').notNull().default(true),
+    publishAt: timestamp('publish_at', { withTimezone: true }),
+    imageMediaId: uuid('image_media_id'),
+    seoTitle: text('seo_title'),
+    seoDescription: text('seo_description'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('collections_store_handle_unique').on(table.storeId, table.handle),
+    unique('collections_id_store_unique').on(table.id, table.storeId),
+    check('collections_kind_check', sql`${table.kind} in ('manual', 'automated')`),
+    check('collections_match_check', sql`${table.match} in ('all', 'any')`),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/** A manual collection's products, in order; both must belong to the same store. */
+export const collectionProducts = pgTable(
+  'collection_products',
+  {
+    storeId: createStoreColumn(),
+    collectionId: uuid('collection_id').notNull(),
+    productId: uuid('product_id').notNull(),
+    position: integer('position').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.collectionId, table.productId] }),
+    index('collection_products_product_idx').on(table.productId),
+    foreignKey({
+      name: 'collection_products_collection_fk',
+      columns: [table.collectionId, table.storeId],
+      foreignColumns: [collections.id, collections.storeId],
+    }).onDelete('cascade'),
+    createProductReference('collection_products', table),
     ...createStoreScopedPolicies(table.storeId),
   ],
 ).enableRLS();

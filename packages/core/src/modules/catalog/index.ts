@@ -1,7 +1,7 @@
 /**
  * Public entry of the catalog module (P2-02): products, their options and variants,
- * translations and market prices. The pure rules also have a dependency-free entry for the
- * browser: `@zkzok/core/catalog/rules`.
+ * translations and market prices, and collections (P2-06). The pure rules also have a
+ * dependency-free entry for the browser: `@zkzok/core/catalog/rules`.
  * @module catalog
  */
 export { sanitizeRichText } from './rich-text.ts';
@@ -13,6 +13,8 @@ export {
   productVariants,
   variantMarketPrices,
   productMedia,
+  collections,
+  collectionProducts,
   type OptionTranslations,
 } from './schema.ts';
 export {
@@ -27,11 +29,29 @@ export {
   type VariantMarketPrice,
 } from './access.ts';
 export type {
+  CollectionInput,
+  CollectionRulesInput,
   ProductInput,
   ProductListQuery,
   ProductTranslationInput,
   VariantMarketPriceInput,
 } from './inputs.ts';
+export {
+  buildCollectionFilter,
+  buildConditionFilter,
+  createCollection,
+  deleteCollections,
+  findStoreCollection,
+  listCollections,
+  listMatchingProducts,
+  setCollectionsPublished,
+  updateCollection,
+  type Collection,
+  type CollectionDetails,
+  type CollectionListItem,
+  type CollectionPreview,
+  type CollectionProduct,
+} from './collections.ts';
 export { registerCatalogGraphql } from './graphql.ts';
 export { saveVariantMarketPrices } from './market-prices.ts';
 export { setProductMedia, type ProductMediaInput } from './media.ts';

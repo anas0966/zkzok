@@ -24,12 +24,21 @@ export interface FakeProduct {
   marketPrices: Record<string, unknown>[];
 }
 
-/** The fake catalog: products, the person's products access, and a forced refusal. */
+/** A collection as the fake API keeps it (P2-06). */
+export type FakeCollection = Record<string, unknown> & {
+  id: string;
+  title: string;
+  kind: 'manual' | 'automated';
+  productIds: string[];
+};
+
+/** The fake catalog: products, collections, the person's products access, and a refusal. */
 export const fakeCatalog: {
   products: FakeProduct[];
+  collections: FakeCollection[];
   level: 'edit' | 'view';
   refuseSave: { code: string; field?: string } | null;
-} = { products: [], level: 'edit', refuseSave: null };
+} = { products: [], collections: [], level: 'edit', refuseSave: null };
 
 let nextId = 0;
 
@@ -330,6 +339,8 @@ export function answerCatalogGraphql(
     updateProduct(String(variables['productId']), () => ({ marketPrices: prices }));
     return reply({ saveVariantMarketPrices: prices });
   }
+  const collectionReply = answerCollectionGraphql(query, variables);
+  if (collectionReply !== undefined) return reply(collectionReply);
   if (query.includes('mutation RequestMediaUpload')) {
     const input = variables['input'] as { fileName: string };
     if (input.fileName.startsWith('refused')) return refuse('VALIDATION', 'contentType');
@@ -345,6 +356,122 @@ export function answerCatalogGraphql(
     return reply({ confirmMediaUpload: createFakeImage(String(variables['id'])) });
   }
   return null;
+}
+
+/**
+ * The products a fake collection holds: picked ones, or those with a tag its first condition
+ * names (the fake understands only `tag equals`, which the tests use).
+ *
+ * @param collection - The collection or the rules.
+ * @returns The products as collections show them.
+ */
+function listFakeCollectionProducts(
+  collection: Record<string, unknown>,
+): Record<string, unknown>[] {
+  const conditions = (collection['conditions'] ?? []) as { field: string; value: string }[];
+  const chosen =
+    collection['kind'] === 'manual'
+      ? ((collection['productIds'] ?? []) as string[]).flatMap((id) =>
+          fakeCatalog.products.filter((product) => product.id === id),
+        )
+      : fakeCatalog.products.filter((product) =>
+          conditions.some(
+            (condition) =>
+              condition.field === 'tag' &&
+              product.tags.some((tag) => tag.toLowerCase() === condition.value.toLowerCase()),
+          ),
+        );
+  return chosen.map((product) => ({
+    id: product.id,
+    title: product.title,
+    status: product.status,
+    minPriceMinor: Math.min(...product.variants.map((variant) => Number(variant['priceMinor']))),
+    cover: product.media[0] ?? null,
+  }));
+}
+
+/**
+ * A fake collection as the API sends it, with its count and products.
+ *
+ * @param collection - The stored collection.
+ * @returns The response object.
+ */
+function convertFakeCollection(collection: FakeCollection): Record<string, unknown> {
+  const products = listFakeCollectionProducts(collection);
+  return {
+    descriptionHtml: '',
+    match: 'all',
+    conditions: [],
+    sortOrder: collection.kind === 'manual' ? 'manual' : 'created_desc',
+    published: true,
+    publishAt: null,
+    seoTitle: null,
+    seoDescription: null,
+    image: null,
+    createdAt: '2026-12-10T10:00:00.000Z',
+    updatedAt: '2026-12-10T10:00:00.000Z',
+    handle: collection.title.toLowerCase().replace(/\s+/gu, '-'),
+    ...collection,
+    productCount: products.length,
+    products: collection.kind === 'manual' ? products : [],
+  };
+}
+
+/**
+ * Answers the collection operations (P2-06) against the fake catalog.
+ *
+ * @param query - The operation.
+ * @param variables - Its variables.
+ * @returns The response data, or `undefined` for another operation.
+ */
+function answerCollectionGraphql(query: string, variables: Record<string, unknown>): unknown {
+  if (query.includes('query CollectionList')) {
+    return { collections: fakeCatalog.collections.map(convertFakeCollection) };
+  }
+  if (query.includes('query Collection(')) {
+    const found = fakeCatalog.collections.find((collection) => collection.id === variables['id']);
+    return { collection: found ? convertFakeCollection(found) : null };
+  }
+  if (query.includes('query CollectionPreview')) {
+    const items = listFakeCollectionProducts({
+      kind: 'automated',
+      ...(variables['rules'] as object),
+    });
+    return {
+      collectionPreview: { total: items.length, items: items.slice(0, Number(variables['first'])) },
+    };
+  }
+  if (query.includes('mutation CreateCollection') || query.includes('mutation UpdateCollection')) {
+    const input = variables['input'] as Record<string, unknown>;
+    const creating = query.includes('CreateCollection');
+    const saved: FakeCollection = {
+      ...input,
+      image: null,
+      id: creating ? createFakeId('collection') : String(variables['id']),
+      title: String(input['title']),
+      kind: input['kind'] === 'manual' ? 'manual' : 'automated',
+      productIds: (input['productIds'] ?? []) as string[],
+    };
+    fakeCatalog.collections = creating
+      ? [...fakeCatalog.collections, saved]
+      : fakeCatalog.collections.map((collection) =>
+          collection.id === saved.id ? saved : collection,
+        );
+    return { [creating ? 'createCollection' : 'updateCollection']: convertFakeCollection(saved) };
+  }
+  if (query.includes('mutation DeleteCollections')) {
+    const ids = variables['ids'] as string[];
+    fakeCatalog.collections = fakeCatalog.collections.filter((item) => !ids.includes(item.id));
+    return { deleteCollections: ids.length };
+  }
+  if (query.includes('mutation SetCollectionsPublished')) {
+    const ids = variables['ids'] as string[];
+    fakeCatalog.collections = fakeCatalog.collections.map((item) =>
+      ids.includes(item.id) ? { ...item, published: variables['published'] } : item,
+    );
+    return { setCollectionsPublished: ids.length };
+  }
+  return undefined;
 }
 
 /**

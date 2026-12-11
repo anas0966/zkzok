@@ -828,8 +828,8 @@
       "id": "admin.buildProductQueryKey",
       "name": "buildProductQueryKey",
       "module": "admin",
-      "file": "apps/admin/src/products-page.tsx",
-      "line": 82,
+      "file": "apps/admin/src/catalog-shared.tsx",
+      "line": 25,
       "signature": "(storeId: string, ...parts: readonly unknown[]): unknown[]",
       "summary": "Builds a query key of the product screens. Every key of a store's catalog starts with `['products', storeId]`, so one invalidation refreshes lists, facets and products together.",
       "params": [
@@ -847,8 +847,10 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.CollectionProductsCard",
         "admin.MarketPricesPanel",
-        "admin.TranslationsPanel"
+        "admin.TranslationsPanel",
+        "admin.useCatalogStoreAccess"
       ]
     },
     {
@@ -930,6 +932,37 @@
       ]
     },
     {
+      "id": "admin.CatalogNav",
+      "name": "CatalogNav",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-nav.tsx",
+      "line": 19,
+      "signature": "({ storeId, current, }: { readonly storeId: string; readonly current: 'products' | 'collections'; }): React.JSX.Element",
+      "summary": "The section links, the current one underlined (the router marks it as the current page).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, and which section is open."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.current",
+          "description": "The open section."
+        }
+      ],
+      "returns": "The navigation.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.checkSubdomain",
       "name": "checkSubdomain",
       "module": "admin",
@@ -1000,7 +1033,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 176,
+      "line": 185,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1072,6 +1105,113 @@
       "calledBy": []
     },
     {
+      "id": "admin.CollectionEditorPage",
+      "name": "CollectionEditorPage",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/page.tsx",
+      "line": 101,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 65 with the products section's messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.CollectionProductsCard",
+      "name": "CollectionProductsCard",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/products-card.tsx",
+      "line": 96,
+      "signature": "({ storeId, form, onChange, readOnly, currency, locale, rules, }: CollectionProductsCardProps): React.JSX.Element",
+      "summary": "The products card.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, the form, access, money settings and the current rules."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildProductQueryKey",
+        "admin.fetchCollectionPreview",
+        "admin.fetchProductList",
+        "admin.moveListItem",
+        "admin.useDebouncedValue",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.CollectionRulesCard",
+      "name": "CollectionRulesCard",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/rules-card.tsx",
+      "line": 54,
+      "signature": "({ form, onChange, errors, readOnly, currency, }: CollectionRulesCardProps): React.JSX.Element",
+      "summary": "The type card.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The form, its problems, access and the store currency."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.createConditionForm",
+        "admin.readValueKind",
+        "admin.updateConditionField",
+        "catalog.isConditionValueNeeded",
+        "catalog.listConditionOperators",
+        "i18n.useI18n",
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.CollectionsPage",
+      "name": "CollectionsPage",
+      "module": "admin",
+      "file": "apps/admin/src/collections-page.tsx",
+      "line": 206,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 64 with the products section's messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ConfirmDialog",
+      "name": "ConfirmDialog",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/editor-chrome.tsx",
+      "line": 117,
+      "signature": "({ open, onOpenChange, title, description, confirmLabel, pending, onConfirm, }: ConfirmDialogProps): React.JSX.Element",
+      "summary": "Asks to confirm a destructive action (delete, remove), with Cancel beside it.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Open state, texts, and the action."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.confirmTwoFactorSetup",
       "name": "confirmTwoFactorSetup",
       "module": "admin",
@@ -1096,6 +1236,101 @@
       ]
     },
     {
+      "id": "admin.convertCollectionFormToInput",
+      "name": "convertCollectionFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/form.ts",
+      "line": 216,
+      "signature": "(form: CollectionForm, currency: StoreCurrency): { readonly input: CollectionInput } | { readonly errors: ProductFormErrors }",
+      "summary": "Checks the form and turns it into what the API saves. Problems are named by field, as the server names them (`conditions.1.value`), so both show the same way.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "currency",
+          "description": "The store currency."
+        }
+      ],
+      "returns": "The input, or the problems by field.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertCollectionToForm",
+          "reason": "the way out."
+        }
+      ],
+      "calls": [
+        "admin.convertConditionsToRules",
+        "admin.parseLocalDateTime"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.convertCollectionToForm",
+      "name": "convertCollectionToForm",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/form.ts",
+      "line": 137,
+      "signature": "(collection: CollectionDetailsRecord, currency: StoreCurrency): CollectionForm",
+      "summary": "Turns a saved collection into the form.",
+      "params": [
+        {
+          "name": "collection",
+          "description": "The collection as the API sends it."
+        },
+        {
+          "name": "currency",
+          "description": "The store currency (for price conditions)."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertCollectionFormToInput",
+          "reason": "the way back."
+        }
+      ],
+      "calls": [
+        "admin.createConditionForm",
+        "admin.createFormKey",
+        "admin.formatLocalDateTime",
+        "stores.formatMinorUnits"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.convertConditionsToRules",
+      "name": "convertConditionsToRules",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/form.ts",
+      "line": 176,
+      "signature": "(form: Pick<CollectionForm, 'match' | 'conditions' | 'sortOrder'>, currency: StoreCurrency): { readonly rules: CollectionRules } | { readonly errors: ProductFormErrors }",
+      "summary": "Checks the conditions and turns them into what the API reads (prices in minor units).",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "currency",
+          "description": "The store currency."
+        }
+      ],
+      "returns": "The rules, or the problems by `conditions.<n>.value`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "catalog.isConditionValueNeeded",
+        "stores.parseMinorUnits"
+      ],
+      "calledBy": [
+        "admin.convertCollectionFormToInput"
+      ]
+    },
+    {
       "id": "admin.convertFormToInput",
       "name": "convertFormToInput",
       "module": "admin",
@@ -1117,6 +1352,7 @@
       "throws": [],
       "see": [],
       "calls": [
+        "admin.parseLocalDateTime",
         "admin.parseOptionalAmount",
         "stores.parseMinorUnits"
       ],
@@ -1210,6 +1446,7 @@
       "throws": [],
       "see": [],
       "calls": [
+        "admin.formatLocalDateTime",
         "admin.formatOptionalAmount",
         "stores.formatMinorUnits"
       ],
@@ -1310,7 +1547,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 391,
+      "line": 403,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -1339,6 +1576,49 @@
       "calledBy": [
         "admin.AdminApp"
       ]
+    },
+    {
+      "id": "admin.createConditionForm",
+      "name": "createConditionForm",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/form.ts",
+      "line": 70,
+      "signature": "(field: CollectionConditionField = 'tag'): ConditionForm",
+      "summary": "A new condition row: the first field and operator, no value.",
+      "params": [
+        {
+          "name": "field",
+          "description": "The field to start with."
+        }
+      ],
+      "returns": "The row.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.createFormKey"
+      ],
+      "calledBy": [
+        "admin.CollectionRulesCard",
+        "admin.convertCollectionToForm",
+        "admin.createEmptyCollectionForm"
+      ]
+    },
+    {
+      "id": "admin.createEmptyCollectionForm",
+      "name": "createEmptyCollectionForm",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/form.ts",
+      "line": 80,
+      "signature": "(): CollectionForm",
+      "summary": "The form of a new collection: automated, by one tag condition, newest first, shown.",
+      "params": [],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.createConditionForm"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.createEmptyProductForm",
@@ -1370,6 +1650,8 @@
       "calls": [],
       "calledBy": [
         "admin.VariantsCard",
+        "admin.convertCollectionToForm",
+        "admin.createConditionForm",
         "admin.syncVariantsWithOptions"
       ]
     },
@@ -1461,6 +1743,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.deleteStoreCollections",
+      "name": "deleteStoreCollections",
+      "module": "admin",
+      "file": "apps/admin/src/collections-api.ts",
+      "line": 167,
+      "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
+      "summary": "Deletes collections (not their products).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ids",
+          "description": "The collections."
+        }
+      ],
+      "returns": "How many were deleted.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.deleteStoreProducts",
       "name": "deleteStoreProducts",
       "module": "admin",
@@ -1487,11 +1795,46 @@
       "calledBy": []
     },
     {
+      "id": "admin.describeCollectionRules",
+      "name": "describeCollectionRules",
+      "module": "admin",
+      "file": "apps/admin/src/collections-page.tsx",
+      "line": 102,
+      "signature": "(t: Translate, collection: Pick<CollectionRecord, 'kind' | 'match' | 'conditions' | 'publishAt'>, currency: StoreCurrency, locale: SupportedLocale): string | null",
+      "summary": "Describes a collection's conditions, or when it becomes visible (a manual collection).",
+      "params": [
+        {
+          "name": "t",
+          "description": "The translator."
+        },
+        {
+          "name": "collection",
+          "description": "The collection."
+        },
+        {
+          "name": "currency",
+          "description": "The store currency."
+        },
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        }
+      ],
+      "returns": "The summary, or `null` when there is nothing to say.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatDate",
+        "i18n.formatList"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.describeProductStatus",
       "name": "describeProductStatus",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 105,
+      "line": 97,
       "signature": "(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }",
       "summary": "Reads a product's status label, saying \"Scheduled\" for an active product whose publishing time is still ahead.",
       "params": [
@@ -1722,6 +2065,86 @@
       "calledBy": []
     },
     {
+      "id": "admin.fetchCollectionList",
+      "name": "fetchCollectionList",
+      "module": "admin",
+      "file": "apps/admin/src/collections-api.ts",
+      "line": 108,
+      "signature": "(storeId: string): Promise<readonly CollectionRecord[]>",
+      "summary": "Reads a store's collections (screen 64).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The collections, newest first.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchCollectionPreview",
+      "name": "fetchCollectionPreview",
+      "module": "admin",
+      "file": "apps/admin/src/collections-api.ts",
+      "line": 134,
+      "signature": "(storeId: string, rules: CollectionRules, first: number): Promise<CollectionPreviewRecord>",
+      "summary": "Asks which products conditions select, before saving.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "rules",
+          "description": "Match, conditions and order."
+        },
+        {
+          "name": "first",
+          "description": "How many products to return."
+        }
+      ],
+      "returns": "How many match, and the first ones.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.CollectionProductsCard"
+      ]
+    },
+    {
+      "id": "admin.fetchCollectionRecord",
+      "name": "fetchCollectionRecord",
+      "module": "admin",
+      "file": "apps/admin/src/collections-api.ts",
+      "line": 119,
+      "signature": "(storeId: string, id: string): Promise<CollectionDetailsRecord>",
+      "summary": "Reads one collection with a manual collection's products (screen 65).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "id",
+          "description": "The collection."
+        }
+      ],
+      "returns": "The collection.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.fetchInvitationPreview",
       "name": "fetchInvitationPreview",
       "module": "admin",
@@ -1809,7 +2232,9 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.CollectionProductsCard"
+      ]
     },
     {
       "id": "admin.fetchProductRecord",
@@ -1857,7 +2282,9 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.useCatalogStoreAccess"
+      ]
     },
     {
       "id": "admin.fetchSession",
@@ -1979,8 +2406,8 @@
       "name": "FilterSelect",
       "module": "admin",
       "file": "apps/admin/src/filter-select.tsx",
-      "line": 23,
-      "signature": "({ label, value, onChange, options, }: FilterSelectProps): React.JSX.Element",
+      "line": 25,
+      "signature": "({ label, value, onChange, options, className = 'w-44', }: FilterSelectProps): React.JSX.Element",
       "summary": "One filter of a list: a select labelled for assistive technology.",
       "params": [
         {
@@ -2037,6 +2464,29 @@
         "i18n.useI18n"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.formatLocalDateTime",
+      "name": "formatLocalDateTime",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 189,
+      "signature": "(iso: string): string",
+      "summary": "Writes a moment for a `datetime-local` input, in the browser's time zone.",
+      "params": [
+        {
+          "name": "iso",
+          "description": "The moment (ISO 8601)."
+        }
+      ],
+      "returns": "`YYYY-MM-DDTHH:mm`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.convertCollectionToForm",
+        "admin.convertProductToForm"
+      ]
     },
     {
       "id": "admin.formatMinorAmount",
@@ -2258,6 +2708,32 @@
       ]
     },
     {
+      "id": "admin.LeaveGuardDialog",
+      "name": "LeaveGuardDialog",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/editor-chrome.tsx",
+      "line": 66,
+      "signature": "({ blocker, }: { readonly blocker: LeaveBlocker; }): React.JSX.Element",
+      "summary": "Asks before leaving an editor with unsaved changes; open while navigation is blocked.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The router's blocker."
+        },
+        {
+          "name": "props.blocker",
+          "description": "Its status and how to stay or leave."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.listPasskeys",
       "name": "listPasskeys",
       "module": "admin",
@@ -2297,6 +2773,36 @@
         }
       ],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.LoadErrorAlert",
+      "name": "LoadErrorAlert",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-shared.tsx",
+      "line": 117,
+      "signature": "({ title, onRetry, }: { readonly title: string; readonly onRetry: () => void; }): React.JSX.Element",
+      "summary": "The alert a list shows when it cannot load, with a button to try again.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The message and how to try again."
+        },
+        {
+          "name": "props.title",
+          "description": "What could not load."
+        },
+        {
+          "name": "props.onRetry",
+          "description": "Loads again."
+        }
+      ],
+      "returns": "The alert.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -2389,8 +2895,8 @@
       "name": "MediaCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/media-card.tsx",
-      "line": 101,
-      "signature": "({ storeId, items, onChange, readOnly, }: MediaCardProps): React.JSX.Element",
+      "line": 105,
+      "signature": "({ storeId, items, onChange, readOnly, maxItems = MEDIA_LIMITS.perProduct, title, }: MediaCardProps): React.JSX.Element",
       "summary": "The media card.",
       "params": [
         {
@@ -2402,6 +2908,7 @@
       "throws": [],
       "see": [],
       "calls": [
+        "admin.moveListItem",
         "admin.uploadProductImage",
         "i18n.useI18n",
         "ui.mergeClassNames"
@@ -2468,6 +2975,37 @@
       "calledBy": []
     },
     {
+      "id": "admin.moveListItem",
+      "name": "moveListItem",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/media-card.tsx",
+      "line": 91,
+      "signature": "(items: readonly T[], from: number, to: number): T[]",
+      "summary": "Moves an item in a list.",
+      "params": [
+        {
+          "name": "items",
+          "description": "The list."
+        },
+        {
+          "name": "from",
+          "description": "The item's place."
+        },
+        {
+          "name": "to",
+          "description": "Its new place."
+        }
+      ],
+      "returns": "A new list.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.CollectionProductsCard",
+        "admin.MediaCard"
+      ]
+    },
+    {
       "id": "admin.NewStoreDetailsPage",
       "name": "NewStoreDetailsPage",
       "module": "admin",
@@ -2519,7 +3057,7 @@
       "name": "OrganizationCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/cards.tsx",
-      "line": 711,
+      "line": 735,
       "signature": "({ form, onChange, readOnly, suggestions, }: CardProps & { readonly suggestions: { readonly productTypes: readonly string[]; readonly vendors: readonly string[]; readonly tags: readonly string[]; }; }): React.JSX.Element",
       "summary": "Product organisation (Figma 18, side column): type, vendor and tags, with the values the store already uses as suggestions.",
       "params": [
@@ -2559,6 +3097,29 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "admin.parseLocalDateTime",
+      "name": "parseLocalDateTime",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 335,
+      "signature": "(value: string): string | null",
+      "summary": "Reads a `datetime-local` value as a moment.",
+      "params": [
+        {
+          "name": "value",
+          "description": "`YYYY-MM-DDTHH:mm`, in the browser's time zone."
+        }
+      ],
+      "returns": "ISO 8601, or `null` when empty or invalid.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.convertCollectionFormToInput",
+        "admin.convertFormToInput"
+      ]
     },
     {
       "id": "admin.parseOptionalAmount",
@@ -2761,7 +3322,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 443,
+      "line": 435,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 15 with the products section's messages.",
       "params": [],
@@ -2857,6 +3418,26 @@
           "reason": "the request."
         }
       ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readCollectionParams",
+      "name": "readCollectionParams",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/page.tsx",
+      "line": 72,
+      "signature": "(params: unknown): {\n  storeId: string;\n  collectionId: string | null;\n}",
+      "summary": "Reads the editor's address parameters: the store, and the collection (none for `/new`).",
+      "params": [
+        {
+          "name": "params",
+          "description": "The route's parameters."
+        }
+      ],
+      "returns": "The store id and the collection id, or `null` for a new collection.",
+      "throws": [],
+      "see": [],
       "calls": [],
       "calledBy": []
     },
@@ -3059,7 +3640,7 @@
       "name": "readStoreIdParam",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 92,
+      "line": 84,
       "signature": "(params: unknown): string",
       "summary": "Reads the store id from the route's parameters.",
       "params": [
@@ -3120,6 +3701,29 @@
       "calls": [],
       "calledBy": [
         "admin.TwoFactorSetupPage"
+      ]
+    },
+    {
+      "id": "admin.readValueKind",
+      "name": "readValueKind",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/form.ts",
+      "line": 123,
+      "signature": "(field: CollectionConditionField): 'amount' | 'date' | 'text'",
+      "summary": "What kind of value a condition field takes.",
+      "params": [
+        {
+          "name": "field",
+          "description": "The field."
+        }
+      ],
+      "returns": "`amount`, `date` or `text`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.CollectionRulesCard",
+        "admin.updateConditionField"
       ]
     },
     {
@@ -3303,10 +3907,14 @@
         "admin.clearProductTranslation",
         "admin.createAccountRole",
         "admin.deleteAccountRole",
+        "admin.deleteStoreCollections",
         "admin.deleteStoreProducts",
         "admin.fetchAccountRoles",
         "admin.fetchActivityPage",
         "admin.fetchCatalogFacets",
+        "admin.fetchCollectionList",
+        "admin.fetchCollectionPreview",
+        "admin.fetchCollectionRecord",
         "admin.fetchInvitationPreview",
         "admin.fetchMyAccounts",
         "admin.fetchMyStores",
@@ -3321,6 +3929,7 @@
         "admin.resendTeamInvitation",
         "admin.restoreAccountStore",
         "admin.revokeTeamInvitation",
+        "admin.saveCollection",
         "admin.saveProduct",
         "admin.saveProductImages",
         "admin.saveProductMarketPrices",
@@ -3332,6 +3941,7 @@
         "admin.submitProductTranslation",
         "admin.transferOwnership",
         "admin.updateAccountRole",
+        "admin.updateCollectionsPublished",
         "admin.updateProductsStatus",
         "admin.uploadProductImage"
       ]
@@ -3543,6 +4153,36 @@
       "see": [],
       "calls": [
         "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.saveCollection",
+      "name": "saveCollection",
+      "module": "admin",
+      "file": "apps/admin/src/collections-api.ts",
+      "line": 150,
+      "signature": "(storeId: string, id: string | null, input: CollectionInput): Promise<CollectionDetailsRecord>",
+      "summary": "Saves a collection: creates it without an id, else saves it.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "id",
+          "description": "The collection, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "Its fields."
+        }
+      ],
+      "returns": "The saved collection.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
       ],
       "calledBy": []
     },
@@ -3823,13 +4463,13 @@
       "name": "SeoCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/cards.tsx",
-      "line": 548,
-      "signature": "({ form, onChange, errors, readOnly, storeAddress, }: CardProps & { readonly storeAddress: string }): React.JSX.Element",
-      "summary": "Search engine listing (Figma 18): title, description and address, with a preview of how the result reads.",
+      "line": 565,
+      "signature": "({ form, onChange, errors, readOnly, storeAddress, section = 'products', }: SeoCardProps): React.JSX.Element",
+      "summary": "Search engine listing (Figma 18 and 65): title, description and address, with a preview of how the result reads.",
       "params": [
         {
           "name": "props",
-          "description": "The form, the store's address and handlers."
+          "description": "The fields, the store's address and section, and handlers."
         }
       ],
       "returns": "The card.",
@@ -3871,6 +4511,30 @@
       "calls": [
         "i18n.useI18n"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.shouldRetryUnlessMissing",
+      "name": "shouldRetryUnlessMissing",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-shared.tsx",
+      "line": 68,
+      "signature": "(count: number, error: unknown): boolean",
+      "summary": "Whether to ask again for a record: up to three times, never when it is not there (or not the person's), since asking again will not make it appear.",
+      "params": [
+        {
+          "name": "count",
+          "description": "Attempts so far."
+        },
+        {
+          "name": "error",
+          "description": "What the last one threw."
+        }
+      ],
+      "returns": "True to try again.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -4027,7 +4691,7 @@
       "name": "StatusCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/cards.tsx",
-      "line": 641,
+      "line": 665,
       "signature": "({ form, onChange, readOnly }: CardProps): React.JSX.Element",
       "summary": "Status, scheduling and sales channels (Figma 18, side column).",
       "params": [
@@ -4449,6 +5113,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.UnsavedChangesBar",
+      "name": "UnsavedChangesBar",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/editor-chrome.tsx",
+      "line": 25,
+      "signature": "({ saving, onDiscard, }: UnsavedChangesBarProps): React.JSX.Element",
+      "summary": "The bar that saves the editor's form (its submit button) or discards the changes: at the bottom on phones (above the tab bar), floating at the end on wider screens.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Whether a save runs, and how to discard."
+        }
+      ],
+      "returns": "The bar.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.updateAccountRole",
       "name": "updateAccountRole",
       "module": "admin",
@@ -4475,6 +5161,64 @@
         "admin.requestGraphql"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.updateCollectionsPublished",
+      "name": "updateCollectionsPublished",
+      "module": "admin",
+      "file": "apps/admin/src/collections-api.ts",
+      "line": 182,
+      "signature": "(storeId: string, ids: readonly string[], published: boolean): Promise<number>",
+      "summary": "Shows or hides collections on the online store.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ids",
+          "description": "The collections."
+        },
+        {
+          "name": "published",
+          "description": "Shown or hidden."
+        }
+      ],
+      "returns": "How many changed.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.updateConditionField",
+      "name": "updateConditionField",
+      "module": "admin",
+      "file": "apps/admin/src/collection-editor/form.ts",
+      "line": 105,
+      "signature": "(condition: ConditionForm, field: CollectionConditionField): ConditionForm",
+      "summary": "Changes a condition row's field, keeping its operator when the new field allows it.",
+      "params": [
+        {
+          "name": "condition",
+          "description": "The row."
+        },
+        {
+          "name": "field",
+          "description": "The new field."
+        }
+      ],
+      "returns": "The changed row (its value cleared when its kind changes).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readValueKind"
+      ],
+      "calledBy": [
+        "admin.CollectionRulesCard"
+      ]
     },
     {
       "id": "admin.updatePasskeyName",
@@ -4617,6 +5361,30 @@
       ]
     },
     {
+      "id": "admin.useCatalogStoreAccess",
+      "name": "useCatalogStoreAccess",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-shared.tsx",
+      "line": 45,
+      "signature": "(storeId: string): CatalogStoreAccess",
+      "summary": "Reads the store with the person's `products` access, cached for every catalog screen.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store query, its currency, and whether the person may edit.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildProductQueryKey",
+        "admin.fetchProductStore",
+        "permissions.hasAccess"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.useColorThemeChoice",
       "name": "useColorThemeChoice",
       "module": "admin",
@@ -4692,6 +5460,32 @@
       ]
     },
     {
+      "id": "admin.useDebouncedValue",
+      "name": "useDebouncedValue",
+      "module": "admin",
+      "file": "apps/admin/src/products-page.tsx",
+      "line": 114,
+      "signature": "(value: string, delay: number): string",
+      "summary": "Keeps a typed value until typing pauses, so each keystroke does not query the server.",
+      "params": [
+        {
+          "name": "value",
+          "description": "The value as typed."
+        },
+        {
+          "name": "delay",
+          "description": "The pause, in milliseconds."
+        }
+      ],
+      "returns": "The value after the pause.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.CollectionProductsCard"
+      ]
+    },
+    {
       "id": "admin.usePasskeys",
       "name": "usePasskeys",
       "module": "admin",
@@ -4712,6 +5506,21 @@
       "calledBy": [
         "admin.PasskeysDialog"
       ]
+    },
+    {
+      "id": "admin.useRowSelection",
+      "name": "useRowSelection",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-shared.tsx",
+      "line": 88,
+      "signature": "(): RowSelection",
+      "summary": "Keeps the rows chosen in a list for bulk actions.",
+      "params": [],
+      "returns": "The selection and its changes.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.useSignOut",
@@ -5659,6 +6468,110 @@
       "calledBy": []
     },
     {
+      "id": "catalog.buildCollectionFilter",
+      "name": "buildCollectionFilter",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 153,
+      "signature": "(match: CollectionMatch, conditions: readonly CollectionCondition[]): SQL",
+      "summary": "Joins a collection's conditions: every one, or any one.",
+      "params": [
+        {
+          "name": "match",
+          "description": "`all` or `any`."
+        },
+        {
+          "name": "conditions",
+          "description": "Validated conditions (at least one)."
+        }
+      ],
+      "returns": "The SQL test on `products`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildConditionFilter",
+          "reason": "each condition."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "catalog.listCollections"
+      ]
+    },
+    {
+      "id": "catalog.buildConditionFilter",
+      "name": "buildConditionFilter",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 108,
+      "signature": "(condition: CollectionCondition): SQL",
+      "summary": "Turns one condition into SQL on `products`, with its value bound (never spliced in). Text comparisons ignore case.",
+      "params": [
+        {
+          "name": "condition",
+          "description": "A validated condition."
+        }
+      ],
+      "returns": "The SQL test.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildCollectionFilter",
+          "reason": "joining them."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.createCollection",
+      "name": "createCollection",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 367,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CollectionInput): Promise<CollectionDetails>",
+      "summary": "Creates a collection; a taken handle gets a number appended.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who creates it (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "Its texts, kind, conditions or products, visibility, image and listing."
+        }
+      ],
+      "returns": "The collection with its products.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [
+        {
+          "target": "updateCollection",
+          "reason": "saving it again."
+        }
+      ],
+      "calls": [
+        "catalog.createProductHandle",
+        "catalog.findFreeHandle",
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "catalog.runCatalogWrite",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "catalog.registerCollectionGraphql"
+      ]
+    },
+    {
       "id": "catalog.createHandleWithSuffix",
       "name": "createHandleWithSuffix",
       "module": "catalog",
@@ -5681,7 +6594,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "catalog.createProductHandle"
+        "catalog.createProductHandle",
+        "catalog.findFreeHandle"
       ]
     },
     {
@@ -5689,7 +6603,7 @@
       "name": "createProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 267,
+      "line": 265,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Creates a product with its options and variants. The handle comes from the input or the title, with a number added when taken.",
       "params": [
@@ -5722,6 +6636,7 @@
       ],
       "calls": [
         "catalog.createProductHandle",
+        "catalog.findFreeHandle",
         "catalog.parseCatalogInput",
         "catalog.requireCatalogAccess",
         "catalog.requireProductDetails",
@@ -5754,7 +6669,48 @@
       ],
       "calledBy": [
         "admin.SeoCard",
+        "catalog.createCollection",
         "catalog.createProduct"
+      ]
+    },
+    {
+      "id": "catalog.deleteCollections",
+      "name": "deleteCollections",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 553,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[]): Promise<number>",
+      "summary": "Deletes collections (never their products).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes them (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "collectionIds",
+          "description": "The collections (up to 250); ids not in the store are ignored."
+        }
+      ],
+      "returns": "How many were deleted.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "catalog.registerCollectionGraphql"
       ]
     },
     {
@@ -5762,7 +6718,7 @@
       "name": "deleteProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 566,
+      "line": 565,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<number>",
       "summary": "Deletes products with their options, variants, translations and market prices.",
       "params": [
@@ -5843,11 +6799,77 @@
       ]
     },
     {
+      "id": "catalog.escapeRegex",
+      "name": "escapeRegex",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 92,
+      "signature": "(text: string): string",
+      "summary": "Escapes a text for use inside a PostgreSQL regular expression.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The literal text."
+        }
+      ],
+      "returns": "The text with regex characters escaped.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.findFreeHandle"
+      ]
+    },
+    {
+      "id": "catalog.findFreeHandle",
+      "name": "findFreeHandle",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 63,
+      "signature": "(tx: TenantTransaction, table: typeof products | typeof collections, storeId: string, wanted: string, ownId?: string): Promise<string>",
+      "summary": "Finds a free handle in the store, among its products or its collections: the wanted one, or it with `-2`, `-3`… appended.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "table",
+          "description": "Where handles must be unique: `products` or `collections`."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "wanted",
+          "description": "The handle asked for."
+        },
+        {
+          "name": "ownId",
+          "description": "The row keeping its own handle (on save), if any."
+        }
+      ],
+      "returns": "A handle no other row of the store uses.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "catalog.createHandleWithSuffix",
+        "catalog.escapeRegex"
+      ],
+      "calledBy": [
+        "catalog.createCollection",
+        "catalog.createProduct",
+        "catalog.updateCollection",
+        "catalog.updateProduct"
+      ]
+    },
+    {
       "id": "catalog.findProduct",
       "name": "findProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 348,
+      "line": 347,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>",
       "summary": "Reads a product with its options, variants, translations and market prices.",
       "params": [
@@ -5883,6 +6905,97 @@
       ]
     },
     {
+      "id": "catalog.findStoreCollection",
+      "name": "findStoreCollection",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 446,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string): Promise<CollectionDetails>",
+      "summary": "Reads a collection with its image and products.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "collectionId",
+          "description": "The collection."
+        }
+      ],
+      "returns": "The details.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "catalog.registerCollectionGraphql"
+      ]
+    },
+    {
+      "id": "catalog.isCollectionVisible",
+      "name": "isCollectionVisible",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rules.ts",
+      "line": 182,
+      "signature": "(collection: { readonly published: boolean; readonly publishAt: Date | null }, now: Date = new Date()): boolean",
+      "summary": "Tells whether shoppers see a collection now: published, and its time (if any) has come.",
+      "params": [
+        {
+          "name": "collection",
+          "description": "Whether it is published and from when."
+        },
+        {
+          "name": "now",
+          "description": "The moment to judge at."
+        }
+      ],
+      "returns": "True when shoppers may see it.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isProductPublished",
+          "reason": "the same for products."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.isConditionValueNeeded",
+      "name": "isConditionValueNeeded",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rules.ts",
+      "line": 170,
+      "signature": "(operator: CollectionConditionOperator): boolean",
+      "summary": "Tells whether a condition's operator needs a value (`is_set` and `is_not_set` do not).",
+      "params": [
+        {
+          "name": "operator",
+          "description": "The operator."
+        }
+      ],
+      "returns": "True when the condition needs a value.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.CollectionRulesCard",
+        "admin.convertConditionsToRules"
+      ]
+    },
+    {
       "id": "catalog.isProductPublished",
       "name": "isProductPublished",
       "module": "catalog",
@@ -5911,7 +7024,7 @@
       "name": "listCatalogFacets",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 607,
+      "line": 606,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>",
       "summary": "Lists the product types, vendors and tags a store's products use, for the filters and the editor's suggestions.",
       "params": [
@@ -5942,11 +7055,113 @@
       ]
     },
     {
+      "id": "catalog.listCollections",
+      "name": "listCollections",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 467,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CollectionListItem[]>",
+      "summary": "Lists a store's collections, newest first, each with its image and product count.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Up to 250 collections.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.buildCollectionFilter",
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "catalog.registerCollectionGraphql"
+      ]
+    },
+    {
+      "id": "catalog.listConditionOperators",
+      "name": "listConditionOperators",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rules.ts",
+      "line": 158,
+      "signature": "(field: CollectionConditionField): readonly CollectionConditionOperator[]",
+      "summary": "Lists the operators a condition field allows, in the order the editor offers them.",
+      "params": [
+        {
+          "name": "field",
+          "description": "The field."
+        }
+      ],
+      "returns": "Its operators.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.CollectionRulesCard"
+      ]
+    },
+    {
+      "id": "catalog.listMatchingProducts",
+      "name": "listMatchingProducts",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 523,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, rules: CollectionRulesInput, limit: number): Promise<CollectionPreview>",
+      "summary": "Shows which products conditions would select, before the collection is saved.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "rules",
+          "description": "Match, conditions (at least one) and order."
+        },
+        {
+          "name": "limit",
+          "description": "How many products to return (1 to 50)."
+        }
+      ],
+      "returns": "The first products and how many match in all.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "catalog.registerCollectionGraphql"
+      ]
+    },
+    {
       "id": "catalog.listProducts",
       "name": "listProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 444,
+      "line": 443,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>",
       "summary": "Lists a store's products, most recently changed first: by status tab, search (title or SKU) and filters (type, vendor, tag), a page at a time.",
       "params": [
@@ -5974,6 +7189,7 @@
       "see": [],
       "calls": [
         "catalog.parseCatalogInput",
+        "catalog.readCoverImages",
         "catalog.requireCatalogAccess",
         "db.runInTenantContext"
       ],
@@ -6008,7 +7224,7 @@
       "name": "parseCatalogInput",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/inputs.ts",
-      "line": 200,
+      "line": 295,
       "signature": "(schema: S, input: unknown): z.output<S>",
       "summary": "Validates input, naming the field at fault.",
       "params": [
@@ -6030,15 +7246,48 @@
         "core.parseServiceInput"
       ],
       "calledBy": [
+        "catalog.createCollection",
         "catalog.createProduct",
+        "catalog.deleteCollections",
         "catalog.deleteProductTranslation",
         "catalog.deleteProducts",
+        "catalog.listMatchingProducts",
         "catalog.listProducts",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
+        "catalog.setCollectionsPublished",
         "catalog.setProductMedia",
         "catalog.setProductsStatus",
+        "catalog.updateCollection",
         "catalog.updateProduct"
+      ]
+    },
+    {
+      "id": "catalog.readCoverImages",
+      "name": "readCoverImages",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 407,
+      "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<Map<string, MediaAsset>>",
+      "summary": "Reads the first image of each listed product.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "productIds",
+          "description": "The listed products."
+        }
+      ],
+      "returns": "Each product's cover image, by product id (products without one are absent).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "media.listReadyMedia"
+      ],
+      "calledBy": [
+        "catalog.listProducts"
       ]
     },
     {
@@ -6046,7 +7295,7 @@
       "name": "registerCatalogGraphql",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/graphql.ts",
-      "line": 312,
+      "line": 313,
       "signature": "(): void",
       "summary": "Registers the catalog's (and the editor's media) types and fields on the shared builder.",
       "params": [],
@@ -6064,6 +7313,7 @@
         "catalog.findProduct",
         "catalog.listCatalogFacets",
         "catalog.listProducts",
+        "catalog.registerCollectionGraphql",
         "catalog.registerProductLocalizationGraphql",
         "catalog.setProductMedia",
         "catalog.setProductsStatus",
@@ -6075,6 +7325,42 @@
       ],
       "calledBy": [
         "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "catalog.registerCollectionGraphql",
+      "name": "registerCollectionGraphql",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections-graphql.ts",
+      "line": 149,
+      "signature": "(refs: CollectionGraphqlRefs): void",
+      "summary": "Registers collections: their types, the queries and the mutations.",
+      "params": [
+        {
+          "name": "refs",
+          "description": "The image and product status types defined with the products."
+        }
+      ],
+      "returns": "Nothing; the schema is built once by `createGraphqlSchema`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerCatalogGraphql",
+          "reason": "which calls it."
+        }
+      ],
+      "calls": [
+        "catalog.createCollection",
+        "catalog.deleteCollections",
+        "catalog.findStoreCollection",
+        "catalog.listCollections",
+        "catalog.listMatchingProducts",
+        "catalog.setCollectionsPublished",
+        "catalog.updateCollection",
+        "core.requireViewer"
+      ],
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
       ]
     },
     {
@@ -6144,16 +7430,23 @@
         "permissions.resolveStoreAreaScope"
       ],
       "calledBy": [
+        "catalog.createCollection",
         "catalog.createProduct",
+        "catalog.deleteCollections",
         "catalog.deleteProductTranslation",
         "catalog.deleteProducts",
         "catalog.findProduct",
+        "catalog.findStoreCollection",
         "catalog.listCatalogFacets",
+        "catalog.listCollections",
+        "catalog.listMatchingProducts",
         "catalog.listProducts",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
+        "catalog.setCollectionsPublished",
         "catalog.setProductMedia",
         "catalog.setProductsStatus",
+        "catalog.updateCollection",
         "catalog.updateProduct"
       ]
     },
@@ -6162,7 +7455,7 @@
       "name": "requireProductDetails",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/access.ts",
-      "line": 161,
+      "line": 164,
       "signature": "(tx: TenantTransaction, productId: string): Promise<ProductDetails>",
       "summary": "Reads a product or refuses.",
       "params": [
@@ -6214,7 +7507,9 @@
         "core.isUniqueViolation"
       ],
       "calledBy": [
+        "catalog.createCollection",
         "catalog.createProduct",
+        "catalog.updateCollection",
         "catalog.updateProduct"
       ]
     },
@@ -6334,6 +7629,50 @@
       ]
     },
     {
+      "id": "catalog.setCollectionsPublished",
+      "name": "setCollectionsPublished",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 581,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>",
+      "summary": "Shows or hides collections on the online store in one go.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who changes them (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "collectionIds",
+          "description": "The collections (up to 250); ids not in the store are ignored."
+        },
+        {
+          "name": "published",
+          "description": "Shown or hidden."
+        }
+      ],
+      "returns": "How many changed.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "catalog.registerCollectionGraphql"
+      ]
+    },
+    {
       "id": "catalog.setProductMedia",
       "name": "setProductMedia",
       "module": "catalog",
@@ -6385,7 +7724,7 @@
       "name": "setProductsStatus",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 536,
+      "line": 535,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status (activate, archive, back to draft) in one go.",
       "params": [
@@ -6425,11 +7764,62 @@
       ]
     },
     {
+      "id": "catalog.updateCollection",
+      "name": "updateCollection",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 407,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string, input: CollectionInput): Promise<CollectionDetails>",
+      "summary": "Saves a collection as sent (its picked products are replaced). The handle changes only when one is sent; a taken one is refused, since the merchant chose it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "collectionId",
+          "description": "The collection."
+        },
+        {
+          "name": "input",
+          "description": "Its texts, kind, conditions or products, visibility, image and listing."
+        }
+      ],
+      "returns": "The collection with its products.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `HANDLE_TAKEN`."
+      ],
+      "see": [
+        {
+          "target": "createCollection",
+          "reason": "the first save."
+        }
+      ],
+      "calls": [
+        "catalog.findFreeHandle",
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "catalog.runCatalogWrite",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "catalog.registerCollectionGraphql"
+      ]
+    },
+    {
       "id": "catalog.updateProduct",
       "name": "updateProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 308,
+      "line": 307,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Saves a product: its fields, options and variants as sent. Variants sent with their id keep it; those left out are deleted. The handle changes only when one is sent (a taken one is refused, not renumbered, since the merchant chose it).",
       "params": [
@@ -6465,6 +7855,7 @@
         }
       ],
       "calls": [
+        "catalog.findFreeHandle",
         "catalog.parseCatalogInput",
         "catalog.requireCatalogAccess",
         "catalog.requireProductDetails",
@@ -6762,6 +8153,7 @@
       "calls": [],
       "calledBy": [
         "catalog.registerCatalogGraphql",
+        "catalog.registerCollectionGraphql",
         "catalog.registerProductLocalizationGraphql"
       ]
     },
@@ -7210,16 +8602,23 @@
         "accounts.setAccountMemberRole",
         "audit.listAuditEvents",
         "audit.recordAuditEvent",
+        "catalog.createCollection",
         "catalog.createProduct",
+        "catalog.deleteCollections",
         "catalog.deleteProductTranslation",
         "catalog.deleteProducts",
         "catalog.findProduct",
+        "catalog.findStoreCollection",
         "catalog.listCatalogFacets",
+        "catalog.listCollections",
+        "catalog.listMatchingProducts",
         "catalog.listProducts",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
+        "catalog.setCollectionsPublished",
         "catalog.setProductMedia",
         "catalog.setProductsStatus",
+        "catalog.updateCollection",
         "catalog.updateProduct",
         "db.assertTenantIsolation",
         "media.confirmMediaUpload",
@@ -8696,6 +10095,7 @@
       "calledBy": [
         "admin.StoresPage",
         "admin.SubscriptionsPage",
+        "admin.describeCollectionRules",
         "i18n.I18nProvider"
       ]
     },
@@ -8761,6 +10161,7 @@
         "i18n.toIntlLocale"
       ],
       "calledBy": [
+        "admin.describeCollectionRules",
         "i18n.I18nProvider"
       ]
     },
@@ -9065,11 +10466,17 @@
         "admin.AuthErrorAlert",
         "admin.AuthLayout",
         "admin.BackupCodeList",
+        "admin.CatalogNav",
+        "admin.CollectionProductsCard",
+        "admin.CollectionRulesCard",
+        "admin.ConfirmDialog",
         "admin.DetailsCard",
         "admin.ForgotPasswordPage",
         "admin.HomePage",
         "admin.InventoryCard",
         "admin.InviteMemberDialog",
+        "admin.LeaveGuardDialog",
+        "admin.LoadErrorAlert",
         "admin.MarketPricesPanel",
         "admin.MediaCard",
         "admin.MemberAccessDialog",
@@ -9103,6 +10510,7 @@
         "admin.TranslationsPanel",
         "admin.TwoFactorChallengePage",
         "admin.TwoFactorSetupPage",
+        "admin.UnsavedChangesBar",
         "admin.UsdAmount",
         "admin.VariantsCard",
         "admin.VerifyEmailPage"
@@ -9737,6 +11145,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "catalog.readCoverImages",
         "catalog.setProductMedia"
       ]
     },
@@ -10139,6 +11548,7 @@
         "admin.StoresPage",
         "admin.SubscriptionsPage",
         "admin.TeamPage",
+        "admin.useCatalogStoreAccess",
         "permissions.checkRoleGrantable",
         "permissions.resolveStoreAreaScope"
       ]
@@ -11919,6 +13329,7 @@
         "stores.formatDecimalUnits"
       ],
       "calledBy": [
+        "admin.convertCollectionToForm",
         "admin.convertProductToForm",
         "admin.formatMinorAmount",
         "admin.formatOptionalAmount"
@@ -12079,6 +13490,7 @@
       ],
       "calledBy": [
         "admin.PricingCard",
+        "admin.convertConditionsToRules",
         "admin.convertFormToInput",
         "admin.parseOptionalAmount"
       ]
@@ -13731,6 +15143,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.CatalogNav",
+        "admin.CollectionRulesCard",
         "admin.InventoryCard",
         "admin.MediaCard",
         "admin.RichTextEditor",
