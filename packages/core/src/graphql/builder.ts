@@ -282,3 +282,18 @@ builder.scalarType('MinorAmount', {
 
 builder.queryType({});
 builder.mutationType({});
+
+/**
+ * Removes GraphQL's `null`s from an input object (absent and null mean "not set" to the
+ * services, whose validation fills defaults).
+ *
+ * @param input - The input as GraphQL parsed it.
+ * @returns The same fields without `null` values.
+ */
+export function removeNullFields<T extends object>(
+  input: T,
+): { [K in keyof T]: Exclude<T[K], null> } {
+  return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== null)) as {
+    [K in keyof T]: Exclude<T[K], null>;
+  };
+}

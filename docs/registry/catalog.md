@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-38 functions · calls into: core, db, media, permissions
+40 functions · calls into: core, db, media, permissions
 
 ### `buildCollectionFilter`
 
@@ -225,6 +225,21 @@ findStoreCollection(client: DatabaseClient, userId: string, storeId: string, col
 - **Calls:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql)
 
+### `findVariantsBySku`
+
+Finds the store's variants with the given SKUs (to match stock moved between stores).
+
+```ts
+findVariantsBySku(tx: TenantTransaction, skus: readonly string[]): Promise<Map<string, string>>
+```
+
+- **File:** `packages/core/src/modules/catalog/variants.ts:56`
+- **Param `tx`:** A transaction in the store's context.
+- **Param `skus`:** The SKUs.
+- **Returns:** The variant id of each SKU found.
+- **Calls:** —
+- **Called by:** —
+
 ### `isCollectionVisible`
 
 Tells whether shoppers see a collection now: published, and its time (if any) has come.
@@ -369,6 +384,22 @@ listVariantCombinations(options: readonly { readonly values: readonly string[] }
 - **Calls:** —
 - **Called by:** [`admin.syncVariantsWithOptions`](admin.md#syncvariantswithoptions)
 
+### `listVariantSummaries`
+
+Reads variants of the store in the transaction's context, by id.
+
+```ts
+listVariantSummaries(tx: TenantTransaction, variantIds: readonly string[]): Promise<VariantSummary[]>
+```
+
+- **File:** `packages/core/src/modules/catalog/variants.ts:36`
+- **Param `tx`:** A transaction in the store's context.
+- **Param `variantIds`:** The variants (others' are not seen).
+- **Returns:** Their summaries, by product title then position.
+- **Calls:** —
+- **Called by:** [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.readStoreStock`](inventory.md#readstorestock)
+- **See:** `findVariantsBySku` — the same store's variants by SKU.
+
 ### `parseCatalogInput`
 
 Validates input, naming the field at fault.
@@ -408,9 +439,9 @@ Registers the catalog's (and the editor's media) types and fields on the shared 
 registerCatalogGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/catalog/graphql.ts:313`
+- **File:** `packages/core/src/modules/catalog/graphql.ts:305`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.requireViewer`](core.md#requireviewer), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload)
+- **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.removeNullFields`](core.md#removenullfields), [`core.requireViewer`](core.md#requireviewer), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
 

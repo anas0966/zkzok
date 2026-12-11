@@ -44,6 +44,16 @@ input ActivityFilterInput {
   storeId: ID
 }
 
+enum AdjustmentReason {
+  correction
+  count
+  damaged
+  other
+  received
+  returned
+  theft
+}
+
 type AreaPermission {
   area: PermissionArea!
   export: Boolean!
@@ -261,6 +271,11 @@ enum Currency {
 """A moment in time, as an ISO 8601 string in UTC."""
 scalar DateTime
 
+enum FulfilmentRule {
+  closest
+  priority
+}
+
 enum ImageFormat {
   avif
   original
@@ -274,6 +289,90 @@ enum Industry {
   food
   home
   other
+}
+
+input InventoryAdjustmentInput {
+  """The change; negative to take away."""
+  delta: Int!
+  locationId: ID!
+  note: String
+  reason: AdjustmentReason!
+  variantId: ID!
+}
+
+type InventoryLevel {
+  available: Int!
+  incoming: Int!
+  locationId: ID!
+  onHand: Int!
+  reserved: Int!
+  storeId: ID!
+  variantId: ID!
+}
+
+"""One change to a quantity, in the history."""
+type InventoryMovement {
+  delta: Int!
+  id: ID!
+  locationId: ID!
+  note: String
+  occurredAt: DateTime!
+  onHandAfter: Int!
+  reason: MovementReason!
+  transferId: ID
+  variant: InventoryVariant
+}
+
+"""Stock moving between locations, or between stores in one location."""
+type InventoryTransfer {
+  carrier: String
+  createdAt: DateTime!
+
+  """YYYY-MM-DD."""
+  expectedOn: String
+  fromLocationId: ID!
+  fromStoreId: ID!
+  id: ID!
+  lines: [TransferLine!]!
+  note: String
+  number: Int!
+  reason: TransferReason!
+  receivedAt: DateTime
+  sentAt: DateTime
+  status: TransferStatus!
+  toLocationId: ID!
+  toStoreId: ID!
+  trackingNumber: String
+  units: Int!
+}
+
+input InventoryTransferInput {
+  carrier: String
+
+  """YYYY-MM-DD."""
+  expectedOn: String
+  fromLocationId: ID!
+  fromStoreId: ID!
+  lines: [InventoryTransferLineInput!]!
+  note: String
+  reason: TransferReason!
+  toLocationId: ID!
+  toStoreId: ID!
+  trackingNumber: String
+}
+
+input InventoryTransferLineInput {
+  quantity: Int!
+  variantId: ID!
+}
+
+"""A variant as stock screens name it."""
+type InventoryVariant {
+  id: ID!
+  optionValues: [String!]!
+  productId: ID!
+  productTitle: String!
+  sku: String
 }
 
 """What an invitation link offers (screen 55)."""
@@ -302,6 +401,65 @@ input InviteTeamMemberInput {
   name: String
   stores: [StoreRoleInput!]!
   twoFactorRequired: Boolean!
+}
+
+"""
+A place of the account that holds stock, with totals for the stores in reach.
+"""
+type Location {
+  addressLine: String
+  archived: Boolean!
+  capacityPercent: Int
+  capacityUnits: Int
+  city: String
+  country: Country!
+  id: ID!
+  incoming: Int!
+  kind: LocationKind!
+  name: String!
+  onHand: Int!
+  operatorName: String
+  phone: String
+  shared: Boolean!
+  skuCount: Int!
+  stores: [LocationStoreShare!]!
+}
+
+input LocationInput {
+  addressLine: String
+  capacityUnits: Int
+  city: String
+  country: Country!
+  kind: LocationKind!
+  name: String!
+  operatorName: String
+  phone: String
+}
+
+enum LocationKind {
+  retail
+  third_party
+  warehouse
+}
+
+input LocationLinkInput {
+  enabled: Boolean
+  fulfilsOnline: Boolean
+  pickup: Boolean
+}
+
+"""A store linked to a location: its settings there and its quantities."""
+type LocationStoreShare {
+  available: Int!
+  enabled: Boolean!
+  fulfilsOnline: Boolean!
+  incoming: Int!
+  onHand: Int!
+  pickup: Boolean!
+  priority: Int!
+  reserved: Int!
+  skuCount: Int!
+  storeId: ID!
 }
 
 type MediaAltTranslation {
@@ -349,13 +507,32 @@ An amount in a currency’s minor unit (ADR-0016): a non-negative integer up to 
 """
 scalar MinorAmount
 
+enum MovementReason {
+  correction
+  count
+  damaged
+  other
+  received
+  returned
+  theft
+  transfer_cancelled
+  transfer_in
+  transfer_out
+}
+
 type Mutation {
   acceptInvitation(token: String!): AcceptedInvitation!
+
+  """
+  Changes a store’s quantity by difference, with a reason kept in the history.
+  """
+  adjustInventory(input: InventoryAdjustmentInput!, storeId: ID!): InventoryLevel!
 
   """
   Screen 07: hides a store from lists and freezes its settings (owners only).
   """
   archiveStore(storeId: ID!): Store!
+  cancelTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
   """Screen 05: the plan and its free trial; finishes the wizard."""
   chooseStorePlan(input: StorePlanInput!, storeId: ID!): Store!
@@ -363,6 +540,7 @@ type Mutation {
   """Checks an uploaded file (its real type and size) and makes it usable."""
   confirmMediaUpload(mediaId: ID!, storeId: ID!): MediaImage!
   createCollection(input: CollectionInput!, storeId: ID!): Collection!
+  createLocation(accountId: ID!, input: LocationInput!): Location!
   createProduct(input: ProductInput!, storeId: ID!): Product!
 
   """A custom role ("New role", "Duplicate")."""
@@ -376,6 +554,10 @@ type Mutation {
     accountId: ID
     input: StoreDetailsInput!
   ): Store!
+  createStoreLocation(input: LocationInput!, storeId: ID!): [StoreLocation!]!
+
+  """Screen 88: a draft, or sent at once."""
+  createTransfer(accountId: ID!, input: InventoryTransferInput!, send: Boolean!): InventoryTransfer!
 
   """Deletes collections (not their products); returns how many."""
   deleteCollections(ids: [ID!]!, storeId: ID!): Int!
@@ -392,7 +574,10 @@ type Mutation {
   """Deletes a custom role nobody holds."""
   deleteRole(roleId: ID!): Boolean!
   inviteTeamMember(accountId: ID!, input: InviteTeamMemberInput!): TeamInvitation!
+  linkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
+  receiveTransfer(accountId: ID!, id: ID!): InventoryTransfer!
   removeTeamMember(accountId: ID!, userId: ID!): Boolean!
+  reorderStoreLocations(locationIds: [ID!]!, storeId: ID!): [StoreLocation!]!
 
   """Starts an image upload: a signed form valid for 10 minutes."""
   requestMediaUpload(input: MediaUploadInput!, storeId: ID!): MediaUpload!
@@ -406,14 +591,17 @@ type Mutation {
   Screen 18b: replaces a product’s texts in one of the store’s languages.
   """
   saveProductTranslation(input: ProductTranslationInput!, productId: ID!, storeId: ID!): ProductTranslation!
+  saveStoreInventorySettings(input: StoreInventorySettingsInput!, storeId: ID!): StoreInventorySettings!
 
   """Screen 18c: replaces every fixed market price of a product."""
   saveVariantMarketPrices(prices: [VariantMarketPriceInput!]!, productId: ID!, storeId: ID!): [VariantMarketPrice!]!
+  sendTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
   """
   Shows or hides collections on the online store; returns how many changed.
   """
   setCollectionsPublished(ids: [ID!]!, published: Boolean!, storeId: ID!): Int!
+  setLocationArchived(accountId: ID!, archived: Boolean!, id: ID!): Location!
 
   """Sets a product’s images in order, with their alternative text."""
   setProductMedia(media: [ProductMediaInput!]!, productId: ID!, storeId: ID!): [MediaImage!]!
@@ -421,12 +609,15 @@ type Mutation {
   """Activates, archives or drafts products; returns how many changed."""
   setProductsStatus(ids: [ID!]!, status: ProductStatus!, storeId: ID!): Int!
   transferAccountOwnership(accountId: ID!, confirmation: String!, newOwnerUserId: ID!): Boolean!
+  unlinkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
   updateCollection(id: ID!, input: CollectionInput!, storeId: ID!): Collection!
+  updateLocation(accountId: ID!, id: ID!, input: LocationInput!): Location!
   updateProduct(id: ID!, input: ProductInput!, storeId: ID!): Product!
 
   """"Save role": applies to everyone holding it from their next request."""
   updateRole(input: RoleInput!, roleId: ID!): Role!
   updateStoreDetails(input: StoreDetailsInput!, storeId: ID!): Store!
+  updateStoreLocation(input: LocationLinkInput!, locationId: ID!, storeId: ID!): [StoreLocation!]!
 
   """Screen 04: languages, currencies and markets."""
   updateStoreMarkets(input: StoreMarketsInput!, storeId: ID!): Store!
@@ -689,8 +880,17 @@ type Query {
   """Screen 64: the store’s collections, newest first."""
   collections(storeId: ID!): [Collection!]!
 
+  """A store’s stock history, newest first."""
+  inventoryMovements(limit: Int, locationId: ID, storeId: ID!, variantId: ID): [InventoryMovement!]!
+
   """What an invitation link offers; open to its holder, signed in or not."""
   invitation(token: String!): InvitationPreview!
+
+  """Screen 87: one location with its linked stores."""
+  location(accountId: ID!, id: ID!): Location!
+
+  """Screen 11: the account’s locations with their totals."""
+  locations(accountId: ID!): [Location!]!
 
   """Accounts the signed-in person belongs to, oldest membership first."""
   myAccounts: [Account!]!
@@ -705,6 +905,10 @@ type Query {
   products(query: ProductListQuery, storeId: ID!): ProductListPage!
   setupOptions: SetupOptions!
   store(id: ID!): Store
+  storeInventorySettings(storeId: ID!): StoreInventorySettings!
+
+  """Screen 44: a store’s locations in priority order."""
+  storeLocations(storeId: ID!): [StoreLocation!]!
   subdomainAvailability(subdomain: String!): SubdomainAvailability!
 
   """Invitations waiting for an answer (screen 09, "Pending invites")."""
@@ -712,6 +916,13 @@ type Query {
 
   """The account’s team (screen 09)."""
   teamMembers(accountId: ID!): [TeamMember!]!
+  transfer(accountId: ID!, id: ID!): InventoryTransfer!
+
+  """Screen 88: what can move on a route, with what the destination holds."""
+  transferStock(accountId: ID!, route: TransferRouteInput!): [TransferStockRow!]!
+
+  """The account’s transfers, newest first."""
+  transfers(accountId: ID!, status: TransferStatus): [InventoryTransfer!]!
   viewer: Viewer!
 }
 
@@ -813,6 +1024,33 @@ input StoreDetailsInput {
   subdomain: String!
 }
 
+type StoreInventorySettings {
+  fulfilmentRule: FulfilmentRule!
+  protectOtherStores: Boolean!
+}
+
+input StoreInventorySettingsInput {
+  fulfilmentRule: FulfilmentRule!
+  protectOtherStores: Boolean!
+}
+
+"""A location as one store uses it (screen 44)."""
+type StoreLocation {
+  archived: Boolean!
+  city: String
+  country: Country!
+  enabled: Boolean!
+  fulfilsOnline: Boolean!
+  kind: LocationKind!
+  locationId: ID!
+  name: String!
+  operatorName: String
+  otherStoreIds: [ID!]!
+  pickup: Boolean!
+  priority: Int!
+  shared: Boolean!
+}
+
 input StoreMarketsInput {
   currencies: [Currency!]!
   defaultCurrency: Currency!
@@ -896,6 +1134,42 @@ type TeamMemberStore {
   roleTemplate: RoleTemplate
   storeId: ID!
   storeName: String!
+}
+
+type TransferLine {
+  fromVariantId: ID!
+  position: Int!
+  quantity: Int!
+  toVariantId: ID!
+  variant: InventoryVariant
+}
+
+enum TransferReason {
+  other
+  rebalance
+  restock
+  return
+}
+
+input TransferRouteInput {
+  fromLocationId: ID!
+  fromStoreId: ID!
+  toLocationId: ID!
+  toStoreId: ID!
+}
+
+enum TransferStatus {
+  cancelled
+  draft
+  in_transit
+  received
+}
+
+type TransferStockRow {
+  atDestination: Int!
+  atSource: Int!
+  toVariantId: ID
+  variant: InventoryVariant!
 }
 
 type UploadField {

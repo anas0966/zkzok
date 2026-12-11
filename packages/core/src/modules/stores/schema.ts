@@ -5,7 +5,7 @@
  */
 import { createAccountScopedPolicies, createMemberReadPolicies } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
-import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { accounts } from '../accounts/index.ts';
 import type {
   BillingInterval,
@@ -66,6 +66,9 @@ export const stores = pgTable(
   },
   (table) => [
     index('stores_account_id_idx').on(table.accountId),
+    // Account-owned rows (inventory, P2-07) reference (id, account_id), so none points at
+    // another account's store.
+    unique('stores_id_account_unique').on(table.id, table.accountId),
     uniqueIndex('stores_subdomain_unique').on(table.subdomain),
     ...createAccountScopedPolicies(table.accountId),
     // Members read the stores of their accounts in one query (P2-01); the API still decides

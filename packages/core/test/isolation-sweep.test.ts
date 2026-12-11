@@ -21,6 +21,13 @@ import {
   setProductMedia,
   createCollection,
 } from '../src/modules/catalog/index.ts';
+import {
+  applyInventoryAdjustment,
+  createLocation,
+  createTransfer,
+  linkStoreLocation,
+  saveStoreInventorySettings,
+} from '../src/modules/inventory/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { users, type SignedInUser } from '../src/modules/identity/index.ts';
 import type { Mailer } from '../src/modules/mail/index.ts';
@@ -139,6 +146,10 @@ const target = {
   productId: '',
   mediaId: '',
   collectionId: '',
+  locationId: '',
+  otherLocationId: '',
+  variantId: '',
+  transferId: '',
 };
 
 beforeAll(async () => {
@@ -213,6 +224,49 @@ beforeAll(async () => {
     productIds: [product.product.id],
   });
   target.collectionId = collection.collection.id;
+  // Stock (P2-07): two linked locations, a level, its history, a draft transfer, settings.
+  const warehouse = await createLocation(client, tenantA.person.userId, accountId, {
+    name: 'Sweep warehouse',
+    kind: 'warehouse',
+    country: 'JO',
+  });
+  const thirdParty = await createLocation(client, tenantA.person.userId, accountId, {
+    name: 'Sweep 3PL',
+    kind: 'third_party',
+    country: 'AE',
+  });
+  for (const location of [warehouse, thirdParty]) {
+    await linkStoreLocation(client, tenantA.person.userId, storeId, location.location.id);
+  }
+  const variantId = product.variants[0]?.id ?? '';
+  await applyInventoryAdjustment(client, tenantA.person.userId, storeId, {
+    locationId: warehouse.location.id,
+    variantId,
+    delta: 5,
+    reason: 'received',
+  });
+  const transfer = await createTransfer(
+    client,
+    tenantA.person.userId,
+    accountId,
+    {
+      fromLocationId: warehouse.location.id,
+      toLocationId: thirdParty.location.id,
+      fromStoreId: storeId,
+      toStoreId: storeId,
+      reason: 'restock',
+      lines: [{ variantId, quantity: 1 }],
+    },
+    false,
+  );
+  await saveStoreInventorySettings(client, tenantA.person.userId, storeId, {
+    fulfilmentRule: 'priority',
+    protectOtherStores: true,
+  });
+  target.locationId = warehouse.location.id;
+  target.otherLocationId = thirdParty.location.id;
+  target.variantId = variantId;
+  target.transferId = transfer.transfer.id;
   await recordAuditEvent(
     client,
     { type: 'user', userId: tenantA.person.userId, name: 'Sweep', source: 'web', ipMasked: null },
@@ -354,6 +408,53 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { deleteCollections(storeId: "${a.storeId}", ids: ["${target.collectionId}"]) }`,
   setCollectionsPublished: () =>
     `mutation { setCollectionsPublished(storeId: "${a.storeId}", ids: ["${target.collectionId}"], published: false) }`,
+  locations: () => `{ locations(accountId: "${a.accountId}") { id } }`,
+  location: () => `{ location(accountId: "${a.accountId}", id: "${target.locationId}") { id } }`,
+  transfers: () => `{ transfers(accountId: "${a.accountId}") { id } }`,
+  transfer: () => `{ transfer(accountId: "${a.accountId}", id: "${target.transferId}") { id } }`,
+  transferStock: () =>
+    `{ transferStock(accountId: "${a.accountId}", route: { fromLocationId: "${target.locationId}",
+      toLocationId: "${target.otherLocationId}", fromStoreId: "${a.storeId}", toStoreId: "${a.storeId}" }) { atSource } }`,
+  storeLocations: () => `{ storeLocations(storeId: "${a.storeId}") { locationId } }`,
+  storeInventorySettings: () =>
+    `{ storeInventorySettings(storeId: "${a.storeId}") { fulfilmentRule } }`,
+  inventoryMovements: () => `{ inventoryMovements(storeId: "${a.storeId}") { id } }`,
+  createLocation: () =>
+    `mutation { createLocation(accountId: "${a.accountId}", input: { name: "Leak", kind: warehouse, country: JO }) { id } }`,
+  updateLocation: () =>
+    `mutation { updateLocation(accountId: "${a.accountId}", id: "${target.locationId}",
+      input: { name: "Leak", kind: warehouse, country: JO }) { id } }`,
+  setLocationArchived: () =>
+    `mutation { setLocationArchived(accountId: "${a.accountId}", id: "${target.otherLocationId}", archived: true) { id } }`,
+  linkStoreLocation: () =>
+    `mutation { linkStoreLocation(storeId: "${a.storeId}", locationId: "${target.locationId}") { locationId } }`,
+  createStoreLocation: () =>
+    `mutation { createStoreLocation(storeId: "${a.storeId}", input: { name: "Leak", kind: retail, country: JO }) { locationId } }`,
+  updateStoreLocation: () =>
+    `mutation { updateStoreLocation(storeId: "${a.storeId}", locationId: "${target.locationId}",
+      input: { pickup: true }) { locationId } }`,
+  reorderStoreLocations: () =>
+    `mutation { reorderStoreLocations(storeId: "${a.storeId}",
+      locationIds: ["${target.otherLocationId}", "${target.locationId}"]) { locationId } }`,
+  unlinkStoreLocation: () =>
+    `mutation { unlinkStoreLocation(storeId: "${a.storeId}", locationId: "${target.otherLocationId}") { locationId } }`,
+  saveStoreInventorySettings: () =>
+    `mutation { saveStoreInventorySettings(storeId: "${a.storeId}",
+      input: { fulfilmentRule: closest, protectOtherStores: false }) { fulfilmentRule } }`,
+  adjustInventory: () =>
+    `mutation { adjustInventory(storeId: "${a.storeId}", input: { locationId: "${target.locationId}",
+      variantId: "${target.variantId}", delta: -5, reason: theft }) { onHand } }`,
+  createTransfer: () =>
+    `mutation { createTransfer(accountId: "${a.accountId}", send: true, input: {
+      fromLocationId: "${target.locationId}", toLocationId: "${target.otherLocationId}",
+      fromStoreId: "${a.storeId}", toStoreId: "${a.storeId}", reason: restock,
+      lines: [{ variantId: "${target.variantId}", quantity: 1 }] }) { id } }`,
+  sendTransfer: () =>
+    `mutation { sendTransfer(accountId: "${a.accountId}", id: "${target.transferId}") { id } }`,
+  receiveTransfer: () =>
+    `mutation { receiveTransfer(accountId: "${a.accountId}", id: "${target.transferId}") { id } }`,
+  cancelTransfer: () =>
+    `mutation { cancelTransfer(accountId: "${a.accountId}", id: "${target.transferId}") { id } }`,
   requestMediaUpload: () =>
     `mutation { requestMediaUpload(storeId: "${a.storeId}",
       input: { fileName: "x.png", contentType: "image/png", byteSize: 10 }) { url } }`,
@@ -386,7 +487,10 @@ async function readAccountSnapshot(): Promise<unknown> {
        product(storeId: "${a.storeId}", id: "${target.productId}") {
          title status media { id } translations { locale title } marketPrices { market priceMinor } }
        collection(storeId: "${a.storeId}", id: "${target.collectionId}") {
-         title published productCount products { id } } }`,
+         title published productCount products { id } }
+       locations(accountId: "${a.accountId}") { id name archived onHand stores { storeId priority pickup } }
+       transfer(accountId: "${a.accountId}", id: "${target.transferId}") { status units }
+       storeInventorySettings(storeId: "${a.storeId}") { fulfilmentRule protectOtherStores } }`,
   );
   expect(result.errors).toBeUndefined();
   return result.data;

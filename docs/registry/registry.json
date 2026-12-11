@@ -6944,6 +6944,30 @@
       ]
     },
     {
+      "id": "catalog.findVariantsBySku",
+      "name": "findVariantsBySku",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/variants.ts",
+      "line": 56,
+      "signature": "(tx: TenantTransaction, skus: readonly string[]): Promise<Map<string, string>>",
+      "summary": "Finds the store's variants with the given SKUs (to match stock moved between stores).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A transaction in the store's context."
+        },
+        {
+          "name": "skus",
+          "description": "The SKUs."
+        }
+      ],
+      "returns": "The variant id of each SKU found.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "catalog.isCollectionVisible",
       "name": "isCollectionVisible",
       "module": "catalog",
@@ -7220,6 +7244,39 @@
       ]
     },
     {
+      "id": "catalog.listVariantSummaries",
+      "name": "listVariantSummaries",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/variants.ts",
+      "line": 36,
+      "signature": "(tx: TenantTransaction, variantIds: readonly string[]): Promise<VariantSummary[]>",
+      "summary": "Reads variants of the store in the transaction's context, by id.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A transaction in the store's context."
+        },
+        {
+          "name": "variantIds",
+          "description": "The variants (others' are not seen)."
+        }
+      ],
+      "returns": "Their summaries, by product title then position.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findVariantsBySku",
+          "reason": "the same store's variants by SKU."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "inventory.createTransfer",
+        "inventory.listInventoryMovements",
+        "inventory.readStoreStock"
+      ]
+    },
+    {
       "id": "catalog.parseCatalogInput",
       "name": "parseCatalogInput",
       "module": "catalog",
@@ -7295,7 +7352,7 @@
       "name": "registerCatalogGraphql",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/graphql.ts",
-      "line": 313,
+      "line": 305,
       "signature": "(): void",
       "summary": "Registers the catalog's (and the editor's media) types and fields on the shared builder.",
       "params": [],
@@ -7318,6 +7375,7 @@
         "catalog.setProductMedia",
         "catalog.setProductsStatus",
         "catalog.updateProduct",
+        "core.removeNullFields",
         "core.requireViewer",
         "media.confirmMediaUpload",
         "media.deleteMedia",
@@ -7972,7 +8030,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 42,
+      "line": 43,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -7987,6 +8045,7 @@
       "calls": [
         "accounts.registerAccountGraphql",
         "catalog.registerCatalogGraphql",
+        "inventory.registerInventoryGraphql",
         "permissions.registerPermissionGraphql",
         "stores.registerStoreGraphql",
         "team.registerTeamGraphql"
@@ -8080,6 +8139,7 @@
       "calls": [],
       "calledBy": [
         "catalog.parseCatalogInput",
+        "inventory.parseInventoryInput",
         "media.requestMediaUpload",
         "stores.chooseStorePlan",
         "stores.createStore",
@@ -8106,6 +8166,29 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "core.removeNullFields",
+      "name": "removeNullFields",
+      "module": "core",
+      "file": "packages/core/src/graphql/builder.ts",
+      "line": 293,
+      "signature": "(input: T): { [K in keyof T]: Exclude<T[K], null> }",
+      "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults).",
+      "params": [
+        {
+          "name": "input",
+          "description": "The input as GraphQL parsed it."
+        }
+      ],
+      "returns": "The same fields without `null` values.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.registerCatalogGraphql",
+        "inventory.registerInventoryGraphql"
+      ]
     },
     {
       "id": "core.renderGraphqlSchema",
@@ -8154,7 +8237,8 @@
       "calledBy": [
         "catalog.registerCatalogGraphql",
         "catalog.registerCollectionGraphql",
-        "catalog.registerProductLocalizationGraphql"
+        "catalog.registerProductLocalizationGraphql",
+        "inventory.registerInventoryGraphql"
       ]
     },
     {
@@ -8621,6 +8705,25 @@
         "catalog.updateCollection",
         "catalog.updateProduct",
         "db.assertTenantIsolation",
+        "inventory.applyInventoryAdjustment",
+        "inventory.createLocation",
+        "inventory.createStoreLocation",
+        "inventory.createTransfer",
+        "inventory.findLocation",
+        "inventory.findStoreInventorySettings",
+        "inventory.findTransfer",
+        "inventory.linkStoreLocation",
+        "inventory.listInventoryMovements",
+        "inventory.listLocations",
+        "inventory.listStoreLocations",
+        "inventory.listTransferStock",
+        "inventory.listTransfers",
+        "inventory.removeStoreLocation",
+        "inventory.saveStoreInventorySettings",
+        "inventory.setLocationArchived",
+        "inventory.sortStoreLocations",
+        "inventory.updateLocation",
+        "inventory.updateStoreLocation",
         "media.confirmMediaUpload",
         "media.deleteMedia",
         "media.requestMediaUpload",
@@ -8636,6 +8739,7 @@
         "permissions.replaceMemberStoreRoles",
         "permissions.resolveAccountAccess",
         "permissions.resolveStoreAccess",
+        "permissions.resolveStoreAreaReach",
         "permissions.updateRole",
         "stores.chooseStorePlan",
         "stores.createStore",
@@ -10874,6 +10978,1349 @@
       "calledBy": []
     },
     {
+      "id": "inventory.applyIncomingChange",
+      "name": "applyIncomingChange",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/levels.ts",
+      "line": 144,
+      "signature": "(tx: TenantTransaction, key: LevelKey, delta: number): Promise<number>",
+      "summary": "Changes a level's incoming quantity (stock on its way in a transfer) by difference.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The transaction."
+        },
+        {
+          "name": "key",
+          "description": "The level."
+        },
+        {
+          "name": "delta",
+          "description": "The difference."
+        }
+      ],
+      "returns": "The quantity after.",
+      "throws": [
+        "InventoryError `INVALID_STATE` when it would go below zero (a broken transfer)."
+      ],
+      "see": [
+        {
+          "target": "applyOnHandChange",
+          "reason": "the stock there."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "inventory.cancelTransfer",
+        "inventory.markTransferReceived"
+      ]
+    },
+    {
+      "id": "inventory.applyInventoryAdjustment",
+      "name": "applyInventoryAdjustment",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/levels.ts",
+      "line": 166,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: AdjustmentInput): Promise<InventoryLevel>",
+      "summary": "Adjusts a store's quantity of one variant at one of its locations, by difference, with a reason (received, count, damaged…) kept in the history.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who adjusts it (needs products: edit in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The location, variant, difference, reason and note."
+        }
+      ],
+      "returns": "The level after.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locationId` not the store's, `variantId` not its variant), `INSUFFICIENT_STOCK` (would go below zero)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.applyOnHandChange",
+        "inventory.listStockLocationIds",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.applyOnHandChange",
+      "name": "applyOnHandChange",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/levels.ts",
+      "line": 108,
+      "signature": "(tx: TenantTransaction, key: LevelKey, change: { readonly delta: number; readonly reason: MovementReason; readonly note?: string | null; readonly actorUserId: string; readonly transferId?: string; }, field = 'delta'): Promise<number>",
+      "summary": "Changes a level's on-hand quantity by difference and writes the change to the history.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The transaction."
+        },
+        {
+          "name": "key",
+          "description": "The level."
+        },
+        {
+          "name": "change",
+          "description": "The difference, why, and the note, person and transfer if any."
+        },
+        {
+          "name": "change.delta",
+          "description": "The difference."
+        },
+        {
+          "name": "change.reason",
+          "description": "Why."
+        },
+        {
+          "name": "change.note",
+          "description": "A note, if any."
+        },
+        {
+          "name": "change.actorUserId",
+          "description": "Who did it."
+        },
+        {
+          "name": "change.transferId",
+          "description": "The transfer it belongs to, if any."
+        },
+        {
+          "name": "field",
+          "description": "The input field to name when there is not enough."
+        }
+      ],
+      "returns": "The quantity after.",
+      "throws": [
+        "InventoryError `INSUFFICIENT_STOCK` (on `field`), `VALIDATION`."
+      ],
+      "see": [
+        {
+          "target": "applyIncomingChange",
+          "reason": "the quantity on its way."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "inventory.applyInventoryAdjustment",
+        "inventory.cancelTransfer",
+        "inventory.markTransferReceived"
+      ]
+    },
+    {
+      "id": "inventory.calculateAvailable",
+      "name": "calculateAvailable",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/rules.ts",
+      "line": 57,
+      "signature": "(level: { readonly onHand: number; readonly reserved: number; }): number",
+      "summary": "Units a shopper or order can still take: on hand less what is reserved, never below zero.",
+      "params": [
+        {
+          "name": "level",
+          "description": "On hand and reserved."
+        }
+      ],
+      "returns": "The available units.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "inventory.calculateCapacityPercent",
+      "name": "calculateCapacityPercent",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/rules.ts",
+      "line": 71,
+      "signature": "(units: number, capacity: number | null): number | null",
+      "summary": "The share of a location's capacity in use, as a whole percentage.",
+      "params": [
+        {
+          "name": "units",
+          "description": "Units on hand there."
+        },
+        {
+          "name": "capacity",
+          "description": "Its capacity in units, if known."
+        }
+      ],
+      "returns": "0 to 100 (or more when over capacity), or `null` without a capacity.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "inventory.cancelTransfer",
+      "name": "cancelTransfer",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/transfers.ts",
+      "line": 545,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, transferId: string): Promise<TransferDetails>",
+      "summary": "Cancels a draft, or a transfer in transit (its stock goes back to the source).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who cancels it (needs warehouses: edit in both stores)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "transferId",
+          "description": "The transfer."
+        }
+      ],
+      "returns": "The transfer, cancelled.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `INVALID_STATE` (received or cancelled already)."
+      ],
+      "see": [],
+      "calls": [
+        "inventory.applyIncomingChange",
+        "inventory.applyOnHandChange"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.canReachStore",
+      "name": "canReachStore",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/access.ts",
+      "line": 80,
+      "signature": "(reach: StoreAreaReach, storeId: string): boolean",
+      "summary": "Tells whether a store is within a person's reach.",
+      "params": [
+        {
+          "name": "reach",
+          "description": "Their reach."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "True for an owner, or a store their role covers.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "inventory.createLocation",
+      "name": "createLocation",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 208,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, input: LocationInput): Promise<LocationSummary>",
+      "summary": "Adds a shared location to the account (screen 11, \"Add warehouse\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who adds it (needs warehouses: edit)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "input",
+          "description": "Its name, kind, address and capacity."
+        }
+      ],
+      "returns": "The location.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `VALIDATION`."
+      ],
+      "see": [
+        {
+          "target": "createStoreLocation",
+          "reason": "a store's own location (screen 44)."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.createStoreLocation",
+      "name": "createStoreLocation",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 423,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: LocationInput): Promise<StoreLocation[]>",
+      "summary": "Adds a location of the store's own (screen 44, \"Add location\"), linked to it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who adds it (needs settings: edit in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "Its name, kind, address and capacity."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [
+        {
+          "target": "createLocation",
+          "reason": "a shared one."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.createTransfer",
+      "name": "createTransfer",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/transfers.ts",
+      "line": 359,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, input: TransferInput, send: boolean): Promise<TransferDetails>",
+      "summary": "Creates a transfer as a draft, or creates and sends it at once (screen 88's \"Create transfer\"). Each line names the source store's variant; within one store the same variant arrives, between stores the destination's variant with the same SKU.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who creates it (needs warehouses: edit in both stores)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "input",
+          "description": "Route, reason, shipping and lines."
+        },
+        {
+          "name": "send",
+          "description": "Send it now (otherwise a draft)."
+        }
+      ],
+      "returns": "The transfer.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` (`lines.<n>.variantId` without a match), `INSUFFICIENT_STOCK` (`lines.<n>.quantity`)."
+      ],
+      "see": [
+        {
+          "target": "sendTransfer",
+          "reason": "sending a draft later."
+        }
+      ],
+      "calls": [
+        "catalog.listVariantSummaries",
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.findLocation",
+      "name": "findLocation",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 185,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, locationId: string): Promise<LocationSummary>",
+      "summary": "Reads one location with its linked stores (screen 87).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs warehouses: view)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        }
+      ],
+      "returns": "Its summary.",
+      "throws": [
+        "InventoryError `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.findStoreInventorySettings",
+      "name": "findStoreInventorySettings",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 574,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Pick<StoreInventorySettings, 'fulfilmentRule' | 'protectOtherStores'>>",
+      "summary": "Reads a store's inventory settings (screen 44), with defaults before the first save.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The settings.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.findTransfer",
+      "name": "findTransfer",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/transfers.ts",
+      "line": 646,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, transferId: string): Promise<TransferDetails>",
+      "summary": "Reads one transfer with its lines.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs warehouses: view in both stores)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "transferId",
+          "description": "The transfer."
+        }
+      ],
+      "returns": "The transfer.",
+      "throws": [
+        "InventoryError `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.linkStoreLocation",
+      "name": "linkStoreLocation",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 396,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, locationId: string): Promise<StoreLocation[]>",
+      "summary": "Links one of the account's shared locations to a store (screen 44, \"Link shared warehouse\"; screen 87, \"Link store\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who links it (needs settings: edit in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationId",
+          "description": "The location (of the store's account)."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE`."
+      ],
+      "see": [
+        {
+          "target": "removeStoreLocation",
+          "reason": "the way back."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.listInventoryMovements",
+      "name": "listInventoryMovements",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/levels.ts",
+      "line": 267,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, query: { readonly variantId?: string; readonly locationId?: string; readonly limit?: number }): Promise<MovementRow[]>",
+      "summary": "Lists a store's stock history, newest first: by variant or location, a page at a time.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "query",
+          "description": "A variant, a location, and how many."
+        },
+        {
+          "name": "query.variantId",
+          "description": "Only this variant."
+        },
+        {
+          "name": "query.locationId",
+          "description": "Only this location."
+        },
+        {
+          "name": "query.limit",
+          "description": "The most rows (up to 200; 50 by default)."
+        }
+      ],
+      "returns": "The history rows.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.listVariantSummaries",
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.listLocations",
+      "name": "listLocations",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 166,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<LocationSummary[]>",
+      "summary": "Lists the account's locations with their totals (screen 11).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs warehouses: view in at least one store)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "The locations, by name; totals count the stores in the person's reach.",
+      "throws": [
+        "InventoryError `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.listStockLocationIds",
+      "name": "listStockLocationIds",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 626,
+      "signature": "(tx: TenantTransaction, storeId: string, locationIds: readonly string[]): Promise<Set<string>>",
+      "summary": "The store's linked locations that are not archived, for its quantities.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's or store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationIds",
+          "description": "Locations to check."
+        }
+      ],
+      "returns": "The ids among them that the store may hold stock in.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "inventory.applyInventoryAdjustment"
+      ]
+    },
+    {
+      "id": "inventory.listStoreLocations",
+      "name": "listStoreLocations",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 338,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreLocation[]>",
+      "summary": "Lists a store's locations in priority order (screen 44).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Its locations.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.listTransfers",
+      "name": "listTransfers",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/transfers.ts",
+      "line": 607,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, status?: TransferStatus): Promise<TransferDetails[]>",
+      "summary": "Lists the account's transfers, newest first, that move stock of stores in the person's reach.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs warehouses: view)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "status",
+          "description": "Only transfers in this state, if given."
+        }
+      ],
+      "returns": "Up to 100 transfers with their lines.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.listTransferStock",
+      "name": "listTransferStock",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/transfers.ts",
+      "line": 138,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, route: TransferRoute): Promise<TransferStockRow[]>",
+      "summary": "Lists what can be moved on a route (screen 88's items): the source store's stock at the source location, with what the destination holds of each.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs warehouses: edit in both stores)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "route",
+          "description": "From and to location, and the stores."
+        }
+      ],
+      "returns": "The rows, by product.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.readStoreStock",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.markTransferReceived",
+      "name": "markTransferReceived",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/transfers.ts",
+      "line": 498,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, transferId: string): Promise<TransferDetails>",
+      "summary": "Receives a transfer in transit: its stock arrives at the destination.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who receives it (needs warehouses: edit in both stores)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "transferId",
+          "description": "The transfer."
+        }
+      ],
+      "returns": "The transfer, received.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `INVALID_STATE` (not in transit)."
+      ],
+      "see": [],
+      "calls": [
+        "inventory.applyIncomingChange",
+        "inventory.applyOnHandChange"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.parseInventoryInput",
+      "name": "parseInventoryInput",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/access.ts",
+      "line": 46,
+      "signature": "(schema: S, input: unknown): z.output<S>",
+      "summary": "Validates input, naming the field at fault.",
+      "params": [
+        {
+          "name": "schema",
+          "description": "The expected shape."
+        },
+        {
+          "name": "input",
+          "description": "What the client sent."
+        }
+      ],
+      "returns": "The parsed value.",
+      "throws": [
+        "InventoryError `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "inventory.applyInventoryAdjustment",
+        "inventory.createLocation",
+        "inventory.createStoreLocation",
+        "inventory.createTransfer",
+        "inventory.linkStoreLocation",
+        "inventory.listInventoryMovements",
+        "inventory.listTransferStock",
+        "inventory.listTransfers",
+        "inventory.removeStoreLocation",
+        "inventory.saveStoreInventorySettings",
+        "inventory.sortStoreLocations",
+        "inventory.updateLocation",
+        "inventory.updateStoreLocation"
+      ]
+    },
+    {
+      "id": "inventory.readStoreStock",
+      "name": "readStoreStock",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/levels.ts",
+      "line": 221,
+      "signature": "(tx: TenantTransaction, storeId: string, filters: { readonly locationIds?: readonly string[]; readonly variantIds?: readonly string[]; readonly inStockOnly?: boolean; }): Promise<StoreStockRow[]>",
+      "summary": "Reads a store's levels with their variants, in the store's transaction.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "filters",
+          "description": "Locations, variants, and whether only stock on hand counts."
+        },
+        {
+          "name": "filters.locationIds",
+          "description": "Only these locations."
+        },
+        {
+          "name": "filters.variantIds",
+          "description": "Only these variants."
+        },
+        {
+          "name": "filters.inStockOnly",
+          "description": "Only levels with stock on hand."
+        }
+      ],
+      "returns": "The rows, by product.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "catalog.listVariantSummaries"
+      ],
+      "calledBy": [
+        "inventory.listTransferStock"
+      ]
+    },
+    {
+      "id": "inventory.registerInventoryGraphql",
+      "name": "registerInventoryGraphql",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/graphql.ts",
+      "line": 347,
+      "signature": "(): void",
+      "summary": "Registers the inventory module's types and fields on the shared builder.",
+      "params": [],
+      "returns": "Nothing; the schema is built once by `createGraphqlSchema`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createGraphqlSchema",
+          "reason": "where it is called."
+        }
+      ],
+      "calls": [
+        "core.removeNullFields",
+        "core.requireViewer",
+        "inventory.applyInventoryAdjustment",
+        "inventory.cancelTransfer",
+        "inventory.createLocation",
+        "inventory.createStoreLocation",
+        "inventory.createTransfer",
+        "inventory.findLocation",
+        "inventory.findStoreInventorySettings",
+        "inventory.findTransfer",
+        "inventory.linkStoreLocation",
+        "inventory.listInventoryMovements",
+        "inventory.listLocations",
+        "inventory.listStoreLocations",
+        "inventory.listTransferStock",
+        "inventory.listTransfers",
+        "inventory.markTransferReceived",
+        "inventory.removeStoreLocation",
+        "inventory.saveStoreInventorySettings",
+        "inventory.sendTransfer",
+        "inventory.setLocationArchived",
+        "inventory.sortStoreLocations",
+        "inventory.updateLocation",
+        "inventory.updateStoreLocation"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "inventory.removeStoreLocation",
+      "name": "removeStoreLocation",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 524,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, locationId: string): Promise<StoreLocation[]>",
+      "summary": "Unlinks a location from a store. Refused while the store holds stock there, so no quantity is lost.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who unlinks it (needs settings: edit in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationId",
+          "description": "The linked location."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE` (stock there)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.requireStoreInventoryAccess",
+      "name": "requireStoreInventoryAccess",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/access.ts",
+      "line": 95,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, area: 'settings' | 'products', required: 'view' | 'edit'): Promise<StoreAreaScope>",
+      "summary": "Checks the person may work in one area of a store, for its inventory.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "area",
+          "description": "`settings` for its locations (screen 44), `products` for its quantities."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to change."
+        }
+      ],
+      "returns": "The store's scope.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "permissions.resolveStoreAreaScope"
+      ],
+      "calledBy": [
+        "inventory.applyInventoryAdjustment",
+        "inventory.createStoreLocation",
+        "inventory.findStoreInventorySettings",
+        "inventory.linkStoreLocation",
+        "inventory.listInventoryMovements",
+        "inventory.listStoreLocations",
+        "inventory.removeStoreLocation",
+        "inventory.saveStoreInventorySettings",
+        "inventory.sortStoreLocations",
+        "inventory.updateStoreLocation"
+      ]
+    },
+    {
+      "id": "inventory.requireWarehouseReach",
+      "name": "requireWarehouseReach",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/access.ts",
+      "line": 62,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, required: 'view' | 'edit'): Promise<StoreAreaReach>",
+      "summary": "Checks the person reaches shared warehouses in an account, and in which stores.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to change."
+        }
+      ],
+      "returns": "The stores in reach.",
+      "throws": [
+        "InventoryError `NOT_FOUND` (not a member, or no store in reach at all; the account then reads as missing)."
+      ],
+      "see": [
+        {
+          "target": "canReachStore",
+          "reason": "one store in that reach."
+        }
+      ],
+      "calls": [
+        "permissions.resolveStoreAreaReach"
+      ],
+      "calledBy": [
+        "inventory.createLocation",
+        "inventory.createTransfer",
+        "inventory.findLocation",
+        "inventory.findTransfer",
+        "inventory.listLocations",
+        "inventory.listTransferStock",
+        "inventory.listTransfers",
+        "inventory.setLocationArchived",
+        "inventory.updateLocation"
+      ]
+    },
+    {
+      "id": "inventory.saveStoreInventorySettings",
+      "name": "saveStoreInventorySettings",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 596,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreInventorySettingsInput): Promise<StoreInventorySettings>",
+      "summary": "Saves a store's inventory settings (screen 44).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves them (needs settings: edit in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The fulfilment rule and whether other stores' stock is protected."
+        }
+      ],
+      "returns": "The saved settings.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.sendTransfer",
+      "name": "sendTransfer",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/transfers.ts",
+      "line": 470,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, transferId: string): Promise<TransferDetails>",
+      "summary": "Sends a draft transfer.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who sends it (needs warehouses: edit in both stores)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "transferId",
+          "description": "The transfer."
+        }
+      ],
+      "returns": "The transfer (in transit, or received within one location).",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `INVALID_STATE` (not a draft), `INSUFFICIENT_STOCK`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.setLocationArchived",
+      "name": "setLocationArchived",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 268,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, locationId: string, archived: boolean): Promise<LocationSummary>",
+      "summary": "Archives a location (it stops taking stock) or brings it back. One holding stock cannot be archived.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who changes it (needs warehouses: edit)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        },
+        {
+          "name": "archived",
+          "description": "Archive, or bring back."
+        }
+      ],
+      "returns": "The location.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `INVALID_STATE` (stock left there)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.sortStoreLocations",
+      "name": "sortStoreLocations",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 485,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, locationIds: readonly string[]): Promise<StoreLocation[]>",
+      "summary": "Orders a store's locations: the first fulfils its online orders first (screen 44's drag).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who orders them (needs settings: edit in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationIds",
+          "description": "Every linked location, in the new order."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (not exactly its locations)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.updateLocation",
+      "name": "updateLocation",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 237,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, locationId: string, input: LocationInput): Promise<LocationSummary>",
+      "summary": "Saves a location's details (screen 87, \"Edit\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs warehouses: edit)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        },
+        {
+          "name": "input",
+          "description": "Its name, kind, address and capacity."
+        }
+      ],
+      "returns": "The location.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.updateStoreLocation",
+      "name": "updateStoreLocation",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 453,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, locationId: string, input: LocationLinkInput): Promise<StoreLocation[]>",
+      "summary": "Changes a store's settings for one of its locations: online orders, pickup, enabled.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who changes them (needs settings: edit in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationId",
+          "description": "The linked location."
+        },
+        {
+          "name": "input",
+          "description": "The settings to change."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
       "id": "mail.createSmtpMailer",
       "name": "createSmtpMailer",
       "module": "mail",
@@ -11550,6 +12997,7 @@
         "admin.TeamPage",
         "admin.useCatalogStoreAccess",
         "permissions.checkRoleGrantable",
+        "permissions.resolveStoreAreaReach",
         "permissions.resolveStoreAreaScope"
       ]
     },
@@ -11905,6 +13353,52 @@
       ]
     },
     {
+      "id": "permissions.resolveStoreAreaReach",
+      "name": "resolveStoreAreaReach",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 878,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, area: PermissionArea, required: RequiredAccess): Promise<StoreAreaReach | null>",
+      "summary": "Lists the stores of an account where a person reaches an area at a level: every store for an owner, otherwise the stores whose role grants it. Account-wide screens (shared warehouses, P2-07) show and change a store's data only within this reach.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "accountId",
+          "description": "The account (anything not a UUID is \"not found\")."
+        },
+        {
+          "name": "area",
+          "description": "The area, e.g. `warehouses`."
+        },
+        {
+          "name": "required",
+          "description": "View to read; edit to change."
+        }
+      ],
+      "returns": "The reach, or `null` when they are not a member or reach no store.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveAccountAccess",
+          "reason": "the account's merged permissions."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "permissions.hasAccess"
+      ],
+      "calledBy": [
+        "inventory.requireWarehouseReach"
+      ]
+    },
+    {
       "id": "permissions.resolveStoreAreaScope",
       "name": "resolveStoreAreaScope",
       "module": "permissions",
@@ -11948,7 +13442,8 @@
         "stores.findUserStore"
       ],
       "calledBy": [
-        "catalog.requireCatalogAccess"
+        "catalog.requireCatalogAccess",
+        "inventory.requireStoreInventoryAccess"
       ]
     },
     {
@@ -15987,6 +17482,7 @@
     "core": [
       "accounts",
       "catalog",
+      "inventory",
       "permissions",
       "stores",
       "team"
@@ -16002,6 +17498,12 @@
     "identity": [
       "i18n",
       "mail"
+    ],
+    "inventory": [
+      "catalog",
+      "core",
+      "db",
+      "permissions"
     ],
     "mail": [
       "i18n"

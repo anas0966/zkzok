@@ -9,7 +9,11 @@ import {
 } from '@zkzok/db';
 import { afterAll } from 'vitest';
 import { accountMembers } from '../src/modules/accounts/index.ts';
-import { assignStoreRole, findTemplateRoleId } from '../src/modules/permissions/index.ts';
+import {
+  assignStoreRole,
+  findTemplateRoleId,
+  type RoleTemplate,
+} from '../src/modules/permissions/index.ts';
 import { chooseStorePlan, createStore, updateStoreMarkets } from '../src/modules/stores/index.ts';
 
 const config = readDatabaseConfig({
@@ -56,7 +60,7 @@ export async function addMemberWithRole(
   owner: string,
   accountId: string,
   storeId: string,
-  template: 'manager' | 'accountant' | 'support',
+  template: Exclude<RoleTemplate, 'admin'>,
 ): Promise<string> {
   const member = randomUUID();
   await runInTenantContext(client, { accountId }, (tx) =>

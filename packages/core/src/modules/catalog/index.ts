@@ -68,3 +68,4 @@ export {
   type ProductListPage,
 } from './service.ts';
 export { deleteProductTranslation, saveProductTranslation } from './translations.ts';
+export { findVariantsBySku, listVariantSummaries, type VariantSummary } from './variants.ts';

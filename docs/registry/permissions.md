@@ -2,7 +2,7 @@
 
 # Module `permissions`
 
-22 functions · calls into: accounts, core, db, stores
+23 functions · calls into: accounts, core, db, stores
 
 ### `assignStoreRole`
 
@@ -158,7 +158,7 @@ hasAccess(grant: AreaGrant | undefined, required: RequiredAccess): boolean
 - **Param `required`:** What the field needs.
 - **Returns:** True when allowed.
 - **Calls:** —
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
 
 ### `listAccountRoleAssignments`
 
@@ -336,6 +336,25 @@ resolveStoreAccess(client: DatabaseClient, userId: string, storeId: string, read
 - **Called by:** [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.createAccessEvaluator`](permissions.md#createaccessevaluator), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
 - **See:** `resolveAccountAccess` — across the account.
 
+### `resolveStoreAreaReach`
+
+Lists the stores of an account where a person reaches an area at a level: every store for an owner, otherwise the stores whose role grants it. Account-wide screens (shared warehouses, P2-07) show and change a store's data only within this reach.
+
+```ts
+resolveStoreAreaReach(client: DatabaseClient, userId: string, accountId: string, area: PermissionArea, required: RequiredAccess): Promise<StoreAreaReach | null>
+```
+
+- **File:** `packages/core/src/modules/permissions/service.ts:878`
+- **Param `client`:** The database client.
+- **Param `userId`:** The person.
+- **Param `accountId`:** The account (anything not a UUID is "not found").
+- **Param `area`:** The area, e.g. `warehouses`.
+- **Param `required`:** View to read; edit to change.
+- **Returns:** The reach, or `null` when they are not a member or reach no store.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`permissions.hasAccess`](permissions.md#hasaccess)
+- **Called by:** [`inventory.requireWarehouseReach`](inventory.md#requirewarehousereach)
+- **See:** `resolveAccountAccess` — the account's merged permissions.
+
 ### `resolveStoreAreaScope`
 
 Checks the person may work in one area of a store, the shared first step of every store service (catalog, media…): the store is theirs, their role reaches the area, and a write is not to an archived store. Each module turns a refusal into its own error.
@@ -352,7 +371,7 @@ resolveStoreAreaScope(client: DatabaseClient, userId: string, storeId: string, a
 - **Param `required`:** View to read; edit or export otherwise (refused in archived stores).
 - **Returns:** The scope, or why it was refused.
 - **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.findUserStore`](stores.md#finduserstore)
-- **Called by:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess)
+- **Called by:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess)
 - **See:** `resolveStoreAccess` — the permissions it reads.
 
 ### `updateRole`

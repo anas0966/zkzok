@@ -851,3 +851,51 @@ export async function filterVisibleStoreIds(
   );
   return rows.map((row) => row.storeId);
 }
+
+/** The stores of an account where a person reaches one area: all of them, or some. */
+export interface StoreAreaReach {
+  /** For `runInTenantContext`: the person and the account. */
+  readonly context: { readonly userId: string; readonly accountId: string };
+  /** The person owns the account, so every store is in reach. */
+  readonly all: boolean;
+  /** The stores in reach (when not `all`). */
+  readonly storeIds: ReadonlySet<string>;
+}
+
+/**
+ * Lists the stores of an account where a person reaches an area at a level: every store for
+ * an owner, otherwise the stores whose role grants it. Account-wide screens (shared
+ * warehouses, P2-07) show and change a store's data only within this reach.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param accountId - The account (anything not a UUID is "not found").
+ * @param area - The area, e.g. `warehouses`.
+ * @param required - View to read; edit to change.
+ * @returns The reach, or `null` when they are not a member or reach no store.
+ * @see resolveAccountAccess - the account's merged permissions.
+ */
+export async function resolveStoreAreaReach(
+  client: DatabaseClient,
+  userId: string,
+  accountId: string,
+  area: PermissionArea,
+  required: RequiredAccess,
+): Promise<StoreAreaReach | null> {
+  if (!z.uuid().safeParse(accountId).success) return null;
+  const member = await findActiveMember(client, userId, accountId);
+  if (!member) return null;
+  const context = { userId, accountId };
+  if (member.role === 'owner') return { context, all: true, storeIds: new Set() };
+  const held = await runInTenantContext(client, context, (tx) =>
+    tx
+      .select({ storeId: storeRoleAssignments.storeId, permissions: roles.permissions })
+      .from(storeRoleAssignments)
+      .innerJoin(roles, eq(roles.id, storeRoleAssignments.roleId))
+      .where(eq(storeRoleAssignments.userId, userId)),
+  );
+  const storeIds = new Set(
+    held.filter((row) => hasAccess(row.permissions[area], required)).map((row) => row.storeId),
+  );
+  return storeIds.size === 0 ? null : { context, all: false, storeIds };
+}

@@ -13,6 +13,8 @@
     "./graphql": "./src/graphql/index.ts",
     "./identity": "./src/modules/identity/index.ts",
     "./identity/password-policy": "./src/modules/identity/password-policy.ts",
+    "./inventory": "./src/modules/inventory/index.ts",
+    "./inventory/rules": "./src/modules/inventory/rules.ts",
     "./mail": "./src/modules/mail/index.ts",
     "./media": "./src/modules/media/index.ts",
     "./media/rules": "./src/modules/media/rules.ts",

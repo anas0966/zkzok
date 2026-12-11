@@ -2,7 +2,7 @@
 
 # Module `core`
 
-12 functions · calls into: accounts, catalog, permissions, stores, team
+13 functions · calls into: accounts, catalog, inventory, permissions, stores, team
 
 ### `createAliasLimitRule`
 
@@ -55,9 +55,9 @@ Builds the schema once (the builder is shared), with every module's types.
 createGraphqlSchema(): GraphQLSchema
 ```
 
-- **File:** `packages/core/src/graphql/schema.ts:42`
+- **File:** `packages/core/src/graphql/schema.ts:43`
 - **Returns:** The executable schema.
-- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql)
+- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql)
 - **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`core.renderGraphqlSchema`](core.md#rendergraphqlschema)
 - **See:** `registerStoreGraphql` — the stores module's part.
 
@@ -105,7 +105,7 @@ parseServiceInput(schema: S, input: unknown, refuse: (field: string | undefined)
 - **Returns:** The parsed value.
 - **Throws:** What `refuse` builds.
 - **Calls:** —
-- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`media.requestMediaUpload`](media.md#requestmediaupload), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
+- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`media.requestMediaUpload`](media.md#requestmediaupload), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
 
 ### `readAuditOrigin`
 
@@ -124,6 +124,20 @@ readAuditOrigin(context: SignedInGraphqlContext): {
 - **Returns:** The person and their address.
 - **Calls:** —
 - **Called by:** —
+
+### `removeNullFields`
+
+Removes GraphQL's `null`s from an input object (absent and null mean "not set" to the services, whose validation fills defaults).
+
+```ts
+removeNullFields(input: T): { [K in keyof T]: Exclude<T[K], null> }
+```
+
+- **File:** `packages/core/src/graphql/builder.ts:293`
+- **Param `input`:** The input as GraphQL parsed it.
+- **Returns:** The same fields without `null` values.
+- **Calls:** —
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
 
 ### `renderGraphqlSchema`
 
@@ -152,7 +166,7 @@ requireViewer(context: GraphqlContext): SignedInGraphqlContext
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
 - **Calls:** —
-- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
 
 ### `rethrowAsGraphqlError`
 

@@ -525,3 +525,112 @@ describe('collections over GraphQL (P2-06)', () => {
     ).toEqual({ deleteCollections: 1 });
   });
 });
+
+describe('inventory over GraphQL (P2-07)', () => {
+  it('adds a warehouse, links it, adjusts stock, transfers it and reads the history', async () => {
+    const { owner, storeId, accountId } = await createCatalogStore();
+    const { createProduct: product } = readData<{ createProduct: ProductResult }>(
+      await runAs(owner, CREATE, {
+        storeId,
+        input: { title: 'Cap', variants: [{ priceMinor: 9_000 }] },
+      }),
+    );
+    const variantId = product.variants[0]?.id;
+    const LOCATION = `mutation ($accountId: ID!, $input: LocationInput!) {
+      createLocation(accountId: $accountId, input: $input) { id name capacityPercent } }`;
+    const { createLocation: warehouse } = readData<{ createLocation: { id: string } }>(
+      await runAs(owner, LOCATION, {
+        accountId,
+        input: { name: 'Amman Central', kind: 'warehouse', country: 'JO', capacityUnits: 100 },
+      }),
+    );
+    const { createLocation: shop } = readData<{ createLocation: { id: string } }>(
+      await runAs(owner, LOCATION, {
+        accountId,
+        input: { name: 'Abdoun', kind: 'retail', country: 'JO' },
+      }),
+    );
+    for (const id of [warehouse.id, shop.id]) {
+      readData(
+        await runAs(
+          owner,
+          `mutation ($storeId: ID!, $id: ID!) { linkStoreLocation(storeId: $storeId, locationId: $id) { priority } }`,
+          { storeId, id },
+        ),
+      );
+    }
+    expect(
+      readData(
+        await runAs(
+          owner,
+          `mutation ($storeId: ID!, $input: InventoryAdjustmentInput!) {
+            adjustInventory(storeId: $storeId, input: $input) { onHand available } }`,
+          {
+            storeId,
+            input: { locationId: warehouse.id, variantId, delta: 40, reason: 'received' },
+          },
+        ),
+      ),
+    ).toEqual({ adjustInventory: { onHand: 40, available: 40 } });
+    const route = {
+      fromLocationId: warehouse.id,
+      toLocationId: shop.id,
+      fromStoreId: storeId,
+      toStoreId: storeId,
+    };
+    expect(
+      readData(
+        await runAs(
+          owner,
+          `query ($accountId: ID!, $route: TransferRouteInput!) {
+            transferStock(accountId: $accountId, route: $route) { atSource atDestination variant { productTitle } } }`,
+          { accountId, route },
+        ),
+      ),
+    ).toEqual({
+      transferStock: [{ atSource: 40, atDestination: 0, variant: { productTitle: 'Cap' } }],
+    });
+    const { createTransfer: transfer } = readData<{
+      createTransfer: { id: string; status: string };
+    }>(
+      await runAs(
+        owner,
+        `mutation ($accountId: ID!, $input: InventoryTransferInput!) {
+          createTransfer(accountId: $accountId, input: $input, send: true) { id status number units } }`,
+        { accountId, input: { ...route, reason: 'restock', lines: [{ variantId, quantity: 10 }] } },
+      ),
+    );
+    expect(transfer).toMatchObject({ status: 'in_transit', number: 1001, units: 10 });
+    const { locations } = readData<{
+      locations: {
+        name: string;
+        onHand: number;
+        incoming: number;
+        capacityPercent: number | null;
+      }[];
+    }>(
+      await runAs(
+        owner,
+        `query ($accountId: ID!) { locations(accountId: $accountId) { name onHand incoming capacityPercent } }`,
+        { accountId },
+      ),
+    );
+    expect(locations).toEqual([
+      { name: 'Abdoun', onHand: 0, incoming: 10, capacityPercent: null },
+      { name: 'Amman Central', onHand: 30, incoming: 0, capacityPercent: 30 },
+    ]);
+    const { inventoryMovements } = readData<{
+      inventoryMovements: { delta: number; reason: string }[];
+    }>(
+      await runAs(
+        owner,
+        `query ($storeId: ID!) { inventoryMovements(storeId: $storeId) { delta reason } }`,
+        { storeId },
+      ),
+    );
+    expect(inventoryMovements).toEqual([
+      { delta: -10, reason: 'transfer_out' },
+      { delta: 40, reason: 'received' },
+    ]);
+  });
+});

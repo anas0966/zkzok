@@ -7,7 +7,12 @@
  * @module catalog
  */
 import { GraphQLError } from 'graphql';
-import { builder, requireViewer, rethrowAsGraphqlError } from '../../graphql/builder.ts';
+import {
+  builder,
+  removeNullFields,
+  requireViewer,
+  rethrowAsGraphqlError,
+} from '../../graphql/builder.ts';
 import {
   MEDIA_FORMATS,
   MEDIA_WIDTHS,
@@ -290,19 +295,6 @@ const MediaUploadType = builder
       }),
     }),
   });
-
-/**
- * Removes GraphQL's `null`s from an input object (absent and null mean "not set" to the
- * services, whose validation fills defaults).
- *
- * @param input - The input as GraphQL parsed it.
- * @returns The same fields without `null` values.
- */
-function removeNullFields<T extends object>(input: T): { [K in keyof T]: Exclude<T[K], null> } {
-  return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== null)) as {
-    [K in keyof T]: Exclude<T[K], null>;
-  };
-}
 
 /**
  * Registers the catalog's (and the editor's media) types and fields on the shared builder.

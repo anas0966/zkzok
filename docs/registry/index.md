@@ -12,17 +12,18 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [api](api.md) | 16 | 10 | [audit](audit.md), [config](config.md), [core](core.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [media](media.md), [permissions](permissions.md), [team](team.md) |
 | [audit](audit.md) | 6 | 2 | [accounts](accounts.md), [db](db.md), [identity](identity.md) |
 | [bundle-budget](bundle-budget.md) | 2 | 1 | — |
-| [catalog](catalog.md) | 38 | 12 | [core](core.md), [db](db.md), [media](media.md), [permissions](permissions.md) |
+| [catalog](catalog.md) | 40 | 13 | [core](core.md), [db](db.md), [media](media.md), [permissions](permissions.md) |
 | [config](config.md) | 1 | 1 | — |
-| [core](core.md) | 12 | 5 | [accounts](accounts.md), [catalog](catalog.md), [permissions](permissions.md), [stores](stores.md), [team](team.md) |
+| [core](core.md) | 13 | 5 | [accounts](accounts.md), [catalog](catalog.md), [inventory](inventory.md), [permissions](permissions.md), [stores](stores.md), [team](team.md) |
 | [db](db.md) | 16 | 7 | [config](config.md) |
 | [dependency-freshness](dependency-freshness.md) | 17 | 5 | [registry](registry.md) |
 | [design-tokens](design-tokens.md) | 23 | 5 | — |
 | [i18n](i18n.md) | 19 | 6 | — |
 | [identity](identity.md) | 11 | 7 | [i18n](i18n.md), [mail](mail.md) |
+| [inventory](inventory.md) | 33 | 6 | [catalog](catalog.md), [core](core.md), [db](db.md), [permissions](permissions.md) |
 | [mail](mail.md) | 2 | 2 | [i18n](i18n.md) |
 | [media](media.md) | 9 | 4 | [core](core.md), [db](db.md) |
-| [permissions](permissions.md) | 22 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [stores](stores.md) |
+| [permissions](permissions.md) | 23 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [registry](registry.md) | 34 | 7 | — |
 | [stores](stores.md) | 23 | 5 | [accounts](accounts.md), [core](core.md), [db](db.md) |
 | [team](team.md) | 15 | 3 | [accounts](accounts.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |

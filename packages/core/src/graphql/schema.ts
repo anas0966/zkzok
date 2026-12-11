@@ -5,6 +5,7 @@
 import type { GraphQLSchema } from 'graphql';
 import { registerAccountGraphql } from '../modules/accounts/index.ts';
 import { registerCatalogGraphql } from '../modules/catalog/index.ts';
+import { registerInventoryGraphql } from '../modules/inventory/index.ts';
 import { registerPermissionGraphql } from '../modules/permissions/index.ts';
 import { registerStoreGraphql } from '../modules/stores/index.ts';
 import { registerTeamGraphql } from '../modules/team/index.ts';
@@ -46,6 +47,7 @@ export function createGraphqlSchema(): GraphQLSchema {
     registerPermissionGraphql();
     registerTeamGraphql();
     registerCatalogGraphql();
+    registerInventoryGraphql();
     schema = builder.toSchema();
   }
   return schema;
