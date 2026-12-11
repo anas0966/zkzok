@@ -143,6 +143,7 @@ type CollectionCondition {
 enum CollectionConditionField {
   compare_at_price
   created_at
+  inventory_stock
   price
   product_type
   tag
@@ -323,6 +324,16 @@ type InventoryMovement {
   variant: InventoryVariant
 }
 
+"""Screen 16: a tracked variant’s quantities at one location."""
+type InventoryStockRow {
+  available: Int!
+  incoming: Int!
+  onHand: Int!
+  reserved: Int!
+  status: StockStatus!
+  variant: InventoryVariant!
+}
+
 """Stock moving between locations, or between stores in one location."""
 type InventoryTransfer {
   carrier: String
@@ -369,10 +380,12 @@ input InventoryTransferLineInput {
 """A variant as stock screens name it."""
 type InventoryVariant {
   id: ID!
+  lowStockThreshold: Int!
   optionValues: [String!]!
   productId: ID!
   productTitle: String!
   sku: String
+  trackQuantity: Boolean!
 }
 
 """What an invitation link offers (screen 55)."""
@@ -446,6 +459,24 @@ input LocationLinkInput {
   enabled: Boolean
   fulfilsOnline: Boolean
   pickup: Boolean
+}
+
+type LocationSkuStock {
+  optionValues: [String!]!
+  productTitle: String!
+  sku: String
+  stores: [SkuStoreStock!]!
+}
+
+"""Screen 11: a location’s stock by store and by SKU."""
+type LocationStock {
+  skus: [LocationSkuStock!]!
+  stores: [LocationStoreLowStock!]!
+}
+
+type LocationStoreLowStock {
+  lowStockCount: Int!
+  storeId: ID!
 }
 
 """A store linked to a location: its settings there and its quantities."""
@@ -778,6 +809,16 @@ enum ProductStatus {
   draft
 }
 
+"""Screens 15 and 18: a product’s stock, and each variant’s per location."""
+type ProductStock {
+  available: Int!
+  locationCount: Int!
+  productId: ID!
+  status: StockStatus!
+  tracked: Boolean!
+  variants: [VariantStock!]!
+}
+
 enum ProductTab {
   active
   all
@@ -824,6 +865,7 @@ type ProductVariant {
   hsCode: String
   id: ID!
   lengthMm: Int
+  lowStockThreshold: Int!
   optionValues: [String!]!
   originCountry: String
   priceMinor: MinorAmount!
@@ -844,6 +886,7 @@ input ProductVariantInput {
   hsCode: String
   id: ID
   lengthMm: Int
+  lowStockThreshold: Int
   optionValues: [String!]
   originCountry: String
   priceMinor: MinorAmount!
@@ -888,6 +931,7 @@ type Query {
 
   """Screen 87: one location with its linked stores."""
   location(accountId: ID!, id: ID!): Location!
+  locationStock(accountId: ID!, locationId: ID!): LocationStock!
 
   """Screen 11: the account’s locations with their totals."""
   locations(accountId: ID!): [Location!]!
@@ -901,6 +945,9 @@ type Query {
   """Screen 18: one product, everything the editor shows."""
   product(id: ID!, storeId: ID!): Product!
 
+  """Screens 15 and 18: products’ stock."""
+  productStock(productIds: [ID!]!, storeId: ID!): [ProductStock!]!
+
   """Screen 15: a page of the store’s products, by tab, search and filters."""
   products(query: ProductListQuery, storeId: ID!): ProductListPage!
   setupOptions: SetupOptions!
@@ -909,6 +956,12 @@ type Query {
 
   """Screen 44: a store’s locations in priority order."""
   storeLocations(storeId: ID!): [StoreLocation!]!
+
+  """Screen 16: tracked variants and their quantities at one location."""
+  storeStock(filter: StoreStockFilterInput!, limit: Int, offset: Int, storeId: ID!): StoreStockPage!
+
+  """Screen 16: the store’s locations with its units there."""
+  storeStockLocations(storeId: ID!): [StoreStockLocation!]!
   subdomainAvailability(subdomain: String!): SubdomainAvailability!
 
   """Invitations waiting for an answer (screen 09, "Pending invites")."""
@@ -980,6 +1033,20 @@ enum SetupStep {
   done
   markets
   plan
+}
+
+type SkuStoreStock {
+  available: Int!
+  onHand: Int!
+  status: StockStatus!
+  storeId: ID!
+}
+
+enum StockStatus {
+  in
+  low
+  out
+  untracked
 }
 
 """A store in one of the signed-in person’s accounts."""
@@ -1080,6 +1147,26 @@ enum StoreStatus {
   archived
   setup
   trial
+}
+
+input StoreStockFilterInput {
+  collectionId: ID
+  locationId: ID!
+  lowOnly: Boolean
+  search: String
+  status: StockStatus
+}
+
+"""Screen 16: a location the store holds stock in, with its units there."""
+type StoreStockLocation {
+  location: StoreLocation!
+  onHand: Int!
+  skuCount: Int!
+}
+
+type StoreStockPage {
+  rows: [InventoryStockRow!]!
+  total: Int!
 }
 
 enum StorefrontLanguage {
@@ -1193,6 +1280,18 @@ input VariantMarketPriceInput {
   market: Country!
   priceMinor: MinorAmount!
   variantId: ID!
+}
+
+type VariantStock {
+  available: Int!
+  levels: [VariantStockLevel!]!
+  status: StockStatus!
+  variantId: ID!
+}
+
+type VariantStockLevel {
+  available: Int!
+  locationId: ID!
 }
 
 """The signed-in person."""

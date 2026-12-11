@@ -5,21 +5,22 @@
  */
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, matchMessage, requestGraphqlAsPage, signInAsNewUser } from './session.ts';
+import {
+  ADMIN_URL,
+  TEXT,
+  matchMessage,
+  requestGraphqlAsPage,
+  createProductAsNewUser,
+} from './session.ts';
 
 test('an owner sets up locations and moves stock between them', async ({ page }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
-  await signInAsNewUser(page);
-  await page.goto(`${ADMIN_URL}/products`);
-  await expect(page).toHaveURL(/\/s\/[0-9a-f-]{36}\/products/u);
-  const storeId = /\/s\/([0-9a-f-]{36})\//u.exec(page.url())?.[1] ?? '';
-  const created = await requestGraphqlAsPage(
-    page,
-    'mutation ($storeId: ID!, $input: ProductInput!) { createProduct(storeId: $storeId, input: $input) { variants { id } } }',
-    { storeId, input: { title: 'Linen Shirt', variants: [{ sku: 'LS-1', priceMinor: 25_000 }] } },
-  );
-  const variantId = (created['createProduct'] as { variants: { id: string }[] }).variants[0]?.id;
+  const { storeId, variantIds } = await createProductAsNewUser(page, {
+    title: 'Linen Shirt',
+    variants: [{ sku: 'LS-1', priceMinor: 25_000 }],
+  });
+  const variantId = variantIds[0];
 
   // Screen 11: no warehouse yet; add one, which opens its page (87).
   await page.goto(`${ADMIN_URL}/warehouses`);

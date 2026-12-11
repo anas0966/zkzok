@@ -543,5 +543,6 @@
   "admin.more.memberRole": "Member",
   "admin.more.profileSummary": "{role} · {account}",
   "admin.mobile.switchStore": "Switch store",
-  "admin.nav.warehouses": "Shared warehouses"
+  "admin.nav.warehouses": "Shared warehouses",
+  "admin.nav.inventory": "Inventory"
 }

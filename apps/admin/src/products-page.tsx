@@ -52,6 +52,11 @@ import {
   type ProductStatus,
 } from './products-api.ts';
 import {
+  buildInventoryQueryKey,
+  fetchProductStockList,
+  type ProductStockRecord,
+} from './stock-api.ts';
+import {
   PRODUCT_PAGE_SIZES,
   PRODUCT_TABS,
   readProductListSearch,
@@ -132,6 +137,8 @@ interface ProductViewProps {
   readonly locale: SupportedLocale;
   readonly selected: ReadonlySet<string>;
   readonly canEdit: boolean;
+  /** Each product's stock, by id (filled once loaded). */
+  readonly stock: ReadonlyMap<string, ProductStockRecord>;
   readonly onToggle: (id: string) => void;
   readonly onToggleAll: () => void;
 }
@@ -185,6 +192,58 @@ function formatRowPrice(
 }
 
 /**
+ * The inventory cell's text (screen 15): "412 in stock · 3 locations", "3 in stock · low",
+ * "Not tracked", or a dash while stock is loading.
+ *
+ * @param t - The admin translator.
+ * @param locale - The admin's language.
+ * @param stock - The product's stock, if loaded.
+ * @returns The main text, the detail after it, and whether it is a warning.
+ */
+export function formatStockSummary(
+  t: Translate,
+  locale: SupportedLocale,
+  stock: ProductStockRecord | undefined,
+): { readonly text: string; readonly detail: string | null; readonly warning: boolean } {
+  if (!stock) return { text: '—', detail: null, warning: false };
+  if (!stock.tracked)
+    return { text: t('admin.products.stock.untracked'), detail: null, warning: false };
+  const text = t('admin.products.stock.inStock', { count: formatNumber(locale, stock.available) });
+  if (stock.status === 'low') return { text, detail: t('admin.products.stock.low'), warning: true };
+  if (stock.locationCount === 0) return { text, detail: null, warning: false };
+  return {
+    text,
+    detail: t('admin.products.stock.locations', { count: stock.locationCount }),
+    warning: false,
+  };
+}
+
+/**
+ * The inventory cell: the stock, then its detail (red when low).
+ *
+ * @param props - The summary.
+ * @param props.summary - From {@link formatStockSummary}.
+ * @returns The cell's content.
+ */
+function ProductStockCell({
+  summary,
+}: {
+  readonly summary: ReturnType<typeof formatStockSummary>;
+}): React.JSX.Element {
+  return (
+    <span className={summary.warning ? 'text-destructive' : undefined}>
+      <span className="tabular-nums">{summary.text}</span>
+      {summary.detail && (
+        <span className={summary.warning ? undefined : 'text-muted-foreground'}>
+          {' · '}
+          {summary.detail}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
  * The table view (screen 15).
  *
  * @param props - Rows, currency, selection and permissions.
@@ -197,6 +256,7 @@ function ProductTable({
   locale,
   selected,
   canEdit,
+  stock,
   onToggle,
   onToggleAll,
 }: ProductViewProps): React.JSX.Element {
@@ -219,7 +279,7 @@ function ProductTable({
           <TableHead>{t('admin.products.column.status')}</TableHead>
           <TableHead className="text-end">{t('admin.products.column.price')}</TableHead>
           <TableHead>{t('admin.products.column.sku')}</TableHead>
-          <TableHead>{t('admin.products.column.variants')}</TableHead>
+          <TableHead>{t('admin.products.column.inventory')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -257,8 +317,8 @@ function ProductTable({
               <TableCell className="text-body-small text-muted-foreground">
                 <bdi>{row.sku ?? '—'}</bdi>
               </TableCell>
-              <TableCell className="text-body-small text-muted-foreground">
-                {t('admin.products.variantCount', { count: row.variantCount })}
+              <TableCell className="text-body-small">
+                <ProductStockCell summary={formatStockSummary(t, locale, stock.get(row.id))} />
               </TableCell>
             </TableRow>
           );
@@ -503,6 +563,13 @@ function ProductListPage(): React.JSX.Element {
 
   const currency = (list.data?.currency ?? null) as StoreCurrency | null;
   const rows = list.data?.items ?? [];
+  const rowIds = rows.map((row) => row.id);
+  const stock = useQuery({
+    queryKey: buildInventoryQueryKey(storeId, 'product-stock', rowIds),
+    queryFn: () => fetchProductStockList(storeId, rowIds),
+    enabled: rowIds.length > 0,
+  });
+  const stockById = new Map((stock.data ?? []).map((entry) => [entry.productId, entry]));
   const filtered = Boolean(search.q ?? search.vendor ?? search.type);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: buildProductQueryKey(storeId) });
@@ -537,6 +604,7 @@ function ProductListPage(): React.JSX.Element {
     locale,
     selected,
     canEdit,
+    stock: stockById,
     onToggle: toggle,
     onToggleAll: () => {
       toggleAll(rows.map((row) => row.id));

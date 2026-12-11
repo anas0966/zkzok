@@ -4,12 +4,15 @@
  * stock. Totals count only the stores the person's role reaches.
  * @module admin
  */
+import { buildInventoryQueryKey, fetchLocationStock } from './stock-api.ts';
+import { formatVariantLabel } from './inventory-form.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { formatNumber } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
 import {
   Avatar,
+  Badge,
   Button,
   EmptyState,
   Icon,
@@ -22,6 +25,7 @@ import {
   TableHeader,
   TableRow,
   mergeClassNames,
+  readInitials,
   useToast,
 } from '@zkzok/ui';
 import { useState } from 'react';
@@ -36,30 +40,10 @@ import {
   InventoryMessages,
   LocationDialog,
   LocationKindBadge,
-  buildInventoryQueryKey,
   formatLocationPlace,
   useInventoryAccount,
 } from './inventory-parts.tsx';
 import type { InventoryCatalog } from './messages.ts';
-
-/** Splits names into user-perceived characters (an initial may be more than one code unit). */
-const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-
-/**
- * The initials of a store's name, for its avatar.
- *
- * @param name - The store's name.
- * @returns Up to two letters.
- */
-export function readStoreInitials(name: string): string {
-  return name
-    .split(/\s+/u)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => GRAPHEMES.segment(word)[Symbol.iterator]().next().value?.segment ?? '')
-    .join('')
-    .toUpperCase();
-}
 
 /**
  * One location card: name, place, type, SKUs, units, capacity and linked stores.
@@ -158,7 +142,7 @@ function LocationCard({
               <Avatar
                 key={store.storeId}
                 size="sm"
-                initials={readStoreInitials(readStoreName(store.storeId))}
+                initials={readInitials(readStoreName(store.storeId))}
                 aria-label={readStoreName(store.storeId)}
               />
             ))}
@@ -182,13 +166,190 @@ export function WarehousesPage(): React.JSX.Element {
   );
 }
 
+/** How screen 11's stock table is grouped. */
+type StockGrouping = 'store' | 'sku';
+
+/**
+ * The chosen location's stock (screen 11): by store (SKUs, on hand, reserved, available, low
+ * stock) or by SKU (each store's quantity of it). Only stores in the person's reach appear.
+ *
+ * @param props - The account, the location, and store names.
+ * @returns The section.
+ * @see fetchLocationStock - low-stock counts and SKUs.
+ */
+function LocationStockSection({
+  accountId,
+  location,
+  readStoreName,
+}: {
+  readonly accountId: string;
+  readonly location: LocationRecord;
+  readonly readStoreName: (storeId: string) => string;
+}): React.JSX.Element {
+  const { t, locale } = useI18n<InventoryCatalog>();
+  const [grouping, setGrouping] = useState<StockGrouping>('store');
+  const stock = useQuery({
+    queryKey: buildInventoryQueryKey(accountId, 'location-stock', location.id),
+    queryFn: () => fetchLocationStock(accountId, location.id),
+    enabled: location.stores.length > 0,
+  });
+  const lowStock = new Map(
+    (stock.data?.stores ?? []).map((row) => [row.storeId, row.lowStockCount]),
+  );
+  const title = t('admin.inventory.stock.title', { name: location.name });
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-heading-h5">{title}</h2>
+          <p className="text-body-small text-muted-foreground">
+            {t('admin.inventory.stock.description')}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label={title} className="flex rounded-md bg-muted p-1">
+            {(['store', 'sku'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={grouping === value}
+                className={mergeClassNames(
+                  'rounded-sm px-3 py-1 text-label-default text-muted-foreground',
+                  grouping === value && 'bg-background text-foreground shadow-sm',
+                )}
+                onClick={() => {
+                  setGrouping(value);
+                }}
+              >
+                {value === 'store'
+                  ? t('admin.inventory.stock.byStore')
+                  : t('admin.inventory.stock.bySku')}
+              </button>
+            ))}
+          </div>
+          <Button variant="outline" asChild>
+            <Link to="/warehouses/$locationId" params={{ locationId: location.id }}>
+              {t('admin.inventory.stock.open')}
+            </Link>
+          </Button>
+        </div>
+      </div>
+      {location.stores.length === 0 ? (
+        <p className="text-body-small text-muted-foreground">{t('admin.inventory.stock.none')}</p>
+      ) : grouping === 'store' ? (
+        <Table label={title}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('admin.inventory.stock.store')}</TableHead>
+              <TableHead className="text-end">{t('admin.inventory.stock.skus')}</TableHead>
+              <TableHead className="text-end">{t('admin.inventory.stock.onHand')}</TableHead>
+              <TableHead className="text-end">{t('admin.inventory.stock.reserved')}</TableHead>
+              <TableHead className="text-end">{t('admin.inventory.stock.available')}</TableHead>
+              <TableHead>{t('admin.inventory.stock.lowStock')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {location.stores.map((store) => {
+              const low = lowStock.get(store.storeId);
+              return (
+                <TableRow key={store.storeId}>
+                  <TableCell>
+                    <span className="flex items-center gap-3">
+                      <Avatar
+                        size="sm"
+                        initials={readInitials(readStoreName(store.storeId))}
+                        aria-hidden="true"
+                      />
+                      <bdi>{readStoreName(store.storeId)}</bdi>
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-end tabular-nums">
+                    {formatNumber(locale, store.skuCount)}
+                  </TableCell>
+                  <TableCell className="text-end tabular-nums">
+                    {formatNumber(locale, store.onHand)}
+                  </TableCell>
+                  <TableCell className="text-end tabular-nums">
+                    {formatNumber(locale, store.reserved)}
+                  </TableCell>
+                  <TableCell className="text-end tabular-nums">
+                    {formatNumber(locale, store.available)}
+                  </TableCell>
+                  <TableCell>
+                    {low === undefined ? (
+                      '—'
+                    ) : (
+                      <Badge variant={low > 0 ? 'warning' : 'secondary'}>
+                        {t('admin.inventory.stock.lowCount', { count: low })}
+                      </Badge>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      ) : !stock.data ? (
+        <Skeleton className="h-32 w-full" />
+      ) : stock.data.skus.length === 0 ? (
+        <p className="text-body-small text-muted-foreground">
+          {t('admin.inventory.stock.skuNone')}
+        </p>
+      ) : (
+        <Table label={title}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('admin.inventory.stock.sku')}</TableHead>
+              {location.stores.map((store) => (
+                <TableHead key={store.storeId} className="text-end">
+                  <bdi>{readStoreName(store.storeId)}</bdi>
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {stock.data.skus.map((row) => (
+              <TableRow key={`${row.sku ?? ''}:${formatVariantLabel(row)}`}>
+                <TableCell>
+                  <span className="flex flex-col">
+                    <bdi className="text-body-default">
+                      {row.sku ?? t('admin.inventory.stock.noSku')}
+                    </bdi>
+                    <bdi className="text-body-small text-muted-foreground">
+                      {formatVariantLabel(row)}
+                    </bdi>
+                  </span>
+                </TableCell>
+                {location.stores.map((store) => {
+                  const share = row.stores.find((entry) => entry.storeId === store.storeId);
+                  return (
+                    <TableCell
+                      key={store.storeId}
+                      className={mergeClassNames(
+                        'text-end tabular-nums',
+                        (share?.status === 'low' || share?.status === 'out') && 'text-destructive',
+                      )}
+                    >
+                      {share ? formatNumber(locale, share.onHand) : '—'}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </section>
+  );
+}
+
 /**
  * The shared warehouses page.
  *
  * @returns The page.
  */
 function WarehouseListPage(): React.JSX.Element {
-  const { t, locale } = useI18n<InventoryCatalog>();
+  const { t } = useI18n<InventoryCatalog>();
   const { accountId, country, canEdit, readStoreName } = useInventoryAccount();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -287,74 +448,11 @@ function WarehouseListPage(): React.JSX.Element {
             ))}
           </ul>
           {chosen && (
-            <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex flex-col gap-1">
-                  <h2 className="text-heading-h5">
-                    {t('admin.inventory.stock.title', { name: chosen.name })}
-                  </h2>
-                  <p className="text-body-small text-muted-foreground">
-                    {t('admin.inventory.stock.description')}
-                  </p>
-                </div>
-                <Button variant="outline" asChild>
-                  <Link to="/warehouses/$locationId" params={{ locationId: chosen.id }}>
-                    {t('admin.inventory.stock.open')}
-                  </Link>
-                </Button>
-              </div>
-              {chosen.stores.length === 0 ? (
-                <p className="text-body-small text-muted-foreground">
-                  {t('admin.inventory.stock.none')}
-                </p>
-              ) : (
-                <Table label={t('admin.inventory.stock.title', { name: chosen.name })}>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('admin.inventory.stock.store')}</TableHead>
-                      <TableHead className="text-end">{t('admin.inventory.stock.skus')}</TableHead>
-                      <TableHead className="text-end">
-                        {t('admin.inventory.stock.onHand')}
-                      </TableHead>
-                      <TableHead className="text-end">
-                        {t('admin.inventory.stock.reserved')}
-                      </TableHead>
-                      <TableHead className="text-end">
-                        {t('admin.inventory.stock.available')}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {chosen.stores.map((store) => (
-                      <TableRow key={store.storeId}>
-                        <TableCell>
-                          <span className="flex items-center gap-3">
-                            <Avatar
-                              size="sm"
-                              initials={readStoreInitials(readStoreName(store.storeId))}
-                              aria-hidden="true"
-                            />
-                            <bdi>{readStoreName(store.storeId)}</bdi>
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-end tabular-nums">
-                          {formatNumber(locale, store.skuCount)}
-                        </TableCell>
-                        <TableCell className="text-end tabular-nums">
-                          {formatNumber(locale, store.onHand)}
-                        </TableCell>
-                        <TableCell className="text-end tabular-nums">
-                          {formatNumber(locale, store.reserved)}
-                        </TableCell>
-                        <TableCell className="text-end tabular-nums">
-                          {formatNumber(locale, store.available)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </section>
+            <LocationStockSection
+              accountId={accountId}
+              location={chosen}
+              readStoreName={readStoreName}
+            />
           )}
         </>
       )}

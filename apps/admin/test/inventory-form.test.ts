@@ -2,6 +2,8 @@
 // and conversions, the transfer route, quantities within the source, and the transfer input.
 import { describe, expect, it } from 'vitest';
 import {
+  calculateAdjustmentDelta,
+  formatVariantLabel,
   convertLocationFormToInput,
   convertLocationToForm,
   convertTransferFormToInput,
@@ -9,7 +11,6 @@ import {
   isTransferRouteReady,
   normalizeTransferQuantity,
 } from '../src/inventory-form.ts';
-import { readStoreInitials } from '../src/warehouses-page.tsx';
 
 describe('the location form', () => {
   it('trims texts, keeps the operator for third parties only, and checks the capacity', () => {
@@ -107,10 +108,22 @@ describe('the transfer form', () => {
     });
     expect(convertTransferFormToInput(fields, rows, {})).toBeNull();
   });
+});
 
-  it('makes store initials from whole characters', () => {
-    expect(readStoreInitials('Urban Threads')).toBe('UT');
-    expect(readStoreInitials('ركن الأطفال')).toBe('را');
-    expect(readStoreInitials('Kids')).toBe('K');
+describe('the stock adjustment (16)', () => {
+  it('saves the difference from the quantity shown, and refuses what cannot be saved', () => {
+    expect(calculateAdjustmentDelta(3, '1')).toEqual({ delta: -2 });
+    expect(calculateAdjustmentDelta(3, ' 10 ')).toEqual({ delta: 7 });
+    expect(calculateAdjustmentDelta(3, '3')).toEqual({ error: 'unchanged' });
+    for (const typed of ['', '-1', '1.5', 'abc', '999999999']) {
+      expect(calculateAdjustmentDelta(3, typed)).toEqual({ error: 'invalid' });
+    }
+  });
+
+  it('names a variant by its product and options', () => {
+    expect(formatVariantLabel({ productTitle: 'Shirt', optionValues: ['White', 'L'] })).toBe(
+      'Shirt · White / L',
+    );
+    expect(formatVariantLabel({ productTitle: 'Gift Card', optionValues: [] })).toBe('Gift Card');
   });
 });

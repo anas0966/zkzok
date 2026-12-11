@@ -84,6 +84,16 @@ export async function findFreeHandle(
 }
 
 /**
+ * Escapes a text for a literal match inside `ilike`.
+ *
+ * @param text - The text.
+ * @returns It with `%`, `_` and `\` escaped.
+ */
+export function escapeLikePattern(text: string): string {
+  return text.replace(/[\\%_]/gu, '\\$&');
+}
+
+/**
  * Escapes a text for use inside a PostgreSQL regular expression.
  *
  * @param text - The literal text.
@@ -450,7 +460,7 @@ export async function listProducts(
   const parsed = parseCatalogInput(PRODUCT_LIST_QUERY, query);
   const filters: SQL[] = [eq(products.storeId, storeId)];
   if (parsed.search) {
-    const pattern = `%${parsed.search.replace(/[\\%_]/gu, '\\$&')}%`;
+    const pattern = `%${escapeLikePattern(parsed.search)}%`;
     const bySku = sql`exists (select 1 from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID} and ${productVariants.sku} ilike ${pattern})`;
     filters.push(sql`(${ilike(products.title, pattern)} or ${bySku})`);
   }

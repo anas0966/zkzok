@@ -35,6 +35,7 @@ export type {
 export { registerInventoryGraphql } from './graphql.ts';
 export {
   applyInventoryAdjustment,
+  buildVariantStockSum,
   listInventoryMovements,
   type MovementRow,
   type StoreStockRow,
@@ -69,3 +70,19 @@ export {
   type TransferLine,
   type TransferStockRow,
 } from './transfers.ts';
+export {
+  connectInventoryToCatalog,
+  listLocationStock,
+  listProductStock,
+  listStoreStock,
+  listStoreStockLocations,
+  type InventoryStockRow,
+  type LocationSkuStock,
+  type LocationStock,
+  type ProductStock,
+  type SkuStoreStock,
+  type StoreStockLocation,
+  type StoreStockPage,
+  type StoreStockQuery,
+  type VariantStock,
+} from './stock.ts';

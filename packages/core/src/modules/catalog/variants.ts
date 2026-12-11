@@ -1,11 +1,14 @@
 /**
- * Variant facts other modules need (P2-07): names, option values and SKUs, read in the
- * caller's store transaction, so inventory shows its lines without reading catalog tables.
+ * Variant facts other modules need (P2-07, P2-08): names, option values, SKUs and stock
+ * settings, read in the caller's store transaction, so inventory shows its lines without
+ * reading catalog tables.
  * @module catalog
  */
 import type { TenantTransaction } from '@zkzok/db';
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, isNotNull, or, type SQL } from 'drizzle-orm';
+import { buildCollectionMembershipFilter } from './collections.ts';
 import { products, productVariants } from './schema.ts';
+import { escapeLikePattern } from './service.ts';
 
 /** A variant as stock screens name it. */
 export interface VariantSummary {
@@ -14,6 +17,10 @@ export interface VariantSummary {
   readonly productTitle: string;
   readonly optionValues: string[];
   readonly sku: string | null;
+  /** Whether stock is counted for it. */
+  readonly trackQuantity: boolean;
+  /** Stock at or below this (and above zero) is low. */
+  readonly lowStockThreshold: number;
 }
 
 /** The columns a summary reads. */
@@ -23,7 +30,12 @@ const SUMMARY_COLUMNS = {
   productTitle: products.title,
   optionValues: productVariants.optionValues,
   sku: productVariants.sku,
+  trackQuantity: productVariants.trackQuantity,
+  lowStockThreshold: productVariants.lowStockThreshold,
 };
+
+/** How many variants {@link listStoreVariants} reads at most. */
+const STORE_VARIANT_LIMIT = 20_000;
 
 /**
  * Reads variants of the store in the transaction's context, by id.
@@ -63,4 +75,50 @@ export async function findVariantsBySku(
     .from(productVariants)
     .where(and(isNotNull(productVariants.sku), inArray(productVariants.sku, [...skus])));
   return new Map(rows.flatMap((row) => (row.sku ? [[row.sku, row.id] as const] : [])));
+}
+
+/** Which of the store's variants {@link listStoreVariants} reads. */
+export interface StoreVariantFilter {
+  /** Only these products' variants. */
+  readonly productIds?: readonly string[];
+  /** Part of a product title or SKU (case ignored). */
+  readonly search?: string;
+  /** Only products in this collection. */
+  readonly collectionId?: string;
+  /** Only variants whose stock is counted. */
+  readonly trackedOnly?: boolean;
+}
+
+/**
+ * Lists the store's variants that match a filter, for stock screens (P2-08): the inventory
+ * list and the products' stock column.
+ *
+ * @param tx - A transaction in the store's context.
+ * @param filter - Products, a search, a collection, and whether only tracked ones.
+ * @returns Their summaries, by product title then position (at most 20,000).
+ * @see listVariantSummaries - the same by variant id.
+ * @see buildCollectionMembershipFilter - the collection filter.
+ */
+export async function listStoreVariants(
+  tx: TenantTransaction,
+  filter: StoreVariantFilter,
+): Promise<VariantSummary[]> {
+  const search = filter.search?.trim();
+  const pattern = search ? `%${escapeLikePattern(search)}%` : null;
+  const conditions: (SQL | undefined)[] = [
+    filter.productIds ? inArray(productVariants.productId, [...filter.productIds]) : undefined,
+    pattern ? or(ilike(products.title, pattern), ilike(productVariants.sku, pattern)) : undefined,
+    filter.collectionId
+      ? await buildCollectionMembershipFilter(tx, filter.collectionId)
+      : undefined,
+    filter.trackedOnly ? eq(productVariants.trackQuantity, true) : undefined,
+  ];
+  if (filter.productIds?.length === 0) return [];
+  return tx
+    .select(SUMMARY_COLUMNS)
+    .from(productVariants)
+    .innerJoin(products, eq(products.id, productVariants.productId))
+    .where(and(...conditions))
+    .orderBy(asc(products.title), asc(productVariants.productId), asc(productVariants.position))
+    .limit(STORE_VARIANT_LIMIT);
 }

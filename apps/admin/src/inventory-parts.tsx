@@ -4,7 +4,7 @@
  * dialog that adds or edits a location.
  * @module admin
  */
-import { LOCATION_KINDS, INVENTORY_LIMITS } from '@zkzok/core/inventory/rules';
+import { LOCATION_KINDS, INVENTORY_LIMITS, type StockStatus } from '@zkzok/core/inventory/rules';
 import { hasAccess } from '@zkzok/core/permissions/catalog';
 import { MARKET_COUNTRY_CODES, type MarketCountry } from '@zkzok/core/stores/catalog';
 import { formatRegionName, type SupportedLocale } from '@zkzok/i18n';
@@ -40,18 +40,6 @@ export function InventoryMessages({
   readonly children: ReactNode;
 }): React.JSX.Element {
   return <I18nScope loadCatalog={loadInventoryCatalog}>{children}</I18nScope>;
-}
-
-/**
- * Builds a query key of the inventory screens; every key starts with `['inventory', id]`,
- * so one invalidation refreshes them together.
- *
- * @param scopeId - The account (warehouses, transfers) or store (its locations).
- * @param parts - What is cached.
- * @returns The key.
- */
-export function buildInventoryQueryKey(scopeId: string, ...parts: readonly unknown[]): unknown[] {
-  return ['inventory', scopeId, ...parts];
 }
 
 /** The account the warehouse screens work in, its stores, and what the person may do. */
@@ -372,5 +360,30 @@ export function PickOneDialog(props: PickOneDialogProps): ReactNode {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The badge of each stock status. */
+const STOCK_STATUS_BADGES = {
+  in: 'success',
+  low: 'warning',
+  out: 'destructive',
+  untracked: 'secondary',
+} as const satisfies Record<StockStatus, 'success' | 'warning' | 'destructive' | 'secondary'>;
+
+/**
+ * A variant's stock status as a badge: in stock, low, out, or not tracked.
+ *
+ * @param props - The status.
+ * @param props.status - The status.
+ * @returns The badge.
+ * @see calculateStockStatus - how the status is decided.
+ */
+export function StockStatusBadge({ status }: { readonly status: StockStatus }): ReactNode {
+  const { t } = useI18n<InventoryCatalog>();
+  return (
+    <Badge variant={STOCK_STATUS_BADGES[status]}>
+      {t(`admin.inventory.levels.statuses.${status}`)}
+    </Badge>
   );
 }

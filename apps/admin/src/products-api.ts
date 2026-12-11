@@ -90,6 +90,7 @@ const PRODUCT_FIELDS = parseGraphql(
     options { id name values }
     variants {
       id optionValues sku barcode priceMinor compareAtPriceMinor costMinor taxable trackQuantity
+        lowStockThreshold
       continueSellingWhenOutOfStock requiresShipping weightGrams lengthMm widthMm heightMm hsCode
       originCountry
     }

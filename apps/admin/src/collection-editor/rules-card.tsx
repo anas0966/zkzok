@@ -195,7 +195,13 @@ export function CollectionRulesCard({
                             aria-label={t('admin.collectionEditor.condition.value', { position })}
                             aria-invalid={error ? true : undefined}
                             type={kind === 'date' ? 'date' : 'text'}
-                            inputMode={kind === 'amount' ? 'decimal' : undefined}
+                            inputMode={
+                              kind === 'amount'
+                                ? 'decimal'
+                                : kind === 'count'
+                                  ? 'numeric'
+                                  : undefined
+                            }
                             className={kind === 'amount' ? 'ps-12' : undefined}
                             maxLength={COLLECTION_LIMITS.conditionValueLength}
                             value={condition.value}

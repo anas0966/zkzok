@@ -251,6 +251,7 @@
   "admin.collections.field.price": "Price",
   "admin.collections.field.compare_at_price": "Compare-at price",
   "admin.collections.field.created_at": "Date created",
+  "admin.collections.field.inventory_stock": "Inventory stock",
   "admin.collections.operator.equals": "is equal to",
   "admin.collections.operator.not_equals": "is not equal to",
   "admin.collections.operator.contains": "contains",
@@ -310,5 +311,15 @@
   "admin.collectionEditor.image.title": "Image",
   "admin.collectionEditor.delete": "Delete collection",
   "admin.collections.productCount": "{count, plural, one {# product} other {# products}}",
-  "admin.collectionEditor.products.addShort": "Add"
+  "admin.collectionEditor.products.addShort": "Add",
+  "admin.products.column.inventory": "Inventory",
+  "admin.products.stock.inStock": "{count} in stock",
+  "admin.products.stock.locations": "{count, plural, one {# location} other {# locations}}",
+  "admin.products.stock.low": "low",
+  "admin.products.stock.untracked": "Not tracked",
+  "admin.productEditor.inventory.lowStock": "Low stock alert at",
+  "admin.productEditor.inventory.lowStockHelp": "Stock at or below this shows as low.",
+  "admin.productEditor.variants.alertAt": "Alert at",
+  "admin.productEditor.variants.alertAtOf": "Low stock alert of {name}",
+  "admin.productEditor.variants.stockHelp": "Available per location. Change quantities in Inventory."
 }

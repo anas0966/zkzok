@@ -4,6 +4,7 @@
  * form with its route, items (what the source and destination hold), shipping and summary.
  * @module admin
  */
+import { buildInventoryQueryKey } from './stock-api.ts';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { TRANSFER_REASONS, type TransferStatus } from '@zkzok/core/inventory/rules';
@@ -51,11 +52,7 @@ import {
   isTransferRouteReady,
   type TransferRouteForm,
 } from './inventory-form.ts';
-import {
-  InventoryMessages,
-  buildInventoryQueryKey,
-  useInventoryAccount,
-} from './inventory-parts.tsx';
+import { InventoryMessages, useInventoryAccount } from './inventory-parts.tsx';
 import type { InventoryCatalog } from './messages.ts';
 
 /** The select value meaning "not chosen yet" (a select item cannot be empty). */

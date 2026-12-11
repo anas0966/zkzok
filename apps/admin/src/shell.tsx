@@ -40,6 +40,7 @@ const STORE_NAVIGATION = [
   { section: '', icon: 'home', label: 'admin.nav.home' },
   { section: 'orders', icon: 'cart', label: 'admin.nav.orders' },
   { section: 'products', icon: 'tag', label: 'admin.nav.products' },
+  { section: 'inventory', icon: 'box', label: 'admin.nav.inventory' },
   { section: 'customers', icon: 'users', label: 'admin.nav.customers' },
   { section: 'settings', icon: 'settings', label: 'admin.nav.settings' },
 ] as const satisfies readonly { section: string; icon: IconName; label: keyof AdminCatalog }[];
@@ -250,7 +251,9 @@ function AccountMenu(): React.JSX.Element {
  * The current store's tabs on a phone (Figma 213): its sections without "Settings", which
  * lives on the "More" page.
  */
-const PHONE_STORE_TABS = STORE_NAVIGATION.filter((item) => item.section !== 'settings');
+const PHONE_STORE_TABS = STORE_NAVIGATION.filter(
+  (item) => item.section !== 'settings' && item.section !== 'inventory',
+);
 
 /** One tab of the phone's tab bar. */
 interface PhoneTab {

@@ -83,6 +83,22 @@ describe('the collection form', () => {
     });
   });
 
+  it('takes whole units for inventory stock conditions', () => {
+    const form = convertCollectionToForm(SAVED, 'JOD');
+    const stock = (value: string) =>
+      convertConditionsToRules(
+        { ...form, conditions: [{ ...createConditionForm('inventory_stock'), value }] },
+        'JOD',
+      );
+    expect(stock('12')).toMatchObject({
+      rules: { conditions: [{ field: 'inventory_stock', operator: 'greater_than', value: '12' }] },
+    });
+    expect(stock('1.5')).toEqual({ errors: { 'conditions.0.value': 'invalid' } });
+    expect(
+      updateConditionField({ ...createConditionForm('price'), value: '9' }, 'inventory_stock'),
+    ).toMatchObject({ value: '' });
+  });
+
   it('keeps an operator the new field allows, and clears a value of another kind', () => {
     const tag = { ...createConditionForm('tag'), value: 'linen' };
     expect(updateConditionField(tag, 'title')).toMatchObject({

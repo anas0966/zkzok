@@ -181,6 +181,8 @@ export const productVariants = pgTable(
     continueSellingWhenOutOfStock: boolean('continue_selling_when_out_of_stock')
       .notNull()
       .default(false),
+    /** Stock at or below this (and above zero) is low (P2-08). */
+    lowStockThreshold: integer('low_stock_threshold').notNull().default(5),
     /** Physical (shipped) or digital. */
     requiresShipping: boolean('requires_shipping').notNull().default(true),
     weightGrams: integer('weight_grams'),
@@ -202,6 +204,7 @@ export const productVariants = pgTable(
       'product_variants_amounts_check',
       sql`${table.priceMinor} >= 0 and coalesce(${table.compareAtPriceMinor}, 0) >= 0 and coalesce(${table.costMinor}, 0) >= 0`,
     ),
+    check('product_variants_low_stock_check', sql`${table.lowStockThreshold} >= 0`),
     ...createStoreScopedPolicies(table.storeId),
   ],
 ).enableRLS();

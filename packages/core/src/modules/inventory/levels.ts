@@ -303,3 +303,16 @@ export async function listInventoryMovements(
     }));
   });
 }
+
+/**
+ * Builds the available stock of some variants as SQL (on hand less reserved, summed over the
+ * store's locations; RLS keeps it to the store). Catalog uses it for `inventory_stock`
+ * collection conditions without reading inventory tables.
+ *
+ * @param variantIds - A subquery of variant ids (built by catalog).
+ * @returns The SQL sum, 0 when there is no stock.
+ * @see connectInventoryToCatalog - registers it.
+ */
+export function buildVariantStockSum(variantIds: SQL): SQL {
+  return sql`coalesce((select sum(greatest(${inventoryLevels.onHand} - ${inventoryLevels.reserved}, 0)) from ${inventoryLevels} where ${inventoryLevels.variantId} in (${variantIds})), 0)`;
+}

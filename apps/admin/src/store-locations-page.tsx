@@ -5,6 +5,7 @@
  * whether other stores' stock is protected. Each change saves at once.
  * @module admin
  */
+import { buildInventoryQueryKey } from './stock-api.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { hasAccess } from '@zkzok/core/permissions/catalog';
@@ -50,7 +51,6 @@ import {
 import {
   InventoryMessages,
   LocationDialog,
-  buildInventoryQueryKey,
   formatLocationPlace,
   type InventoryTranslate,
   PickOneDialog,

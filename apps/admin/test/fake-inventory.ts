@@ -1,5 +1,6 @@
-// The account's stock in memory for the admin's jsdom tests (P2-07): locations with their
-// linked stores, a store's settings, what a route can move, and transfers.
+// The account's stock in memory for the admin's jsdom tests (P2-07, P2-08): locations with
+// their linked stores, a store's settings, what a route can move, transfers, a store's stock
+// rows, products' stock, adjustments and the history.
 
 /** A store's share of a fake location. */
 export interface FakeShare {
@@ -29,11 +30,25 @@ export const fakeInventory: {
   settings: { fulfilmentRule: string; protectOtherStores: boolean };
   stock: Record<string, unknown>[];
   transfers: Record<string, unknown>[];
+  /** Screen 16 rows: `{ locationId, variant, onHand, reserved, incoming, available, status }`. */
+  levels: Record<string, unknown>[];
+  /** Screens 15 and 18: products' stock. */
+  productStock: Record<string, unknown>[];
+  /** Screen 11: `{ [locationId]: { stores, skus } }`. */
+  locationStock: Record<string, unknown>;
+  movements: Record<string, unknown>[];
+  /** The adjustments saved, as sent. */
+  adjustments: Record<string, unknown>[];
 } = {
   locations: [],
   settings: { fulfilmentRule: 'priority', protectOtherStores: true },
   stock: [],
   transfers: [],
+  levels: [],
+  productStock: [],
+  locationStock: {},
+  movements: [],
+  adjustments: [],
 };
 
 let nextId = 0;
@@ -227,6 +242,8 @@ export function answerInventoryGraphql(query: string, variables: Record<string, 
     fakeInventory.transfers.unshift(transfer);
     return { createTransfer: transfer };
   }
+  const stockAnswer = answerStockGraphql(query, variables, storeId);
+  if (stockAnswer !== undefined) return stockAnswer;
   for (const [operation, status] of [
     ['SendTransfer', 'in_transit'],
     ['ReceiveTransfer', 'received'],
@@ -238,6 +255,98 @@ export function answerInventoryGraphql(query: string, variables: Record<string, 
       const field = `${operation.charAt(0).toLowerCase()}${operation.slice(1)}`;
       return { [field]: transfer };
     }
+  }
+  return undefined;
+}
+
+/**
+ * Answers the stock operations of P2-08 (screens 11, 15, 16, 18).
+ *
+ * @param query - The operation.
+ * @param variables - Its variables.
+ * @param storeId - The store asked about.
+ * @returns The response data, or `undefined` for another operation.
+ */
+function answerStockGraphql(
+  query: string,
+  variables: Record<string, unknown>,
+  storeId: string,
+): unknown {
+  if (query.includes('query StoreStockLocations')) {
+    return {
+      storeStockLocations: fakeInventory.locations.flatMap((location) => {
+        const share = location.stores.find((store) => store.storeId === storeId);
+        if (!share) return [];
+        return [
+          {
+            onHand: share.onHand,
+            skuCount: share.skuCount,
+            location: {
+              locationId: location.id,
+              name: location.name,
+              kind: location['kind'],
+              shared: location.shared,
+              otherStoreIds: location.stores
+                .filter((store) => store.storeId !== storeId)
+                .map((store) => store.storeId),
+            },
+          },
+        ];
+      }),
+    };
+  }
+  if (query.includes('query StoreStock(')) {
+    const filter = (variables['filter'] ?? {}) as Record<string, unknown>;
+    const search = typeof filter['search'] === 'string' ? filter['search'].toLowerCase() : '';
+    const rows = fakeInventory.levels.filter((row) => {
+      const variant = row['variant'] as { productTitle: string; sku: string | null };
+      return (
+        row['locationId'] === filter['locationId'] &&
+        (!filter['status'] || row['status'] === filter['status']) &&
+        (!filter['lowOnly'] || row['status'] === 'low' || row['status'] === 'out') &&
+        (!search ||
+          variant.productTitle.toLowerCase().includes(search) ||
+          (variant.sku ?? '').toLowerCase().includes(search))
+      );
+    });
+    const offset = Number(variables['offset'] ?? 0);
+    const limit = Number(variables['limit'] ?? 50);
+    return { storeStock: { total: rows.length, rows: rows.slice(offset, offset + limit) } };
+  }
+  if (query.includes('query ProductStock')) {
+    const ids = (variables['productIds'] ?? []) as string[];
+    return {
+      productStock: fakeInventory.productStock.filter((row) =>
+        ids.includes(row['productId'] as string),
+      ),
+    };
+  }
+  if (query.includes('query LocationStock')) {
+    return {
+      locationStock: fakeInventory.locationStock[variables['locationId'] as string] ?? {
+        stores: [],
+        skus: [],
+      },
+    };
+  }
+  if (query.includes('query InventoryMovements')) {
+    return { inventoryMovements: fakeInventory.movements };
+  }
+  if (query.includes('mutation AdjustInventory')) {
+    const input = (variables['input'] ?? {}) as Record<string, unknown>;
+    fakeInventory.adjustments.push(input);
+    const row = fakeInventory.levels.find(
+      (level) =>
+        level['locationId'] === input['locationId'] &&
+        (level['variant'] as { id: string }).id === input['variantId'],
+    );
+    if (row) {
+      row['onHand'] = Number(row['onHand']) + Number(input['delta']);
+      row['available'] = Number(row['available']) + Number(input['delta']);
+    }
+    return {
+      adjustInventory: { onHand: row?.['onHand'] ?? 0, available: row?.['available'] ?? 0 },
+    };
   }
   return undefined;
 }

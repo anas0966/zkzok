@@ -38,12 +38,14 @@ export type {
 } from './inputs.ts';
 export {
   buildCollectionFilter,
+  buildCollectionMembershipFilter,
   buildConditionFilter,
   createCollection,
   deleteCollections,
   findStoreCollection,
   listCollections,
   listMatchingProducts,
+  registerProductStockSource,
   setCollectionsPublished,
   updateCollection,
   type Collection,
@@ -51,6 +53,7 @@ export {
   type CollectionListItem,
   type CollectionPreview,
   type CollectionProduct,
+  type ProductStockSource,
 } from './collections.ts';
 export { registerCatalogGraphql } from './graphql.ts';
 export { saveVariantMarketPrices } from './market-prices.ts';
@@ -68,4 +71,10 @@ export {
   type ProductListPage,
 } from './service.ts';
 export { deleteProductTranslation, saveProductTranslation } from './translations.ts';
-export { findVariantsBySku, listVariantSummaries, type VariantSummary } from './variants.ts';
+export {
+  findVariantsBySku,
+  listStoreVariants,
+  listVariantSummaries,
+  type StoreVariantFilter,
+  type VariantSummary,
+} from './variants.ts';

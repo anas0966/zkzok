@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-250 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+262 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -53,7 +53,7 @@ The account switcher (top of the sidebar): the current account and its store cou
 AccountSwitcher(): React.JSX.Element | null
 ```
 
-- **File:** `apps/admin/src/shell.tsx:54`
+- **File:** `apps/admin/src/shell.tsx:55`
 - **Returns:** The switcher.
 - **Calls:** [`admin.chooseCurrentAccount`](admin.md#choosecurrentaccount), [`admin.useAccountStores`](admin.md#useaccountstores), [`admin.useCurrentAccount`](admin.md#usecurrentaccount), [`i18n.useI18n`](i18n.md#usei18n), [`ui.readInitials`](ui.md#readinitials)
 - **Called by:** —
@@ -124,7 +124,7 @@ The page frame: sidebar with the current page marked, a header with the API stat
 AdminShell(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:383`
+- **File:** `apps/admin/src/shell.tsx:386`
 - **Returns:** The shell around the current route.
 - **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`admin.useColorThemeChoice`](admin.md#usecolorthemechoice), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —
@@ -153,7 +153,7 @@ Shows whether the API answers: checking, connected or unavailable.
 ApiStatusBadge(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:188`
+- **File:** `apps/admin/src/shell.tsx:189`
 - **Returns:** The status badge.
 - **Calls:** [`admin.fetchApiHealth`](admin.md#fetchapihealth), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -281,12 +281,12 @@ Builds a query key of the inventory screens; every key starts with `['inventory'
 buildInventoryQueryKey(scopeId: string, ...parts: readonly unknown[]): unknown[]
 ```
 
-- **File:** `apps/admin/src/inventory-parts.tsx:53`
+- **File:** `apps/admin/src/stock-api.ts:18`
 - **Param `scopeId`:** The account (warehouses, transfers) or store (its locations).
 - **Param `parts`:** What is cached.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.useVariantStockColumns`](admin.md#usevariantstockcolumns)
 
 ### `buildProductQueryKey`
 
@@ -303,6 +303,21 @@ buildProductQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[]
 - **Calls:** —
 - **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard), [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.TranslationsPanel`](admin.md#translationspanel), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess)
 
+### `calculateAdjustmentDelta`
+
+Works out the difference an adjustment saves from the available quantity shown and the new one typed (screen 16's popover). Quantities change by difference, so a change made by someone else meanwhile still counts.
+
+```ts
+calculateAdjustmentDelta(current: number, typed: string): { readonly delta: number } | { readonly error: AdjustmentError }
+```
+
+- **File:** `apps/admin/src/inventory-form.ts:205`
+- **Param `current`:** The available quantity shown.
+- **Param `typed`:** The new available quantity as typed.
+- **Returns:** The difference, or why it cannot be saved.
+- **Calls:** —
+- **Called by:** —
+
 ### `calculateProfit`
 
 Profit and margin of a price and cost (screen 18 "Profit", "Margin").
@@ -311,7 +326,7 @@ Profit and margin of a price and cost (screen 18 "Profit", "Margin").
 calculateProfit(priceMinor: number | null, costMinor: number | null): { readonly profitMinor: number; readonly marginPercent: number } | null
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:293`
+- **File:** `apps/admin/src/product-editor/form.ts:314`
 - **Param `priceMinor`:** The price, in minor units.
 - **Param `costMinor`:** The cost per item, in minor units.
 - **Returns:** Profit in minor units and margin as a whole percentage, or `null` without both.
@@ -414,7 +429,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:186`
+- **File:** `apps/admin/src/router.tsx:187`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -429,7 +444,7 @@ Removes a product's translation in one language.
 clearProductTranslation(storeId: string, productId: string, locale: ProductTranslationInput['locale']): Promise<boolean>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:325`
+- **File:** `apps/admin/src/products-api.ts:326`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `locale`:** The language.
@@ -542,7 +557,7 @@ Checks the form and turns it into what the API saves. Problems are named by fiel
 convertCollectionFormToInput(form: CollectionForm, currency: StoreCurrency): { readonly input: CollectionInput } | { readonly errors: ProductFormErrors }
 ```
 
-- **File:** `apps/admin/src/collection-editor/form.ts:216`
+- **File:** `apps/admin/src/collection-editor/form.ts:222`
 - **Param `form`:** The form.
 - **Param `currency`:** The store currency.
 - **Returns:** The input, or the problems by field.
@@ -558,7 +573,7 @@ Turns a saved collection into the form.
 convertCollectionToForm(collection: CollectionDetailsRecord, currency: StoreCurrency): CollectionForm
 ```
 
-- **File:** `apps/admin/src/collection-editor/form.ts:137`
+- **File:** `apps/admin/src/collection-editor/form.ts:140`
 - **Param `collection`:** The collection as the API sends it.
 - **Param `currency`:** The store currency (for price conditions).
 - **Returns:** The form.
@@ -574,7 +589,7 @@ Checks the conditions and turns them into what the API reads (prices in minor un
 convertConditionsToRules(form: Pick<CollectionForm, 'match' | 'conditions' | 'sortOrder'>, currency: StoreCurrency): { readonly rules: CollectionRules } | { readonly errors: ProductFormErrors }
 ```
 
-- **File:** `apps/admin/src/collection-editor/form.ts:176`
+- **File:** `apps/admin/src/collection-editor/form.ts:179`
 - **Param `form`:** The form.
 - **Param `currency`:** The store currency.
 - **Returns:** The rules, or the problems by `conditions.<n>.value`.
@@ -589,11 +604,11 @@ Checks the form and turns it into what the API saves. Problems are named by fiel
 convertFormToInput(form: ProductForm, currency: StoreCurrency): { readonly input: ProductInput } | { readonly errors: ProductFormErrors }
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:349`
+- **File:** `apps/admin/src/product-editor/form.ts:370`
 - **Param `form`:** The form.
 - **Param `currency`:** The store currency.
 - **Returns:** The input, or the problems by field.
-- **Calls:** [`admin.parseLocalDateTime`](admin.md#parselocaldatetime), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`stores.parseMinorUnits`](stores.md#parseminorunits)
+- **Calls:** [`admin.parseLocalDateTime`](admin.md#parselocaldatetime), [`admin.parseLowStockThreshold`](admin.md#parselowstockthreshold), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`stores.parseMinorUnits`](stores.md#parseminorunits)
 - **Called by:** —
 
 ### `convertLocationFormToInput`
@@ -667,7 +682,7 @@ Turns a saved product into the editor's form.
 convertProductToForm(product: ProductRecord, currency: StoreCurrency): ProductForm
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:202`
+- **File:** `apps/admin/src/product-editor/form.ts:207`
 - **Param `product`:** The product as the API sends it.
 - **Param `currency`:** The store currency.
 - **Returns:** The form.
@@ -746,7 +761,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:417`
+- **File:** `apps/admin/src/router.tsx:419`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -804,7 +819,7 @@ The form of a new product: a draft with one variant and nothing typed.
 createEmptyProductForm(): ProductForm
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:140`
+- **File:** `apps/admin/src/product-editor/form.ts:145`
 - **Returns:** The empty form.
 - **Calls:** —
 - **Called by:** —
@@ -817,7 +832,7 @@ Makes a key for a row created while editing (React lists need a stable one).
 createFormKey(): string
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:111`
+- **File:** `apps/admin/src/product-editor/form.ts:115`
 - **Returns:** A key unique in this page.
 - **Calls:** —
 - **Called by:** [`admin.VariantsCard`](admin.md#variantscard), [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.createConditionForm`](admin.md#createconditionform), [`admin.syncVariantsWithOptions`](admin.md#syncvariantswithoptions)
@@ -901,7 +916,7 @@ Deletes products.
 deleteStoreProducts(storeId: string, ids: readonly string[]): Promise<number>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:275`
+- **File:** `apps/admin/src/products-api.ts:276`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The products.
 - **Returns:** How many were deleted.
@@ -933,7 +948,7 @@ Reads a product's status label, saying "Scheduled" for an active product whose p
 describeProductStatus(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:97`
+- **File:** `apps/admin/src/products-page.tsx:102`
 - **Param `t`:** The admin translator.
 - **Param `row`:** The product's status and publishing time.
 - **Returns:** The label and badge variant.
@@ -1071,7 +1086,7 @@ Reads the types, vendors and tags the store uses.
 fetchCatalogFacets(storeId: string): Promise<CatalogFacets>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:218`
+- **File:** `apps/admin/src/products-api.ts:219`
 - **Param `storeId`:** The store.
 - **Returns:** The values in use.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -1166,6 +1181,36 @@ fetchLocationRecord(accountId: string, id: string): Promise<LocationRecord>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `fetchLocationStock`
+
+Reads a location's stock by store and SKU (screen 11).
+
+```ts
+fetchLocationStock(accountId: string, locationId: string): Promise<LocationStockRecord>
+```
+
+- **File:** `apps/admin/src/stock-api.ts:155`
+- **Param `accountId`:** The account.
+- **Param `locationId`:** The location.
+- **Returns:** The low-stock counts and the SKUs.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `fetchMovementList`
+
+Reads a location's latest history (screen 16's History).
+
+```ts
+fetchMovementList(storeId: string, locationId: string): Promise<readonly MovementRecord[]>
+```
+
+- **File:** `apps/admin/src/stock-api.ts:183`
+- **Param `storeId`:** The store.
+- **Param `locationId`:** The location.
+- **Returns:** The latest 100 changes, newest first.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `fetchMyAccounts`
 
 Lists the accounts the person belongs to (the switcher picks the current one).
@@ -1202,7 +1247,7 @@ Reads a page of the products list.
 fetchProductList(storeId: string, query: ProductListQuery): Promise<ProductListPage>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:205`
+- **File:** `apps/admin/src/products-api.ts:206`
 - **Param `storeId`:** The store.
 - **Param `query`:** Tab, search, filters and page.
 - **Returns:** The page with its counts.
@@ -1217,12 +1262,27 @@ Reads one product for the editor.
 fetchProductRecord(storeId: string, id: string): Promise<ProductRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:229`
+- **File:** `apps/admin/src/products-api.ts:230`
 - **Param `storeId`:** The store.
 - **Param `id`:** The product.
 - **Returns:** The product.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `fetchProductStockList`
+
+Reads products' stock (screens 15 and 18).
+
+```ts
+fetchProductStockList(storeId: string, productIds: readonly string[]): Promise<readonly ProductStockRecord[]>
+```
+
+- **File:** `apps/admin/src/stock-api.ts:139`
+- **Param `storeId`:** The store.
+- **Param `productIds`:** The products (up to 250).
+- **Returns:** One entry per product found.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.useVariantStockColumns`](admin.md#usevariantstockcolumns)
 
 ### `fetchProductStore`
 
@@ -1232,7 +1292,7 @@ Reads the store facts the product screens need.
 fetchProductStore(storeId: string): Promise<ProductStore | null>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:194`
+- **File:** `apps/admin/src/products-api.ts:195`
 - **Param `storeId`:** The store.
 - **Returns:** The store, or `null` when it is not the person's.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -1281,6 +1341,20 @@ fetchSetupStore(id: string): Promise<SetupStore | null>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `fetchStockLocationList`
+
+Reads the locations a store holds stock in, with its units (screen 16's cards).
+
+```ts
+fetchStockLocationList(storeId: string): Promise<readonly StockLocationRecord[]>
+```
+
+- **File:** `apps/admin/src/stock-api.ts:108`
+- **Param `storeId`:** The store.
+- **Returns:** Its locations, in priority order.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.useVariantStockColumns`](admin.md#usevariantstockcolumns)
+
 ### `fetchStoreLocationList`
 
 Reads a store's locations and inventory settings (screen 44).
@@ -1292,6 +1366,24 @@ fetchStoreLocationList(storeId: string): Promise<StoreLocationsRecord>
 - **File:** `apps/admin/src/inventory-api.ts:303`
 - **Param `storeId`:** The store.
 - **Returns:** Its locations in priority order, and its settings.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `fetchStoreStockPage`
+
+Reads a page of the store's tracked variants at one location (screen 16).
+
+```ts
+fetchStoreStockPage(storeId: string, filter: StoreStockFilter, page: { readonly offset: number; readonly limit: number }): Promise<StoreStockPageRecord>
+```
+
+- **File:** `apps/admin/src/stock-api.ts:124`
+- **Param `storeId`:** The store.
+- **Param `filter`:** The location, search, status, collection, and low-only.
+- **Param `page`:** The rows to skip and how many to read.
+- **Param `page.offset`:** The rows to skip.
+- **Param `page.limit`:** How many to read.
+- **Returns:** The page and the total.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
@@ -1376,7 +1468,7 @@ Finds which form field a server refusal names, so it shows where the server woul
 findFormField(field: string, hasOptions: boolean): string
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:463`
+- **File:** `apps/admin/src/product-editor/form.ts:490`
 - **Param `field`:** The server's field, e.g. `variants.0.sku` or `handle`.
 - **Param `hasOptions`:** Whether the product has options.
 - **Returns:** The form field.
@@ -1404,7 +1496,7 @@ Writes a moment for a `datetime-local` input, in the browser's time zone.
 formatLocalDateTime(iso: string): string
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:189`
+- **File:** `apps/admin/src/product-editor/form.ts:194`
 - **Param `iso`:** The moment (ISO 8601).
 - **Returns:** `YYYY-MM-DDTHH:mm`.
 - **Calls:** —
@@ -1418,7 +1510,7 @@ Where a location is: "Amman · Jordan", or the country alone.
 formatLocationPlace(t: InventoryTranslate, locale: SupportedLocale, location: { readonly city: string | null; readonly country: MarketCountry }): string
 ```
 
-- **File:** `apps/admin/src/inventory-parts.tsx:97`
+- **File:** `apps/admin/src/inventory-parts.tsx:85`
 - **Param `t`:** The translator.
 - **Param `locale`:** The admin's language.
 - **Param `location`:** Its city and country.
@@ -1468,7 +1560,7 @@ Writes an amount for an input, or an empty one.
 formatOptionalAmount(minor: number | null, currency: StoreCurrency): string
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:167`
+- **File:** `apps/admin/src/product-editor/form.ts:172`
 - **Param `minor`:** The amount in minor units, if any.
 - **Param `currency`:** The currency (the store's, or a market's).
 - **Returns:** Decimal text.
@@ -1489,6 +1581,38 @@ formatRoleName(t: ReturnType<typeof useI18n<AdminCatalog>>['t'], role: { readonl
 - **Returns:** The name.
 - **Calls:** —
 - **Called by:** [`admin.RolesPage`](admin.md#rolespage)
+
+### `formatStockSummary`
+
+The inventory cell's text (screen 15): "412 in stock · 3 locations", "3 in stock · low", "Not tracked", or a dash while stock is loading.
+
+```ts
+formatStockSummary(t: Translate, locale: SupportedLocale, stock: ProductStockRecord | undefined): { readonly text: string; readonly detail: string | null; readonly warning: boolean }
+```
+
+- **File:** `apps/admin/src/products-page.tsx:203`
+- **Param `t`:** The admin translator.
+- **Param `locale`:** The admin's language.
+- **Param `stock`:** The product's stock, if loaded.
+- **Returns:** The main text, the detail after it, and whether it is a warning.
+- **Calls:** [`i18n.formatNumber`](i18n.md#formatnumber)
+- **Called by:** —
+
+### `formatVariantLabel`
+
+Names a variant for stock screens: "Linen Shirt · White / L", or the product title alone for a product without options.
+
+```ts
+formatVariantLabel(variant: { readonly productTitle: string; readonly optionValues: readonly string[]; }): string
+```
+
+- **File:** `apps/admin/src/inventory-form.ts:226`
+- **Param `variant`:** Its product title and option values.
+- **Param `variant.productTitle`:** The product's title.
+- **Param `variant.optionValues`:** Its option values.
+- **Returns:** The name.
+- **Calls:** —
+- **Called by:** —
 
 ### `HomePage`
 
@@ -1532,6 +1656,19 @@ InventoryMessages({ children, }: { readonly children: ReactNode; }): React.JSX.E
 - **Calls:** —
 - **Called by:** —
 - **See:** `loadInventoryCatalog` — what it loads.
+
+### `InventoryPage`
+
+The inventory page (16), with its messages.
+
+```ts
+InventoryPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/inventory-page.tsx:748`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
 
 ### `InviteMemberDialog`
 
@@ -1627,7 +1764,7 @@ The actions a transfer in a state allows.
 listTransferActions(status: TransferStatus): ('send' | 'receive' | 'cancel')[]
 ```
 
-- **File:** `apps/admin/src/transfers-page.tsx:88`
+- **File:** `apps/admin/src/transfers-page.tsx:85`
 - **Param `status`:** Its state.
 - **Returns:** The actions, in menu order.
 - **Calls:** —
@@ -1702,7 +1839,7 @@ The dialog that adds or edits a location: name, type, operator (third parties), 
 LocationDialog({ open, onOpenChange, title, location, country, pending, onSave, }: LocationDialogProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/inventory-parts.tsx:143`
+- **File:** `apps/admin/src/inventory-parts.tsx:131`
 - **Param `props`:** Open state, title, the location, and how to save.
 - **Returns:** The dialog.
 - **Calls:** [`admin.convertLocationFormToInput`](admin.md#convertlocationformtoinput), [`admin.convertLocationToForm`](admin.md#convertlocationtoform), [`admin.createEmptyLocationForm`](admin.md#createemptylocationform), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.useI18n`](i18n.md#usei18n)
@@ -1717,7 +1854,7 @@ A location's type as a small badge: Own, Retail or 3PL (screen 11).
 LocationKindBadge({ kind, }: { readonly kind: LocationRecord['kind']; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/inventory-parts.tsx:113`
+- **File:** `apps/admin/src/inventory-parts.tsx:101`
 - **Param `props`:** The location.
 - **Param `props.kind`:** Its kind.
 - **Returns:** The badge.
@@ -1834,7 +1971,7 @@ Screen 88 with the inventory messages.
 NewTransferPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/transfers-page.tsx:290`
+- **File:** `apps/admin/src/transfers-page.tsx:287`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -1888,7 +2025,7 @@ Product organisation (Figma 18, side column): type, vendor and tags, with the va
 OrganizationCard({ form, onChange, readOnly, suggestions, }: CardProps & { readonly suggestions: { readonly productTypes: readonly string[]; readonly vendors: readonly string[]; readonly tags: readonly string[]; }; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/product-editor/cards.tsx:735`
+- **File:** `apps/admin/src/product-editor/cards.tsx:753`
 - **Param `props`:** The form, suggestions and handlers.
 - **Returns:** The card.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -1917,11 +2054,25 @@ Reads a `datetime-local` value as a moment.
 parseLocalDateTime(value: string): string | null
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:335`
+- **File:** `apps/admin/src/product-editor/form.ts:356`
 - **Param `value`:** `YYYY-MM-DDTHH:mm`, in the browser's time zone.
 - **Returns:** ISO 8601, or `null` when empty or invalid.
 - **Calls:** —
 - **Called by:** [`admin.convertCollectionFormToInput`](admin.md#convertcollectionformtoinput), [`admin.convertFormToInput`](admin.md#convertformtoinput)
+
+### `parseLowStockThreshold`
+
+Reads a low-stock alert level as typed: a whole number from 0.
+
+```ts
+parseLowStockThreshold(text: string): number | null
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:300`
+- **Param `text`:** The level as typed.
+- **Returns:** The level, or `null` when it is not one.
+- **Calls:** —
+- **Called by:** [`admin.convertFormToInput`](admin.md#convertformtoinput)
 
 ### `parseOptionalAmount`
 
@@ -1931,7 +2082,7 @@ Reads an optional amount: empty means none.
 parseOptionalAmount(text: string, currency: StoreCurrency): number | null | undefined
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:309`
+- **File:** `apps/admin/src/product-editor/form.ts:330`
 - **Param `text`:** As typed.
 - **Param `currency`:** The currency (the store's, or a market's).
 - **Returns:** The minor units, `null` when empty, or `undefined` when invalid.
@@ -2003,7 +2154,7 @@ A dialog that picks one item from a list and confirms it, as the warehouse page 
 PickOneDialog(props: PickOneDialogProps): ReactNode
 ```
 
-- **File:** `apps/admin/src/inventory-parts.tsx:329`
+- **File:** `apps/admin/src/inventory-parts.tsx:317`
 - **Param `props`:** See {@link PickOneDialogProps}.
 - **Returns:** The dialog.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -2061,7 +2212,7 @@ Screen 15 with the products section's messages.
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:435`
+- **File:** `apps/admin/src/products-page.tsx:495`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -2289,23 +2440,9 @@ Reads the store id from the route's parameters.
 readStoreIdParam(params: unknown): string
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:84`
+- **File:** `apps/admin/src/products-page.tsx:89`
 - **Param `params`:** The route's parameters.
 - **Returns:** The store id (empty when missing, which the API reads as "not found").
-- **Calls:** —
-- **Called by:** —
-
-### `readStoreInitials`
-
-The initials of a store's name, for its avatar.
-
-```ts
-readStoreInitials(name: string): string
-```
-
-- **File:** `apps/admin/src/warehouses-page.tsx:54`
-- **Param `name`:** The store's name.
-- **Returns:** Up to two letters.
 - **Calls:** —
 - **Called by:** —
 
@@ -2342,12 +2479,12 @@ readTotpSecret(totpUri: string): string
 What kind of value a condition field takes.
 
 ```ts
-readValueKind(field: CollectionConditionField): 'amount' | 'date' | 'text'
+readValueKind(field: CollectionConditionField): 'amount' | 'count' | 'date' | 'text'
 ```
 
 - **File:** `apps/admin/src/collection-editor/form.ts:123`
 - **Param `field`:** The field.
-- **Returns:** `amount`, `date` or `text`.
+- **Returns:** `amount` (money), `count` (whole units), `date` or `text`.
 - **Calls:** —
 - **Called by:** [`admin.CollectionRulesCard`](admin.md#collectionrulescard), [`admin.updateConditionField`](admin.md#updateconditionfield)
 
@@ -2468,7 +2605,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadProductImage`](admin.md#uploadproductimage)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadProductImage`](admin.md#uploadproductimage)
 - **See:** `parseGraphql` — typed documents.
 
 ### `requestPasswordReset`
@@ -2641,7 +2778,7 @@ Saves a product: creates it without an id, else saves it.
 saveProduct(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:241`
+- **File:** `apps/admin/src/products-api.ts:242`
 - **Param `storeId`:** The store.
 - **Param `id`:** The product, or `null` for a new one.
 - **Param `input`:** Fields, options and variants.
@@ -2657,7 +2794,7 @@ Saves a product's images in order with their alternative text.
 saveProductImages(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:290`
+- **File:** `apps/admin/src/products-api.ts:291`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `media`:** Image ids and alternative text, in order.
@@ -2673,7 +2810,7 @@ Replaces every fixed market price of a product.
 saveProductMarketPrices(storeId: string, productId: string, prices: readonly MarketPriceInput[]): Promise<readonly MarketPriceRecord[]>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:342`
+- **File:** `apps/admin/src/products-api.ts:343`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `prices`:** All the fixed prices it should have.
@@ -2787,7 +2924,7 @@ Search engine listing (Figma 18 and 65): title, description and address, with a 
 SeoCard({ form, onChange, errors, readOnly, storeAddress, section = 'products', }: SeoCardProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/product-editor/cards.tsx:565`
+- **File:** `apps/admin/src/product-editor/cards.tsx:583`
 - **Param `props`:** The fields, the store's address and section, and handlers.
 - **Returns:** The card.
 - **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`i18n.useI18n`](i18n.md#usei18n)
@@ -2944,11 +3081,27 @@ Status, scheduling and sales channels (Figma 18, side column).
 StatusCard({ form, onChange, readOnly }: CardProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/product-editor/cards.tsx:665`
+- **File:** `apps/admin/src/product-editor/cards.tsx:683`
 - **Param `props`:** The form and handlers.
 - **Returns:** The card.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `StockStatusBadge`
+
+A variant's stock status as a badge: in stock, low, out, or not tracked.
+
+```ts
+StockStatusBadge({ status }: { readonly status: StockStatus }): ReactNode
+```
+
+- **File:** `apps/admin/src/inventory-parts.tsx:382`
+- **Param `props`:** The status.
+- **Param `props.status`:** The status.
+- **Returns:** The badge.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+- **See:** `calculateStockStatus` — how the status is decided.
 
 ### `StoreDetailsPage`
 
@@ -3042,6 +3195,21 @@ StoreStatusBadge({ store }: { readonly store: SetupStore }): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `submitInventoryAdjustment`
+
+Changes a quantity by difference, with a reason (screen 16's popover).
+
+```ts
+submitInventoryAdjustment(storeId: string, input: AdjustmentInput): Promise<{ readonly onHand: number; readonly available: number }>
+```
+
+- **File:** `apps/admin/src/stock-api.ts:169`
+- **Param `storeId`:** The store.
+- **Param `input`:** The location, variant, difference, reason and note.
+- **Returns:** The level after.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `submitInventorySettings`
 
 Saves a store's inventory settings.
@@ -3065,7 +3233,7 @@ Saves a product's texts in one of the store's other languages (replacing them).
 submitProductTranslation(storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslationRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:308`
+- **File:** `apps/admin/src/products-api.ts:309`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `input`:** The language and its texts.
@@ -3111,7 +3279,7 @@ Regenerates the variants after the options changed: every combination of the opt
 syncVariantsWithOptions(form: ProductForm): ProductForm
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:266`
+- **File:** `apps/admin/src/product-editor/form.ts:273`
 - **Param `form`:** The form with its new options.
 - **Returns:** The form with matching variants.
 - **Calls:** [`admin.createFormKey`](admin.md#createformkey), [`catalog.listVariantCombinations`](catalog.md#listvariantcombinations)
@@ -3185,7 +3353,7 @@ The transfers list with the inventory messages.
 TransfersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/transfers-page.tsx:99`
+- **File:** `apps/admin/src/transfers-page.tsx:96`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -3336,7 +3504,7 @@ Moves products to a status.
 updateProductsStatus(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:259`
+- **File:** `apps/admin/src/products-api.ts:260`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The products.
 - **Param `status`:** The new status.
@@ -3384,7 +3552,7 @@ Uploads an image: asks the API for a signed form, sends the file straight to sto
 uploadProductImage(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:397`
+- **File:** `apps/admin/src/products-api.ts:398`
 - **Param `storeId`:** The store.
 - **Param `file`:** The chosen file.
 - **Param `onProgress`:** Called with the share sent, 0 to 1.
@@ -3486,7 +3654,7 @@ Keeps a typed value until typing pauses, so each keystroke does not query the se
 useDebouncedValue(value: string, delay: number): string
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:114`
+- **File:** `apps/admin/src/products-page.tsx:119`
 - **Param `value`:** The value as typed.
 - **Param `delay`:** The pause, in milliseconds.
 - **Returns:** The value after the pause.
@@ -3501,7 +3669,7 @@ Reads the account the warehouse screens work in.
 useInventoryAccount(): InventoryAccount
 ```
 
-- **File:** `apps/admin/src/inventory-parts.tsx:74`
+- **File:** `apps/admin/src/inventory-parts.tsx:62`
 - **Returns:** The account, its stores and the person's warehouse access.
 - **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —
@@ -3547,18 +3715,34 @@ useSignOut(): UseMutationResult<void, Error, void>
 - **Called by:** [`admin.MorePage`](admin.md#morepage)
 - **See:** `signOut` — the request.
 
+### `useVariantStockColumns`
+
+Loads a saved product's stock for the variants table: the store's locations and each variant's available units there (read-only; quantities change in Inventory).
+
+```ts
+useVariantStockColumns(storeId: string, productId: string | null): VariantStockColumns | undefined
+```
+
+- **File:** `apps/admin/src/product-editor/variants-card.tsx:69`
+- **Param `storeId`:** The store.
+- **Param `productId`:** The product, or `null` while it is new (then nothing is loaded).
+- **Returns:** The columns once both have loaded.
+- **Calls:** [`admin.buildInventoryQueryKey`](admin.md#buildinventoryquerykey), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist)
+- **Called by:** —
+- **See:** `fetchProductStockList` — the units.
+
 ### `VariantsCard`
 
 The variants card.
 
 ```ts
-VariantsCard({ form, onChange, errors, currencyLabel, readOnly, }: VariantsCardProps): React.JSX.Element
+VariantsCard({ form, onChange, errors, currencyLabel, readOnly, stock, }: VariantsCardProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/product-editor/variants-card.tsx:49`
+- **File:** `apps/admin/src/product-editor/variants-card.tsx:104`
 - **Param `props`:** Form, change handler, errors, the currency's label and read-only.
 - **Returns:** The card.
-- **Calls:** [`admin.createFormKey`](admin.md#createformkey), [`admin.syncVariantsWithOptions`](admin.md#syncvariantswithoptions), [`i18n.useI18n`](i18n.md#usei18n)
+- **Calls:** [`admin.createFormKey`](admin.md#createformkey), [`admin.syncVariantsWithOptions`](admin.md#syncvariantswithoptions), [`i18n.formatNumber`](i18n.md#formatnumber), [`i18n.useI18n`](i18n.md#usei18n), [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 
 ### `verifyBackupCode`
@@ -3657,7 +3841,7 @@ Screen 11 with the inventory messages.
 WarehousesPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/warehouses-page.tsx:177`
+- **File:** `apps/admin/src/warehouses-page.tsx:161`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —

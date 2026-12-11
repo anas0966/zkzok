@@ -484,7 +484,7 @@
       "name": "AccountSwitcher",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 54,
+      "line": 55,
       "signature": "(): React.JSX.Element | null",
       "summary": "The account switcher (top of the sidebar): the current account and its store count; with several accounts, a menu to change it.",
       "params": [],
@@ -602,7 +602,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 383,
+      "line": 386,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page. Below 768px the sidebar and header give way to a top bar and a tab bar (Figma 213, 224b).",
       "params": [],
@@ -651,7 +651,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 188,
+      "line": 189,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -854,8 +854,8 @@
       "id": "admin.buildInventoryQueryKey",
       "name": "buildInventoryQueryKey",
       "module": "admin",
-      "file": "apps/admin/src/inventory-parts.tsx",
-      "line": 53,
+      "file": "apps/admin/src/stock-api.ts",
+      "line": 18,
       "signature": "(scopeId: string, ...parts: readonly unknown[]): unknown[]",
       "summary": "Builds a query key of the inventory screens; every key starts with `['inventory', id]`, so one invalidation refreshes them together.",
       "params": [
@@ -872,7 +872,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.useVariantStockColumns"
+      ]
     },
     {
       "id": "admin.buildProductQueryKey",
@@ -904,11 +906,35 @@
       ]
     },
     {
+      "id": "admin.calculateAdjustmentDelta",
+      "name": "calculateAdjustmentDelta",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-form.ts",
+      "line": 205,
+      "signature": "(current: number, typed: string): { readonly delta: number } | { readonly error: AdjustmentError }",
+      "summary": "Works out the difference an adjustment saves from the available quantity shown and the new one typed (screen 16's popover). Quantities change by difference, so a change made by someone else meanwhile still counts.",
+      "params": [
+        {
+          "name": "current",
+          "description": "The available quantity shown."
+        },
+        {
+          "name": "typed",
+          "description": "The new available quantity as typed."
+        }
+      ],
+      "returns": "The difference, or why it cannot be saved.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.calculateProfit",
       "name": "calculateProfit",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 293,
+      "line": 314,
       "signature": "(priceMinor: number | null, costMinor: number | null): { readonly profitMinor: number; readonly marginPercent: number } | null",
       "summary": "Profit and margin of a price and cost (screen 18 \"Profit\", \"Margin\").",
       "params": [
@@ -1083,7 +1109,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 186,
+      "line": 187,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1107,7 +1133,7 @@
       "name": "clearProductTranslation",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 325,
+      "line": 326,
       "signature": "(storeId: string, productId: string, locale: ProductTranslationInput['locale']): Promise<boolean>",
       "summary": "Removes a product's translation in one language.",
       "params": [
@@ -1290,7 +1316,7 @@
       "name": "convertCollectionFormToInput",
       "module": "admin",
       "file": "apps/admin/src/collection-editor/form.ts",
-      "line": 216,
+      "line": 222,
       "signature": "(form: CollectionForm, currency: StoreCurrency): { readonly input: CollectionInput } | { readonly errors: ProductFormErrors }",
       "summary": "Checks the form and turns it into what the API saves. Problems are named by field, as the server names them (`conditions.1.value`), so both show the same way.",
       "params": [
@@ -1322,7 +1348,7 @@
       "name": "convertCollectionToForm",
       "module": "admin",
       "file": "apps/admin/src/collection-editor/form.ts",
-      "line": 137,
+      "line": 140,
       "signature": "(collection: CollectionDetailsRecord, currency: StoreCurrency): CollectionForm",
       "summary": "Turns a saved collection into the form.",
       "params": [
@@ -1356,7 +1382,7 @@
       "name": "convertConditionsToRules",
       "module": "admin",
       "file": "apps/admin/src/collection-editor/form.ts",
-      "line": 176,
+      "line": 179,
       "signature": "(form: Pick<CollectionForm, 'match' | 'conditions' | 'sortOrder'>, currency: StoreCurrency): { readonly rules: CollectionRules } | { readonly errors: ProductFormErrors }",
       "summary": "Checks the conditions and turns them into what the API reads (prices in minor units).",
       "params": [
@@ -1385,7 +1411,7 @@
       "name": "convertFormToInput",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 349,
+      "line": 370,
       "signature": "(form: ProductForm, currency: StoreCurrency): { readonly input: ProductInput } | { readonly errors: ProductFormErrors }",
       "summary": "Checks the form and turns it into what the API saves. Problems are named by field, as the server names them (`variants.2.sku`), so both show the same way.",
       "params": [
@@ -1403,6 +1429,7 @@
       "see": [],
       "calls": [
         "admin.parseLocalDateTime",
+        "admin.parseLowStockThreshold",
         "admin.parseOptionalAmount",
         "stores.parseMinorUnits"
       ],
@@ -1533,7 +1560,7 @@
       "name": "convertProductToForm",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 202,
+      "line": 207,
       "signature": "(product: ProductRecord, currency: StoreCurrency): ProductForm",
       "summary": "Turns a saved product into the editor's form.",
       "params": [
@@ -1681,7 +1708,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 417,
+      "line": 419,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -1781,7 +1808,7 @@
       "name": "createEmptyProductForm",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 140,
+      "line": 145,
       "signature": "(): ProductForm",
       "summary": "The form of a new product: a draft with one variant and nothing typed.",
       "params": [],
@@ -1796,7 +1823,7 @@
       "name": "createFormKey",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 111,
+      "line": 115,
       "signature": "(): string",
       "summary": "Makes a key for a row created while editing (React lists need a stable one).",
       "params": [],
@@ -1929,7 +1956,7 @@
       "name": "deleteStoreProducts",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 275,
+      "line": 276,
       "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
       "summary": "Deletes products.",
       "params": [
@@ -1990,7 +2017,7 @@
       "name": "describeProductStatus",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 97,
+      "line": 102,
       "signature": "(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }",
       "summary": "Reads a product's status label, saying \"Scheduled\" for an active product whose publishing time is still ahead.",
       "params": [
@@ -2227,7 +2254,7 @@
       "name": "fetchCatalogFacets",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 218,
+      "line": 219,
       "signature": "(storeId: string): Promise<CatalogFacets>",
       "summary": "Reads the types, vendors and tags the store uses.",
       "params": [
@@ -2399,6 +2426,58 @@
       "calledBy": []
     },
     {
+      "id": "admin.fetchLocationStock",
+      "name": "fetchLocationStock",
+      "module": "admin",
+      "file": "apps/admin/src/stock-api.ts",
+      "line": 155,
+      "signature": "(accountId: string, locationId: string): Promise<LocationStockRecord>",
+      "summary": "Reads a location's stock by store and SKU (screen 11).",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        }
+      ],
+      "returns": "The low-stock counts and the SKUs.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchMovementList",
+      "name": "fetchMovementList",
+      "module": "admin",
+      "file": "apps/admin/src/stock-api.ts",
+      "line": 183,
+      "signature": "(storeId: string, locationId: string): Promise<readonly MovementRecord[]>",
+      "summary": "Reads a location's latest history (screen 16's History).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        }
+      ],
+      "returns": "The latest 100 changes, newest first.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.fetchMyAccounts",
       "name": "fetchMyAccounts",
       "module": "admin",
@@ -2441,7 +2520,7 @@
       "name": "fetchProductList",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 205,
+      "line": 206,
       "signature": "(storeId: string, query: ProductListQuery): Promise<ProductListPage>",
       "summary": "Reads a page of the products list.",
       "params": [
@@ -2469,7 +2548,7 @@
       "name": "fetchProductRecord",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 229,
+      "line": 230,
       "signature": "(storeId: string, id: string): Promise<ProductRecord>",
       "summary": "Reads one product for the editor.",
       "params": [
@@ -2491,11 +2570,39 @@
       "calledBy": []
     },
     {
+      "id": "admin.fetchProductStockList",
+      "name": "fetchProductStockList",
+      "module": "admin",
+      "file": "apps/admin/src/stock-api.ts",
+      "line": 139,
+      "signature": "(storeId: string, productIds: readonly string[]): Promise<readonly ProductStockRecord[]>",
+      "summary": "Reads products' stock (screens 15 and 18).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productIds",
+          "description": "The products (up to 250)."
+        }
+      ],
+      "returns": "One entry per product found.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.useVariantStockColumns"
+      ]
+    },
+    {
       "id": "admin.fetchProductStore",
       "name": "fetchProductStore",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 194,
+      "line": 195,
       "signature": "(storeId: string): Promise<ProductStore | null>",
       "summary": "Reads the store facts the product screens need.",
       "params": [
@@ -2575,6 +2682,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.fetchStockLocationList",
+      "name": "fetchStockLocationList",
+      "module": "admin",
+      "file": "apps/admin/src/stock-api.ts",
+      "line": 108,
+      "signature": "(storeId: string): Promise<readonly StockLocationRecord[]>",
+      "summary": "Reads the locations a store holds stock in, with its units (screen 16's cards).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Its locations, in priority order.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.useVariantStockColumns"
+      ]
+    },
+    {
       "id": "admin.fetchStoreLocationList",
       "name": "fetchStoreLocationList",
       "module": "admin",
@@ -2589,6 +2720,44 @@
         }
       ],
       "returns": "Its locations in priority order, and its settings.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchStoreStockPage",
+      "name": "fetchStoreStockPage",
+      "module": "admin",
+      "file": "apps/admin/src/stock-api.ts",
+      "line": 124,
+      "signature": "(storeId: string, filter: StoreStockFilter, page: { readonly offset: number; readonly limit: number }): Promise<StoreStockPageRecord>",
+      "summary": "Reads a page of the store's tracked variants at one location (screen 16).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "filter",
+          "description": "The location, search, status, collection, and low-only."
+        },
+        {
+          "name": "page",
+          "description": "The rows to skip and how many to read."
+        },
+        {
+          "name": "page.offset",
+          "description": "The rows to skip."
+        },
+        {
+          "name": "page.limit",
+          "description": "How many to read."
+        }
+      ],
+      "returns": "The page and the total.",
       "throws": [],
       "see": [],
       "calls": [
@@ -2724,7 +2893,7 @@
       "name": "findFormField",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 463,
+      "line": 490,
       "signature": "(field: string, hasOptions: boolean): string",
       "summary": "Finds which form field a server refusal names, so it shows where the server would. With options, the server's single-variant fields map to the shared cards.",
       "params": [
@@ -2768,7 +2937,7 @@
       "name": "formatLocalDateTime",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 189,
+      "line": 194,
       "signature": "(iso: string): string",
       "summary": "Writes a moment for a `datetime-local` input, in the browser's time zone.",
       "params": [
@@ -2791,7 +2960,7 @@
       "name": "formatLocationPlace",
       "module": "admin",
       "file": "apps/admin/src/inventory-parts.tsx",
-      "line": 97,
+      "line": 85,
       "signature": "(t: InventoryTranslate, locale: SupportedLocale, location: { readonly city: string | null; readonly country: MarketCountry }): string",
       "summary": "Where a location is: \"Amman · Jordan\", or the country alone.",
       "params": [
@@ -2896,7 +3065,7 @@
       "name": "formatOptionalAmount",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 167,
+      "line": 172,
       "signature": "(minor: number | null, currency: StoreCurrency): string",
       "summary": "Writes an amount for an input, or an empty one.",
       "params": [
@@ -2945,6 +3114,64 @@
       "calledBy": [
         "admin.RolesPage"
       ]
+    },
+    {
+      "id": "admin.formatStockSummary",
+      "name": "formatStockSummary",
+      "module": "admin",
+      "file": "apps/admin/src/products-page.tsx",
+      "line": 203,
+      "signature": "(t: Translate, locale: SupportedLocale, stock: ProductStockRecord | undefined): { readonly text: string; readonly detail: string | null; readonly warning: boolean }",
+      "summary": "The inventory cell's text (screen 15): \"412 in stock · 3 locations\", \"3 in stock · low\", \"Not tracked\", or a dash while stock is loading.",
+      "params": [
+        {
+          "name": "t",
+          "description": "The admin translator."
+        },
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "stock",
+          "description": "The product's stock, if loaded."
+        }
+      ],
+      "returns": "The main text, the detail after it, and whether it is a warning.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatNumber"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.formatVariantLabel",
+      "name": "formatVariantLabel",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-form.ts",
+      "line": 226,
+      "signature": "(variant: { readonly productTitle: string; readonly optionValues: readonly string[]; }): string",
+      "summary": "Names a variant for stock screens: \"Linen Shirt · White / L\", or the product title alone for a product without options.",
+      "params": [
+        {
+          "name": "variant",
+          "description": "Its product title and option values."
+        },
+        {
+          "name": "variant.productTitle",
+          "description": "The product's title."
+        },
+        {
+          "name": "variant.optionValues",
+          "description": "Its option values."
+        }
+      ],
+      "returns": "The name.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.HomePage",
@@ -3012,6 +3239,21 @@
           "reason": "what it loads."
         }
       ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.InventoryPage",
+      "name": "InventoryPage",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-page.tsx",
+      "line": 748,
+      "signature": "(): React.JSX.Element",
+      "summary": "The inventory page (16), with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
       "calls": [],
       "calledBy": []
     },
@@ -3158,7 +3400,7 @@
       "name": "listTransferActions",
       "module": "admin",
       "file": "apps/admin/src/transfers-page.tsx",
-      "line": 88,
+      "line": 85,
       "signature": "(status: TransferStatus): ('send' | 'receive' | 'cancel')[]",
       "summary": "The actions a transfer in a state allows.",
       "params": [
@@ -3283,7 +3525,7 @@
       "name": "LocationDialog",
       "module": "admin",
       "file": "apps/admin/src/inventory-parts.tsx",
-      "line": 143,
+      "line": 131,
       "signature": "({ open, onOpenChange, title, location, country, pending, onSave, }: LocationDialogProps): React.JSX.Element",
       "summary": "The dialog that adds or edits a location: name, type, operator (third parties), address, country, phone and capacity.",
       "params": [
@@ -3314,7 +3556,7 @@
       "name": "LocationKindBadge",
       "module": "admin",
       "file": "apps/admin/src/inventory-parts.tsx",
-      "line": 113,
+      "line": 101,
       "signature": "({ kind, }: { readonly kind: LocationRecord['kind']; }): React.JSX.Element",
       "summary": "A location's type as a small badge: Own, Retail or 3PL (screen 11).",
       "params": [
@@ -3530,7 +3772,7 @@
       "name": "NewTransferPage",
       "module": "admin",
       "file": "apps/admin/src/transfers-page.tsx",
-      "line": 290,
+      "line": 287,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 88 with the inventory messages.",
       "params": [],
@@ -3603,7 +3845,7 @@
       "name": "OrganizationCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/cards.tsx",
-      "line": 735,
+      "line": 753,
       "signature": "({ form, onChange, readOnly, suggestions, }: CardProps & { readonly suggestions: { readonly productTypes: readonly string[]; readonly vendors: readonly string[]; readonly tags: readonly string[]; }; }): React.JSX.Element",
       "summary": "Product organisation (Figma 18, side column): type, vendor and tags, with the values the store already uses as suggestions.",
       "params": [
@@ -3649,7 +3891,7 @@
       "name": "parseLocalDateTime",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 335,
+      "line": 356,
       "signature": "(value: string): string | null",
       "summary": "Reads a `datetime-local` value as a moment.",
       "params": [
@@ -3668,11 +3910,33 @@
       ]
     },
     {
+      "id": "admin.parseLowStockThreshold",
+      "name": "parseLowStockThreshold",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 300,
+      "signature": "(text: string): number | null",
+      "summary": "Reads a low-stock alert level as typed: a whole number from 0.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The level as typed."
+        }
+      ],
+      "returns": "The level, or `null` when it is not one.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.convertFormToInput"
+      ]
+    },
+    {
       "id": "admin.parseOptionalAmount",
       "name": "parseOptionalAmount",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 309,
+      "line": 330,
       "signature": "(text: string, currency: StoreCurrency): number | null | undefined",
       "summary": "Reads an optional amount: empty means none.",
       "params": [
@@ -3798,7 +4062,7 @@
       "name": "PickOneDialog",
       "module": "admin",
       "file": "apps/admin/src/inventory-parts.tsx",
-      "line": 329,
+      "line": 317,
       "signature": "(props: PickOneDialogProps): ReactNode",
       "summary": "A dialog that picks one item from a list and confirms it, as the warehouse page links a store (87) and the store's locations link a shared warehouse (44).",
       "params": [
@@ -3895,7 +4159,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 435,
+      "line": 495,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 15 with the products section's messages.",
       "params": [],
@@ -4233,7 +4497,7 @@
       "name": "readStoreIdParam",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 84,
+      "line": 89,
       "signature": "(params: unknown): string",
       "summary": "Reads the store id from the route's parameters.",
       "params": [
@@ -4243,26 +4507,6 @@
         }
       ],
       "returns": "The store id (empty when missing, which the API reads as \"not found\").",
-      "throws": [],
-      "see": [],
-      "calls": [],
-      "calledBy": []
-    },
-    {
-      "id": "admin.readStoreInitials",
-      "name": "readStoreInitials",
-      "module": "admin",
-      "file": "apps/admin/src/warehouses-page.tsx",
-      "line": 54,
-      "signature": "(name: string): string",
-      "summary": "The initials of a store's name, for its avatar.",
-      "params": [
-        {
-          "name": "name",
-          "description": "The store's name."
-        }
-      ],
-      "returns": "Up to two letters.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -4322,7 +4566,7 @@
       "module": "admin",
       "file": "apps/admin/src/collection-editor/form.ts",
       "line": 123,
-      "signature": "(field: CollectionConditionField): 'amount' | 'date' | 'text'",
+      "signature": "(field: CollectionConditionField): 'amount' | 'count' | 'date' | 'text'",
       "summary": "What kind of value a condition field takes.",
       "params": [
         {
@@ -4330,7 +4574,7 @@
           "description": "The field."
         }
       ],
-      "returns": "`amount`, `date` or `text`.",
+      "returns": "`amount` (money), `count` (whole units), `date` or `text`.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -4558,14 +4802,19 @@
         "admin.fetchInvitationPreview",
         "admin.fetchLocationList",
         "admin.fetchLocationRecord",
+        "admin.fetchLocationStock",
+        "admin.fetchMovementList",
         "admin.fetchMyAccounts",
         "admin.fetchMyStores",
         "admin.fetchProductList",
         "admin.fetchProductRecord",
+        "admin.fetchProductStockList",
         "admin.fetchProductStore",
         "admin.fetchSetupOptions",
         "admin.fetchSetupStore",
+        "admin.fetchStockLocationList",
         "admin.fetchStoreLocationList",
+        "admin.fetchStoreStockPage",
         "admin.fetchTeamInvitations",
         "admin.fetchTeamMembers",
         "admin.fetchTransferList",
@@ -4587,6 +4836,7 @@
         "admin.saveTeamMemberAccess",
         "admin.sendTeamInvitation",
         "admin.sortStoreLocationLinks",
+        "admin.submitInventoryAdjustment",
         "admin.submitInventorySettings",
         "admin.submitProductTranslation",
         "admin.submitTransfer",
@@ -4875,7 +5125,7 @@
       "name": "saveProduct",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 241,
+      "line": 242,
       "signature": "(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>",
       "summary": "Saves a product: creates it without an id, else saves it.",
       "params": [
@@ -4905,7 +5155,7 @@
       "name": "saveProductImages",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 290,
+      "line": 291,
       "signature": "(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>",
       "summary": "Saves a product's images in order with their alternative text.",
       "params": [
@@ -4935,7 +5185,7 @@
       "name": "saveProductMarketPrices",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 342,
+      "line": 343,
       "signature": "(storeId: string, productId: string, prices: readonly MarketPriceInput[]): Promise<readonly MarketPriceRecord[]>",
       "summary": "Replaces every fixed market price of a product.",
       "params": [
@@ -5147,7 +5397,7 @@
       "name": "SeoCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/cards.tsx",
-      "line": 565,
+      "line": 583,
       "signature": "({ form, onChange, errors, readOnly, storeAddress, section = 'products', }: SeoCardProps): React.JSX.Element",
       "summary": "Search engine listing (Figma 18 and 65): title, description and address, with a preview of how the result reads.",
       "params": [
@@ -5386,7 +5636,7 @@
       "name": "StatusCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/cards.tsx",
-      "line": 665,
+      "line": 683,
       "signature": "({ form, onChange, readOnly }: CardProps): React.JSX.Element",
       "summary": "Status, scheduling and sales channels (Figma 18, side column).",
       "params": [
@@ -5398,6 +5648,37 @@
       "returns": "The card.",
       "throws": [],
       "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.StockStatusBadge",
+      "name": "StockStatusBadge",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-parts.tsx",
+      "line": 382,
+      "signature": "({ status }: { readonly status: StockStatus }): ReactNode",
+      "summary": "A variant's stock status as a badge: in stock, low, out, or not tracked.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The status."
+        },
+        {
+          "name": "props.status",
+          "description": "The status."
+        }
+      ],
+      "returns": "The badge.",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateStockStatus",
+          "reason": "how the status is decided."
+        }
+      ],
       "calls": [
         "i18n.useI18n"
       ],
@@ -5528,6 +5809,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitInventoryAdjustment",
+      "name": "submitInventoryAdjustment",
+      "module": "admin",
+      "file": "apps/admin/src/stock-api.ts",
+      "line": 169,
+      "signature": "(storeId: string, input: AdjustmentInput): Promise<{ readonly onHand: number; readonly available: number }>",
+      "summary": "Changes a quantity by difference, with a reason (screen 16's popover).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The location, variant, difference, reason and note."
+        }
+      ],
+      "returns": "The level after.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitInventorySettings",
       "name": "submitInventorySettings",
       "module": "admin",
@@ -5558,7 +5865,7 @@
       "name": "submitProductTranslation",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 308,
+      "line": 309,
       "signature": "(storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslationRecord>",
       "summary": "Saves a product's texts in one of the store's other languages (replacing them).",
       "params": [
@@ -5647,7 +5954,7 @@
       "name": "syncVariantsWithOptions",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 266,
+      "line": 273,
       "signature": "(form: ProductForm): ProductForm",
       "summary": "Regenerates the variants after the options changed: every combination of the option values, keeping the variants (ids, prices, SKUs) whose combination still exists, and giving new ones the shared price.",
       "params": [
@@ -5788,7 +6095,7 @@
       "name": "TransfersPage",
       "module": "admin",
       "file": "apps/admin/src/transfers-page.tsx",
-      "line": 99,
+      "line": 96,
       "signature": "(): React.JSX.Element",
       "summary": "The transfers list with the inventory messages.",
       "params": [],
@@ -6062,7 +6369,7 @@
       "name": "updateProductsStatus",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 259,
+      "line": 260,
       "signature": "(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status.",
       "params": [
@@ -6152,7 +6459,7 @@
       "name": "uploadProductImage",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 397,
+      "line": 398,
       "signature": "(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>",
       "summary": "Uploads an image: asks the API for a signed form, sends the file straight to storage, then has the API check it (its real type and size).",
       "params": [
@@ -6336,7 +6643,7 @@
       "name": "useDebouncedValue",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 114,
+      "line": 119,
       "signature": "(value: string, delay: number): string",
       "summary": "Keeps a typed value until typing pauses, so each keystroke does not query the server.",
       "params": [
@@ -6362,7 +6669,7 @@
       "name": "useInventoryAccount",
       "module": "admin",
       "file": "apps/admin/src/inventory-parts.tsx",
-      "line": 74,
+      "line": 62,
       "signature": "(): InventoryAccount",
       "summary": "Reads the account the warehouse screens work in.",
       "params": [],
@@ -6435,12 +6742,45 @@
       ]
     },
     {
+      "id": "admin.useVariantStockColumns",
+      "name": "useVariantStockColumns",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/variants-card.tsx",
+      "line": 69,
+      "signature": "(storeId: string, productId: string | null): VariantStockColumns | undefined",
+      "summary": "Loads a saved product's stock for the variants table: the store's locations and each variant's available units there (read-only; quantities change in Inventory).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product, or `null` while it is new (then nothing is loaded)."
+        }
+      ],
+      "returns": "The columns once both have loaded.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchProductStockList",
+          "reason": "the units."
+        }
+      ],
+      "calls": [
+        "admin.buildInventoryQueryKey",
+        "admin.fetchProductStockList",
+        "admin.fetchStockLocationList"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.VariantsCard",
       "name": "VariantsCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/variants-card.tsx",
-      "line": 49,
-      "signature": "({ form, onChange, errors, currencyLabel, readOnly, }: VariantsCardProps): React.JSX.Element",
+      "line": 104,
+      "signature": "({ form, onChange, errors, currencyLabel, readOnly, stock, }: VariantsCardProps): React.JSX.Element",
       "summary": "The variants card.",
       "params": [
         {
@@ -6454,7 +6794,9 @@
       "calls": [
         "admin.createFormKey",
         "admin.syncVariantsWithOptions",
-        "i18n.useI18n"
+        "i18n.formatNumber",
+        "i18n.useI18n",
+        "ui.mergeClassNames"
       ],
       "calledBy": []
     },
@@ -6602,7 +6944,7 @@
       "name": "WarehousesPage",
       "module": "admin",
       "file": "apps/admin/src/warehouses-page.tsx",
-      "line": 177,
+      "line": 161,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 11 with the inventory messages.",
       "params": [],
@@ -7392,7 +7734,7 @@
       "name": "buildCollectionFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 153,
+      "line": 185,
       "signature": "(match: CollectionMatch, conditions: readonly CollectionCondition[]): SQL",
       "summary": "Joins a collection's conditions: every one, or any one.",
       "params": [
@@ -7415,7 +7757,41 @@
       ],
       "calls": [],
       "calledBy": [
+        "catalog.buildCollectionMembershipFilter",
         "catalog.listCollections"
+      ]
+    },
+    {
+      "id": "catalog.buildCollectionMembershipFilter",
+      "name": "buildCollectionMembershipFilter",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 641,
+      "signature": "(tx: TenantTransaction, collectionId: string): Promise<SQL>",
+      "summary": "Builds the SQL test on `products` for \"is in this collection\", for other modules' filters (the inventory screen's collection filter, P2-08). A collection not in the store holds none.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "collectionId",
+          "description": "The collection."
+        }
+      ],
+      "returns": "The test: picked products for a manual collection, its conditions otherwise.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildCollectionFilter",
+          "reason": "an automated collection's conditions."
+        }
+      ],
+      "calls": [
+        "catalog.buildCollectionFilter"
+      ],
+      "calledBy": [
+        "catalog.listStoreVariants"
       ]
     },
     {
@@ -7423,7 +7799,7 @@
       "name": "buildConditionFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 108,
+      "line": 139,
       "signature": "(condition: CollectionCondition): SQL",
       "summary": "Turns one condition into SQL on `products`, with its value bound (never spliced in). Text comparisons ignore case.",
       "params": [
@@ -7440,7 +7816,9 @@
           "reason": "joining them."
         }
       ],
-      "calls": [],
+      "calls": [
+        "catalog.escapeLikePattern"
+      ],
       "calledBy": []
     },
     {
@@ -7448,7 +7826,7 @@
       "name": "createCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 367,
+      "line": 399,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Creates a collection; a taken handle gets a number appended.",
       "params": [
@@ -7496,7 +7874,7 @@
       "name": "createHandleWithSuffix",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 63,
+      "line": 65,
       "signature": "(handle: string, suffix: string): string",
       "summary": "Cuts a handle so that it, with a suffix (e.g. `-2` for a taken one), fits the length limit, without splitting a character.",
       "params": [
@@ -7523,7 +7901,7 @@
       "name": "createProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 265,
+      "line": 275,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Creates a product with its options and variants. The handle comes from the input or the title, with a number added when taken.",
       "params": [
@@ -7572,7 +7950,7 @@
       "name": "createProductHandle",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 42,
+      "line": 44,
       "signature": "(title: string): string",
       "summary": "Builds a product's address from its title: letters (Arabic or Latin, lowercased, without Arabic vowel marks) and digits, joined by single hyphens.",
       "params": [
@@ -7598,7 +7976,7 @@
       "name": "deleteCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 553,
+      "line": 585,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[]): Promise<number>",
       "summary": "Deletes collections (never their products).",
       "params": [
@@ -7638,7 +8016,7 @@
       "name": "deleteProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 565,
+      "line": 575,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<number>",
       "summary": "Deletes products with their options, variants, translations and market prices.",
       "params": [
@@ -7719,11 +8097,35 @@
       ]
     },
     {
+      "id": "catalog.escapeLikePattern",
+      "name": "escapeLikePattern",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 92,
+      "signature": "(text: string): string",
+      "summary": "Escapes a text for a literal match inside `ilike`.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The text."
+        }
+      ],
+      "returns": "It with `%`, `_` and `\\` escaped.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.buildConditionFilter",
+        "catalog.listProducts",
+        "catalog.listStoreVariants"
+      ]
+    },
+    {
       "id": "catalog.escapeRegex",
       "name": "escapeRegex",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 92,
+      "line": 102,
       "signature": "(text: string): string",
       "summary": "Escapes a text for use inside a PostgreSQL regular expression.",
       "params": [
@@ -7789,7 +8191,7 @@
       "name": "findProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 347,
+      "line": 357,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>",
       "summary": "Reads a product with its options, variants, translations and market prices.",
       "params": [
@@ -7829,7 +8231,7 @@
       "name": "findStoreCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 446,
+      "line": 478,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string): Promise<CollectionDetails>",
       "summary": "Reads a collection with its image and products.",
       "params": [
@@ -7868,7 +8270,7 @@
       "name": "findVariantsBySku",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/variants.ts",
-      "line": 56,
+      "line": 68,
       "signature": "(tx: TenantTransaction, skus: readonly string[]): Promise<Map<string, string>>",
       "summary": "Finds the store's variants with the given SKUs (to match stock moved between stores).",
       "params": [
@@ -7892,7 +8294,7 @@
       "name": "isCollectionVisible",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 182,
+      "line": 189,
       "signature": "(collection: { readonly published: boolean; readonly publishAt: Date | null }, now: Date = new Date()): boolean",
       "summary": "Tells whether shoppers see a collection now: published, and its time (if any) has come.",
       "params": [
@@ -7921,7 +8323,7 @@
       "name": "isConditionValueNeeded",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 170,
+      "line": 177,
       "signature": "(operator: CollectionConditionOperator): boolean",
       "summary": "Tells whether a condition's operator needs a value (`is_set` and `is_not_set` do not).",
       "params": [
@@ -7944,7 +8346,7 @@
       "name": "isProductPublished",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 76,
+      "line": 78,
       "signature": "(product: { readonly status: ProductStatus; readonly publishAt: Date | null }, now: Date = new Date()): boolean",
       "summary": "Tells whether a product is on sale now: active, and its publishing time (if any) has come.",
       "params": [
@@ -7968,7 +8370,7 @@
       "name": "listCatalogFacets",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 606,
+      "line": 616,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>",
       "summary": "Lists the product types, vendors and tags a store's products use, for the filters and the editor's suggestions.",
       "params": [
@@ -8003,7 +8405,7 @@
       "name": "listCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 467,
+      "line": 499,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CollectionListItem[]>",
       "summary": "Lists a store's collections, newest first, each with its image and product count.",
       "params": [
@@ -8039,7 +8441,7 @@
       "name": "listConditionOperators",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 158,
+      "line": 165,
       "signature": "(field: CollectionConditionField): readonly CollectionConditionOperator[]",
       "summary": "Lists the operators a condition field allows, in the order the editor offers them.",
       "params": [
@@ -8061,7 +8463,7 @@
       "name": "listMatchingProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 523,
+      "line": 555,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, rules: CollectionRulesInput, limit: number): Promise<CollectionPreview>",
       "summary": "Shows which products conditions would select, before the collection is saved.",
       "params": [
@@ -8105,7 +8507,7 @@
       "name": "listProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 443,
+      "line": 453,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>",
       "summary": "Lists a store's products, most recently changed first: by status tab, search (title or SKU) and filters (type, vendor, tag), a page at a time.",
       "params": [
@@ -8132,6 +8534,7 @@
       ],
       "see": [],
       "calls": [
+        "catalog.escapeLikePattern",
         "catalog.parseCatalogInput",
         "catalog.readCoverImages",
         "catalog.requireCatalogAccess",
@@ -8142,11 +8545,50 @@
       ]
     },
     {
+      "id": "catalog.listStoreVariants",
+      "name": "listStoreVariants",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/variants.ts",
+      "line": 102,
+      "signature": "(tx: TenantTransaction, filter: StoreVariantFilter): Promise<VariantSummary[]>",
+      "summary": "Lists the store's variants that match a filter, for stock screens (P2-08): the inventory list and the products' stock column.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A transaction in the store's context."
+        },
+        {
+          "name": "filter",
+          "description": "Products, a search, a collection, and whether only tracked ones."
+        }
+      ],
+      "returns": "Their summaries, by product title then position (at most 20,000).",
+      "throws": [],
+      "see": [
+        {
+          "target": "listVariantSummaries",
+          "reason": "the same by variant id."
+        },
+        {
+          "target": "buildCollectionMembershipFilter",
+          "reason": "the collection filter."
+        }
+      ],
+      "calls": [
+        "catalog.buildCollectionMembershipFilter",
+        "catalog.escapeLikePattern"
+      ],
+      "calledBy": [
+        "inventory.listProductStock",
+        "inventory.listStoreStock"
+      ]
+    },
+    {
       "id": "catalog.listVariantCombinations",
       "name": "listVariantCombinations",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 90,
+      "line": 92,
       "signature": "(options: readonly { readonly values: readonly string[] }[]): string[][]",
       "summary": "Lists every combination of option values, in option order (the variants the editor offers to create). A product with no options has one, empty, combination.",
       "params": [
@@ -8168,7 +8610,7 @@
       "name": "listVariantSummaries",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/variants.ts",
-      "line": 36,
+      "line": 48,
       "signature": "(tx: TenantTransaction, variantIds: readonly string[]): Promise<VariantSummary[]>",
       "summary": "Reads variants of the store in the transaction's context, by id.",
       "params": [
@@ -8201,7 +8643,7 @@
       "name": "parseCatalogInput",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/inputs.ts",
-      "line": 295,
+      "line": 299,
       "signature": "(schema: S, input: unknown): z.output<S>",
       "summary": "Validates input, naming the field at fault.",
       "params": [
@@ -8244,7 +8686,7 @@
       "name": "readCoverImages",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 407,
+      "line": 417,
       "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<Map<string, MediaAsset>>",
       "summary": "Reads the first image of each listed product.",
       "params": [
@@ -8272,7 +8714,7 @@
       "name": "registerCatalogGraphql",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/graphql.ts",
-      "line": 305,
+      "line": 307,
       "signature": "(): void",
       "summary": "Registers the catalog's (and the editor's media) types and fields on the shared builder.",
       "params": [],
@@ -8371,6 +8813,33 @@
       ],
       "calledBy": [
         "catalog.registerCatalogGraphql"
+      ]
+    },
+    {
+      "id": "catalog.registerProductStockSource",
+      "name": "registerProductStockSource",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 127,
+      "signature": "(source: ProductStockSource): void",
+      "summary": "Registers how stock is summed for `inventory_stock` conditions; the inventory module calls it once at start-up (dependency inversion: catalog does not import inventory).",
+      "params": [
+        {
+          "name": "source",
+          "description": "Builds the available stock of the given variant ids."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "connectInventoryToCatalog",
+          "reason": "the inventory side."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "inventory.connectInventoryToCatalog"
       ]
     },
     {
@@ -8611,7 +9080,7 @@
       "name": "setCollectionsPublished",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 581,
+      "line": 613,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>",
       "summary": "Shows or hides collections on the online store in one go.",
       "params": [
@@ -8702,7 +9171,7 @@
       "name": "setProductsStatus",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 535,
+      "line": 545,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status (activate, archive, back to draft) in one go.",
       "params": [
@@ -8746,7 +9215,7 @@
       "name": "updateCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 407,
+      "line": 439,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Saves a collection as sent (its picked products are replaced). The handle changes only when one is sent; a taken one is refused, since the merchant chose it.",
       "params": [
@@ -8797,7 +9266,7 @@
       "name": "updateProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 307,
+      "line": 317,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Saves a product: its fields, options and variants as sent. Variants sent with their id keep it; those left out are deleted. The handle changes only when one is sent (a taken one is refused, not renumbered, since the merchant chose it).",
       "params": [
@@ -9634,8 +10103,12 @@
         "inventory.findTransfer",
         "inventory.linkStoreLocation",
         "inventory.listInventoryMovements",
+        "inventory.listLocationStock",
         "inventory.listLocations",
+        "inventory.listProductStock",
         "inventory.listStoreLocations",
+        "inventory.listStoreStock",
+        "inventory.listStoreStockLocations",
         "inventory.listTransferStock",
         "inventory.listTransfers",
         "inventory.removeStoreLocation",
@@ -11228,7 +11701,9 @@
       ],
       "calledBy": [
         "admin.PricingCard",
+        "admin.VariantsCard",
         "admin.formatMinorAmount",
+        "admin.formatStockSummary",
         "i18n.I18nProvider",
         "i18n.formatCurrency"
       ]
@@ -11529,6 +12004,7 @@
         "admin.SignInPage",
         "admin.SignUpPage",
         "admin.StatusCard",
+        "admin.StockStatusBadge",
         "admin.StoreReadyPage",
         "admin.StoreStatusBadge",
         "admin.StoresPage",
@@ -12046,6 +12522,31 @@
       ]
     },
     {
+      "id": "inventory.buildVariantStockSum",
+      "name": "buildVariantStockSum",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/levels.ts",
+      "line": 316,
+      "signature": "(variantIds: SQL): SQL",
+      "summary": "Builds the available stock of some variants as SQL (on hand less reserved, summed over the store's locations; RLS keeps it to the store). Catalog uses it for `inventory_stock` collection conditions without reading inventory tables.",
+      "params": [
+        {
+          "name": "variantIds",
+          "description": "A subquery of variant ids (built by catalog)."
+        }
+      ],
+      "returns": "The SQL sum, 0 when there is no stock.",
+      "throws": [],
+      "see": [
+        {
+          "target": "connectInventoryToCatalog",
+          "reason": "registers it."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "inventory.calculateAvailable",
       "name": "calculateAvailable",
       "module": "inventory",
@@ -12063,7 +12564,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "inventory.listLocationStock"
+      ]
     },
     {
       "id": "inventory.calculateCapacityPercent",
@@ -12088,6 +12591,40 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "inventory.calculateStockStatus",
+      "name": "calculateStockStatus",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/rules.ts",
+      "line": 90,
+      "signature": "(available: number, variant: { readonly trackQuantity: boolean; readonly lowStockThreshold: number }): StockStatus",
+      "summary": "Tells where a variant's stock stands: `out` at zero, `low` at or below its alert level, `in` above it, and `untracked` when stock is not counted for it.",
+      "params": [
+        {
+          "name": "available",
+          "description": "Units available."
+        },
+        {
+          "name": "variant",
+          "description": "Whether stock is counted, and the variant's low-stock alert level."
+        },
+        {
+          "name": "variant.trackQuantity",
+          "description": "Whether stock is counted."
+        },
+        {
+          "name": "variant.lowStockThreshold",
+          "description": "The alert level."
+        }
+      ],
+      "returns": "The status.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "inventory.listLocationStock"
+      ]
     },
     {
       "id": "inventory.cancelTransfer",
@@ -12153,6 +12690,34 @@
       "calledBy": []
     },
     {
+      "id": "inventory.connectInventoryToCatalog",
+      "name": "connectInventoryToCatalog",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/stock.ts",
+      "line": 390,
+      "signature": "(): void",
+      "summary": "Connects inventory to catalog at start-up: registers how a product's stock is summed, for `inventory_stock` collection conditions.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerProductStockSource",
+          "reason": "the catalog side."
+        },
+        {
+          "target": "buildVariantStockSum",
+          "reason": "the sum."
+        }
+      ],
+      "calls": [
+        "catalog.registerProductStockSource"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
       "id": "inventory.createLocation",
       "name": "createLocation",
       "module": "inventory",
@@ -12191,6 +12756,7 @@
       "calls": [
         "db.runInTenantContext",
         "inventory.parseInventoryInput",
+        "inventory.requireLocationSummary",
         "inventory.requireWarehouseReach"
       ],
       "calledBy": [
@@ -12236,6 +12802,7 @@
       "calls": [
         "db.runInTenantContext",
         "inventory.parseInventoryInput",
+        "inventory.readStoreLocations",
         "inventory.requireStoreInventoryAccess"
       ],
       "calledBy": [
@@ -12325,6 +12892,7 @@
       "see": [],
       "calls": [
         "db.runInTenantContext",
+        "inventory.requireLocationSummary",
         "inventory.requireWarehouseReach"
       ],
       "calledBy": [
@@ -12444,6 +13012,7 @@
       "calls": [
         "db.runInTenantContext",
         "inventory.parseInventoryInput",
+        "inventory.readStoreLocations",
         "inventory.requireStoreInventoryAccess"
       ],
       "calledBy": [
@@ -12539,6 +13108,95 @@
       ]
     },
     {
+      "id": "inventory.listLocationStock",
+      "name": "listLocationStock",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/stock.ts",
+      "line": 336,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string, locationId: string): Promise<LocationStock>",
+      "summary": "Reads a location's stock per store in reach: low-stock counts, and each SKU with every store's quantities, grouped across stores by SKU (screen 11). Each store is read in its own context, so only its variants are seen.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs warehouses: view in at least one store)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        }
+      ],
+      "returns": "The location's stock, SKUs by product title.",
+      "throws": [
+        "InventoryError `NOT_FOUND`."
+      ],
+      "see": [
+        {
+          "target": "readStoreStock",
+          "reason": "each store's levels with their variants."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.calculateAvailable",
+        "inventory.calculateStockStatus",
+        "inventory.readStoreStock",
+        "inventory.requireLocationSummary",
+        "inventory.requireWarehouseReach"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.listProductStock",
+      "name": "listProductStock",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/stock.ts",
+      "line": 238,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<ProductStock[]>",
+      "summary": "Reads products' stock: each variant's available units per location, and per product the total, how many locations hold it, and whether it is low (screens 15 and 18).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productIds",
+          "description": "The products (up to 250); others' are not seen."
+        }
+      ],
+      "returns": "One entry per product found, in the order asked.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.listStoreVariants",
+        "db.runInTenantContext",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
       "id": "inventory.listStockLocationIds",
       "name": "listStockLocationIds",
       "module": "inventory",
@@ -12565,7 +13223,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "inventory.applyInventoryAdjustment"
+        "inventory.applyInventoryAdjustment",
+        "inventory.listStoreStock"
       ]
     },
     {
@@ -12597,6 +13256,95 @@
       "see": [],
       "calls": [
         "db.runInTenantContext",
+        "inventory.readStoreLocations",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.listStoreStock",
+      "name": "listStoreStock",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/stock.ts",
+      "line": 167,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, query: StoreStockQuery): Promise<StoreStockPage>",
+      "summary": "Lists a store's tracked variants with their quantities at one of its locations (screen 16): searched by title or SKU, filtered by stock status or collection, a page at a time.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "query",
+          "description": "The location, search, status, collection and page."
+        }
+      ],
+      "returns": "The page and how many rows match in all.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` (`locationId` not the store's)."
+      ],
+      "see": [
+        {
+          "target": "listStoreVariants",
+          "reason": "the variants, from catalog."
+        }
+      ],
+      "calls": [
+        "catalog.listStoreVariants",
+        "db.runInTenantContext",
+        "inventory.listStockLocationIds",
+        "inventory.parseInventoryInput",
+        "inventory.requireStoreInventoryAccess"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.listStoreStockLocations",
+      "name": "listStoreStockLocations",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/stock.ts",
+      "line": 129,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreStockLocation[]>",
+      "summary": "Lists the locations a store holds stock in, with its units there (screen 16's cards).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Its locations that are not archived, in priority order.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "listStoreLocations",
+          "reason": "the same links for settings (screen 44)."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "inventory.readStoreLocations",
         "inventory.requireStoreInventoryAccess"
       ],
       "calledBy": [
@@ -12756,12 +13504,46 @@
         "inventory.createTransfer",
         "inventory.linkStoreLocation",
         "inventory.listInventoryMovements",
+        "inventory.listProductStock",
+        "inventory.listStoreStock",
         "inventory.listTransferStock",
         "inventory.listTransfers",
         "inventory.removeStoreLocation",
         "inventory.saveStoreInventorySettings",
         "inventory.sortStoreLocations",
         "inventory.updateLocation",
+        "inventory.updateStoreLocation"
+      ]
+    },
+    {
+      "id": "inventory.readStoreLocations",
+      "name": "readStoreLocations",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 300,
+      "signature": "(tx: TenantTransaction, storeId: string): Promise<StoreLocation[]>",
+      "summary": "Reads a store's locations in priority order (screen 44).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Its linked locations.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "inventory.createStoreLocation",
+        "inventory.linkStoreLocation",
+        "inventory.listStoreLocations",
+        "inventory.listStoreStockLocations",
+        "inventory.removeStoreLocation",
+        "inventory.sortStoreLocations",
         "inventory.updateStoreLocation"
       ]
     },
@@ -12806,6 +13588,7 @@
         "catalog.listVariantSummaries"
       ],
       "calledBy": [
+        "inventory.listLocationStock",
         "inventory.listTransferStock"
       ]
     },
@@ -12814,7 +13597,7 @@
       "name": "registerInventoryGraphql",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/graphql.ts",
-      "line": 347,
+      "line": 468,
       "signature": "(): void",
       "summary": "Registers the inventory module's types and fields on the shared builder.",
       "params": [],
@@ -12831,6 +13614,7 @@
         "core.requireViewer",
         "inventory.applyInventoryAdjustment",
         "inventory.cancelTransfer",
+        "inventory.connectInventoryToCatalog",
         "inventory.createLocation",
         "inventory.createStoreLocation",
         "inventory.createTransfer",
@@ -12839,8 +13623,12 @@
         "inventory.findTransfer",
         "inventory.linkStoreLocation",
         "inventory.listInventoryMovements",
+        "inventory.listLocationStock",
         "inventory.listLocations",
+        "inventory.listProductStock",
         "inventory.listStoreLocations",
+        "inventory.listStoreStock",
+        "inventory.listStoreStockLocations",
         "inventory.listTransferStock",
         "inventory.listTransfers",
         "inventory.markTransferReceived",
@@ -12890,10 +13678,47 @@
       "calls": [
         "db.runInTenantContext",
         "inventory.parseInventoryInput",
+        "inventory.readStoreLocations",
         "inventory.requireStoreInventoryAccess"
       ],
       "calledBy": [
         "inventory.registerInventoryGraphql"
+      ]
+    },
+    {
+      "id": "inventory.requireLocationSummary",
+      "name": "requireLocationSummary",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/locations.ts",
+      "line": 145,
+      "signature": "(tx: TenantTransaction, reach: StoreAreaReach, locationId: string): Promise<LocationSummary>",
+      "summary": "Reads one location the person can see, or refuses.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "reach",
+          "description": "The stores the person reaches."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        }
+      ],
+      "returns": "Its summary.",
+      "throws": [
+        "InventoryError `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "inventory.createLocation",
+        "inventory.findLocation",
+        "inventory.listLocationStock",
+        "inventory.setLocationArchived",
+        "inventory.updateLocation"
       ]
     },
     {
@@ -12940,7 +13765,10 @@
         "inventory.findStoreInventorySettings",
         "inventory.linkStoreLocation",
         "inventory.listInventoryMovements",
+        "inventory.listProductStock",
         "inventory.listStoreLocations",
+        "inventory.listStoreStock",
+        "inventory.listStoreStockLocations",
         "inventory.removeStoreLocation",
         "inventory.saveStoreInventorySettings",
         "inventory.sortStoreLocations",
@@ -12991,6 +13819,7 @@
         "inventory.createTransfer",
         "inventory.findLocation",
         "inventory.findTransfer",
+        "inventory.listLocationStock",
         "inventory.listLocations",
         "inventory.listTransferStock",
         "inventory.listTransfers",
@@ -13111,6 +13940,7 @@
       "see": [],
       "calls": [
         "db.runInTenantContext",
+        "inventory.requireLocationSummary",
         "inventory.requireWarehouseReach"
       ],
       "calledBy": [
@@ -13151,6 +13981,7 @@
       "calls": [
         "db.runInTenantContext",
         "inventory.parseInventoryInput",
+        "inventory.readStoreLocations",
         "inventory.requireStoreInventoryAccess"
       ],
       "calledBy": [
@@ -13195,6 +14026,7 @@
       "calls": [
         "db.runInTenantContext",
         "inventory.parseInventoryInput",
+        "inventory.requireLocationSummary",
         "inventory.requireWarehouseReach"
       ],
       "calledBy": [
@@ -13239,6 +14071,7 @@
       "calls": [
         "db.runInTenantContext",
         "inventory.parseInventoryInput",
+        "inventory.readStoreLocations",
         "inventory.requireStoreInventoryAccess"
       ],
       "calledBy": [
@@ -17569,6 +18402,7 @@
         "admin.InventoryCard",
         "admin.MediaCard",
         "admin.RichTextEditor",
+        "admin.VariantsCard",
         "ui.Alert",
         "ui.Avatar",
         "ui.Badge",
@@ -17689,7 +18523,7 @@
       "name": "readInitials",
       "module": "ui",
       "file": "packages/ui/src/components/avatar.tsx",
-      "line": 68,
+      "line": 71,
       "signature": "(name: string): string",
       "summary": "Makes up to two initials from a name, for `Avatar`'s fallback.",
       "params": [

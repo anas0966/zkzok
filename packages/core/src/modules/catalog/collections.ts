@@ -23,13 +23,14 @@ import {
 import {
   createProductHandle,
   type CollectionCondition,
+  type CollectionConditionOperator,
   type CollectionKind,
   type CollectionMatch,
   type CollectionSortOrder,
   type ProductStatus,
 } from './rules.ts';
 import { collectionProducts, collections, products, productVariants } from './schema.ts';
-import { OUTER_PRODUCT_ID, findFreeHandle, readCoverImages } from './service.ts';
+import { OUTER_PRODUCT_ID, escapeLikePattern, findFreeHandle, readCoverImages } from './service.ts';
 
 export type Collection = typeof collections.$inferSelect;
 
@@ -78,16 +79,6 @@ const TEXT_COLUMNS = {
 const COLLECTION_LIST_LIMIT = 250;
 
 /**
- * Escapes a text for a literal match inside `ilike`.
- *
- * @param text - The text.
- * @returns It with `%`, `_` and `\` escaped.
- */
-function escapeLikePattern(text: string): string {
-  return text.replace(/[\\%_]/gu, '\\$&');
-}
-
-/**
  * Tests whether a product has a variant meeting a condition.
  *
  * @param test - The condition on the variant.
@@ -95,6 +86,46 @@ function escapeLikePattern(text: string): string {
  */
 function matchAnyVariant(test: SQL): SQL {
   return sql`exists (select 1 from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID} and ${test})`;
+}
+
+/**
+ * Compares a number in SQL with a condition's value (`greater_than`, `less_than`, `equals`).
+ *
+ * @param left - The number being tested (a column or an expression).
+ * @param operator - The operator (a numeric one).
+ * @param value - The validated whole number, as text.
+ * @returns The SQL test, with the value bound.
+ */
+function buildNumberComparison(
+  left: SQL | typeof productVariants.priceMinor,
+  operator: CollectionConditionOperator,
+  value: string,
+): SQL {
+  const number = Number(value);
+  if (operator === 'greater_than') return sql`${left} > ${number}`;
+  if (operator === 'less_than') return sql`${left} < ${number}`;
+  return sql`${left} = ${number}`;
+}
+
+/**
+ * Builds the available stock of a set of variants as SQL. Inventory owns stock, so it provides
+ * this (catalog never reads inventory tables): catalog passes the product's variant ids.
+ */
+export type ProductStockSource = (variantIds: SQL) => SQL;
+
+/** The registered stock source (see {@link registerProductStockSource}). */
+let buildProductStock: ProductStockSource | null = null;
+
+/**
+ * Registers how stock is summed for `inventory_stock` conditions; the inventory module calls it
+ * once at start-up (dependency inversion: catalog does not import inventory).
+ *
+ * @param source - Builds the available stock of the given variant ids.
+ * @returns Nothing.
+ * @see connectInventoryToCatalog - the inventory side.
+ */
+export function registerProductStockSource(source: ProductStockSource): void {
+  buildProductStock = source;
 }
 
 /**
@@ -112,13 +143,14 @@ export function buildConditionFilter(condition: CollectionCondition): SQL {
     return operator === 'equals' ? tagged : not(tagged);
   }
   if (field === 'price') {
-    const amount = Number(value);
-    const comparisons = {
-      greater_than: sql`${productVariants.priceMinor} > ${amount}`,
-      less_than: sql`${productVariants.priceMinor} < ${amount}`,
-      equals: sql`${productVariants.priceMinor} = ${amount}`,
-    } as const;
-    return matchAnyVariant(comparisons[operator as keyof typeof comparisons]);
+    return matchAnyVariant(buildNumberComparison(productVariants.priceMinor, operator, value));
+  }
+  if (field === 'inventory_stock') {
+    if (!buildProductStock) throw new Error('No product stock source is registered.');
+    const stock = buildProductStock(
+      sql`select ${productVariants.id} from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID}`,
+    );
+    return buildNumberComparison(stock, operator, value);
   }
   if (field === 'compare_at_price') {
     const set = matchAnyVariant(sql`${productVariants.compareAtPriceMinor} is not null`);
@@ -595,4 +627,33 @@ export async function setCollectionsPublished(
       .returning({ id: collections.id });
     return changed.length;
   });
+}
+
+/**
+ * Builds the SQL test on `products` for "is in this collection", for other modules' filters
+ * (the inventory screen's collection filter, P2-08). A collection not in the store holds none.
+ *
+ * @param tx - The store's transaction.
+ * @param collectionId - The collection.
+ * @returns The test: picked products for a manual collection, its conditions otherwise.
+ * @see buildCollectionFilter - an automated collection's conditions.
+ */
+export async function buildCollectionMembershipFilter(
+  tx: TenantTransaction,
+  collectionId: string,
+): Promise<SQL> {
+  const [collection] = z.uuid().safeParse(collectionId).success
+    ? await tx.select().from(collections).where(eq(collections.id, collectionId))
+    : [];
+  if (!collection) return sql`false`;
+  if (collection.kind === 'automated') {
+    return buildCollectionFilter(collection.match, collection.conditions);
+  }
+  return inArray(
+    products.id,
+    tx
+      .select({ id: collectionProducts.productId })
+      .from(collectionProducts)
+      .where(eq(collectionProducts.collectionId, collectionId)),
+  );
 }

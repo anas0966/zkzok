@@ -39,12 +39,28 @@ import {
   FULFILMENT_RULES,
   LOCATION_KINDS,
   TRANSFER_REASONS,
+  STOCK_STATUSES,
   TRANSFER_STATUSES,
   calculateAvailable,
   calculateCapacityPercent,
   type FulfilmentRule,
   type MovementReason,
 } from './rules.ts';
+import {
+  connectInventoryToCatalog,
+  listLocationStock,
+  listProductStock,
+  listStoreStock,
+  listStoreStockLocations,
+  type InventoryStockRow,
+  type LocationSkuStock,
+  type LocationStock,
+  type ProductStock,
+  type SkuStoreStock,
+  type StoreStockLocation,
+  type StoreStockPage,
+  type VariantStock,
+} from './stock.ts';
 import {
   cancelTransfer,
   createTransfer,
@@ -71,6 +87,7 @@ const MovementReasonEnum = builder.enumType('MovementReason', {
 const TransferStatusEnum = builder.enumType('TransferStatus', { values: TRANSFER_STATUSES });
 const TransferReasonEnum = builder.enumType('TransferReason', { values: TRANSFER_REASONS });
 const FulfilmentRuleEnum = builder.enumType('FulfilmentRule', { values: FULFILMENT_RULES });
+const StockStatusEnum = builder.enumType('StockStatus', { values: STOCK_STATUSES });
 
 const InventoryVariantType = builder.objectRef<VariantSummary>('InventoryVariant').implement({
   description: 'A variant as stock screens name it.',
@@ -80,6 +97,8 @@ const InventoryVariantType = builder.objectRef<VariantSummary>('InventoryVariant
     productTitle: t.exposeString('productTitle'),
     optionValues: t.exposeStringList('optionValues'),
     sku: t.exposeString('sku', { nullable: true }),
+    trackQuantity: t.exposeBoolean('trackQuantity'),
+    lowStockThreshold: t.exposeInt('lowStockThreshold'),
   }),
 });
 
@@ -155,6 +174,108 @@ const StoreInventorySettingsType = builder
       protectOtherStores: t.exposeBoolean('protectOtherStores'),
     }),
   });
+
+const StoreStockLocationType = builder
+  .objectRef<StoreStockLocation>('StoreStockLocation')
+  .implement({
+    description: 'Screen 16: a location the store holds stock in, with its units there.',
+    fields: (t) => ({
+      location: t.field({ type: StoreLocationType, resolve: (row) => row }),
+      onHand: t.exposeInt('onHand'),
+      skuCount: t.exposeInt('skuCount'),
+    }),
+  });
+
+const InventoryStockRowType = builder.objectRef<InventoryStockRow>('InventoryStockRow').implement({
+  description: 'Screen 16: a tracked variant’s quantities at one location.',
+  fields: (t) => ({
+    variant: t.field({ type: InventoryVariantType, resolve: (row) => row.variant }),
+    onHand: t.exposeInt('onHand'),
+    reserved: t.exposeInt('reserved'),
+    incoming: t.exposeInt('incoming'),
+    available: t.exposeInt('available'),
+    status: t.field({ type: StockStatusEnum, resolve: (row) => row.status }),
+  }),
+});
+
+const StoreStockPageType = builder.objectRef<StoreStockPage>('StoreStockPage').implement({
+  fields: (t) => ({
+    total: t.exposeInt('total'),
+    rows: t.field({ type: [InventoryStockRowType], resolve: (page) => page.rows }),
+  }),
+});
+
+const VariantStockLevelType = builder
+  .objectRef<VariantStock['levels'][number]>('VariantStockLevel')
+  .implement({
+    fields: (t) => ({ locationId: t.exposeID('locationId'), available: t.exposeInt('available') }),
+  });
+
+const VariantStockType = builder.objectRef<VariantStock>('VariantStock').implement({
+  fields: (t) => ({
+    variantId: t.exposeID('variantId'),
+    status: t.field({ type: StockStatusEnum, resolve: (row) => row.status }),
+    available: t.exposeInt('available'),
+    levels: t.field({ type: [VariantStockLevelType], resolve: (row) => row.levels }),
+  }),
+});
+
+const ProductStockType = builder.objectRef<ProductStock>('ProductStock').implement({
+  description: 'Screens 15 and 18: a product’s stock, and each variant’s per location.',
+  fields: (t) => ({
+    productId: t.exposeID('productId'),
+    tracked: t.exposeBoolean('tracked'),
+    available: t.exposeInt('available'),
+    locationCount: t.exposeInt('locationCount'),
+    status: t.field({ type: StockStatusEnum, resolve: (row) => row.status }),
+    variants: t.field({ type: [VariantStockType], resolve: (row) => row.variants }),
+  }),
+});
+
+const SkuStoreStockType = builder.objectRef<SkuStoreStock>('SkuStoreStock').implement({
+  fields: (t) => ({
+    storeId: t.exposeID('storeId'),
+    onHand: t.exposeInt('onHand'),
+    available: t.exposeInt('available'),
+    status: t.field({ type: StockStatusEnum, resolve: (row) => row.status }),
+  }),
+});
+
+const LocationSkuStockType = builder.objectRef<LocationSkuStock>('LocationSkuStock').implement({
+  fields: (t) => ({
+    sku: t.exposeString('sku', { nullable: true }),
+    productTitle: t.exposeString('productTitle'),
+    optionValues: t.exposeStringList('optionValues'),
+    stores: t.field({ type: [SkuStoreStockType], resolve: (row) => row.stores }),
+  }),
+});
+
+const LocationStoreLowStockType = builder
+  .objectRef<LocationStock['stores'][number]>('LocationStoreLowStock')
+  .implement({
+    fields: (t) => ({
+      storeId: t.exposeID('storeId'),
+      lowStockCount: t.exposeInt('lowStockCount'),
+    }),
+  });
+
+const LocationStockType = builder.objectRef<LocationStock>('LocationStock').implement({
+  description: 'Screen 11: a location’s stock by store and by SKU.',
+  fields: (t) => ({
+    stores: t.field({ type: [LocationStoreLowStockType], resolve: (row) => row.stores }),
+    skus: t.field({ type: [LocationSkuStockType], resolve: (row) => row.skus }),
+  }),
+});
+
+const StoreStockFilterInputType = builder.inputType('StoreStockFilterInput', {
+  fields: (t) => ({
+    locationId: t.id({ required: true }),
+    search: t.string(),
+    status: t.field({ type: StockStatusEnum }),
+    lowOnly: t.boolean(),
+    collectionId: t.id(),
+  }),
+});
 
 const InventoryLevelType = builder.objectRef<InventoryLevel>('InventoryLevel').implement({
   fields: (t) => ({
@@ -345,7 +466,75 @@ function requireStoreArea(area: 'settings' | 'products', access: 'view' | 'edit'
  * @see createGraphqlSchema - where it is called.
  */
 export function registerInventoryGraphql(): void {
+  connectInventoryToCatalog();
   builder.queryFields((t) => ({
+    locationStock: t.field({
+      type: LocationStockType,
+      authScopes: requireAccountWarehouses('view'),
+      args: { accountId: t.arg.id({ required: true }), locationId: t.arg.id({ required: true }) },
+      resolve: (_root, { accountId, locationId }, context) => {
+        const signedIn = requireViewer(context);
+        return listLocationStock(
+          signedIn.database,
+          signedIn.viewer.userId,
+          accountId,
+          locationId,
+        ).catch(rethrowAsGraphqlError);
+      },
+    }),
+    storeStockLocations: t.field({
+      type: [StoreStockLocationType],
+      description: 'Screen 16: the store’s locations with its units there.',
+      authScopes: requireStoreArea('products', 'view'),
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) => {
+        const signedIn = requireViewer(context);
+        return listStoreStockLocations(signedIn.database, signedIn.viewer.userId, storeId).catch(
+          rethrowAsGraphqlError,
+        );
+      },
+    }),
+    storeStock: t.field({
+      type: StoreStockPageType,
+      description: 'Screen 16: tracked variants and their quantities at one location.',
+      authScopes: requireStoreArea('products', 'view'),
+      args: {
+        storeId: t.arg.id({ required: true }),
+        filter: t.arg({ type: StoreStockFilterInputType, required: true }),
+        limit: t.arg.int(),
+        offset: t.arg.int(),
+      },
+      resolve: (_root, { storeId, filter, limit, offset }, context) => {
+        const signedIn = requireViewer(context);
+        const { status, ...rest } = removeNullFields(filter);
+        if (status === 'untracked') return { total: 0, rows: [] };
+        return listStoreStock(signedIn.database, signedIn.viewer.userId, storeId, {
+          ...rest,
+          locationId: filter.locationId,
+          ...(status ? { status } : {}),
+          ...(limit === null || limit === undefined ? {} : { limit }),
+          ...(offset === null || offset === undefined ? {} : { offset }),
+        }).catch(rethrowAsGraphqlError);
+      },
+    }),
+    productStock: t.field({
+      type: [ProductStockType],
+      description: 'Screens 15 and 18: products’ stock.',
+      authScopes: requireStoreArea('products', 'view'),
+      args: {
+        storeId: t.arg.id({ required: true }),
+        productIds: t.arg.idList({ required: true }),
+      },
+      resolve: (_root, { storeId, productIds }, context) => {
+        const signedIn = requireViewer(context);
+        return listProductStock(
+          signedIn.database,
+          signedIn.viewer.userId,
+          storeId,
+          productIds.map(String),
+        ).catch(rethrowAsGraphqlError);
+      },
+    }),
     locations: t.field({
       type: [LocationType],
       description: 'Screen 11: the account’s locations with their totals.',

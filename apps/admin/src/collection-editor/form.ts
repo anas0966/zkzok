@@ -118,10 +118,13 @@ export function updateConditionField(
  * What kind of value a condition field takes.
  *
  * @param field - The field.
- * @returns `amount`, `date` or `text`.
+ * @returns `amount` (money), `count` (whole units), `date` or `text`.
  */
-export function readValueKind(field: CollectionConditionField): 'amount' | 'date' | 'text' {
+export function readValueKind(
+  field: CollectionConditionField,
+): 'amount' | 'count' | 'date' | 'text' {
   if (field === 'price') return 'amount';
+  if (field === 'inventory_stock') return 'count';
   if (field === 'created_at') return 'date';
   return 'text';
 }
@@ -190,6 +193,9 @@ export function convertConditionsToRules(
       const minor = parseMinorUnits(value, currency);
       if (minor === null) errors[field] = 'amount';
       return { field: condition.field, operator: condition.operator, value: String(minor ?? 0) };
+    }
+    if (condition.field === 'inventory_stock' && value !== '' && !/^\d{1,8}$/u.test(value)) {
+      errors[field] = 'invalid';
     }
     return { field: condition.field, operator: condition.operator, value };
   });

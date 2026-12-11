@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Alert } from '../src/components/alert.tsx';
-import { Avatar } from '../src/components/avatar.tsx';
+import { Avatar, readInitials } from '../src/components/avatar.tsx';
 import { Badge } from '../src/components/badge.tsx';
 import { Progress } from '../src/components/progress.tsx';
 import { Skeleton } from '../src/components/skeleton.tsx';
@@ -25,6 +25,16 @@ describe('Badge', () => {
     expect(badge).toHaveClass('bg-primary', 'rounded-sm', 'px-2', 'py-0.5', 'text-label-small');
     expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(badge.querySelector('svg')).toHaveAttribute('width', '12');
+  });
+});
+
+describe('readInitials', () => {
+  it('takes whole characters from the first two words', () => {
+    expect(readInitials('Urban Threads')).toBe('UT');
+    expect(readInitials('ركن الأطفال')).toBe('را');
+    expect(readInitials('  Kids ')).toBe('K');
+    // A letter with a combining accent stays one initial.
+    expect(readInitials('E\u0301mile Zola')).toBe('E\u0301Z');
   });
 });
 

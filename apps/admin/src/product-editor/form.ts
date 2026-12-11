@@ -38,6 +38,8 @@ export interface VariantForm {
   readonly price: string;
   readonly sku: string;
   readonly barcode: string;
+  /** Its low-stock alert level, as typed. */
+  readonly lowStock: string;
 }
 
 /** Fields every variant shares (the pricing, inventory and shipping cards). */
@@ -52,6 +54,8 @@ export interface SharedVariantForm {
   readonly barcode: string;
   readonly trackQuantity: boolean;
   readonly continueSelling: boolean;
+  /** The low-stock alert level of a product without options, and of new variants. */
+  readonly lowStock: string;
   readonly physical: boolean;
   readonly weightKg: string;
   readonly lengthCm: string;
@@ -123,6 +127,7 @@ const EMPTY_SHARED: SharedVariantForm = {
   barcode: '',
   trackQuantity: true,
   continueSelling: false,
+  lowStock: '5',
   physical: true,
   weightKg: '',
   lengthCm: '',
@@ -211,6 +216,7 @@ export function convertProductToForm(product: ProductRecord, currency: StoreCurr
         barcode: first.barcode ?? '',
         trackQuantity: first.trackQuantity,
         continueSelling: first.continueSellingWhenOutOfStock,
+        lowStock: String(first.lowStockThreshold),
         physical: first.requiresShipping,
         weightKg: formatOptionalMeasure(first.weightGrams, WEIGHT_DIGITS),
         lengthCm: formatOptionalMeasure(first.lengthMm, DIMENSION_DIGITS),
@@ -249,6 +255,7 @@ export function convertProductToForm(product: ProductRecord, currency: StoreCurr
           price: formatMinorUnits(variant.priceMinor, currency),
           sku: variant.sku ?? '',
           barcode: variant.barcode ?? '',
+          lowStock: String(variant.lowStockThreshold),
         }))
       : [],
   };
@@ -278,9 +285,23 @@ export function syncVariantsWithOptions(form: ProductForm): ProductForm {
         price: form.shared.price,
         sku: '',
         barcode: '',
+        lowStock: form.shared.lowStock,
       },
   );
   return { ...form, variants };
+}
+
+/**
+ * Reads a low-stock alert level as typed: a whole number from 0.
+ *
+ * @param text - The level as typed.
+ * @returns The level, or `null` when it is not one.
+ */
+export function parseLowStockThreshold(text: string): number | null {
+  const value = text.trim();
+  if (!/^\d{1,8}$/u.test(value)) return null;
+  const level = Number(value);
+  return level <= PRODUCT_LIMITS.lowStockThreshold ? level : null;
 }
 
 /**
@@ -401,6 +422,8 @@ export function convertFormToInput(
     else if (compareAt !== null && compareAt !== undefined && compareAt <= sharedPrice) {
       errors['compareAt'] = 'compareAt';
     }
+    const lowStock = parseLowStockThreshold(shared.lowStock);
+    if (lowStock === null) errors['lowStockThreshold'] = 'invalid';
     variants = [
       {
         ...common,
@@ -409,6 +432,7 @@ export function convertFormToInput(
         priceMinor: sharedPrice ?? 0,
         sku: shared.sku.trim() || null,
         barcode: shared.barcode.trim() || null,
+        lowStockThreshold: lowStock ?? 0,
       },
     ];
   } else {
@@ -419,6 +443,8 @@ export function convertFormToInput(
       else if (compareAt !== null && compareAt !== undefined && compareAt <= price) {
         errors['compareAt'] = 'compareAt';
       }
+      const lowStock = parseLowStockThreshold(variant.lowStock);
+      if (lowStock === null) errors[`variants.${String(index)}.lowStockThreshold`] = 'invalid';
       return {
         ...common,
         ...(variant.id ? { id: variant.id } : {}),
@@ -426,6 +452,7 @@ export function convertFormToInput(
         priceMinor: price ?? 0,
         sku: variant.sku.trim() || null,
         barcode: variant.barcode.trim() || null,
+        lowStockThreshold: lowStock ?? 0,
       };
     });
   }

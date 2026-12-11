@@ -60,6 +60,7 @@ const WarehousesPage = lazyRouteComponent(() => import('./warehouses-page.tsx'),
 const WarehousePage = lazyRouteComponent(() => import('./warehouse-page.tsx'), 'WarehousePage');
 const TransfersPage = lazyRouteComponent(() => import('./transfers-page.tsx'), 'TransfersPage');
 const NewTransferPage = lazyRouteComponent(() => import('./transfers-page.tsx'), 'NewTransferPage');
+const InventoryPage = lazyRouteComponent(() => import('./inventory-page.tsx'), 'InventoryPage');
 const StoreLocationsPage = lazyRouteComponent(
   () => import('./store-locations-page.tsx'),
   'StoreLocationsPage',
@@ -358,6 +359,7 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('products/collections/new', CollectionEditorPage),
       createStoreSectionRoute('products/collections/$collectionId', CollectionEditorPage),
       createStoreSectionRoute('products/$productId', ProductEditorPage),
+      createStoreSectionRoute('inventory', InventoryPage),
       createStoreSectionRoute('customers', STORE_SECTIONS.customers),
       // Locations are the store's only settings page so far (P2-07); Settings opens them.
       createRoute({

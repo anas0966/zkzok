@@ -72,3 +72,26 @@ export function calculateCapacityPercent(units: number, capacity: number | null)
   if (!capacity) return null;
   return Math.round((units * 100) / capacity);
 }
+
+/** Where a variant's stock stands (P2-08): not counted, none, low, or enough. */
+export const STOCK_STATUSES = ['untracked', 'out', 'low', 'in'] as const;
+export type StockStatus = (typeof STOCK_STATUSES)[number];
+
+/**
+ * Tells where a variant's stock stands: `out` at zero, `low` at or below its alert level,
+ * `in` above it, and `untracked` when stock is not counted for it.
+ *
+ * @param available - Units available.
+ * @param variant - Whether stock is counted, and the variant's low-stock alert level.
+ * @param variant.trackQuantity - Whether stock is counted.
+ * @param variant.lowStockThreshold - The alert level.
+ * @returns The status.
+ */
+export function calculateStockStatus(
+  available: number,
+  variant: { readonly trackQuantity: boolean; readonly lowStockThreshold: number },
+): StockStatus {
+  if (!variant.trackQuantity) return 'untracked';
+  if (available <= 0) return 'out';
+  return available <= variant.lowStockThreshold ? 'low' : 'in';
+}

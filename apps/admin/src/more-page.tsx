@@ -184,6 +184,9 @@ export function MorePage(): React.JSX.Element {
       </RowGroup>
       <RowGroup>
         {storeId && (
+          <LinkRow to={`/s/${storeId}/inventory`} icon="box" title={t('admin.nav.inventory')} />
+        )}
+        {storeId && (
           <LinkRow to={`/s/${storeId}/settings`} icon="settings" title={t('admin.nav.settings')} />
         )}
         <button

@@ -72,7 +72,7 @@ import {
 } from './translation-form.ts';
 import { MediaCard, type MediaItem } from './media-card.tsx';
 import { TranslationsPanel, type TranslationStatus } from './translations-panel.tsx';
-import { VariantsCard } from './variants-card.tsx';
+import { VariantsCard, useVariantStockColumns } from './variants-card.tsx';
 
 /** The editor's tabs (P2-05): the product, its translation (18b), its market prices (18c). */
 type EditorTab = 'details' | 'translations' | 'markets';
@@ -195,6 +195,7 @@ function ProductEditor(): React.JSX.Element {
     retry: shouldRetryUnlessMissing,
   });
   const readOnly = !canEdit;
+  const stock = useVariantStockColumns(storeId, productId);
 
   const [saved, setSaved] = useState<EditorSnapshot | null>(null);
   const [form, setForm] = useState<ProductForm>(createEmptyProductForm);
@@ -412,6 +413,7 @@ function ProductEditor(): React.JSX.Element {
             readOnly={readOnly}
             currencyLabel={currency}
             onChange={setForm}
+            {...(stock ? { stock } : {})}
           />
           <SeoCard {...cardProps} storeAddress={store.data.address} />
         </div>

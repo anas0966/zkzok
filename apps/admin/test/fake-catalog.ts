@@ -108,6 +108,7 @@ export function createFakeProduct(fields: Partial<FakeProduct> & { title: string
         taxable: true,
         trackQuantity: true,
         continueSellingWhenOutOfStock: false,
+        lowStockThreshold: 5,
         requiresShipping: true,
         weightGrams: null,
         lengthMm: null,

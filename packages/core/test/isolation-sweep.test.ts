@@ -419,6 +419,13 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   storeInventorySettings: () =>
     `{ storeInventorySettings(storeId: "${a.storeId}") { fulfilmentRule } }`,
   inventoryMovements: () => `{ inventoryMovements(storeId: "${a.storeId}") { id } }`,
+  locationStock: () =>
+    `{ locationStock(accountId: "${a.accountId}", locationId: "${target.locationId}") { skus { sku } } }`,
+  storeStockLocations: () => `{ storeStockLocations(storeId: "${a.storeId}") { onHand } }`,
+  storeStock: () =>
+    `{ storeStock(storeId: "${a.storeId}", filter: { locationId: "${target.locationId}" }) { total } }`,
+  productStock: () =>
+    `{ productStock(storeId: "${a.storeId}", productIds: ["${target.productId}"]) { available } }`,
   createLocation: () =>
     `mutation { createLocation(accountId: "${a.accountId}", input: { name: "Leak", kind: warehouse, country: JO }) { id } }`,
   updateLocation: () =>

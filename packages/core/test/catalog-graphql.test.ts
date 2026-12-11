@@ -632,5 +632,29 @@ describe('inventory over GraphQL (P2-07)', () => {
       { delta: -10, reason: 'transfer_out' },
       { delta: 40, reason: 'received' },
     ]);
+    // Screen 16: the store's cards and rows at the warehouse.
+    expect(
+      readData(
+        await runAs(
+          owner,
+          `query ($storeId: ID!, $filter: StoreStockFilterInput!) {
+            storeStockLocations(storeId: $storeId) { onHand location { name } }
+            storeStock(storeId: $storeId, filter: $filter) {
+              total rows { available status variant { productTitle lowStockThreshold } } } }`,
+          { storeId, filter: { locationId: warehouse.id, lowOnly: false } },
+        ),
+      ),
+    ).toEqual({
+      storeStockLocations: [
+        { onHand: 30, location: { name: 'Amman Central' } },
+        { onHand: 0, location: { name: 'Abdoun' } },
+      ],
+      storeStock: {
+        total: 1,
+        rows: [
+          { available: 30, status: 'in', variant: { productTitle: 'Cap', lowStockThreshold: 5 } },
+        ],
+      },
+    });
   });
 });

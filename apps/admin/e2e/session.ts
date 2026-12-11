@@ -4,7 +4,7 @@
  * @module admin-e2e
  */
 import { randomInt, randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { waitForEmail } from '@zkzok/testing';
 import sharedAr from '@zkzok/i18n/messages/ar.json' with { type: 'json' };
 import sharedEn from '@zkzok/i18n/messages/en.json' with { type: 'json' };
@@ -317,4 +317,41 @@ export function matchMessage(message: string, values: Record<string, string>): R
     })
     .join('');
   return new RegExp(`^${pattern}$`, 'u');
+}
+
+/** What {@link createProductAsNewUser} made. */
+export interface NewUserProduct {
+  readonly storeId: string;
+  readonly productId: string;
+  readonly variantIds: string[];
+}
+
+/**
+ * Signs in as a new owner with a store, opens its products, and creates a product there
+ * through the API (the screens under test start from it).
+ *
+ * @param page - The page.
+ * @param input - The product (`ProductInput`).
+ * @returns The store, the product, and its variants in order.
+ * @see signInAsNewUser - the owner and store.
+ */
+export async function createProductAsNewUser(
+  page: Page,
+  input: Record<string, unknown>,
+): Promise<NewUserProduct> {
+  await signInAsNewUser(page);
+  await page.goto(`${ADMIN_URL}/products`);
+  await expect(page).toHaveURL(/\/s\/[0-9a-f-]{36}\/products/u);
+  const storeId = /\/s\/([0-9a-f-]{36})\//u.exec(page.url())?.[1] ?? '';
+  const created = await requestGraphqlAsPage(
+    page,
+    'mutation ($storeId: ID!, $input: ProductInput!) { createProduct(storeId: $storeId, input: $input) { id variants { id } } }',
+    { storeId, input },
+  );
+  const product = created['createProduct'] as { id: string; variants: { id: string }[] };
+  return {
+    storeId,
+    productId: product.id,
+    variantIds: product.variants.map((variant) => variant.id),
+  };
 }

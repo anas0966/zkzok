@@ -84,6 +84,7 @@ const VARIANT_INPUT = z
     taxable: z.boolean().default(true),
     trackQuantity: z.boolean().default(true),
     continueSellingWhenOutOfStock: z.boolean().default(false),
+    lowStockThreshold: z.number().int().min(0).max(PRODUCT_LIMITS.lowStockThreshold).default(5),
     requiresShipping: z.boolean().default(true),
     weightGrams: MEASURE,
     lengthMm: MEASURE,
@@ -226,10 +227,13 @@ const COLLECTION_CONDITION = z
     const valid =
       condition.field === 'price'
         ? /^\d{1,15}$/u.test(condition.value) && Number(condition.value) <= MAX_MINOR_AMOUNT
-        : condition.field === 'created_at'
-          ? CONDITION_DATE.test(condition.value) &&
-            !Number.isNaN(Date.parse(`${condition.value}T00:00:00Z`))
-          : condition.value.length > 0;
+        : condition.field === 'inventory_stock'
+          ? /^\d{1,8}$/u.test(condition.value) &&
+            Number(condition.value) <= PRODUCT_LIMITS.lowStockThreshold
+          : condition.field === 'created_at'
+            ? CONDITION_DATE.test(condition.value) &&
+              !Number.isNaN(Date.parse(`${condition.value}T00:00:00Z`))
+            : condition.value.length > 0;
     if (!valid) issues.addIssue({ code: 'custom', path: ['value'], message: 'invalid' });
   })
   .transform((condition) => ({

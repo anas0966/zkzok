@@ -2,12 +2,9 @@
 // stores, quantities changed by difference (also at once), the history, transfers between
 // locations and between stores' shares, and who may see or move which store's stock.
 import { describe, expect, it } from 'vitest';
-import { createProduct } from '../src/modules/catalog/index.ts';
 import {
-  InventoryError,
   applyInventoryAdjustment,
   cancelTransfer,
-  createLocation,
   createStoreLocation,
   createTransfer,
   findLocation,
@@ -26,61 +23,8 @@ import {
   removeStoreLocation,
   updateStoreLocation,
 } from '../src/modules/inventory/index.ts';
+import { catchInventoryError, createInventoryAccount } from './inventory-harness.ts';
 import { addMemberWithRole, client, createCatalogStore } from './store-harness.ts';
-
-// The error an inventory call throws.
-async function catchInventoryError(work: Promise<unknown>): Promise<InventoryError> {
-  try {
-    await work;
-  } catch (error) {
-    if (error instanceof InventoryError) return error;
-    throw error;
-  }
-  throw new Error('expected an InventoryError');
-}
-
-// An account with two stores selling the same shirt (same SKU), a shared warehouse linked to
-// both, and a third-party location linked to the first.
-async function createInventoryAccount() {
-  const first = await createCatalogStore();
-  const second = await createCatalogStore(first.owner, first.accountId);
-  const { owner, accountId } = first;
-  const sku = `INV-${first.storeId.slice(0, 6)}`;
-  const shirt = (storeId: string) =>
-    createProduct(client, owner, storeId, {
-      title: 'Linen Shirt',
-      variants: [{ sku, priceMinor: 25_000 }],
-    });
-  const [shirtA, shirtB] = await Promise.all([shirt(first.storeId), shirt(second.storeId)]);
-  const warehouse = await createLocation(client, owner, accountId, {
-    name: 'Amman Central',
-    kind: 'warehouse',
-    country: 'JO',
-    city: 'Amman',
-    capacityUnits: 1_000,
-  });
-  const thirdParty = await createLocation(client, owner, accountId, {
-    name: 'Dubai 3PL',
-    kind: 'third_party',
-    operatorName: 'ShipHub',
-    country: 'AE',
-  });
-  const warehouseId = warehouse.location.id;
-  const thirdPartyId = thirdParty.location.id;
-  await linkStoreLocation(client, owner, first.storeId, warehouseId);
-  await linkStoreLocation(client, owner, first.storeId, thirdPartyId);
-  await linkStoreLocation(client, owner, second.storeId, warehouseId);
-  return {
-    owner,
-    accountId,
-    storeA: first.storeId,
-    storeB: second.storeId,
-    variantA: shirtA.variants[0]?.id ?? '',
-    variantB: shirtB.variants[0]?.id ?? '',
-    warehouseId,
-    thirdPartyId,
-  };
-}
 
 describe('locations', () => {
   it('links locations to stores in priority order, with their settings', async () => {

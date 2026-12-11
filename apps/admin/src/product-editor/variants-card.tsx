@@ -5,6 +5,8 @@
  * @module admin
  */
 import { PRODUCT_LIMITS } from '@zkzok/core/catalog/rules';
+import { useQuery } from '@tanstack/react-query';
+import { formatNumber } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
 import {
   Button,
@@ -20,8 +22,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  mergeClassNames,
 } from '@zkzok/ui';
 import type { ProductCatalog } from '../messages.ts';
+import {
+  buildInventoryQueryKey,
+  fetchProductStockList,
+  fetchStockLocationList,
+} from '../stock-api.ts';
 import {
   createFormKey,
   syncVariantsWithOptions,
@@ -38,6 +46,53 @@ export interface VariantsCardProps {
   readonly errors: ProductFormErrors;
   readonly currencyLabel: string;
   readonly readOnly: boolean;
+  /** Each saved variant's available units per location, read-only (P2-08); none while new. */
+  readonly stock?: VariantStockColumns;
+}
+
+/** The read-only stock columns of the variants table: the store's locations and the units. */
+export interface VariantStockColumns {
+  readonly locations: readonly { readonly id: string; readonly name: string }[];
+  /** Available units by variant id, then by location id. */
+  readonly available: ReadonlyMap<string, ReadonlyMap<string, number>>;
+}
+
+/**
+ * Loads a saved product's stock for the variants table: the store's locations and each
+ * variant's available units there (read-only; quantities change in Inventory).
+ *
+ * @param storeId - The store.
+ * @param productId - The product, or `null` while it is new (then nothing is loaded).
+ * @returns The columns once both have loaded.
+ * @see fetchProductStockList - the units.
+ */
+export function useVariantStockColumns(
+  storeId: string,
+  productId: string | null,
+): VariantStockColumns | undefined {
+  const locations = useQuery({
+    queryKey: buildInventoryQueryKey(storeId, 'stock-locations'),
+    queryFn: () => fetchStockLocationList(storeId),
+    enabled: productId !== null,
+  });
+  const stock = useQuery({
+    queryKey: buildInventoryQueryKey(storeId, 'product-stock', [productId]),
+    queryFn: () => fetchProductStockList(storeId, productId ? [productId] : []),
+    enabled: productId !== null,
+  });
+  if (!locations.data || !stock.data) return undefined;
+  return {
+    locations: locations.data.map((card) => ({
+      id: card.location.locationId,
+      name: card.location.name,
+    })),
+    available: new Map(
+      (stock.data[0]?.variants ?? []).map((variant) => [
+        variant.variantId,
+        new Map(variant.levels.map((level) => [level.locationId, level.available])),
+      ]),
+    ),
+  };
 }
 
 /**
@@ -52,8 +107,11 @@ export function VariantsCard({
   errors,
   currencyLabel,
   readOnly,
+  stock,
 }: VariantsCardProps): React.JSX.Element {
-  const { t } = useI18n<ProductCatalog>();
+  const { t, locale } = useI18n<ProductCatalog>();
+  const tracked = form.shared.trackQuantity;
+  const locations = tracked ? (stock?.locations ?? []) : [];
   const updateOptions = (options: ProductForm['options']): void => {
     onChange(syncVariantsWithOptions({ ...form, options }));
   };
@@ -178,6 +236,12 @@ export function VariantsCard({
                 </TableHead>
                 <TableHead>{t('admin.productEditor.inventory.sku')}</TableHead>
                 <TableHead>{t('admin.productEditor.inventory.barcode')}</TableHead>
+                {tracked && <TableHead>{t('admin.productEditor.variants.alertAt')}</TableHead>}
+                {locations.map((location) => (
+                  <TableHead key={location.id} className="text-end">
+                    <bdi>{location.name}</bdi>
+                  </TableHead>
+                ))}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -185,6 +249,8 @@ export function VariantsCard({
                 const name = variant.optionValues.join(' / ');
                 const priceError = describeError(`variants.${String(index)}.priceMinor`);
                 const skuError = describeError(`variants.${String(index)}.sku`);
+                const lowStockError = describeError(`variants.${String(index)}.lowStockThreshold`);
+                const units = variant.id ? stock?.available.get(variant.id) : undefined;
                 return (
                   <TableRow key={variant.key}>
                     <TableCell className="text-body-default">
@@ -233,16 +299,53 @@ export function VariantsCard({
                         }}
                       />
                     </TableCell>
+                    {tracked && (
+                      <TableCell>
+                        <Input
+                          inputMode="numeric"
+                          dir="ltr"
+                          className="w-20"
+                          aria-label={t('admin.productEditor.variants.alertAtOf', { name })}
+                          aria-invalid={Boolean(lowStockError)}
+                          title={lowStockError}
+                          value={variant.lowStock}
+                          disabled={readOnly}
+                          onChange={(event) => {
+                            updateVariant(index, { lowStock: event.target.value });
+                          }}
+                        />
+                      </TableCell>
+                    )}
+                    {locations.map((location) => {
+                      const count = units?.get(location.id) ?? 0;
+                      return (
+                        <TableCell
+                          key={location.id}
+                          className={mergeClassNames(
+                            'text-end tabular-nums',
+                            units && count <= Number(variant.lowStock) && 'text-destructive',
+                          )}
+                        >
+                          {units ? formatNumber(locale, count) : '—'}
+                        </TableCell>
+                      );
+                    })}
                   </TableRow>
                 );
               })}
             </TableBody>
           </Table>
         )}
+        {locations.length > 0 && form.variants.length > 0 && (
+          <p className="text-body-small text-muted-foreground">
+            {t('admin.productEditor.variants.stockHelp')}
+          </p>
+        )}
         {form.variants.some(
           (_, index) =>
             errors[`variants.${String(index)}.priceMinor`] ??
-            errors[`variants.${String(index)}.sku`],
+            errors[`variants.${String(index)}.sku`] ??
+            errors[`variants.${String(index)}.lowStockThreshold`],
         ) && (
           <p className="text-body-small text-destructive" role="alert">
             {t('admin.productEditor.variants.rowErrors')}

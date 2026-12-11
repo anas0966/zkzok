@@ -5,33 +5,27 @@
  */
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, matchMessage, requestGraphqlAsPage, signInAsNewUser } from './session.ts';
+import {
+  ADMIN_URL,
+  TEXT,
+  matchMessage,
+  requestGraphqlAsPage,
+  createProductAsNewUser,
+} from './session.ts';
 
 test('an owner translates a product and sets its prices in another market', async ({
   page,
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
-  await signInAsNewUser(page);
-  await page.goto(`${ADMIN_URL}/products`);
-  await expect(page).toHaveURL(/\/s\/[0-9a-f-]{36}\/products/u);
-  const storeId = /\/s\/([0-9a-f-]{36})\//u.exec(page.url())?.[1] ?? '';
-  const created = await requestGraphqlAsPage(
-    page,
-    'mutation ($storeId: ID!, $input: ProductInput!) { createProduct(storeId: $storeId, input: $input) { id } }',
-    {
-      storeId,
-      input: {
-        title: 'قميص كتان',
-        options: [{ name: 'المقاس', values: ['M', 'L'] }],
-        variants: [
-          { optionValues: ['M'], priceMinor: 49_000 },
-          { optionValues: ['L'], priceMinor: 55_000 },
-        ],
-      },
-    },
-  );
-  const { id } = created['createProduct'] as { id: string };
+  const { storeId, productId: id } = await createProductAsNewUser(page, {
+    title: 'قميص كتان',
+    options: [{ name: 'المقاس', values: ['M', 'L'] }],
+    variants: [
+      { optionValues: ['M'], priceMinor: 49_000 },
+      { optionValues: ['L'], priceMinor: 55_000 },
+    ],
+  });
   await page.goto(`${ADMIN_URL}/s/${storeId}/products/${id}`);
 
   // Translations: English beside the Arabic default.

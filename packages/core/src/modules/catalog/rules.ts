@@ -20,6 +20,8 @@ export const PRODUCT_LIMITS = {
   nameLength: 120,
   optionTextLength: 64,
   codeLength: 64,
+  /** The largest low-stock alert level a variant may have (P2-08). */
+  lowStockThreshold: 10_000_000,
   seoTitleLength: 70,
   seoDescriptionLength: 320,
   /** Description HTML as sent, before sanitizing. */
@@ -118,8 +120,9 @@ export const COLLECTION_SORT_ORDERS = [
 export type CollectionSortOrder = (typeof COLLECTION_SORT_ORDERS)[number];
 
 /**
- * What an automated collection's conditions can test, and with which operators. Inventory
- * conditions arrive with inventory (P2-08), sales conditions with orders.
+ * What an automated collection's conditions can test, and with which operators.
+ * `inventory_stock` is the available stock of all the product's variants in the store's
+ * locations (P2-08); sales conditions arrive with orders.
  */
 export const COLLECTION_CONDITION_FIELDS = {
   title: ['equals', 'not_equals', 'contains', 'not_contains', 'starts_with', 'ends_with'],
@@ -129,6 +132,7 @@ export const COLLECTION_CONDITION_FIELDS = {
   price: ['greater_than', 'less_than', 'equals'],
   compare_at_price: ['is_set', 'is_not_set'],
   created_at: ['after', 'before'],
+  inventory_stock: ['greater_than', 'less_than', 'equals'],
 } as const;
 export type CollectionConditionField = keyof typeof COLLECTION_CONDITION_FIELDS;
 export type CollectionConditionOperator =
@@ -138,7 +142,10 @@ export type CollectionConditionOperator =
 export interface CollectionCondition {
   readonly field: CollectionConditionField;
   readonly operator: CollectionConditionOperator;
-  /** Text; minor units for `price`; a date (YYYY-MM-DD) for `created_at`; empty when unused. */
+  /**
+   * Text; minor units for `price`; a whole number for `inventory_stock`; a date (YYYY-MM-DD)
+   * for `created_at`; empty when unused.
+   */
   readonly value: string;
 }
 

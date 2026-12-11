@@ -189,3 +189,45 @@ export function convertTransferFormToInput(
     lines,
   };
 }
+
+/** Why an adjustment cannot be saved (each has a message). */
+export type AdjustmentError = 'invalid' | 'unchanged';
+
+/**
+ * Works out the difference an adjustment saves from the available quantity shown and the new
+ * one typed (screen 16's popover). Quantities change by difference, so a change made by
+ * someone else meanwhile still counts.
+ *
+ * @param current - The available quantity shown.
+ * @param typed - The new available quantity as typed.
+ * @returns The difference, or why it cannot be saved.
+ */
+export function calculateAdjustmentDelta(
+  current: number,
+  typed: string,
+): { readonly delta: number } | { readonly error: AdjustmentError } {
+  const value = typed.trim();
+  if (!/^\d{1,8}$/u.test(value) || Number(value) > INVENTORY_LIMITS.quantity) {
+    return { error: 'invalid' };
+  }
+  const delta = Number(value) - current;
+  return delta === 0 ? { error: 'unchanged' } : { delta };
+}
+
+/**
+ * Names a variant for stock screens: "Linen Shirt · White / L", or the product title alone
+ * for a product without options.
+ *
+ * @param variant - Its product title and option values.
+ * @param variant.productTitle - The product's title.
+ * @param variant.optionValues - Its option values.
+ * @returns The name.
+ */
+export function formatVariantLabel(variant: {
+  readonly productTitle: string;
+  readonly optionValues: readonly string[];
+}): string {
+  return variant.optionValues.length > 0
+    ? `${variant.productTitle} · ${variant.optionValues.join(' / ')}`
+    : variant.productTitle;
+}

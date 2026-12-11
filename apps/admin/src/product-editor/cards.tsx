@@ -411,6 +411,24 @@ export function InventoryCard(props: SharedCardProps): React.JSX.Element {
             updateShared(props, { trackQuantity });
           }}
         />
+        {shared.trackQuantity && !hasOptions && (
+          <FormField
+            label={t('admin.productEditor.inventory.lowStock')}
+            helper={t('admin.productEditor.inventory.lowStockHelp')}
+            error={describeFieldError(t, errors, 'lowStockThreshold')}
+            className="sm:max-w-60"
+          >
+            <Input
+              inputMode="numeric"
+              dir="ltr"
+              value={shared.lowStock}
+              disabled={readOnly}
+              onChange={(event) => {
+                updateShared(props, { lowStock: event.target.value });
+              }}
+            />
+          </FormField>
+        )}
         <SwitchRow
           label={t('admin.productEditor.inventory.continueSelling')}
           helper={t('admin.productEditor.inventory.continueSellingHelp')}

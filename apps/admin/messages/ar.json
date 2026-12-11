@@ -543,5 +543,6 @@
   "admin.more.memberRole": "عضو",
   "admin.more.profileSummary": "{role} · {account}",
   "admin.mobile.switchStore": "تبديل المتجر",
-  "admin.nav.warehouses": "المستودعات المشتركة"
+  "admin.nav.warehouses": "المستودعات المشتركة",
+  "admin.nav.inventory": "المخزون"
 }

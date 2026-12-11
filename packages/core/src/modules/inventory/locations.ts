@@ -142,7 +142,7 @@ async function readLocationSummaries(
  * @returns Its summary.
  * @throws InventoryError `NOT_FOUND`.
  */
-async function requireLocationSummary(
+export async function requireLocationSummary(
   tx: TenantTransaction,
   reach: StoreAreaReach,
   locationId: string,
@@ -297,7 +297,7 @@ export async function setLocationArchived(
  * @param storeId - The store.
  * @returns Its linked locations.
  */
-async function readStoreLocations(
+export async function readStoreLocations(
   tx: TenantTransaction,
   storeId: string,
 ): Promise<StoreLocation[]> {

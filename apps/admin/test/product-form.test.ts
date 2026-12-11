@@ -2,6 +2,7 @@
 // API and what the merchant types, generated variants, profit and margin, and refusals by field.
 import { describe, expect, it } from 'vitest';
 import {
+  parseLowStockThreshold,
   calculateProfit,
   convertFormToInput,
   convertProductToForm,
@@ -39,6 +40,7 @@ const SAVED: ProductRecord = {
     taxable: true,
     trackQuantity: true,
     continueSellingWhenOutOfStock: false,
+    lowStockThreshold: 5 + index,
     requiresShipping: true,
     weightGrams: 350,
     lengthMm: 300,
@@ -175,5 +177,15 @@ describe('the product form', () => {
     expect(findFormField('variants.0.priceMinor', false)).toBe('price');
     expect(findFormField('variants.0.compareAtPriceMinor', true)).toBe('compareAt');
     expect(findFormField('handle', false)).toBe('handle');
+  });
+});
+
+describe('the low-stock alert level', () => {
+  it('reads whole numbers from 0, and nothing else', () => {
+    expect(parseLowStockThreshold('0')).toBe(0);
+    expect(parseLowStockThreshold(' 12 ')).toBe(12);
+    for (const typed of ['', '-1', '2.5', 'five', '99999999']) {
+      expect(parseLowStockThreshold(typed)).toBeNull();
+    }
   });
 });

@@ -176,6 +176,13 @@
       "when": 1797026545162,
       "tag": "0024_inventory_force_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797029483986,
+      "tag": "0025_variant_low_stock",
+      "breakpoints": true
     }
   ]
 }

@@ -251,6 +251,7 @@
   "admin.collections.field.price": "السعر",
   "admin.collections.field.compare_at_price": "سعر المقارنة",
   "admin.collections.field.created_at": "تاريخ الإنشاء",
+  "admin.collections.field.inventory_stock": "المخزون المتاح",
   "admin.collections.operator.equals": "يساوي",
   "admin.collections.operator.not_equals": "لا يساوي",
   "admin.collections.operator.contains": "يحتوي",
@@ -310,5 +311,15 @@
   "admin.collectionEditor.image.title": "الصورة",
   "admin.collectionEditor.delete": "حذف المجموعة",
   "admin.collections.productCount": "{count, plural, zero {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
-  "admin.collectionEditor.products.addShort": "إضافة"
+  "admin.collectionEditor.products.addShort": "إضافة",
+  "admin.products.column.inventory": "المخزون",
+  "admin.products.stock.inStock": "{count} متوفر",
+  "admin.products.stock.locations": "{count, plural, zero {# موقع} one {موقع واحد} two {موقعان} few {# مواقع} many {# موقعًا} other {# موقع}}",
+  "admin.products.stock.low": "منخفض",
+  "admin.products.stock.untracked": "غير متتبَّع",
+  "admin.productEditor.inventory.lowStock": "التنبيه عند انخفاض المخزون إلى",
+  "admin.productEditor.inventory.lowStockHelp": "يظهر المخزون منخفضًا عند هذا الحد أو أقل.",
+  "admin.productEditor.variants.alertAt": "التنبيه عند",
+  "admin.productEditor.variants.alertAtOf": "حد التنبيه لـ {name}",
+  "admin.productEditor.variants.stockHelp": "المتاح لكل موقع. تُعدَّل الكميات من صفحة المخزون."
 }

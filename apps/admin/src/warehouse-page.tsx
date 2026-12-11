@@ -4,6 +4,7 @@
  * here), its address, and editing, archiving, linking a store and moving stock.
  * @module admin
  */
+import { buildInventoryQueryKey } from './stock-api.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { formatNumber } from '@zkzok/i18n';
@@ -29,6 +30,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  readInitials,
   useToast,
 } from '@zkzok/ui';
 import { useState } from 'react';
@@ -45,14 +47,12 @@ import {
 import {
   InventoryMessages,
   LocationDialog,
-  buildInventoryQueryKey,
   formatLocationPlace,
   useInventoryAccount,
   PickOneDialog,
 } from './inventory-parts.tsx';
 import type { InventoryCatalog } from './messages.ts';
 import { NotFoundPage } from './pages.tsx';
-import { readStoreInitials } from './warehouses-page.tsx';
 
 /**
  * Reads the page's address parameter: the location.
@@ -353,11 +353,7 @@ function WarehouseDetails(): React.JSX.Element {
                       <TableRow key={share.storeId}>
                         <TableCell>
                           <span className="flex items-center gap-3">
-                            <Avatar
-                              size="sm"
-                              initials={readStoreInitials(name)}
-                              aria-hidden="true"
-                            />
+                            <Avatar size="sm" initials={readInitials(name)} aria-hidden="true" />
                             <bdi>{name}</bdi>
                           </span>
                         </TableCell>

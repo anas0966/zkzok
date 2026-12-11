@@ -58,6 +58,9 @@ export function Avatar({
   );
 }
 
+/** Splits words into user-perceived characters (a first letter may be several code points). */
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
 /**
  * Makes up to two initials from a name, for `Avatar`'s fallback.
  *
@@ -69,7 +72,7 @@ export function readInitials(name: string): string {
   const words = name.trim().split(/\s+/u).filter(Boolean);
   return words
     .slice(0, 2)
-    .map((word) => String.fromCodePoint(word.codePointAt(0) ?? 0x20).trim())
+    .map((word) => GRAPHEMES.segment(word)[Symbol.iterator]().next().value?.segment ?? '')
     .join('')
     .toUpperCase();
 }
