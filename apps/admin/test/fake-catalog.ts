@@ -208,7 +208,14 @@ export function answerCatalogGraphql(
   if (query.includes('query ProductStore')) {
     return reply({
       store: store
-        ? { ...store, permissions: [{ area: 'products', level: fakeCatalog.level, export: false }] }
+        ? {
+            ...store,
+            permissions: ['products', 'settings'].map((area) => ({
+              area,
+              level: fakeCatalog.level,
+              export: false,
+            })),
+          }
         : null,
     });
   }

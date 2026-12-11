@@ -6,6 +6,7 @@
 import type { SupportedLocale } from '@zkzok/i18n';
 import type sharedEn from '@zkzok/i18n/messages/en.json';
 import type adminEn from '../messages/en.json';
+import type inventoryEn from '../messages/inventory/en.json';
 import type productsEn from '../messages/products/en.json';
 
 /** Every key the admin can translate; English is the reference. */
@@ -42,5 +43,23 @@ export async function loadProductCatalog(locale: SupportedLocale): Promise<typeo
     locale === 'ar'
       ? await import('../messages/products/ar.json')
       : await import('../messages/products/en.json');
+  return messages.default;
+}
+
+/** The inventory screens' keys (11, 44, 87, 88), on top of the admin's. */
+export type InventoryCatalog = AdminCatalog & typeof inventoryEn;
+
+/**
+ * Loads one language's inventory messages, with the inventory routes (not the first page).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadProductCatalog - the products section's.
+ */
+export async function loadInventoryCatalog(locale: SupportedLocale): Promise<typeof inventoryEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/inventory/ar.json')
+      : await import('../messages/inventory/en.json');
   return messages.default;
 }

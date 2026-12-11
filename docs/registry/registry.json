@@ -528,6 +528,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.addOwnStoreLocation",
+      "name": "addOwnStoreLocation",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 328,
+      "signature": "(storeId: string, input: LocationInput): Promise<readonly StoreLocationRecord[]>",
+      "summary": "Adds a location of the store's own.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "Its details."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.addPasskey",
       "name": "addPasskey",
       "module": "admin",
@@ -825,6 +851,30 @@
       ]
     },
     {
+      "id": "admin.buildInventoryQueryKey",
+      "name": "buildInventoryQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-parts.tsx",
+      "line": 53,
+      "signature": "(scopeId: string, ...parts: readonly unknown[]): unknown[]",
+      "summary": "Builds a query key of the inventory screens; every key starts with `['inventory', id]`, so one invalidation refreshes them together.",
+      "params": [
+        {
+          "name": "scopeId",
+          "description": "The account (warehouses, transfers) or store (its locations)."
+        },
+        {
+          "name": "parts",
+          "description": "What is cached."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildProductQueryKey",
       "name": "buildProductQueryKey",
       "module": "admin",
@@ -1033,7 +1083,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 185,
+      "line": 186,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1057,7 +1107,7 @@
       "name": "clearProductTranslation",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 324,
+      "line": 325,
       "signature": "(storeId: string, productId: string, locale: ProductTranslationInput['locale']): Promise<boolean>",
       "summary": "Removes a product's translation in one language.",
       "params": [
@@ -1359,6 +1409,60 @@
       "calledBy": []
     },
     {
+      "id": "admin.convertLocationFormToInput",
+      "name": "convertLocationFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-form.ts",
+      "line": 89,
+      "signature": "(form: LocationForm): | { readonly input: LocationInput }\n  | { readonly errors: Readonly<Record<string, LocationFormError>> }",
+      "summary": "Checks the dialog's form and turns it into what the API saves.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        }
+      ],
+      "returns": "The input, or the problems by field.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertLocationToForm",
+          "reason": "the way out."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.LocationDialog"
+      ]
+    },
+    {
+      "id": "admin.convertLocationToForm",
+      "name": "convertLocationToForm",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-form.ts",
+      "line": 57,
+      "signature": "(location: Pick< LocationRecord, | 'name' | 'kind' | 'operatorName' | 'addressLine' | 'city' | 'country' | 'phone' | 'capacityUnits' >): LocationForm",
+      "summary": "Turns a saved location into the dialog's form.",
+      "params": [
+        {
+          "name": "location",
+          "description": "The location."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertLocationFormToInput",
+          "reason": "the way back."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.LocationDialog"
+      ]
+    },
+    {
       "id": "admin.convertMarketPricesFormToInput",
       "name": "convertMarketPricesFormToInput",
       "module": "admin",
@@ -1449,6 +1553,36 @@
         "admin.formatLocalDateTime",
         "admin.formatOptionalAmount",
         "stores.formatMinorUnits"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.convertTransferFormToInput",
+      "name": "convertTransferFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-form.ts",
+      "line": 165,
+      "signature": "(fields: TransferRouteForm & { readonly reason: TransferInput['reason']; readonly carrier: string; readonly trackingNumber: string; readonly expectedOn: string; }, rows: readonly TransferStockRecord[], quantities: Readonly<Record<string, number>>): TransferInput | null",
+      "summary": "Turns the transfer form into what the API saves: lines with a quantity only, and only for products the destination store has.",
+      "params": [
+        {
+          "name": "fields",
+          "description": "Route, reason and shipping."
+        },
+        {
+          "name": "rows",
+          "description": "The items the source holds."
+        },
+        {
+          "name": "quantities",
+          "description": "The chosen quantity of each item, by variant id."
+        }
+      ],
+      "returns": "The input, or `null` when no line has a quantity.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.normalizeTransferQuantity"
       ],
       "calledBy": []
     },
@@ -1547,7 +1681,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 403,
+      "line": 417,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -1619,6 +1753,28 @@
         "admin.createConditionForm"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.createEmptyLocationForm",
+      "name": "createEmptyLocationForm",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-form.ts",
+      "line": 37,
+      "signature": "(country: MarketCountry): LocationForm",
+      "summary": "The form of a new location in a country.",
+      "params": [
+        {
+          "name": "country",
+          "description": "Where it is (the store's or account's country)."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.LocationDialog"
+      ]
     },
     {
       "id": "admin.createEmptyProductForm",
@@ -1773,7 +1929,7 @@
       "name": "deleteStoreProducts",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 274,
+      "line": 275,
       "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
       "summary": "Deletes products.",
       "params": [
@@ -1848,6 +2004,30 @@
         }
       ],
       "returns": "The label and badge variant.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.describeStoreLocationType",
+      "name": "describeStoreLocationType",
+      "module": "admin",
+      "file": "apps/admin/src/store-locations-page.tsx",
+      "line": 71,
+      "signature": "(t: InventoryTranslate, row: Pick<StoreLocationRecord, 'shared' | 'kind'>): string",
+      "summary": "A store location's type as the table shows it: shared warehouse, shared third party, or the store's own.",
+      "params": [
+        {
+          "name": "t",
+          "description": "The translator."
+        },
+        {
+          "name": "row",
+          "description": "The location."
+        }
+      ],
+      "returns": "The label and whether it is shared.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -2047,7 +2227,7 @@
       "name": "fetchCatalogFacets",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 217,
+      "line": 218,
       "signature": "(storeId: string): Promise<CatalogFacets>",
       "summary": "Reads the types, vendors and tags the store uses.",
       "params": [
@@ -2171,6 +2351,54 @@
       ]
     },
     {
+      "id": "admin.fetchLocationList",
+      "name": "fetchLocationList",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 186,
+      "signature": "(accountId: string): Promise<readonly LocationRecord[]>",
+      "summary": "Reads the account's locations (screen 11).",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "The locations, by name.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchLocationRecord",
+      "name": "fetchLocationRecord",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 197,
+      "signature": "(accountId: string, id: string): Promise<LocationRecord>",
+      "summary": "Reads one location (screen 87).",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "id",
+          "description": "The location."
+        }
+      ],
+      "returns": "The location.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.fetchMyAccounts",
       "name": "fetchMyAccounts",
       "module": "admin",
@@ -2213,7 +2441,7 @@
       "name": "fetchProductList",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 204,
+      "line": 205,
       "signature": "(storeId: string, query: ProductListQuery): Promise<ProductListPage>",
       "summary": "Reads a page of the products list.",
       "params": [
@@ -2241,7 +2469,7 @@
       "name": "fetchProductRecord",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 228,
+      "line": 229,
       "signature": "(storeId: string, id: string): Promise<ProductRecord>",
       "summary": "Reads one product for the editor.",
       "params": [
@@ -2267,7 +2495,7 @@
       "name": "fetchProductStore",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 193,
+      "line": 194,
       "signature": "(storeId: string): Promise<ProductStore | null>",
       "summary": "Reads the store facts the product screens need.",
       "params": [
@@ -2347,6 +2575,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.fetchStoreLocationList",
+      "name": "fetchStoreLocationList",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 303,
+      "signature": "(storeId: string): Promise<StoreLocationsRecord>",
+      "summary": "Reads a store's locations and inventory settings (screen 44).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Its locations in priority order, and its settings.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.fetchTeamInvitations",
       "name": "fetchTeamInvitations",
       "module": "admin",
@@ -2400,6 +2650,54 @@
         "admin.StoresPage",
         "admin.TeamPage"
       ]
+    },
+    {
+      "id": "admin.fetchTransferList",
+      "name": "fetchTransferList",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 242,
+      "signature": "(accountId: string): Promise<readonly TransferRecord[]>",
+      "summary": "Reads the account's transfers, newest first.",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "The transfers.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchTransferStockRows",
+      "name": "fetchTransferStockRows",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 253,
+      "signature": "(accountId: string, route: TransferRoute): Promise<readonly TransferStockRecord[]>",
+      "summary": "Reads what can move on a route, with what the destination holds (screen 88).",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "route",
+          "description": "From and to location, and the stores."
+        }
+      ],
+      "returns": "The rows.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.FilterSelect",
@@ -2487,6 +2785,36 @@
         "admin.convertCollectionToForm",
         "admin.convertProductToForm"
       ]
+    },
+    {
+      "id": "admin.formatLocationPlace",
+      "name": "formatLocationPlace",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-parts.tsx",
+      "line": 97,
+      "signature": "(t: InventoryTranslate, locale: SupportedLocale, location: { readonly city: string | null; readonly country: MarketCountry }): string",
+      "summary": "Where a location is: \"Amman · Jordan\", or the country alone.",
+      "params": [
+        {
+          "name": "t",
+          "description": "The translator."
+        },
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "location",
+          "description": "Its city and country."
+        }
+      ],
+      "returns": "The place.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatRegionName"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.formatMinorAmount",
@@ -2659,6 +2987,35 @@
       "calledBy": []
     },
     {
+      "id": "admin.InventoryMessages",
+      "name": "InventoryMessages",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-parts.tsx",
+      "line": 37,
+      "signature": "({ children, }: { readonly children: ReactNode; }): React.JSX.Element",
+      "summary": "Gives the inventory screens their messages, loaded with their routes.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The screen."
+        },
+        {
+          "name": "props.children",
+          "description": "The screen."
+        }
+      ],
+      "returns": "The scoped screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadInventoryCatalog",
+          "reason": "what it loads."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.InviteMemberDialog",
       "name": "InviteMemberDialog",
       "module": "admin",
@@ -2708,6 +3065,26 @@
       ]
     },
     {
+      "id": "admin.isTransferRouteReady",
+      "name": "isTransferRouteReady",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-form.ts",
+      "line": 134,
+      "signature": "(route: TransferRouteForm): boolean",
+      "summary": "Tells whether a route is complete and moves somewhere (another location, or another store).",
+      "params": [
+        {
+          "name": "route",
+          "description": "The route."
+        }
+      ],
+      "returns": "True when the items can be listed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.LeaveGuardDialog",
       "name": "LeaveGuardDialog",
       "module": "admin",
@@ -2734,6 +3111,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.linkWarehouseToStore",
+      "name": "linkWarehouseToStore",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 314,
+      "signature": "(storeId: string, locationId: string): Promise<readonly StoreLocationRecord[]>",
+      "summary": "Links a shared location to a store.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.listPasskeys",
       "name": "listPasskeys",
       "module": "admin",
@@ -2751,11 +3154,31 @@
       "calledBy": []
     },
     {
+      "id": "admin.listTransferActions",
+      "name": "listTransferActions",
+      "module": "admin",
+      "file": "apps/admin/src/transfers-page.tsx",
+      "line": 88,
+      "signature": "(status: TransferStatus): ('send' | 'receive' | 'cancel')[]",
+      "summary": "The actions a transfer in a state allows.",
+      "params": [
+        {
+          "name": "status",
+          "description": "Its state."
+        }
+      ],
+      "returns": "The actions, in menu order.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.loadAdminCatalog",
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 21,
+      "line": 22,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -2806,11 +3229,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.loadInventoryCatalog",
+      "name": "loadInventoryCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 59,
+      "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
+      "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadProductCatalog",
+          "reason": "the products section's."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.loadProductCatalog",
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 40,
+      "line": 41,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -2828,6 +3276,63 @@
         }
       ],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.LocationDialog",
+      "name": "LocationDialog",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-parts.tsx",
+      "line": 143,
+      "signature": "({ open, onOpenChange, title, location, country, pending, onSave, }: LocationDialogProps): React.JSX.Element",
+      "summary": "The dialog that adds or edits a location: name, type, operator (third parties), address, country, phone and capacity.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Open state, title, the location, and how to save."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertLocationFormToInput",
+          "reason": "its checks."
+        }
+      ],
+      "calls": [
+        "admin.convertLocationFormToInput",
+        "admin.convertLocationToForm",
+        "admin.createEmptyLocationForm",
+        "i18n.formatRegionName",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.LocationKindBadge",
+      "name": "LocationKindBadge",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-parts.tsx",
+      "line": 113,
+      "signature": "({ kind, }: { readonly kind: LocationRecord['kind']; }): React.JSX.Element",
+      "summary": "A location's type as a small badge: Own, Retail or 3PL (screen 11).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The location."
+        },
+        {
+          "name": "props.kind",
+          "description": "Its kind."
+        }
+      ],
+      "returns": "The badge.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -3021,11 +3526,52 @@
       "calledBy": []
     },
     {
+      "id": "admin.NewTransferPage",
+      "name": "NewTransferPage",
+      "module": "admin",
+      "file": "apps/admin/src/transfers-page.tsx",
+      "line": 290,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 88 with the inventory messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.normalizeTransferQuantity",
+      "name": "normalizeTransferQuantity",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-form.ts",
+      "line": 151,
+      "signature": "(quantity: number, atSource: number): number",
+      "summary": "Keeps a quantity within what the source holds and the limit.",
+      "params": [
+        {
+          "name": "quantity",
+          "description": "The quantity wanted."
+        },
+        {
+          "name": "atSource",
+          "description": "What the source holds."
+        }
+      ],
+      "returns": "A whole number from 0 to what the source holds.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.convertTransferFormToInput"
+      ]
+    },
+    {
       "id": "admin.NotFoundPage",
       "name": "NotFoundPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 150,
+      "line": 135,
       "signature": "(): React.JSX.Element",
       "summary": "\"Not found\": an unknown address, or a store the person cannot see (never revealing which).",
       "params": [],
@@ -3242,6 +3788,33 @@
       "returns": "The card with the table.",
       "throws": [],
       "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.PickOneDialog",
+      "name": "PickOneDialog",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-parts.tsx",
+      "line": 329,
+      "signature": "(props: PickOneDialogProps): ReactNode",
+      "summary": "A dialog that picks one item from a list and confirms it, as the warehouse page links a store (87) and the store's locations link a shared warehouse (44).",
+      "params": [
+        {
+          "name": "props",
+          "description": "See {@link PickOneDialogProps}."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [
+        {
+          "target": "FilterSelect",
+          "reason": "the select inside."
+        }
+      ],
       "calls": [
         "i18n.useI18n"
       ],
@@ -3482,6 +4055,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.readLocationParam",
+      "name": "readLocationParam",
+      "module": "admin",
+      "file": "apps/admin/src/warehouse-page.tsx",
+      "line": 63,
+      "signature": "(params: unknown): string",
+      "summary": "Reads the page's address parameter: the location.",
+      "params": [
+        {
+          "name": "params",
+          "description": "The route's parameters."
+        }
+      ],
+      "returns": "The location id.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readMatrixGrants",
       "name": "readMatrixGrants",
       "module": "admin",
@@ -3650,6 +4243,26 @@
         }
       ],
       "returns": "The store id (empty when missing, which the API reads as \"not found\").",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readStoreInitials",
+      "name": "readStoreInitials",
+      "module": "admin",
+      "file": "apps/admin/src/warehouses-page.tsx",
+      "line": 54,
+      "signature": "(name: string): string",
+      "summary": "The initials of a store's name, for its avatar.",
+      "params": [
+        {
+          "name": "name",
+          "description": "The store's name."
+        }
+      ],
+      "returns": "Up to two letters.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -3850,6 +4463,32 @@
       ]
     },
     {
+      "id": "admin.removeWarehouseFromStore",
+      "name": "removeWarehouseFromStore",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 374,
+      "signature": "(storeId: string, locationId: string): Promise<readonly StoreLocationRecord[]>",
+      "summary": "Unlinks a location from a store.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.replaceBackupCodes",
       "name": "replaceBackupCodes",
       "module": "admin",
@@ -3902,6 +4541,7 @@
       "calls": [],
       "calledBy": [
         "admin.acceptTeamInvitation",
+        "admin.addOwnStoreLocation",
         "admin.archiveAccountStore",
         "admin.checkSubdomain",
         "admin.clearProductTranslation",
@@ -3916,6 +4556,8 @@
         "admin.fetchCollectionPreview",
         "admin.fetchCollectionRecord",
         "admin.fetchInvitationPreview",
+        "admin.fetchLocationList",
+        "admin.fetchLocationRecord",
         "admin.fetchMyAccounts",
         "admin.fetchMyStores",
         "admin.fetchProductList",
@@ -3923,13 +4565,19 @@
         "admin.fetchProductStore",
         "admin.fetchSetupOptions",
         "admin.fetchSetupStore",
+        "admin.fetchStoreLocationList",
         "admin.fetchTeamInvitations",
         "admin.fetchTeamMembers",
+        "admin.fetchTransferList",
+        "admin.fetchTransferStockRows",
+        "admin.linkWarehouseToStore",
         "admin.removeTeamMemberAccess",
+        "admin.removeWarehouseFromStore",
         "admin.resendTeamInvitation",
         "admin.restoreAccountStore",
         "admin.revokeTeamInvitation",
         "admin.saveCollection",
+        "admin.saveLocationRecord",
         "admin.saveProduct",
         "admin.saveProductImages",
         "admin.saveProductMarketPrices",
@@ -3938,11 +4586,17 @@
         "admin.saveStorePlan",
         "admin.saveTeamMemberAccess",
         "admin.sendTeamInvitation",
+        "admin.sortStoreLocationLinks",
+        "admin.submitInventorySettings",
         "admin.submitProductTranslation",
+        "admin.submitTransfer",
         "admin.transferOwnership",
         "admin.updateAccountRole",
         "admin.updateCollectionsPublished",
+        "admin.updateLocationArchived",
         "admin.updateProductsStatus",
+        "admin.updateStoreLocationLink",
+        "admin.updateTransferState",
         "admin.uploadProductImage"
       ]
     },
@@ -4139,7 +4793,7 @@
       "name": "RouteErrorPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 174,
+      "line": 159,
       "signature": "({ reset }: { readonly reset: () => void }): React.JSX.Element",
       "summary": "A page that failed to load: says so, without internals, and offers a retry.",
       "params": [
@@ -4187,11 +4841,41 @@
       "calledBy": []
     },
     {
+      "id": "admin.saveLocationRecord",
+      "name": "saveLocationRecord",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 209,
+      "signature": "(accountId: string, id: string | null, input: LocationInput): Promise<LocationRecord>",
+      "summary": "Saves a shared location: creates it without an id, else saves it.",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "id",
+          "description": "The location, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "Its details."
+        }
+      ],
+      "returns": "The saved location.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.saveProduct",
       "name": "saveProduct",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 240,
+      "line": 241,
       "signature": "(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>",
       "summary": "Saves a product: creates it without an id, else saves it.",
       "params": [
@@ -4221,7 +4905,7 @@
       "name": "saveProductImages",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 289,
+      "line": 290,
       "signature": "(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>",
       "summary": "Saves a product's images in order with their alternative text.",
       "params": [
@@ -4251,7 +4935,7 @@
       "name": "saveProductMarketPrices",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 341,
+      "line": 342,
       "signature": "(storeId: string, productId: string, prices: readonly MarketPriceInput[]): Promise<readonly MarketPriceRecord[]>",
       "summary": "Replaces every fixed market price of a product.",
       "params": [
@@ -4482,21 +5166,6 @@
       "calledBy": []
     },
     {
-      "id": "admin.SettingsPage",
-      "name": "SettingsPage",
-      "module": "admin",
-      "file": "apps/admin/src/pages.tsx",
-      "line": 135,
-      "signature": "(): React.JSX.Element",
-      "summary": "Settings (phase 1).",
-      "params": [],
-      "returns": "The page.",
-      "throws": [],
-      "see": [],
-      "calls": [],
-      "calledBy": []
-    },
-    {
       "id": "admin.SetupLayout",
       "name": "SetupLayout",
       "module": "admin",
@@ -4687,6 +5356,32 @@
       ]
     },
     {
+      "id": "admin.sortStoreLocationLinks",
+      "name": "sortStoreLocationLinks",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 359,
+      "signature": "(storeId: string, locationIds: readonly string[]): Promise<readonly StoreLocationRecord[]>",
+      "summary": "Orders a store's locations (the first fulfils online orders first).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationIds",
+          "description": "Every linked location, in order."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.StatusCard",
       "name": "StatusCard",
       "module": "admin",
@@ -4718,6 +5413,21 @@
       "summary": "Screen 03 for an existing store (`/setup/$storeId/details`, from \"Back\").",
       "params": [],
       "returns": "The step.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.StoreLocationsPage",
+      "name": "StoreLocationsPage",
+      "module": "admin",
+      "file": "apps/admin/src/store-locations-page.tsx",
+      "line": 111,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 44 with the inventory messages.",
+      "params": [],
+      "returns": "The page.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -4818,11 +5528,37 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitInventorySettings",
+      "name": "submitInventorySettings",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 388,
+      "signature": "(storeId: string, input: InventorySettingsInput): Promise<InventorySettingsInput>",
+      "summary": "Saves a store's inventory settings.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The fulfilment rule and the protection of other stores' stock."
+        }
+      ],
+      "returns": "The saved settings.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitProductTranslation",
       "name": "submitProductTranslation",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 307,
+      "line": 308,
       "signature": "(storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslationRecord>",
       "summary": "Saves a product's texts in one of the store's other languages (replacing them).",
       "params": [
@@ -4853,6 +5589,36 @@
       "calledBy": [
         "admin.TranslationsPanel"
       ]
+    },
+    {
+      "id": "admin.submitTransfer",
+      "name": "submitTransfer",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 268,
+      "signature": "(accountId: string, input: TransferInput, send: boolean): Promise<TransferRecord>",
+      "summary": "Creates a transfer: a draft, or sent at once.",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "input",
+          "description": "Route, reason, shipping and lines."
+        },
+        {
+          "name": "send",
+          "description": "Send it now."
+        }
+      ],
+      "returns": "The transfer.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.SubscriptionsPage",
@@ -5015,6 +5781,21 @@
         "i18n.useI18n",
         "ui.useToast"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.TransfersPage",
+      "name": "TransfersPage",
+      "module": "admin",
+      "file": "apps/admin/src/transfers-page.tsx",
+      "line": 99,
+      "signature": "(): React.JSX.Element",
+      "summary": "The transfers list with the inventory messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -5221,6 +6002,36 @@
       ]
     },
     {
+      "id": "admin.updateLocationArchived",
+      "name": "updateLocationArchived",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 227,
+      "signature": "(accountId: string, id: string, archived: boolean): Promise<LocationRecord>",
+      "summary": "Archives a location or brings it back.",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "id",
+          "description": "The location."
+        },
+        {
+          "name": "archived",
+          "description": "Archive, or bring back."
+        }
+      ],
+      "returns": "The location.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.updatePasskeyName",
       "name": "updatePasskeyName",
       "module": "admin",
@@ -5251,7 +6062,7 @@
       "name": "updateProductsStatus",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 258,
+      "line": 259,
       "signature": "(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status.",
       "params": [
@@ -5277,11 +6088,71 @@
       "calledBy": []
     },
     {
+      "id": "admin.updateStoreLocationLink",
+      "name": "updateStoreLocationLink",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 343,
+      "signature": "(storeId: string, locationId: string, input: LocationLinkInput): Promise<readonly StoreLocationRecord[]>",
+      "summary": "Changes a store's settings for one location (online orders, pickup, enabled).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "locationId",
+          "description": "The location."
+        },
+        {
+          "name": "input",
+          "description": "The settings to change."
+        }
+      ],
+      "returns": "The store's locations.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.updateTransferState",
+      "name": "updateTransferState",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-api.ts",
+      "line": 284,
+      "signature": "(accountId: string, id: string, action: 'send' | 'receive' | 'cancel'): Promise<TransferRecord>",
+      "summary": "Moves a transfer on: sends a draft, receives one in transit, or cancels it.",
+      "params": [
+        {
+          "name": "accountId",
+          "description": "The account."
+        },
+        {
+          "name": "id",
+          "description": "The transfer."
+        },
+        {
+          "name": "action",
+          "description": "What to do."
+        }
+      ],
+      "returns": "The transfer.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.uploadProductImage",
       "name": "uploadProductImage",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 396,
+      "line": 397,
       "signature": "(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>",
       "summary": "Uploads an image: asks the API for a signed form, sends the file straight to storage, then has the API check it (its real type and size).",
       "params": [
@@ -5357,7 +6228,8 @@
         "admin.AdminShell",
         "admin.MorePage",
         "admin.StoresPage",
-        "admin.SubscriptionsPage"
+        "admin.SubscriptionsPage",
+        "admin.useInventoryAccount"
       ]
     },
     {
@@ -5484,6 +6356,24 @@
       "calledBy": [
         "admin.CollectionProductsCard"
       ]
+    },
+    {
+      "id": "admin.useInventoryAccount",
+      "name": "useInventoryAccount",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-parts.tsx",
+      "line": 74,
+      "signature": "(): InventoryAccount",
+      "summary": "Reads the account the warehouse screens work in.",
+      "params": [],
+      "returns": "The account, its stores and the person's warehouse access.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.useAccountStores",
+        "permissions.hasAccess"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.usePasskeys",
@@ -5687,6 +6577,36 @@
         }
       ],
       "returns": "The group.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.WarehousePage",
+      "name": "WarehousePage",
+      "module": "admin",
+      "file": "apps/admin/src/warehouse-page.tsx",
+      "line": 104,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 87 with the inventory messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.WarehousesPage",
+      "name": "WarehousesPage",
+      "module": "admin",
+      "file": "apps/admin/src/warehouses-page.tsx",
+      "line": 177,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 11 with the inventory messages.",
+      "params": [],
+      "returns": "The page.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -10338,8 +11258,10 @@
         "i18n.toIntlLocale"
       ],
       "calledBy": [
+        "admin.LocationDialog",
         "admin.MarketPricesPanel",
-        "admin.StoresPage"
+        "admin.StoresPage",
+        "admin.formatLocationPlace"
       ]
     },
     {
@@ -10581,6 +11503,8 @@
         "admin.InviteMemberDialog",
         "admin.LeaveGuardDialog",
         "admin.LoadErrorAlert",
+        "admin.LocationDialog",
+        "admin.LocationKindBadge",
         "admin.MarketPricesPanel",
         "admin.MediaCard",
         "admin.MemberAccessDialog",
@@ -10591,6 +11515,7 @@
         "admin.PasswordInput",
         "admin.PasswordRules",
         "admin.PermissionMatrix",
+        "admin.PickOneDialog",
         "admin.PricingCard",
         "admin.ProfilePage",
         "admin.RecentActivityCard",
@@ -12996,6 +13921,7 @@
         "admin.SubscriptionsPage",
         "admin.TeamPage",
         "admin.useCatalogStoreAccess",
+        "admin.useInventoryAccount",
         "permissions.checkRoleGrantable",
         "permissions.resolveStoreAreaReach",
         "permissions.resolveStoreAreaScope"

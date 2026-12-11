@@ -128,21 +128,6 @@ export function CustomersPage(): React.JSX.Element {
 }
 
 /**
- * Settings (phase 1).
- *
- * @returns The page.
- */
-export function SettingsPage(): React.JSX.Element {
-  return (
-    <SectionPlaceholder
-      icon="settings"
-      titleKey="admin.settings.emptyTitle"
-      bodyKey="admin.settings.emptyBody"
-    />
-  );
-}
-
-/**
  * "Not found": an unknown address, or a store the person cannot see (never revealing which).
  *
  * @returns The page.

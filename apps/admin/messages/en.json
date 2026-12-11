@@ -12,8 +12,6 @@
   "admin.orders.emptyBody": "When customers buy something, their orders show up here.",
   "admin.customers.emptyTitle": "No customers yet",
   "admin.customers.emptyBody": "Customers appear here after their first order.",
-  "admin.settings.emptyTitle": "Settings are on the way",
-  "admin.settings.emptyBody": "Store details, payments and shipping arrive with phase 1.",
   "admin.api.checking": "Checking the server…",
   "admin.api.ready": "Server connected",
   "admin.api.down": "Server unavailable",
@@ -544,5 +542,6 @@
   "admin.more.language": "Language",
   "admin.more.memberRole": "Member",
   "admin.more.profileSummary": "{role} · {account}",
-  "admin.mobile.switchStore": "Switch store"
+  "admin.mobile.switchStore": "Switch store",
+  "admin.nav.warehouses": "Shared warehouses"
 }

@@ -85,6 +85,10 @@ test.describe('identity', () => {
 
     await page.goto(`${ADMIN_URL}/sign-in`);
     await page.getByRole('link', { name: text['admin.auth.signIn.forgot'] }).click();
+    // The sign-in form has an email field too: fill only once the forgot page has replaced it.
+    await expect(
+      page.getByRole('heading', { name: text['admin.auth.forgot.title'] }),
+    ).toBeVisible();
     await page.getByLabel(text['admin.auth.email']).fill(email);
     await page.getByRole('button', { name: text['admin.auth.forgot.submit'] }).click();
     await expect(page.getByText(text['admin.auth.forgot.sent'])).toBeVisible();

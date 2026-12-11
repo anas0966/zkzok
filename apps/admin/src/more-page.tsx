@@ -143,6 +143,10 @@ export function MorePage(): React.JSX.Element {
     account?.permissions.find((row) => row.area === 'payouts'),
     'view',
   );
+  const canSeeWarehouses = hasAccess(
+    account?.permissions.find((row) => row.area === 'warehouses'),
+    'view',
+  );
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-heading-h3">{t('admin.nav.more')}</h1>
@@ -173,6 +177,9 @@ export function MorePage(): React.JSX.Element {
           <LinkRow to="/subscriptions" icon="receipt" title={t('admin.nav.subscriptions')} />
         )}
         <LinkRow to="/team" icon="users" title={t('admin.nav.team')} />
+        {canSeeWarehouses && (
+          <LinkRow to="/warehouses" icon="warehouse" title={t('admin.nav.warehouses')} />
+        )}
         <LinkRow to="/activity" icon="clock" title={t('admin.activity.title')} />
       </RowGroup>
       <RowGroup>

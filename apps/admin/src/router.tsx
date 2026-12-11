@@ -16,14 +16,7 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { chooseCurrentStore, readCurrentStoreChoice } from './current-account.ts';
-import {
-  CustomersPage,
-  HomePage,
-  NotFoundPage,
-  OrdersPage,
-  RouteErrorPage,
-  SettingsPage,
-} from './pages.tsx';
+import { CustomersPage, HomePage, NotFoundPage, OrdersPage, RouteErrorPage } from './pages.tsx';
 
 import {
   readProductListSearch,
@@ -62,6 +55,14 @@ const CollectionsPage = lazyRouteComponent(
 const CollectionEditorPage = lazyRouteComponent(
   () => import('./collection-editor/page.tsx'),
   'CollectionEditorPage',
+);
+const WarehousesPage = lazyRouteComponent(() => import('./warehouses-page.tsx'), 'WarehousesPage');
+const WarehousePage = lazyRouteComponent(() => import('./warehouse-page.tsx'), 'WarehousePage');
+const TransfersPage = lazyRouteComponent(() => import('./transfers-page.tsx'), 'TransfersPage');
+const NewTransferPage = lazyRouteComponent(() => import('./transfers-page.tsx'), 'NewTransferPage');
+const StoreLocationsPage = lazyRouteComponent(
+  () => import('./store-locations-page.tsx'),
+  'StoreLocationsPage',
 );
 const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
 const MorePage = lazyRouteComponent(() => import('./more-page.tsx'), 'MorePage');
@@ -195,7 +196,7 @@ const STORE_SECTIONS = {
   orders: OrdersPage,
   products: ProductsPage,
   customers: CustomersPage,
-  settings: SettingsPage,
+  settings: StoreLocationsPage,
 } as const;
 
 /**
@@ -358,13 +359,26 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('products/collections/$collectionId', CollectionEditorPage),
       createStoreSectionRoute('products/$productId', ProductEditorPage),
       createStoreSectionRoute('customers', STORE_SECTIONS.customers),
-      createStoreSectionRoute('settings', STORE_SECTIONS.settings),
+      // Locations are the store's only settings page so far (P2-07); Settings opens them.
+      createRoute({
+        getParentRoute: () => storeRoute,
+        path: 'settings',
+        beforeLoad: ({ params }: { params: { storeId: string } }) => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+          throw redirect({ to: '/s/$storeId/settings/locations', params });
+        },
+      }),
+      createStoreSectionRoute('settings/locations', StoreLocationsPage),
     ]),
     createPageRoute('/profile', ProfilePage),
     createPageRoute('/more', MorePage),
     createPageRoute('/stores', StoresPage),
     createPageRoute('/subscriptions', SubscriptionsPage),
     createPageRoute('/team', TeamPage),
+    createPageRoute('/warehouses', WarehousesPage),
+    createPageRoute('/warehouses/transfers', TransfersPage),
+    createPageRoute('/warehouses/transfers/new', NewTransferPage),
+    createPageRoute('/warehouses/$locationId', WarehousePage),
     createPageRoute('/activity', ActivityPage),
     createPageRoute('/team/roles', RolesPage),
     createPageRoute('/team/roles/$roleId', RolesPage),

@@ -391,6 +391,10 @@ export function AdminShell(): React.JSX.Element {
     account?.permissions.find((row) => row.area === 'payouts'),
     'view',
   );
+  const canSeeWarehouses = hasAccess(
+    account?.permissions.find((row) => row.area === 'warehouses'),
+    'view',
+  );
   return (
     <div className="flex min-h-svh bg-background text-foreground">
       <aside className="hidden w-60 shrink-0 flex-col gap-4 border-e border-border bg-sidebar p-3 md:flex">
@@ -416,6 +420,11 @@ export function AdminShell(): React.JSX.Element {
           <SidebarItem icon="users" active={pathname.startsWith('/team')} asChild>
             <Link to="/team">{t('admin.nav.team')}</Link>
           </SidebarItem>
+          {canSeeWarehouses && (
+            <SidebarItem icon="warehouse" active={pathname.startsWith('/warehouses')} asChild>
+              <Link to="/warehouses">{t('admin.nav.warehouses')}</Link>
+            </SidebarItem>
+          )}
           <StoreSwitcher />
           <StoreSections pathname={pathname} />
         </nav>

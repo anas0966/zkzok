@@ -12,8 +12,6 @@
   "admin.orders.emptyBody": "عندما يشتري العملاء، تظهر طلباتهم هنا.",
   "admin.customers.emptyTitle": "لا عملاء بعد",
   "admin.customers.emptyBody": "يظهر العملاء هنا بعد أول طلب لهم.",
-  "admin.settings.emptyTitle": "الإعدادات في الطريق",
-  "admin.settings.emptyBody": "بيانات المتجر والمدفوعات والشحن تأتي مع المرحلة 1.",
   "admin.api.checking": "جارٍ فحص الخادم…",
   "admin.api.ready": "الخادم متصل",
   "admin.api.down": "الخادم غير متاح",
@@ -544,5 +542,6 @@
   "admin.more.language": "اللغة",
   "admin.more.memberRole": "عضو",
   "admin.more.profileSummary": "{role} · {account}",
-  "admin.mobile.switchStore": "تبديل المتجر"
+  "admin.mobile.switchStore": "تبديل المتجر",
+  "admin.nav.warehouses": "المستودعات المشتركة"
 }

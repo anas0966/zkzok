@@ -10,7 +10,8 @@ import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts
 const STORE_CONTEXT = parseGraphql(`
   query ProductStore($id: ID!) {
     store(id: $id) {
-      id name address defaultCurrency defaultLanguage languages primaryMarket otherMarkets
+      id accountId country name address defaultCurrency defaultLanguage languages primaryMarket
+      otherMarkets
       permissions { area level export }
     }
   }

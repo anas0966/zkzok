@@ -158,7 +158,7 @@ hasAccess(grant: AreaGrant | undefined, required: RequiredAccess): boolean
 - **Param `required`:** What the field needs.
 - **Returns:** True when allowed.
 - **Calls:** —
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`admin.useInventoryAccount`](admin.md#useinventoryaccount), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
 
 ### `listAccountRoleAssignments`
 

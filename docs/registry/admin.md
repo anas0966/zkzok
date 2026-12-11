@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-213 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+250 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -70,6 +70,21 @@ ActivityPage(): React.JSX.Element
 - **File:** `apps/admin/src/activity-page.tsx:236`
 - **Returns:** The page.
 - **Calls:** [`admin.buildCsv`](admin.md#buildcsv), [`admin.downloadCsvFile`](admin.md#downloadcsvfile), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`i18n.useI18n`](i18n.md#usei18n), [`ui.readInitials`](ui.md#readinitials)
+- **Called by:** —
+
+### `addOwnStoreLocation`
+
+Adds a location of the store's own.
+
+```ts
+addOwnStoreLocation(storeId: string, input: LocationInput): Promise<readonly StoreLocationRecord[]>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:328`
+- **Param `storeId`:** The store.
+- **Param `input`:** Its details.
+- **Returns:** The store's locations.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
 ### `addPasskey`
@@ -258,6 +273,21 @@ buildCsv(headings: readonly string[], rows: readonly (readonly string[])[]): str
 - **Calls:** —
 - **Called by:** [`admin.ActivityPage`](admin.md#activitypage)
 
+### `buildInventoryQueryKey`
+
+Builds a query key of the inventory screens; every key starts with `['inventory', id]`, so one invalidation refreshes them together.
+
+```ts
+buildInventoryQueryKey(scopeId: string, ...parts: readonly unknown[]): unknown[]
+```
+
+- **File:** `apps/admin/src/inventory-parts.tsx:53`
+- **Param `scopeId`:** The account (warehouses, transfers) or store (its locations).
+- **Param `parts`:** What is cached.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** —
+
 ### `buildProductQueryKey`
 
 Builds a query key of the product screens. Every key of a store's catalog starts with `['products', storeId]`, so one invalidation refreshes lists, facets and products together.
@@ -384,7 +414,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:185`
+- **File:** `apps/admin/src/router.tsx:186`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -399,7 +429,7 @@ Removes a product's translation in one language.
 clearProductTranslation(storeId: string, productId: string, locale: ProductTranslationInput['locale']): Promise<boolean>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:324`
+- **File:** `apps/admin/src/products-api.ts:325`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `locale`:** The language.
@@ -566,6 +596,37 @@ convertFormToInput(form: ProductForm, currency: StoreCurrency): { readonly input
 - **Calls:** [`admin.parseLocalDateTime`](admin.md#parselocaldatetime), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`stores.parseMinorUnits`](stores.md#parseminorunits)
 - **Called by:** —
 
+### `convertLocationFormToInput`
+
+Checks the dialog's form and turns it into what the API saves.
+
+```ts
+convertLocationFormToInput(form: LocationForm): | { readonly input: LocationInput }
+  | { readonly errors: Readonly<Record<string, LocationFormError>> }
+```
+
+- **File:** `apps/admin/src/inventory-form.ts:89`
+- **Param `form`:** The form.
+- **Returns:** The input, or the problems by field.
+- **Calls:** —
+- **Called by:** [`admin.LocationDialog`](admin.md#locationdialog)
+- **See:** `convertLocationToForm` — the way out.
+
+### `convertLocationToForm`
+
+Turns a saved location into the dialog's form.
+
+```ts
+convertLocationToForm(location: Pick< LocationRecord, | 'name' | 'kind' | 'operatorName' | 'addressLine' | 'city' | 'country' | 'phone' | 'capacityUnits' >): LocationForm
+```
+
+- **File:** `apps/admin/src/inventory-form.ts:57`
+- **Param `location`:** The location.
+- **Returns:** The form.
+- **Calls:** —
+- **Called by:** [`admin.LocationDialog`](admin.md#locationdialog)
+- **See:** `convertLocationFormToInput` — the way back.
+
 ### `convertMarketPricesFormToInput`
 
 Checks the form and turns it into the API input: every variant of a fixed market needs a price in that market's currency (its digits, ISO 4217), and a compare-at price above it.
@@ -611,6 +672,22 @@ convertProductToForm(product: ProductRecord, currency: StoreCurrency): ProductFo
 - **Param `currency`:** The store currency.
 - **Returns:** The form.
 - **Calls:** [`admin.formatLocalDateTime`](admin.md#formatlocaldatetime), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount), [`stores.formatMinorUnits`](stores.md#formatminorunits)
+- **Called by:** —
+
+### `convertTransferFormToInput`
+
+Turns the transfer form into what the API saves: lines with a quantity only, and only for products the destination store has.
+
+```ts
+convertTransferFormToInput(fields: TransferRouteForm & { readonly reason: TransferInput['reason']; readonly carrier: string; readonly trackingNumber: string; readonly expectedOn: string; }, rows: readonly TransferStockRecord[], quantities: Readonly<Record<string, number>>): TransferInput | null
+```
+
+- **File:** `apps/admin/src/inventory-form.ts:165`
+- **Param `fields`:** Route, reason and shipping.
+- **Param `rows`:** The items the source holds.
+- **Param `quantities`:** The chosen quantity of each item, by variant id.
+- **Returns:** The input, or `null` when no line has a quantity.
+- **Calls:** [`admin.normalizeTransferQuantity`](admin.md#normalizetransferquantity)
 - **Called by:** —
 
 ### `convertTranslationFormToInput`
@@ -669,7 +746,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:403`
+- **File:** `apps/admin/src/router.tsx:417`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -704,6 +781,20 @@ createEmptyCollectionForm(): CollectionForm
 - **Returns:** The form.
 - **Calls:** [`admin.createConditionForm`](admin.md#createconditionform)
 - **Called by:** —
+
+### `createEmptyLocationForm`
+
+The form of a new location in a country.
+
+```ts
+createEmptyLocationForm(country: MarketCountry): LocationForm
+```
+
+- **File:** `apps/admin/src/inventory-form.ts:37`
+- **Param `country`:** Where it is (the store's or account's country).
+- **Returns:** The form.
+- **Calls:** —
+- **Called by:** [`admin.LocationDialog`](admin.md#locationdialog)
 
 ### `createEmptyProductForm`
 
@@ -810,7 +901,7 @@ Deletes products.
 deleteStoreProducts(storeId: string, ids: readonly string[]): Promise<number>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:274`
+- **File:** `apps/admin/src/products-api.ts:275`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The products.
 - **Returns:** How many were deleted.
@@ -846,6 +937,21 @@ describeProductStatus(t: Translate, row: { readonly status: ProductStatus; reado
 - **Param `t`:** The admin translator.
 - **Param `row`:** The product's status and publishing time.
 - **Returns:** The label and badge variant.
+- **Calls:** —
+- **Called by:** —
+
+### `describeStoreLocationType`
+
+A store location's type as the table shows it: shared warehouse, shared third party, or the store's own.
+
+```ts
+describeStoreLocationType(t: InventoryTranslate, row: Pick<StoreLocationRecord, 'shared' | 'kind'>): string
+```
+
+- **File:** `apps/admin/src/store-locations-page.tsx:71`
+- **Param `t`:** The translator.
+- **Param `row`:** The location.
+- **Returns:** The label and whether it is shared.
 - **Calls:** —
 - **Called by:** —
 
@@ -965,7 +1071,7 @@ Reads the types, vendors and tags the store uses.
 fetchCatalogFacets(storeId: string): Promise<CatalogFacets>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:217`
+- **File:** `apps/admin/src/products-api.ts:218`
 - **Param `storeId`:** The store.
 - **Returns:** The values in use.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -1031,6 +1137,35 @@ fetchInvitationPreview(token: string): Promise<InvitationPreview>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** [`admin.AcceptInvitePage`](admin.md#acceptinvitepage)
 
+### `fetchLocationList`
+
+Reads the account's locations (screen 11).
+
+```ts
+fetchLocationList(accountId: string): Promise<readonly LocationRecord[]>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:186`
+- **Param `accountId`:** The account.
+- **Returns:** The locations, by name.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `fetchLocationRecord`
+
+Reads one location (screen 87).
+
+```ts
+fetchLocationRecord(accountId: string, id: string): Promise<LocationRecord>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:197`
+- **Param `accountId`:** The account.
+- **Param `id`:** The location.
+- **Returns:** The location.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `fetchMyAccounts`
 
 Lists the accounts the person belongs to (the switcher picks the current one).
@@ -1067,7 +1202,7 @@ Reads a page of the products list.
 fetchProductList(storeId: string, query: ProductListQuery): Promise<ProductListPage>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:204`
+- **File:** `apps/admin/src/products-api.ts:205`
 - **Param `storeId`:** The store.
 - **Param `query`:** Tab, search, filters and page.
 - **Returns:** The page with its counts.
@@ -1082,7 +1217,7 @@ Reads one product for the editor.
 fetchProductRecord(storeId: string, id: string): Promise<ProductRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:228`
+- **File:** `apps/admin/src/products-api.ts:229`
 - **Param `storeId`:** The store.
 - **Param `id`:** The product.
 - **Returns:** The product.
@@ -1097,7 +1232,7 @@ Reads the store facts the product screens need.
 fetchProductStore(storeId: string): Promise<ProductStore | null>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:193`
+- **File:** `apps/admin/src/products-api.ts:194`
 - **Param `storeId`:** The store.
 - **Returns:** The store, or `null` when it is not the person's.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -1146,6 +1281,20 @@ fetchSetupStore(id: string): Promise<SetupStore | null>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `fetchStoreLocationList`
+
+Reads a store's locations and inventory settings (screen 44).
+
+```ts
+fetchStoreLocationList(storeId: string): Promise<StoreLocationsRecord>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:303`
+- **Param `storeId`:** The store.
+- **Returns:** Its locations in priority order, and its settings.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `fetchTeamInvitations`
 
 Reads the invitations waiting for an answer (screen 09, "Pending invites").
@@ -1175,6 +1324,35 @@ fetchTeamMembers(accountId: string): Promise<readonly TeamMember[]>
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** [`admin.ActivityPage`](admin.md#activitypage), [`admin.StoresPage`](admin.md#storespage), [`admin.TeamPage`](admin.md#teampage)
+
+### `fetchTransferList`
+
+Reads the account's transfers, newest first.
+
+```ts
+fetchTransferList(accountId: string): Promise<readonly TransferRecord[]>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:242`
+- **Param `accountId`:** The account.
+- **Returns:** The transfers.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `fetchTransferStockRows`
+
+Reads what can move on a route, with what the destination holds (screen 88).
+
+```ts
+fetchTransferStockRows(accountId: string, route: TransferRoute): Promise<readonly TransferStockRecord[]>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:253`
+- **Param `accountId`:** The account.
+- **Param `route`:** From and to location, and the stores.
+- **Returns:** The rows.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `FilterSelect`
 
@@ -1231,6 +1409,22 @@ formatLocalDateTime(iso: string): string
 - **Returns:** `YYYY-MM-DDTHH:mm`.
 - **Calls:** —
 - **Called by:** [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.convertProductToForm`](admin.md#convertproducttoform)
+
+### `formatLocationPlace`
+
+Where a location is: "Amman · Jordan", or the country alone.
+
+```ts
+formatLocationPlace(t: InventoryTranslate, locale: SupportedLocale, location: { readonly city: string | null; readonly country: MarketCountry }): string
+```
+
+- **File:** `apps/admin/src/inventory-parts.tsx:97`
+- **Param `t`:** The translator.
+- **Param `locale`:** The admin's language.
+- **Param `location`:** Its city and country.
+- **Returns:** The place.
+- **Calls:** [`i18n.formatRegionName`](i18n.md#formatregionname)
+- **Called by:** —
 
 ### `formatMinorAmount`
 
@@ -1323,6 +1517,22 @@ InventoryCard(props: SharedCardProps): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 
+### `InventoryMessages`
+
+Gives the inventory screens their messages, loaded with their routes.
+
+```ts
+InventoryMessages({ children, }: { readonly children: ReactNode; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/inventory-parts.tsx:37`
+- **Param `props`:** The screen.
+- **Param `props.children`:** The screen.
+- **Returns:** The scoped screen.
+- **Calls:** —
+- **Called by:** —
+- **See:** `loadInventoryCatalog` — what it loads.
+
 ### `InviteMemberDialog`
 
 Screen 10: invite someone with a role per store, the two-factor condition and an expiry. Render inside a `Dialog`.
@@ -1351,6 +1561,20 @@ isPasskeySupported(): boolean
 - **Calls:** —
 - **Called by:** [`admin.PasskeysDialog`](admin.md#passkeysdialog), [`admin.SignInPage`](admin.md#signinpage)
 
+### `isTransferRouteReady`
+
+Tells whether a route is complete and moves somewhere (another location, or another store).
+
+```ts
+isTransferRouteReady(route: TransferRouteForm): boolean
+```
+
+- **File:** `apps/admin/src/inventory-form.ts:134`
+- **Param `route`:** The route.
+- **Returns:** True when the items can be listed.
+- **Calls:** —
+- **Called by:** —
+
 ### `LeaveGuardDialog`
 
 Asks before leaving an editor with unsaved changes; open while navigation is blocked.
@@ -1364,6 +1588,21 @@ LeaveGuardDialog({ blocker, }: { readonly blocker: LeaveBlocker; }): React.JSX.E
 - **Param `props.blocker`:** Its status and how to stay or leave.
 - **Returns:** The dialog.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `linkWarehouseToStore`
+
+Links a shared location to a store.
+
+```ts
+linkWarehouseToStore(storeId: string, locationId: string): Promise<readonly StoreLocationRecord[]>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:314`
+- **Param `storeId`:** The store.
+- **Param `locationId`:** The location.
+- **Returns:** The store's locations.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
 ### `listPasskeys`
@@ -1380,6 +1619,20 @@ listPasskeys(): Promise<readonly PasskeySummary[]>
 - **Calls:** —
 - **Called by:** —
 
+### `listTransferActions`
+
+The actions a transfer in a state allows.
+
+```ts
+listTransferActions(status: TransferStatus): ('send' | 'receive' | 'cancel')[]
+```
+
+- **File:** `apps/admin/src/transfers-page.tsx:88`
+- **Param `status`:** Its state.
+- **Returns:** The actions, in menu order.
+- **Calls:** —
+- **Called by:** —
+
 ### `loadAdminCatalog`
 
 Loads one language's catalog: the shared messages merged with the admin's own.
@@ -1388,7 +1641,7 @@ Loads one language's catalog: the shared messages merged with the admin's own.
 loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
 ```
 
-- **File:** `apps/admin/src/messages.ts:21`
+- **File:** `apps/admin/src/messages.ts:22`
 - **Param `locale`:** The language.
 - **Returns:** Its merged catalog.
 - **Calls:** —
@@ -1411,6 +1664,21 @@ LoadErrorAlert({ title, onRetry, }: { readonly title: string; readonly onRetry: 
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `loadInventoryCatalog`
+
+Loads one language's inventory messages, with the inventory routes (not the first page).
+
+```ts
+loadInventoryCatalog(locale: SupportedLocale): Promise<typeof inventoryEn>
+```
+
+- **File:** `apps/admin/src/messages.ts:59`
+- **Param `locale`:** The language.
+- **Returns:** The section's messages.
+- **Calls:** —
+- **Called by:** —
+- **See:** `loadProductCatalog` — the products section's.
+
 ### `loadProductCatalog`
 
 Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).
@@ -1419,12 +1687,42 @@ Loads one language's products-section messages. They ship with the product route
 loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:40`
+- **File:** `apps/admin/src/messages.ts:41`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
 - **Called by:** —
 - **See:** `I18nScope` — adds them to the translator under the product routes.
+
+### `LocationDialog`
+
+The dialog that adds or edits a location: name, type, operator (third parties), address, country, phone and capacity.
+
+```ts
+LocationDialog({ open, onOpenChange, title, location, country, pending, onSave, }: LocationDialogProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/inventory-parts.tsx:143`
+- **Param `props`:** Open state, title, the location, and how to save.
+- **Returns:** The dialog.
+- **Calls:** [`admin.convertLocationFormToInput`](admin.md#convertlocationformtoinput), [`admin.convertLocationToForm`](admin.md#convertlocationtoform), [`admin.createEmptyLocationForm`](admin.md#createemptylocationform), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+- **See:** `convertLocationFormToInput` — its checks.
+
+### `LocationKindBadge`
+
+A location's type as a small badge: Own, Retail or 3PL (screen 11).
+
+```ts
+LocationKindBadge({ kind, }: { readonly kind: LocationRecord['kind']; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/inventory-parts.tsx:113`
+- **Param `props`:** The location.
+- **Param `props.kind`:** Its kind.
+- **Returns:** The badge.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
 
 ### `MarketPricesPanel`
 
@@ -1528,6 +1826,34 @@ NewStoreDetailsPage(): React.JSX.Element
 - **Calls:** —
 - **Called by:** —
 
+### `NewTransferPage`
+
+Screen 88 with the inventory messages.
+
+```ts
+NewTransferPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/transfers-page.tsx:290`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
+### `normalizeTransferQuantity`
+
+Keeps a quantity within what the source holds and the limit.
+
+```ts
+normalizeTransferQuantity(quantity: number, atSource: number): number
+```
+
+- **File:** `apps/admin/src/inventory-form.ts:151`
+- **Param `quantity`:** The quantity wanted.
+- **Param `atSource`:** What the source holds.
+- **Returns:** A whole number from 0 to what the source holds.
+- **Calls:** —
+- **Called by:** [`admin.convertTransferFormToInput`](admin.md#converttransferformtoinput)
+
 ### `NotFoundPage`
 
 "Not found": an unknown address, or a store the person cannot see (never revealing which).
@@ -1536,7 +1862,7 @@ NewStoreDetailsPage(): React.JSX.Element
 NotFoundPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:150`
+- **File:** `apps/admin/src/pages.tsx:135`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -1668,6 +1994,21 @@ PermissionMatrix({ permissions, disabled, onChange, title, description, }: Permi
 - **Returns:** The card with the table.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `PickOneDialog`
+
+A dialog that picks one item from a list and confirms it, as the warehouse page links a store (87) and the store's locations link a shared warehouse (44).
+
+```ts
+PickOneDialog(props: PickOneDialogProps): ReactNode
+```
+
+- **File:** `apps/admin/src/inventory-parts.tsx:329`
+- **Param `props`:** See {@link PickOneDialogProps}.
+- **Returns:** The dialog.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+- **See:** `FilterSelect` — the select inside.
 
 ### `PricingCard`
 
@@ -1827,6 +2168,20 @@ readEditorParams(params: unknown): { storeId: string; productId: string | null }
 - **Calls:** —
 - **Called by:** —
 
+### `readLocationParam`
+
+Reads the page's address parameter: the location.
+
+```ts
+readLocationParam(params: unknown): string
+```
+
+- **File:** `apps/admin/src/warehouse-page.tsx:63`
+- **Param `params`:** The route's parameters.
+- **Returns:** The location id.
+- **Calls:** —
+- **Called by:** —
+
 ### `readMatrixGrants`
 
 Turns the API's matrix rows into grants per area (missing areas read as none).
@@ -1937,6 +2292,20 @@ readStoreIdParam(params: unknown): string
 - **File:** `apps/admin/src/products-page.tsx:84`
 - **Param `params`:** The route's parameters.
 - **Returns:** The store id (empty when missing, which the API reads as "not found").
+- **Calls:** —
+- **Called by:** —
+
+### `readStoreInitials`
+
+The initials of a store's name, for its avatar.
+
+```ts
+readStoreInitials(name: string): string
+```
+
+- **File:** `apps/admin/src/warehouses-page.tsx:54`
+- **Param `name`:** The store's name.
+- **Returns:** Up to two letters.
 - **Calls:** —
 - **Called by:** —
 
@@ -2055,6 +2424,21 @@ removeTeamMemberAccess(accountId: string, userId: string): Promise<void>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** [`admin.RemoveMemberDialog`](admin.md#removememberdialog)
 
+### `removeWarehouseFromStore`
+
+Unlinks a location from a store.
+
+```ts
+removeWarehouseFromStore(storeId: string, locationId: string): Promise<readonly StoreLocationRecord[]>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:374`
+- **Param `storeId`:** The store.
+- **Param `locationId`:** The location.
+- **Returns:** The store's locations.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `replaceBackupCodes`
 
 Replaces the backup codes; the old ones stop working.
@@ -2084,7 +2468,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.uploadProductImage`](admin.md#uploadproductimage)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadProductImage`](admin.md#uploadproductimage)
 - **See:** `parseGraphql` — typed documents.
 
 ### `requestPasswordReset`
@@ -2211,7 +2595,7 @@ A page that failed to load: says so, without internals, and offers a retry.
 RouteErrorPage({ reset }: { readonly reset: () => void }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:174`
+- **File:** `apps/admin/src/pages.tsx:159`
 - **Param `props`:** The router's reset callback.
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -2233,6 +2617,22 @@ saveCollection(storeId: string, id: string | null, input: CollectionInput): Prom
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `saveLocationRecord`
+
+Saves a shared location: creates it without an id, else saves it.
+
+```ts
+saveLocationRecord(accountId: string, id: string | null, input: LocationInput): Promise<LocationRecord>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:209`
+- **Param `accountId`:** The account.
+- **Param `id`:** The location, or `null` for a new one.
+- **Param `input`:** Its details.
+- **Returns:** The saved location.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `saveProduct`
 
 Saves a product: creates it without an id, else saves it.
@@ -2241,7 +2641,7 @@ Saves a product: creates it without an id, else saves it.
 saveProduct(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:240`
+- **File:** `apps/admin/src/products-api.ts:241`
 - **Param `storeId`:** The store.
 - **Param `id`:** The product, or `null` for a new one.
 - **Param `input`:** Fields, options and variants.
@@ -2257,7 +2657,7 @@ Saves a product's images in order with their alternative text.
 saveProductImages(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:289`
+- **File:** `apps/admin/src/products-api.ts:290`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `media`:** Image ids and alternative text, in order.
@@ -2273,7 +2673,7 @@ Replaces every fixed market price of a product.
 saveProductMarketPrices(storeId: string, productId: string, prices: readonly MarketPriceInput[]): Promise<readonly MarketPriceRecord[]>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:341`
+- **File:** `apps/admin/src/products-api.ts:342`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `prices`:** All the fixed prices it should have.
@@ -2391,19 +2791,6 @@ SeoCard({ form, onChange, errors, readOnly, storeAddress, section = 'products', 
 - **Param `props`:** The fields, the store's address and section, and handlers.
 - **Returns:** The card.
 - **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`i18n.useI18n`](i18n.md#usei18n)
-- **Called by:** —
-
-### `SettingsPage`
-
-Settings (phase 1).
-
-```ts
-SettingsPage(): React.JSX.Element
-```
-
-- **File:** `apps/admin/src/pages.tsx:135`
-- **Returns:** The page.
-- **Calls:** —
 - **Called by:** —
 
 ### `SetupLayout`
@@ -2534,6 +2921,21 @@ signUpWithEmail(input: { name: string; email: string; password: string; }): Prom
 - **Calls:** —
 - **Called by:** [`admin.SignUpPage`](admin.md#signuppage)
 
+### `sortStoreLocationLinks`
+
+Orders a store's locations (the first fulfils online orders first).
+
+```ts
+sortStoreLocationLinks(storeId: string, locationIds: readonly string[]): Promise<readonly StoreLocationRecord[]>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:359`
+- **Param `storeId`:** The store.
+- **Param `locationIds`:** Every linked location, in order.
+- **Returns:** The store's locations.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `StatusCard`
 
 Status, scheduling and sales channels (Figma 18, side column).
@@ -2558,6 +2960,19 @@ StoreDetailsPage(): React.JSX.Element
 
 - **File:** `apps/admin/src/setup-pages.tsx:337`
 - **Returns:** The step.
+- **Calls:** —
+- **Called by:** —
+
+### `StoreLocationsPage`
+
+Screen 44 with the inventory messages.
+
+```ts
+StoreLocationsPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/store-locations-page.tsx:111`
+- **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
 
@@ -2627,6 +3042,21 @@ StoreStatusBadge({ store }: { readonly store: SetupStore }): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `submitInventorySettings`
+
+Saves a store's inventory settings.
+
+```ts
+submitInventorySettings(storeId: string, input: InventorySettingsInput): Promise<InventorySettingsInput>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:388`
+- **Param `storeId`:** The store.
+- **Param `input`:** The fulfilment rule and the protection of other stores' stock.
+- **Returns:** The saved settings.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `submitProductTranslation`
 
 Saves a product's texts in one of the store's other languages (replacing them).
@@ -2635,7 +3065,7 @@ Saves a product's texts in one of the store's other languages (replacing them).
 submitProductTranslation(storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslationRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:307`
+- **File:** `apps/admin/src/products-api.ts:308`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `input`:** The language and its texts.
@@ -2643,6 +3073,22 @@ submitProductTranslation(storeId: string, productId: string, input: ProductTrans
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** [`admin.TranslationsPanel`](admin.md#translationspanel)
 - **See:** `clearProductTranslation` — removing it.
+
+### `submitTransfer`
+
+Creates a transfer: a draft, or sent at once.
+
+```ts
+submitTransfer(accountId: string, input: TransferInput, send: boolean): Promise<TransferRecord>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:268`
+- **Param `accountId`:** The account.
+- **Param `input`:** Route, reason, shipping and lines.
+- **Param `send`:** Send it now.
+- **Returns:** The transfer.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `SubscriptionsPage`
 
@@ -2730,6 +3176,19 @@ TransferOwnershipDialog({ accountId, accountName, members, initialUserId, onDone
 - **Calls:** [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.transferOwnership`](admin.md#transferownership), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
 - **Called by:** —
 - **See:** `transferOwnership` — the request.
+
+### `TransfersPage`
+
+The transfers list with the inventory messages.
+
+```ts
+TransfersPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/transfers-page.tsx:99`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
 
 ### `TranslationsPanel`
 
@@ -2837,6 +3296,22 @@ updateConditionField(condition: ConditionForm, field: CollectionConditionField):
 - **Calls:** [`admin.readValueKind`](admin.md#readvaluekind)
 - **Called by:** [`admin.CollectionRulesCard`](admin.md#collectionrulescard)
 
+### `updateLocationArchived`
+
+Archives a location or brings it back.
+
+```ts
+updateLocationArchived(accountId: string, id: string, archived: boolean): Promise<LocationRecord>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:227`
+- **Param `accountId`:** The account.
+- **Param `id`:** The location.
+- **Param `archived`:** Archive, or bring back.
+- **Returns:** The location.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `updatePasskeyName`
 
 Renames a passkey.
@@ -2861,11 +3336,43 @@ Moves products to a status.
 updateProductsStatus(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:258`
+- **File:** `apps/admin/src/products-api.ts:259`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The products.
 - **Param `status`:** The new status.
 - **Returns:** How many changed.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `updateStoreLocationLink`
+
+Changes a store's settings for one location (online orders, pickup, enabled).
+
+```ts
+updateStoreLocationLink(storeId: string, locationId: string, input: LocationLinkInput): Promise<readonly StoreLocationRecord[]>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:343`
+- **Param `storeId`:** The store.
+- **Param `locationId`:** The location.
+- **Param `input`:** The settings to change.
+- **Returns:** The store's locations.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `updateTransferState`
+
+Moves a transfer on: sends a draft, receives one in transit, or cancels it.
+
+```ts
+updateTransferState(accountId: string, id: string, action: 'send' | 'receive' | 'cancel'): Promise<TransferRecord>
+```
+
+- **File:** `apps/admin/src/inventory-api.ts:284`
+- **Param `accountId`:** The account.
+- **Param `id`:** The transfer.
+- **Param `action`:** What to do.
+- **Returns:** The transfer.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
@@ -2877,7 +3384,7 @@ Uploads an image: asks the API for a signed form, sends the file straight to sto
 uploadProductImage(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:396`
+- **File:** `apps/admin/src/products-api.ts:397`
 - **Param `storeId`:** The store.
 - **Param `file`:** The chosen file.
 - **Param `onProgress`:** Called with the share sent, 0 to 1.
@@ -2911,7 +3418,7 @@ useAccountStores(): AccountStores
 - **File:** `apps/admin/src/hub-parts.tsx:42`
 - **Returns:** The account, its stores, and whether they are still loading.
 - **Calls:** [`admin.useCurrentAccount`](admin.md#usecurrentaccount)
-- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher), [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage)
+- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher), [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.useInventoryAccount`](admin.md#useinventoryaccount)
 - **See:** `useCurrentAccount` — which account.
 
 ### `useCatalogStoreAccess`
@@ -2985,6 +3492,19 @@ useDebouncedValue(value: string, delay: number): string
 - **Returns:** The value after the pause.
 - **Calls:** —
 - **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard)
+
+### `useInventoryAccount`
+
+Reads the account the warehouse screens work in.
+
+```ts
+useInventoryAccount(): InventoryAccount
+```
+
+- **File:** `apps/admin/src/inventory-parts.tsx:74`
+- **Returns:** The account, its stores and the person's warehouse access.
+- **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`permissions.hasAccess`](permissions.md#hasaccess)
+- **Called by:** —
 
 ### `usePasskeys`
 
@@ -3113,5 +3633,31 @@ ViewToggle({ label, value, onChange, options, }: ViewToggleProps<V>): React.JSX.
 - **File:** `apps/admin/src/hub-parts.tsx:137`
 - **Param `props`:** Label, value, change handler and options.
 - **Returns:** The group.
+- **Calls:** —
+- **Called by:** —
+
+### `WarehousePage`
+
+Screen 87 with the inventory messages.
+
+```ts
+WarehousePage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/warehouse-page.tsx:104`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
+### `WarehousesPage`
+
+Screen 11 with the inventory messages.
+
+```ts
+WarehousesPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/warehouses-page.tsx:177`
+- **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
