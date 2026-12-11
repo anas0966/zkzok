@@ -15,8 +15,11 @@ import { buildAdminSecurityHeaders, readMediaOrigins } from './src/security-head
 const ENV_FILE = new URL('../../.env', import.meta.url);
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
-/** The translation catalogs the admin imports (its own and the shared ones). */
-const MESSAGE_CATALOG = /[\\/]messages[\\/](ar|en)\.json$/u;
+/**
+ * The translation catalogs the admin imports: its own, the shared ones, and its sections'
+ * (`messages/<section>/<locale>.json`, loaded with their routes).
+ */
+const MESSAGE_CATALOG = /[\\/]messages[\\/](?:[a-z-]+[\\/])?(ar|en)\.json$/u;
 
 /**
  * Parses the translation catalogs at build time, so the browser gets syntax trees and no

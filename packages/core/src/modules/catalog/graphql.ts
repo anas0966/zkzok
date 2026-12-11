@@ -18,6 +18,7 @@ import {
   type MediaWidth,
 } from '../media/index.ts';
 import type { ProductDetails, ProductOption, ProductVariant } from './access.ts';
+import { registerProductLocalizationGraphql } from './localization-graphql.ts';
 import { setProductMedia } from './media.ts';
 import { PRODUCT_STATUSES } from './rules.ts';
 import {
@@ -309,6 +310,7 @@ function removeNullFields<T extends object>(input: T): { [K in keyof T]: Exclude
  * @see createGraphqlSchema - where it is called.
  */
 export function registerCatalogGraphql(): void {
+  registerProductLocalizationGraphql(ProductType);
   builder.queryFields((t) => ({
     products: t.field({
       type: ProductListPageType,

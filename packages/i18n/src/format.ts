@@ -77,3 +77,26 @@ export function formatList(
 ): string {
   return new Intl.ListFormat(toIntlLocale(locale), options).format(items);
 }
+
+/**
+ * Names a country or region in the language (Intl, so there is no list to translate).
+ *
+ * @param locale - The language.
+ * @param code - ISO 3166 code, e.g. `SA`.
+ * @returns Its name ("Saudi Arabia", "السعودية"), or the code when Intl has none.
+ */
+export function formatRegionName(locale: SupportedLocale, code: string): string {
+  return new Intl.DisplayNames([toIntlLocale(locale)], { type: 'region' }).of(code) ?? code;
+}
+
+/**
+ * Names a language in the language shown (Intl).
+ *
+ * @param locale - The language shown.
+ * @param code - The language named, e.g. `ar`.
+ * @returns Its name ("Arabic", "العربية"), or the code when Intl has none.
+ * @see formatRegionName - the same for countries.
+ */
+export function formatLanguageName(locale: SupportedLocale, code: string): string {
+  return new Intl.DisplayNames([toIntlLocale(locale)], { type: 'language' }).of(code) ?? code;
+}

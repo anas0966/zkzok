@@ -24,12 +24,17 @@ import {
   Icon,
   IconButton,
   Skeleton,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   useToast,
 } from '@zkzok/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { GraphqlRequestError } from '../graphql-client.ts';
-import type { AdminCatalog } from '../messages.ts';
+import type { ProductCatalog } from '../messages.ts';
 import { NotFoundPage } from '../pages.tsx';
+import { ProductMessages } from '../product-messages.tsx';
 import {
   updateProductsStatus,
   fetchCatalogFacets,
@@ -59,8 +64,28 @@ import {
   type ProductFormError,
   type ProductFormErrors,
 } from './form.ts';
+import { MarketPricesPanel } from './market-prices-panel.tsx';
+import {
+  calculateTranslationPercent,
+  convertTranslationToForm,
+  measureTranslationProgress,
+} from './translation-form.ts';
 import { MediaCard, type MediaItem } from './media-card.tsx';
+import { TranslationsPanel, type TranslationStatus } from './translations-panel.tsx';
 import { VariantsCard } from './variants-card.tsx';
+
+/** The editor's tabs (P2-05): the product, its translation (18b), its market prices (18c). */
+type EditorTab = 'details' | 'translations' | 'markets';
+
+/**
+ * Reads a tab value from the tab bar.
+ *
+ * @param value - The value Radix reports.
+ * @returns The tab, or `details` for anything else.
+ */
+function readEditorTab(value: string): EditorTab {
+  return value === 'translations' || value === 'markets' ? value : 'details';
+}
 
 /** What the editor compares to tell whether something changed. */
 interface EditorSnapshot {
@@ -133,12 +158,25 @@ export function readEditorParams(params: unknown): { storeId: string; productId:
 }
 
 /**
- * The editor page.
+ * Screen 18 with the products section's messages.
  *
  * @returns The page.
  */
 export function ProductEditorPage(): React.JSX.Element {
-  const { t, locale } = useI18n<AdminCatalog>();
+  return (
+    <ProductMessages>
+      <ProductEditor />
+    </ProductMessages>
+  );
+}
+
+/**
+ * The editor page.
+ *
+ * @returns The page.
+ */
+function ProductEditor(): React.JSX.Element {
+  const { t, locale, formatNumber } = useI18n<ProductCatalog>();
   // The router imports this page, so its route types would be circular here; read and check.
   const { storeId, productId } = readEditorParams(useParams({ strict: false }) as unknown);
   const navigate = useNavigate();
@@ -174,6 +212,14 @@ export function ProductEditorPage(): React.JSX.Element {
   const [media, setMedia] = useState<readonly MediaItem[]>([]);
   const [errors, setErrors] = useState<ProductFormErrors>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [tab, setTab] = useState<EditorTab>('details');
+  // Tabs mount on their first visit and then stay mounted (keeping unsaved changes).
+  const [visited, setVisited] = useState<ReadonlySet<EditorTab>>(() => new Set(['details']));
+  const [translationStatus, setTranslationStatus] = useState<TranslationStatus>({
+    dirty: false,
+    percent: 0,
+  });
+  const [marketsDirty, setMarketsDirty] = useState(false);
 
   // Load the saved product (or the empty form) once the store's currency is known.
   const loadedKey = productId ? `${productId}:${product.data?.updatedAt ?? ''}` : 'new';
@@ -318,9 +364,11 @@ export function ProductEditorPage(): React.JSX.Element {
     },
   });
 
+  // Unsaved changes in any tab keep the person on the page.
+  const unsaved = dirty || translationStatus.dirty || marketsDirty;
   const blocker = useBlocker({
-    shouldBlockFn: () => dirty && !save.isPending && !remove.isPending,
-    enableBeforeUnload: () => dirty,
+    shouldBlockFn: () => unsaved && !save.isPending && !remove.isPending,
+    enableBeforeUnload: () => unsaved,
     withResolver: true,
   });
 
@@ -354,15 +402,88 @@ export function ProductEditorPage(): React.JSX.Element {
     form.title.trim() ||
     t(productId ? 'admin.productEditor.untitled' : 'admin.productEditor.newTitle');
 
-  return (
+  const details = (
     <form
-      className="flex flex-col gap-6 pb-24"
+      className="flex flex-col gap-6"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <DetailsCard {...cardProps} />
+          <MediaCard storeId={storeId} items={media} onChange={setMedia} readOnly={readOnly} />
+          <PricingCard {...cardProps} currency={currency} locale={locale} />
+          <InventoryCard {...cardProps} currency={currency} locale={locale} />
+          <VariantsCard
+            form={form}
+            errors={errors}
+            readOnly={readOnly}
+            currencyLabel={currency}
+            onChange={setForm}
+          />
+          <SeoCard {...cardProps} storeAddress={store.data.address} />
+        </div>
+        <div className="flex flex-col gap-6">
+          <StatusCard {...cardProps} />
+          <OrganizationCard
+            {...cardProps}
+            suggestions={facets.data ?? { productTypes: [], vendors: [], tags: [] }}
+          />
+        </div>
+      </div>
+
+      {canEdit && (dirty || !productId) && (
+        <div
+          role="region"
+          aria-label={t('admin.productEditor.unsaved')}
+          className="fixed inset-x-0 bottom-16 z-40 flex items-center justify-end gap-3 border-t border-border bg-background p-3 md:bottom-4 md:start-auto md:end-6 md:inset-x-auto md:rounded-lg md:border md:bg-foreground md:text-background md:shadow-lg"
+        >
+          <span className="me-auto flex items-center gap-2 text-label-default md:me-4">
+            <Icon name="info" size={16} />
+            {t('admin.productEditor.unsaved')}
+          </span>
+          {productId && (
+            <Button type="button" variant="ghost" onClick={resetForm} disabled={save.isPending}>
+              {t('admin.productEditor.discard')}
+            </Button>
+          )}
+          <Button
+            type="submit"
+            variant={productId ? 'outline' : 'default'}
+            disabled={save.isPending}
+          >
+            {save.isPending ? t('admin.productEditor.saving') : t('common.save')}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+  // A store mid-setup has no default language or market yet; its products get no tabs.
+  const { defaultLanguage, primaryMarket, languages, otherMarkets } = store.data;
+  const targetLocale = languages.find((language) => language !== defaultLanguage) ?? null;
+  const showTabs =
+    productId !== null &&
+    product.data !== undefined &&
+    defaultLanguage !== null &&
+    primaryMarket !== null;
+  // Before the translation tab's first visit, its share comes from the saved translation.
+  const translationPercent =
+    visited.has('translations') || !product.data
+      ? translationStatus.percent
+      : calculateTranslationPercent(
+          measureTranslationProgress(
+            product.data,
+            convertTranslationToForm(
+              product.data.translations.find((item) => item.locale === targetLocale),
+            ),
+          ),
+        );
+
+  return (
+    <div className="flex flex-col gap-6 pb-24">
       <header className="flex flex-col gap-2">
         <Link
           to="/s/$storeId/products"
@@ -427,53 +548,79 @@ export function ProductEditorPage(): React.JSX.Element {
 
       {readOnly && <Alert variant="info" title={t('admin.productEditor.readOnly')} />}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <DetailsCard {...cardProps} />
-          <MediaCard storeId={storeId} items={media} onChange={setMedia} readOnly={readOnly} />
-          <PricingCard {...cardProps} currency={currency} locale={locale} />
-          <InventoryCard {...cardProps} currency={currency} locale={locale} />
-          <VariantsCard
-            form={form}
-            errors={errors}
-            readOnly={readOnly}
-            currencyLabel={currency}
-            onChange={setForm}
-          />
-          <SeoCard {...cardProps} storeAddress={store.data.address} />
-        </div>
-        <div className="flex flex-col gap-6">
-          <StatusCard {...cardProps} />
-          <OrganizationCard
-            {...cardProps}
-            suggestions={facets.data ?? { productTypes: [], vendors: [], tags: [] }}
-          />
-        </div>
-      </div>
-
-      {canEdit && (dirty || !productId) && (
-        <div
-          role="region"
-          aria-label={t('admin.productEditor.unsaved')}
-          className="fixed inset-x-0 bottom-16 z-40 flex items-center justify-end gap-3 border-t border-border bg-background p-3 md:bottom-4 md:start-auto md:end-6 md:inset-x-auto md:rounded-lg md:border md:bg-foreground md:text-background md:shadow-lg"
+      {showTabs ? (
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            const next = readEditorTab(value);
+            setTab(next);
+            setVisited((current) => new Set([...current, next]));
+          }}
         >
-          <span className="me-auto flex items-center gap-2 text-label-default md:me-4">
-            <Icon name="info" size={16} />
-            {t('admin.productEditor.unsaved')}
-          </span>
-          {productId && (
-            <Button type="button" variant="ghost" onClick={resetForm} disabled={save.isPending}>
-              {t('admin.productEditor.discard')}
-            </Button>
-          )}
-          <Button
-            type="submit"
-            variant={productId ? 'outline' : 'default'}
-            disabled={save.isPending}
+          <TabsList
+            aria-label={t('admin.productEditor.tab.label')}
+            className="max-w-full overflow-x-auto"
           >
-            {save.isPending ? t('admin.productEditor.saving') : t('common.save')}
-          </Button>
-        </div>
+            <TabsTrigger value="details">{t('admin.productEditor.tab.details')}</TabsTrigger>
+            {targetLocale && (
+              <TabsTrigger value="translations">
+                {t('admin.productEditor.tab.translationsProgress', {
+                  code: targetLocale.toUpperCase(),
+                  percent: formatNumber(translationPercent / 100, { style: 'percent' }),
+                })}
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="markets">{t('admin.productEditor.tab.markets')}</TabsTrigger>
+          </TabsList>
+          {/* A visited tab stays mounted, so switching keeps unsaved changes. */}
+          <TabsContent
+            value="details"
+            forceMount
+            hidden={tab !== 'details'}
+            className="mt-6 data-[state=inactive]:hidden"
+          >
+            {details}
+          </TabsContent>
+          {targetLocale && visited.has('translations') && (
+            <TabsContent
+              value="translations"
+              forceMount
+              hidden={tab !== 'translations'}
+              className="mt-6 data-[state=inactive]:hidden"
+            >
+              <TranslationsPanel
+                key={product.data.id}
+                storeId={storeId}
+                product={product.data}
+                sourceLocale={defaultLanguage}
+                targetLocale={targetLocale}
+                readOnly={readOnly}
+                onStatusChange={setTranslationStatus}
+              />
+            </TabsContent>
+          )}
+          {visited.has('markets') && (
+            <TabsContent
+              value="markets"
+              forceMount
+              hidden={tab !== 'markets'}
+              className="mt-6 data-[state=inactive]:hidden"
+            >
+              <MarketPricesPanel
+                key={product.data.id}
+                storeId={storeId}
+                product={product.data}
+                currency={currency}
+                primaryMarket={primaryMarket}
+                otherMarkets={otherMarkets}
+                readOnly={readOnly}
+                onDirtyChange={setMarketsDirty}
+              />
+            </TabsContent>
+          )}
+        </Tabs>
+      ) : (
+        details
       )}
 
       <Dialog
@@ -529,6 +676,6 @@ export function ProductEditorPage(): React.JSX.Element {
           }
         />
       </Dialog>
-    </form>
+    </div>
   );
 }

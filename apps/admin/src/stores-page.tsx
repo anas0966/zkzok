@@ -7,13 +7,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { hasAccess } from '@zkzok/core/permissions/catalog';
-import {
-  STORE_PLANS,
-  STORE_STATUSES,
-  calculateNextRenewal,
-  type MarketCountry,
-} from '@zkzok/core/stores/catalog';
-import { formatDate } from '@zkzok/i18n';
+import { STORE_PLANS, STORE_STATUSES, calculateNextRenewal } from '@zkzok/core/stores/catalog';
+import { formatDate, formatRegionName } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
@@ -224,7 +219,7 @@ export function StoresPage(): React.JSX.Element {
           onChange={setCountry}
           options={[
             ['all', t('admin.stores.filter.allCountries')],
-            ...countries.map((code): [string, string] => [code, formatCountry(locale, code)]),
+            ...countries.map((code): [string, string] => [code, formatRegionName(locale, code)]),
           ]}
         />
         <span className="flex-1" />
@@ -304,17 +299,6 @@ export function StoresPage(): React.JSX.Element {
       </Dialog>
     </section>
   );
-}
-
-/**
- * Names a country in the admin's language.
- *
- * @param locale - The admin's language.
- * @param code - The country code.
- * @returns Its name, or the code.
- */
-function formatCountry(locale: string, code: MarketCountry): string {
-  return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
 }
 
 /** Props of a store's card or row. */
@@ -525,7 +509,7 @@ function StoreTable({
             <TableCell>
               <StoreStatusBadge store={store} />
             </TableCell>
-            <TableCell>{formatCountry(locale, store.country)}</TableCell>
+            <TableCell>{formatRegionName(locale, store.country)}</TableCell>
             <TableCell>
               <TeamAvatars team={listStoreTeam(team, store.id)} />
             </TableCell>

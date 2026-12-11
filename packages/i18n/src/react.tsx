@@ -7,6 +7,7 @@ import {
   useCallback,
   createContext,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useState,
@@ -20,6 +21,7 @@ import {
   type MessageCatalog,
   type TranslationError,
   type Translator,
+  type TranslatorOptions,
 } from './translator.ts';
 
 /** What `useI18n` returns. */
@@ -42,8 +44,16 @@ export interface I18nValue<C extends MessageCatalog = MessageCatalog> {
   readonly formatList: (items: readonly string[], options?: Intl.ListFormatOptions) => string;
 }
 
-/** The value for the nearest provider; null outside one. */
-const I18nContext = createContext<I18nValue | null>(null);
+/** What the context holds: the public value plus what `I18nScope` needs to extend it. */
+interface I18nState extends I18nValue {
+  /** The messages behind `t`. */
+  readonly catalog: MessageCatalog;
+  /** The options `t` was built with. */
+  readonly translatorOptions: TranslatorOptions;
+}
+
+/** The value for the nearest provider or scope; null outside one. */
+const I18nContext = createContext<I18nState | null>(null);
 
 /** Props of `I18nProvider`. */
 export interface I18nProviderProps<C extends MessageCatalog> {
@@ -110,22 +120,91 @@ export function I18nProvider<C extends MessageCatalog>({
   useLayoutEffect(() => {
     if (applyToDocument) applyDocumentLocale(locale);
   }, [locale, applyToDocument]);
-  const value = useMemo<I18nValue<C>>(
-    () => ({
+  const value = useMemo<I18nState>(() => {
+    const catalog = loaded[locale] ?? {};
+    const translatorOptions: TranslatorOptions = {
+      ...(region === undefined ? {} : { region }),
+      ...(onError ? { onError } : {}),
+    };
+    return {
       locale,
       dir: getTextDirection(locale),
       setLocale: chooseLocale,
-      t: createTranslator(locale, loaded[locale] ?? ({} as C), {
-        ...(region === undefined ? {} : { region }),
-        ...(onError ? { onError } : {}),
-      }),
+      catalog,
+      translatorOptions,
+      t: createTranslator(locale, catalog, translatorOptions),
       formatNumber: (n, options) => formatNumber(locale, n, options, region),
       formatCurrency: (amount, currency) => formatCurrency(locale, amount, currency, region),
       formatDate: (date, options) => formatDate(locale, date, options, region),
       formatList: (items, options) => formatList(locale, items, options),
-    }),
-    [locale, loaded, chooseLocale, region, onError],
-  );
+    };
+  }, [locale, loaded, chooseLocale, region, onError]);
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+/** Props of `I18nScope`. */
+export interface I18nScopeProps {
+  /**
+   * Fetches one language's messages for this part of the app (a section's own catalog,
+   * loaded with its route so the first page stays small). Called once per language.
+   */
+  readonly loadCatalog: (locale: SupportedLocale) => Promise<MessageCatalog>;
+  /** Shown until the first catalog has arrived. */
+  readonly fallback?: ReactNode;
+  /** Called when a catalog fails to load (the part keeps its previous language, if any). */
+  readonly onLoadError?: (error: unknown) => void;
+  /** The part of the app that uses these messages. */
+  readonly children: ReactNode;
+}
+
+/**
+ * Adds a section's messages to the translator for the tree inside it. On a language switch
+ * the section keeps its previous language until its catalog for the new one has arrived, so
+ * the tree stays mounted (unsaved form state survives).
+ *
+ * @param props - How to load the section's catalogs, and what to show before the first.
+ * @returns The scope.
+ * @throws Error outside an `I18nProvider`.
+ * @see I18nProvider - the app-wide catalogs it extends.
+ */
+export function I18nScope({
+  loadCatalog,
+  fallback = null,
+  onLoadError,
+  children,
+}: I18nScopeProps): React.JSX.Element {
+  const parent = useI18nState();
+  const [sections, setSections] = useState<Partial<Record<SupportedLocale, MessageCatalog>>>({});
+  const [shown, setShown] = useState<I18nState | null>(null);
+  const section = sections[parent.locale];
+  useEffect(() => {
+    if (section) return;
+    let current = true;
+    loadCatalog(parent.locale).then(
+      (catalog) => {
+        if (current) setSections((loaded) => ({ ...loaded, [parent.locale]: catalog }));
+      },
+      (error: unknown) => onLoadError?.(error),
+    );
+    return () => {
+      current = false;
+    };
+  }, [section, parent.locale, loadCatalog, onLoadError]);
+  const merged = useMemo<I18nState | null>(() => {
+    if (!section) return null;
+    const catalog = { ...parent.catalog, ...section };
+    return {
+      ...parent,
+      catalog,
+      t: createTranslator(parent.locale, catalog, parent.translatorOptions),
+    };
+  }, [parent, section]);
+  // Remembers the last complete value, to keep showing while the next language loads.
+  useEffect(() => {
+    if (merged) setShown(merged);
+  }, [merged]);
+  const value = merged ?? shown;
+  if (!value) return <>{fallback}</>;
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
@@ -138,7 +217,17 @@ export function I18nProvider<C extends MessageCatalog>({
  * @see I18nProvider - provides it.
  */
 export function useI18n<C extends MessageCatalog = MessageCatalog>(): I18nValue<C> {
+  return useI18nState() as unknown as I18nValue<C>;
+}
+
+/**
+ * Reads the nearest provider's or scope's state.
+ *
+ * @returns The state.
+ * @throws Error outside an `I18nProvider`.
+ */
+function useI18nState(): I18nState {
   const value = useContext(I18nContext);
   if (!value) throw new Error('useI18n must be used inside an I18nProvider.');
-  return value as unknown as I18nValue<C>;
+  return value;
 }

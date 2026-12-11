@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-166 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+182 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -115,6 +115,20 @@ AdminShell(): React.JSX.Element
 - **Called by:** —
 - **See:** `ApiStatusBadge` — the header status.
 - **See:** `MorePage` — what the phone's "More" tab opens.
+
+### `AmountField`
+
+An amount input with its currency in front (also the market price fields, 18c).
+
+```ts
+AmountField({ label, value, onChange, error, currency, readOnly, helper, }: { readonly label: string; readonly value: string; readonly onChange: (value: string) => void; readonly error: string | undefined; readonly currency: StoreCurrency; readonly readOnly: boolean; readonly helper?: string; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/cards.tsx:135`
+- **Param `props`:** Label, value, change handler, error, currency and read-only.
+- **Returns:** The field.
+- **Calls:** —
+- **Called by:** —
 
 ### `ApiStatusBadge`
 
@@ -252,12 +266,12 @@ Builds a query key of the product screens. Every key of a store's catalog starts
 buildProductQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[]
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:81`
+- **File:** `apps/admin/src/products-page.tsx:82`
 - **Param `storeId`:** The store.
 - **Param `parts`:** What is cached: `'store'`, `'facets'`, `'list', search`, `'product', id`.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
+- **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.TranslationsPanel`](admin.md#translationspanel)
 
 ### `calculateProfit`
 
@@ -288,6 +302,20 @@ calculateStoreMonthlyUsd(store: SetupStore): number
 - **Calls:** [`stores.calculateMonthlyPrice`](stores.md#calculatemonthlyprice)
 - **Called by:** [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage)
 - **See:** `calculateMonthlyPrice` — the discount.
+
+### `calculateTranslationPercent`
+
+The share translated, as a whole percentage (100 when there is nothing to translate).
+
+```ts
+calculateTranslationPercent(progress: TranslationProgress): number
+```
+
+- **File:** `apps/admin/src/product-editor/translation-form.ts:158`
+- **Param `progress`:** Translated and total.
+- **Returns:** 0 to 100.
+- **Calls:** —
+- **Called by:** [`admin.TranslationsPanel`](admin.md#translationspanel)
 
 ### `checkSubdomain`
 
@@ -347,6 +375,22 @@ chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId:
 - **Calls:** —
 - **Called by:** —
 
+### `clearProductTranslation`
+
+Removes a product's translation in one language.
+
+```ts
+clearProductTranslation(storeId: string, productId: string, locale: ProductTranslationInput['locale']): Promise<boolean>
+```
+
+- **File:** `apps/admin/src/products-api.ts:324`
+- **Param `storeId`:** The store.
+- **Param `productId`:** The product.
+- **Param `locale`:** The language.
+- **Returns:** True when there was one.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.TranslationsPanel`](admin.md#translationspanel)
+
 ### `CodeInput`
 
 A one-time code field (screens 02, 53, 54): digits only, left-to-right in both languages, spaced for reading, and offered by the phone's keyboard and autofill. Used inside a `FormField`.
@@ -384,12 +428,44 @@ Checks the form and turns it into what the API saves. Problems are named by fiel
 convertFormToInput(form: ProductForm, currency: StoreCurrency): { readonly input: ProductInput } | { readonly errors: ProductFormErrors }
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:346`
+- **File:** `apps/admin/src/product-editor/form.ts:349`
 - **Param `form`:** The form.
 - **Param `currency`:** The store currency.
 - **Returns:** The input, or the problems by field.
-- **Calls:** [`stores.parseMinorUnits`](stores.md#parseminorunits)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+- **Calls:** [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`stores.parseMinorUnits`](stores.md#parseminorunits)
+- **Called by:** —
+
+### `convertMarketPricesFormToInput`
+
+Checks the form and turns it into the API input: every variant of a fixed market needs a price in that market's currency (its digits, ISO 4217), and a compare-at price above it.
+
+```ts
+convertMarketPricesFormToInput(form: MarketPricesForm, product: Pick<ProductRecord, 'variants'>): { readonly input: MarketPriceInput[] } | { readonly errors: ProductFormErrors }
+```
+
+- **File:** `apps/admin/src/product-editor/market-prices-form.ts:75`
+- **Param `form`:** The form.
+- **Param `product`:** The product, for its variants.
+- **Returns:** The input, or the problems by `<market>.<variantId>.<price|compareAt>`.
+- **Calls:** [`admin.parseOptionalAmount`](admin.md#parseoptionalamount)
+- **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel)
+- **See:** `convertMarketPricesToForm` — the way out.
+
+### `convertMarketPricesToForm`
+
+Turns a product's saved prices into the form: a market with any saved price is fixed.
+
+```ts
+convertMarketPricesToForm(product: Pick<ProductRecord, 'variants'> & { readonly marketPrices: readonly MarketPriceRecord[]; }, markets: readonly MarketCountry[]): MarketPricesForm
+```
+
+- **File:** `apps/admin/src/product-editor/market-prices-form.ts:39`
+- **Param `product`:** The product, for its variants and prices.
+- **Param `markets`:** The store's other markets (the primary market uses the store price).
+- **Returns:** The form.
+- **Calls:** [`admin.formatOptionalAmount`](admin.md#formatoptionalamount)
+- **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel)
+- **See:** `convertMarketPricesFormToInput` — the way back.
 
 ### `convertProductToForm`
 
@@ -403,8 +479,40 @@ convertProductToForm(product: ProductRecord, currency: StoreCurrency): ProductFo
 - **Param `product`:** The product as the API sends it.
 - **Param `currency`:** The store currency.
 - **Returns:** The form.
-- **Calls:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+- **Calls:** [`admin.formatOptionalAmount`](admin.md#formatoptionalamount), [`stores.formatMinorUnits`](stores.md#formatminorunits)
+- **Called by:** —
+
+### `convertTranslationFormToInput`
+
+Turns the form into the API input: texts trimmed, empty ones left out, and only the product's current options, values and images (a translation of something removed since is dropped here).
+
+```ts
+convertTranslationFormToInput(locale: ProductTranslationInput['locale'], form: TranslationForm, product: Pick<ProductRecord, 'options' | 'media'>): ProductTranslationInput
+```
+
+- **File:** `apps/admin/src/product-editor/translation-form.ts:85`
+- **Param `locale`:** The language.
+- **Param `form`:** The form.
+- **Param `product`:** The product, for its options and images.
+- **Returns:** The input.
+- **Calls:** —
+- **Called by:** [`admin.TranslationsPanel`](admin.md#translationspanel)
+- **See:** `convertTranslationToForm` — the way out.
+
+### `convertTranslationToForm`
+
+Turns a saved translation (or none) into the form.
+
+```ts
+convertTranslationToForm(translation: ProductTranslationRecord | undefined): TranslationForm
+```
+
+- **File:** `apps/admin/src/product-editor/translation-form.ts:40`
+- **Param `translation`:** The saved translation, if any.
+- **Returns:** The form.
+- **Calls:** —
+- **Called by:** [`admin.TranslationsPanel`](admin.md#translationspanel)
+- **See:** `convertTranslationFormToInput` — the way back.
 
 ### `createAccountRole`
 
@@ -450,7 +558,7 @@ createEmptyProductForm(): ProductForm
 - **File:** `apps/admin/src/product-editor/form.ts:140`
 - **Returns:** The empty form.
 - **Calls:** —
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+- **Called by:** —
 
 ### `createFormKey`
 
@@ -529,12 +637,12 @@ Deletes products.
 deleteStoreProducts(storeId: string, ids: readonly string[]): Promise<number>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:224`
+- **File:** `apps/admin/src/products-api.ts:274`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The products.
 - **Returns:** How many were deleted.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
+- **Called by:** —
 
 ### `describeProductStatus`
 
@@ -544,12 +652,12 @@ Reads a product's status label, saying "Scheduled" for an active product whose p
 describeProductStatus(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:104`
+- **File:** `apps/admin/src/products-page.tsx:105`
 - **Param `t`:** The admin translator.
 - **Param `row`:** The product's status and publishing time.
 - **Returns:** The label and badge variant.
 - **Calls:** —
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+- **Called by:** —
 
 ### `DetailsCard`
 
@@ -667,11 +775,11 @@ Reads the types, vendors and tags the store uses.
 fetchCatalogFacets(storeId: string): Promise<CatalogFacets>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:167`
+- **File:** `apps/admin/src/products-api.ts:217`
 - **Param `storeId`:** The store.
 - **Returns:** The values in use.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
+- **Called by:** —
 
 ### `fetchInvitationPreview`
 
@@ -724,12 +832,12 @@ Reads a page of the products list.
 fetchProductList(storeId: string, query: ProductListQuery): Promise<ProductListPage>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:154`
+- **File:** `apps/admin/src/products-api.ts:204`
 - **Param `storeId`:** The store.
 - **Param `query`:** Tab, search, filters and page.
 - **Returns:** The page with its counts.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ProductsPage`](admin.md#productspage)
+- **Called by:** —
 
 ### `fetchProductRecord`
 
@@ -739,12 +847,12 @@ Reads one product for the editor.
 fetchProductRecord(storeId: string, id: string): Promise<ProductRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:178`
+- **File:** `apps/admin/src/products-api.ts:228`
 - **Param `storeId`:** The store.
 - **Param `id`:** The product.
 - **Returns:** The product.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+- **Called by:** —
 
 ### `fetchProductStore`
 
@@ -754,11 +862,11 @@ Reads the store facts the product screens need.
 fetchProductStore(storeId: string): Promise<ProductStore | null>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:143`
+- **File:** `apps/admin/src/products-api.ts:193`
 - **Param `storeId`:** The store.
 - **Returns:** The store, or `null` when it is not the person's.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
+- **Called by:** —
 
 ### `fetchSession`
 
@@ -855,7 +963,7 @@ Finds which form field a server refusal names, so it shows where the server woul
 findFormField(field: string, hasOptions: boolean): string
 ```
 
-- **File:** `apps/admin/src/product-editor/form.ts:460`
+- **File:** `apps/admin/src/product-editor/form.ts:463`
 - **Param `field`:** The server's field, e.g. `variants.0.sku` or `handle`.
 - **Param `hasOptions`:** Whether the product has options.
 - **Returns:** The form field.
@@ -907,7 +1015,22 @@ formatMinorRange(locale: SupportedLocale, min: number, max: number, currency: St
 - **Param `currency`:** The currency.
 - **Returns:** The price or range.
 - **Calls:** [`admin.formatMinorAmount`](admin.md#formatminoramount)
-- **Called by:** —
+- **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel)
+
+### `formatOptionalAmount`
+
+Writes an amount for an input, or an empty one.
+
+```ts
+formatOptionalAmount(minor: number | null, currency: StoreCurrency): string
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:167`
+- **Param `minor`:** The amount in minor units, if any.
+- **Param `currency`:** The currency (the store's, or a market's).
+- **Returns:** Decimal text.
+- **Calls:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
+- **Called by:** [`admin.convertMarketPricesToForm`](admin.md#convertmarketpricestoform), [`admin.convertProductToForm`](admin.md#convertproducttoform)
 
 ### `formatRoleName`
 
@@ -1001,12 +1124,57 @@ Loads one language's catalog: the shared messages merged with the admin's own.
 loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
 ```
 
-- **File:** `apps/admin/src/messages.ts:20`
+- **File:** `apps/admin/src/messages.ts:21`
 - **Param `locale`:** The language.
 - **Returns:** Its merged catalog.
 - **Calls:** —
 - **Called by:** —
 - **See:** `I18nProvider` — calls it on a language switch.
+
+### `loadProductCatalog`
+
+Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).
+
+```ts
+loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
+```
+
+- **File:** `apps/admin/src/messages.ts:40`
+- **Param `locale`:** The language.
+- **Returns:** The section's messages.
+- **Calls:** —
+- **Called by:** —
+- **See:** `I18nScope` — adds them to the translator under the product routes.
+
+### `MarketPricesPanel`
+
+The prices-by-market tab.
+
+```ts
+MarketPricesPanel({ storeId, product, currency, primaryMarket, otherMarkets, readOnly, onDirtyChange, }: MarketPricesPanelProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/market-prices-panel.tsx:49`
+- **Param `props`:** The product, the store's currency and markets, access, and where to report changes.
+- **Returns:** The panel.
+- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.convertMarketPricesFormToInput`](admin.md#convertmarketpricesformtoinput), [`admin.convertMarketPricesToForm`](admin.md#convertmarketpricestoform), [`admin.formatMinorRange`](admin.md#formatminorrange), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+- **See:** `convertMarketPricesFormToInput` — what it saves.
+
+### `measureTranslationProgress`
+
+Counts the product's texts in the default language and how many the form translates. Texts empty in the default language are not counted (there is nothing to translate).
+
+```ts
+measureTranslationProgress(product: Pick< ProductRecord, 'title' | 'descriptionHtml' | 'seoTitle' | 'seoDescription' | 'options' | 'media' >, form: TranslationForm): TranslationProgress
+```
+
+- **File:** `apps/admin/src/product-editor/translation-form.ts:121`
+- **Param `product`:** The product in the default language.
+- **Param `form`:** The translation.
+- **Returns:** Translated and total.
+- **Calls:** —
+- **Called by:** [`admin.TranslationsPanel`](admin.md#translationspanel)
 
 ### `MediaCard`
 
@@ -1059,7 +1227,7 @@ Screen 03 for a new store (`/setup`).
 NewStoreDetailsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/setup-pages.tsx:339`
+- **File:** `apps/admin/src/setup-pages.tsx:328`
 - **Returns:** The step.
 - **Calls:** —
 - **Called by:** —
@@ -1118,6 +1286,21 @@ parseGraphql(input, fragments): import("gql.tada/dist/chunks/index-chunk").s[In]
 - **Returns:** The typed document.
 - **Calls:** —
 - **Called by:** —
+
+### `parseOptionalAmount`
+
+Reads an optional amount: empty means none.
+
+```ts
+parseOptionalAmount(text: string, currency: StoreCurrency): number | null | undefined
+```
+
+- **File:** `apps/admin/src/product-editor/form.ts:309`
+- **Param `text`:** As typed.
+- **Param `currency`:** The currency (the store's, or a market's).
+- **Returns:** The minor units, `null` when empty, or `undefined` when invalid.
+- **Calls:** [`stores.parseMinorUnits`](stores.md#parseminorunits)
+- **Called by:** [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.convertMarketPricesFormToInput`](admin.md#convertmarketpricesformtoinput)
 
 ### `PasskeysDialog`
 
@@ -1192,28 +1375,44 @@ PricingCard(props: SharedCardProps): React.JSX.Element
 
 ### `ProductEditorPage`
 
-The editor page.
+Screen 18 with the products section's messages.
 
 ```ts
 ProductEditorPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/product-editor/page.tsx:140`
+- **File:** `apps/admin/src/product-editor/page.tsx:165`
 - **Returns:** The page.
-- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.createEmptyProductForm`](admin.md#createemptyproductform), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.describeProductStatus`](admin.md#describeproductstatus), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.readEditorParams`](admin.md#readeditorparams), [`admin.readSaveError`](admin.md#readsaveerror), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`ui.useToast`](ui.md#usetoast)
+- **Calls:** —
 - **Called by:** —
+
+### `ProductMessages`
+
+Gives the product screens (15, 18, 18b, 18c) their messages; nothing shows until the current language's have arrived, and a language switch keeps the screen mounted.
+
+```ts
+ProductMessages({ children }: { readonly children: ReactNode }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-messages.tsx:18`
+- **Param `props`:** The screen.
+- **Param `props.children`:** The screen.
+- **Returns:** The scoped screen.
+- **Calls:** —
+- **Called by:** —
+- **See:** `loadProductCatalog` — what it loads.
 
 ### `ProductsPage`
 
-The products page (screens 15, 143, 217).
+Screen 15 with the products section's messages.
 
 ```ts
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:442`
+- **File:** `apps/admin/src/products-page.tsx:443`
 - **Returns:** The page.
-- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.readProductListSearch`](admin.md#readproductlistsearch), [`admin.readStoreIdParam`](admin.md#readstoreidparam), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`i18n.formatNumber`](i18n.md#formatnumber), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`ui.mergeClassNames`](ui.md#mergeclassnames), [`ui.useToast`](ui.md#usetoast)
+- **Calls:** —
 - **Called by:** —
 
 ### `ProfilePage`
@@ -1295,11 +1494,11 @@ Reads the editor's address parameters: the store, and the product (none for `/ne
 readEditorParams(params: unknown): { storeId: string; productId: string | null }
 ```
 
-- **File:** `apps/admin/src/product-editor/page.tsx:128`
+- **File:** `apps/admin/src/product-editor/page.tsx:153`
 - **Param `params`:** The route's parameters.
 - **Returns:** The store id and the product id, or `null` for a new product.
 - **Calls:** —
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+- **Called by:** —
 
 ### `readMatrixGrants`
 
@@ -1341,7 +1540,7 @@ readProductListSearch(search: Record<string, unknown>): ProductListSearch
 - **Param `search`:** Raw search parameters.
 - **Returns:** Only the valid ones.
 - **Calls:** —
-- **Called by:** [`admin.ProductsPage`](admin.md#productspage)
+- **Called by:** —
 
 ### `readResetPasswordSearch`
 
@@ -1379,12 +1578,12 @@ Turns a save refusal into the field it concerns, when the server named one.
 readSaveError(error: unknown, hasOptions: boolean): { readonly field: string; readonly problem: ProductFormError } | null
 ```
 
-- **File:** `apps/admin/src/product-editor/page.tsx:78`
+- **File:** `apps/admin/src/product-editor/page.tsx:103`
 - **Param `error`:** What the save threw.
 - **Param `hasOptions`:** Whether the product has options.
 - **Returns:** The field and its problem, or `null` for a refusal not tied to a field.
 - **Calls:** [`admin.findFormField`](admin.md#findformfield)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+- **Called by:** —
 
 ### `readSignInSearch`
 
@@ -1408,11 +1607,11 @@ Reads the store id from the route's parameters.
 readStoreIdParam(params: unknown): string
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:91`
+- **File:** `apps/admin/src/products-page.tsx:92`
 - **Param `params`:** The route's parameters.
 - **Returns:** The store id (empty when missing, which the API reads as "not found").
 - **Calls:** —
-- **Called by:** [`admin.ProductsPage`](admin.md#productspage)
+- **Called by:** —
 
 ### `readTeamErrorKey`
 
@@ -1544,7 +1743,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.uploadProductImage`](admin.md#uploadproductimage)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.uploadProductImage`](admin.md#uploadproductimage)
 - **See:** `parseGraphql` — typed documents.
 
 ### `requestPasswordReset`
@@ -1685,13 +1884,13 @@ Saves a product: creates it without an id, else saves it.
 saveProduct(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:190`
+- **File:** `apps/admin/src/products-api.ts:240`
 - **Param `storeId`:** The store.
 - **Param `id`:** The product, or `null` for a new one.
 - **Param `input`:** Fields, options and variants.
 - **Returns:** The saved product.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+- **Called by:** —
 
 ### `saveProductImages`
 
@@ -1701,13 +1900,29 @@ Saves a product's images in order with their alternative text.
 saveProductImages(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:239`
+- **File:** `apps/admin/src/products-api.ts:289`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `media`:** Image ids and alternative text, in order.
 - **Returns:** The images as saved.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage)
+- **Called by:** —
+
+### `saveProductMarketPrices`
+
+Replaces every fixed market price of a product.
+
+```ts
+saveProductMarketPrices(storeId: string, productId: string, prices: readonly MarketPriceInput[]): Promise<readonly MarketPriceRecord[]>
+```
+
+- **File:** `apps/admin/src/products-api.ts:341`
+- **Param `storeId`:** The store.
+- **Param `productId`:** The product.
+- **Param `prices`:** All the fixed prices it should have.
+- **Returns:** The saved prices.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel)
 
 ### `saveStoreDetails`
 
@@ -1969,7 +2184,7 @@ Screen 03 for an existing store (`/setup/$storeId/details`, from "Back").
 StoreDetailsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/setup-pages.tsx:348`
+- **File:** `apps/admin/src/setup-pages.tsx:337`
 - **Returns:** The step.
 - **Calls:** —
 - **Called by:** —
@@ -1982,7 +2197,7 @@ Screen 04 (`/setup/$storeId/markets`).
 StoreMarketsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/setup-pages.tsx:609`
+- **File:** `apps/admin/src/setup-pages.tsx:598`
 - **Returns:** The step.
 - **Calls:** —
 - **Called by:** —
@@ -1995,7 +2210,7 @@ Screen 05 (`/setup/$storeId/plan`).
 StorePlanPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/setup-pages.tsx:860`
+- **File:** `apps/admin/src/setup-pages.tsx:849`
 - **Returns:** The step.
 - **Calls:** —
 - **Called by:** —
@@ -2008,7 +2223,7 @@ Screen 06 (`/setup/$storeId/ready`): the store's address and trial, an honest ch
 StoreReadyPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/setup-pages.tsx:1029`
+- **File:** `apps/admin/src/setup-pages.tsx:1018`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -2021,9 +2236,9 @@ Screen 07: the account's stores.
 StoresPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/stores-page.tsx:88`
+- **File:** `apps/admin/src/stores-page.tsx:83`
 - **Returns:** The page.
-- **Calls:** [`admin.calculateStoreMonthlyUsd`](admin.md#calculatestoremonthlyusd), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.useAccountStores`](admin.md#useaccountstores), [`i18n.formatDate`](i18n.md#formatdate), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`stores.calculateNextRenewal`](stores.md#calculatenextrenewal)
+- **Calls:** [`admin.calculateStoreMonthlyUsd`](admin.md#calculatestoremonthlyusd), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.useAccountStores`](admin.md#useaccountstores), [`i18n.formatDate`](i18n.md#formatdate), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess), [`stores.calculateNextRenewal`](stores.md#calculatenextrenewal)
 - **Called by:** —
 
 ### `StoreStatusBadge`
@@ -2039,6 +2254,23 @@ StoreStatusBadge({ store }: { readonly store: SetupStore }): React.JSX.Element
 - **Returns:** The badge.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `submitProductTranslation`
+
+Saves a product's texts in one of the store's other languages (replacing them).
+
+```ts
+submitProductTranslation(storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslationRecord>
+```
+
+- **File:** `apps/admin/src/products-api.ts:307`
+- **Param `storeId`:** The store.
+- **Param `productId`:** The product.
+- **Param `input`:** The language and its texts.
+- **Returns:** The saved translation.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.TranslationsPanel`](admin.md#translationspanel)
+- **See:** `clearProductTranslation` — removing it.
 
 ### `SubscriptionsPage`
 
@@ -2127,6 +2359,21 @@ TransferOwnershipDialog({ accountId, accountName, members, initialUserId, onDone
 - **Called by:** —
 - **See:** `transferOwnership` — the request.
 
+### `TranslationsPanel`
+
+The translation tab.
+
+```ts
+TranslationsPanel({ storeId, product, sourceLocale, targetLocale, readOnly, onStatusChange, }: TranslationsPanelProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/product-editor/translations-panel.tsx:123`
+- **Param `props`:** The product, the languages, access, and where to report changes.
+- **Returns:** The panel.
+- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.calculateTranslationPercent`](admin.md#calculatetranslationpercent), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.convertTranslationFormToInput`](admin.md#converttranslationformtoinput), [`admin.convertTranslationToForm`](admin.md#converttranslationtoform), [`admin.measureTranslationProgress`](admin.md#measuretranslationprogress), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+- **See:** `convertTranslationFormToInput` — what it saves.
+
 ### `TwoFactorChallengePage`
 
 Screen 54: the second sign-in step. A code from the app, or a backup code; optionally trust this browser for 30 days. Codes by WhatsApp are deferred (phase 1 decision).
@@ -2197,13 +2444,13 @@ Moves products to a status.
 updateProductsStatus(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:208`
+- **File:** `apps/admin/src/products-api.ts:258`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The products.
 - **Param `status`:** The new status.
 - **Returns:** How many changed.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ProductEditorPage`](admin.md#producteditorpage), [`admin.ProductsPage`](admin.md#productspage)
+- **Called by:** —
 
 ### `uploadProductImage`
 
@@ -2213,7 +2460,7 @@ Uploads an image: asks the API for a signed form, sends the file straight to sto
 uploadProductImage(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:294`
+- **File:** `apps/admin/src/products-api.ts:396`
 - **Param `storeId`:** The store.
 - **Param `file`:** The chosen file.
 - **Param `onProgress`:** Called with the share sent, 0 to 1.

@@ -5,33 +5,13 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, signInAsNewUser } from './session.ts';
+import { ADMIN_URL, TEXT, matchMessage, signInAsNewUser } from './session.ts';
 
 /** A 1×1 PNG, enough for the server to check type and size. */
 const PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
-
-/**
- * Matches a message with its placeholders filled. The admin wraps each value in bidi
- * isolation marks, so a value may have invisible characters around it.
- *
- * @param message - The catalog message.
- * @param values - Placeholder values.
- * @returns A pattern for the shown text.
- */
-function matchMessage(message: string, values: Record<string, string>): RegExp {
-  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-  const pattern = message
-    .split(/(\{\w+\})/u)
-    .map((part) => {
-      const name = /^\{(\w+)\}$/u.exec(part)?.[1];
-      return name ? `\\W*${escape(values[name] ?? '')}\\W*` : escape(part);
-    })
-    .join('');
-  return new RegExp(`^${pattern}$`, 'u');
-}
 
 /**
  * Adds an option with its values in the variants card.

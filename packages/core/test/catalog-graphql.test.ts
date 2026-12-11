@@ -159,6 +159,189 @@ describe('the product editor over GraphQL', () => {
   });
 });
 
+describe('translations and market prices over GraphQL', () => {
+  const LOCALIZATION = `translations { locale title descriptionHtml seoTitle
+      options { optionId name values { value translation } } mediaAlt { mediaId alt } }
+    marketPrices { variantId market currency priceMinor compareAtPriceMinor }`;
+
+  it('saves a translation with option values and image text, and fixed prices per market', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    const { createProduct: created } = readData<{ createProduct: ProductResult }>(
+      await runAs(owner, CREATE, {
+        storeId,
+        input: {
+          title: 'قميص',
+          options: SHIRT.options,
+          variants: SHIRT.variants.map((v) => ({ ...v, sku: null })),
+        },
+      }),
+    );
+    const size = created.options[0]?.id;
+    const png = createPng(12, 12);
+    const { requestMediaUpload: upload } = readData<{
+      requestMediaUpload: {
+        media: { id: string };
+        url: string;
+        fields: { name: string; value: string }[];
+      };
+    }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!) { requestMediaUpload(storeId: $storeId,
+          input: { fileName: "a.png", contentType: "image/png", byteSize: ${String(png.length)} }) {
+          media { id } url fields { name value } } }`,
+        { storeId },
+      ),
+    );
+    await uploadWithForm(
+      { url: upload.url, fields: Object.fromEntries(upload.fields.map((f) => [f.name, f.value])) },
+      new Uint8Array(png),
+      'image/png',
+    );
+    const imageId = upload.media.id;
+    readData(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $id: ID!) { confirmMediaUpload(storeId: $storeId, mediaId: $id) { id } }`,
+        { storeId, id: imageId },
+      ),
+    );
+    readData(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $id: ID!, $media: [ProductMediaInput!]!) {
+          setProductMedia(storeId: $storeId, productId: $id, media: $media) { id } }`,
+        { storeId, id: created.id, media: [{ mediaId: imageId, alt: 'أمامي' }] },
+      ),
+    );
+
+    const SAVE = `mutation ($storeId: ID!, $id: ID!, $input: ProductTranslationInput!) {
+      saveProductTranslation(storeId: $storeId, productId: $id, input: $input) { locale title } }`;
+    readData(
+      await runAs(owner, SAVE, {
+        storeId,
+        id: created.id,
+        input: {
+          locale: 'en',
+          title: 'Shirt',
+          descriptionHtml: '<p>Soft</p><script>x</script>',
+          options: [
+            {
+              optionId: size,
+              name: 'Size',
+              values: [
+                { value: 'M', translation: 'Medium' },
+                { value: 'L', translation: ' ' },
+              ],
+            },
+          ],
+          mediaAlt: [{ mediaId: imageId, alt: 'Front' }],
+        },
+      }),
+    );
+    const [m, l] = created.variants;
+    const PRICES = `mutation ($storeId: ID!, $id: ID!, $prices: [VariantMarketPriceInput!]!) {
+      saveVariantMarketPrices(storeId: $storeId, productId: $id, prices: $prices) { market currency } }`;
+    expect(
+      readData(
+        await runAs(owner, PRICES, {
+          storeId,
+          id: created.id,
+          prices: [
+            { variantId: m?.id, market: 'SA', priceMinor: 9_500, compareAtPriceMinor: 12_000 },
+            { variantId: l?.id, market: 'SA', priceMinor: 9_900 },
+          ],
+        }),
+      ),
+    ).toEqual({
+      saveVariantMarketPrices: [
+        { market: 'SA', currency: 'SAR' },
+        { market: 'SA', currency: 'SAR' },
+      ],
+    });
+
+    const { product } = readData<{ product: unknown }>(
+      await runAs(
+        owner,
+        `query ($storeId: ID!, $id: ID!) { product(storeId: $storeId, id: $id) { ${LOCALIZATION} } }`,
+        { storeId, id: created.id },
+      ),
+    );
+    expect(product).toEqual({
+      translations: [
+        {
+          locale: 'en',
+          title: 'Shirt',
+          descriptionHtml: '<p>Soft</p>',
+          seoTitle: null,
+          options: [
+            { optionId: size, name: 'Size', values: [{ value: 'M', translation: 'Medium' }] },
+          ],
+          mediaAlt: [{ mediaId: imageId, alt: 'Front' }],
+        },
+      ],
+      marketPrices: expect.arrayContaining([
+        {
+          variantId: m?.id,
+          market: 'SA',
+          currency: 'SAR',
+          priceMinor: 9_500,
+          compareAtPriceMinor: 12_000,
+        },
+        {
+          variantId: l?.id,
+          market: 'SA',
+          currency: 'SAR',
+          priceMinor: 9_900,
+          compareAtPriceMinor: null,
+        },
+      ]) as unknown,
+    });
+
+    const foreignImage = await runAs(owner, SAVE, {
+      storeId,
+      id: created.id,
+      input: { locale: 'en', mediaAlt: [{ mediaId: created.id, alt: 'x' }] },
+    });
+    expect(foreignImage.errors?.[0]?.extensions).toMatchObject({
+      code: 'VALIDATION',
+      field: `mediaAlt.${created.id}`,
+    });
+    const otherMarket = await runAs(owner, PRICES, {
+      storeId,
+      id: created.id,
+      prices: [{ variantId: m?.id, market: 'AE', priceMinor: 1 }],
+    });
+    expect(otherMarket.errors?.[0]?.extensions).toMatchObject({
+      code: 'VALIDATION',
+      field: '0.market',
+    });
+    expect(
+      readData(
+        await runAs(
+          owner,
+          `mutation ($storeId: ID!, $id: ID!) { deleteProductTranslation(storeId: $storeId, productId: $id, locale: en) }`,
+          { storeId, id: created.id },
+        ),
+      ),
+    ).toEqual({ deleteProductTranslation: true });
+  });
+
+  it('refuses translations and prices to products: view', async () => {
+    const { owner, storeId, accountId } = await createCatalogStore();
+    const support = await addMemberWithRole(owner, accountId, storeId, 'support');
+    const { createProduct: created } = readData<{ createProduct: ProductResult }>(
+      await runAs(owner, CREATE, { storeId, input: { title: 'A', variants: [{ priceMinor: 1 }] } }),
+    );
+    const write = await runAs(
+      support,
+      `mutation ($storeId: ID!, $id: ID!) { saveProductTranslation(storeId: $storeId, productId: $id, input: { locale: en, title: "A" }) { locale } }`,
+      { storeId, id: created.id },
+    );
+    expect(write.errors?.[0]?.extensions['code']).toBe('FORBIDDEN');
+  });
+});
+
 describe('the products list and images over GraphQL', () => {
   it('uploads an image, puts it on a product, and lists it as the cover with signed links', async () => {
     const { owner, storeId } = await createCatalogStore();

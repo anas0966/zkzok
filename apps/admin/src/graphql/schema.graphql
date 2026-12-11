@@ -178,6 +178,16 @@ input InviteTeamMemberInput {
   twoFactorRequired: Boolean!
 }
 
+type MediaAltTranslation {
+  alt: String!
+  mediaId: ID!
+}
+
+input MediaAltTranslationInput {
+  alt: String!
+  mediaId: ID!
+}
+
 """An uploaded image of the store."""
 type MediaImage {
   alt: String!
@@ -243,6 +253,9 @@ type Mutation {
   """Deletes an image and takes it off every product."""
   deleteMedia(mediaId: ID!, storeId: ID!): Boolean!
 
+  """Removes a product’s translation; true when there was one."""
+  deleteProductTranslation(locale: StorefrontLanguage!, productId: ID!, storeId: ID!): Boolean!
+
   """Deletes products; returns how many were deleted."""
   deleteProducts(ids: [ID!]!, storeId: ID!): Int!
 
@@ -259,6 +272,14 @@ type Mutation {
   restoreStore(storeId: ID!): Store!
   revokeInvitation(invitationId: ID!): Boolean!
 
+  """
+  Screen 18b: replaces a product’s texts in one of the store’s languages.
+  """
+  saveProductTranslation(input: ProductTranslationInput!, productId: ID!, storeId: ID!): ProductTranslation!
+
+  """Screen 18c: replaces every fixed market price of a product."""
+  saveVariantMarketPrices(prices: [VariantMarketPriceInput!]!, productId: ID!, storeId: ID!): [VariantMarketPrice!]!
+
   """Sets a product’s images in order, with their alternative text."""
   setProductMedia(media: [ProductMediaInput!]!, productId: ID!, storeId: ID!): [MediaImage!]!
 
@@ -274,6 +295,30 @@ type Mutation {
   """Screen 04: languages, currencies and markets."""
   updateStoreMarkets(input: StoreMarketsInput!, storeId: ID!): Store!
   updateTeamMember(accountId: ID!, stores: [StoreRoleInput!]!, userId: ID!): Boolean!
+}
+
+type OptionTranslation {
+  name: String
+  optionId: ID!
+  values: [OptionValueTranslation!]!
+}
+
+input OptionTranslationInput {
+  name: String
+  optionId: ID!
+  values: [OptionValueTranslationInput!]
+}
+
+type OptionValueTranslation {
+  translation: String!
+
+  """The value in the default language."""
+  value: String!
+}
+
+input OptionValueTranslationInput {
+  translation: String!
+  value: String!
 }
 
 enum PermissionArea {
@@ -309,6 +354,7 @@ type Product {
   descriptionHtml: String!
   handle: String!
   id: ID!
+  marketPrices: [VariantMarketPrice!]!
   media: [MediaImage!]!
   options: [ProductOption!]!
   productType: String
@@ -318,6 +364,7 @@ type Product {
   status: ProductStatus!
   tags: [String!]!
   title: String!
+  translations: [ProductTranslation!]!
   updatedAt: DateTime!
   variants: [ProductVariant!]!
   vendor: String
@@ -416,6 +463,28 @@ type ProductTabCounts {
   all: Int!
   archived: Int!
   draft: Int!
+}
+
+"""A product’s texts in one of the store’s other languages."""
+type ProductTranslation {
+  descriptionHtml: String
+  locale: StorefrontLanguage!
+  mediaAlt: [MediaAltTranslation!]!
+  options: [OptionTranslation!]!
+  seoDescription: String
+  seoTitle: String
+  title: String
+  updatedAt: DateTime!
+}
+
+input ProductTranslationInput {
+  descriptionHtml: String
+  locale: StorefrontLanguage!
+  mediaAlt: [MediaAltTranslationInput!]
+  options: [OptionTranslationInput!]
+  seoDescription: String
+  seoTitle: String
+  title: String
 }
 
 """A sellable version of a product; amounts in the store’s minor unit."""
@@ -687,6 +756,24 @@ type TeamMemberStore {
 type UploadField {
   name: String!
   value: String!
+}
+
+"""
+A variant’s fixed price in one of the store’s markets, in its currency.
+"""
+type VariantMarketPrice {
+  compareAtPriceMinor: MinorAmount
+  currency: Currency!
+  market: Country!
+  priceMinor: MinorAmount!
+  variantId: ID!
+}
+
+input VariantMarketPriceInput {
+  compareAtPriceMinor: MinorAmount
+  market: Country!
+  priceMinor: MinorAmount!
+  variantId: ID!
 }
 
 """The signed-in person."""

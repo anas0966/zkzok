@@ -10,9 +10,14 @@ import sharedAr from '@zkzok/i18n/messages/ar.json' with { type: 'json' };
 import sharedEn from '@zkzok/i18n/messages/en.json' with { type: 'json' };
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
+import productsAr from '../messages/products/ar.json' with { type: 'json' };
+import productsEn from '../messages/products/en.json' with { type: 'json' };
 
 /** The admin's texts with the shared ones (`common.*`), per language (tests find elements by them). */
-export const TEXT = { ar: { ...sharedAr, ...ar }, en: { ...sharedEn, ...en } } as const;
+export const TEXT = {
+  ar: { ...sharedAr, ...ar, ...productsAr },
+  en: { ...sharedEn, ...en, ...productsEn },
+} as const;
 
 /**
  * Where Playwright opens the built admin (served on 127.0.0.1, playwright.config.ts). The
@@ -90,7 +95,7 @@ export async function readVerificationCode(email: string, count = 1): Promise<st
  * @returns The `data` of the answer.
  * @throws Error when the API answers with errors.
  */
-async function requestGraphqlAsPage(
+export async function requestGraphqlAsPage(
   page: Page,
   query: string,
   variables: Record<string, unknown>,
@@ -140,7 +145,8 @@ export async function createFinishedStore(page: Page): Promise<string> {
         currencies: ['JOD', 'USD'],
         defaultCurrency: 'JOD',
         primaryMarket: 'JO',
-        otherMarkets: [],
+        // A second market for the product editor's prices by market (P2-05).
+        otherMarkets: ['SA'],
       },
     },
   );
@@ -289,4 +295,24 @@ export async function switchAdminLanguage(page: Page, text: AdminText): Promise<
 export async function signOutFromAdmin(page: Page, text: AdminText): Promise<void> {
   if (isPhoneLayout(page)) await openMorePage(page, text);
   await page.getByRole('button', { name: text['admin.account.signOut'] }).click();
+}
+
+/**
+ * Matches a message with its placeholders filled. The admin wraps each value in bidi
+ * isolation marks, so a value may have invisible characters around it.
+ *
+ * @param message - The catalog message.
+ * @param values - Placeholder values.
+ * @returns A pattern for the shown text.
+ */
+export function matchMessage(message: string, values: Record<string, string>): RegExp {
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const pattern = message
+    .split(/(\{\w+\})/u)
+    .map((part) => {
+      const name = /^\{(\w+)\}$/u.exec(part)?.[1];
+      return name ? `\\W*${escape(values[name] ?? '')}\\W*` : escape(part);
+    })
+    .join('');
+  return new RegExp(`^${pattern}$`, 'u');
 }

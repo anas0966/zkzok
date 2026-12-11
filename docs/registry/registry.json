@@ -601,6 +601,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.AmountField",
+      "name": "AmountField",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/cards.tsx",
+      "line": 135,
+      "signature": "({ label, value, onChange, error, currency, readOnly, helper, }: { readonly label: string; readonly value: string; readonly onChange: (value: string) => void; readonly error: string | undefined; readonly currency: StoreCurrency; readonly readOnly: boolean; readonly helper?: string; }): React.JSX.Element",
+      "summary": "An amount input with its currency in front (also the market price fields, 18c).",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label, value, change handler, error, currency and read-only."
+        }
+      ],
+      "returns": "The field.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.ApiStatusBadge",
       "name": "ApiStatusBadge",
       "module": "admin",
@@ -809,7 +829,7 @@
       "name": "buildProductQueryKey",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 81,
+      "line": 82,
       "signature": "(storeId: string, ...parts: readonly unknown[]): unknown[]",
       "summary": "Builds a query key of the product screens. Every key of a store's catalog starts with `['products', storeId]`, so one invalidation refreshes lists, facets and products together.",
       "params": [
@@ -827,8 +847,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.ProductEditorPage",
-        "admin.ProductsPage"
+        "admin.MarketPricesPanel",
+        "admin.TranslationsPanel"
       ]
     },
     {
@@ -885,6 +905,28 @@
       "calledBy": [
         "admin.StoresPage",
         "admin.SubscriptionsPage"
+      ]
+    },
+    {
+      "id": "admin.calculateTranslationPercent",
+      "name": "calculateTranslationPercent",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/translation-form.ts",
+      "line": 158,
+      "signature": "(progress: TranslationProgress): number",
+      "summary": "The share translated, as a whole percentage (100 when there is nothing to translate).",
+      "params": [
+        {
+          "name": "progress",
+          "description": "Translated and total."
+        }
+      ],
+      "returns": "0 to 100.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.TranslationsPanel"
       ]
     },
     {
@@ -978,6 +1020,38 @@
       "calledBy": []
     },
     {
+      "id": "admin.clearProductTranslation",
+      "name": "clearProductTranslation",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 324,
+      "signature": "(storeId: string, productId: string, locale: ProductTranslationInput['locale']): Promise<boolean>",
+      "summary": "Removes a product's translation in one language.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "True when there was one.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.TranslationsPanel"
+      ]
+    },
+    {
       "id": "admin.CodeInput",
       "name": "CodeInput",
       "module": "admin",
@@ -1026,7 +1100,7 @@
       "name": "convertFormToInput",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 346,
+      "line": 349,
       "signature": "(form: ProductForm, currency: StoreCurrency): { readonly input: ProductInput } | { readonly errors: ProductFormErrors }",
       "summary": "Checks the form and turns it into what the API saves. Problems are named by field, as the server names them (`variants.2.sku`), so both show the same way.",
       "params": [
@@ -1043,10 +1117,75 @@
       "throws": [],
       "see": [],
       "calls": [
+        "admin.parseOptionalAmount",
         "stores.parseMinorUnits"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.convertMarketPricesFormToInput",
+      "name": "convertMarketPricesFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/market-prices-form.ts",
+      "line": 75,
+      "signature": "(form: MarketPricesForm, product: Pick<ProductRecord, 'variants'>): { readonly input: MarketPriceInput[] } | { readonly errors: ProductFormErrors }",
+      "summary": "Checks the form and turns it into the API input: every variant of a fixed market needs a price in that market's currency (its digits, ISO 4217), and a compare-at price above it.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "product",
+          "description": "The product, for its variants."
+        }
+      ],
+      "returns": "The input, or the problems by `<market>.<variantId>.<price|compareAt>`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertMarketPricesToForm",
+          "reason": "the way out."
+        }
+      ],
+      "calls": [
+        "admin.parseOptionalAmount"
+      ],
       "calledBy": [
-        "admin.ProductEditorPage"
+        "admin.MarketPricesPanel"
+      ]
+    },
+    {
+      "id": "admin.convertMarketPricesToForm",
+      "name": "convertMarketPricesToForm",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/market-prices-form.ts",
+      "line": 39,
+      "signature": "(product: Pick<ProductRecord, 'variants'> & { readonly marketPrices: readonly MarketPriceRecord[]; }, markets: readonly MarketCountry[]): MarketPricesForm",
+      "summary": "Turns a product's saved prices into the form: a market with any saved price is fixed.",
+      "params": [
+        {
+          "name": "product",
+          "description": "The product, for its variants and prices."
+        },
+        {
+          "name": "markets",
+          "description": "The store's other markets (the primary market uses the store price)."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertMarketPricesFormToInput",
+          "reason": "the way back."
+        }
+      ],
+      "calls": [
+        "admin.formatOptionalAmount"
+      ],
+      "calledBy": [
+        "admin.MarketPricesPanel"
       ]
     },
     {
@@ -1071,10 +1210,71 @@
       "throws": [],
       "see": [],
       "calls": [
+        "admin.formatOptionalAmount",
         "stores.formatMinorUnits"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.convertTranslationFormToInput",
+      "name": "convertTranslationFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/translation-form.ts",
+      "line": 85,
+      "signature": "(locale: ProductTranslationInput['locale'], form: TranslationForm, product: Pick<ProductRecord, 'options' | 'media'>): ProductTranslationInput",
+      "summary": "Turns the form into the API input: texts trimmed, empty ones left out, and only the product's current options, values and images (a translation of something removed since is dropped here).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "product",
+          "description": "The product, for its options and images."
+        }
+      ],
+      "returns": "The input.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertTranslationToForm",
+          "reason": "the way out."
+        }
+      ],
+      "calls": [],
       "calledBy": [
-        "admin.ProductEditorPage"
+        "admin.TranslationsPanel"
+      ]
+    },
+    {
+      "id": "admin.convertTranslationToForm",
+      "name": "convertTranslationToForm",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/translation-form.ts",
+      "line": 40,
+      "signature": "(translation: ProductTranslationRecord | undefined): TranslationForm",
+      "summary": "Turns a saved translation (or none) into the form.",
+      "params": [
+        {
+          "name": "translation",
+          "description": "The saved translation, if any."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertTranslationFormToInput",
+          "reason": "the way back."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.TranslationsPanel"
       ]
     },
     {
@@ -1153,9 +1353,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "admin.ProductEditorPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.createFormKey",
@@ -1267,7 +1465,7 @@
       "name": "deleteStoreProducts",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 224,
+      "line": 274,
       "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
       "summary": "Deletes products.",
       "params": [
@@ -1286,17 +1484,14 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": [
-        "admin.ProductEditorPage",
-        "admin.ProductsPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.describeProductStatus",
       "name": "describeProductStatus",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 104,
+      "line": 105,
       "signature": "(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }",
       "summary": "Reads a product's status label, saying \"Scheduled\" for an active product whose publishing time is still ahead.",
       "params": [
@@ -1313,9 +1508,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "admin.ProductEditorPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.DetailsCard",
@@ -1511,7 +1704,7 @@
       "name": "fetchCatalogFacets",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 167,
+      "line": 217,
       "signature": "(storeId: string): Promise<CatalogFacets>",
       "summary": "Reads the types, vendors and tags the store uses.",
       "params": [
@@ -1526,10 +1719,7 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": [
-        "admin.ProductEditorPage",
-        "admin.ProductsPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.fetchInvitationPreview",
@@ -1600,7 +1790,7 @@
       "name": "fetchProductList",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 154,
+      "line": 204,
       "signature": "(storeId: string, query: ProductListQuery): Promise<ProductListPage>",
       "summary": "Reads a page of the products list.",
       "params": [
@@ -1619,16 +1809,14 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": [
-        "admin.ProductsPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.fetchProductRecord",
       "name": "fetchProductRecord",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 178,
+      "line": 228,
       "signature": "(storeId: string, id: string): Promise<ProductRecord>",
       "summary": "Reads one product for the editor.",
       "params": [
@@ -1647,16 +1835,14 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": [
-        "admin.ProductEditorPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.fetchProductStore",
       "name": "fetchProductStore",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 143,
+      "line": 193,
       "signature": "(storeId: string): Promise<ProductStore | null>",
       "summary": "Reads the store facts the product screens need.",
       "params": [
@@ -1671,10 +1857,7 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": [
-        "admin.ProductEditorPage",
-        "admin.ProductsPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.fetchSession",
@@ -1816,7 +1999,7 @@
       "name": "findFormField",
       "module": "admin",
       "file": "apps/admin/src/product-editor/form.ts",
-      "line": 460,
+      "line": 463,
       "signature": "(field: string, hasOptions: boolean): string",
       "summary": "Finds which form field a server refusal names, so it shows where the server would. With options, the server's single-variant fields map to the shared cards.",
       "params": [
@@ -1926,7 +2109,38 @@
       "calls": [
         "admin.formatMinorAmount"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.MarketPricesPanel"
+      ]
+    },
+    {
+      "id": "admin.formatOptionalAmount",
+      "name": "formatOptionalAmount",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 167,
+      "signature": "(minor: number | null, currency: StoreCurrency): string",
+      "summary": "Writes an amount for an input, or an empty one.",
+      "params": [
+        {
+          "name": "minor",
+          "description": "The amount in minor units, if any."
+        },
+        {
+          "name": "currency",
+          "description": "The currency (the store's, or a market's)."
+        }
+      ],
+      "returns": "Decimal text.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.formatMinorUnits"
+      ],
+      "calledBy": [
+        "admin.convertMarketPricesToForm",
+        "admin.convertProductToForm"
+      ]
     },
     {
       "id": "admin.formatRoleName",
@@ -2065,7 +2279,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 20,
+      "line": 21,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -2084,6 +2298,91 @@
       ],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "admin.loadProductCatalog",
+      "name": "loadProductCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 40,
+      "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
+      "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "I18nScope",
+          "reason": "adds them to the translator under the product routes."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.MarketPricesPanel",
+      "name": "MarketPricesPanel",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/market-prices-panel.tsx",
+      "line": 49,
+      "signature": "({ storeId, product, currency, primaryMarket, otherMarkets, readOnly, onDirtyChange, }: MarketPricesPanelProps): React.JSX.Element",
+      "summary": "The prices-by-market tab.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The product, the store's currency and markets, access, and where to report changes."
+        }
+      ],
+      "returns": "The panel.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertMarketPricesFormToInput",
+          "reason": "what it saves."
+        }
+      ],
+      "calls": [
+        "admin.buildProductQueryKey",
+        "admin.convertMarketPricesFormToInput",
+        "admin.convertMarketPricesToForm",
+        "admin.formatMinorRange",
+        "admin.saveProductMarketPrices",
+        "i18n.formatRegionName",
+        "i18n.useI18n",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.measureTranslationProgress",
+      "name": "measureTranslationProgress",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/translation-form.ts",
+      "line": 121,
+      "signature": "(product: Pick< ProductRecord, 'title' | 'descriptionHtml' | 'seoTitle' | 'seoDescription' | 'options' | 'media' >, form: TranslationForm): TranslationProgress",
+      "summary": "Counts the product's texts in the default language and how many the form translates. Texts empty in the default language are not counted (there is nothing to translate).",
+      "params": [
+        {
+          "name": "product",
+          "description": "The product in the default language."
+        },
+        {
+          "name": "form",
+          "description": "The translation."
+        }
+      ],
+      "returns": "Translated and total.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.TranslationsPanel"
+      ]
     },
     {
       "id": "admin.MediaCard",
@@ -2173,7 +2472,7 @@
       "name": "NewStoreDetailsPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 339,
+      "line": 328,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 03 for a new store (`/setup`).",
       "params": [],
@@ -2260,6 +2559,35 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "admin.parseOptionalAmount",
+      "name": "parseOptionalAmount",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/form.ts",
+      "line": 309,
+      "signature": "(text: string, currency: StoreCurrency): number | null | undefined",
+      "summary": "Reads an optional amount: empty means none.",
+      "params": [
+        {
+          "name": "text",
+          "description": "As typed."
+        },
+        {
+          "name": "currency",
+          "description": "The currency (the store's, or a market's)."
+        }
+      ],
+      "returns": "The minor units, `null` when empty, or `undefined` when invalid.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.parseMinorUnits"
+      ],
+      "calledBy": [
+        "admin.convertFormToInput",
+        "admin.convertMarketPricesFormToInput"
+      ]
     },
     {
       "id": "admin.PasskeysDialog",
@@ -2389,32 +2717,43 @@
       "name": "ProductEditorPage",
       "module": "admin",
       "file": "apps/admin/src/product-editor/page.tsx",
-      "line": 140,
+      "line": 165,
       "signature": "(): React.JSX.Element",
-      "summary": "The editor page.",
+      "summary": "Screen 18 with the products section's messages.",
       "params": [],
       "returns": "The page.",
       "throws": [],
       "see": [],
-      "calls": [
-        "admin.buildProductQueryKey",
-        "admin.convertFormToInput",
-        "admin.convertProductToForm",
-        "admin.createEmptyProductForm",
-        "admin.deleteStoreProducts",
-        "admin.describeProductStatus",
-        "admin.fetchCatalogFacets",
-        "admin.fetchProductRecord",
-        "admin.fetchProductStore",
-        "admin.readEditorParams",
-        "admin.readSaveError",
-        "admin.saveProduct",
-        "admin.saveProductImages",
-        "admin.updateProductsStatus",
-        "i18n.useI18n",
-        "permissions.hasAccess",
-        "ui.useToast"
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ProductMessages",
+      "name": "ProductMessages",
+      "module": "admin",
+      "file": "apps/admin/src/product-messages.tsx",
+      "line": 18,
+      "signature": "({ children }: { readonly children: ReactNode }): React.JSX.Element",
+      "summary": "Gives the product screens (15, 18, 18b, 18c) their messages; nothing shows until the current language's have arrived, and a language switch keeps the screen mounted.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The screen."
+        },
+        {
+          "name": "props.children",
+          "description": "The screen."
+        }
       ],
+      "returns": "The scoped screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadProductCatalog",
+          "reason": "what it loads."
+        }
+      ],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -2422,28 +2761,14 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 442,
+      "line": 443,
       "signature": "(): React.JSX.Element",
-      "summary": "The products page (screens 15, 143, 217).",
+      "summary": "Screen 15 with the products section's messages.",
       "params": [],
       "returns": "The page.",
       "throws": [],
       "see": [],
-      "calls": [
-        "admin.buildProductQueryKey",
-        "admin.deleteStoreProducts",
-        "admin.fetchCatalogFacets",
-        "admin.fetchProductList",
-        "admin.fetchProductStore",
-        "admin.readProductListSearch",
-        "admin.readStoreIdParam",
-        "admin.updateProductsStatus",
-        "i18n.formatNumber",
-        "i18n.useI18n",
-        "permissions.hasAccess",
-        "ui.mergeClassNames",
-        "ui.useToast"
-      ],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -2560,7 +2885,7 @@
       "name": "readEditorParams",
       "module": "admin",
       "file": "apps/admin/src/product-editor/page.tsx",
-      "line": 128,
+      "line": 153,
       "signature": "(params: unknown): { storeId: string; productId: string | null }",
       "summary": "Reads the editor's address parameters: the store, and the product (none for `/new`).",
       "params": [
@@ -2573,9 +2898,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "admin.ProductEditorPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.readMatrixGrants",
@@ -2635,9 +2958,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "admin.ProductsPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.readResetPasswordSearch",
@@ -2689,7 +3010,7 @@
       "name": "readSaveError",
       "module": "admin",
       "file": "apps/admin/src/product-editor/page.tsx",
-      "line": 78,
+      "line": 103,
       "signature": "(error: unknown, hasOptions: boolean): { readonly field: string; readonly problem: ProductFormError } | null",
       "summary": "Turns a save refusal into the field it concerns, when the server named one.",
       "params": [
@@ -2708,9 +3029,7 @@
       "calls": [
         "admin.findFormField"
       ],
-      "calledBy": [
-        "admin.ProductEditorPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.readSignInSearch",
@@ -2740,7 +3059,7 @@
       "name": "readStoreIdParam",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 91,
+      "line": 92,
       "signature": "(params: unknown): string",
       "summary": "Reads the store id from the route's parameters.",
       "params": [
@@ -2753,9 +3072,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "admin.ProductsPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.readTeamErrorKey",
@@ -2983,6 +3300,7 @@
         "admin.acceptTeamInvitation",
         "admin.archiveAccountStore",
         "admin.checkSubdomain",
+        "admin.clearProductTranslation",
         "admin.createAccountRole",
         "admin.deleteAccountRole",
         "admin.deleteStoreProducts",
@@ -3005,11 +3323,13 @@
         "admin.revokeTeamInvitation",
         "admin.saveProduct",
         "admin.saveProductImages",
+        "admin.saveProductMarketPrices",
         "admin.saveStoreDetails",
         "admin.saveStoreMarkets",
         "admin.saveStorePlan",
         "admin.saveTeamMemberAccess",
         "admin.sendTeamInvitation",
+        "admin.submitProductTranslation",
         "admin.transferOwnership",
         "admin.updateAccountRole",
         "admin.updateProductsStatus",
@@ -3231,7 +3551,7 @@
       "name": "saveProduct",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 190,
+      "line": 240,
       "signature": "(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>",
       "summary": "Saves a product: creates it without an id, else saves it.",
       "params": [
@@ -3254,16 +3574,14 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": [
-        "admin.ProductEditorPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.saveProductImages",
       "name": "saveProductImages",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 239,
+      "line": 289,
       "signature": "(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>",
       "summary": "Saves a product's images in order with their alternative text.",
       "params": [
@@ -3286,8 +3604,38 @@
       "calls": [
         "admin.requestGraphql"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.saveProductMarketPrices",
+      "name": "saveProductMarketPrices",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 341,
+      "signature": "(storeId: string, productId: string, prices: readonly MarketPriceInput[]): Promise<readonly MarketPriceRecord[]>",
+      "summary": "Replaces every fixed market price of a product.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        },
+        {
+          "name": "prices",
+          "description": "All the fixed prices it should have."
+        }
+      ],
+      "returns": "The saved prices.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
       "calledBy": [
-        "admin.ProductEditorPage"
+        "admin.MarketPricesPanel"
       ]
     },
     {
@@ -3701,7 +4049,7 @@
       "name": "StoreDetailsPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 348,
+      "line": 337,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 03 for an existing store (`/setup/$storeId/details`, from \"Back\").",
       "params": [],
@@ -3716,7 +4064,7 @@
       "name": "StoreMarketsPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 609,
+      "line": 598,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 04 (`/setup/$storeId/markets`).",
       "params": [],
@@ -3731,7 +4079,7 @@
       "name": "StorePlanPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 860,
+      "line": 849,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 05 (`/setup/$storeId/plan`).",
       "params": [],
@@ -3746,7 +4094,7 @@
       "name": "StoreReadyPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 1029,
+      "line": 1018,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 06 (`/setup/$storeId/ready`): the store's address and trial, an honest checklist, and the way into the admin. AI setup and the storefront preview arrive in later phases.",
       "params": [],
@@ -3763,7 +4111,7 @@
       "name": "StoresPage",
       "module": "admin",
       "file": "apps/admin/src/stores-page.tsx",
-      "line": 88,
+      "line": 83,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 07: the account's stores.",
       "params": [],
@@ -3776,6 +4124,7 @@
         "admin.fetchTeamMembers",
         "admin.useAccountStores",
         "i18n.formatDate",
+        "i18n.formatRegionName",
         "i18n.useI18n",
         "permissions.hasAccess",
         "stores.calculateNextRenewal"
@@ -3803,6 +4152,43 @@
         "i18n.useI18n"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.submitProductTranslation",
+      "name": "submitProductTranslation",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 307,
+      "signature": "(storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslationRecord>",
+      "summary": "Saves a product's texts in one of the store's other languages (replacing them).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "productId",
+          "description": "The product."
+        },
+        {
+          "name": "input",
+          "description": "The language and its texts."
+        }
+      ],
+      "returns": "The saved translation.",
+      "throws": [],
+      "see": [
+        {
+          "target": "clearProductTranslation",
+          "reason": "removing it."
+        }
+      ],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.TranslationsPanel"
+      ]
     },
     {
       "id": "admin.SubscriptionsPage",
@@ -3968,6 +4354,42 @@
       "calledBy": []
     },
     {
+      "id": "admin.TranslationsPanel",
+      "name": "TranslationsPanel",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/translations-panel.tsx",
+      "line": 123,
+      "signature": "({ storeId, product, sourceLocale, targetLocale, readOnly, onStatusChange, }: TranslationsPanelProps): React.JSX.Element",
+      "summary": "The translation tab.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The product, the languages, access, and where to report changes."
+        }
+      ],
+      "returns": "The panel.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertTranslationFormToInput",
+          "reason": "what it saves."
+        }
+      ],
+      "calls": [
+        "admin.buildProductQueryKey",
+        "admin.calculateTranslationPercent",
+        "admin.clearProductTranslation",
+        "admin.convertTranslationFormToInput",
+        "admin.convertTranslationToForm",
+        "admin.measureTranslationProgress",
+        "admin.submitProductTranslation",
+        "i18n.formatLanguageName",
+        "i18n.useI18n",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.TwoFactorChallengePage",
       "name": "TwoFactorChallengePage",
       "module": "admin",
@@ -4085,7 +4507,7 @@
       "name": "updateProductsStatus",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 208,
+      "line": 258,
       "signature": "(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status.",
       "params": [
@@ -4108,17 +4530,14 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": [
-        "admin.ProductEditorPage",
-        "admin.ProductsPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.uploadProductImage",
       "name": "uploadProductImage",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 294,
+      "line": 396,
       "signature": "(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>",
       "summary": "Uploads an image: asks the API for a signed form, sends the file straight to storage, then has the API check it (its real type and size).",
       "params": [
@@ -5383,7 +5802,7 @@
       "name": "deleteProductTranslation",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/translations.ts",
-      "line": 105,
+      "line": 113,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, locale: StorefrontLanguage): Promise<boolean>",
       "summary": "Removes a product's translation in one language.",
       "params": [
@@ -5419,7 +5838,9 @@
         "catalog.requireProductDetails",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerProductLocalizationGraphql"
+      ]
     },
     {
       "id": "catalog.findProduct",
@@ -5587,7 +6008,7 @@
       "name": "parseCatalogInput",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/inputs.ts",
-      "line": 198,
+      "line": 200,
       "signature": "(schema: S, input: unknown): z.output<S>",
       "summary": "Validates input, naming the field at fault.",
       "params": [
@@ -5625,7 +6046,7 @@
       "name": "registerCatalogGraphql",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/graphql.ts",
-      "line": 311,
+      "line": 312,
       "signature": "(): void",
       "summary": "Registers the catalog's (and the editor's media) types and fields on the shared builder.",
       "params": [],
@@ -5643,6 +6064,7 @@
         "catalog.findProduct",
         "catalog.listCatalogFacets",
         "catalog.listProducts",
+        "catalog.registerProductLocalizationGraphql",
         "catalog.setProductMedia",
         "catalog.setProductsStatus",
         "catalog.updateProduct",
@@ -5653,6 +6075,38 @@
       ],
       "calledBy": [
         "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "catalog.registerProductLocalizationGraphql",
+      "name": "registerProductLocalizationGraphql",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/localization-graphql.ts",
+      "line": 196,
+      "signature": "(productType: ObjectRef<typeof builder.$inferSchemaTypes, ProductDetails>): void",
+      "summary": "Registers translations and market prices: the `Product` fields that read them and the mutations that save them.",
+      "params": [
+        {
+          "name": "productType",
+          "description": "The `Product` type, to add the fields to."
+        }
+      ],
+      "returns": "Nothing; the schema is built once by `createGraphqlSchema`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerCatalogGraphql",
+          "reason": "which calls it."
+        }
+      ],
+      "calls": [
+        "catalog.deleteProductTranslation",
+        "catalog.saveProductTranslation",
+        "catalog.saveVariantMarketPrices",
+        "core.requireViewer"
+      ],
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
       ]
     },
     {
@@ -5789,9 +6243,9 @@
       "name": "saveProductTranslation",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/translations.ts",
-      "line": 32,
+      "line": 33,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslation>",
-      "summary": "Saves a product's texts in one of the store's other languages (replacing that language's translation). Option translations are kept only for this product's options and values.",
+      "summary": "Saves a product's texts in one of the store's other languages (replacing that language's translation). Option translations are kept only for this product's options and values, and image alternative text only for its images (empty texts are dropped).",
       "params": [
         {
           "name": "client",
@@ -5816,7 +6270,7 @@
       ],
       "returns": "The saved translation.",
       "throws": [
-        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locale` when not one of the store's other languages; `options.<id>` for an unknown option or value)."
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locale` when not one of the store's other languages; `options.<id>` for an unknown option or value, `mediaAlt.<id>` for an image not on the product)."
       ],
       "see": [
         {
@@ -5830,7 +6284,9 @@
         "catalog.requireProductDetails",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerProductLocalizationGraphql"
+      ]
     },
     {
       "id": "catalog.saveVariantMarketPrices",
@@ -5873,7 +6329,9 @@
         "catalog.requireProductDetails",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "catalog.registerProductLocalizationGraphql"
+      ]
     },
     {
       "id": "catalog.setProductMedia",
@@ -6303,7 +6761,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "catalog.registerCatalogGraphql"
+        "catalog.registerCatalogGraphql",
+        "catalog.registerProductLocalizationGraphql"
       ]
     },
     {
@@ -8151,6 +8610,7 @@
       ],
       "calledBy": [
         "i18n.I18nProvider",
+        "i18n.I18nScope",
         "identity.renderIdentityEmail",
         "team.renderTeamEmail"
       ]
@@ -8240,6 +8700,39 @@
       ]
     },
     {
+      "id": "i18n.formatLanguageName",
+      "name": "formatLanguageName",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 100,
+      "signature": "(locale: SupportedLocale, code: string): string",
+      "summary": "Names a language in the language shown (Intl).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language shown."
+        },
+        {
+          "name": "code",
+          "description": "The language named, e.g. `ar`."
+        }
+      ],
+      "returns": "Its name (\"Arabic\", \"العربية\"), or the code when Intl has none.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatRegionName",
+          "reason": "the same for countries."
+        }
+      ],
+      "calls": [
+        "i18n.toIntlLocale"
+      ],
+      "calledBy": [
+        "admin.TranslationsPanel"
+      ]
+    },
+    {
       "id": "i18n.formatList",
       "name": "formatList",
       "module": "i18n",
@@ -8310,10 +8803,38 @@
       ],
       "calledBy": [
         "admin.PricingCard",
-        "admin.ProductsPage",
         "admin.formatMinorAmount",
         "i18n.I18nProvider",
         "i18n.formatCurrency"
+      ]
+    },
+    {
+      "id": "i18n.formatRegionName",
+      "name": "formatRegionName",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 88,
+      "signature": "(locale: SupportedLocale, code: string): string",
+      "summary": "Names a country or region in the language (Intl, so there is no list to translate).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "code",
+          "description": "ISO 3166 code, e.g. `SA`."
+        }
+      ],
+      "returns": "Its name (\"Saudi Arabia\", \"السعودية\"), or the code when Intl has none.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.toIntlLocale"
+      ],
+      "calledBy": [
+        "admin.MarketPricesPanel",
+        "admin.StoresPage"
       ]
     },
     {
@@ -8345,7 +8866,7 @@
       "name": "I18nProvider",
       "module": "i18n",
       "file": "packages/i18n/src/react.tsx",
-      "line": 82,
+      "line": 92,
       "signature": "({ initialLocale, catalogs, loadCatalog, region, applyToDocument = true, onError, children, }: I18nProviderProps<C>): React.JSX.Element",
       "summary": "Holds the current language and gives the tree a translator and formatters for it.",
       "params": [
@@ -8378,6 +8899,35 @@
         "i18n.formatList",
         "i18n.formatNumber",
         "i18n.getTextDirection"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "i18n.I18nScope",
+      "name": "I18nScope",
+      "module": "i18n",
+      "file": "packages/i18n/src/react.tsx",
+      "line": 170,
+      "signature": "({ loadCatalog, fallback = null, onLoadError, children, }: I18nScopeProps): React.JSX.Element",
+      "summary": "Adds a section's messages to the translator for the tree inside it. On a language switch the section keeps its previous language until its catalog for the new one has arrived, so the tree stays mounted (unsaved form state survives).",
+      "params": [
+        {
+          "name": "props",
+          "description": "How to load the section's catalogs, and what to show before the first."
+        }
+      ],
+      "returns": "The scope.",
+      "throws": [
+        "Error outside an `I18nProvider`."
+      ],
+      "see": [
+        {
+          "target": "I18nProvider",
+          "reason": "the app-wide catalogs it extends."
+        }
+      ],
+      "calls": [
+        "i18n.createTranslator"
       ],
       "calledBy": []
     },
@@ -8479,8 +9029,10 @@
       "calledBy": [
         "i18n.createTranslator",
         "i18n.formatDate",
+        "i18n.formatLanguageName",
         "i18n.formatList",
-        "i18n.formatNumber"
+        "i18n.formatNumber",
+        "i18n.formatRegionName"
       ]
     },
     {
@@ -8488,7 +9040,7 @@
       "name": "useI18n",
       "module": "i18n",
       "file": "packages/i18n/src/react.tsx",
-      "line": 140,
+      "line": 219,
       "signature": "(): I18nValue<C>",
       "summary": "Returns the language, translator and formatters of the nearest `I18nProvider`. Pass the catalog type for typed keys: `useI18n<typeof en>()`.",
       "params": [],
@@ -8518,6 +9070,7 @@
         "admin.HomePage",
         "admin.InventoryCard",
         "admin.InviteMemberDialog",
+        "admin.MarketPricesPanel",
         "admin.MediaCard",
         "admin.MemberAccessDialog",
         "admin.MorePage",
@@ -8528,8 +9081,6 @@
         "admin.PasswordRules",
         "admin.PermissionMatrix",
         "admin.PricingCard",
-        "admin.ProductEditorPage",
-        "admin.ProductsPage",
         "admin.ProfilePage",
         "admin.RecentActivityCard",
         "admin.RemoveMemberDialog",
@@ -8549,6 +9100,7 @@
         "admin.TagInput",
         "admin.TeamPage",
         "admin.TransferOwnershipDialog",
+        "admin.TranslationsPanel",
         "admin.TwoFactorChallengePage",
         "admin.TwoFactorSetupPage",
         "admin.UsdAmount",
@@ -9584,8 +10136,6 @@
       "calledBy": [
         "admin.AdminShell",
         "admin.MorePage",
-        "admin.ProductEditorPage",
-        "admin.ProductsPage",
         "admin.StoresPage",
         "admin.SubscriptionsPage",
         "admin.TeamPage",
@@ -11370,7 +11920,8 @@
       ],
       "calledBy": [
         "admin.convertProductToForm",
-        "admin.formatMinorAmount"
+        "admin.formatMinorAmount",
+        "admin.formatOptionalAmount"
       ]
     },
     {
@@ -11528,7 +12079,8 @@
       ],
       "calledBy": [
         "admin.PricingCard",
-        "admin.convertFormToInput"
+        "admin.convertFormToInput",
+        "admin.parseOptionalAmount"
       ]
     },
     {
@@ -11565,7 +12117,7 @@
       "name": "registerStoreGraphql",
       "module": "stores",
       "file": "packages/core/src/modules/stores/graphql.ts",
-      "line": 381,
+      "line": 383,
       "signature": "(): readonly string[]",
       "summary": "Marks the stores module's GraphQL types as registered; importing this file adds them to the shared builder, and `createGraphqlSchema` calls this to make that explicit.",
       "params": [],
@@ -13181,7 +13733,6 @@
       "calledBy": [
         "admin.InventoryCard",
         "admin.MediaCard",
-        "admin.ProductsPage",
         "admin.RichTextEditor",
         "ui.Alert",
         "ui.Avatar",
@@ -13973,12 +14524,12 @@
       "calls": [],
       "calledBy": [
         "admin.InviteMemberDialog",
+        "admin.MarketPricesPanel",
         "admin.MemberAccessDialog",
         "admin.PasskeysDialog",
-        "admin.ProductEditorPage",
-        "admin.ProductsPage",
         "admin.RemoveMemberDialog",
-        "admin.TransferOwnershipDialog"
+        "admin.TransferOwnershipDialog",
+        "admin.TranslationsPanel"
       ]
     }
   ],

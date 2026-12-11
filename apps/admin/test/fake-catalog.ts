@@ -20,6 +20,8 @@ export interface FakeProduct {
   options: { id: string; name: string; values: string[] }[];
   variants: Record<string, unknown>[];
   media: Record<string, unknown>[];
+  translations: Record<string, unknown>[];
+  marketPrices: Record<string, unknown>[];
 }
 
 /** The fake catalog: products, the person's products access, and a forced refusal. */
@@ -107,8 +109,22 @@ export function createFakeProduct(fields: Partial<FakeProduct> & { title: string
       },
     ],
     media: [],
+    translations: [],
+    marketPrices: [],
     ...fields,
   };
+}
+
+/**
+ * Changes one product of the fake catalog.
+ *
+ * @param id - The product.
+ * @param change - The fields to change, from the product as it is.
+ */
+function updateProduct(id: string, change: (product: FakeProduct) => Partial<FakeProduct>): void {
+  fakeCatalog.products = fakeCatalog.products.map((product) =>
+    product.id === id ? { ...product, ...change(product) } : product,
+  );
 }
 
 /**
@@ -278,6 +294,41 @@ export function answerCatalogGraphql(
       product.id === variables['productId'] ? { ...product, media } : product,
     );
     return reply({ setProductMedia: media });
+  }
+  if (query.includes('mutation SaveProductTranslation')) {
+    const input = variables['input'] as Record<string, unknown>;
+    const saved = {
+      title: null,
+      descriptionHtml: null,
+      seoTitle: null,
+      seoDescription: null,
+      options: [],
+      mediaAlt: [],
+      ...input,
+    };
+    updateProduct(String(variables['productId']), (product) => ({
+      translations: [
+        ...product.translations.filter((item) => item['locale'] !== input['locale']),
+        saved,
+      ],
+    }));
+    return reply({ saveProductTranslation: saved });
+  }
+  if (query.includes('mutation DeleteProductTranslation')) {
+    updateProduct(String(variables['productId']), (product) => ({
+      translations: product.translations.filter((item) => item['locale'] !== variables['locale']),
+    }));
+    return reply({ deleteProductTranslation: true });
+  }
+  if (query.includes('mutation SaveVariantMarketPrices')) {
+    const currencies: Record<string, string> = { SA: 'SAR', KW: 'KWD', AE: 'AED' };
+    const prices = (variables['prices'] as Record<string, unknown>[]).map((price) => ({
+      compareAtPriceMinor: null,
+      ...price,
+      currency: currencies[String(price['market'])] ?? 'USD',
+    }));
+    updateProduct(String(variables['productId']), () => ({ marketPrices: prices }));
+    return reply({ saveVariantMarketPrices: prices });
   }
   if (query.includes('mutation RequestMediaUpload')) {
     const input = variables['input'] as { fileName: string };

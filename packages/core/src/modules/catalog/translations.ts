@@ -17,7 +17,8 @@ import { productTranslations, type OptionTranslations } from './schema.ts';
 
 /**
  * Saves a product's texts in one of the store's other languages (replacing that language's
- * translation). Option translations are kept only for this product's options and values.
+ * translation). Option translations are kept only for this product's options and values, and
+ * image alternative text only for its images (empty texts are dropped).
  *
  * @param client - The database client.
  * @param userId - Who saves it (needs products: edit).
@@ -26,7 +27,7 @@ import { productTranslations, type OptionTranslations } from './schema.ts';
  * @param input - The language and its texts.
  * @returns The saved translation.
  * @throws CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locale` when not
- *   one of the store's other languages; `options.<id>` for an unknown option or value).
+ *   one of the store's other languages; `options.<id>` for an unknown option or value, `mediaAlt.<id>` for an image not on the product).
  * @see deleteProductTranslation - removing it.
  */
 export async function saveProductTranslation(
@@ -40,7 +41,7 @@ export async function saveProductTranslation(
   const parsed = parseCatalogInput(TRANSLATION_INPUT, input);
   assertTranslatableLocale(scope.store, parsed.locale);
   return runInTenantContext(client, scope.context, async (tx) => {
-    const { options } = await requireProductDetails(tx, productId);
+    const { options, media } = await requireProductDetails(tx, productId);
     const optionTranslations: OptionTranslations = {};
     for (const [optionId, translated] of Object.entries(parsed.options)) {
       const option = options.find((candidate) => candidate.id === optionId);
@@ -55,12 +56,19 @@ export async function saveProductTranslation(
         ...(translated.values === undefined ? {} : { values: translated.values }),
       };
     }
+    const imageIds = new Set(media.map((image) => image.id));
+    const mediaAlt: Record<string, string> = {};
+    for (const [mediaId, alt] of Object.entries(parsed.mediaAlt)) {
+      if (!imageIds.has(mediaId)) throw new CatalogError('VALIDATION', `mediaAlt.${mediaId}`);
+      if (alt.length > 0) mediaAlt[mediaId] = alt;
+    }
     const columns = {
       title: parsed.title,
       descriptionHtml: parsed.descriptionHtml,
       seoTitle: parsed.seoTitle,
       seoDescription: parsed.seoDescription,
       options: optionTranslations,
+      mediaAlt,
       updatedAt: new Date(),
     };
     const [saved] = await tx

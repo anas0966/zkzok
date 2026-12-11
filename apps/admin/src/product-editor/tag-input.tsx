@@ -7,7 +7,7 @@
 import { useI18n } from '@zkzok/i18n/react';
 import { Badge, IconButton } from '@zkzok/ui';
 import { useId, useState } from 'react';
-import type { AdminCatalog } from '../messages.ts';
+import type { ProductCatalog } from '../messages.ts';
 
 /** Props of `TagInput`. */
 export interface TagInputProps {
@@ -67,7 +67,7 @@ export function TagInput({
   invalid = false,
   describedBy,
 }: TagInputProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const listId = useId();
   const [typed, setTyped] = useState('');
   const addTypedText = (): void => {

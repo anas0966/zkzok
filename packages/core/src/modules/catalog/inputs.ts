@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { parseServiceInput } from '../../errors.ts';
+import { MEDIA_LIMITS } from '../media/index.ts';
 import {
   MARKET_COUNTRY_CODES,
   MAX_MINOR_AMOUNT,
@@ -164,6 +165,7 @@ export const TRANSLATION_INPUT = z.object({
       }),
     )
     .default({}),
+  mediaAlt: z.record(z.uuid(), z.string().trim().max(MEDIA_LIMITS.altLength)).default({}),
 });
 export type ProductTranslationInput = z.input<typeof TRANSLATION_INPUT>;
 

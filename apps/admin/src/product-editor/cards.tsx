@@ -26,7 +26,7 @@ import {
   mergeClassNames,
 } from '@zkzok/ui';
 import { useId } from 'react';
-import type { AdminCatalog } from '../messages.ts';
+import type { ProductCatalog } from '../messages.ts';
 import { formatMinorAmount } from '../money.ts';
 import type { ProductStatus } from '../products-api.ts';
 import {
@@ -39,7 +39,7 @@ import { RichTextEditor } from './rich-text-editor.tsx';
 import { TagInput } from './tag-input.tsx';
 
 /** The admin translator. */
-type Translate = ReturnType<typeof useI18n<AdminCatalog>>['t'];
+type Translate = ReturnType<typeof useI18n<ProductCatalog>>['t'];
 
 /** What every card receives. */
 export interface CardProps {
@@ -73,7 +73,7 @@ function describeFieldError(
  * @returns The card.
  */
 export function DetailsCard({ form, onChange, errors, readOnly }: CardProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const descriptionLabelId = useId();
   return (
     <Card>
@@ -127,12 +127,12 @@ function updateShared(props: CardProps, change: Partial<SharedVariantForm>): voi
 }
 
 /**
- * An amount input with its currency in front.
+ * An amount input with its currency in front (also the market price fields, 18c).
  *
  * @param props - Label, value, change handler, error, currency and read-only.
  * @returns The field.
  */
-function AmountField({
+export function AmountField({
   label,
   value,
   onChange,
@@ -181,7 +181,7 @@ function AmountField({
  */
 export function PricingCard(props: SharedCardProps): React.JSX.Element {
   const { form, errors, readOnly, currency, locale } = props;
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const hasOptions = form.options.length > 0;
   const profit = calculateProfit(
     parseMinorUnits(form.shared.price, currency),
@@ -365,7 +365,7 @@ const ORIGIN_COUNTRIES = [
  */
 export function InventoryCard(props: SharedCardProps): React.JSX.Element {
   const { form, errors, readOnly, locale } = props;
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const shared = form.shared;
   const hasOptions = form.options.length > 0;
   const regionNames = new Intl.DisplayNames([locale], { type: 'region' });
@@ -552,7 +552,7 @@ export function SeoCard({
   readOnly,
   storeAddress,
 }: CardProps & { readonly storeAddress: string }): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const handle = form.handle || createProductHandle(form.title);
   const description =
     form.seoDescription ||
@@ -639,7 +639,7 @@ export function SeoCard({
  * @returns The card.
  */
 export function StatusCard({ form, onChange, readOnly }: CardProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const scheduleId = useId();
   return (
     <Card>
@@ -720,7 +720,7 @@ export function OrganizationCard({
     readonly tags: readonly string[];
   };
 }): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const typesId = useId();
   const vendorsId = useId();
   const tagsId = useId();

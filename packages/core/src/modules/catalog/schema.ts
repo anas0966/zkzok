@@ -194,6 +194,9 @@ export type OptionTranslations = Record<
   { readonly name?: string; readonly values?: Readonly<Record<string, string>> }
 >;
 
+/** Translated alternative text of a product's images, by media id. */
+export type MediaAltTranslations = Readonly<Record<string, string>>;
+
 /** A product's texts in one of the store's other languages (ADR-0016). */
 export const productTranslations = pgTable(
   'product_translations',
@@ -206,6 +209,8 @@ export const productTranslations = pgTable(
     seoTitle: text('seo_title'),
     seoDescription: text('seo_description'),
     options: jsonb('options').$type<OptionTranslations>().notNull().default({}),
+    /** Translated alternative text of the product's images, by media id (P2-05). */
+    mediaAlt: jsonb('media_alt').$type<MediaAltTranslations>().notNull().default({}),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

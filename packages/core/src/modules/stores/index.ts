@@ -13,7 +13,13 @@ export {
   parseDecimalUnits,
   parseMinorUnits,
 } from './money.ts';
-export { StoreType, registerStoreGraphql } from './graphql.ts';
+export {
+  CountryEnum,
+  CurrencyEnum,
+  LanguageEnum,
+  StoreType,
+  registerStoreGraphql,
+} from './graphql.ts';
 export { SETUP_STEPS, stores, storeSubdomains, type SetupStep } from './schema.ts';
 export {
   StoreSetupError,

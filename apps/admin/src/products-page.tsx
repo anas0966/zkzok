@@ -34,7 +34,8 @@ import {
 } from '@zkzok/ui';
 import { useEffect, useState } from 'react';
 import { FilterSelect } from './filter-select.tsx';
-import type { AdminCatalog } from './messages.ts';
+import type { ProductCatalog } from './messages.ts';
+import { ProductMessages } from './product-messages.tsx';
 import { formatMinorRange } from './money.ts';
 import {
   updateProductsStatus,
@@ -55,7 +56,7 @@ import {
 } from './search.ts';
 
 /** The admin translator. */
-type Translate = ReturnType<typeof useI18n<AdminCatalog>>['t'];
+type Translate = ReturnType<typeof useI18n<ProductCatalog>>['t'];
 
 /** The filter value meaning "any" (a select item cannot be empty; no vendor is named this). */
 const ANY_VALUE = '\u0000';
@@ -207,7 +208,7 @@ function ProductTable({
   onToggle,
   onToggleAll,
 }: ProductViewProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.id));
   return (
     <Table label={t('admin.products.title')}>
@@ -291,7 +292,7 @@ function ProductGrid({
   onToggle,
   compact,
 }: ProductViewProps & { readonly compact: boolean }): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   return (
     <ul
       className={
@@ -385,7 +386,7 @@ function ProductPagination({
   onPage,
   onSize,
 }: ProductPaginationProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const pages = Math.max(1, Math.ceil(page.total / page.pageSize));
   const from = page.total === 0 ? 0 : (page.page - 1) * page.pageSize + 1;
   const to = Math.min(page.total, page.page * page.pageSize);
@@ -435,12 +436,25 @@ function ProductPagination({
 }
 
 /**
- * The products page (screens 15, 143, 217).
+ * Screen 15 with the products section's messages.
  *
  * @returns The page.
  */
 export function ProductsPage(): React.JSX.Element {
-  const { t, locale } = useI18n<AdminCatalog>();
+  return (
+    <ProductMessages>
+      <ProductListPage />
+    </ProductMessages>
+  );
+}
+
+/**
+ * The products page (screens 15, 143, 217).
+ *
+ * @returns The page.
+ */
+function ProductListPage(): React.JSX.Element {
+  const { t, locale } = useI18n<ProductCatalog>();
   // The router imports this page, so its route types would be circular here; read and check.
   const storeId = readStoreIdParam(useParams({ strict: false }) as unknown);
   const search = readProductListSearch(useSearch({ strict: false }));

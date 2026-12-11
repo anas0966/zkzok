@@ -44,9 +44,11 @@ const SUBDOMAIN_CHECK_LIMIT = { window: 60, max: 60 } as const;
 
 const IndustryEnum = builder.enumType('Industry', { values: INDUSTRIES });
 const SellingStageEnum = builder.enumType('SellingStage', { values: SELLING_STAGES });
-const LanguageEnum = builder.enumType('StorefrontLanguage', { values: STOREFRONT_LANGUAGES });
-const CurrencyEnum = builder.enumType('Currency', { values: STORE_CURRENCIES });
-const CountryEnum = builder.enumType('Country', { values: MARKET_COUNTRY_CODES });
+export const LanguageEnum = builder.enumType('StorefrontLanguage', {
+  values: STOREFRONT_LANGUAGES,
+});
+export const CurrencyEnum = builder.enumType('Currency', { values: STORE_CURRENCIES });
+export const CountryEnum = builder.enumType('Country', { values: MARKET_COUNTRY_CODES });
 const PlanEnum = builder.enumType('Plan', { values: STORE_PLANS.map((plan) => plan.id) });
 const IntervalEnum = builder.enumType('BillingInterval', { values: BILLING_INTERVALS });
 const SetupStepEnum = builder.enumType('SetupStep', { values: SETUP_STEPS });

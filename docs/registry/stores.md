@@ -184,7 +184,7 @@ formatMinorUnits(minor: number, currency: StoreCurrency): string
 - **Param `currency`:** Its currency.
 - **Returns:** The decimal text.
 - **Calls:** [`stores.formatDecimalUnits`](stores.md#formatdecimalunits)
-- **Called by:** [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatMinorAmount`](admin.md#formatminoramount)
+- **Called by:** [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatMinorAmount`](admin.md#formatminoramount), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount)
 - **See:** `parseMinorUnits` — the way in.
 
 ### `listAccountStoreNames`
@@ -263,7 +263,7 @@ parseMinorUnits(text: string, currency: StoreCurrency): number | null
 - **Param `currency`:** Its currency.
 - **Returns:** The amount in minor units, or `null` when not a valid amount.
 - **Calls:** [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
-- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertFormToInput`](admin.md#convertformtoinput)
+- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount)
 - **See:** `formatMinorUnits` — the way back.
 
 ### `readStoreStatus`
@@ -290,7 +290,7 @@ Marks the stores module's GraphQL types as registered; importing this file adds 
 registerStoreGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/stores/graphql.ts:381`
+- **File:** `packages/core/src/modules/stores/graphql.ts:383`
 - **Returns:** The names of the root fields this module adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

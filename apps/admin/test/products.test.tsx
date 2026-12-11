@@ -4,7 +4,7 @@
 import { cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderAdmin, stubApi } from './admin-harness.tsx';
+import { DONE_STORE, renderAdmin, stubApi } from './admin-harness.tsx';
 import { createFakeImage, createFakeProduct, fakeCatalog, stubUploads } from './fake-catalog.ts';
 
 const LIST = '/s/store-done/products';
@@ -318,5 +318,148 @@ describe('the product editor (18, 218)', () => {
     await userEvent.clear(address);
     await userEvent.type(address, 'https://example.com{Enter}');
     expect(screen.queryByLabelText('Link address')).not.toBeInTheDocument();
+  });
+});
+
+// Matches a text the way it reads, ignoring the isolate marks around message arguments.
+function matchReading(expected: string): (content: string) => boolean {
+  return (content) => content.replace(/[\u2066-\u2069]/gu, '') === expected;
+}
+
+describe('the product editor’s translation and market tabs (18b, 18c)', () => {
+  // The store also sells to Saudi Arabia.
+  beforeEach(() => {
+    stubApi({ signedIn: true, stores: [{ ...DONE_STORE, otherMarkets: ['SA'] }] });
+  });
+
+  // Opens a tab of the editor and returns its panel.
+  async function openTab(name: RegExp): Promise<HTMLElement> {
+    await userEvent.click(await screen.findByRole('tab', { name }));
+    return screen.findByRole('tabpanel', { name });
+  }
+
+  it('translates a product field by field, with its progress, and removes the translation', async () => {
+    fakeCatalog.products = [
+      createFakeProduct({
+        id: 'p1',
+        title: 'قميص كتان',
+        descriptionHtml: '<p>ناعم</p>',
+        options: [{ id: 'o1', name: 'المقاس', values: ['M', 'L'] }],
+        media: [createFakeImage('m1', 'من الأمام')],
+      }),
+    ];
+    await openEditor('p1');
+    // Title, description, option, two values and an image: none translated yet.
+    expect(
+      screen.getByRole('tab', { name: matchReading('Translations · EN 0%') }),
+    ).toBeInTheDocument();
+    const panel = await openTab(/^Translations/u);
+    expect(within(panel).getByText('0 of 6 fields translated')).toBeInTheDocument();
+    expect(within(panel).getByText('قميص كتان')).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Remove translation' })).toBeNull();
+
+    await userEvent.type(within(panel).getByLabelText('Title'), 'Linen shirt');
+    await userEvent.type(within(panel).getByLabelText(matchReading('المقاس · M')), 'Medium');
+    await userEvent.type(within(panel).getByLabelText('Image 1 alt text'), 'Front');
+    expect(within(panel).getByText('3 of 6 fields translated')).toBeInTheDocument();
+    expect(
+      screen.getByRole('tab', { name: matchReading('Translations · EN 50%') }),
+    ).toBeInTheDocument();
+
+    // Unsaved translations hold the person on the page too.
+    await userEvent.click(findBackLink());
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Keep editing' }),
+    );
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save translation' }));
+    expect(await screen.findByText('Translation saved')).toBeInTheDocument();
+    expect(fakeCatalog.products[0]?.translations).toEqual([
+      expect.objectContaining({
+        locale: 'en',
+        title: 'Linen shirt',
+        options: [{ optionId: 'o1', name: null, values: [{ value: 'M', translation: 'Medium' }] }],
+        mediaAlt: [{ mediaId: 'm1', alt: 'Front' }],
+      }),
+    ]);
+    expect(within(panel).getByRole('button', { name: 'Save translation' })).toBeDisabled();
+
+    await userEvent.click(within(panel).getByRole('button', { name: 'Remove translation' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: matchReading('Remove the English translation?'),
+    });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove translation' }));
+    expect(await screen.findByText('Translation removed')).toBeInTheDocument();
+    expect(fakeCatalog.products[0]?.translations).toEqual([]);
+    expect(within(panel).getByLabelText('Title')).toHaveValue('');
+  });
+
+  it('keeps the store price in a market until fixed prices are set in its currency', async () => {
+    fakeCatalog.products = [
+      createFakeProduct({
+        id: 'p1',
+        title: 'Cap',
+        options: [{ id: 'o1', name: 'Size', values: ['M', 'L'] }],
+        variants: ['M', 'L'].map((size) => ({
+          ...createFakeProduct({ title: 'x' }).variants[0],
+          id: `v-${size}`,
+          optionValues: [size],
+          priceMinor: size === 'M' ? 49_000 : 55_000,
+        })),
+      }),
+    ];
+    await openEditor('p1');
+    const panel = await openTab(/^Prices by market/u);
+    expect(within(panel).getByText('Primary market')).toBeInTheDocument();
+    expect(
+      within(panel).getByText(/Store price: \W*JOD 49\.000 – JOD 55\.000/u),
+    ).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Save prices' })).toBeDisabled();
+
+    await userEvent.click(within(panel).getByRole('switch', { name: 'Fixed prices' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save prices' }));
+    expect(within(panel).getAllByText('Required.')).toHaveLength(2);
+
+    const [priceM, priceL] = within(panel).getAllByLabelText(matchReading('Price (SAR)'));
+    const [compareM] = within(panel).getAllByLabelText(matchReading('Compare-at (SAR)'));
+    if (!priceM || !priceL || !compareM) throw new Error('missing price fields');
+    await userEvent.type(priceM, '95');
+    await userEvent.type(priceL, '99.50');
+    await userEvent.type(compareM, '90');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save prices' }));
+    expect(within(panel).getByText('Must be higher than the price.')).toBeInTheDocument();
+    await userEvent.clear(compareM);
+    await userEvent.type(compareM, '120');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save prices' }));
+    expect(await screen.findByText('Prices saved')).toBeInTheDocument();
+    expect(fakeCatalog.products[0]?.marketPrices).toEqual([
+      expect.objectContaining({
+        variantId: 'v-M',
+        market: 'SA',
+        priceMinor: 9_500,
+        compareAtPriceMinor: 12_000,
+      }),
+      expect.objectContaining({
+        variantId: 'v-L',
+        market: 'SA',
+        priceMinor: 9_950,
+        compareAtPriceMinor: null,
+      }),
+    ]);
+
+    // Switching back to the details keeps the editor as it was.
+    await userEvent.click(screen.getByRole('tab', { name: 'Details' }));
+    expect(screen.getByLabelText('Title')).toHaveValue('Cap');
+  });
+
+  it('shows the tabs read-only for people who may only view products', async () => {
+    fakeCatalog.level = 'view';
+    fakeCatalog.products = [createFakeProduct({ id: 'p1', title: 'Cap' })];
+    renderAdmin(`${LIST}/p1`);
+    const panel = await openTab(/^Translations/u);
+    expect(within(panel).getByLabelText('Title')).toBeDisabled();
+    expect(within(panel).queryByRole('button', { name: 'Save translation' })).toBeNull();
+    const markets = await openTab(/^Prices by market/u);
+    expect(within(markets).getByRole('switch', { name: 'Fixed prices' })).toBeDisabled();
+    expect(within(markets).queryByRole('button', { name: 'Save prices' })).toBeNull();
   });
 });

@@ -4,6 +4,8 @@ import { compareCatalogs } from '@zkzok/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
+import productsAr from '../messages/products/ar.json' with { type: 'json' };
+import productsEn from '../messages/products/en.json' with { type: 'json' };
 import { fetchApiHealth } from '../src/api.ts';
 import {
   AuthRequestError,
@@ -44,6 +46,12 @@ afterEach(() => {
 describe('admin messages', () => {
   it('has the same keys and arguments in Arabic and English', () => {
     expect(compareCatalogs(en, ar)).toEqual([]);
+    expect(compareCatalogs(productsEn, productsAr)).toEqual([]);
+  });
+
+  it('keeps the products section’s keys out of the first-load catalog', () => {
+    const shared = Object.keys(productsEn).filter((key) => key in en);
+    expect(shared).toEqual([]);
   });
 });
 

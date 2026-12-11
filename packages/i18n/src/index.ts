@@ -23,7 +23,14 @@ export {
   type Translator,
   type TranslatorOptions,
 } from './translator.ts';
-export { formatCurrency, formatDate, formatList, formatNumber } from './format.ts';
+export {
+  formatCurrency,
+  formatDate,
+  formatLanguageName,
+  formatList,
+  formatNumber,
+  formatRegionName,
+} from './format.ts';
 export {
   compareCatalogs,
   compileMessageCatalog,

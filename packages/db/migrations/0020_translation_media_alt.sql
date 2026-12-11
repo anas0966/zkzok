@@ -1,0 +1,1 @@
+ALTER TABLE "product_translations" ADD COLUMN "media_alt" jsonb DEFAULT '{}'::jsonb NOT NULL;

@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-21 functions · calls into: core, db, media, permissions
+22 functions · calls into: core, db, media, permissions
 
 ### `createHandleWithSuffix`
 
@@ -78,7 +78,7 @@ Removes a product's translation in one language.
 deleteProductTranslation(client: DatabaseClient, userId: string, storeId: string, productId: string, locale: StorefrontLanguage): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/catalog/translations.ts:105`
+- **File:** `packages/core/src/modules/catalog/translations.ts:113`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who removes it (needs products: edit).
 - **Param `storeId`:** The store.
@@ -87,7 +87,7 @@ deleteProductTranslation(client: DatabaseClient, userId: string, storeId: string
 - **Returns:** True when a translation was removed.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql)
 
 ### `findProduct`
 
@@ -179,7 +179,7 @@ Validates input, naming the field at fault.
 parseCatalogInput(schema: S, input: unknown): z.output<S>
 ```
 
-- **File:** `packages/core/src/modules/catalog/inputs.ts:198`
+- **File:** `packages/core/src/modules/catalog/inputs.ts:200`
 - **Param `schema`:** The expected shape.
 - **Param `input`:** What the client sent.
 - **Returns:** The parsed value.
@@ -195,11 +195,26 @@ Registers the catalog's (and the editor's media) types and fields on the shared 
 registerCatalogGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/catalog/graphql.ts:311`
+- **File:** `packages/core/src/modules/catalog/graphql.ts:312`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.requireViewer`](core.md#requireviewer), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload)
+- **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.requireViewer`](core.md#requireviewer), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
+
+### `registerProductLocalizationGraphql`
+
+Registers translations and market prices: the `Product` fields that read them and the mutations that save them.
+
+```ts
+registerProductLocalizationGraphql(productType: ObjectRef<typeof builder.$inferSchemaTypes, ProductDetails>): void
+```
+
+- **File:** `packages/core/src/modules/catalog/localization-graphql.ts:196`
+- **Param `productType`:** The `Product` type, to add the fields to.
+- **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
+- **Calls:** [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`core.requireViewer`](core.md#requireviewer)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
+- **See:** `registerCatalogGraphql` — which calls it.
 
 ### `requireCatalogAccess`
 
@@ -266,22 +281,22 @@ sanitizeRichText(html: string): string
 
 ### `saveProductTranslation`
 
-Saves a product's texts in one of the store's other languages (replacing that language's translation). Option translations are kept only for this product's options and values.
+Saves a product's texts in one of the store's other languages (replacing that language's translation). Option translations are kept only for this product's options and values, and image alternative text only for its images (empty texts are dropped).
 
 ```ts
 saveProductTranslation(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslation>
 ```
 
-- **File:** `packages/core/src/modules/catalog/translations.ts:32`
+- **File:** `packages/core/src/modules/catalog/translations.ts:33`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves it (needs products: edit).
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `input`:** The language and its texts.
 - **Returns:** The saved translation.
-- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locale` when not one of the store's other languages; `options.<id>` for an unknown option or value).
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locale` when not one of the store's other languages; `options.<id>` for an unknown option or value, `mediaAlt.<id>` for an image not on the product).
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql)
 - **See:** `deleteProductTranslation` — removing it.
 
 ### `saveVariantMarketPrices`
@@ -301,7 +316,7 @@ saveVariantMarketPrices(client: DatabaseClient, userId: string, storeId: string,
 - **Returns:** The saved prices.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`<index>.market` outside the store's markets, `<index>.variantId` of another product, repeated pairs).
 - **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql)
 
 ### `setProductMedia`
 

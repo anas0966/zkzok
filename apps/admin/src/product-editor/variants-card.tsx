@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@zkzok/ui';
-import type { AdminCatalog } from '../messages.ts';
+import type { ProductCatalog } from '../messages.ts';
 import {
   createFormKey,
   syncVariantsWithOptions,
@@ -53,7 +53,7 @@ export function VariantsCard({
   currencyLabel,
   readOnly,
 }: VariantsCardProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const updateOptions = (options: ProductForm['options']): void => {
     onChange(syncVariantsWithOptions({ ...form, options }));
   };

@@ -19,7 +19,7 @@ import {
 } from '@zkzok/ui';
 import { useId, useRef, useState } from 'react';
 import { GraphqlRequestError } from '../graphql-client.ts';
-import type { AdminCatalog } from '../messages.ts';
+import type { ProductCatalog } from '../messages.ts';
 import { uploadProductImage, type ProductImage } from '../products-api.ts';
 
 /** An image on the product, with its alternative text as edited. */
@@ -33,7 +33,7 @@ interface PendingUpload {
   readonly key: string;
   readonly name: string;
   readonly progress: number;
-  readonly error: keyof AdminCatalog | null;
+  readonly error: keyof ProductCatalog | null;
 }
 
 /** Props of `MediaCard`. */
@@ -53,7 +53,7 @@ export interface MediaCardProps {
 function checkImageFile(file: {
   readonly type: string;
   readonly size: number;
-}): keyof AdminCatalog | null {
+}): keyof ProductCatalog | null {
   if (!MEDIA_TYPES.includes(file.type as MediaType)) return 'admin.productEditor.media.errorType';
   if (file.size > MEDIA_LIMITS.maxBytes) return 'admin.productEditor.media.errorSize';
   if (file.size === 0) return 'admin.productEditor.media.errorType';
@@ -66,7 +66,7 @@ function checkImageFile(file: {
  * @param error - What the upload threw.
  * @returns The message key.
  */
-function readUploadErrorKey(error: unknown): keyof AdminCatalog {
+function readUploadErrorKey(error: unknown): keyof ProductCatalog {
   if (error instanceof GraphqlRequestError && error.field === 'file') {
     return 'admin.productEditor.media.errorNotImage';
   }
@@ -104,7 +104,7 @@ export function MediaCard({
   onChange,
   readOnly,
 }: MediaCardProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<readonly PendingUpload[]>([]);

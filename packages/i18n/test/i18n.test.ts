@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import ar from '../src/messages/ar.json' with { type: 'json' };
 import en from '../src/messages/en.json' with { type: 'json' };
 import { compareCatalogs, compileMessageCatalog } from '../src/catalog.ts';
-import { formatCurrency, formatDate, formatList, formatNumber } from '../src/format.ts';
+import {
+  formatCurrency,
+  formatDate,
+  formatLanguageName,
+  formatList,
+  formatNumber,
+  formatRegionName,
+} from '../src/format.ts';
 import {
   DEFAULT_LOCALE,
   getTextDirection,
@@ -131,6 +138,13 @@ describe('formatters', () => {
       'Damascus, Riyadh, and Baghdad',
     );
     expect(formatList('ar', ['دمشق', 'الرياض'])).toBe('دمشق والرياض');
+  });
+
+  it('names countries and languages in the language shown', () => {
+    expect(formatRegionName('en', 'SA')).toBe('Saudi Arabia');
+    expect(formatRegionName('ar', 'JO')).toBe('الأردن');
+    expect(formatLanguageName('en', 'ar')).toBe('Arabic');
+    expect(formatLanguageName('ar', 'en')).toBe('الإنجليزية');
   });
 });
 

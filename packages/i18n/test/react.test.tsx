@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import ar from '../src/messages/ar.json' with { type: 'json' };
 import en from '../src/messages/en.json' with { type: 'json' };
 import { applyDocumentLocale } from '../src/document.ts';
-import { I18nProvider, useI18n } from '../src/react.tsx';
+import { I18nProvider, I18nScope, useI18n } from '../src/react.tsx';
 import type { SupportedLocale } from '../src/locales.ts';
 
 // Shows a translated label, a formatted price and the language switch.
@@ -88,6 +89,110 @@ describe('I18nProvider', () => {
 
   it('fails clearly when used outside the provider', () => {
     expect(() => render(<Sample />)).toThrow(/I18nProvider/);
+  });
+});
+
+describe('I18nScope', () => {
+  const SECTION = {
+    ar: { 'section.title': 'المنتجات' },
+    en: { 'section.title': 'Products' },
+  } as const;
+
+  // Shows a section message, an app-wide one, and a counter that survives re-renders.
+  function SectionSample(): React.JSX.Element {
+    const { t, locale, setLocale } = useI18n<typeof en & (typeof SECTION)['en']>();
+    const [clicks, setClicks] = useState(0);
+    return (
+      <div>
+        <p data-testid="section">{t('section.title')}</p>
+        <p data-testid="shared">{t('common.save')}</p>
+        <p data-testid="clicks">{clicks}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setClicks(clicks + 1);
+          }}
+        >
+          count
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setLocale(locale === 'ar' ? 'en' : 'ar');
+          }}
+        >
+          switch
+        </button>
+      </div>
+    );
+  }
+
+  it('adds a section’s messages once loaded, and keeps the tree mounted on a language switch', async () => {
+    cleanup();
+    const requested: SupportedLocale[] = [];
+    const pending = new Map<SupportedLocale, () => void>();
+    const loadSection = (locale: SupportedLocale) => {
+      requested.push(locale);
+      return new Promise<Record<string, string>>((resolve) => {
+        pending.set(locale, () => {
+          resolve(SECTION[locale]);
+        });
+      });
+    };
+    const view = render(
+      <I18nProvider initialLocale="ar" catalogs={catalogs}>
+        <I18nScope loadCatalog={loadSection} fallback={<p>loading</p>}>
+          <SectionSample />
+        </I18nScope>
+      </I18nProvider>,
+    );
+    expect(view.getByText('loading')).toBeInTheDocument();
+    await act(async () => {
+      pending.get('ar')?.();
+      await Promise.resolve();
+    });
+    expect(view.getByTestId('section')).toHaveTextContent('المنتجات');
+    expect(view.getByTestId('shared')).toHaveTextContent('حفظ');
+    act(() => {
+      view.getByRole('button', { name: 'count' }).click();
+      view.getByRole('button', { name: 'switch' }).click();
+    });
+    // Still Arabic and still mounted while English loads.
+    expect(view.getByTestId('section')).toHaveTextContent('المنتجات');
+    expect(view.getByTestId('clicks')).toHaveTextContent('1');
+    await act(async () => {
+      pending.get('en')?.();
+      await Promise.resolve();
+    });
+    expect(view.getByTestId('section')).toHaveTextContent('Products');
+    expect(view.getByTestId('shared')).toHaveTextContent('Save');
+    expect(view.getByTestId('clicks')).toHaveTextContent('1');
+    act(() => {
+      view.getByRole('button', { name: 'switch' }).click();
+    });
+    expect(view.getByTestId('section')).toHaveTextContent('المنتجات');
+    expect(requested).toEqual(['ar', 'en']);
+  });
+
+  it('reports a failed load and keeps showing the fallback', async () => {
+    cleanup();
+    const failures: unknown[] = [];
+    const view = render(
+      <I18nProvider initialLocale="en" catalogs={catalogs}>
+        <I18nScope
+          loadCatalog={() => Promise.reject(new Error('offline'))}
+          onLoadError={(error) => failures.push(error)}
+          fallback={<p>loading</p>}
+        >
+          <SectionSample />
+        </I18nScope>
+      </I18nProvider>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(failures).toHaveLength(1);
+    expect(view.getByText('loading')).toBeInTheDocument();
   });
 });
 

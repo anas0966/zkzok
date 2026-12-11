@@ -27,7 +27,7 @@ import {
   normalizeSubdomain,
   suggestSubdomain,
 } from '@zkzok/core/stores/subdomain';
-import { formatCurrency, formatDate, type SupportedLocale } from '@zkzok/i18n';
+import { formatCurrency, formatDate, formatRegionName } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
@@ -251,17 +251,6 @@ function StepHeading({
 }
 
 /**
- * Names countries in the shown language (Intl, so no list to translate).
- *
- * @param locale - The admin language.
- * @returns A function from country code to name.
- */
-function useCountryName(locale: SupportedLocale): (code: MarketCountry) => string {
-  const [names] = useState(() => new Intl.DisplayNames([locale], { type: 'region' }));
-  return (code) => names.of(code) ?? code;
-}
-
-/**
  * Reads the `$storeId` path parameter of the current wizard step.
  *
  * @returns The store id, or `undefined` on `/setup`.
@@ -364,7 +353,7 @@ function StoreDetailsForm({ store }: { readonly store: SetupStore | null }): Rea
   const { t, locale } = useI18n<AdminCatalog>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const formatCountryName = useCountryName(locale);
+  const formatCountryName = (code: MarketCountry): string => formatRegionName(locale, code);
   const options = useQuery({ queryKey: SETUP_OPTIONS_QUERY_KEY, queryFn: fetchSetupOptions });
   const [name, setName] = useState(store?.name ?? '');
   const [subdomain, setSubdomain] = useState(store?.subdomain ?? '');
@@ -624,7 +613,7 @@ function StoreMarketsForm({ store }: { readonly store: SetupStore }): React.JSX.
   const { t, locale } = useI18n<AdminCatalog>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const formatCountryName = useCountryName(locale);
+  const formatCountryName = (code: MarketCountry): string => formatRegionName(locale, code);
   const suggested = suggestMarketDefaults(store.country);
   const saved = store.languages.length > 0;
   const [languages, setLanguages] = useState<StorefrontLanguage[]>(

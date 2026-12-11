@@ -6,6 +6,7 @@
 import type { SupportedLocale } from '@zkzok/i18n';
 import type sharedEn from '@zkzok/i18n/messages/en.json';
 import type adminEn from '../messages/en.json';
+import type productsEn from '../messages/products/en.json';
 
 /** Every key the admin can translate; English is the reference. */
 export type AdminCatalog = typeof sharedEn & typeof adminEn;
@@ -23,4 +24,23 @@ export async function loadAdminCatalog(locale: SupportedLocale): Promise<AdminCa
       ? await Promise.all([import('@zkzok/i18n/messages/ar.json'), import('../messages/ar.json')])
       : await Promise.all([import('@zkzok/i18n/messages/en.json'), import('../messages/en.json')]);
   return { ...shared.default, ...admin.default };
+}
+
+/** The products section's keys (screens 15, 18, 18b, 18c), on top of the admin's. */
+export type ProductCatalog = AdminCatalog & typeof productsEn;
+
+/**
+ * Loads one language's products-section messages. They ship with the product routes, not
+ * the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see I18nScope - adds them to the translator under the product routes.
+ */
+export async function loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/products/ar.json')
+      : await import('../messages/products/en.json');
+  return messages.default;
 }

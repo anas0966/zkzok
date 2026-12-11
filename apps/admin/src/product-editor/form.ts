@@ -161,10 +161,10 @@ export function createEmptyProductForm(): ProductForm {
  * Writes an amount for an input, or an empty one.
  *
  * @param minor - The amount in minor units, if any.
- * @param currency - The store currency.
+ * @param currency - The currency (the store's, or a market's).
  * @returns Decimal text.
  */
-function formatOptionalAmount(minor: number | null, currency: StoreCurrency): string {
+export function formatOptionalAmount(minor: number | null, currency: StoreCurrency): string {
   return minor === null ? '' : formatMinorUnits(minor, currency);
 }
 
@@ -303,10 +303,13 @@ export function calculateProfit(
  * Reads an optional amount: empty means none.
  *
  * @param text - As typed.
- * @param currency - The store currency.
+ * @param currency - The currency (the store's, or a market's).
  * @returns The minor units, `null` when empty, or `undefined` when invalid.
  */
-function parseOptionalAmount(text: string, currency: StoreCurrency): number | null | undefined {
+export function parseOptionalAmount(
+  text: string,
+  currency: StoreCurrency,
+): number | null | undefined {
   if (text.trim() === '') return null;
   return parseMinorUnits(text, currency) ?? undefined;
 }

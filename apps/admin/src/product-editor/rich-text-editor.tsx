@@ -9,7 +9,7 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import StarterKit from '@tiptap/starter-kit';
 import { Button, IconButton, Input, mergeClassNames } from '@zkzok/ui';
 import { useEffect, useId, useState } from 'react';
-import type { AdminCatalog } from '../messages.ts';
+import type { ProductCatalog } from '../messages.ts';
 
 /** Props of `RichTextEditor`. */
 export interface RichTextEditorProps {
@@ -95,7 +95,7 @@ export function RichTextEditor({
   labelledBy,
   readOnly = false,
 }: RichTextEditorProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t } = useI18n<ProductCatalog>();
   const linkInputId = useId();
   const [linkDraft, setLinkDraft] = useState<string | null>(null);
   const editor = useEditor({

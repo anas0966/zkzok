@@ -324,6 +324,13 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { deleteProducts(storeId: "${a.storeId}", ids: ["${target.productId}"]) }`,
   setProductMedia: () =>
     `mutation { setProductMedia(storeId: "${a.storeId}", productId: "${target.productId}", media: []) { id } }`,
+  saveProductTranslation: () =>
+    `mutation { saveProductTranslation(storeId: "${a.storeId}", productId: "${target.productId}",
+      input: { locale: en, title: "Leak" }) { locale } }`,
+  deleteProductTranslation: () =>
+    `mutation { deleteProductTranslation(storeId: "${a.storeId}", productId: "${target.productId}", locale: en) }`,
+  saveVariantMarketPrices: () =>
+    `mutation { saveVariantMarketPrices(storeId: "${a.storeId}", productId: "${target.productId}", prices: []) { market } }`,
   requestMediaUpload: () =>
     `mutation { requestMediaUpload(storeId: "${a.storeId}",
       input: { fileName: "x.png", contentType: "image/png", byteSize: 10 }) { url } }`,
@@ -353,7 +360,8 @@ async function readAccountSnapshot(): Promise<unknown> {
        accountRoles(accountId: "${a.accountId}") { roles { id name } }
        teamMembers(accountId: "${a.accountId}") { userId isOwner stores { storeId roleId } }
        teamInvitations(accountId: "${a.accountId}") { id }
-       product(storeId: "${a.storeId}", id: "${target.productId}") { title status media { id } } }`,
+       product(storeId: "${a.storeId}", id: "${target.productId}") {
+         title status media { id } translations { locale title } marketPrices { market priceMinor } } }`,
   );
   expect(result.errors).toBeUndefined();
   return result.data;

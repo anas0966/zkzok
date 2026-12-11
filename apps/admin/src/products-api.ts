@@ -10,7 +10,7 @@ import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts
 const STORE_CONTEXT = parseGraphql(`
   query ProductStore($id: ID!) {
     store(id: $id) {
-      id name address defaultCurrency defaultLanguage languages
+      id name address defaultCurrency defaultLanguage languages primaryMarket otherMarkets
       permissions { area level export }
     }
   }
@@ -58,6 +58,28 @@ const IMAGE_FIELDS = parseGraphql(`
 /** An image as the editor shows it. */
 export type ProductImage = ResultOf<typeof IMAGE_FIELDS>;
 
+/** A product's texts in one language (screen 18b). */
+const TRANSLATION_FIELDS = parseGraphql(`
+  fragment TranslationFields on ProductTranslation {
+    locale title descriptionHtml seoTitle seoDescription
+    options { optionId name values { value translation } }
+    mediaAlt { mediaId alt }
+  }
+`);
+
+/** A product's translation as the editor reads it. */
+export type ProductTranslationRecord = ResultOf<typeof TRANSLATION_FIELDS>;
+
+/** A variant's fixed price in a market (screen 18c). */
+const MARKET_PRICE_FIELDS = parseGraphql(`
+  fragment MarketPriceFields on VariantMarketPrice {
+    variantId market currency priceMinor compareAtPriceMinor
+  }
+`);
+
+/** A fixed market price as the editor reads it. */
+export type MarketPriceRecord = ResultOf<typeof MARKET_PRICE_FIELDS>;
+
 /** What the editor reads of a product. */
 const PRODUCT_FIELDS = parseGraphql(
   `
@@ -71,9 +93,11 @@ const PRODUCT_FIELDS = parseGraphql(
       originCountry
     }
     media { ...ImageFields }
+    translations { ...TranslationFields }
+    marketPrices { ...MarketPriceFields }
   }
 `,
-  [IMAGE_FIELDS],
+  [IMAGE_FIELDS, TRANSLATION_FIELDS, MARKET_PRICE_FIELDS],
 );
 
 /** A product as the editor reads it. */
@@ -120,6 +144,32 @@ const SET_PRODUCT_MEDIA = parseGraphql(
   }`,
   [IMAGE_FIELDS],
 );
+
+const SAVE_TRANSLATION = parseGraphql(
+  `mutation SaveProductTranslation($storeId: ID!, $productId: ID!, $input: ProductTranslationInput!) {
+    saveProductTranslation(storeId: $storeId, productId: $productId, input: $input) { ...TranslationFields }
+  }`,
+  [TRANSLATION_FIELDS],
+);
+
+/** A translation as the editor saves it. */
+export type ProductTranslationInput = VariablesOf<typeof SAVE_TRANSLATION>['input'];
+
+const DELETE_TRANSLATION = parseGraphql(`
+  mutation DeleteProductTranslation($storeId: ID!, $productId: ID!, $locale: StorefrontLanguage!) {
+    deleteProductTranslation(storeId: $storeId, productId: $productId, locale: $locale)
+  }
+`);
+
+const SAVE_MARKET_PRICES = parseGraphql(
+  `mutation SaveVariantMarketPrices($storeId: ID!, $productId: ID!, $prices: [VariantMarketPriceInput!]!) {
+    saveVariantMarketPrices(storeId: $storeId, productId: $productId, prices: $prices) { ...MarketPriceFields }
+  }`,
+  [MARKET_PRICE_FIELDS],
+);
+
+/** A fixed market price as the editor saves it. */
+export type MarketPriceInput = VariablesOf<typeof SAVE_MARKET_PRICES>['prices'][number];
 
 const REQUEST_UPLOAD = parseGraphql(`
   mutation RequestMediaUpload($storeId: ID!, $input: MediaUploadInput!) {
@@ -243,6 +293,58 @@ export async function saveProductImages(
 ): Promise<readonly ProductImage[]> {
   return (await requestGraphql(SET_PRODUCT_MEDIA, { storeId, productId, media: [...media] }))
     .setProductMedia;
+}
+
+/**
+ * Saves a product's texts in one of the store's other languages (replacing them).
+ *
+ * @param storeId - The store.
+ * @param productId - The product.
+ * @param input - The language and its texts.
+ * @returns The saved translation.
+ * @see clearProductTranslation - removing it.
+ */
+export async function submitProductTranslation(
+  storeId: string,
+  productId: string,
+  input: ProductTranslationInput,
+): Promise<ProductTranslationRecord> {
+  return (await requestGraphql(SAVE_TRANSLATION, { storeId, productId, input }))
+    .saveProductTranslation;
+}
+
+/**
+ * Removes a product's translation in one language.
+ *
+ * @param storeId - The store.
+ * @param productId - The product.
+ * @param locale - The language.
+ * @returns True when there was one.
+ */
+export async function clearProductTranslation(
+  storeId: string,
+  productId: string,
+  locale: ProductTranslationInput['locale'],
+): Promise<boolean> {
+  return (await requestGraphql(DELETE_TRANSLATION, { storeId, productId, locale }))
+    .deleteProductTranslation;
+}
+
+/**
+ * Replaces every fixed market price of a product.
+ *
+ * @param storeId - The store.
+ * @param productId - The product.
+ * @param prices - All the fixed prices it should have.
+ * @returns The saved prices.
+ */
+export async function saveProductMarketPrices(
+  storeId: string,
+  productId: string,
+  prices: readonly MarketPriceInput[],
+): Promise<readonly MarketPriceRecord[]> {
+  return (await requestGraphql(SAVE_MARKET_PRICES, { storeId, productId, prices: [...prices] }))
+    .saveVariantMarketPrices;
 }
 
 /**

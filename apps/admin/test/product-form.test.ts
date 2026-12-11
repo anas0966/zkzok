@@ -48,6 +48,8 @@ const SAVED: ProductRecord = {
     originCountry: 'PT',
   })),
   media: [],
+  translations: [],
+  marketPrices: [],
 };
 
 // Reads the input of a valid form, failing the test otherwise.
