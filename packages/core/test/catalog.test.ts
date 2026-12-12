@@ -326,7 +326,9 @@ describe('the products list (screen 15)', () => {
     const ids = [a.product.id, b.product.id, theirs.product.id];
     expect(await setProductsStatus(client, owner, storeId, ids, 'active')).toBe(2);
     expect(await setProductsStatus(client, owner, storeId, ids, 'active')).toBe(0);
-    expect(await deleteProducts(client, owner, storeId, [a.product.id, theirs.product.id])).toBe(1);
+    expect(
+      (await deleteProducts(client, owner, storeId, [a.product.id, theirs.product.id])).deleted,
+    ).toBe(1);
     expect((await listProducts(client, owner, storeId)).items.map((item) => item.title)).toEqual([
       'B',
     ]);

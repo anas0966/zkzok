@@ -2,7 +2,7 @@
 
 # Module `media`
 
-9 functions · calls into: core, db
+11 functions · calls into: config, core, db
 
 ### `confirmMediaUpload`
 
@@ -51,7 +51,7 @@ createS3MediaStorage(config: MediaStorageConfig): MediaStorage
 - **Param `config`:** Where the storage is and its credentials.
 - **Returns:** The storage.
 - **Calls:** —
-- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `ensureMediaBucket` — creating the bucket in development.
 
 ### `deleteMedia`
@@ -72,6 +72,24 @@ deleteMedia(client: DatabaseClient, storage: MediaStorage, userId: string, store
 - **Throws:** MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
+
+### `deleteMediaRecords`
+
+Deletes images' records inside the caller's store transaction (the worker's cleanups, P2-09), and returns them so their files can be deleted once the transaction commits. Ids already gone, or not the store's, are skipped.
+
+```ts
+deleteMediaRecords(tx: TenantTransaction, mediaIds: readonly string[], options: { readonly status?: MediaAsset['status'] } = {}): Promise<MediaAsset[]>
+```
+
+- **File:** `packages/core/src/modules/media/service.ts:273`
+- **Param `tx`:** A transaction in the store's context.
+- **Param `mediaIds`:** The images.
+- **Param `options`:** Which to delete.
+- **Param `options.status`:** Only images in this status (`pending` for an expired upload).
+- **Returns:** The deleted records.
+- **Calls:** —
+- **Called by:** [`core.createJobActivities`](core.md#createjobactivities)
+- **See:** `deleteMedia` — deleting one image from the editor.
 
 ### `detectImageType`
 
@@ -117,6 +135,26 @@ listReadyMedia(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Medi
 - **Calls:** —
 - **Called by:** [`catalog.readCoverImages`](catalog.md#readcoverimages), [`catalog.setProductMedia`](catalog.md#setproductmedia)
 
+### `readMediaConfig`
+
+Reads and validates the media configuration.
+
+```ts
+readMediaConfig(environment: Readonly<Record<string, string | undefined>>): {
+  readonly storage: MediaStorageConfig;
+  readonly imgproxy: ImgproxyConfig;
+  readonly appUrl: string;
+}
+```
+
+- **File:** `packages/core/src/modules/media/config.ts:38`
+- **Param `environment`:** Usually `process.env`.
+- **Returns:** The storage and imgproxy settings, and the admin's origin.
+- **Throws:** ConfigError naming every missing or invalid variable, without values.
+- **Calls:** [`config.loadConfig`](config.md#loadconfig)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
+- **See:** `loadConfig` — validation and error format.
+
 ### `requestMediaUpload`
 
 Starts an upload: records a pending image and signs a form that lets the browser upload exactly that file (its key, declared type and at most its declared size) for 10 minutes.
@@ -145,7 +183,7 @@ Saves images' alternative text, inside the caller's store transaction.
 saveMediaAltTexts(tx: TenantTransaction, texts: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/media/service.ts:268`
+- **File:** `packages/core/src/modules/media/service.ts:297`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `texts`:** Image id and its text.
 - **Returns:** Resolves once saved.

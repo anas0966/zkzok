@@ -259,6 +259,35 @@ export async function listReadyMedia(
 }
 
 /**
+ * Deletes images' records inside the caller's store transaction (the worker's cleanups,
+ * P2-09), and returns them so their files can be deleted once the transaction commits.
+ * Ids already gone, or not the store's, are skipped.
+ *
+ * @param tx - A transaction in the store's context.
+ * @param mediaIds - The images.
+ * @param options - Which to delete.
+ * @param options.status - Only images in this status (`pending` for an expired upload).
+ * @returns The deleted records.
+ * @see deleteMedia - deleting one image from the editor.
+ */
+export async function deleteMediaRecords(
+  tx: TenantTransaction,
+  mediaIds: readonly string[],
+  options: { readonly status?: MediaAsset['status'] } = {},
+): Promise<MediaAsset[]> {
+  if (mediaIds.length === 0) return [];
+  return tx
+    .delete(mediaAssets)
+    .where(
+      and(
+        inArray(mediaAssets.id, [...mediaIds]),
+        options.status ? eq(mediaAssets.status, options.status) : undefined,
+      ),
+    )
+    .returning();
+}
+
+/**
  * Saves images' alternative text, inside the caller's store transaction.
  *
  * @param tx - A transaction in the store's context.

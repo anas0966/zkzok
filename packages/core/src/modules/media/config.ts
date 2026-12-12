@@ -1,11 +1,12 @@
 /**
  * Media configuration from the environment (P2-03): object storage (S3 API; SeaweedFS
- * locally, ADR-0017) and imgproxy. Read by `pnpm media:setup` now, and by the server once
- * uploads reach the API (P2-04).
- * @module api
+ * locally, ADR-0017) and imgproxy. Read by the API, `pnpm media:setup`, and the worker
+ * (P2-09), so it lives with the media module.
+ * @module media
  */
 import { loadConfig } from '@zkzok/config';
-import type { ImgproxyConfig, MediaStorageConfig } from '@zkzok/core/media';
+import type { ImgproxyConfig } from './delivery.ts';
+import type { MediaStorageConfig } from './storage.ts';
 import { z } from 'zod';
 
 /** Every media variable. Hex secrets as imgproxy takes them. */

@@ -16,6 +16,7 @@ export {
   MediaError,
   confirmMediaUpload,
   deleteMedia,
+  deleteMediaRecords,
   listReadyMedia,
   requestMediaUpload,
   saveMediaAltTexts,
@@ -32,3 +33,4 @@ export {
   type StoredObject,
   type UploadForm,
 } from './storage.ts';
+export { readMediaConfig } from './config.ts';

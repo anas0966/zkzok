@@ -28,6 +28,7 @@ import {
   createAccessEvaluator,
   listAccountRoles,
 } from '../src/modules/permissions/index.ts';
+import { fakeJobs } from './jobs-harness.ts';
 import { imgproxy, storage } from './media-harness.ts';
 
 const config = readDatabaseConfig({
@@ -53,6 +54,7 @@ function createContext(userId: string | null, allowed = true): GraphqlContext {
     mailer: { sendMail: () => Promise.resolve(), close: () => undefined },
     appUrl: 'http://localhost:4320',
     media: { storage, urls: imgproxy },
+    jobs: fakeJobs,
     origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed }),
   };

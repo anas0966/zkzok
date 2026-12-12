@@ -14,6 +14,7 @@ import { getNamedType, graphql, type ExecutionResult } from 'graphql';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.ts';
 import { recordAuditEvent } from '../src/modules/audit/index.ts';
+import { startStoreJob } from '../src/modules/jobs/index.ts';
 import {
   createProduct,
   saveProductTranslation,
@@ -35,6 +36,7 @@ import { createAccessEvaluator, listAccountRoles } from '../src/modules/permissi
 import { createStore, updateStoreMarkets } from '../src/modules/stores/index.ts';
 import { acceptInvitation, inviteTeamMember } from '../src/modules/team/index.ts';
 import { client, closeIdentityHarness, newEmail } from './identity-harness.ts';
+import { fakeJobs } from './jobs-harness.ts';
 import { createPng, imgproxy, storage, uploadWithForm } from './media-harness.ts';
 
 const config = readDatabaseConfig({
@@ -146,6 +148,7 @@ const target = {
   productId: '',
   mediaId: '',
   collectionId: '',
+  jobId: '',
   locationId: '',
   otherLocationId: '',
   variantId: '',
@@ -267,6 +270,11 @@ beforeAll(async () => {
   target.otherLocationId = thirdParty.location.id;
   target.variantId = variantId;
   target.transferId = transfer.transfer.id;
+  const job = await startStoreJob(client, fakeJobs, tenantA.person.userId, storeId, {
+    kind: 'media_cleanup',
+    mediaIds: [randomUUID()],
+  });
+  target.jobId = job.id;
   await recordAuditEvent(
     client,
     { type: 'user', userId: tenantA.person.userId, name: 'Sweep', source: 'web', ipMasked: null },
@@ -323,6 +331,7 @@ function createContext(userId: string): GraphqlContext {
     mailer,
     appUrl: 'http://localhost:4320',
     media: { storage, urls: imgproxy },
+    jobs: fakeJobs,
     origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed: true }),
   };
@@ -421,6 +430,10 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   inventoryMovements: () => `{ inventoryMovements(storeId: "${a.storeId}") { id } }`,
   locationStock: () =>
     `{ locationStock(accountId: "${a.accountId}", locationId: "${target.locationId}") { skus { sku } } }`,
+  backgroundJob: () => `{ backgroundJob(storeId: "${a.storeId}", id: "${target.jobId}") { id } }`,
+  backgroundJobs: () => `{ backgroundJobs(storeId: "${a.storeId}") { id } }`,
+  cancelBackgroundJob: () =>
+    `mutation { cancelBackgroundJob(storeId: "${a.storeId}", id: "${target.jobId}") { id } }`,
   storeStockLocations: () => `{ storeStockLocations(storeId: "${a.storeId}") { onHand } }`,
   storeStock: () =>
     `{ storeStock(storeId: "${a.storeId}", filter: { locationId: "${target.locationId}" }) { total } }`,

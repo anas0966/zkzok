@@ -371,7 +371,7 @@ resolveStoreAreaScope(client: DatabaseClient, userId: string, storeId: string, a
 - **Param `required`:** View to read; edit or export otherwise (refused in archived stores).
 - **Returns:** The scope, or why it was refused.
 - **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.findUserStore`](stores.md#finduserstore)
-- **Called by:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess)
+- **Called by:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess), [`jobs.scheduleMediaExpiry`](jobs.md#schedulemediaexpiry)
 - **See:** `resolveStoreAccess` — the permissions it reads.
 
 ### `updateRole`

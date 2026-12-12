@@ -4,6 +4,7 @@ import { graphql, type ExecutionResult } from 'graphql';
 import { describe, expect, it } from 'vitest';
 import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.ts';
 import { createAccessEvaluator } from '../src/modules/permissions/index.ts';
+import { fakeJobs } from './jobs-harness.ts';
 import { createPng, imgproxy, storage, uploadWithForm } from './media-harness.ts';
 import { addMemberWithRole, client, createCatalogStore } from './store-harness.ts';
 
@@ -23,6 +24,7 @@ function runAs(
     mailer: { sendMail: () => Promise.resolve(), close: () => undefined },
     appUrl: 'http://localhost:4320',
     media: { storage, urls: imgproxy },
+    jobs: fakeJobs,
     origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed: true }),
   };
@@ -199,6 +201,13 @@ describe('translations and market prices over GraphQL', () => {
       'image/png',
     );
     const imageId = upload.media.id;
+    // The upload's expiry is scheduled with it (P2-09).
+    expect(fakeJobs.started).toContainEqual(
+      expect.objectContaining({
+        workflow: 'removeExpiredUpload',
+        workflowId: `media-expiry-${imageId}`,
+      }),
+    );
     readData(
       await runAs(
         owner,
@@ -325,6 +334,29 @@ describe('translations and market prices over GraphQL', () => {
         ),
       ),
     ).toEqual({ deleteProductTranslation: true });
+
+    // Deleting the product hands its image to a cleanup job (P2-09).
+    expect(
+      readData(
+        await runAs(
+          owner,
+          `mutation ($storeId: ID!, $ids: [ID!]!) { deleteProducts(storeId: $storeId, ids: $ids) }`,
+          { storeId, ids: [created.id] },
+        ),
+      ),
+    ).toEqual({ deleteProducts: 1 });
+    const cleanup = fakeJobs.started.find((entry) => entry.workflow === 'removeReleasedMedia');
+    expect(cleanup?.input).toMatchObject({ mediaIds: [imageId] });
+    const { backgroundJobs } = readData<{ backgroundJobs: { kind: string; status: string }[] }>(
+      await runAs(
+        owner,
+        `query ($storeId: ID!) { backgroundJobs(storeId: $storeId) { kind status } }`,
+        {
+          storeId,
+        },
+      ),
+    );
+    expect(backgroundJobs).toEqual([{ kind: 'media_cleanup', status: 'queued' }]);
   });
 
   it('refuses translations and prices to products: view', async () => {

@@ -30,7 +30,13 @@ import {
   type ProductStatus,
 } from './rules.ts';
 import { collectionProducts, collections, products, productVariants } from './schema.ts';
-import { OUTER_PRODUCT_ID, escapeLikePattern, findFreeHandle, readCoverImages } from './service.ts';
+import {
+  OUTER_PRODUCT_ID,
+  escapeLikePattern,
+  findFreeHandle,
+  readCoverImages,
+  type CatalogDeletion,
+} from './service.ts';
 
 export type Collection = typeof collections.$inferSelect;
 
@@ -573,29 +579,36 @@ export async function listMatchingProducts(
 }
 
 /**
- * Deletes collections (never their products).
+ * Deletes collections (never their products), and tells which images they released, so the
+ * caller can have unused images cleaned up (P2-09).
  *
  * @param client - The database client.
  * @param userId - Who deletes them (needs products: edit).
  * @param storeId - The store.
  * @param collectionIds - The collections (up to 250); ids not in the store are ignored.
- * @returns How many were deleted.
+ * @returns How many were deleted, and their images.
  * @throws CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+ * @see listUsedMediaIds - which released images something still uses.
  */
 export async function deleteCollections(
   client: DatabaseClient,
   userId: string,
   storeId: string,
   collectionIds: readonly string[],
-): Promise<number> {
+): Promise<CatalogDeletion> {
   const scope = await requireCatalogAccess(client, userId, storeId, 'edit');
   const ids = parseCatalogInput(PRODUCT_IDS, collectionIds);
   return runInTenantContext(client, scope.context, async (tx) => {
     const deleted = await tx
       .delete(collections)
       .where(inArray(collections.id, ids))
-      .returning({ id: collections.id });
-    return deleted.length;
+      .returning({ id: collections.id, imageMediaId: collections.imageMediaId });
+    return {
+      deleted: deleted.length,
+      releasedMediaIds: [
+        ...new Set(deleted.flatMap((row) => (row.imageMediaId ? [row.imageMediaId] : []))),
+      ],
+    };
   });
 }
 

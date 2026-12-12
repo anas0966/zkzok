@@ -6,10 +6,11 @@ import { createIdentityAuth } from '@zkzok/core/identity';
 import { createSmtpMailer } from '@zkzok/core/mail';
 import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/media';
 import { recordUserSecurityEvent } from '@zkzok/core/audit';
+import { createTemporalJobStarter, readTemporalConfig } from '@zkzok/core/jobs';
 import { readInvitedEmail } from '@zkzok/core/team';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { readApiConfig } from './config.ts';
-import { readMediaConfig } from './media-config.ts';
+import { readMediaConfig } from '@zkzok/core/media';
 import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
 import { buildServer } from './server.ts';
 import { checkValkeyConnection, closeValkeyClient, createValkeyClient } from './valkey.ts';
@@ -35,6 +36,8 @@ export async function startApiServer(
     storage: createS3MediaStorage(mediaConfig.storage),
     urls: createImgproxyUrlBuilder(mediaConfig.imgproxy),
   };
+  // Connects on first use, so the API starts and serves while Temporal is down (P2-09).
+  const jobs = createTemporalJobStarter(readTemporalConfig(environment));
   // Assigned once the server exists, so identity warnings go to the request log.
   let logWarning: (message: string) => void = () => undefined;
   let logError: (message: string) => void = () => undefined;
@@ -78,6 +81,7 @@ export async function startApiServer(
       mailer,
       appUrl: config.APP_URL,
       media,
+      jobs,
     },
   });
   logWarning = (message) => {
@@ -90,7 +94,11 @@ export async function startApiServer(
     app.log.info({ signal }, 'shutting down');
     await app.close();
     mailer.close();
-    await Promise.allSettled([closeDatabaseClient(database), closeValkeyClient(valkey)]);
+    await Promise.allSettled([
+      closeDatabaseClient(database),
+      closeValkeyClient(valkey),
+      jobs.close(),
+    ]);
   };
   process.once('SIGTERM', (signal) => void stop(signal));
   process.once('SIGINT', (signal) => void stop(signal));

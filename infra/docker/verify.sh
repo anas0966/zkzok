@@ -30,6 +30,9 @@ curl -fsS http://127.0.0.1:8088/health >/dev/null && ok "imgproxy: healthy"
 status=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/unsigned/rs:fit:64:0:0/czM6Ly94)
 [ "$status" = "403" ] && ok "imgproxy: unsigned URLs refused" || { echo "✗ imgproxy: unsigned URL answered $status"; exit 1; }
 
+dc temporal temporal operator cluster health --address 127.0.0.1:7233 | grep -q SERVING && ok "temporal: cluster serving"
+dc temporal temporal operator namespace describe --address 127.0.0.1:7233 --namespace default >/dev/null && ok "temporal: default namespace exists"
+
 owner() { dc -e PGPASSWORD="$ZKZOK_OWNER_PASSWORD" postgres psql -h 127.0.0.1 -U zkzok_owner -d zkzok_test -v ON_ERROR_STOP=1 -tAc "$1"; }
 app() { dc -e PGPASSWORD="$ZKZOK_APP_PASSWORD" postgres psql -h 127.0.0.1 -U zkzok_app -d zkzok_test -v ON_ERROR_STOP=1 -tAc "$1"; }
 owner "set client_min_messages = warning; drop table if exists zz_grant_probe; create table zz_grant_probe(id int)" >/dev/null

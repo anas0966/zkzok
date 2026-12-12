@@ -17,6 +17,10 @@ allowBuilds:
   lefthook: true
   # esbuild's binary comes from its per-platform optional package; its script only re-checks it.
   esbuild: false
+  # Temporal's workflow bundler (P2-09): swc's binary comes from its per-platform optional
+  # package (its script only falls back to WebAssembly); protobufjs's script only prints a notice.
+  '@swc/core': false
+  protobufjs: false
 
 # Security overrides (ADR-0010). Each names the advisory it closes and is removed once the
 # parent package ships the fix.

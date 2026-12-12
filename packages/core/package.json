@@ -15,6 +15,8 @@
     "./identity/password-policy": "./src/modules/identity/password-policy.ts",
     "./inventory": "./src/modules/inventory/index.ts",
     "./inventory/rules": "./src/modules/inventory/rules.ts",
+    "./jobs": "./src/modules/jobs/index.ts",
+    "./jobs/rules": "./src/modules/jobs/rules.ts",
     "./mail": "./src/modules/mail/index.ts",
     "./media": "./src/modules/media/index.ts",
     "./media/rules": "./src/modules/media/rules.ts",
@@ -24,7 +26,8 @@
     "./stores/catalog": "./src/modules/stores/catalog.ts",
     "./stores/money": "./src/modules/stores/money.ts",
     "./stores/subdomain": "./src/modules/stores/subdomain.ts",
-    "./team": "./src/modules/team/index.ts"
+    "./team": "./src/modules/team/index.ts",
+    "./worker": "./src/worker/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -38,6 +41,10 @@
     "@better-auth/passkey": "1.7.30",
     "@pothos/core": "4.18.1",
     "@pothos/plugin-scope-auth": "4.6.0",
+    "@temporalio/client": "1.28.0",
+    "@temporalio/worker": "1.28.0",
+    "@temporalio/workflow": "1.28.0",
+    "@zkzok/config": "workspace:*",
     "@zkzok/db": "workspace:*",
     "@zkzok/i18n": "workspace:*",
     "better-auth": "1.7.30",

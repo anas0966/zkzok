@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { readApiConfig } from '../src/config.ts';
 import { buildServer } from '../src/server.ts';
 import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/media';
-import { readMediaConfig } from '../src/media-config.ts';
+import { readMediaConfig } from '@zkzok/core/media';
 
 const mediaConfig = readMediaConfig(process.env);
 
@@ -34,6 +34,7 @@ const app = buildServer({
       storage: createS3MediaStorage(mediaConfig.storage),
       urls: createImgproxyUrlBuilder(mediaConfig.imgproxy),
     },
+    jobs: { start: () => Promise.resolve(), cancel: () => Promise.resolve() },
   },
 });
 

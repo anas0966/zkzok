@@ -20,6 +20,7 @@ import {
   type CollectionPreview,
   type CollectionProduct,
 } from './collections.ts';
+import { runCatalogDeletion } from './deletion-graphql.ts';
 import type { CollectionInput, CollectionRulesInput } from './inputs.ts';
 import {
   COLLECTION_CONDITION_FIELDS,
@@ -314,15 +315,8 @@ export function registerCollectionGraphql(refs: CollectionGraphqlRefs): void {
         description: 'Deletes collections (not their products); returns how many.',
         authScopes: readEditScope,
         args: { storeId: t.arg.id({ required: true }), ids: t.arg.idList({ required: true }) },
-        resolve: (_root, { storeId, ids }, context) => {
-          const signedIn = requireViewer(context);
-          return deleteCollections(
-            signedIn.database,
-            signedIn.viewer.userId,
-            storeId,
-            ids.map(String),
-          ).catch(rethrowAsGraphqlError);
-        },
+        resolve: (_root, { storeId, ids }, context) =>
+          runCatalogDeletion(context, storeId, ids, deleteCollections),
       }),
       setCollectionsPublished: t.int({
         description: 'Shows or hides collections on the online store; returns how many changed.',

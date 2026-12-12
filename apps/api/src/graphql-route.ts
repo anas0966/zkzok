@@ -40,6 +40,8 @@ export interface GraphqlRouteDependencies {
   readonly appUrl: string;
   /** Object storage and image links for product media (P2-04). */
   readonly media: GraphqlContext['media'];
+  /** Starts and cancels background workflows (Temporal, P2-09). */
+  readonly jobs: GraphqlContext['jobs'];
 }
 
 /**
@@ -93,7 +95,8 @@ async function refuseForgedRequest(
  * another site trigger queries with the person's cookie.
  *
  * @param app - The Fastify instance.
- * @param dependencies - Session reader, database, domain, origins, rate-limit counter, mailer, media.
+ * @param dependencies - Session reader, database, domain, origins, rate-limit counter, mailer,
+ *   media, and the job starter.
  * @returns Nothing; the route is added to `app`.
  * @see createGraphqlSchema - the schema.
  */
@@ -108,6 +111,7 @@ export function registerGraphqlRoute(
     mailer,
     appUrl,
     media,
+    jobs,
   }: GraphqlRouteDependencies,
 ): void {
   const origins = new Set(trustedOrigins);
@@ -134,6 +138,7 @@ export function registerGraphqlRoute(
         mailer,
         appUrl,
         media,
+        jobs,
         origin: { ip: req.ip },
         consumeRateLimit: (name, rule) => consumeRateLimit(`graphql:${name}:${req.ip}`, rule),
       };

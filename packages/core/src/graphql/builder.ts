@@ -13,6 +13,7 @@ import type { Mailer } from '../modules/mail/index.ts';
 // Media's contracts only (no module code), so the media services can be in the context
 // without the builder importing a module that imports the builder.
 import type { MediaUrlBuilder } from '../modules/media/delivery.ts';
+import type { JobStarter } from '../modules/jobs/starter.ts';
 import type { MediaStorage } from '../modules/media/storage.ts';
 import {
   hasAccess,
@@ -90,6 +91,8 @@ export interface GraphqlContext {
   readonly appUrl: string;
   /** Object storage and image links for product media (P2-03, P2-04). */
   readonly media: { readonly storage: MediaStorage; readonly urls: MediaUrlBuilder };
+  /** Starts and cancels background workflows (Temporal, P2-09). */
+  readonly jobs: JobStarter;
   /** Where the request came from (the audit log keeps it masked). */
   readonly origin: { readonly ip: string | null };
   /** Counts one request against a named limit for this client. */

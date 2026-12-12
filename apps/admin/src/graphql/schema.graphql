@@ -96,6 +96,37 @@ type AuditEventPage {
   nextCursor: String
 }
 
+"""A store’s background job: its progress and how it ended."""
+type BackgroundJob {
+  counts: [BackgroundJobCount!]!
+  createdAt: DateTime!
+  error: String
+  finishedAt: DateTime
+  id: ID!
+  kind: BackgroundJobKind!
+  progressDone: Int!
+  progressTotal: Int
+  status: BackgroundJobStatus!
+}
+
+"""One count a finished job reports, e.g. `deleted`."""
+type BackgroundJobCount {
+  name: String!
+  value: Int!
+}
+
+enum BackgroundJobKind {
+  media_cleanup
+}
+
+enum BackgroundJobStatus {
+  cancelled
+  failed
+  queued
+  running
+  succeeded
+}
+
 enum BillingInterval {
   monthly
   yearly
@@ -563,6 +594,11 @@ type Mutation {
   Screen 07: hides a store from lists and freezes its settings (owners only).
   """
   archiveStore(storeId: ID!): Store!
+
+  """
+  Asks a running job to stop; it reads `cancelled` once the worker stops it.
+  """
+  cancelBackgroundJob(id: ID!, storeId: ID!): BackgroundJob!
   cancelTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
   """Screen 05: the plan and its free trial; finishes the wizard."""
@@ -908,6 +944,10 @@ type Query {
   The account’s activity log (screen 86), newest first. Owners see everything; members only their stores.
   """
   activityLog(accountId: ID!, after: String, filter: ActivityFilterInput, first: Int!): AuditEventPage!
+  backgroundJob(id: ID!, storeId: ID!): BackgroundJob!
+
+  """A store’s latest background jobs, newest first."""
+  backgroundJobs(limit: Int, storeId: ID!): [BackgroundJob!]!
 
   """
   Types, vendors and tags in use: the list filters and the editor’s suggestions.

@@ -46,8 +46,7 @@ import {
   createProductHandle,
   type ProductStatus,
 } from './rules.ts';
-import type { collections } from './schema.ts';
-import { productMedia, productOptions, products, productVariants } from './schema.ts';
+import { collections, productMedia, productOptions, products, productVariants } from './schema.ts';
 
 /**
  * Finds a free handle in the store, among its products or its collections: the wanted one,
@@ -562,28 +561,73 @@ export async function setProductsStatus(
   return changed.length;
 }
 
+/** What a deletion removed, and the images it released (P2-09). */
+export interface CatalogDeletion {
+  readonly deleted: number;
+  /** Images the deleted items used; some may still be used elsewhere. */
+  readonly releasedMediaIds: string[];
+}
+
 /**
- * Deletes products with their options, variants, translations and market prices.
+ * Deletes products (their variants, options, translations and images' places go with them),
+ * and tells which images they released, so the caller can have unused images cleaned up.
  *
  * @param client - The database client.
  * @param userId - Who deletes them (needs products: edit).
  * @param storeId - The store.
  * @param productIds - The products (up to 250); ids not in the store are ignored.
- * @returns How many products were deleted.
+ * @returns How many were deleted, and their images.
  * @throws CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+ * @see listUsedMediaIds - which released images something still uses.
  */
 export async function deleteProducts(
   client: DatabaseClient,
   userId: string,
   storeId: string,
   productIds: readonly string[],
-): Promise<number> {
+): Promise<CatalogDeletion> {
   const scope = await requireCatalogAccess(client, userId, storeId, 'edit');
   const ids = parseCatalogInput(PRODUCT_IDS, productIds);
-  const deleted = await runInTenantContext(client, scope.context, (tx) =>
-    tx.delete(products).where(inArray(products.id, ids)).returning({ id: products.id }),
-  );
-  return deleted.length;
+  return runInTenantContext(client, scope.context, async (tx) => {
+    const images = await tx
+      .select({ mediaId: productMedia.mediaId })
+      .from(productMedia)
+      .where(inArray(productMedia.productId, ids));
+    const deleted = await tx
+      .delete(products)
+      .where(inArray(products.id, ids))
+      .returning({ id: products.id });
+    return {
+      deleted: deleted.length,
+      releasedMediaIds: [...new Set(images.map((row) => row.mediaId))],
+    };
+  });
+}
+
+/**
+ * Tells which of some images a product or a collection of the store still uses, so a
+ * cleanup deletes only the others (P2-09).
+ *
+ * @param tx - A transaction in the store's context.
+ * @param mediaIds - The images.
+ * @returns The ones still in use.
+ */
+export async function listUsedMediaIds(
+  tx: TenantTransaction,
+  mediaIds: readonly string[],
+): Promise<Set<string>> {
+  if (mediaIds.length === 0) return new Set();
+  const [onProducts, onCollections] = await Promise.all([
+    tx
+      .selectDistinct({ id: productMedia.mediaId })
+      .from(productMedia)
+      .where(inArray(productMedia.mediaId, [...mediaIds])),
+    tx
+      .selectDistinct({ id: collections.imageMediaId })
+      .from(collections)
+      .where(inArray(collections.imageMediaId, [...mediaIds])),
+  ]);
+  return new Set([...onProducts, ...onCollections].flatMap((row) => (row.id ? [row.id] : [])));
 }
 
 /**

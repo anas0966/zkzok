@@ -23,7 +23,9 @@ import {
   type MediaWidth,
 } from '../media/index.ts';
 import type { ProductDetails, ProductOption, ProductVariant } from './access.ts';
+import { scheduleMediaExpiry } from '../jobs/index.ts';
 import { registerCollectionGraphql } from './collections-graphql.ts';
+import { runCatalogDeletion } from './deletion-graphql.ts';
 import { registerProductLocalizationGraphql } from './localization-graphql.ts';
 import { setProductMedia } from './media.ts';
 import { PRODUCT_STATUSES } from './rules.ts';
@@ -422,15 +424,8 @@ export function registerCatalogGraphql(): void {
         description: 'Deletes products; returns how many were deleted.',
         authScopes: readEditScope,
         args: { storeId: t.arg.id({ required: true }), ids: t.arg.idList({ required: true }) },
-        resolve: (_root, { storeId, ids }, context) => {
-          const signedIn = requireViewer(context);
-          return deleteProducts(
-            signedIn.database,
-            signedIn.viewer.userId,
-            storeId,
-            ids.map(String),
-          ).catch(rethrowAsGraphqlError);
-        },
+        resolve: (_root, { storeId, ids }, context) =>
+          runCatalogDeletion(context, storeId, ids, deleteProducts),
       }),
       setProductMedia: t.field({
         type: [MediaImageType],
@@ -460,15 +455,24 @@ export function registerCatalogGraphql(): void {
           storeId: t.arg.id({ required: true }),
           input: t.arg({ type: MediaUploadInput, required: true }),
         },
-        resolve: (_root, { storeId, input }, context) => {
+        resolve: async (_root, { storeId, input }, context) => {
           const signedIn = requireViewer(context);
-          return requestMediaUpload(
+          const upload = await requestMediaUpload(
             signedIn.database,
             context.media.storage,
             signedIn.viewer.userId,
             storeId,
             input as Parameters<typeof requestMediaUpload>[4],
           ).catch(rethrowAsGraphqlError);
+          // Best effort: a pending upload left behind is deleted after a day (P2-09).
+          await scheduleMediaExpiry(
+            signedIn.database,
+            context.jobs,
+            signedIn.viewer.userId,
+            storeId,
+            upload.media.id,
+          );
+          return upload;
         },
       }),
       confirmMediaUpload: t.field({

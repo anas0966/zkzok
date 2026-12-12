@@ -1,0 +1,19 @@
+{
+  "name": "@zkzok/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "zkzok background worker (P2-09, ADR-0019): Temporal workflows and the activities that run them in each store's context.",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@zkzok/config": "workspace:*",
+    "@zkzok/core": "workspace:*",
+    "@zkzok/db": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

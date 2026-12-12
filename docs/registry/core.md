@@ -2,7 +2,7 @@
 
 # Module `core`
 
-13 functions · calls into: accounts, catalog, inventory, permissions, stores, team
+17 functions · calls into: accounts, catalog, db, inventory, jobs, media, permissions, stores, team
 
 ### `createAliasLimitRule`
 
@@ -55,11 +55,42 @@ Builds the schema once (the builder is shared), with every module's types.
 createGraphqlSchema(): GraphQLSchema
 ```
 
-- **File:** `packages/core/src/graphql/schema.ts:43`
+- **File:** `packages/core/src/graphql/schema.ts:44`
 - **Returns:** The executable schema.
-- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql)
+- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql)
 - **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`core.renderGraphqlSchema`](core.md#rendergraphqlschema)
 - **See:** `registerStoreGraphql` — the stores module's part.
+
+### `createJobActivities`
+
+Creates the worker's activities over the database and storage.
+
+```ts
+createJobActivities(dependencies: JobActivityDependencies): JobActivities
+```
+
+- **File:** `packages/core/src/worker/activities.ts:64`
+- **Param `dependencies`:** Database and storage.
+- **Returns:** The activities, by name.
+- **Calls:** [`catalog.listUsedMediaIds`](catalog.md#listusedmediaids), [`db.runInTenantContext`](db.md#runintenantcontext), [`jobs.markJobRunning`](jobs.md#markjobrunning), [`jobs.recordJobOutcome`](jobs.md#recordjoboutcome), [`jobs.updateJobProgress`](jobs.md#updatejobprogress), [`media.deleteMediaRecords`](media.md#deletemediarecords)
+- **Called by:** [`core.createJobWorker`](core.md#createjobworker)
+- **See:** `createJobWorker` — registers them.
+
+### `createJobWorker`
+
+Connects to Temporal and creates the worker (bundling the workflows takes a few seconds).
+
+```ts
+createJobWorker(config: TemporalConfig, dependencies: JobActivityDependencies): Promise<JobWorker>
+```
+
+- **File:** `packages/core/src/worker/worker.ts:25`
+- **Param `config`:** Address, namespace and task queue.
+- **Param `dependencies`:** Database and storage for the activities.
+- **Returns:** The worker and its connection; call `worker.run()`, then close the connection.
+- **Calls:** [`core.createJobActivities`](core.md#createjobactivities)
+- **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
+- **See:** `createJobActivities` — its activities.
 
 ### `createQueryLimitRules`
 
@@ -105,7 +136,7 @@ parseServiceInput(schema: S, input: unknown, refuse: (field: string | undefined)
 - **Returns:** The parsed value.
 - **Throws:** What `refuse` builds.
 - **Calls:** —
-- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`media.requestMediaUpload`](media.md#requestmediaupload), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
+- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`jobs.listBackgroundJobs`](jobs.md#listbackgroundjobs), [`jobs.startStoreJob`](jobs.md#startstorejob), [`media.requestMediaUpload`](media.md#requestmediaupload), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
 
 ### `readAuditOrigin`
 
@@ -119,9 +150,23 @@ readAuditOrigin(context: SignedInGraphqlContext): {
 }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:223`
+- **File:** `packages/core/src/graphql/builder.ts:226`
 - **Param `context`:** A signed-in request's context.
 - **Returns:** The person and their address.
+- **Calls:** —
+- **Called by:** —
+
+### `removeExpiredUpload`
+
+Waits until an upload's time is up, then deletes it if it is still pending.
+
+```ts
+removeExpiredUpload(input: RemoveExpiredUploadInput): Promise<void>
+```
+
+- **File:** `packages/core/src/worker/workflows.ts:23`
+- **Param `input`:** The store's context, the upload, and how long to wait.
+- **Returns:** Resolves once checked.
 - **Calls:** —
 - **Called by:** —
 
@@ -133,11 +178,26 @@ Removes GraphQL's `null`s from an input object (absent and null mean "not set" t
 removeNullFields(input: T): { [K in keyof T]: Exclude<T[K], null> }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:293`
+- **File:** `packages/core/src/graphql/builder.ts:296`
 - **Param `input`:** The input as GraphQL parsed it.
 - **Returns:** The same fields without `null` values.
 - **Calls:** —
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
+
+### `removeReleasedMedia`
+
+Deletes the images deleted products or collections released, unless still used, and records the job's outcome: succeeded with counts, failed, or cancelled.
+
+```ts
+removeReleasedMedia(input: RemoveReleasedMediaInput): Promise<void>
+```
+
+- **File:** `packages/core/src/worker/workflows.ts:36`
+- **Param `input`:** The store's context, the job, and the images.
+- **Returns:** Resolves once the outcome is recorded.
+- **Throws:** The cancellation, once recorded, so Temporal shows the workflow cancelled.
+- **Calls:** —
+- **Called by:** —
 
 ### `renderGraphqlSchema`
 
@@ -161,12 +221,12 @@ Narrows a context to a signed-in one inside a field guarded by `signedIn`.
 requireViewer(context: GraphqlContext): SignedInGraphqlContext
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:208`
+- **File:** `packages/core/src/graphql/builder.ts:211`
 - **Param `context`:** The request context.
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
 - **Calls:** —
-- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql)
 
 ### `rethrowAsGraphqlError`
 
@@ -176,7 +236,7 @@ Turns a refused service request into a GraphQL error the admin can read (`code`,
 rethrowAsGraphqlError(error: unknown): never
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:186`
+- **File:** `packages/core/src/graphql/builder.ts:189`
 - **Param `error`:** What the service threw.
 - **Returns:** Never; always throws.
 - **Throws:** GraphQLError for a `ServiceError`, the original error otherwise.

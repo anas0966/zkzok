@@ -5,7 +5,7 @@
  * @module api
  */
 import { ensureMediaBucket } from '@zkzok/core/media';
-import { readMediaConfig } from './media-config.ts';
+import { readMediaConfig } from '@zkzok/core/media';
 
 const { storage, appUrl } = readMediaConfig(process.env);
 const buckets = [storage.bucket, process.env['TEST_MEDIA_S3_BUCKET']].filter(

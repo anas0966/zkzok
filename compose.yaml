@@ -60,6 +60,33 @@ services:
       timeout: 3s
       retries: 30
 
+  # Background jobs (P2-09, ADR-0019): Temporal's development server, with its web UI on 8233.
+  temporal:
+    image: temporalio/temporal:1.10.2
+    command:
+      [
+        'server',
+        'start-dev',
+        '--ip',
+        '0.0.0.0',
+        '--db-filename',
+        '/home/temporal/temporal.db',
+        '--ui-port',
+        '8233',
+        '--log-level',
+        'warn',
+      ]
+    ports:
+      - '127.0.0.1:7233:7233'
+      - '127.0.0.1:8233:8233'
+    volumes:
+      - temporal-data:/home/temporal
+    healthcheck:
+      test: ['CMD', 'temporal', 'operator', 'cluster', 'health', '--address', '127.0.0.1:7233']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # S3-compatible object storage for media (ADR-0017); AWS S3 at launch.
   seaweedfs:
     image: chrislusf/seaweedfs:4.57
@@ -109,3 +136,4 @@ volumes:
   postgres-data:
   meilisearch-data:
   seaweedfs-data:
+  temporal-data:

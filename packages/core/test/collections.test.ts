@@ -285,7 +285,10 @@ describe('collections', () => {
       deleteCollections(client, support, storeId, [created.collection.id]),
     );
     expect(refused.code).toBe('FORBIDDEN');
-    expect(await deleteCollections(client, owner, storeId, [created.collection.id])).toBe(1);
+    expect(await deleteCollections(client, owner, storeId, [created.collection.id])).toEqual({
+      deleted: 1,
+      releasedMediaIds: [],
+    });
     expect(await listCollections(client, owner, storeId)).toEqual([]);
   });
 });

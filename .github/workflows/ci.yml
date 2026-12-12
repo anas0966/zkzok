@@ -230,3 +230,26 @@ jobs:
           # Each finding becomes an annotation on the check, readable without the logs.
           jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "::error title=\(.VulnerabilityID) (\(.Severity))::\(.PkgName) \(.InstalledVersion) → \(.FixedVersion) in \($t)"' trivy.json
           test "$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy.json)" -eq 0
+
+  worker-image:
+    name: Worker image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -f apps/worker/Dockerfile -t zkzok-worker:ci .
+      - name: Temporal's native core and the workflow bundle load in the image
+        run: |
+          docker run --rm --workdir /repo/packages/core zkzok-worker:ci node --input-type=module -e "
+            const { bundleWorkflowCode } = await import('@temporalio/worker');
+            const { code } = await bundleWorkflowCode({ workflowsPath: '/repo/packages/core/src/worker/workflows.ts' });
+            if (!code.includes('removeReleasedMedia')) process.exit(1);
+          "
+      - name: Scan the image for known vulnerabilities (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
+            image --severity HIGH,CRITICAL --ignore-unfixed --no-progress --quiet --format json zkzok-worker:ci > trivy.json
+          jq -r '.Results[]? | .Target as $t | .Vulnerabilities[]? | "::error title=\(.VulnerabilityID) (\(.Severity))::\(.PkgName) \(.InstalledVersion) → \(.FixedVersion) in \($t)"' trivy.json
+          test "$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy.json)" -eq 0
