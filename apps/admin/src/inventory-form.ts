@@ -5,12 +5,14 @@
  */
 import { INVENTORY_LIMITS, type LocationKind } from '@zkzok/core/inventory/rules';
 import type { MarketCountry } from '@zkzok/core/stores/catalog';
+import { buildCsv } from './csv.ts';
 import type {
   LocationInput,
   LocationRecord,
   TransferInput,
   TransferStockRecord,
 } from './inventory-api.ts';
+import type { StockRowRecord } from './stock-api.ts';
 
 /** Why a location field is refused. */
 export type LocationFormError = 'required' | 'number';
@@ -230,4 +232,35 @@ export function formatVariantLabel(variant: {
   return variant.optionValues.length > 0
     ? `${variant.productTitle} · ${variant.optionValues.join(' / ')}`
     : variant.productTitle;
+}
+
+/**
+ * Builds screen 16's export: one row per variant with its quantities and status, with
+ * formulas neutralised.
+ *
+ * @param headings - Column titles, in the admin's language: variant, SKU, on hand,
+ *   committed, incoming, available, status.
+ * @param rows - The stock rows.
+ * @param describeStatus - Names a status in the admin's language.
+ * @returns The CSV text.
+ * @see buildCsv - the format.
+ * @see formatVariantLabel - the variant's name.
+ */
+export function buildStockCsv(
+  headings: readonly [string, string, string, string, string, string, string],
+  rows: readonly StockRowRecord[],
+  describeStatus: (status: StockRowRecord['status']) => string,
+): string {
+  return buildCsv(
+    headings,
+    rows.map((row) => [
+      formatVariantLabel(row.variant),
+      row.variant.sku ?? '',
+      String(row.onHand),
+      String(row.reserved),
+      String(row.incoming),
+      String(row.available),
+      describeStatus(row.status),
+    ]),
+  );
 }

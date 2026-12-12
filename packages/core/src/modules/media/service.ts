@@ -17,6 +17,7 @@ import {
 } from '../permissions/index.ts';
 import { MEDIA_LIMITS, MEDIA_TYPES, detectImageType } from './rules.ts';
 import { mediaAssets } from './schema.ts';
+import { RemoteFetchError, fetchRemoteFile, type RemoteFetchOptions } from './remote.ts';
 import type { MediaStorage, UploadForm } from './storage.ts';
 
 /** Why a media request was refused. */
@@ -133,6 +134,27 @@ export async function requestMediaUpload(
 }
 
 /**
+ * Tells what image some bytes really are, from the bytes themselves: an accepted type and
+ * dimensions within the pixel limit (against decompression bombs).
+ *
+ * @param start - The file's first bytes (enough for its header).
+ * @returns The type and dimensions, or `null` when it is not an accepted image.
+ */
+function checkImageBytes(
+  start: Uint8Array,
+): { contentType: MediaAsset['contentType']; width: number; height: number } | null {
+  const contentType = detectImageType(start);
+  if (!contentType) return null;
+  try {
+    const { width, height } = imageSize(start);
+    if (!width || !height || width * height > MEDIA_LIMITS.maxPixels) return null;
+    return { contentType, width, height };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Reads what a stored file really is: its type from its first bytes and its dimensions.
  *
  * @param storage - Where files are stored.
@@ -149,15 +171,7 @@ async function readStoredImage(
     asset.storageKey,
     Math.min(byteSize, MEDIA_LIMITS.headerBytes),
   );
-  const contentType = detectImageType(start);
-  if (!contentType) return null;
-  try {
-    const { width, height } = imageSize(start);
-    if (!width || !height || width * height > MEDIA_LIMITS.maxPixels) return null;
-    return { contentType, width, height };
-  } catch {
-    return null;
-  }
+  return checkImageBytes(start);
 }
 
 /**
@@ -301,4 +315,66 @@ export async function saveMediaAltTexts(
   for (const { mediaId, alt } of texts) {
     await tx.update(mediaAssets).set({ alt }).where(eq(mediaAssets.id, mediaId));
   }
+}
+
+/**
+ * Fetches an image from a public URL and stores it as one of the store's ready images (product
+ * imports, P2-10). The URL is fetched safely (no internal addresses, size and time limited),
+ * and the file is checked from its bytes like an upload.
+ *
+ * @param client - The database client.
+ * @param storage - Where files are stored.
+ * @param userId - Who imports (needs products: edit).
+ * @param storeId - The store.
+ * @param url - The image's URL.
+ * @param options - Fetch limits (and, in tests only, private addresses).
+ * @returns The ready image.
+ * @throws MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`url`: unreachable,
+ *   refused, or not an accepted image).
+ * @see fetchRemoteFile - the safe fetch.
+ */
+export async function importMediaFromUrl(
+  client: DatabaseClient,
+  storage: MediaStorage,
+  userId: string,
+  storeId: string,
+  url: string,
+  options: RemoteFetchOptions = {},
+): Promise<MediaAsset> {
+  const scope = await requireMediaAccess(client, userId, storeId, 'edit');
+  let bytes: Uint8Array;
+  try {
+    ({ bytes } = await fetchRemoteFile(url, options));
+  } catch (error) {
+    if (error instanceof RemoteFetchError) throw new MediaError('VALIDATION', 'url');
+    throw error;
+  }
+  const image = checkImageBytes(bytes.subarray(0, MEDIA_LIMITS.headerBytes));
+  if (!image) throw new MediaError('VALIDATION', 'url');
+  const fileName =
+    decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '').slice(
+      0,
+      MEDIA_LIMITS.fileNameLength,
+    ) || 'image';
+  return runInTenantContext(client, scope.context, async (tx) => {
+    const [generated] = await tx.execute<{ id: string }>(sql`select uuidv7()::text as id`);
+    const id = generated?.id ?? '';
+    const storageKey = `stores/${storeId}/media/${id}`;
+    await storage.putObject(storageKey, bytes, image.contentType);
+    const [row] = await tx
+      .insert(mediaAssets)
+      .values({
+        id,
+        storeId,
+        storageKey,
+        status: 'ready',
+        byteSize: bytes.byteLength,
+        fileName,
+        createdBy: userId,
+        ...image,
+      })
+      .returning();
+    if (!row) throw new Error('Media was not recorded.');
+    return row;
+  });
 }

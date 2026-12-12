@@ -40,7 +40,7 @@ export default defineConfig({
   // (font rendering differs between machines) and is not committed. See P0-13.
   snapshotPathTemplate: `{testFileDir}/__screenshots__/${isCi ? 'ci' : 'local'}/{testFileName}/{projectName}/{arg}{ext}`,
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' } },
-  // The gallery (P0-10e), the API and the admin (P0-12), served like production.
+  // The gallery (P0-10e), the API, the worker (P2-09) and the admin (P0-12), served like production.
   webServer: [
     {
       command: 'pnpm --filter @zkzok/ui gallery:build && pnpm --filter @zkzok/ui gallery:preview',
@@ -59,6 +59,14 @@ export default defineConfig({
       reuseExistingServer: !isCi,
       timeout: 60_000,
       env: { LOG_LEVEL: 'warn', TRUST_PROXY: '127.0.0.1', AUTH_CHECK_LEAKED_PASSWORDS: 'false' },
+    },
+    {
+      // The background worker (P2-09): runs the jobs the API starts, such as a product import
+      // (P2-10). Ready once Temporal reports it running.
+      command: 'node --env-file-if-exists=.env apps/worker/src/main.ts',
+      wait: { stderr: /state: 'RUNNING'/u },
+      reuseExistingServer: !isCi,
+      timeout: 120_000,
     },
     {
       // The admin build, served like production with `/api` proxied to the API.

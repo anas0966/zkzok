@@ -2,7 +2,7 @@
 
 # Module `media`
 
-11 functions · calls into: config, core, db
+14 functions · calls into: config, core, db
 
 ### `confirmMediaUpload`
 
@@ -12,7 +12,7 @@ Confirms an upload: checks the stored file's size and real type (from its bytes,
 confirmMediaUpload(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, mediaId: string): Promise<MediaAsset>
 ```
 
-- **File:** `packages/core/src/modules/media/service.ts:178`
+- **File:** `packages/core/src/modules/media/service.ts:192`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who uploaded (needs products: edit).
@@ -47,7 +47,7 @@ Creates media storage over the S3 API.
 createS3MediaStorage(config: MediaStorageConfig): MediaStorage
 ```
 
-- **File:** `packages/core/src/modules/media/storage.ts:121`
+- **File:** `packages/core/src/modules/media/storage.ts:131`
 - **Param `config`:** Where the storage is and its credentials.
 - **Returns:** The storage.
 - **Calls:** —
@@ -62,7 +62,7 @@ Deletes an image: its file and its record, and with it its place on any product.
 deleteMedia(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, mediaId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/media/service.ts:225`
+- **File:** `packages/core/src/modules/media/service.ts:239`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who deletes it (needs products: edit).
@@ -81,7 +81,7 @@ Deletes images' records inside the caller's store transaction (the worker's clea
 deleteMediaRecords(tx: TenantTransaction, mediaIds: readonly string[], options: { readonly status?: MediaAsset['status'] } = {}): Promise<MediaAsset[]>
 ```
 
-- **File:** `packages/core/src/modules/media/service.ts:273`
+- **File:** `packages/core/src/modules/media/service.ts:287`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `mediaIds`:** The images.
 - **Param `options`:** Which to delete.
@@ -113,12 +113,63 @@ Creates the media bucket if missing and lets only the admin's origins upload to 
 ensureMediaBucket(config: MediaStorageConfig, allowedOrigins: readonly string[]): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/media/storage.ts:172`
+- **File:** `packages/core/src/modules/media/storage.ts:187`
 - **Param `config`:** Where the storage is and its credentials.
 - **Param `allowedOrigins`:** Origins allowed to POST uploads, e.g. the admin's.
 - **Returns:** Resolves once the bucket is ready.
 - **Calls:** —
 - **Called by:** —
+
+### `fetchRemoteFile`
+
+Fetches a file from a public URL, refusing anything that could reach an internal address.
+
+```ts
+fetchRemoteFile(address: string, options: RemoteFetchOptions = {}): Promise<{ readonly bytes: Uint8Array; readonly contentType: string }>
+```
+
+- **File:** `packages/core/src/modules/media/remote.ts:198`
+- **Param `address`:** The URL.
+- **Param `options`:** Limits; private addresses are refused unless allowed (tests).
+- **Returns:** The body and its declared content type.
+- **Throws:** RemoteFetchError with the reason.
+- **Calls:** [`media.isBlockedAddress`](media.md#isblockedaddress)
+- **Called by:** [`media.importMediaFromUrl`](media.md#importmediafromurl)
+
+### `importMediaFromUrl`
+
+Fetches an image from a public URL and stores it as one of the store's ready images (product imports, P2-10). The URL is fetched safely (no internal addresses, size and time limited), and the file is checked from its bytes like an upload.
+
+```ts
+importMediaFromUrl(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, url: string, options: RemoteFetchOptions = {}): Promise<MediaAsset>
+```
+
+- **File:** `packages/core/src/modules/media/service.ts:336`
+- **Param `client`:** The database client.
+- **Param `storage`:** Where files are stored.
+- **Param `userId`:** Who imports (needs products: edit).
+- **Param `storeId`:** The store.
+- **Param `url`:** The image's URL.
+- **Param `options`:** Fetch limits (and, in tests only, private addresses).
+- **Returns:** The ready image.
+- **Throws:** MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`url`: unreachable, refused, or not an accepted image).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.fetchRemoteFile`](media.md#fetchremotefile)
+- **Called by:** —
+- **See:** `fetchRemoteFile` — the safe fetch.
+
+### `isBlockedAddress`
+
+Tells whether an address is one a server must not reach. IPv4 written inside IPv6 (`::ffff:10.0.0.1`) is checked as IPv4.
+
+```ts
+isBlockedAddress(address: string): boolean
+```
+
+- **File:** `packages/core/src/modules/media/remote.ts:90`
+- **Param `address`:** An IPv4 or IPv6 address.
+- **Returns:** True when blocked (or not an address at all).
+- **Calls:** —
+- **Called by:** [`media.fetchRemoteFile`](media.md#fetchremotefile)
 
 ### `listReadyMedia`
 
@@ -128,7 +179,7 @@ Reads the store's ready images among some ids, inside the caller's store transac
 listReadyMedia(tx: TenantTransaction, mediaIds: readonly string[]): Promise<MediaAsset[]>
 ```
 
-- **File:** `packages/core/src/modules/media/service.ts:250`
+- **File:** `packages/core/src/modules/media/service.ts:264`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `mediaIds`:** The images wanted.
 - **Returns:** The ready ones found, in no particular order.
@@ -163,7 +214,7 @@ Starts an upload: records a pending image and signs a form that lets the browser
 requestMediaUpload(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: MediaUploadInput): Promise<MediaUpload>
 ```
 
-- **File:** `packages/core/src/modules/media/service.ts:94`
+- **File:** `packages/core/src/modules/media/service.ts:95`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who uploads (needs products: edit).
@@ -183,7 +234,7 @@ Saves images' alternative text, inside the caller's store transaction.
 saveMediaAltTexts(tx: TenantTransaction, texts: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/media/service.ts:297`
+- **File:** `packages/core/src/modules/media/service.ts:311`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `texts`:** Image id and its text.
 - **Returns:** Resolves once saved.

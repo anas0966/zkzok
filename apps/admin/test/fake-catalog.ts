@@ -37,8 +37,10 @@ export const fakeCatalog: {
   products: FakeProduct[];
   collections: FakeCollection[];
   level: 'edit' | 'view';
+  /** Whether the role may export the catalog and its stock. */
+  canExport: boolean;
   refuseSave: { code: string; field?: string } | null;
-} = { products: [], collections: [], level: 'edit', refuseSave: null };
+} = { products: [], collections: [], level: 'edit', canExport: false, refuseSave: null };
 
 let nextId = 0;
 
@@ -214,7 +216,7 @@ export function answerCatalogGraphql(
             permissions: ['products', 'settings'].map((area) => ({
               area,
               level: fakeCatalog.level,
-              export: false,
+              export: area === 'products' && fakeCatalog.canExport,
             })),
           }
         : null,

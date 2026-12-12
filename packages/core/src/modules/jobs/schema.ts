@@ -44,7 +44,7 @@ export const backgroundJobs = pgTable(
       'background_jobs_status_check',
       sql`${table.status} in ('queued', 'running', 'succeeded', 'failed', 'cancelled')`,
     ),
-    check('background_jobs_kind_check', sql`${table.kind} in ('media_cleanup')`),
+    check('background_jobs_kind_check', sql`${table.kind} in ('media_cleanup', 'product_import')`),
     check(
       'background_jobs_progress_check',
       sql`${table.progressDone} >= 0 and coalesce(${table.progressTotal}, 0) >= 0`,

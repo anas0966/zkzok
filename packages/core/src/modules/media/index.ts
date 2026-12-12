@@ -17,6 +17,7 @@ export {
   confirmMediaUpload,
   deleteMedia,
   deleteMediaRecords,
+  importMediaFromUrl,
   listReadyMedia,
   requestMediaUpload,
   saveMediaAltTexts,
@@ -34,3 +35,10 @@ export {
   type UploadForm,
 } from './storage.ts';
 export { readMediaConfig } from './config.ts';
+export {
+  RemoteFetchError,
+  fetchRemoteFile,
+  isBlockedAddress,
+  type RemoteFetchOptions,
+  type RemoteFetchProblem,
+} from './remote.ts';

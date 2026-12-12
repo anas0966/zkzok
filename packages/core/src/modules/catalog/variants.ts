@@ -4,9 +4,11 @@
  * reading catalog tables.
  * @module catalog
  */
-import type { TenantTransaction } from '@zkzok/db';
+import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { and, asc, eq, ilike, inArray, isNotNull, or, type SQL } from 'drizzle-orm';
+import { requireCatalogAccess } from './access.ts';
 import { buildCollectionMembershipFilter } from './collections.ts';
+import { VARIANT_PRICES_INPUT, parseCatalogInput, type VariantPricesInput } from './inputs.ts';
 import { products, productVariants } from './schema.ts';
 import { escapeLikePattern } from './service.ts';
 
@@ -121,4 +123,46 @@ export async function listStoreVariants(
     .where(and(...conditions))
     .orderBy(asc(products.title), asc(productVariants.productId), asc(productVariants.position))
     .limit(STORE_VARIANT_LIMIT);
+}
+
+/**
+ * Sets existing variants' price, compare-at price and cost (imports updating by SKU, P2-10).
+ * A compare-at price not above the price is dropped, as the editor would refuse it.
+ *
+ * @param client - The database client.
+ * @param userId - Who changes them (needs products: edit).
+ * @param storeId - The store.
+ * @param updates - The variants and their amounts (up to 100); others' ids are ignored.
+ * @returns How many variants changed.
+ * @throws CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+ */
+export async function updateVariantPrices(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  updates: VariantPricesInput,
+): Promise<number> {
+  const scope = await requireCatalogAccess(client, userId, storeId, 'edit');
+  const parsed = parseCatalogInput(VARIANT_PRICES_INPUT, updates);
+  return runInTenantContext(client, scope.context, async (tx) => {
+    let changed = 0;
+    for (const update of parsed) {
+      const compareAt =
+        update.compareAtPriceMinor !== null && update.compareAtPriceMinor > update.priceMinor
+          ? update.compareAtPriceMinor
+          : null;
+      const rows = await tx
+        .update(productVariants)
+        .set({
+          priceMinor: update.priceMinor,
+          compareAtPriceMinor: compareAt,
+          ...(update.costMinor === null ? {} : { costMinor: update.costMinor }),
+          updatedAt: new Date(),
+        })
+        .where(eq(productVariants.id, update.variantId))
+        .returning({ id: productVariants.id });
+      changed += rows.length;
+    }
+    return changed;
+  });
 }

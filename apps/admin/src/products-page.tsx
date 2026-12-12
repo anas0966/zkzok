@@ -640,11 +640,18 @@ function ProductListPage(): React.JSX.Element {
           )}
         </div>
         {canEdit && (
-          <Button icon="plus" asChild>
-            <Link to="/s/$storeId/products/new" params={{ storeId }}>
-              {t('admin.products.add')}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" icon="upload" asChild>
+              <Link to="/s/$storeId/products/import" params={{ storeId }}>
+                {t('admin.products.import')}
+              </Link>
+            </Button>
+            <Button icon="plus" asChild>
+              <Link to="/s/$storeId/products/new" params={{ storeId }}>
+                {t('admin.products.add')}
+              </Link>
+            </Button>
+          </div>
         )}
       </header>
       <CatalogNav storeId={storeId} current="products" />

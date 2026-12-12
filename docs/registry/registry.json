@@ -847,8 +847,33 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.ActivityPage"
+        "admin.ActivityPage",
+        "admin.buildImportTemplateCsv",
+        "admin.buildIssuesCsv",
+        "admin.buildStockCsv"
       ]
+    },
+    {
+      "id": "admin.buildImportTemplateCsv",
+      "name": "buildImportTemplateCsv",
+      "module": "admin",
+      "file": "apps/admin/src/import-form.ts",
+      "line": 104,
+      "signature": "(): string",
+      "summary": "Builds the CSV template: the columns and two example rows (one product in two sizes).",
+      "params": [],
+      "returns": "The CSV text.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildCsv",
+          "reason": "the format."
+        }
+      ],
+      "calls": [
+        "admin.buildCsv"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.buildInventoryQueryKey",
@@ -875,6 +900,36 @@
       "calledBy": [
         "admin.useVariantStockColumns"
       ]
+    },
+    {
+      "id": "admin.buildIssuesCsv",
+      "name": "buildIssuesCsv",
+      "module": "admin",
+      "file": "apps/admin/src/import-form.ts",
+      "line": 133,
+      "signature": "(headings: readonly [string, string, string], issues: readonly { readonly row: number; readonly code: ImportIssueCode; readonly value?: string | null; }[], describe: (code: ImportIssueCode) => string): string",
+      "summary": "Builds the skipped rows' report: row, problem and value, with formulas neutralised.",
+      "params": [
+        {
+          "name": "headings",
+          "description": "Column titles, in the admin's language."
+        },
+        {
+          "name": "issues",
+          "description": "The problems."
+        },
+        {
+          "name": "describe",
+          "description": "Names a problem in the admin's language."
+        }
+      ],
+      "returns": "The CSV text.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildCsv"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.buildProductQueryKey",
@@ -906,11 +961,51 @@
       ]
     },
     {
+      "id": "admin.buildStockCsv",
+      "name": "buildStockCsv",
+      "module": "admin",
+      "file": "apps/admin/src/inventory-form.ts",
+      "line": 249,
+      "signature": "(headings: readonly [string, string, string, string, string, string, string], rows: readonly StockRowRecord[], describeStatus: (status: StockRowRecord['status']) => string): string",
+      "summary": "Builds screen 16's export: one row per variant with its quantities and status, with formulas neutralised.",
+      "params": [
+        {
+          "name": "headings",
+          "description": "Column titles, in the admin's language: variant, SKU, on hand, committed, incoming, available, status."
+        },
+        {
+          "name": "rows",
+          "description": "The stock rows."
+        },
+        {
+          "name": "describeStatus",
+          "description": "Names a status in the admin's language."
+        }
+      ],
+      "returns": "The CSV text.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildCsv",
+          "reason": "the format."
+        },
+        {
+          "target": "formatVariantLabel",
+          "reason": "the variant's name."
+        }
+      ],
+      "calls": [
+        "admin.buildCsv",
+        "admin.formatVariantLabel"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.calculateAdjustmentDelta",
       "name": "calculateAdjustmentDelta",
       "module": "admin",
       "file": "apps/admin/src/inventory-form.ts",
-      "line": 205,
+      "line": 207,
       "signature": "(current: number, typed: string): { readonly delta: number } | { readonly error: AdjustmentError }",
       "summary": "Works out the difference an adjustment saves from the available quantity shown and the new one typed (screen 16's popover). Quantities change by difference, so a change made by someone else meanwhile still counts.",
       "params": [
@@ -1006,6 +1101,32 @@
       "calledBy": [
         "admin.TranslationsPanel"
       ]
+    },
+    {
+      "id": "admin.cancelImportJob",
+      "name": "cancelImportJob",
+      "module": "admin",
+      "file": "apps/admin/src/import-api.ts",
+      "line": 158,
+      "signature": "(storeId: string, jobId: string): Promise<void>",
+      "summary": "Asks a running import to stop (products already imported stay).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "jobId",
+          "description": "The import's job."
+        }
+      ],
+      "returns": "Resolves once asked.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.CatalogNav",
@@ -1109,7 +1230,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 187,
+      "line": 192,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1440,7 +1561,7 @@
       "name": "convertLocationFormToInput",
       "module": "admin",
       "file": "apps/admin/src/inventory-form.ts",
-      "line": 89,
+      "line": 91,
       "signature": "(form: LocationForm): | { readonly input: LocationInput }\n  | { readonly errors: Readonly<Record<string, LocationFormError>> }",
       "summary": "Checks the dialog's form and turns it into what the API saves.",
       "params": [
@@ -1467,7 +1588,7 @@
       "name": "convertLocationToForm",
       "module": "admin",
       "file": "apps/admin/src/inventory-form.ts",
-      "line": 57,
+      "line": 59,
       "signature": "(location: Pick< LocationRecord, | 'name' | 'kind' | 'operatorName' | 'addressLine' | 'city' | 'country' | 'phone' | 'capacityUnits' >): LocationForm",
       "summary": "Turns a saved location into the dialog's form.",
       "params": [
@@ -1588,7 +1709,7 @@
       "name": "convertTransferFormToInput",
       "module": "admin",
       "file": "apps/admin/src/inventory-form.ts",
-      "line": 165,
+      "line": 167,
       "signature": "(fields: TransferRouteForm & { readonly reason: TransferInput['reason']; readonly carrier: string; readonly trackingNumber: string; readonly expectedOn: string; }, rows: readonly TransferStockRecord[], quantities: Readonly<Record<string, number>>): TransferInput | null",
       "summary": "Turns the transfer form into what the API saves: lines with a quantity only, and only for products the destination store has.",
       "params": [
@@ -1708,7 +1829,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 419,
+      "line": 430,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -1786,7 +1907,7 @@
       "name": "createEmptyLocationForm",
       "module": "admin",
       "file": "apps/admin/src/inventory-form.ts",
-      "line": 37,
+      "line": 39,
       "signature": "(country: MarketCountry): LocationForm",
       "summary": "The form of a new location in a country.",
       "params": [
@@ -2226,6 +2347,37 @@
       ]
     },
     {
+      "id": "admin.fetchAllStoreStock",
+      "name": "fetchAllStoreStock",
+      "module": "admin",
+      "file": "apps/admin/src/stock-api.ts",
+      "line": 146,
+      "signature": "(storeId: string, filter: StoreStockFilter): Promise<StockRowRecord[]>",
+      "summary": "Reads every row of the store's stock that matches a filter, page by page, for the export of screen 16.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "filter",
+          "description": "The location and the filters shown."
+        }
+      ],
+      "returns": "The rows, up to 10,000.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchStoreStockPage",
+          "reason": "each page."
+        }
+      ],
+      "calls": [
+        "admin.fetchStoreStockPage"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.fetchApiHealth",
       "name": "fetchApiHealth",
       "module": "admin",
@@ -2352,6 +2504,58 @@
       "calledBy": []
     },
     {
+      "id": "admin.fetchImportJob",
+      "name": "fetchImportJob",
+      "module": "admin",
+      "file": "apps/admin/src/import-api.ts",
+      "line": 147,
+      "signature": "(storeId: string, id: string): Promise<ImportJobRecord>",
+      "summary": "Reads the job running an import, for its progress and outcome.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "id",
+          "description": "The job."
+        }
+      ],
+      "returns": "The job.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.fetchImportRecord",
+      "name": "fetchImportRecord",
+      "module": "admin",
+      "file": "apps/admin/src/import-api.ts",
+      "line": 136,
+      "signature": "(storeId: string, id: string): Promise<ProductImportRecord>",
+      "summary": "Reads an import.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "id",
+          "description": "The import."
+        }
+      ],
+      "returns": "The import.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.fetchInvitationPreview",
       "name": "fetchInvitationPreview",
       "module": "admin",
@@ -2430,7 +2634,7 @@
       "name": "fetchLocationStock",
       "module": "admin",
       "file": "apps/admin/src/stock-api.ts",
-      "line": 155,
+      "line": 182,
       "signature": "(accountId: string, locationId: string): Promise<LocationStockRecord>",
       "summary": "Reads a location's stock by store and SKU (screen 11).",
       "params": [
@@ -2456,7 +2660,7 @@
       "name": "fetchMovementList",
       "module": "admin",
       "file": "apps/admin/src/stock-api.ts",
-      "line": 183,
+      "line": 210,
       "signature": "(storeId: string, locationId: string): Promise<readonly MovementRecord[]>",
       "summary": "Reads a location's latest history (screen 16's History).",
       "params": [
@@ -2574,7 +2778,7 @@
       "name": "fetchProductStockList",
       "module": "admin",
       "file": "apps/admin/src/stock-api.ts",
-      "line": 139,
+      "line": 166,
       "signature": "(storeId: string, productIds: readonly string[]): Promise<readonly ProductStockRecord[]>",
       "summary": "Reads products' stock (screens 15 and 18).",
       "params": [
@@ -2763,7 +2967,9 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.fetchAllStoreStock"
+      ]
     },
     {
       "id": "admin.fetchTeamInvitations",
@@ -3150,7 +3356,7 @@
       "name": "formatVariantLabel",
       "module": "admin",
       "file": "apps/admin/src/inventory-form.ts",
-      "line": 226,
+      "line": 228,
       "signature": "(variant: { readonly productTitle: string; readonly optionValues: readonly string[]; }): string",
       "summary": "Names a variant for stock screens: \"Linen Shirt · White / L\", or the product title alone for a product without options.",
       "params": [
@@ -3171,7 +3377,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.buildStockCsv"
+      ]
     },
     {
       "id": "admin.HomePage",
@@ -3247,7 +3455,7 @@
       "name": "InventoryPage",
       "module": "admin",
       "file": "apps/admin/src/inventory-page.tsx",
-      "line": 748,
+      "line": 789,
       "signature": "(): React.JSX.Element",
       "summary": "The inventory page (16), with its messages.",
       "params": [],
@@ -3311,7 +3519,7 @@
       "name": "isTransferRouteReady",
       "module": "admin",
       "file": "apps/admin/src/inventory-form.ts",
-      "line": 134,
+      "line": 136,
       "signature": "(route: TransferRouteForm): boolean",
       "summary": "Tells whether a route is complete and moves somewhere (another location, or another store).",
       "params": [
@@ -3376,6 +3584,34 @@
       "calls": [
         "admin.requestGraphql"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.listFreeFields",
+      "name": "listFreeFields",
+      "module": "admin",
+      "file": "apps/admin/src/import-form.ts",
+      "line": 72,
+      "signature": "(mapping: readonly (ImportField | null)[], column: number, fields: readonly ImportField[]): ImportField[]",
+      "summary": "Lists the fields still free for one column: its own and those no other column took.",
+      "params": [
+        {
+          "name": "mapping",
+          "description": "Every column's field."
+        },
+        {
+          "name": "column",
+          "description": "The column."
+        },
+        {
+          "name": "fields",
+          "description": "All fields, in the order the select offers them."
+        }
+      ],
+      "returns": "The fields it may choose.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -3445,7 +3681,7 @@
       "name": "LoadErrorAlert",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 117,
+      "line": 118,
       "signature": "({ title, onRetry, }: { readonly title: string; readonly onRetry: () => void; }): React.JSX.Element",
       "summary": "The alert a list shows when it cannot load, with a button to try again.",
       "params": [
@@ -3787,7 +4023,7 @@
       "name": "normalizeTransferQuantity",
       "module": "admin",
       "file": "apps/admin/src/inventory-form.ts",
-      "line": 151,
+      "line": 153,
       "signature": "(quantity: number, atSource: number): number",
       "summary": "Keeps a quantity within what the source holds and the limit.",
       "params": [
@@ -4126,6 +4362,21 @@
       "calledBy": []
     },
     {
+      "id": "admin.ProductImportPage",
+      "name": "ProductImportPage",
+      "module": "admin",
+      "file": "apps/admin/src/import-page.tsx",
+      "line": 1133,
+      "signature": "(): React.JSX.Element",
+      "summary": "The import screen (66) with the products section's messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.ProductMessages",
       "name": "ProductMessages",
       "module": "admin",
@@ -4279,6 +4530,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.readColumnMatch",
+      "name": "readColumnMatch",
+      "module": "admin",
+      "file": "apps/admin/src/import-form.ts",
+      "line": 55,
+      "signature": "(field: ImportField | null, suggested: ImportField | null): ColumnMatch",
+      "summary": "Tells how sure a column's match is.",
+      "params": [
+        {
+          "name": "field",
+          "description": "The column's field, or `null` when not imported."
+        },
+        {
+          "name": "suggested",
+          "description": "The field the scan suggested."
+        }
+      ],
+      "returns": "`skipped` when not imported, `check` when changed or ambiguous, else `matched`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readCurrentStoreChoice",
       "name": "readCurrentStoreChoice",
       "module": "admin",
@@ -4313,6 +4588,50 @@
         }
       ],
       "returns": "The store id and the product id, or `null` for a new product.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readImportSearch",
+      "name": "readImportSearch",
+      "module": "admin",
+      "file": "apps/admin/src/search.ts",
+      "line": 123,
+      "signature": "(search: Record<string, unknown>): ImportSearch",
+      "summary": "Reads the import screen's parameters (a UUID, as the API issues them).",
+      "params": [
+        {
+          "name": "search",
+          "description": "Raw search parameters."
+        }
+      ],
+      "returns": "Only the valid ones.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readImportStep",
+      "name": "readImportStep",
+      "module": "admin",
+      "file": "apps/admin/src/import-form.ts",
+      "line": 33,
+      "signature": "(status: string | null, jobStatus: string | null): ImportStep",
+      "summary": "Tells which step an import is at, from its status and its job's.",
+      "params": [
+        {
+          "name": "status",
+          "description": "The import's status (none before a file is chosen)."
+        },
+        {
+          "name": "jobStatus",
+          "description": "Its job's status, once started."
+        }
+      ],
+      "returns": "The step.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -4787,6 +5106,7 @@
         "admin.acceptTeamInvitation",
         "admin.addOwnStoreLocation",
         "admin.archiveAccountStore",
+        "admin.cancelImportJob",
         "admin.checkSubdomain",
         "admin.clearProductTranslation",
         "admin.createAccountRole",
@@ -4799,6 +5119,8 @@
         "admin.fetchCollectionList",
         "admin.fetchCollectionPreview",
         "admin.fetchCollectionRecord",
+        "admin.fetchImportJob",
+        "admin.fetchImportRecord",
         "admin.fetchInvitationPreview",
         "admin.fetchLocationList",
         "admin.fetchLocationRecord",
@@ -4836,6 +5158,8 @@
         "admin.saveTeamMemberAccess",
         "admin.sendTeamInvitation",
         "admin.sortStoreLocationLinks",
+        "admin.startImportJob",
+        "admin.submitImportChoices",
         "admin.submitInventoryAdjustment",
         "admin.submitInventorySettings",
         "admin.submitProductTranslation",
@@ -4847,6 +5171,7 @@
         "admin.updateProductsStatus",
         "admin.updateStoreLocationLink",
         "admin.updateTransferState",
+        "admin.uploadImportFile",
         "admin.uploadProductImage"
       ]
     },
@@ -5339,6 +5664,39 @@
       ]
     },
     {
+      "id": "admin.sendFileToStorage",
+      "name": "sendFileToStorage",
+      "module": "admin",
+      "file": "apps/admin/src/products-api.ts",
+      "line": 362,
+      "signature": "(form: { readonly url: string; readonly fields: readonly { name: string; value: string }[] }, file: File, onProgress: (share: number) => void): Promise<void>",
+      "summary": "Sends a file to storage with a signed form, reporting progress (fetch cannot report upload progress, so this uses XMLHttpRequest).",
+      "params": [
+        {
+          "name": "form",
+          "description": "The signed URL and fields."
+        },
+        {
+          "name": "file",
+          "description": "The file."
+        },
+        {
+          "name": "onProgress",
+          "description": "Called with the share sent, 0 to 1."
+        }
+      ],
+      "returns": "Resolves once stored.",
+      "throws": [
+        "Error `UPLOAD_REFUSED` when storage refuses it (e.g. larger than declared), or `NETWORK`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.uploadImportFile",
+        "admin.uploadProductImage"
+      ]
+    },
+    {
       "id": "admin.sendTeamInvitation",
       "name": "sendTeamInvitation",
       "module": "admin",
@@ -5437,7 +5795,7 @@
       "name": "shouldRetryUnlessMissing",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 68,
+      "line": 69,
       "signature": "(count: number, error: unknown): boolean",
       "summary": "Whether to ask again for a record: up to three times, never when it is not there (or not the person's), since asking again will not make it appear.",
       "params": [
@@ -5632,6 +5990,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.startImportJob",
+      "name": "startImportJob",
+      "module": "admin",
+      "file": "apps/admin/src/import-api.ts",
+      "line": 125,
+      "signature": "(storeId: string, id: string): Promise<ProductImportRecord>",
+      "summary": "Starts a previewed import as a background job.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "id",
+          "description": "The import."
+        }
+      ],
+      "returns": "The import with its job.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.StatusCard",
       "name": "StatusCard",
       "module": "admin",
@@ -5809,11 +6193,41 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitImportChoices",
+      "name": "submitImportChoices",
+      "module": "admin",
+      "file": "apps/admin/src/import-api.ts",
+      "line": 110,
+      "signature": "(storeId: string, id: string, choices: ImportChoices): Promise<ProductImportRecord>",
+      "summary": "Previews an import with a mapping and options (nothing is created).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "id",
+          "description": "The import."
+        },
+        {
+          "name": "choices",
+          "description": "One field per column, and the options."
+        }
+      ],
+      "returns": "The import with its counts and problems.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitInventoryAdjustment",
       "name": "submitInventoryAdjustment",
       "module": "admin",
       "file": "apps/admin/src/stock-api.ts",
-      "line": 169,
+      "line": 196,
       "signature": "(storeId: string, input: AdjustmentInput): Promise<{ readonly onHand: number; readonly available: number }>",
       "summary": "Changes a quantity by difference, with a reason (screen 16's popover).",
       "params": [
@@ -5947,6 +6361,26 @@
         "permissions.hasAccess",
         "stores.calculateNextRenewal"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.SwitchRow",
+      "name": "SwitchRow",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/cards.tsx",
+      "line": 268,
+      "signature": "({ label, helper, checked, onChange, readOnly, }: { readonly label: string; readonly helper?: string; readonly checked: boolean; readonly onChange: (checked: boolean) => void; readonly readOnly: boolean; }): React.JSX.Element",
+      "summary": "A labelled switch row (track quantity, continue selling).",
+      "params": [
+        {
+          "name": "props",
+          "description": "Label, helper text, value, change handler and read-only."
+        }
+      ],
+      "returns": "The row.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -6455,6 +6889,39 @@
       "calledBy": []
     },
     {
+      "id": "admin.uploadImportFile",
+      "name": "uploadImportFile",
+      "module": "admin",
+      "file": "apps/admin/src/import-api.ts",
+      "line": 86,
+      "signature": "(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImportRecord>",
+      "summary": "Uploads a file for a new import: asks for a signed form, sends the file to storage, then has the API scan it (its columns, samples and a suggested mapping).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "file",
+          "description": "The chosen file (.csv or .xlsx)."
+        },
+        {
+          "name": "onProgress",
+          "description": "Called with the share sent, 0 to 1."
+        }
+      ],
+      "returns": "The scanned import.",
+      "throws": [
+        "GraphqlRequestError (`VALIDATION`, `INVALID_FILE`), or Error `UPLOAD_REFUSED` / `NETWORK` from storage."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql",
+        "admin.sendFileToStorage"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.uploadProductImage",
       "name": "uploadProductImage",
       "module": "admin",
@@ -6482,7 +6949,8 @@
       ],
       "see": [],
       "calls": [
-        "admin.requestGraphql"
+        "admin.requestGraphql",
+        "admin.sendFileToStorage"
       ],
       "calledBy": [
         "admin.MediaCard"
@@ -6544,7 +7012,7 @@
       "name": "useCatalogStoreAccess",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 45,
+      "line": 47,
       "signature": "(storeId: string): CatalogStoreAccess",
       "summary": "Reads the store with the person's `products` access, cached for every catalog screen.",
       "params": [
@@ -6553,7 +7021,7 @@
           "description": "The store."
         }
       ],
-      "returns": "The store query, its currency, and whether the person may edit.",
+      "returns": "The store query, its currency, and whether the person may edit and export.",
       "throws": [],
       "see": [],
       "calls": [
@@ -6709,7 +7177,7 @@
       "name": "useRowSelection",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 88,
+      "line": 89,
       "signature": "(): RowSelection",
       "summary": "Keeps the rows chosen in a list for bulk actions.",
       "params": [],
@@ -8247,7 +8715,7 @@
       "name": "findVariantsBySku",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/variants.ts",
-      "line": 68,
+      "line": 70,
       "signature": "(tx: TenantTransaction, skus: readonly string[]): Promise<Map<string, string>>",
       "summary": "Finds the store's variants with the given SKUs (to match stock moved between stores).",
       "params": [
@@ -8264,7 +8732,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "imports.checkProductImport"
+      ]
     },
     {
       "id": "catalog.isCollectionVisible",
@@ -8526,7 +8996,7 @@
       "name": "listStoreVariants",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/variants.ts",
-      "line": 102,
+      "line": 104,
       "signature": "(tx: TenantTransaction, filter: StoreVariantFilter): Promise<VariantSummary[]>",
       "summary": "Lists the store's variants that match a filter, for stock screens (P2-08): the inventory list and the products' stock column.",
       "params": [
@@ -8613,7 +9083,7 @@
       "name": "listVariantSummaries",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/variants.ts",
-      "line": 48,
+      "line": 50,
       "signature": "(tx: TenantTransaction, variantIds: readonly string[]): Promise<VariantSummary[]>",
       "summary": "Reads variants of the store in the transaction's context, by id.",
       "params": [
@@ -8646,7 +9116,7 @@
       "name": "parseCatalogInput",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/inputs.ts",
-      "line": 299,
+      "line": 312,
       "signature": "(schema: S, input: unknown): z.output<S>",
       "summary": "Validates input, naming the field at fault.",
       "params": [
@@ -8681,7 +9151,8 @@
         "catalog.setProductMedia",
         "catalog.setProductsStatus",
         "catalog.updateCollection",
-        "catalog.updateProduct"
+        "catalog.updateProduct",
+        "catalog.updateVariantPrices"
       ]
     },
     {
@@ -8717,7 +9188,7 @@
       "name": "registerCatalogGraphql",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/graphql.ts",
-      "line": 309,
+      "line": 304,
       "signature": "(): void",
       "summary": "Registers the catalog's (and the editor's media) types and fields on the shared builder.",
       "params": [],
@@ -8898,7 +9369,8 @@
         "catalog.setProductMedia",
         "catalog.setProductsStatus",
         "catalog.updateCollection",
-        "catalog.updateProduct"
+        "catalog.updateProduct",
+        "catalog.updateVariantPrices"
       ]
     },
     {
@@ -9363,6 +9835,44 @@
       ]
     },
     {
+      "id": "catalog.updateVariantPrices",
+      "name": "updateVariantPrices",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/variants.ts",
+      "line": 139,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, updates: VariantPricesInput): Promise<number>",
+      "summary": "Sets existing variants' price, compare-at price and cost (imports updating by SKU, P2-10). A compare-at price not above the price is dropped, as the editor would refuse it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who changes them (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "updates",
+          "description": "The variants and their amounts (up to 100); others' ids are ignored."
+        }
+      ],
+      "returns": "How many variants changed.",
+      "throws": [
+        "CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.parseCatalogInput",
+        "catalog.requireCatalogAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "config.loadConfig",
       "name": "loadConfig",
       "module": "config",
@@ -9470,7 +9980,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 44,
+      "line": 45,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -9485,6 +9995,7 @@
       "calls": [
         "accounts.registerAccountGraphql",
         "catalog.registerCatalogGraphql",
+        "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
         "permissions.registerPermissionGraphql",
@@ -9501,7 +10012,7 @@
       "name": "createJobActivities",
       "module": "core",
       "file": "packages/core/src/worker/activities.ts",
-      "line": 64,
+      "line": 86,
       "signature": "(dependencies: JobActivityDependencies): JobActivities",
       "summary": "Creates the worker's activities over the database and storage.",
       "params": [
@@ -9521,6 +10032,9 @@
       "calls": [
         "catalog.listUsedMediaIds",
         "db.runInTenantContext",
+        "imports.countImportProducts",
+        "imports.markProductImportFinished",
+        "imports.runProductImportBatch",
         "jobs.markJobRunning",
         "jobs.recordJobOutcome",
         "jobs.updateJobProgress",
@@ -9618,6 +10132,30 @@
       ]
     },
     {
+      "id": "core.listUploadFields",
+      "name": "listUploadFields",
+      "module": "core",
+      "file": "packages/core/src/graphql/builder.ts",
+      "line": 318,
+      "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
+      "summary": "Lists a signed upload form's fields for GraphQL.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "form.fields",
+          "description": "Its fields by name."
+        }
+      ],
+      "returns": "The fields as name and value pairs (GraphQL type `UploadField`).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "core.parseServiceInput",
       "name": "parseServiceInput",
       "module": "core",
@@ -9647,9 +10185,10 @@
       "calls": [],
       "calledBy": [
         "catalog.parseCatalogInput",
+        "imports.checkProductImport",
+        "imports.requestProductImportUpload",
         "inventory.parseInventoryInput",
         "jobs.listBackgroundJobs",
-        "jobs.startStoreJob",
         "media.requestMediaUpload",
         "stores.chooseStorePlan",
         "stores.createStore",
@@ -9682,7 +10221,7 @@
       "name": "removeExpiredUpload",
       "module": "core",
       "file": "packages/core/src/worker/workflows.ts",
-      "line": 23,
+      "line": 78,
       "signature": "(input: RemoveExpiredUploadInput): Promise<void>",
       "summary": "Waits until an upload's time is up, then deletes it if it is still pending.",
       "params": [
@@ -9717,6 +10256,7 @@
       "calls": [],
       "calledBy": [
         "catalog.registerCatalogGraphql",
+        "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql"
       ]
     },
@@ -9725,7 +10265,7 @@
       "name": "removeReleasedMedia",
       "module": "core",
       "file": "packages/core/src/worker/workflows.ts",
-      "line": 36,
+      "line": 91,
       "signature": "(input: RemoveReleasedMediaInput): Promise<void>",
       "summary": "Deletes the images deleted products or collections released, unless still used, and records the job's outcome: succeeded with counts, failed, or cancelled.",
       "params": [
@@ -9767,6 +10307,34 @@
       ]
     },
     {
+      "id": "core.requireStoreArea",
+      "name": "requireStoreArea",
+      "module": "core",
+      "file": "packages/core/src/graphql/builder.ts",
+      "line": 333,
+      "signature": "(area: 'settings' | 'products', access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: 'settings' | 'products'; access: 'view' | 'edit' } }",
+      "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
+      "params": [
+        {
+          "name": "area",
+          "description": "The permission area, e.g. `products` (the catalog, its stock and its jobs) or `settings` (the store's locations)."
+        },
+        {
+          "name": "access",
+          "description": "View to read, edit to change."
+        }
+      ],
+      "returns": "The scope builder for `authScopes`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "imports.registerImportGraphql",
+        "inventory.registerInventoryGraphql",
+        "jobs.registerJobGraphql"
+      ]
+    },
+    {
       "id": "core.requireViewer",
       "name": "requireViewer",
       "module": "core",
@@ -9791,6 +10359,7 @@
         "catalog.registerCollectionGraphql",
         "catalog.registerProductLocalizationGraphql",
         "catalog.runCatalogDeletion",
+        "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql"
       ]
@@ -9812,6 +10381,28 @@
       "returns": "Never; always throws.",
       "throws": [
         "GraphQLError for a `ServiceError`, the original error otherwise."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "core.runProductImport",
+      "name": "runProductImport",
+      "module": "core",
+      "file": "packages/core/src/worker/workflows.ts",
+      "line": 36,
+      "signature": "(input: RunProductImportInput): Promise<void>",
+      "summary": "Imports a file's products a batch at a time, then records the outcome: succeeded with the products created, updated and failed; failed; or cancelled (products already imported stay).",
+      "params": [
+        {
+          "name": "input",
+          "description": "The store's context, the job, and the import."
+        }
+      ],
+      "returns": "Resolves once the outcome is recorded.",
+      "throws": [
+        "The cancellation, once recorded, so Temporal shows the workflow cancelled."
       ],
       "see": [],
       "calls": [],
@@ -10260,9 +10851,15 @@
         "catalog.setProductsStatus",
         "catalog.updateCollection",
         "catalog.updateProduct",
+        "catalog.updateVariantPrices",
         "core.createJobActivities",
         "db.assertTenantIsolation",
-        "inventory.applyInventoryAdjustment",
+        "imports.checkProductImport",
+        "imports.findProductImport",
+        "imports.markProductImportFinished",
+        "imports.requestProductImportUpload",
+        "imports.scanProductImport",
+        "imports.startProductImport",
         "inventory.createLocation",
         "inventory.createStoreLocation",
         "inventory.createTransfer",
@@ -10294,6 +10891,7 @@
         "jobs.updateJobProgress",
         "media.confirmMediaUpload",
         "media.deleteMedia",
+        "media.importMediaFromUrl",
         "media.requestMediaUpload",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
@@ -12554,6 +13152,821 @@
       "calledBy": []
     },
     {
+      "id": "imports.checkProductImport",
+      "name": "checkProductImport",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/service.ts",
+      "line": 264,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, importId: string, input: ImportChoicesInput): Promise<ProductImport>",
+      "summary": "Previews an import with a mapping and options: plans the file, matches SKUs already in the store, and saves the counts and problems. Nothing is created.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "userId",
+          "description": "Who imports (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "importId",
+          "description": "The import (analyzed)."
+        },
+        {
+          "name": "input",
+          "description": "One field per column, and the options."
+        }
+      ],
+      "returns": "The import, previewed.",
+      "throws": [
+        "ImportError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE`, `INVALID_FILE`, `VALIDATION` (`mapping` wrong length or a field twice, `options.locationId` not the store's)."
+      ],
+      "see": [
+        {
+          "target": "planProductImport",
+          "reason": "the plan."
+        }
+      ],
+      "calls": [
+        "catalog.findVariantsBySku",
+        "core.parseServiceInput",
+        "db.runInTenantContext",
+        "imports.countImportActions",
+        "imports.planImportActions",
+        "imports.planStoredImport",
+        "imports.readStoredImportTable",
+        "imports.requireImportAccess",
+        "inventory.listStoreStockLocations"
+      ],
+      "calledBy": [
+        "imports.registerImportGraphql"
+      ]
+    },
+    {
+      "id": "imports.countImportActions",
+      "name": "countImportActions",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/plan.ts",
+      "line": 427,
+      "signature": "(plan: ImportPlan, decision: ImportDecision, existingSkus: ReadonlySet<string>): ImportCounts",
+      "summary": "Counts what an import will do (the preview's numbers).",
+      "params": [
+        {
+          "name": "plan",
+          "description": "The planned products."
+        },
+        {
+          "name": "decision",
+          "description": "What happens to each."
+        },
+        {
+          "name": "existingSkus",
+          "description": "SKUs already in the store (only matched variants are updated)."
+        }
+      ],
+      "returns": "Products created and updated, rows skipped, and the variants and images handled.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "imports.checkProductImport"
+      ]
+    },
+    {
+      "id": "imports.countImportProducts",
+      "name": "countImportProducts",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/run.ts",
+      "line": 90,
+      "signature": "(context: ImportRunContext, importId: string): Promise<number>",
+      "summary": "Counts the products an import's file plans, for the batches.",
+      "params": [
+        {
+          "name": "context",
+          "description": "Database, storage and the starter's context."
+        },
+        {
+          "name": "importId",
+          "description": "The import."
+        }
+      ],
+      "returns": "How many planned products there are.",
+      "throws": [
+        "ImportError as {@link loadImport}."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "core.createJobActivities"
+      ]
+    },
+    {
+      "id": "imports.detectCsvDelimiter",
+      "name": "detectCsvDelimiter",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/table.ts",
+      "line": 101,
+      "signature": "(text: string): string",
+      "summary": "Picks the delimiter of a CSV file from its header line: the most frequent of `,` `;` and tab outside quotes (one per file, so a `;` file keeps its decimal commas).",
+      "params": [
+        {
+          "name": "text",
+          "description": "The file's text."
+        }
+      ],
+      "returns": "The delimiter.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "imports.readImportTable"
+      ]
+    },
+    {
+      "id": "imports.detectImportSource",
+      "name": "detectImportSource",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/detect.ts",
+      "line": 104,
+      "signature": "(headers: readonly string[]): ImportSource",
+      "summary": "Tells whose export a file is from its headers.",
+      "params": [
+        {
+          "name": "headers",
+          "description": "The header row."
+        }
+      ],
+      "returns": "The source, `generic` when no platform's headers are all there.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "imports.scanProductImport"
+      ]
+    },
+    {
+      "id": "imports.findProductImport",
+      "name": "findProductImport",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/service.ts",
+      "line": 378,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, importId: string): Promise<ProductImport>",
+      "summary": "Reads one of the store's imports.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs products: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "importId",
+          "description": "The import."
+        }
+      ],
+      "returns": "The import.",
+      "throws": [
+        "ImportError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "imports.requireImportAccess"
+      ],
+      "calledBy": [
+        "imports.registerImportGraphql"
+      ]
+    },
+    {
+      "id": "imports.markProductImportFinished",
+      "name": "markProductImportFinished",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/run.ts",
+      "line": 313,
+      "signature": "(context: ImportRunContext, importId: string): Promise<void>",
+      "summary": "Marks an import finished (its job records how it ended).",
+      "params": [
+        {
+          "name": "context",
+          "description": "Database and the starter's context."
+        },
+        {
+          "name": "importId",
+          "description": "The import."
+        }
+      ],
+      "returns": "Resolves once recorded.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "core.createJobActivities"
+      ]
+    },
+    {
+      "id": "imports.normalizeHeader",
+      "name": "normalizeHeader",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/detect.ts",
+      "line": 91,
+      "signature": "(header: string): string",
+      "summary": "Normalizes a header for matching: lower case, letters and digits only, single spaces. WooCommerce attribute columns keep their name (`attribute:pa_size` → `attribute pa size`).",
+      "params": [
+        {
+          "name": "header",
+          "description": "The header as written."
+        }
+      ],
+      "returns": "The normalized header.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "imports.suggestImportMapping"
+      ]
+    },
+    {
+      "id": "imports.planImportActions",
+      "name": "planImportActions",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/plan.ts",
+      "line": 382,
+      "signature": "(plan: ImportPlan, existingSkus: ReadonlySet<string>, updateExisting: boolean): ImportDecision",
+      "summary": "Decides what happens to each planned product given the SKUs already in the store: a product whose SKU exists is updated (when asked; its new variants are left out) or skipped; any other is created.",
+      "params": [
+        {
+          "name": "plan",
+          "description": "The planned products."
+        },
+        {
+          "name": "existingSkus",
+          "description": "SKUs already in the store."
+        },
+        {
+          "name": "updateExisting",
+          "description": "Whether existing products get the file's prices and stock."
+        }
+      ],
+      "returns": "The action per product and the problems found.",
+      "throws": [],
+      "see": [
+        {
+          "target": "planProductImport",
+          "reason": "the plan."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "imports.checkProductImport"
+      ]
+    },
+    {
+      "id": "imports.planProductImport",
+      "name": "planProductImport",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/plan.ts",
+      "line": 229,
+      "signature": "(table: ImportTable, mapping: ImportMapping, options: PlanOptions): ImportPlan",
+      "summary": "Plans the products of a file. Problems are listed by row; a product with no valid variant, or without a title, is left out.",
+      "params": [
+        {
+          "name": "table",
+          "description": "The file."
+        },
+        {
+          "name": "mapping",
+          "description": "Each column's field."
+        },
+        {
+          "name": "options",
+          "description": "Currency and whether everything is a draft."
+        }
+      ],
+      "returns": "The products and the problems.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readImportAmount",
+          "reason": "how prices are read."
+        }
+      ],
+      "calls": [
+        "imports.readAttributeName",
+        "imports.readImportAmount"
+      ],
+      "calledBy": [
+        "imports.planStoredImport"
+      ]
+    },
+    {
+      "id": "imports.planStoredImport",
+      "name": "planStoredImport",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/service.ts",
+      "line": 126,
+      "signature": "(table: ImportTable, record: ProductImport, currency: StoreCurrency): ImportPlan",
+      "summary": "Plans an import's file with its saved mapping and options.",
+      "params": [
+        {
+          "name": "table",
+          "description": "The file."
+        },
+        {
+          "name": "record",
+          "description": "The import (mapped)."
+        },
+        {
+          "name": "currency",
+          "description": "The store's currency."
+        }
+      ],
+      "returns": "The plan.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "imports.planProductImport"
+      ],
+      "calledBy": [
+        "imports.checkProductImport"
+      ]
+    },
+    {
+      "id": "imports.readAttributeName",
+      "name": "readAttributeName",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/detect.ts",
+      "line": 116,
+      "signature": "(header: string): string | null",
+      "summary": "Turns an attribute column's header into an option name: `attribute:pa_size` → `Size`.",
+      "params": [
+        {
+          "name": "header",
+          "description": "The column's header."
+        }
+      ],
+      "returns": "The option name, or `null` when the header is not an attribute column.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "imports.planProductImport",
+        "imports.suggestImportMapping"
+      ]
+    },
+    {
+      "id": "imports.readImportAmount",
+      "name": "readImportAmount",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/plan.ts",
+      "line": 83,
+      "signature": "(text: string, currency: StoreCurrency): number | null | undefined",
+      "summary": "Reads an amount as written in exports (\"1,299.00\", \"65,5\", \"$ 65.00\") in minor units. Zeros beyond the currency's digits are allowed (\"65.000\" in USD).",
+      "params": [
+        {
+          "name": "text",
+          "description": "The amount."
+        },
+        {
+          "name": "currency",
+          "description": "The store's currency."
+        }
+      ],
+      "returns": "The amount, `null` when empty, or `undefined` when unreadable.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.parseMinorUnits"
+      ],
+      "calledBy": [
+        "imports.planProductImport"
+      ]
+    },
+    {
+      "id": "imports.readImportFileType",
+      "name": "readImportFileType",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/rules.ts",
+      "line": 115,
+      "signature": "(fileName: string): ImportFileType | null",
+      "summary": "Finds a file's type from its name, or `null` when it is not accepted.",
+      "params": [
+        {
+          "name": "fileName",
+          "description": "The file's name."
+        }
+      ],
+      "returns": "`csv`, `xlsx`, or `null`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "imports.requestProductImportUpload"
+      ]
+    },
+    {
+      "id": "imports.readImportTable",
+      "name": "readImportTable",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/table.ts",
+      "line": 118,
+      "signature": "(bytes: Uint8Array, type: ImportFileType): Promise<ImportTable>",
+      "summary": "Reads an import file into a table.",
+      "params": [
+        {
+          "name": "bytes",
+          "description": "The file."
+        },
+        {
+          "name": "type",
+          "description": "`csv` or `xlsx`."
+        }
+      ],
+      "returns": "The header row and the data rows.",
+      "throws": [
+        "ImportError `INVALID_FILE` when it cannot be read or breaks a limit."
+      ],
+      "see": [],
+      "calls": [
+        "imports.detectCsvDelimiter",
+        "imports.readZipUnzippedSize"
+      ],
+      "calledBy": [
+        "imports.readStoredImportTable"
+      ]
+    },
+    {
+      "id": "imports.readStoredImportTable",
+      "name": "readStoredImportTable",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/service.ts",
+      "line": 107,
+      "signature": "(storage: MediaStorage, record: ProductImport): Promise<ImportTable>",
+      "summary": "Reads an import's stored file into a table, checking its stored size.",
+      "params": [
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "record",
+          "description": "The import."
+        }
+      ],
+      "returns": "The table.",
+      "throws": [
+        "ImportError `INVALID_FILE` (`not_uploaded`, `too_large`, or what reading found)."
+      ],
+      "see": [],
+      "calls": [
+        "imports.readImportTable"
+      ],
+      "calledBy": [
+        "imports.checkProductImport",
+        "imports.scanProductImport"
+      ]
+    },
+    {
+      "id": "imports.readZipUnzippedSize",
+      "name": "readZipUnzippedSize",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/table.ts",
+      "line": 29,
+      "signature": "(bytes: Uint8Array): number | null",
+      "summary": "Adds up how large a ZIP's files are once unzipped, from its central directory, without unzipping anything (a defence against zip bombs).",
+      "params": [
+        {
+          "name": "bytes",
+          "description": "The ZIP file."
+        }
+      ],
+      "returns": "The total unzipped size in bytes, or `null` when the file is not a ZIP.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "imports.readImportTable"
+      ]
+    },
+    {
+      "id": "imports.registerImportGraphql",
+      "name": "registerImportGraphql",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/graphql.ts",
+      "line": 143,
+      "signature": "(): void",
+      "summary": "Registers the imports module's types and fields on the shared builder.",
+      "params": [],
+      "returns": "Nothing; the schema is built once by `createGraphqlSchema`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createGraphqlSchema",
+          "reason": "where it is called."
+        }
+      ],
+      "calls": [
+        "core.removeNullFields",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "imports.checkProductImport",
+        "imports.findProductImport",
+        "imports.requestProductImportUpload",
+        "imports.scanProductImport",
+        "imports.startProductImport"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "imports.requestProductImportUpload",
+      "name": "requestProductImportUpload",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/service.ts",
+      "line": 150,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: ImportUploadInput): Promise<ImportUpload>",
+      "summary": "Starts an import: records it and signs a form that lets the browser upload exactly that file (a `.csv` or `.xlsx`, at most its declared size) for 10 minutes.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "userId",
+          "description": "Who imports (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The file's name and size."
+        }
+      ],
+      "returns": "The import and its upload form.",
+      "throws": [
+        "ImportError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`fileName`, `byteSize`)."
+      ],
+      "see": [
+        {
+          "target": "scanProductImport",
+          "reason": "the step after the upload."
+        }
+      ],
+      "calls": [
+        "core.parseServiceInput",
+        "db.runInTenantContext",
+        "imports.readImportFileType",
+        "imports.requireImportAccess"
+      ],
+      "calledBy": [
+        "imports.registerImportGraphql"
+      ]
+    },
+    {
+      "id": "imports.requireImportAccess",
+      "name": "requireImportAccess",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/access.ts",
+      "line": 30,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, required: 'view' | 'edit'): Promise<StoreAreaScope>",
+      "summary": "Checks the person may import into the store (products: edit), or refuses.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "required",
+          "description": "View to read an import, edit to change or run one."
+        }
+      ],
+      "returns": "The store's scope.",
+      "throws": [
+        "ImportError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "permissions.resolveStoreAreaScope"
+      ],
+      "calledBy": [
+        "imports.checkProductImport",
+        "imports.findProductImport",
+        "imports.requestProductImportUpload",
+        "imports.scanProductImport",
+        "imports.startProductImport"
+      ]
+    },
+    {
+      "id": "imports.runProductImportBatch",
+      "name": "runProductImportBatch",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/run.ts",
+      "line": 269,
+      "signature": "(context: ImportRunContext, jobId: string, importId: string, range: { readonly offset: number; readonly limit: number }): Promise<ImportBatchCounts>",
+      "summary": "Imports one batch of an import's planned products (those not done yet), records each, and reports the job's progress.",
+      "params": [
+        {
+          "name": "context",
+          "description": "Database, storage and the starter's context."
+        },
+        {
+          "name": "jobId",
+          "description": "The job, for its progress."
+        },
+        {
+          "name": "importId",
+          "description": "The import."
+        },
+        {
+          "name": "range",
+          "description": "Which planned products."
+        },
+        {
+          "name": "range.offset",
+          "description": "The first product's index."
+        },
+        {
+          "name": "range.limit",
+          "description": "How many."
+        }
+      ],
+      "returns": "What the batch created, updated and failed to import.",
+      "throws": [
+        "ImportError as {@link loadImport}."
+      ],
+      "see": [],
+      "calls": [
+        "jobs.updateJobProgress"
+      ],
+      "calledBy": [
+        "core.createJobActivities"
+      ]
+    },
+    {
+      "id": "imports.scanProductImport",
+      "name": "scanProductImport",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/service.ts",
+      "line": 205,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, importId: string): Promise<ProductImport>",
+      "summary": "Reads an uploaded file: recognises whose export it is, keeps each column's header and first values, and suggests a field for each column.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "userId",
+          "description": "Who imports (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "importId",
+          "description": "The import."
+        }
+      ],
+      "returns": "The import, analyzed.",
+      "throws": [
+        "ImportError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE`, `INVALID_FILE`."
+      ],
+      "see": [
+        {
+          "target": "suggestImportMapping",
+          "reason": "the suggestion."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "imports.detectImportSource",
+        "imports.readStoredImportTable",
+        "imports.requireImportAccess",
+        "imports.suggestImportMapping"
+      ],
+      "calledBy": [
+        "imports.registerImportGraphql"
+      ]
+    },
+    {
+      "id": "imports.startProductImport",
+      "name": "startProductImport",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/service.ts",
+      "line": 336,
+      "signature": "(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, importId: string): Promise<ProductImport>",
+      "summary": "Starts a previewed import as a background job. When the worker cannot be reached the job is recorded as failed and the import stays previewed, so it can be started again.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "starter",
+          "description": "Starts workflows (Temporal)."
+        },
+        {
+          "name": "userId",
+          "description": "Who imports (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "importId",
+          "description": "The import (previewed)."
+        }
+      ],
+      "returns": "The import with its job.",
+      "throws": [
+        "ImportError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE`."
+      ],
+      "see": [
+        {
+          "target": "startStoreJob",
+          "reason": "the job."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "imports.requireImportAccess",
+        "jobs.startStoreJob"
+      ],
+      "calledBy": [
+        "imports.registerImportGraphql"
+      ]
+    },
+    {
+      "id": "imports.suggestImportMapping",
+      "name": "suggestImportMapping",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/detect.ts",
+      "line": 132,
+      "signature": "(headers: readonly string[], source: ImportSource): (ImportField | null)[]",
+      "summary": "Suggests a field for each column: the first matching name wins, each field is suggested once, and WooCommerce attribute columns (`attribute:pa_*`) fill the next free option value.",
+      "params": [
+        {
+          "name": "headers",
+          "description": "The header row."
+        },
+        {
+          "name": "source",
+          "description": "Whose export it is."
+        }
+      ],
+      "returns": "One field (or `null`, not imported) per column.",
+      "throws": [],
+      "see": [
+        {
+          "target": "detectImportSource",
+          "reason": "the source."
+        }
+      ],
+      "calls": [
+        "imports.normalizeHeader",
+        "imports.readAttributeName"
+      ],
+      "calledBy": [
+        "imports.scanProductImport"
+      ]
+    },
+    {
       "id": "inventory.applyIncomingChange",
       "name": "applyIncomingChange",
       "module": "inventory",
@@ -12596,9 +14009,9 @@
       "name": "applyInventoryAdjustment",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/levels.ts",
-      "line": 166,
+      "line": 221,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: AdjustmentInput): Promise<InventoryLevel>",
-      "summary": "Adjusts a store's quantity of one variant at one of its locations, by difference, with a reason (received, count, damaged…) kept in the history.",
+      "summary": "Changes a store's quantity by difference, with a reason kept in the history.",
       "params": [
         {
           "name": "client",
@@ -12606,7 +14019,7 @@
         },
         {
           "name": "userId",
-          "description": "Who adjusts it (needs products: edit in the store)."
+          "description": "Who changes it (needs products: edit in the store)."
         },
         {
           "name": "storeId",
@@ -12621,17 +14034,59 @@
       "throws": [
         "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locationId` not the store's, `variantId` not its variant), `INSUFFICIENT_STOCK` (would go below zero)."
       ],
-      "see": [],
+      "see": [
+        {
+          "target": "applyInventoryCount",
+          "reason": "setting a counted quantity instead."
+        }
+      ],
       "calls": [
-        "db.runInTenantContext",
-        "inventory.applyOnHandChange",
-        "inventory.listStockLocationIds",
-        "inventory.parseInventoryInput",
-        "inventory.requireStoreInventoryAccess"
+        "inventory.parseInventoryInput"
       ],
       "calledBy": [
         "inventory.registerInventoryGraphql"
       ]
+    },
+    {
+      "id": "inventory.applyInventoryCount",
+      "name": "applyInventoryCount",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/levels.ts",
+      "line": 248,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CountInput): Promise<InventoryLevel>",
+      "summary": "Sets a store's quantity to a counted number (imports, stock counts): the difference from what is on hand now is recorded in the history, worked out under a row lock, so a change made meanwhile is not lost.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who counts (needs products: edit in the store)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The location, variant, quantity counted, reason and note."
+        }
+      ],
+      "returns": "The level after.",
+      "throws": [
+        "InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [
+        {
+          "target": "applyInventoryAdjustment",
+          "reason": "changing by a difference."
+        }
+      ],
+      "calls": [
+        "inventory.parseInventoryInput"
+      ],
+      "calledBy": []
     },
     {
       "id": "inventory.applyOnHandChange",
@@ -12691,7 +14146,6 @@
       ],
       "calls": [],
       "calledBy": [
-        "inventory.applyInventoryAdjustment",
         "inventory.cancelTransfer",
         "inventory.markTransferReceived"
       ]
@@ -12701,7 +14155,7 @@
       "name": "buildVariantStockSum",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/levels.ts",
-      "line": 316,
+      "line": 374,
       "signature": "(variantIds: SQL): SQL",
       "summary": "Builds the available stock of some variants as SQL (on hand less reserved, summed over the store's locations; RLS keeps it to the store). Catalog uses it for `inventory_stock` collection conditions without reading inventory tables.",
       "params": [
@@ -13199,7 +14653,7 @@
       "name": "listInventoryMovements",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/levels.ts",
-      "line": 267,
+      "line": 325,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: { readonly variantId?: string; readonly locationId?: string; readonly limit?: number }): Promise<MovementRow[]>",
       "summary": "Lists a store's stock history, newest first: by variant or location, a page at a time.",
       "params": [
@@ -13398,7 +14852,6 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "inventory.applyInventoryAdjustment",
         "inventory.listStoreStock"
       ]
     },
@@ -13523,6 +14976,7 @@
         "inventory.requireStoreInventoryAccess"
       ],
       "calledBy": [
+        "imports.checkProductImport",
         "inventory.registerInventoryGraphql"
       ]
     },
@@ -13674,6 +15128,7 @@
       ],
       "calledBy": [
         "inventory.applyInventoryAdjustment",
+        "inventory.applyInventoryCount",
         "inventory.createLocation",
         "inventory.createStoreLocation",
         "inventory.createTransfer",
@@ -13727,7 +15182,7 @@
       "name": "readStoreStock",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/levels.ts",
-      "line": 221,
+      "line": 279,
       "signature": "(tx: TenantTransaction, storeId: string, filters: { readonly locationIds?: readonly string[]; readonly variantIds?: readonly string[]; readonly inStockOnly?: boolean; }): Promise<StoreStockRow[]>",
       "summary": "Reads a store's levels with their variants, in the store's transaction.",
       "params": [
@@ -13772,7 +15227,7 @@
       "name": "registerInventoryGraphql",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/graphql.ts",
-      "line": 468,
+      "line": 456,
       "signature": "(): void",
       "summary": "Registers the inventory module's types and fields on the shared builder.",
       "params": [],
@@ -13786,6 +15241,7 @@
       ],
       "calls": [
         "core.removeNullFields",
+        "core.requireStoreArea",
         "core.requireViewer",
         "inventory.applyInventoryAdjustment",
         "inventory.cancelTransfer",
@@ -13935,7 +15391,6 @@
         "permissions.resolveStoreAreaScope"
       ],
       "calledBy": [
-        "inventory.applyInventoryAdjustment",
         "inventory.createStoreLocation",
         "inventory.findStoreInventorySettings",
         "inventory.linkStoreLocation",
@@ -14258,7 +15713,7 @@
       "name": "buildWorkflowId",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/workflows.ts",
-      "line": 48,
+      "line": 56,
       "signature": "(prefix: 'media-expiry' | 'job', id: string): string",
       "summary": "Builds a workflow's id from what it is about, so the same thing never runs twice at once.",
       "params": [
@@ -14285,7 +15740,7 @@
       "name": "cancelBackgroundJob",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/service.ts",
-      "line": 286,
+      "line": 320,
       "signature": "(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, jobId: string): Promise<BackgroundJob>",
       "summary": "Asks a running or queued job to stop. The worker records it as cancelled once it stops.",
       "params": [
@@ -14355,7 +15810,7 @@
       "name": "findBackgroundJob",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/service.ts",
-      "line": 232,
+      "line": 266,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, jobId: string): Promise<BackgroundJob>",
       "summary": "Reads one of a store's jobs, if its kind's area is open to the person.",
       "params": [
@@ -14393,7 +15848,7 @@
       "name": "isJobFinished",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/rules.ts",
-      "line": 35,
+      "line": 41,
       "signature": "(status: JobStatus): boolean",
       "summary": "Tells whether a job has finished (succeeded, failed or cancelled), so it can no longer change.",
       "params": [
@@ -14415,7 +15870,7 @@
       "name": "listBackgroundJobs",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/service.ts",
-      "line": 253,
+      "line": 287,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: { readonly limit?: number } = {}): Promise<BackgroundJob[]>",
       "summary": "Lists a store's latest jobs of the kinds open to the person, newest first.",
       "params": [
@@ -14458,7 +15913,7 @@
       "name": "markJobRunning",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/service.ts",
-      "line": 311,
+      "line": 345,
       "signature": "(client: DatabaseClient, tenant: JobTenant, jobId: string): Promise<BackgroundJob | null>",
       "summary": "Records that the worker started a job (the worker calls it; no permission check).",
       "params": [
@@ -14527,7 +15982,7 @@
       "name": "recordJobOutcome",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/service.ts",
-      "line": 365,
+      "line": 399,
       "signature": "(client: DatabaseClient, tenant: JobTenant, jobId: string, outcome: JobOutcome): Promise<BackgroundJob>",
       "summary": "Records how a job ended (the worker calls it, as does a start that could not reach it). A job that already ended keeps its first outcome.",
       "params": [
@@ -14566,7 +16021,7 @@
       "name": "registerJobGraphql",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/graphql.ts",
-      "line": 62,
+      "line": 55,
       "signature": "(): void",
       "summary": "Registers the jobs module's types and fields on the shared builder.",
       "params": [],
@@ -14579,6 +16034,7 @@
         }
       ],
       "calls": [
+        "core.requireStoreArea",
         "core.requireViewer",
         "jobs.cancelBackgroundJob",
         "jobs.findBackgroundJob",
@@ -14593,7 +16049,7 @@
       "name": "scheduleMediaExpiry",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/service.ts",
-      "line": 201,
+      "line": 235,
       "signature": "(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, mediaId: string): Promise<boolean>",
       "summary": "Starts the expiry of a pending upload: after a day, it is deleted if still pending. Best effort: when the worker cannot be reached the upload still goes ahead, and the answer says so (the starter logs why).",
       "params": [
@@ -14639,7 +16095,7 @@
       "name": "startMediaCleanup",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/service.ts",
-      "line": 175,
+      "line": 209,
       "signature": "(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, mediaIds: readonly string[]): Promise<BackgroundJob | null>",
       "summary": "Has images that deleted products or collections released cleaned up, when there are any. The deletion already happened, so a job that cannot start never undoes it: it is recorded as failed, or (when even that is refused) the images simply stay.",
       "params": [
@@ -14684,7 +16140,7 @@
       "name": "startStoreJob",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/service.ts",
-      "line": 119,
+      "line": 150,
       "signature": "(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, request: StoreJobRequest): Promise<BackgroundJob>",
       "summary": "Starts a store's background job: records it as queued, then hands it to the worker. When the worker cannot be reached, the job is recorded as failed (`unavailable`), not lost.",
       "params": [
@@ -14720,12 +16176,12 @@
         }
       ],
       "calls": [
-        "core.parseServiceInput",
         "db.runInTenantContext",
         "jobs.buildWorkflowId",
         "jobs.recordJobOutcome"
       ],
       "calledBy": [
+        "imports.startProductImport",
         "jobs.startMediaCleanup"
       ]
     },
@@ -14734,7 +16190,7 @@
       "name": "updateJobProgress",
       "module": "jobs",
       "file": "packages/core/src/modules/jobs/service.ts",
-      "line": 340,
+      "line": 374,
       "signature": "(client: DatabaseClient, tenant: JobTenant, jobId: string, done: number): Promise<void>",
       "summary": "Records how many items a running job has handled (the worker calls it).",
       "params": [
@@ -14762,7 +16218,8 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "core.createJobActivities"
+        "core.createJobActivities",
+        "imports.runProductImportBatch"
       ]
     },
     {
@@ -14835,7 +16292,7 @@
       "name": "confirmMediaUpload",
       "module": "media",
       "file": "packages/core/src/modules/media/service.ts",
-      "line": 178,
+      "line": 192,
       "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, mediaId: string): Promise<MediaAsset>",
       "summary": "Confirms an upload: checks the stored file's size and real type (from its bytes, not its name) and reads its dimensions. A file that is not an accepted image, or larger than declared, is deleted with its record.",
       "params": [
@@ -14906,7 +16363,7 @@
       "name": "createS3MediaStorage",
       "module": "media",
       "file": "packages/core/src/modules/media/storage.ts",
-      "line": 121,
+      "line": 131,
       "signature": "(config: MediaStorageConfig): MediaStorage",
       "summary": "Creates media storage over the S3 API.",
       "params": [
@@ -14934,7 +16391,7 @@
       "name": "deleteMedia",
       "module": "media",
       "file": "packages/core/src/modules/media/service.ts",
-      "line": 225,
+      "line": 239,
       "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, mediaId: string): Promise<void>",
       "summary": "Deletes an image: its file and its record, and with it its place on any product.",
       "params": [
@@ -14976,7 +16433,7 @@
       "name": "deleteMediaRecords",
       "module": "media",
       "file": "packages/core/src/modules/media/service.ts",
-      "line": 273,
+      "line": 287,
       "signature": "(tx: TenantTransaction, mediaIds: readonly string[], options: { readonly status?: MediaAsset['status'] } = {}): Promise<MediaAsset[]>",
       "summary": "Deletes images' records inside the caller's store transaction (the worker's cleanups, P2-09), and returns them so their files can be deleted once the transaction commits. Ids already gone, or not the store's, are skipped.",
       "params": [
@@ -15035,7 +16492,7 @@
       "name": "ensureMediaBucket",
       "module": "media",
       "file": "packages/core/src/modules/media/storage.ts",
-      "line": 172,
+      "line": 187,
       "signature": "(config: MediaStorageConfig, allowedOrigins: readonly string[]): Promise<void>",
       "summary": "Creates the media bucket if missing and lets only the admin's origins upload to it from a browser (CORS). For development and tests; at launch the bucket is infrastructure.",
       "params": [
@@ -15055,11 +16512,113 @@
       "calledBy": []
     },
     {
+      "id": "media.fetchRemoteFile",
+      "name": "fetchRemoteFile",
+      "module": "media",
+      "file": "packages/core/src/modules/media/remote.ts",
+      "line": 198,
+      "signature": "(address: string, options: RemoteFetchOptions = {}): Promise<{ readonly bytes: Uint8Array; readonly contentType: string }>",
+      "summary": "Fetches a file from a public URL, refusing anything that could reach an internal address.",
+      "params": [
+        {
+          "name": "address",
+          "description": "The URL."
+        },
+        {
+          "name": "options",
+          "description": "Limits; private addresses are refused unless allowed (tests)."
+        }
+      ],
+      "returns": "The body and its declared content type.",
+      "throws": [
+        "RemoteFetchError with the reason."
+      ],
+      "see": [],
+      "calls": [
+        "media.isBlockedAddress"
+      ],
+      "calledBy": [
+        "media.importMediaFromUrl"
+      ]
+    },
+    {
+      "id": "media.importMediaFromUrl",
+      "name": "importMediaFromUrl",
+      "module": "media",
+      "file": "packages/core/src/modules/media/service.ts",
+      "line": 336,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, url: string, options: RemoteFetchOptions = {}): Promise<MediaAsset>",
+      "summary": "Fetches an image from a public URL and stores it as one of the store's ready images (product imports, P2-10). The URL is fetched safely (no internal addresses, size and time limited), and the file is checked from its bytes like an upload.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "userId",
+          "description": "Who imports (needs products: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "url",
+          "description": "The image's URL."
+        },
+        {
+          "name": "options",
+          "description": "Fetch limits (and, in tests only, private addresses)."
+        }
+      ],
+      "returns": "The ready image.",
+      "throws": [
+        "MediaError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`url`: unreachable, refused, or not an accepted image)."
+      ],
+      "see": [
+        {
+          "target": "fetchRemoteFile",
+          "reason": "the safe fetch."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "media.fetchRemoteFile"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "media.isBlockedAddress",
+      "name": "isBlockedAddress",
+      "module": "media",
+      "file": "packages/core/src/modules/media/remote.ts",
+      "line": 90,
+      "signature": "(address: string): boolean",
+      "summary": "Tells whether an address is one a server must not reach. IPv4 written inside IPv6 (`::ffff:10.0.0.1`) is checked as IPv4.",
+      "params": [
+        {
+          "name": "address",
+          "description": "An IPv4 or IPv6 address."
+        }
+      ],
+      "returns": "True when blocked (or not an address at all).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "media.fetchRemoteFile"
+      ]
+    },
+    {
       "id": "media.listReadyMedia",
       "name": "listReadyMedia",
       "module": "media",
       "file": "packages/core/src/modules/media/service.ts",
-      "line": 250,
+      "line": 264,
       "signature": "(tx: TenantTransaction, mediaIds: readonly string[]): Promise<MediaAsset[]>",
       "summary": "Reads the store's ready images among some ids, inside the caller's store transaction (the catalog uses it to check and show a product's images). Pending images and other stores' ids are left out.",
       "params": [
@@ -15118,7 +16677,7 @@
       "name": "requestMediaUpload",
       "module": "media",
       "file": "packages/core/src/modules/media/service.ts",
-      "line": 94,
+      "line": 95,
       "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: MediaUploadInput): Promise<MediaUpload>",
       "summary": "Starts an upload: records a pending image and signs a form that lets the browser upload exactly that file (its key, declared type and at most its declared size) for 10 minutes.",
       "params": [
@@ -15166,7 +16725,7 @@
       "name": "saveMediaAltTexts",
       "module": "media",
       "file": "packages/core/src/modules/media/service.ts",
-      "line": 297,
+      "line": 311,
       "signature": "(tx: TenantTransaction, texts: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<void>",
       "summary": "Saves images' alternative text, inside the caller's store transaction.",
       "params": [
@@ -15961,6 +17520,7 @@
       ],
       "calledBy": [
         "catalog.requireCatalogAccess",
+        "imports.requireImportAccess",
         "inventory.requireStoreInventoryAccess",
         "jobs.scheduleMediaExpiry"
       ]
@@ -17506,7 +19066,8 @@
         "admin.PricingCard",
         "admin.convertConditionsToRules",
         "admin.convertFormToInput",
-        "admin.parseOptionalAmount"
+        "admin.parseOptionalAmount",
+        "imports.readImportAmount"
       ]
     },
     {
@@ -20040,6 +21601,7 @@
       "accounts",
       "catalog",
       "db",
+      "imports",
       "inventory",
       "jobs",
       "media",
@@ -20058,6 +21620,15 @@
     "identity": [
       "i18n",
       "mail"
+    ],
+    "imports": [
+      "catalog",
+      "core",
+      "db",
+      "inventory",
+      "jobs",
+      "permissions",
+      "stores"
     ],
     "inventory": [
       "catalog",

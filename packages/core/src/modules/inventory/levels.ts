@@ -15,9 +15,9 @@ import {
   type InventoryLevel,
   type InventoryMovement,
 } from './access.ts';
-import { ADJUSTMENT_INPUT, type AdjustmentInput } from './inputs.ts';
+import { ADJUSTMENT_INPUT, COUNT_INPUT, type AdjustmentInput, type CountInput } from './inputs.ts';
 import { listStockLocationIds } from './locations.ts';
-import type { MovementReason } from './rules.ts';
+import type { AdjustmentReason, MovementReason } from './rules.ts';
 import { inventoryLevels, inventoryMovements } from './schema.ts';
 
 /** Which quantity row a change is for. */
@@ -152,16 +152,71 @@ export async function applyIncomingChange(
 }
 
 /**
- * Adjusts a store's quantity of one variant at one of its locations, by difference, with a
- * reason (received, count, damaged…) kept in the history.
+ * Changes one of a store's levels by a difference worked out inside the transaction, after
+ * checking the person, the location and the input, and returns the level after.
  *
  * @param client - The database client.
- * @param userId - Who adjusts it (needs products: edit in the store).
+ * @param userId - Who changes it (needs products: edit in the store).
+ * @param storeId - The store.
+ * @param target - The location and variant.
+ * @param target.locationId - The location.
+ * @param target.variantId - The variant.
+ * @param change - The difference (read from the current quantity), why, and a note.
+ * @param change.readDelta - Works out the difference from the quantity on hand now.
+ * @param change.reason - Why.
+ * @param change.note - A note, if any.
+ * @returns The level after (unchanged when the difference is zero).
+ * @throws InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `INSUFFICIENT_STOCK`.
+ */
+async function applyStoreLevelChange(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  target: { readonly locationId: string; readonly variantId: string },
+  change: {
+    readonly readDelta: (onHand: number) => number;
+    readonly reason: AdjustmentReason;
+    readonly note: string | null;
+  },
+): Promise<InventoryLevel> {
+  const scope = await requireStoreInventoryAccess(client, userId, storeId, 'products', 'edit');
+  return runInTenantContext(client, scope.context, async (tx) => {
+    const usable = await listStockLocationIds(tx, storeId, [target.locationId]);
+    if (!usable.has(target.locationId)) throw new InventoryError('VALIDATION', 'locationId');
+    const key = { accountId: scope.context.accountId, storeId, ...target };
+    const where = and(
+      eq(inventoryLevels.locationId, key.locationId),
+      eq(inventoryLevels.storeId, storeId),
+      eq(inventoryLevels.variantId, key.variantId),
+    );
+    const [current] = await tx.select().from(inventoryLevels).where(where).for('update');
+    const delta = change.readDelta(current?.onHand ?? 0);
+    if (delta !== 0) {
+      await applyOnHandChange(tx, key, {
+        delta,
+        reason: change.reason,
+        note: change.note,
+        actorUserId: userId,
+      });
+    }
+    const [level] = await tx.select().from(inventoryLevels).where(where);
+    if (level) return level;
+    // Counting zero where nothing was held records nothing.
+    return { ...key, onHand: 0, reserved: 0, incoming: 0, updatedAt: new Date() };
+  });
+}
+
+/**
+ * Changes a store's quantity by difference, with a reason kept in the history.
+ *
+ * @param client - The database client.
+ * @param userId - Who changes it (needs products: edit in the store).
  * @param storeId - The store.
  * @param input - The location, variant, difference, reason and note.
  * @returns The level after.
  * @throws InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locationId` not
  *   the store's, `variantId` not its variant), `INSUFFICIENT_STOCK` (would go below zero).
+ * @see applyInventoryCount - setting a counted quantity instead.
  */
 export async function applyInventoryAdjustment(
   client: DatabaseClient,
@@ -169,35 +224,38 @@ export async function applyInventoryAdjustment(
   storeId: string,
   input: AdjustmentInput,
 ): Promise<InventoryLevel> {
-  const scope = await requireStoreInventoryAccess(client, userId, storeId, 'products', 'edit');
   const parsed = parseInventoryInput(ADJUSTMENT_INPUT, input);
-  return runInTenantContext(client, scope.context, async (tx) => {
-    const usable = await listStockLocationIds(tx, storeId, [parsed.locationId]);
-    if (!usable.has(parsed.locationId)) throw new InventoryError('VALIDATION', 'locationId');
-    const key = {
-      accountId: scope.context.accountId,
-      storeId,
-      locationId: parsed.locationId,
-      variantId: parsed.variantId,
-    };
-    await applyOnHandChange(tx, key, {
-      delta: parsed.delta,
-      reason: parsed.reason,
-      note: parsed.note,
-      actorUserId: userId,
-    });
-    const [level] = await tx
-      .select()
-      .from(inventoryLevels)
-      .where(
-        and(
-          eq(inventoryLevels.locationId, key.locationId),
-          eq(inventoryLevels.storeId, storeId),
-          eq(inventoryLevels.variantId, key.variantId),
-        ),
-      );
-    if (!level) throw new Error('Level was not saved.');
-    return level;
+  return applyStoreLevelChange(client, userId, storeId, parsed, {
+    readDelta: () => parsed.delta,
+    reason: parsed.reason,
+    note: parsed.note,
+  });
+}
+
+/**
+ * Sets a store's quantity to a counted number (imports, stock counts): the difference from
+ * what is on hand now is recorded in the history, worked out under a row lock, so a change
+ * made meanwhile is not lost.
+ *
+ * @param client - The database client.
+ * @param userId - Who counts (needs products: edit in the store).
+ * @param storeId - The store.
+ * @param input - The location, variant, quantity counted, reason and note.
+ * @returns The level after.
+ * @throws InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+ * @see applyInventoryAdjustment - changing by a difference.
+ */
+export async function applyInventoryCount(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  input: CountInput,
+): Promise<InventoryLevel> {
+  const parsed = parseInventoryInput(COUNT_INPUT, input);
+  return applyStoreLevelChange(client, userId, storeId, parsed, {
+    readDelta: (onHand) => parsed.onHand - onHand,
+    reason: parsed.reason,
+    note: parsed.note,
   });
 }
 

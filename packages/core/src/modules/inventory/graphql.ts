@@ -9,6 +9,7 @@
 import {
   builder,
   removeNullFields,
+  requireStoreArea,
   requireViewer,
   rethrowAsGraphqlError,
 } from '../../graphql/builder.ts';
@@ -443,19 +444,6 @@ const TransferLineInputType = builder.inputType('InventoryTransferLineInput', {
 function requireAccountWarehouses(access: 'view' | 'edit') {
   return (_root: unknown, { accountId }: { accountId: string | number }) => ({
     accountAccess: { id: String(accountId), area: 'warehouses' as const, access },
-  });
-}
-
-/**
- * The scope a field needs in a store.
- *
- * @param area - `settings` (its locations) or `products` (its quantities).
- * @param access - View or edit.
- * @returns The scope builder for `authScopes`.
- */
-function requireStoreArea(area: 'settings' | 'products', access: 'view' | 'edit') {
-  return (_root: unknown, { storeId }: { storeId: string | number }) => ({
-    storeAccess: { id: String(storeId), area, access },
   });
 }
 

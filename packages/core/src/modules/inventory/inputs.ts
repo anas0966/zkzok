@@ -75,6 +75,16 @@ export const ADJUSTMENT_INPUT = z.object({
 });
 export type AdjustmentInput = z.input<typeof ADJUSTMENT_INPUT>;
 
+/** A counted quantity to set (P2-10 imports). */
+export const COUNT_INPUT = z.object({
+  locationId: z.uuid(),
+  variantId: z.uuid(),
+  onHand: z.number().int().min(0).max(INVENTORY_LIMITS.quantity),
+  reason: z.enum(ADJUSTMENT_REASONS).default('count'),
+  note: createOptionalText(INVENTORY_LIMITS.noteLength),
+});
+export type CountInput = z.input<typeof COUNT_INPUT>;
+
 export const TRANSFER_INPUT = z
   .object({
     fromLocationId: z.uuid(),

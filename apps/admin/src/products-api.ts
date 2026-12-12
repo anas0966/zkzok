@@ -359,7 +359,7 @@ export async function saveProductMarketPrices(
  * @returns Resolves once stored.
  * @throws Error `UPLOAD_REFUSED` when storage refuses it (e.g. larger than declared), or `NETWORK`.
  */
-function sendFileToStorage(
+export function sendFileToStorage(
   form: { readonly url: string; readonly fields: readonly { name: string; value: string }[] },
   file: File,
   onProgress: (share: number) => void,

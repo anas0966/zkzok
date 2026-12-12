@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-46 functions · calls into: core, db, jobs, media, permissions
+47 functions · calls into: core, db, jobs, media, permissions
 
 ### `buildCollectionFilter`
 
@@ -265,12 +265,12 @@ Finds the store's variants with the given SKUs (to match stock moved between sto
 findVariantsBySku(tx: TenantTransaction, skus: readonly string[]): Promise<Map<string, string>>
 ```
 
-- **File:** `packages/core/src/modules/catalog/variants.ts:68`
+- **File:** `packages/core/src/modules/catalog/variants.ts:70`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `skus`:** The SKUs.
 - **Returns:** The variant id of each SKU found.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`imports.checkProductImport`](imports.md#checkproductimport)
 
 ### `isCollectionVisible`
 
@@ -410,7 +410,7 @@ Lists the store's variants that match a filter, for stock screens (P2-08): the i
 listStoreVariants(tx: TenantTransaction, filter: StoreVariantFilter): Promise<VariantSummary[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/variants.ts:102`
+- **File:** `packages/core/src/modules/catalog/variants.ts:104`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `filter`:** Products, a search, a collection, and whether only tracked ones.
 - **Returns:** Their summaries, by product title then position (at most 20,000).
@@ -456,7 +456,7 @@ Reads variants of the store in the transaction's context, by id.
 listVariantSummaries(tx: TenantTransaction, variantIds: readonly string[]): Promise<VariantSummary[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/variants.ts:48`
+- **File:** `packages/core/src/modules/catalog/variants.ts:50`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `variantIds`:** The variants (others' are not seen).
 - **Returns:** Their summaries, by product title then position.
@@ -472,13 +472,13 @@ Validates input, naming the field at fault.
 parseCatalogInput(schema: S, input: unknown): z.output<S>
 ```
 
-- **File:** `packages/core/src/modules/catalog/inputs.ts:299`
+- **File:** `packages/core/src/modules/catalog/inputs.ts:312`
 - **Param `schema`:** The expected shape.
 - **Param `input`:** What the client sent.
 - **Returns:** The parsed value.
 - **Throws:** CatalogError `VALIDATION`.
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
-- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteCollections`](catalog.md#deletecollections), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.listMatchingProducts`](catalog.md#listmatchingproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setCollectionsPublished`](catalog.md#setcollectionspublished), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteCollections`](catalog.md#deletecollections), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.listMatchingProducts`](catalog.md#listmatchingproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setCollectionsPublished`](catalog.md#setcollectionspublished), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct), [`catalog.updateVariantPrices`](catalog.md#updatevariantprices)
 
 ### `readCoverImages`
 
@@ -503,7 +503,7 @@ Registers the catalog's (and the editor's media) types and fields on the shared 
 registerCatalogGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/catalog/graphql.ts:309`
+- **File:** `packages/core/src/modules/catalog/graphql.ts:304`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
 - **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.removeNullFields`](core.md#removenullfields), [`core.requireViewer`](core.md#requireviewer), [`jobs.scheduleMediaExpiry`](jobs.md#schedulemediaexpiry), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
@@ -570,7 +570,7 @@ requireCatalogAccess(client: DatabaseClient, userId: string, storeId: string, re
 - **Returns:** The tenant context and the store.
 - **Throws:** CatalogError `NOT_FOUND` (not their store), `FORBIDDEN`, `ARCHIVED` (writes to an archived store).
 - **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
-- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteCollections`](catalog.md#deletecollections), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.findStoreCollection`](catalog.md#findstorecollection), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listCollections`](catalog.md#listcollections), [`catalog.listMatchingProducts`](catalog.md#listmatchingproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setCollectionsPublished`](catalog.md#setcollectionspublished), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteCollections`](catalog.md#deletecollections), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.deleteProducts`](catalog.md#deleteproducts), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.findStoreCollection`](catalog.md#findstorecollection), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listCollections`](catalog.md#listcollections), [`catalog.listMatchingProducts`](catalog.md#listmatchingproducts), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setCollectionsPublished`](catalog.md#setcollectionspublished), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct), [`catalog.updateVariantPrices`](catalog.md#updatevariantprices)
 
 ### `requireProductDetails`
 
@@ -771,3 +771,21 @@ updateProduct(client: DatabaseClient, userId: string, storeId: string, productId
 - **Calls:** [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 - **See:** `createProduct` — the first save.
+
+### `updateVariantPrices`
+
+Sets existing variants' price, compare-at price and cost (imports updating by SKU, P2-10). A compare-at price not above the price is dropped, as the editor would refuse it.
+
+```ts
+updateVariantPrices(client: DatabaseClient, userId: string, storeId: string, updates: VariantPricesInput): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/catalog/variants.ts:139`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who changes them (needs products: edit).
+- **Param `storeId`:** The store.
+- **Param `updates`:** The variants and their amounts (up to 100); others' ids are ignored.
+- **Returns:** How many variants changed.
+- **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** —

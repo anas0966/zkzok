@@ -263,7 +263,7 @@ parseMinorUnits(text: string, currency: StoreCurrency): number | null
 - **Param `currency`:** Its currency.
 - **Returns:** The amount in minor units, or `null` when not a valid amount.
 - **Calls:** [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
-- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertConditionsToRules`](admin.md#convertconditionstorules), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount)
+- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertConditionsToRules`](admin.md#convertconditionstorules), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`imports.readImportAmount`](imports.md#readimportamount)
 - **See:** `formatMinorUnits` — the way back.
 
 ### `readStoreStatus`

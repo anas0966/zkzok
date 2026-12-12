@@ -35,6 +35,7 @@ export type {
   ProductListQuery,
   ProductTranslationInput,
   VariantMarketPriceInput,
+  VariantPricesInput,
 } from './inputs.ts';
 export {
   buildCollectionFilter,
@@ -77,6 +78,7 @@ export {
   findVariantsBySku,
   listStoreVariants,
   listVariantSummaries,
+  updateVariantPrices,
   type StoreVariantFilter,
   type VariantSummary,
 } from './variants.ts';

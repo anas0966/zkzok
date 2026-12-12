@@ -13,12 +13,25 @@ import {
   type JobOutcome,
   type JobTenant,
 } from '../modules/jobs/index.ts';
-import { deleteMediaRecords, type MediaAsset, type MediaStorage } from '../modules/media/index.ts';
+import {
+  countImportProducts,
+  markProductImportFinished,
+  runProductImportBatch,
+  type ImportBatchCounts,
+} from '../modules/imports/index.ts';
+import {
+  deleteMediaRecords,
+  type MediaAsset,
+  type MediaStorage,
+  type RemoteFetchOptions,
+} from '../modules/media/index.ts';
 
 /** What the activities need: the database (app role, RLS applies) and object storage. */
 export interface JobActivityDependencies {
   readonly database: DatabaseClient;
   readonly storage: MediaStorage;
+  /** How imports fetch images (tests allow a local server). */
+  readonly imageFetch?: RemoteFetchOptions;
 }
 
 /** The counts an image cleanup reports. */
@@ -38,6 +51,15 @@ export interface JobActivities {
     mediaIds: readonly string[],
   ): Promise<MediaCleanupCounts>;
   recordOutcome(tenant: JobTenant, jobId: string, outcome: JobOutcome): Promise<void>;
+  countImport(tenant: JobTenant, importId: string): Promise<number>;
+  importBatch(
+    tenant: JobTenant,
+    jobId: string,
+    importId: string,
+    offset: number,
+    limit: number,
+  ): Promise<ImportBatchCounts>;
+  finishImport(tenant: JobTenant, importId: string): Promise<void>;
 }
 
 /**
@@ -62,7 +84,13 @@ async function deleteStoredFiles(
  * @see createJobWorker - registers them.
  */
 export function createJobActivities(dependencies: JobActivityDependencies): JobActivities {
-  const { database, storage } = dependencies;
+  const { database, storage, imageFetch } = dependencies;
+  const importContext = (tenant: JobTenant) => ({
+    client: database,
+    storage,
+    tenant,
+    ...(imageFetch ? { imageFetch } : {}),
+  });
   return {
     /**
      * Deletes an upload that is still pending (a confirmed one stays).
@@ -118,6 +146,39 @@ export function createJobActivities(dependencies: JobActivityDependencies): JobA
      */
     async recordOutcome(tenant, jobId, outcome) {
       await recordJobOutcome(database, tenant, jobId, outcome);
+    },
+    /**
+     * Counts the products an import's file plans.
+     *
+     * @param tenant - The store's context.
+     * @param importId - The import.
+     * @returns How many planned products.
+     */
+    async countImport(tenant, importId) {
+      return countImportProducts(importContext(tenant), importId);
+    },
+    /**
+     * Imports one batch of products.
+     *
+     * @param tenant - The store's context.
+     * @param jobId - The job, for its progress.
+     * @param importId - The import.
+     * @param offset - The first product's index.
+     * @param limit - How many.
+     * @returns What the batch created, updated and failed.
+     */
+    async importBatch(tenant, jobId, importId, offset, limit) {
+      return runProductImportBatch(importContext(tenant), jobId, importId, { offset, limit });
+    },
+    /**
+     * Marks an import finished.
+     *
+     * @param tenant - The store's context.
+     * @param importId - The import.
+     * @returns Resolves once recorded.
+     */
+    async finishImport(tenant, importId) {
+      await markProductImportFinished(importContext(tenant), importId);
     },
   };
 }

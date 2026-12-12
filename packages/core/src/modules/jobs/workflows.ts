@@ -28,10 +28,18 @@ export interface RemoveReleasedMediaInput {
   readonly mediaIds: readonly string[];
 }
 
+/** Imports a file's products in batches (P2-10). */
+export interface RunProductImportInput {
+  readonly tenant: JobTenant;
+  readonly jobId: string;
+  readonly importId: string;
+}
+
 /** Each workflow's input, by name (the names the worker registers). */
 export interface JobWorkflowInputs {
   readonly removeExpiredUpload: RemoveExpiredUploadInput;
   readonly removeReleasedMedia: RemoveReleasedMediaInput;
+  readonly runProductImport: RunProductImportInput;
 }
 export type JobWorkflowName = keyof JobWorkflowInputs;
 

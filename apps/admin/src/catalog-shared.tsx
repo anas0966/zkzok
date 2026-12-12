@@ -34,26 +34,27 @@ export interface CatalogStoreAccess {
   readonly currency: StoreCurrency;
   /** Whether the person may change the catalog (`products: edit`). */
   readonly canEdit: boolean;
+  /** Whether the person may export the catalog and its stock (`products: export`). */
+  readonly canExport: boolean;
 }
 
 /**
  * Reads the store with the person's `products` access, cached for every catalog screen.
  *
  * @param storeId - The store.
- * @returns The store query, its currency, and whether the person may edit.
+ * @returns The store query, its currency, and whether the person may edit and export.
  */
 export function useCatalogStoreAccess(storeId: string): CatalogStoreAccess {
   const store = useQuery({
     queryKey: buildProductQueryKey(storeId, 'store'),
     queryFn: () => fetchProductStore(storeId),
   });
+  const grant = store.data?.permissions.find((row) => row.area === 'products');
   return {
     store,
     currency: store.data?.defaultCurrency ?? 'USD',
-    canEdit: hasAccess(
-      store.data?.permissions.find((row) => row.area === 'products'),
-      'edit',
-    ),
+    canEdit: hasAccess(grant, 'edit'),
+    canExport: hasAccess(grant, 'export'),
   };
 }
 

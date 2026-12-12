@@ -5,8 +5,11 @@
  * @module jobs
  */
 
-/** What a background job does. `media_cleanup` deletes images nothing uses any more. */
-export const JOB_KINDS = ['media_cleanup'] as const;
+/**
+ * What a background job does: `media_cleanup` deletes images nothing uses any more;
+ * `product_import` imports a file's products (P2-10).
+ */
+export const JOB_KINDS = ['media_cleanup', 'product_import'] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 
 /** Where a job stands: waiting for the worker, running, or finished one of three ways. */
@@ -14,7 +17,10 @@ export const JOB_STATUSES = ['queued', 'running', 'succeeded', 'failed', 'cancel
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
 /** The permission area each kind belongs to: reading it needs view, cancelling it edit. */
-export const JOB_AREAS = { media_cleanup: 'products' } as const satisfies Record<JobKind, string>;
+export const JOB_AREAS = {
+  media_cleanup: 'products',
+  product_import: 'products',
+} as const satisfies Record<JobKind, string>;
 
 /** How much a job may hold, and how many a list shows. */
 export const JOB_LIMITS = {

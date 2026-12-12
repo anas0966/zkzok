@@ -35,6 +35,7 @@ export {
   PENDING_MEDIA_TTL_MS,
   buildWorkflowId,
   type RemoveReleasedMediaInput,
+  type RunProductImportInput,
   type RemoveExpiredUploadInput,
   type JobTenant,
   type JobWorkflowInputs,

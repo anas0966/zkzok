@@ -27,6 +27,7 @@ export {
 } from './access.ts';
 export type {
   AdjustmentInput,
+  CountInput,
   LocationInput,
   LocationLinkInput,
   StoreInventorySettingsInput,
@@ -35,6 +36,7 @@ export type {
 export { registerInventoryGraphql } from './graphql.ts';
 export {
   applyInventoryAdjustment,
+  applyInventoryCount,
   buildVariantStockSum,
   listInventoryMovements,
   type MovementRow,

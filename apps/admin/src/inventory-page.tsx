@@ -37,12 +37,14 @@ import { LoadErrorAlert, buildProductQueryKey, useCatalogStoreAccess } from './c
 import { fetchCollectionList } from './collections-api.ts';
 import { useCurrentAccount } from './current-account.ts';
 import { FilterSelect } from './filter-select.tsx';
-import { calculateAdjustmentDelta, formatVariantLabel } from './inventory-form.ts';
+import { downloadCsvFile } from './csv.ts';
+import { buildStockCsv, calculateAdjustmentDelta, formatVariantLabel } from './inventory-form.ts';
 import { InventoryMessages, StockStatusBadge } from './inventory-parts.tsx';
 import type { InventoryCatalog } from './messages.ts';
 import { readStoreIdParam, useDebouncedValue } from './products-page.tsx';
 import {
   buildInventoryQueryKey,
+  fetchAllStoreStock,
   fetchMovementList,
   fetchStockLocationList,
   fetchStoreStockPage,
@@ -469,7 +471,8 @@ function StockTable({
 function StoreInventoryPage(): React.JSX.Element {
   const { t, locale } = useI18n<InventoryCatalog>();
   const storeId = readStoreIdParam(useParams({ strict: false }) as unknown);
-  const { store, canEdit } = useCatalogStoreAccess(storeId);
+  const { store, canEdit, canExport } = useCatalogStoreAccess(storeId);
+  const { showToast } = useToast();
   const { account } = useCurrentAccount();
   const canSeeWarehouses = hasAccess(
     account?.permissions.find((row) => row.area === 'warehouses'),
@@ -520,6 +523,32 @@ function StoreInventoryPage(): React.JSX.Element {
     setOffset(0);
   }
 
+  // The export reads every row matching the filters shown, not only this page.
+  const exportStock = useMutation({
+    mutationFn: () => fetchAllStoreStock(storeId, filter),
+    onSuccess: (rows) => {
+      downloadCsvFile(
+        t('admin.inventory.levels.exportName'),
+        buildStockCsv(
+          [
+            t('admin.inventory.levels.column.product'),
+            t('admin.inventory.levels.column.sku'),
+            t('admin.inventory.stock.onHand'),
+            t('admin.inventory.levels.column.committed'),
+            t('admin.inventory.levels.column.incoming'),
+            t('admin.inventory.levels.column.available'),
+            t('admin.inventory.levels.column.status'),
+          ],
+          rows,
+          (value) => t(`admin.inventory.levels.statuses.${value}`),
+        ),
+      );
+    },
+    onError: () => {
+      showToast({ variant: 'error', title: t('admin.inventory.levels.exportFailed') });
+    },
+  });
+
   const total = page.data?.total ?? 0;
   return (
     <section className="flex flex-col gap-6">
@@ -540,6 +569,18 @@ function StoreInventoryPage(): React.JSX.Element {
               }}
             >
               {t('admin.inventory.levels.history')}
+            </Button>
+          )}
+          {chosen && canExport && (
+            <Button
+              variant="outline"
+              icon="dl"
+              disabled={exportStock.isPending}
+              onClick={() => {
+                exportStock.mutate();
+              }}
+            >
+              {t('admin.inventory.levels.export')}
             </Button>
           )}
           {canSeeWarehouses && (

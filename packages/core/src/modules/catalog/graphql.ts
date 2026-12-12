@@ -8,7 +8,9 @@
  */
 import { GraphQLError } from 'graphql';
 import {
+  UploadFieldType,
   builder,
+  listUploadFields,
   removeNullFields,
   requireViewer,
   rethrowAsGraphqlError,
@@ -279,12 +281,6 @@ const MediaUploadInput = builder.inputType('MediaUploadInput', {
   }),
 });
 
-const UploadFieldType = builder
-  .objectRef<{ readonly name: string; readonly value: string }>('UploadField')
-  .implement({
-    fields: (t) => ({ name: t.exposeString('name'), value: t.exposeString('value') }),
-  });
-
 const MediaUploadType = builder
   .objectRef<Awaited<ReturnType<typeof requestMediaUpload>>>('MediaUpload')
   .implement({
@@ -294,8 +290,7 @@ const MediaUploadType = builder
       url: t.string({ resolve: (upload) => upload.form.url }),
       fields: t.field({
         type: [UploadFieldType],
-        resolve: (upload) =>
-          Object.entries(upload.form.fields).map(([name, value]) => ({ name, value })),
+        resolve: (upload) => listUploadFields(upload.form),
       }),
     }),
   });

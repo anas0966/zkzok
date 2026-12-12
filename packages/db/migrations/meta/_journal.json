@@ -197,6 +197,20 @@
       "when": 1797032265276,
       "tag": "0027_background_jobs_force_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797073224916,
+      "tag": "0028_product_imports",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797073227374,
+      "tag": "0029_product_imports_force_rls",
+      "breakpoints": true
     }
   ]
 }

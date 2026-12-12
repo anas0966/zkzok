@@ -6,23 +6,13 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './editor-setup.ts';
-import { DONE_STORE, renderAdmin, stubApi } from './admin-harness.tsx';
+import { DONE_STORE, matchReading, readText, renderAdmin, stubApi } from './admin-harness.tsx';
 import { createFakeProduct, fakeCatalog } from './fake-catalog.ts';
 import { createFakeLocation, createFakeShare, fakeInventory } from './fake-inventory.ts';
 
 // Radix selects use pointer capture; jsdom has none.
 Element.prototype.hasPointerCapture = () => false;
 Element.prototype.releasePointerCapture = () => undefined;
-
-// Matches a text the way it reads, ignoring the isolate marks around message arguments.
-function matchReading(expected: string): (content: string) => boolean {
-  return (content) => content.replace(/[⁦-⁩]/gu, '') === expected;
-}
-
-// An element's text as it reads, without the isolate marks around message arguments.
-function readText(element: HTMLElement): string {
-  return element.textContent.replace(/[⁦-⁩]/gu, '');
-}
 
 // A screen 16 row of the fake API.
 function createFakeRow(
@@ -53,6 +43,7 @@ const SECOND_STORE = { ...DONE_STORE, id: 'store-two', name: 'Kids Corner', subd
 
 beforeEach(() => {
   fakeCatalog.level = 'edit';
+  fakeCatalog.canExport = false;
   fakeCatalog.products = [];
   fakeInventory.adjustments = [];
   fakeInventory.productStock = [];
@@ -126,6 +117,34 @@ describe('the inventory screen (16)', () => {
         within(screen.getByRole('region', { name: 'Inventory' })).getAllByRole('row'),
       ).toHaveLength(2);
     });
+  });
+
+  it('exports every row matching the filters, for roles with the export right', async () => {
+    renderAdmin('/s/store-done/inventory');
+    await screen.findByRole('region', { name: 'Inventory' });
+    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
+    cleanup();
+    fakeCatalog.canExport = true;
+    const files: Blob[] = [];
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: (blob: Blob) => {
+          files.push(blob);
+          return 'blob:stock';
+        },
+        revokeObjectURL: () => undefined,
+      }),
+    );
+    renderAdmin('/s/store-done/inventory');
+    await userEvent.click(await screen.findByRole('button', { name: 'Export' }));
+    await waitFor(() => {
+      expect(files).toHaveLength(1);
+    });
+    const csv = (await files[0]?.text()) ?? '';
+    expect(csv).toContain('"Product · variant","SKU","On hand"');
+    expect(csv).toContain('"Linen Shirt · White / M","LS-M","3","0","0","3","Low stock"');
+    expect(csv.trim().split('\r\n')).toHaveLength(1 + 3);
   });
 
   it('adjusts a quantity by difference with a reason, and shows the history', async () => {

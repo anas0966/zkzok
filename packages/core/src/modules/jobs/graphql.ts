@@ -4,7 +4,12 @@
  * (`products` for image cleanup); the services check it per kind.
  * @module jobs
  */
-import { builder, requireViewer, rethrowAsGraphqlError } from '../../graphql/builder.ts';
+import {
+  builder,
+  requireStoreArea,
+  requireViewer,
+  rethrowAsGraphqlError,
+} from '../../graphql/builder.ts';
 import { JOB_KINDS, JOB_STATUSES } from './rules.ts';
 import {
   cancelBackgroundJob,
@@ -42,18 +47,6 @@ const BackgroundJobType = builder.objectRef<BackgroundJob>('BackgroundJob').impl
 });
 
 /**
- * The scope a field needs in a store: some access to it; the services check each kind's area.
- *
- * @param access - View to read, edit to cancel.
- * @returns The scope builder for `authScopes`.
- */
-function requireStoreProducts(access: 'view' | 'edit') {
-  return (_root: unknown, { storeId }: { storeId: string | number }) => ({
-    storeAccess: { id: String(storeId), area: 'products' as const, access },
-  });
-}
-
-/**
  * Registers the jobs module's types and fields on the shared builder.
  *
  * @returns Nothing; the schema is built once by `createGraphqlSchema`.
@@ -63,7 +56,7 @@ export function registerJobGraphql(): void {
   builder.queryFields((t) => ({
     backgroundJob: t.field({
       type: BackgroundJobType,
-      authScopes: requireStoreProducts('view'),
+      authScopes: requireStoreArea('products', 'view'),
       args: { storeId: t.arg.id({ required: true }), id: t.arg.id({ required: true }) },
       resolve: (_root, { storeId, id }, context) => {
         const signedIn = requireViewer(context);
@@ -75,7 +68,7 @@ export function registerJobGraphql(): void {
     backgroundJobs: t.field({
       type: [BackgroundJobType],
       description: 'A store’s latest background jobs, newest first.',
-      authScopes: requireStoreProducts('view'),
+      authScopes: requireStoreArea('products', 'view'),
       args: { storeId: t.arg.id({ required: true }), limit: t.arg.int() },
       resolve: (_root, { storeId, limit }, context) => {
         const signedIn = requireViewer(context);
@@ -92,7 +85,7 @@ export function registerJobGraphql(): void {
     cancelBackgroundJob: t.field({
       type: BackgroundJobType,
       description: 'Asks a running job to stop; it reads `cancelled` once the worker stops it.',
-      authScopes: requireStoreProducts('edit'),
+      authScopes: requireStoreArea('products', 'edit'),
       args: { storeId: t.arg.id({ required: true }), id: t.arg.id({ required: true }) },
       resolve: (_root, { storeId, id }, context) => {
         const signedIn = requireViewer(context);

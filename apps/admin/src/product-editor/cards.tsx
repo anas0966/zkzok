@@ -265,7 +265,7 @@ export function PricingCard(props: SharedCardProps): React.JSX.Element {
  * @param props - Label, helper text, value, change handler and read-only.
  * @returns The row.
  */
-function SwitchRow({
+export function SwitchRow({
   label,
   helper,
   checked,

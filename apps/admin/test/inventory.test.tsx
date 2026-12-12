@@ -4,7 +4,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DONE_STORE, renderAdmin, stubApi } from './admin-harness.tsx';
+import { DONE_STORE, matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { fakeCatalog } from './fake-catalog.ts';
 import { createFakeLocation, createFakeShare, fakeInventory } from './fake-inventory.ts';
 
@@ -14,11 +14,6 @@ vi.setConfig({ testTimeout: 30_000 });
 Element.prototype.hasPointerCapture = () => false;
 Element.prototype.releasePointerCapture = () => undefined;
 Element.prototype.scrollIntoView = () => undefined;
-
-// Matches a text the way it reads, ignoring the isolate marks around message arguments.
-function matchReading(expected: string): (content: string) => boolean {
-  return (content) => content.replace(/[⁦-⁩]/gu, '') === expected;
-}
 
 const SECOND_STORE = { ...DONE_STORE, id: 'store-two', name: 'Kids Corner', subdomain: 'kids' };
 

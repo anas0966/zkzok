@@ -24,11 +24,19 @@ export class JobError extends ServiceError<JobErrorCode> {}
 export type BackgroundJob = typeof backgroundJobs.$inferSelect;
 
 /** What a job is asked to do: the kind, and its input. */
-export interface StoreJobRequest {
-  readonly kind: 'media_cleanup';
-  /** Images that products or collections released. */
-  readonly mediaIds: readonly string[];
-}
+export type StoreJobRequest =
+  | {
+      readonly kind: 'media_cleanup';
+      /** Images that products or collections released. */
+      readonly mediaIds: readonly string[];
+    }
+  | {
+      readonly kind: 'product_import';
+      /** The import (imports module) whose products to import. */
+      readonly importId: string;
+      /** How many products it will handle, for the progress. */
+      readonly total: number;
+    };
 
 /** How a job ended, as the worker reports it. */
 export type JobOutcome =
@@ -104,6 +112,29 @@ async function requireBackgroundJob(
 }
 
 /**
+ * Checks a job request's input and says how many items it will handle.
+ *
+ * @param request - The kind and its input.
+ * @returns The total for the progress.
+ * @throws JobError `VALIDATION` (`mediaIds`, `importId`, `total`).
+ */
+function readJobTotal(request: StoreJobRequest): number {
+  if (request.kind === 'media_cleanup') {
+    return parseServiceInput(
+      z.array(z.uuid()).min(1).max(JOB_LIMITS.mediaPerJob),
+      [...new Set(request.mediaIds)],
+      (field) => new JobError('VALIDATION', field ? `mediaIds.${field}` : 'mediaIds'),
+    ).length;
+  }
+  parseServiceInput(z.uuid(), request.importId, () => new JobError('VALIDATION', 'importId'));
+  return parseServiceInput(
+    z.number().int().min(0),
+    request.total,
+    () => new JobError('VALIDATION', 'total'),
+  );
+}
+
+/**
  * Starts a store's background job: records it as queued, then hands it to the worker. When
  * the worker cannot be reached, the job is recorded as failed (`unavailable`), not lost.
  *
@@ -125,27 +156,30 @@ export async function startStoreJob(
 ): Promise<BackgroundJob> {
   const { scope, kinds } = await requireJobKinds(client, userId, storeId, 'edit');
   if (!kinds.includes(request.kind)) throw new JobError('FORBIDDEN');
-  const mediaIds = parseServiceInput(
-    z.array(z.uuid()).min(1).max(JOB_LIMITS.mediaPerJob),
-    [...new Set(request.mediaIds)],
-    (field) => new JobError('VALIDATION', field ? `mediaIds.${field}` : 'mediaIds'),
-  );
+  const total = readJobTotal(request);
   const tenant: JobTenant = { ...scope.context, storeId };
   const [job] = await runInTenantContext(client, scope.context, (tx) =>
     tx
       .insert(backgroundJobs)
-      .values({
-        storeId,
-        kind: request.kind,
-        progressTotal: mediaIds.length,
-        createdBy: userId,
-      })
+      .values({ storeId, kind: request.kind, progressTotal: total, createdBy: userId })
       .returning(),
   );
   if (!job) throw new Error('Job was not recorded.');
   const workflowId = buildWorkflowId('job', job.id);
   try {
-    await starter.start('removeReleasedMedia', { tenant, jobId: job.id, mediaIds }, workflowId);
+    if (request.kind === 'media_cleanup') {
+      await starter.start(
+        'removeReleasedMedia',
+        { tenant, jobId: job.id, mediaIds: [...new Set(request.mediaIds)] },
+        workflowId,
+      );
+    } else {
+      await starter.start(
+        'runProductImport',
+        { tenant, jobId: job.id, importId: request.importId },
+        workflowId,
+      );
+    }
   } catch {
     return recordJobOutcome(client, tenant, job.id, { status: 'failed', error: 'unavailable' });
   }

@@ -12,7 +12,7 @@ Builds a workflow's id from what it is about, so the same thing never runs twice
 buildWorkflowId(prefix: 'media-expiry' | 'job', id: string): string
 ```
 
-- **File:** `packages/core/src/modules/jobs/workflows.ts:48`
+- **File:** `packages/core/src/modules/jobs/workflows.ts:56`
 - **Param `prefix`:** What kind of thing (`media-expiry`, `job`).
 - **Param `id`:** Its id.
 - **Returns:** The workflow id.
@@ -27,7 +27,7 @@ Asks a running or queued job to stop. The worker records it as cancelled once it
 cancelBackgroundJob(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, jobId: string): Promise<BackgroundJob>
 ```
 
-- **File:** `packages/core/src/modules/jobs/service.ts:286`
+- **File:** `packages/core/src/modules/jobs/service.ts:320`
 - **Param `client`:** The database client.
 - **Param `starter`:** Cancels workflows (Temporal).
 - **Param `userId`:** Who cancels it (needs edit in the kind's area).
@@ -61,7 +61,7 @@ Reads one of a store's jobs, if its kind's area is open to the person.
 findBackgroundJob(client: DatabaseClient, userId: string, storeId: string, jobId: string): Promise<BackgroundJob>
 ```
 
-- **File:** `packages/core/src/modules/jobs/service.ts:232`
+- **File:** `packages/core/src/modules/jobs/service.ts:266`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs view in the kind's area).
 - **Param `storeId`:** The store.
@@ -79,7 +79,7 @@ Tells whether a job has finished (succeeded, failed or cancelled), so it can no 
 isJobFinished(status: JobStatus): boolean
 ```
 
-- **File:** `packages/core/src/modules/jobs/rules.ts:35`
+- **File:** `packages/core/src/modules/jobs/rules.ts:41`
 - **Param `status`:** The job's status.
 - **Returns:** True once finished.
 - **Calls:** —
@@ -93,7 +93,7 @@ Lists a store's latest jobs of the kinds open to the person, newest first.
 listBackgroundJobs(client: DatabaseClient, userId: string, storeId: string, query: { readonly limit?: number } = {}): Promise<BackgroundJob[]>
 ```
 
-- **File:** `packages/core/src/modules/jobs/service.ts:253`
+- **File:** `packages/core/src/modules/jobs/service.ts:287`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs view in at least one kind's area).
 - **Param `storeId`:** The store.
@@ -112,7 +112,7 @@ Records that the worker started a job (the worker calls it; no permission check)
 markJobRunning(client: DatabaseClient, tenant: JobTenant, jobId: string): Promise<BackgroundJob | null>
 ```
 
-- **File:** `packages/core/src/modules/jobs/service.ts:311`
+- **File:** `packages/core/src/modules/jobs/service.ts:345`
 - **Param `client`:** The database client.
 - **Param `tenant`:** The context recorded when the job started.
 - **Param `jobId`:** The job.
@@ -145,7 +145,7 @@ Records how a job ended (the worker calls it, as does a start that could not rea
 recordJobOutcome(client: DatabaseClient, tenant: JobTenant, jobId: string, outcome: JobOutcome): Promise<BackgroundJob>
 ```
 
-- **File:** `packages/core/src/modules/jobs/service.ts:365`
+- **File:** `packages/core/src/modules/jobs/service.ts:399`
 - **Param `client`:** The database client.
 - **Param `tenant`:** The context recorded when the job started.
 - **Param `jobId`:** The job.
@@ -163,9 +163,9 @@ Registers the jobs module's types and fields on the shared builder.
 registerJobGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/jobs/graphql.ts:62`
+- **File:** `packages/core/src/modules/jobs/graphql.ts:55`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`core.requireViewer`](core.md#requireviewer), [`jobs.cancelBackgroundJob`](jobs.md#cancelbackgroundjob), [`jobs.findBackgroundJob`](jobs.md#findbackgroundjob), [`jobs.listBackgroundJobs`](jobs.md#listbackgroundjobs)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`jobs.cancelBackgroundJob`](jobs.md#cancelbackgroundjob), [`jobs.findBackgroundJob`](jobs.md#findbackgroundjob), [`jobs.listBackgroundJobs`](jobs.md#listbackgroundjobs)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
 
@@ -177,7 +177,7 @@ Starts the expiry of a pending upload: after a day, it is deleted if still pendi
 scheduleMediaExpiry(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, mediaId: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/jobs/service.ts:201`
+- **File:** `packages/core/src/modules/jobs/service.ts:235`
 - **Param `client`:** The database client.
 - **Param `starter`:** Starts workflows (Temporal).
 - **Param `userId`:** Who uploads (needs products: edit).
@@ -196,7 +196,7 @@ Has images that deleted products or collections released cleaned up, when there 
 startMediaCleanup(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, mediaIds: readonly string[]): Promise<BackgroundJob | null>
 ```
 
-- **File:** `packages/core/src/modules/jobs/service.ts:175`
+- **File:** `packages/core/src/modules/jobs/service.ts:209`
 - **Param `client`:** The database client.
 - **Param `starter`:** Starts workflows (Temporal).
 - **Param `userId`:** Who deleted them.
@@ -215,7 +215,7 @@ Starts a store's background job: records it as queued, then hands it to the work
 startStoreJob(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, request: StoreJobRequest): Promise<BackgroundJob>
 ```
 
-- **File:** `packages/core/src/modules/jobs/service.ts:119`
+- **File:** `packages/core/src/modules/jobs/service.ts:150`
 - **Param `client`:** The database client.
 - **Param `starter`:** Starts workflows (Temporal).
 - **Param `userId`:** Who starts it (needs edit in the kind's area).
@@ -223,8 +223,8 @@ startStoreJob(client: DatabaseClient, starter: JobStarter, userId: string, store
 - **Param `request`:** The kind and its input.
 - **Returns:** The job as recorded.
 - **Throws:** JobError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
-- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext), [`jobs.buildWorkflowId`](jobs.md#buildworkflowid), [`jobs.recordJobOutcome`](jobs.md#recordjoboutcome)
-- **Called by:** [`jobs.startMediaCleanup`](jobs.md#startmediacleanup)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`jobs.buildWorkflowId`](jobs.md#buildworkflowid), [`jobs.recordJobOutcome`](jobs.md#recordjoboutcome)
+- **Called by:** [`imports.startProductImport`](imports.md#startproductimport), [`jobs.startMediaCleanup`](jobs.md#startmediacleanup)
 - **See:** `findBackgroundJob` — reading it afterwards.
 
 ### `updateJobProgress`
@@ -235,11 +235,11 @@ Records how many items a running job has handled (the worker calls it).
 updateJobProgress(client: DatabaseClient, tenant: JobTenant, jobId: string, done: number): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/jobs/service.ts:340`
+- **File:** `packages/core/src/modules/jobs/service.ts:374`
 - **Param `client`:** The database client.
 - **Param `tenant`:** The context recorded when the job started.
 - **Param `jobId`:** The job.
 - **Param `done`:** Items handled so far.
 - **Returns:** Resolves once recorded (a finished job is left as it is).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`core.createJobActivities`](core.md#createjobactivities)
+- **Called by:** [`core.createJobActivities`](core.md#createjobactivities), [`imports.runProductImportBatch`](imports.md#runproductimportbatch)

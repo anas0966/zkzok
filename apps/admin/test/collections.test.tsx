@@ -5,15 +5,10 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './editor-setup.ts';
-import { renderAdmin, stubApi } from './admin-harness.tsx';
+import { matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { createFakeProduct, fakeCatalog, stubUploads } from './fake-catalog.ts';
 
 const LIST = '/s/store-done/products/collections';
-
-// Matches a text the way it reads, ignoring the isolate marks around message arguments.
-function matchReading(expected: string): (content: string) => boolean {
-  return (content) => content.replace(/[⁦-⁩]/gu, '') === expected;
-}
 
 beforeEach(() => {
   fakeCatalog.level = 'edit';

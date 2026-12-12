@@ -2,7 +2,7 @@
 
 # Module `inventory`
 
-42 functions · calls into: catalog, core, db, permissions
+43 functions · calls into: catalog, core, db, permissions
 
 ### `applyIncomingChange`
 
@@ -24,21 +24,41 @@ applyIncomingChange(tx: TenantTransaction, key: LevelKey, delta: number): Promis
 
 ### `applyInventoryAdjustment`
 
-Adjusts a store's quantity of one variant at one of its locations, by difference, with a reason (received, count, damaged…) kept in the history.
+Changes a store's quantity by difference, with a reason kept in the history.
 
 ```ts
 applyInventoryAdjustment(client: DatabaseClient, userId: string, storeId: string, input: AdjustmentInput): Promise<InventoryLevel>
 ```
 
-- **File:** `packages/core/src/modules/inventory/levels.ts:166`
+- **File:** `packages/core/src/modules/inventory/levels.ts:221`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who adjusts it (needs products: edit in the store).
+- **Param `userId`:** Who changes it (needs products: edit in the store).
 - **Param `storeId`:** The store.
 - **Param `input`:** The location, variant, difference, reason and note.
 - **Returns:** The level after.
 - **Throws:** InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`locationId` not the store's, `variantId` not its variant), `INSUFFICIENT_STOCK` (would go below zero).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`inventory.applyOnHandChange`](inventory.md#applyonhandchange), [`inventory.listStockLocationIds`](inventory.md#liststocklocationids), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess)
+- **Calls:** [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput)
 - **Called by:** [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
+- **See:** `applyInventoryCount` — setting a counted quantity instead.
+
+### `applyInventoryCount`
+
+Sets a store's quantity to a counted number (imports, stock counts): the difference from what is on hand now is recorded in the history, worked out under a row lock, so a change made meanwhile is not lost.
+
+```ts
+applyInventoryCount(client: DatabaseClient, userId: string, storeId: string, input: CountInput): Promise<InventoryLevel>
+```
+
+- **File:** `packages/core/src/modules/inventory/levels.ts:248`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who counts (needs products: edit in the store).
+- **Param `storeId`:** The store.
+- **Param `input`:** The location, variant, quantity counted, reason and note.
+- **Returns:** The level after.
+- **Throws:** InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput)
+- **Called by:** —
+- **See:** `applyInventoryAdjustment` — changing by a difference.
 
 ### `applyOnHandChange`
 
@@ -61,7 +81,7 @@ applyOnHandChange(tx: TenantTransaction, key: LevelKey, change: { readonly delta
 - **Returns:** The quantity after.
 - **Throws:** InventoryError `INSUFFICIENT_STOCK` (on `field`), `VALIDATION`.
 - **Calls:** —
-- **Called by:** [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.markTransferReceived`](inventory.md#marktransferreceived)
+- **Called by:** [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.markTransferReceived`](inventory.md#marktransferreceived)
 - **See:** `applyIncomingChange` — the quantity on its way.
 
 ### `buildVariantStockSum`
@@ -72,7 +92,7 @@ Builds the available stock of some variants as SQL (on hand less reserved, summe
 buildVariantStockSum(variantIds: SQL): SQL
 ```
 
-- **File:** `packages/core/src/modules/inventory/levels.ts:316`
+- **File:** `packages/core/src/modules/inventory/levels.ts:374`
 - **Param `variantIds`:** A subquery of variant ids (built by catalog).
 - **Returns:** The SQL sum, 0 when there is no stock.
 - **Calls:** —
@@ -311,7 +331,7 @@ Lists a store's stock history, newest first: by variant or location, a page at a
 listInventoryMovements(client: DatabaseClient, userId: string, storeId: string, query: { readonly variantId?: string; readonly locationId?: string; readonly limit?: number }): Promise<MovementRow[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/levels.ts:267`
+- **File:** `packages/core/src/modules/inventory/levels.ts:325`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view in the store).
 - **Param `storeId`:** The store.
@@ -392,7 +412,7 @@ listStockLocationIds(tx: TenantTransaction, storeId: string, locationIds: readon
 - **Param `locationIds`:** Locations to check.
 - **Returns:** The ids among them that the store may hold stock in.
 - **Calls:** —
-- **Called by:** [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.listStoreStock`](inventory.md#liststorestock)
+- **Called by:** [`inventory.listStoreStock`](inventory.md#liststorestock)
 
 ### `listStoreLocations`
 
@@ -445,7 +465,7 @@ listStoreStockLocations(client: DatabaseClient, userId: string, storeId: string)
 - **Returns:** Its locations that are not archived, in priority order.
 - **Throws:** InventoryError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`inventory.readStoreLocations`](inventory.md#readstorelocations), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess)
-- **Called by:** [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
+- **Called by:** [`imports.checkProductImport`](imports.md#checkproductimport), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
 - **See:** `listStoreLocations` — the same links for settings (screen 44).
 
 ### `listTransfers`
@@ -516,7 +536,7 @@ parseInventoryInput(schema: S, input: unknown): z.output<S>
 - **Returns:** The parsed value.
 - **Throws:** InventoryError `VALIDATION`.
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
-- **Called by:** [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateLocation`](inventory.md#updatelocation), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
+- **Called by:** [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.applyInventoryCount`](inventory.md#applyinventorycount), [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateLocation`](inventory.md#updatelocation), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
 
 ### `readStoreLocations`
 
@@ -541,7 +561,7 @@ Reads a store's levels with their variants, in the store's transaction.
 readStoreStock(tx: TenantTransaction, storeId: string, filters: { readonly locationIds?: readonly string[]; readonly variantIds?: readonly string[]; readonly inStockOnly?: boolean; }): Promise<StoreStockRow[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/levels.ts:221`
+- **File:** `packages/core/src/modules/inventory/levels.ts:279`
 - **Param `tx`:** The store's transaction.
 - **Param `storeId`:** The store.
 - **Param `filters`:** Locations, variants, and whether only stock on hand counts.
@@ -560,9 +580,9 @@ Registers the inventory module's types and fields on the shared builder.
 registerInventoryGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/inventory/graphql.ts:468`
+- **File:** `packages/core/src/modules/inventory/graphql.ts:456`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`core.removeNullFields`](core.md#removenullfields), [`core.requireViewer`](core.md#requireviewer), [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.connectInventoryToCatalog`](inventory.md#connectinventorytocatalog), [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.findLocation`](inventory.md#findlocation), [`inventory.findStoreInventorySettings`](inventory.md#findstoreinventorysettings), [`inventory.findTransfer`](inventory.md#findtransfer), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listLocationStock`](inventory.md#listlocationstock), [`inventory.listLocations`](inventory.md#listlocations), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.markTransferReceived`](inventory.md#marktransferreceived), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sendTransfer`](inventory.md#sendtransfer), [`inventory.setLocationArchived`](inventory.md#setlocationarchived), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateLocation`](inventory.md#updatelocation), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
+- **Calls:** [`core.removeNullFields`](core.md#removenullfields), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.connectInventoryToCatalog`](inventory.md#connectinventorytocatalog), [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.findLocation`](inventory.md#findlocation), [`inventory.findStoreInventorySettings`](inventory.md#findstoreinventorysettings), [`inventory.findTransfer`](inventory.md#findtransfer), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listLocationStock`](inventory.md#listlocationstock), [`inventory.listLocations`](inventory.md#listlocations), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.markTransferReceived`](inventory.md#marktransferreceived), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sendTransfer`](inventory.md#sendtransfer), [`inventory.setLocationArchived`](inventory.md#setlocationarchived), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateLocation`](inventory.md#updatelocation), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
 
@@ -618,7 +638,7 @@ requireStoreInventoryAccess(client: DatabaseClient, userId: string, storeId: str
 - **Returns:** The store's scope.
 - **Throws:** InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
-- **Called by:** [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.findStoreInventorySettings`](inventory.md#findstoreinventorysettings), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
+- **Called by:** [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.findStoreInventorySettings`](inventory.md#findstoreinventorysettings), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
 
 ### `requireWarehouseReach`
 

@@ -117,6 +117,7 @@ type BackgroundJobCount {
 
 enum BackgroundJobKind {
   media_cleanup
+  product_import
 }
 
 enum BackgroundJobStatus {
@@ -312,6 +313,101 @@ enum ImageFormat {
   avif
   original
   webp
+}
+
+"""
+A column of the file: its header, first values, and the field it fills.
+"""
+type ImportColumn {
+  field: ImportField
+  name: String!
+  samples: [String!]!
+}
+
+type ImportCounts {
+  create: Int!
+  images: Int!
+  products: Int!
+  skip: Int!
+  update: Int!
+  variants: Int!
+}
+
+enum ImportField {
+  barcode
+  compare_at_price
+  cost
+  description
+  image_urls
+  option1_name
+  option1_value
+  option2_name
+  option2_value
+  option3_name
+  option3_value
+  parent_key
+  price
+  product_key
+  product_type
+  quantity
+  sale_price
+  sku
+  status
+  tags
+  title
+  vendor
+  weight_grams
+  weight_kg
+}
+
+"""A problem in the file, by its spreadsheet row."""
+type ImportIssue {
+  code: ImportIssueCode!
+  row: Int!
+  skipped: Boolean!
+  value: String
+}
+
+enum ImportIssueCode {
+  duplicate_sku
+  duplicate_variant
+  failed
+  image_failed
+  invalid_number
+  invalid_price
+  missing_price
+  missing_title
+  new_variant_on_existing
+  sku_exists
+  too_many_options
+  too_many_variants
+}
+
+type ImportOptions {
+  asDraft: Boolean!
+  locationId: ID
+  updateExisting: Boolean!
+}
+
+input ImportOptionsInput {
+  asDraft: Boolean!
+  locationId: ID
+  updateExisting: Boolean!
+}
+
+enum ImportSource {
+  generic
+  salla
+  shopify
+  woocommerce
+}
+
+enum ImportStatus {
+  analyzed
+  finished
+  importing
+  previewed
+  uploaded
 }
 
 enum Industry {
@@ -601,6 +697,9 @@ type Mutation {
   cancelBackgroundJob(id: ID!, storeId: ID!): BackgroundJob!
   cancelTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
+  """Previews an import with a mapping and options; nothing is created."""
+  checkProductImport(id: ID!, mapping: [ImportField]!, options: ImportOptionsInput!, storeId: ID!): ProductImport!
+
   """Screen 05: the plan and its free trial; finishes the wizard."""
   chooseStorePlan(input: StorePlanInput!, storeId: ID!): Store!
 
@@ -648,6 +747,11 @@ type Mutation {
 
   """Starts an image upload: a signed form valid for 10 minutes."""
   requestMediaUpload(input: MediaUploadInput!, storeId: ID!): MediaUpload!
+
+  """
+  Starts an import: a signed form for a .csv or .xlsx file, valid 10 minutes.
+  """
+  requestProductImportUpload(input: ProductImportUploadInput!, storeId: ID!): ProductImportUpload!
   resendInvitation(invitationId: ID!): TeamInvitation!
 
   """Screen 07: brings an archived store back (owners only)."""
@@ -662,6 +766,11 @@ type Mutation {
 
   """Screen 18c: replaces every fixed market price of a product."""
   saveVariantMarketPrices(prices: [VariantMarketPriceInput!]!, productId: ID!, storeId: ID!): [VariantMarketPrice!]!
+
+  """
+  Reads the uploaded file: its source, columns, samples and a suggested mapping.
+  """
+  scanProductImport(id: ID!, storeId: ID!): ProductImport!
   sendTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
   """
@@ -675,6 +784,9 @@ type Mutation {
 
   """Activates, archives or drafts products; returns how many changed."""
   setProductsStatus(ids: [ID!]!, status: ProductStatus!, storeId: ID!): Int!
+
+  """Starts a previewed import as a background job."""
+  startProductImport(id: ID!, storeId: ID!): ProductImport!
   transferAccountOwnership(accountId: ID!, confirmation: String!, newOwnerUserId: ID!): Boolean!
   unlinkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
   updateCollection(id: ID!, input: CollectionInput!, storeId: ID!): Collection!
@@ -762,6 +874,35 @@ type Product {
   updatedAt: DateTime!
   variants: [ProductVariant!]!
   vendor: String
+}
+
+"""Screen 66: a product import, from upload to result."""
+type ProductImport {
+  byteSize: Int!
+  columns: [ImportColumn!]!
+  counts: ImportCounts
+  createdAt: DateTime!
+  fileName: String!
+  id: ID!
+  issueCount: Int!
+  issues: [ImportIssue!]!
+  jobId: ID
+  options: ImportOptions
+  rowCount: Int
+  source: ImportSource
+  status: ImportStatus!
+}
+
+"""A signed form: POST its fields, then the file as `file`, to `url`."""
+type ProductImportUpload {
+  fields: [UploadField!]!
+  productImport: ProductImport!
+  url: String!
+}
+
+input ProductImportUploadInput {
+  byteSize: Int!
+  fileName: String!
 }
 
 """
@@ -984,6 +1125,7 @@ type Query {
 
   """Screen 18: one product, everything the editor shows."""
   product(id: ID!, storeId: ID!): Product!
+  productImport(id: ID!, storeId: ID!): ProductImport!
 
   """Screens 15 and 18: products’ stock."""
   productStock(productIds: [ID!]!, storeId: ID!): [ProductStock!]!

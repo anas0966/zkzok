@@ -129,6 +129,33 @@ export async function fetchStoreStockPage(
   return (await requestGraphql(STORE_STOCK, { storeId, filter, ...page })).storeStock;
 }
 
+/** Rows per request when exporting, the API's largest page. */
+const EXPORT_PAGE_SIZE = 200;
+/** The most rows an export reads (50 requests). */
+const EXPORT_MAX_ROWS = 10_000;
+
+/**
+ * Reads every row of the store's stock that matches a filter, page by page, for the
+ * export of screen 16.
+ *
+ * @param storeId - The store.
+ * @param filter - The location and the filters shown.
+ * @returns The rows, up to 10,000.
+ * @see fetchStoreStockPage - each page.
+ */
+export async function fetchAllStoreStock(
+  storeId: string,
+  filter: StoreStockFilter,
+): Promise<StockRowRecord[]> {
+  const rows: StockRowRecord[] = [];
+  for (let offset = 0; offset < EXPORT_MAX_ROWS; offset += EXPORT_PAGE_SIZE) {
+    const page = await fetchStoreStockPage(storeId, filter, { offset, limit: EXPORT_PAGE_SIZE });
+    rows.push(...page.rows);
+    if (page.rows.length < EXPORT_PAGE_SIZE || rows.length >= page.total) break;
+  }
+  return rows;
+}
+
 /**
  * Reads products' stock (screens 15 and 18).
  *

@@ -19,6 +19,7 @@ import { chooseCurrentStore, readCurrentStoreChoice } from './current-account.ts
 import { CustomersPage, HomePage, NotFoundPage, OrdersPage, RouteErrorPage } from './pages.tsx';
 
 import {
+  readImportSearch,
   readProductListSearch,
   readResetPasswordSearch,
   readSignInSearch,
@@ -55,6 +56,10 @@ const CollectionsPage = lazyRouteComponent(
 const CollectionEditorPage = lazyRouteComponent(
   () => import('./collection-editor/page.tsx'),
   'CollectionEditorPage',
+);
+const ProductImportPage = lazyRouteComponent(
+  () => import('./import-page.tsx'),
+  'ProductImportPage',
 );
 const WarehousesPage = lazyRouteComponent(() => import('./warehouses-page.tsx'), 'WarehousesPage');
 const WarehousePage = lazyRouteComponent(() => import('./warehouse-page.tsx'), 'WarehousePage');
@@ -355,6 +360,12 @@ const routeTree = rootRoute.addChildren([
         validateSearch: readProductListSearch,
       }),
       createStoreSectionRoute('products/new', ProductEditorPage),
+      createRoute({
+        getParentRoute: () => storeRoute,
+        path: 'products/import',
+        component: ProductImportPage,
+        validateSearch: readImportSearch,
+      }),
       createStoreSectionRoute('products/collections', CollectionsPage),
       createStoreSectionRoute('products/collections/new', CollectionEditorPage),
       createStoreSectionRoute('products/collections/$collectionId', CollectionEditorPage),

@@ -11,6 +11,7 @@ import {
   HeadBucketCommand,
   HeadObjectCommand,
   PutBucketCorsCommand,
+  PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
@@ -71,6 +72,15 @@ export interface MediaStorage {
    * @returns The bytes.
    */
   readObjectStart(key: string, length: number): Promise<Uint8Array>;
+  /**
+   * Stores a file the server produced itself (an image fetched for an import, P2-10).
+   *
+   * @param key - Where to store it.
+   * @param bytes - The file.
+   * @param contentType - Its checked type.
+   * @returns Resolves once stored.
+   */
+  putObject(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   /**
    * Deletes a stored file (nothing happens when it is not there).
    *
@@ -154,6 +164,11 @@ export function createS3MediaStorage(config: MediaStorageConfig): MediaStorage {
         new GetObjectCommand({ Bucket: bucket, Key: key, Range: `bytes=0-${String(length - 1)}` }),
       );
       return object.Body ? object.Body.transformToByteArray() : new Uint8Array();
+    },
+    async putObject(key, bytes, contentType) {
+      await client.send(
+        new PutObjectCommand({ Bucket: bucket, Key: key, Body: bytes, ContentType: contentType }),
+      );
     },
     async deleteObject(key) {
       await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));

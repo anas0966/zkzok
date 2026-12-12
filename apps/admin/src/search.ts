@@ -108,3 +108,19 @@ export function readProductListSearch(search: Record<string, unknown>): ProductL
     ...(search['view'] === 'grid' ? { view: 'grid' as const } : {}),
   };
 }
+
+/** `/s/$storeId/products/import`: the import being worked on, so a refresh keeps its step. */
+export interface ImportSearch {
+  readonly id?: string;
+}
+
+/**
+ * Reads the import screen's parameters (a UUID, as the API issues them).
+ *
+ * @param search - Raw search parameters.
+ * @returns Only the valid ones.
+ */
+export function readImportSearch(search: Record<string, unknown>): ImportSearch {
+  const id = readOptionalText(search['id']);
+  return id && /^[0-9a-f-]{36}$/i.test(id) ? { id } : {};
+}

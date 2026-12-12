@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import { AdminApp } from '../src/app.tsx';
 import { loadAdminCatalog } from '../src/messages.ts';
 import { answerCatalogGraphql } from './fake-catalog.ts';
+import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
 
 // A signed-in user for the fake API.
@@ -64,6 +65,13 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
   // The inventory screens (P2-07), against the fake stock.
   const stock = answerInventoryGraphql(query, variables);
   if (stock !== undefined) return reply(stock);
+  // The product import (P2-10), against the fake imports.
+  const imported = answerImportGraphql(query, variables);
+  if (imported && 'refused' in imported) {
+    const { code, field } = imported.refused as { code: string; field: string };
+    return new Response(JSON.stringify({ errors: [{ extensions: { code, field } }] }));
+  }
+  if (imported !== undefined) return reply(imported);
   if (query.includes('setupOptions')) {
     return reply({
       setupOptions: {
@@ -479,3 +487,13 @@ export const TOTP_URI =
   'otpauth://totp/zkzok:rania%40odeh.test?secret=JBSWY3DPEHPK3PXP&issuer=zkzok';
 export const fail = (status: number, code: string): Response =>
   new Response(JSON.stringify({ code, message: code }), { status });
+
+// Matches a text the way it reads, ignoring the isolate marks around message arguments.
+export function matchReading(expected: string): (content: string) => boolean {
+  return (content) => readText(content) === expected;
+}
+
+// A text (or an element's) as it reads, without the isolate marks around message arguments.
+export function readText(source: HTMLElement | string): string {
+  return (typeof source === 'string' ? source : source.textContent).replace(/[⁦-⁩]/gu, '');
+}

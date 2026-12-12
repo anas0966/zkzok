@@ -202,6 +202,19 @@ export type VariantMarketPriceInput = z.input<typeof MARKET_PRICES_INPUT>[number
 
 export const PRODUCT_IDS = z.array(z.uuid()).min(1).max(250);
 
+/** New amounts for existing variants (P2-10 imports update by SKU). */
+export const VARIANT_PRICES_INPUT = z
+  .array(
+    z.object({
+      variantId: z.uuid(),
+      priceMinor: MINOR_AMOUNT,
+      compareAtPriceMinor: MINOR_AMOUNT.nullable(),
+      costMinor: MINOR_AMOUNT.nullable(),
+    }),
+  )
+  .max(PRODUCT_LIMITS.variants);
+export type VariantPricesInput = z.input<typeof VARIANT_PRICES_INPUT>;
+
 /** A date as the editor sends it for `created_at` conditions. */
 const CONDITION_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 

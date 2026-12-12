@@ -14,6 +14,7 @@ import { getNamedType, graphql, type ExecutionResult } from 'graphql';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.ts';
 import { recordAuditEvent } from '../src/modules/audit/index.ts';
+import { requestProductImportUpload } from '../src/modules/imports/index.ts';
 import { startStoreJob } from '../src/modules/jobs/index.ts';
 import {
   createProduct,
@@ -149,6 +150,7 @@ const target = {
   mediaId: '',
   collectionId: '',
   jobId: '',
+  importId: '',
   locationId: '',
   otherLocationId: '',
   variantId: '',
@@ -275,6 +277,14 @@ beforeAll(async () => {
     mediaIds: [randomUUID()],
   });
   target.jobId = job.id;
+  const importUpload = await requestProductImportUpload(
+    client,
+    storage,
+    tenantA.person.userId,
+    storeId,
+    { fileName: 'sweep.csv', byteSize: 10 },
+  );
+  target.importId = importUpload.productImport.id;
   await recordAuditEvent(
     client,
     { type: 'user', userId: tenantA.person.userId, name: 'Sweep', source: 'web', ipMasked: null },
@@ -430,6 +440,17 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   inventoryMovements: () => `{ inventoryMovements(storeId: "${a.storeId}") { id } }`,
   locationStock: () =>
     `{ locationStock(accountId: "${a.accountId}", locationId: "${target.locationId}") { skus { sku } } }`,
+  productImport: () =>
+    `{ productImport(storeId: "${a.storeId}", id: "${target.importId}") { id } }`,
+  requestProductImportUpload: () =>
+    `mutation { requestProductImportUpload(storeId: "${a.storeId}", input: { fileName: "x.csv", byteSize: 10 }) { url } }`,
+  scanProductImport: () =>
+    `mutation { scanProductImport(storeId: "${a.storeId}", id: "${target.importId}") { id } }`,
+  checkProductImport: () =>
+    `mutation { checkProductImport(storeId: "${a.storeId}", id: "${target.importId}", mapping: [],
+      options: { updateExisting: false, asDraft: true }) { id } }`,
+  startProductImport: () =>
+    `mutation { startProductImport(storeId: "${a.storeId}", id: "${target.importId}") { id } }`,
   backgroundJob: () => `{ backgroundJob(storeId: "${a.storeId}", id: "${target.jobId}") { id } }`,
   backgroundJobs: () => `{ backgroundJobs(storeId: "${a.storeId}") { id } }`,
   cancelBackgroundJob: () =>

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './editor-setup.ts';
-import { DONE_STORE, renderAdmin, stubApi } from './admin-harness.tsx';
+import { DONE_STORE, matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { createFakeImage, createFakeProduct, fakeCatalog, stubUploads } from './fake-catalog.ts';
 
 const LIST = '/s/store-done/products';
@@ -312,11 +312,6 @@ describe('the product editor (18, 218)', () => {
     expect(screen.queryByLabelText('Link address')).not.toBeInTheDocument();
   });
 });
-
-// Matches a text the way it reads, ignoring the isolate marks around message arguments.
-function matchReading(expected: string): (content: string) => boolean {
-  return (content) => content.replace(/[\u2066-\u2069]/gu, '') === expected;
-}
 
 describe('the product editor’s translation and market tabs (18b, 18c)', () => {
   // The store also sells to Saudi Arabia.

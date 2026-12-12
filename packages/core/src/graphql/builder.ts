@@ -300,3 +300,44 @@ export function removeNullFields<T extends object>(
     [K in keyof T]: Exclude<T[K], null>;
   };
 }
+
+/** One field of a signed upload form, as the admin posts it (P2-03, P2-10). */
+export const UploadFieldType = builder
+  .objectRef<{ readonly name: string; readonly value: string }>('UploadField')
+  .implement({
+    fields: (t) => ({ name: t.exposeString('name'), value: t.exposeString('value') }),
+  });
+
+/**
+ * Lists a signed upload form's fields for GraphQL.
+ *
+ * @param form - The form.
+ * @param form.fields - Its fields by name.
+ * @returns The fields as name and value pairs (GraphQL type `UploadField`).
+ */
+export function listUploadFields(form: {
+  readonly fields: Readonly<Record<string, string>>;
+}): { name: string; value: string }[] {
+  return Object.entries(form.fields).map(([name, value]) => ({ name, value }));
+}
+
+/**
+ * The scope a field needs in a store: an area at a level, for `authScopes`. The services
+ * check again, so a field's scope is the first gate, not the only one.
+ *
+ * @param area - The permission area, e.g. `products` (the catalog, its stock and its jobs)
+ *   or `settings` (the store's locations).
+ * @param access - View to read, edit to change.
+ * @returns The scope builder for `authScopes`.
+ */
+export function requireStoreArea(
+  area: 'settings' | 'products',
+  access: 'view' | 'edit',
+): (
+  root: unknown,
+  args: { storeId: string | number },
+) => { storeAccess: { id: string; area: 'settings' | 'products'; access: 'view' | 'edit' } } {
+  return (_root, { storeId }) => ({
+    storeAccess: { id: String(storeId), area, access },
+  });
+}
