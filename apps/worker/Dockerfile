@@ -20,6 +20,10 @@ COPY packages/i18n/package.json packages/i18n/
 RUN --mount=type=secret,id=ca_bundle,required=false \
     if [ -f "$CA_SECRET" ]; then export NODE_EXTRA_CA_CERTS="$CA_SECRET" SSL_CERT_FILE="$CA_SECRET"; fi; \
     pnpm install --frozen-lockfile --prod --ignore-scripts --filter "@zkzok/worker..."
+# Temporal's native core ships its Rust sources too (only used to build from source). Its
+# Cargo.lock lists crates of tools that are not in the prebuilt binary (e.g. the AWS SDK),
+# which scanners report; the sources are not needed to run, so they are left out.
+RUN rm -rf node_modules/.pnpm/@temporalio+core-bridge@*/node_modules/@temporalio/core-bridge/sdk-core
 COPY apps/worker/src apps/worker/src
 COPY packages/config/src packages/config/src
 COPY packages/core/src packages/core/src
@@ -28,8 +32,11 @@ COPY packages/i18n/src packages/i18n/src
 
 FROM node:26-trixie-slim
 ENV NODE_ENV=production
-# The worker never runs npm: removed with its bundled packages, as in the API image.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+# Security updates the base image does not have yet; the worker never runs npm, so it is
+# removed with its bundled packages, as in the API image.
+RUN apt-get update --error-on=any \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=install /repo /repo
 USER node
 WORKDIR /repo/apps/worker

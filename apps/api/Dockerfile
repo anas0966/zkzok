@@ -23,6 +23,10 @@ COPY packages/i18n/package.json packages/i18n/
 RUN --mount=type=secret,id=ca_bundle,required=false \
     if [ -f "$CA_SECRET" ]; then export NODE_EXTRA_CA_CERTS="$CA_SECRET" SSL_CERT_FILE="$CA_SECRET"; fi; \
     pnpm install --frozen-lockfile --prod --ignore-scripts --filter "@zkzok/api..."
+# Temporal's native core (a dependency of @zkzok/core's worker code, P2-09) ships its Rust
+# sources too, only used to build from source; its Cargo.lock lists crates of tools that are
+# not in the prebuilt binary (e.g. the AWS SDK), which scanners report. Not needed to run.
+RUN rm -rf node_modules/.pnpm/@temporalio+core-bridge@*/node_modules/@temporalio/core-bridge/sdk-core
 COPY apps/api/src apps/api/src
 COPY packages/config/src packages/config/src
 COPY packages/core/src packages/core/src
