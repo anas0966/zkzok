@@ -1,5 +1,5 @@
 /**
- * What the audit log records (P1-07): every action with its category, so the admin can
+ * What the audit log records (P1-07; products and inventory in P2-11): every action with its category, so the admin can
  * filter by type and describe each event in its own language. Dependency-free, so the
  * browser can import it (`@zkzok/core/audit/catalog`).
  * @module audit
@@ -29,13 +29,38 @@ export const AUDIT_ACTIONS = [
   'security.twoFactorDisabled',
   'security.passkeyAdded',
   'security.passkeyRemoved',
+  'product.deleted',
+  'product.statusChanged',
+  'product.pricesChanged',
+  'product.marketPricesChanged',
+  'product.collectionsDeleted',
+  'product.importStarted',
+  'product.importFinished',
+  'inventory.adjusted',
+  'inventory.transferSent',
+  'inventory.transferReceived',
+  'inventory.transferCancelled',
+  'inventory.shareMoved',
+  'inventory.locationCreated',
+  'inventory.locationArchived',
+  'inventory.locationRestored',
+  'inventory.locationLinked',
+  'inventory.locationUnlinked',
+  'inventory.settingsChanged',
 ] as const;
 
 /** One recorded action. */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 /** The filter types of screen 86. */
-export const AUDIT_CATEGORIES = ['store', 'role', 'team', 'security'] as const;
+export const AUDIT_CATEGORIES = [
+  'store',
+  'role',
+  'team',
+  'security',
+  'product',
+  'inventory',
+] as const;
 
 /** One filter type. */
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];

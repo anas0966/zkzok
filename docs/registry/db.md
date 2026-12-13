@@ -236,7 +236,7 @@ runInTransaction(client: DatabaseClient, work: (client: DatabaseClient) => Promi
 - **Returns:** What the work returns.
 - **Throws:** Whatever the work throws, after rolling everything back.
 - **Calls:** —
-- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.removeTeamMember`](team.md#removeteammember), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited), [`imports.markProductImportFinished`](imports.md#markproductimportfinished), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.removeTeamMember`](team.md#removeteammember), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `runInTenantContext` — what each service opens inside it.
 
 ### `runMigrations`

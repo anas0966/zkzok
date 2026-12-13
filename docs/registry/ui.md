@@ -449,7 +449,7 @@ readInitials(name: string): string
 - **Param `name`:** A person's or store's name.
 - **Returns:** The initials, upper-cased.
 - **Calls:** —
-- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher), [`admin.ActivityPage`](admin.md#activitypage), [`admin.MorePage`](admin.md#morepage)
+- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher), [`admin.MorePage`](admin.md#morepage)
 - **See:** `Avatar` — shows them when there is no picture.
 
 ### `readPreferredColorTheme`

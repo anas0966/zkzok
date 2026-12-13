@@ -2,7 +2,24 @@
 
 # Module `audit`
 
-6 functions · calls into: accounts, db, identity
+8 functions · calls into: accounts, core, db, identity
+
+### `buildAuditNameList`
+
+Keeps an event's list of names short: how many there were, and the first five (P2-11), so deleting a thousand products does not write a thousand titles.
+
+```ts
+buildAuditNameList(names: readonly string[]): {
+  readonly count: number;
+  readonly names: string[];
+}
+```
+
+- **File:** `packages/core/src/modules/audit/service.ts:111`
+- **Param `names`:** Titles or names of what the action touched.
+- **Returns:** The count and the first names.
+- **Calls:** —
+- **Called by:** [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion)
 
 ### `listAuditEvents`
 
@@ -12,7 +29,7 @@ Reads an account's log, newest first, with screen 86's filters and a cursor. The
 listAuditEvents(client: DatabaseClient, userId: string, accountId: string, filters: AuditEventFilters): Promise<AuditEventPage>
 ```
 
-- **File:** `packages/core/src/modules/audit/service.ts:263`
+- **File:** `packages/core/src/modules/audit/service.ts:280`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks.
 - **Param `accountId`:** The account.
@@ -44,7 +61,7 @@ Reads an action's category.
 readAuditCategory(action: AuditAction): AuditCategory
 ```
 
-- **File:** `packages/core/src/modules/audit/catalog.ts:67`
+- **File:** `packages/core/src/modules/audit/catalog.ts:92`
 - **Param `action`:** The action.
 - **Returns:** Its category.
 - **Calls:** —
@@ -65,7 +82,7 @@ recordAuditEvent(client: DatabaseClient, actor: AuditActor, { accountId, storeId
 - **Returns:** Resolves once written.
 - **Throws:** Error when the database refuses it (the surrounding transaction then rolls back).
 - **Calls:** [`audit.readAuditCategory`](audit.md#readauditcategory), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited)
+- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`audit.runAudited`](audit.md#runaudited), [`imports.markProductImportFinished`](imports.md#markproductimportfinished)
 - **See:** `runAudited` — the usual way in.
 
 ### `recordUserSecurityEvent`
@@ -76,13 +93,31 @@ Records a security event on every account the person belongs to, so each account
 recordUserSecurityEvent(client: DatabaseClient, { userId, action, ip, details = {} }: SecurityEventInput): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/audit/service.ts:162`
+- **File:** `packages/core/src/modules/audit/service.ts:179`
 - **Param `client`:** The database client.
 - **Param `event`:** The person, the action, their address and details.
 - **Returns:** How many accounts it was recorded on.
 - **Calls:** [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`audit.maskIpAddress`](audit.md#maskipaddress), [`audit.recordAuditEvent`](audit.md#recordauditevent), [`db.runInTransaction`](db.md#runintransaction), [`identity.listUserProfiles`](identity.md#listuserprofiles)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `createIdentityAuth` — reports these through `recordSecurityEvent`.
+
+### `runAccountAudited`
+
+Runs an action for the signed-in person and records the event `describe` gives.
+
+```ts
+runAccountAudited(context: GraphqlContext, work: (client: DatabaseClient, userId: string) => Promise<T>, describe: ( result: T, client: DatabaseClient, userId: string, ) => AuditEventInput | null | Promise<AuditEventInput | null>): Promise<T>
+```
+
+- **File:** `packages/core/src/modules/audit/graphql-audited.ts:27`
+- **Param `context`:** The request context.
+- **Param `work`:** The action; receives the transaction's client and the person.
+- **Param `describe`:** The event for the action's result (it may read through the same client), or `null` to record nothing.
+- **Returns:** What the action returned.
+- **Throws:** GraphQLError when the action is refused; nothing is recorded then.
+- **Calls:** [`audit.runAudited`](audit.md#runaudited), [`core.readAuditOrigin`](core.md#readauditorigin), [`core.requireViewer`](core.md#requireviewer)
+- **Called by:** [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **See:** `runAudited` — the transaction.
 
 ### `runAudited`
 
@@ -92,7 +127,7 @@ Runs an action and records what it did, in one transaction: if either fails, nei
 runAudited(client: DatabaseClient, origin: AuditOrigin, work: (client: DatabaseClient) => Promise<T>, describe: ( result: T, client: DatabaseClient, ) => | AuditEventInput | readonly AuditEventInput[] | Promise<AuditEventInput | readonly AuditEventInput[]>): Promise<T>
 ```
 
-- **File:** `packages/core/src/modules/audit/service.ts:114`
+- **File:** `packages/core/src/modules/audit/service.ts:131`
 - **Param `client`:** The database client.
 - **Param `origin`:** The signed-in person and their address.
 - **Param `work`:** The action; receives the transaction's client to pass to the services.
@@ -100,5 +135,5 @@ runAudited(client: DatabaseClient, origin: AuditOrigin, work: (client: DatabaseC
 - **Returns:** What the action returned.
 - **Throws:** Whatever the action or the recording throws, after rolling both back.
 - **Calls:** [`audit.maskIpAddress`](audit.md#maskipaddress), [`audit.recordAuditEvent`](audit.md#recordauditevent), [`db.runInTransaction`](db.md#runintransaction)
-- **Called by:** —
+- **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited)
 - **See:** `recordAuditEvent` — each event.

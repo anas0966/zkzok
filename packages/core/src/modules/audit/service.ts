@@ -98,6 +98,23 @@ export async function recordAuditEvent(
   );
 }
 
+/** How many names an event keeps; the rest are only counted. */
+const AUDIT_NAME_LIMIT = 5;
+
+/**
+ * Keeps an event's list of names short: how many there were, and the first five (P2-11),
+ * so deleting a thousand products does not write a thousand titles.
+ *
+ * @param names - Titles or names of what the action touched.
+ * @returns The count and the first names.
+ */
+export function buildAuditNameList(names: readonly string[]): {
+  readonly count: number;
+  readonly names: string[];
+} {
+  return { count: names.length, names: names.slice(0, AUDIT_NAME_LIMIT) };
+}
+
 /**
  * Runs an action and records what it did, in one transaction: if either fails, neither
  * remains.

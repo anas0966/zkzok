@@ -1,10 +1,11 @@
 /**
  * A store's stock across the matrix, against the real API (P2-08, screens 16 and 15): an owner
- * adjusts a quantity on the inventory screen with a reason, finds it in the history, and sees
- * the new stock in the products list, with no accessibility violations.
+ * adjusts a quantity on the inventory screen with a reason, finds it in the history, sees
+ * the new stock in the products list, and finds the adjustment in the activity log (P2-11),
+ * with no accessibility violations.
  */
 import { expect, test } from '@playwright/test';
-import { formatNumber } from '@zkzok/i18n';
+import { createTranslator, formatNumber } from '@zkzok/i18n';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
 import {
   ADMIN_URL,
@@ -71,4 +72,22 @@ test('an owner adjusts stock and sees it in the history and the products list', 
         matchMessage(text['admin.products.stock.inStock'], { count: formatNumber(locale, 7) }),
       ),
   ).toBeVisible();
+
+  // Screen 86 (P2-11): the adjustment is in the activity log, under the inventory type.
+  await page.goto(`${ADMIN_URL}/activity`);
+  await page.getByRole('combobox', { name: text['admin.activity.filter.type'] }).click();
+  await page.getByRole('option', { name: text['admin.activity.type.inventory'] }).click();
+  const translate = createTranslator(locale, text);
+  await expect(
+    page
+      .getByText(
+        translate('admin.activity.action.inventory.adjusted', {
+          delta: formatNumber(locale, -3, { signDisplay: 'exceptZero' }),
+          reason: 'damaged',
+          onHand: 7,
+        }),
+      )
+      .first(),
+  ).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
 });

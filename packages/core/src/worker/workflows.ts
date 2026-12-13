@@ -50,7 +50,10 @@ export async function runProductImport(input: RunProductImportInput): Promise<vo
       totals.updated += counts.updated;
       totals.failed += counts.failed;
     }
-    await activities.finishImport(input.tenant, input.importId);
+    await activities.finishImport(input.tenant, input.importId, {
+      status: 'succeeded',
+      ...totals,
+    });
     await activities.recordOutcome(input.tenant, input.jobId, {
       status: 'succeeded',
       result: totals,
@@ -58,7 +61,10 @@ export async function runProductImport(input: RunProductImportInput): Promise<vo
   } catch (error) {
     const cancelled = isCancellation(error);
     await CancellationScope.nonCancellable(async () => {
-      await activities.finishImport(input.tenant, input.importId);
+      await activities.finishImport(input.tenant, input.importId, {
+        status: cancelled ? 'cancelled' : 'failed',
+        ...totals,
+      });
       await activities.recordOutcome(
         input.tenant,
         input.jobId,

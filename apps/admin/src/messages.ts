@@ -5,6 +5,7 @@
  */
 import type { SupportedLocale } from '@zkzok/i18n';
 import type sharedEn from '@zkzok/i18n/messages/en.json';
+import type activityEn from '../messages/activity/en.json';
 import type adminEn from '../messages/en.json';
 import type inventoryEn from '../messages/inventory/en.json';
 import type productsEn from '../messages/products/en.json';
@@ -61,5 +62,24 @@ export async function loadInventoryCatalog(locale: SupportedLocale): Promise<typ
     locale === 'ar'
       ? await import('../messages/inventory/ar.json')
       : await import('../messages/inventory/en.json');
+  return messages.default;
+}
+
+/** The activity log's keys (screen 86 and the recent activity card), on top of the admin's. */
+export type ActivityCatalog = AdminCatalog & typeof activityEn;
+
+/**
+ * Loads one language's activity-log messages, with the log's screens (P2-11: they left the
+ * first page's catalog, which only needs the log's title).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadProductCatalog - the products section's.
+ */
+export async function loadActivityCatalog(locale: SupportedLocale): Promise<typeof activityEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/activity/ar.json')
+      : await import('../messages/activity/en.json');
   return messages.default;
 }

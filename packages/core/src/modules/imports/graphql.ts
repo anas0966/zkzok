@@ -21,6 +21,7 @@ import {
   type ImportField,
   type ImportIssue,
 } from './rules.ts';
+import { runStoreAudited } from '../stores/index.ts';
 import type { ImportCounts, ImportOptions } from './schema.ts';
 import {
   checkProductImport,
@@ -220,15 +221,30 @@ export function registerImportGraphql(): void {
       description: 'Starts a previewed import as a background job.',
       authScopes: requireStoreArea('products', 'edit'),
       args: { storeId: t.arg.id({ required: true }), id: t.arg.id({ required: true }) },
-      resolve: (_root, { storeId, id }, context) => {
+      resolve: async (_root, { storeId, id }, context) => {
         const signedIn = requireViewer(context);
-        return startProductImport(
+        const started = await startProductImport(
           signedIn.database,
           context.jobs,
           signedIn.viewer.userId,
           storeId,
           id,
         ).catch(rethrowAsGraphqlError);
+        // The worker already has the job, so the start is recorded after it, not in its
+        // transaction (the worker must see the import committed). A job that could not start
+        // leaves the import previewed and records nothing.
+        return runStoreAudited(
+          context,
+          storeId,
+          () => Promise.resolve(started),
+          (record) =>
+            record.status === 'importing'
+              ? {
+                  action: 'product.importStarted',
+                  details: { fileName: record.fileName, count: record.counts?.products ?? 0 },
+                }
+              : null,
+        );
       },
     }),
   }));

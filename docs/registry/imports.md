@@ -2,7 +2,7 @@
 
 # Module `imports`
 
-24 functions · calls into: catalog, core, db, inventory, jobs, permissions, stores
+24 functions · calls into: audit, catalog, core, db, inventory, jobs, permissions, stores
 
 ### `checkProductImport`
 
@@ -49,7 +49,7 @@ Counts the products an import's file plans, for the batches.
 countImportProducts(context: ImportRunContext, importId: string): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/imports/run.ts:90`
+- **File:** `packages/core/src/modules/imports/run.ts:91`
 - **Param `context`:** Database, storage and the starter's context.
 - **Param `importId`:** The import.
 - **Returns:** How many planned products there are.
@@ -105,18 +105,20 @@ findProductImport(client: DatabaseClient, userId: string, storeId: string, impor
 
 ### `markProductImportFinished`
 
-Marks an import finished (its job records how it ended).
+Marks an import finished and records how it ended in the audit log, in one transaction (P2-11: by "System", tagged with the store). Its job records the outcome separately.
 
 ```ts
-markProductImportFinished(context: ImportRunContext, importId: string): Promise<void>
+markProductImportFinished(context: ImportRunContext, importId: string, ending: ImportEnding): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/imports/run.ts:313`
+- **File:** `packages/core/src/modules/imports/run.ts:331`
 - **Param `context`:** Database and the starter's context.
 - **Param `importId`:** The import.
+- **Param `ending`:** The job's status and the products created, updated and failed.
 - **Returns:** Resolves once recorded.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`audit.recordAuditEvent`](audit.md#recordauditevent), [`db.runInTenantContext`](db.md#runintenantcontext), [`db.runInTransaction`](db.md#runintransaction)
 - **Called by:** [`core.createJobActivities`](core.md#createjobactivities)
+- **See:** `recordAuditEvent` — the event.
 
 ### `normalizeHeader`
 
@@ -279,9 +281,9 @@ Registers the imports module's types and fields on the shared builder.
 registerImportGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/imports/graphql.ts:143`
+- **File:** `packages/core/src/modules/imports/graphql.ts:144`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`core.removeNullFields`](core.md#removenullfields), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.findProductImport`](imports.md#findproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload), [`imports.scanProductImport`](imports.md#scanproductimport), [`imports.startProductImport`](imports.md#startproductimport)
+- **Calls:** [`core.removeNullFields`](core.md#removenullfields), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.findProductImport`](imports.md#findproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload), [`imports.scanProductImport`](imports.md#scanproductimport), [`imports.startProductImport`](imports.md#startproductimport), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
 
@@ -331,7 +333,7 @@ Imports one batch of an import's planned products (those not done yet), records 
 runProductImportBatch(context: ImportRunContext, jobId: string, importId: string, range: { readonly offset: number; readonly limit: number }): Promise<ImportBatchCounts>
 ```
 
-- **File:** `packages/core/src/modules/imports/run.ts:269`
+- **File:** `packages/core/src/modules/imports/run.ts:270`
 - **Param `context`:** Database, storage and the starter's context.
 - **Param `jobId`:** The job, for its progress.
 - **Param `importId`:** The import.

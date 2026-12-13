@@ -54,5 +54,6 @@ export {
   markProductImportFinished,
   runProductImportBatch,
   type ImportBatchCounts,
+  type ImportEnding,
   type ImportRunContext,
 } from './run.ts';

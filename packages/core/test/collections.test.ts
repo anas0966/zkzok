@@ -287,6 +287,7 @@ describe('collections', () => {
     expect(refused.code).toBe('FORBIDDEN');
     expect(await deleteCollections(client, owner, storeId, [created.collection.id])).toEqual({
       deleted: 1,
+      titles: ['Ramadan gifts'],
       releasedMediaIds: [],
     });
     expect(await listCollections(client, owner, storeId)).toEqual([]);

@@ -1,0 +1,168 @@
+// Every query and mutation field's scope against an explicit table (docs/tasks/
+// P2-11-permissions-audit.md): which area and level a field needs, in a store or across an
+// account. A new field without a line here, or a scope that differs, fails the build.
+// `signedIn` fields name a record, not its store or account, so their services check the
+// permission (tested with each feature).
+import { isObjectType, type GraphQLFieldMap } from 'graphql';
+import { describe, expect, it } from 'vitest';
+import { createGraphqlSchema } from '../src/graphql/index.ts';
+
+const schema = createGraphqlSchema();
+
+/** Arguments every scope function may read; the ids do not matter, only their place. */
+const SCOPE_ARGUMENTS = { storeId: 'store', accountId: 'account', id: 'record' };
+
+/**
+ * Reads a field's scope as `store:<area>:<level>`, `account:<area>:<level>`, or the plain
+ * scope's name (`signedIn`, `public`).
+ *
+ * @param scopes - The field's `authScopes` option, an object or a function of its arguments.
+ * @returns The scope, written the same way as the table below.
+ */
+function describeFieldScope(scopes: unknown): string {
+  const resolved = (
+    typeof scopes === 'function'
+      ? (scopes as (...input: unknown[]) => unknown)(null, SCOPE_ARGUMENTS, {}, {})
+      : scopes
+  ) as Record<string, unknown>;
+  const names = Object.keys(resolved).sort();
+  return names
+    .map((name) => {
+      const value = resolved[name] as { area?: string; access?: string } | boolean;
+      if (name === 'storeAccess' || name === 'accountAccess') {
+        const access = value as { area: string; access: string };
+        return `${name === 'storeAccess' ? 'store' : 'account'}:${access.area}:${access.access}`;
+      }
+      return name;
+    })
+    .join('+');
+}
+
+/**
+ * Lists each root field with its scope.
+ *
+ * @param fields - The root type's fields.
+ * @returns Field name to scope.
+ */
+function listFieldScopes(fields: GraphQLFieldMap<unknown, unknown>): Record<string, string> {
+  return Object.fromEntries(
+    Object.values(fields).map((field) => {
+      const options = field.extensions['pothosOptions'] as { authScopes?: unknown } | undefined;
+      return [field.name, describeFieldScope(options?.authScopes)];
+    }),
+  );
+}
+
+/** Query fields and the scope each needs. */
+const QUERY_SCOPES: Record<string, string> = {
+  accountRoles: 'account:settings:view',
+  activityLog: 'account:settings:view',
+  backgroundJob: 'store:products:view',
+  backgroundJobs: 'store:products:view',
+  catalogFacets: 'store:products:view',
+  collection: 'store:products:view',
+  collectionPreview: 'store:products:view',
+  collections: 'store:products:view',
+  inventoryMovements: 'store:products:view',
+  invitation: 'public',
+  location: 'account:warehouses:view',
+  locationStock: 'account:warehouses:view',
+  locations: 'account:warehouses:view',
+  myAccounts: 'signedIn',
+  myStores: 'signedIn',
+  product: 'store:products:view',
+  productImport: 'store:products:view',
+  productStock: 'store:products:view',
+  products: 'store:products:view',
+  setupOptions: 'signedIn',
+  // null for a store the person has no role in
+  store: 'signedIn',
+  storeInventorySettings: 'store:settings:view',
+  storeLocations: 'store:settings:view',
+  storeStock: 'store:products:view',
+  storeStockLocations: 'store:products:view',
+  subdomainAvailability: 'signedIn',
+  teamInvitations: 'account:settings:view',
+  teamMembers: 'account:settings:view',
+  transfer: 'account:warehouses:view',
+  transferStock: 'account:warehouses:edit',
+  transfers: 'account:warehouses:view',
+  viewer: 'signedIn',
+};
+
+/** Mutation fields and the scope each needs. */
+const MUTATION_SCOPES: Record<string, string> = {
+  // the invited address, in the service
+  acceptInvitation: 'signedIn',
+  adjustInventory: 'store:products:edit',
+  // the account owner only, in the service
+  archiveStore: 'signedIn',
+  cancelBackgroundJob: 'store:products:edit',
+  cancelTransfer: 'account:warehouses:edit',
+  checkProductImport: 'store:products:edit',
+  chooseStorePlan: 'store:settings:edit',
+  confirmMediaUpload: 'store:products:edit',
+  createCollection: 'store:products:edit',
+  createLocation: 'account:warehouses:edit',
+  createProduct: 'store:products:edit',
+  createRole: 'account:settings:edit',
+  // an owner of the chosen account, in the service
+  createStore: 'signedIn',
+  createStoreLocation: 'store:settings:edit',
+  createTransfer: 'account:warehouses:edit',
+  deleteCollections: 'store:products:edit',
+  deleteMedia: 'store:products:edit',
+  deleteProductTranslation: 'store:products:edit',
+  deleteProducts: 'store:products:edit',
+  // the role’s account: settings edit, in the service
+  deleteRole: 'signedIn',
+  inviteTeamMember: 'account:settings:edit',
+  linkStoreLocation: 'store:settings:edit',
+  receiveTransfer: 'account:warehouses:edit',
+  removeTeamMember: 'account:settings:edit',
+  reorderStoreLocations: 'store:settings:edit',
+  requestMediaUpload: 'store:products:edit',
+  requestProductImportUpload: 'store:products:edit',
+  // the invitation’s account: settings edit, in the service
+  resendInvitation: 'signedIn',
+  // the account owner only, in the service
+  restoreStore: 'signedIn',
+  // the invitation’s account: settings edit, in the service
+  revokeInvitation: 'signedIn',
+  saveProductTranslation: 'store:products:edit',
+  saveStoreInventorySettings: 'store:settings:edit',
+  saveVariantMarketPrices: 'store:products:edit',
+  scanProductImport: 'store:products:edit',
+  sendTransfer: 'account:warehouses:edit',
+  setCollectionsPublished: 'store:products:edit',
+  setLocationArchived: 'account:warehouses:edit',
+  setProductMedia: 'store:products:edit',
+  setProductsStatus: 'store:products:edit',
+  startProductImport: 'store:products:edit',
+  // the account owner only, in the service
+  transferAccountOwnership: 'signedIn',
+  unlinkStoreLocation: 'store:settings:edit',
+  updateCollection: 'store:products:edit',
+  updateLocation: 'account:warehouses:edit',
+  updateProduct: 'store:products:edit',
+  // the role’s account: settings edit, in the service
+  updateRole: 'signedIn',
+  updateStoreDetails: 'store:settings:edit',
+  updateStoreLocation: 'store:settings:edit',
+  updateStoreMarkets: 'store:settings:edit',
+  updateTeamMember: 'account:settings:edit',
+};
+
+describe('permission matrix', () => {
+  it('gives every query field the scope of the table', () => {
+    const query = schema.getQueryType();
+    if (!isObjectType(query)) throw new Error('missing root type');
+    expect(listFieldScopes(query.getFields())).toEqual(QUERY_SCOPES);
+  });
+
+  it('gives every mutation field the scope of the table', () => {
+    const mutation = schema.getMutationType();
+    if (!isObjectType(mutation)) throw new Error('missing root type');
+    expect(listFieldScopes(mutation.getFields())).toEqual(MUTATION_SCOPES);
+  });
+});

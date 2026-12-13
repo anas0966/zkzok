@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-47 functions · calls into: core, db, jobs, media, permissions
+48 functions · calls into: audit, core, db, jobs, media, permissions, stores
 
 ### `buildCollectionFilter`
 
@@ -28,7 +28,7 @@ Builds the SQL test on `products` for "is in this collection", for other modules
 buildCollectionMembershipFilter(tx: TenantTransaction, collectionId: string): Promise<SQL>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:654`
+- **File:** `packages/core/src/modules/catalog/collections.ts:656`
 - **Param `tx`:** The store's transaction.
 - **Param `collectionId`:** The collection.
 - **Returns:** The test: picked products for a manual collection, its conditions otherwise.
@@ -145,7 +145,7 @@ Deletes products (their variants, options, translations and images' places go wi
 deleteProducts(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<CatalogDeletion>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:583`
+- **File:** `packages/core/src/modules/catalog/service.ts:585`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -237,7 +237,7 @@ findProduct(client: DatabaseClient, userId: string, storeId: string, productId: 
 - **Returns:** The details.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`catalog.requireProductDetails`](catalog.md#requireproductdetails), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql)
 
 ### `findStoreCollection`
 
@@ -325,13 +325,28 @@ Lists the product types, vendors and tags a store's products use, for the filter
 listCatalogFacets(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:660`
+- **File:** `packages/core/src/modules/catalog/service.ts:663`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
 - **Returns:** The values in use, sorted.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
+
+### `listChangedPriceVariants`
+
+Lists the variants whose price, compare-at price or cost changed in a save (P2-11: the audit log records price changes, not every save). New and removed variants do not count.
+
+```ts
+listChangedPriceVariants(before: readonly VariantPrices[], after: readonly VariantPrices[]): string[]
+```
+
+- **File:** `packages/core/src/modules/catalog/rules.ts:212`
+- **Param `before`:** The variants before the save.
+- **Param `after`:** The variants after it.
+- **Returns:** The ids of the variants whose prices changed.
+- **Calls:** —
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 
 ### `listCollections`
@@ -427,7 +442,7 @@ Tells which of some images a product or a collection of the store still uses, so
 listUsedMediaIds(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Set<string>>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:615`
+- **File:** `packages/core/src/modules/catalog/service.ts:618`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `mediaIds`:** The images.
 - **Returns:** The ones still in use.
@@ -503,9 +518,9 @@ Registers the catalog's (and the editor's media) types and fields on the shared 
 registerCatalogGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/catalog/graphql.ts:304`
+- **File:** `packages/core/src/modules/catalog/graphql.ts:305`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.removeNullFields`](core.md#removenullfields), [`core.requireViewer`](core.md#requireviewer), [`jobs.scheduleMediaExpiry`](jobs.md#schedulemediaexpiry), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload)
+- **Calls:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.listCatalogFacets`](catalog.md#listcatalogfacets), [`catalog.listChangedPriceVariants`](catalog.md#listchangedpricevariants), [`catalog.listProducts`](catalog.md#listproducts), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.setProductsStatus`](catalog.md#setproductsstatus), [`catalog.updateProduct`](catalog.md#updateproduct), [`core.removeNullFields`](core.md#removenullfields), [`core.requireViewer`](core.md#requireviewer), [`jobs.scheduleMediaExpiry`](jobs.md#schedulemediaexpiry), [`media.confirmMediaUpload`](media.md#confirmmediaupload), [`media.deleteMedia`](media.md#deletemedia), [`media.requestMediaUpload`](media.md#requestmediaupload), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
 
@@ -532,10 +547,10 @@ Registers translations and market prices: the `Product` fields that read them an
 registerProductLocalizationGraphql(productType: ObjectRef<typeof builder.$inferSchemaTypes, ProductDetails>): void
 ```
 
-- **File:** `packages/core/src/modules/catalog/localization-graphql.ts:196`
+- **File:** `packages/core/src/modules/catalog/localization-graphql.ts:197`
 - **Param `productType`:** The `Product` type, to add the fields to.
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`core.requireViewer`](core.md#requireviewer)
+- **Calls:** [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
 - **See:** `registerCatalogGraphql` — which calls it.
 
@@ -590,22 +605,24 @@ requireProductDetails(tx: TenantTransaction, productId: string): Promise<Product
 
 ### `runCatalogDeletion`
 
-Runs a catalog deletion for the signed-in person, then starts the cleanup of the images it released (the deletion stands even when no job can start).
+Runs a catalog deletion for the signed-in person and records it with the titles deleted (in one transaction), then starts the cleanup of the images it released (the deletion stands even when no job can start).
 
 ```ts
-runCatalogDeletion(context: GraphqlContext, storeId: string, ids: readonly (string | number)[], remove: ( client: DatabaseClient, userId: string, storeId: string, ids: readonly string[], ) => Promise<CatalogDeletion>): Promise<number>
+runCatalogDeletion(context: GraphqlContext, storeId: string, ids: readonly (string | number)[], action: 'product.deleted' | 'product.collectionsDeleted', remove: ( client: DatabaseClient, userId: string, storeId: string, ids: readonly string[], ) => Promise<CatalogDeletion>): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/catalog/deletion-graphql.ts:27`
+- **File:** `packages/core/src/modules/catalog/deletion-graphql.ts:29`
 - **Param `context`:** The request context.
 - **Param `storeId`:** The store.
 - **Param `ids`:** The items to delete.
+- **Param `action`:** What the log calls it (`product.deleted`, `product.collectionsDeleted`).
 - **Param `remove`:** The service that deletes them (`deleteProducts`, `deleteCollections`).
 - **Returns:** How many were deleted.
 - **Throws:** GraphQLError when the deletion is refused.
-- **Calls:** [`core.requireViewer`](core.md#requireviewer), [`jobs.startMediaCleanup`](jobs.md#startmediacleanup)
+- **Calls:** [`audit.buildAuditNameList`](audit.md#buildauditnamelist), [`core.requireViewer`](core.md#requireviewer), [`jobs.startMediaCleanup`](jobs.md#startmediacleanup), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql)
 - **See:** `startMediaCleanup` — the cleanup job.
+- **See:** `runStoreAudited` — the record.
 
 ### `runCatalogWrite`
 
@@ -683,7 +700,7 @@ Shows or hides collections on the online store in one go.
 setCollectionsPublished(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:626`
+- **File:** `packages/core/src/modules/catalog/collections.ts:628`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (needs products: edit).
 - **Param `storeId`:** The store.

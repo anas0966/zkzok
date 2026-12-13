@@ -4,9 +4,14 @@ import { compareCatalogs } from '@zkzok/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
+import activityAr from '../messages/activity/ar.json' with { type: 'json' };
+import activityEn from '../messages/activity/en.json' with { type: 'json' };
+import inventoryAr from '../messages/inventory/ar.json' with { type: 'json' };
+import inventoryEn from '../messages/inventory/en.json' with { type: 'json' };
 import productsAr from '../messages/products/ar.json' with { type: 'json' };
 import productsEn from '../messages/products/en.json' with { type: 'json' };
 import { fetchApiHealth } from '../src/api.ts';
+import { createFakeLocation, createFakeShare, fakeInventory } from './fake-inventory.ts';
 import {
   AuthRequestError,
   readAuthErrorMessageKey,
@@ -34,6 +39,11 @@ import {
   type FakeStore,
 } from './admin-harness.tsx';
 
+// Radix selects use pointer capture and scroll the chosen option into view; jsdom has neither.
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.releasePointerCapture = () => undefined;
+Element.prototype.scrollIntoView = () => undefined;
+
 // Answers /api/health/ready with the given status code and body.
 function stubHealth(status: number, body: unknown): void {
   vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify(body), { status })));
@@ -47,10 +57,14 @@ describe('admin messages', () => {
   it('has the same keys and arguments in Arabic and English', () => {
     expect(compareCatalogs(en, ar)).toEqual([]);
     expect(compareCatalogs(productsEn, productsAr)).toEqual([]);
+    expect(compareCatalogs(inventoryEn, inventoryAr)).toEqual([]);
+    expect(compareCatalogs(activityEn, activityAr)).toEqual([]);
   });
 
-  it('keeps the products section’s keys out of the first-load catalog', () => {
-    const shared = Object.keys(productsEn).filter((key) => key in en);
+  it('keeps the sections’ keys out of the first-load catalog', () => {
+    const shared = [productsEn, inventoryEn, activityEn].flatMap((section) =>
+      Object.keys(section).filter((key) => key in en),
+    );
     expect(shared).toEqual([]);
   });
 });
@@ -781,7 +795,11 @@ describe('team (screens 09, 10, 55)', () => {
   // An owner (the signed-in person), an accountant and a member without two-factor.
   function seedTeam(): void {
     fakeState.roles = [
-      fakeRole('role-accountant', 'Accountant', 'accountant', { orders: 'view', payouts: 'edit' }),
+      fakeRole('role-accountant', 'Accountant', 'accountant', {
+        orders: 'view',
+        payouts: 'edit',
+        warehouses: 'view',
+      }),
       fakeRole('role-support', 'Support', 'support', { orders: 'view', customers: 'edit' }),
     ];
     fakeState.members = [
@@ -838,6 +856,14 @@ describe('team (screens 09, 10, 55)', () => {
 
   it('invites someone with a role per store, previewing the role read-only', async () => {
     seedTeam();
+    fakeInventory.locations = [
+      createFakeLocation({ name: 'Amman Central', stores: [createFakeShare('store-done')] }),
+      createFakeLocation({
+        name: 'Old Depot',
+        archived: true,
+        stores: [createFakeShare('store-done')],
+      }),
+    ];
     const { requests } = stubApi({ signedIn: true });
     renderAdmin('/team');
     await userEvent.click(await screen.findByRole('button', { name: 'Invite member' }));
@@ -858,6 +884,14 @@ describe('team (screens 09, 10, 55)', () => {
     expect(
       within(dialog).getByRole('radio', { name: cellName('Customers', 'Edit') }),
     ).toBeDisabled();
+    // Shared warehouses (P2-11): a summary of what the chosen roles reach, not a switch.
+    expect(within(dialog).getByText('No access to shared warehouses')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /Role in .?Odeh Home/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Accountant' }));
+    expect(within(dialog).getByText('Access to shared warehouses')).toBeInTheDocument();
+    expect(within(dialog).getByText(/Amman Central.? · view stock/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('combobox', { name: /Role in .?Odeh Home/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Support' }));
     await userEvent.click(
       within(dialog).getByRole('checkbox', { name: 'Require two-factor authentication' }),
     );
@@ -1059,6 +1093,30 @@ describe('activity log (screen 86) and recent activity', () => {
     });
     const csv = await files[0]?.text();
     expect(csv).toContain('"Lina Khalil","Odeh Home"');
+  });
+
+  it('describes product and stock events, and filters by their types', async () => {
+    seedTeamForActivity();
+    const { requests } = stubApi({ signedIn: true });
+    renderAdmin('/activity');
+    await userEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+    expect(
+      await screen.findByText(/Deleted 7 products: .?Linen Shirt and Clay Mug/u),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Adjusted stock by .?-3.? \(Damaged\), now 9/u)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Inventory' }));
+    await vi.waitFor(() => {
+      const filtered = requests
+        .filter((r) => String(r.body['query']).includes('activityLog'))
+        .at(-1)?.body['variables'] as { filter: Record<string, unknown> };
+      expect(filtered.filter).toEqual({ periodDays: 7, category: 'inventory' });
+    });
+    cleanup();
+    stubApi({ signedIn: true });
+    renderAdmin('/activity', 'ar');
+    await userEvent.click(await screen.findByRole('button', { name: 'تحميل المزيد' }));
+    expect(await screen.findByText(/عدّل المخزون بمقدار \W*3\W* \(تالف\)/u)).toBeInTheDocument();
   });
 
   it('shows the latest events on the stores page, in Arabic too', async () => {

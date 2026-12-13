@@ -8,8 +8,8 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { AUDIT_CATEGORIES, AUDIT_PERIOD_DAYS, type AuditCategory } from '@zkzok/core/audit/catalog';
 import { hasAccess, type RoleTemplate } from '@zkzok/core/permissions/catalog';
-import { formatDate, formatList, type SupportedLocale } from '@zkzok/i18n';
-import { useI18n } from '@zkzok/i18n/react';
+import { formatDate, formatList, formatNumber, type SupportedLocale } from '@zkzok/i18n';
+import { I18nScope, useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
   Avatar,
@@ -34,14 +34,14 @@ import { fetchActivityPage, type ActivityEvent, type ActivityFilter } from './ac
 import { buildCsv, downloadCsvFile } from './csv.ts';
 import { useCurrentAccount } from './current-account.ts';
 import { FilterSelect } from './filter-select.tsx';
-import type { AdminCatalog } from './messages.ts';
+import { loadActivityCatalog, type ActivityCatalog } from './messages.ts';
 import { formatRoleName } from './permission-matrix.tsx';
 
 import { fetchTeamMembers } from './team-api.ts';
 import { MY_STORES_QUERY } from './session.ts';
 
 /** The admin translator. */
-type Translate = ReturnType<typeof useI18n<AdminCatalog>>['t'];
+type Translate = ReturnType<typeof useI18n<ActivityCatalog>>['t'];
 
 /** Events per page of screen 86. */
 const ACTIVITY_PAGE_SIZE = 50;
@@ -50,14 +50,15 @@ const ACTIVITY_PAGE_SIZE = 50;
 const EXPORT_LIMIT = 1000;
 
 /** The label of each period. */
-const PERIOD_LABEL_KEYS: Readonly<Record<(typeof AUDIT_PERIOD_DAYS)[number], keyof AdminCatalog>> =
-  {
-    1: 'admin.activity.period.1',
-    7: 'admin.activity.period.7',
-    30: 'admin.activity.period.30',
-    90: 'admin.activity.period.90',
-    365: 'admin.activity.period.365',
-  };
+const PERIOD_LABEL_KEYS: Readonly<
+  Record<(typeof AUDIT_PERIOD_DAYS)[number], keyof ActivityCatalog>
+> = {
+  1: 'admin.activity.period.1',
+  7: 'admin.activity.period.7',
+  30: 'admin.activity.period.30',
+  90: 'admin.activity.period.90',
+  365: 'admin.activity.period.365',
+};
 
 /** The icon of each type (card and table). */
 const CATEGORY_ICONS: Readonly<Record<AuditCategory, IconName>> = {
@@ -65,6 +66,8 @@ const CATEGORY_ICONS: Readonly<Record<AuditCategory, IconName>> = {
   role: 'shield',
   team: 'users',
   security: 'lock',
+  product: 'box',
+  inventory: 'truck',
 };
 
 /**
@@ -77,6 +80,18 @@ const CATEGORY_ICONS: Readonly<Record<AuditCategory, IconName>> = {
 function readDetailText(details: ActivityEvent['details'], key: string): string {
   const value = details[key];
   return typeof value === 'string' ? value : '';
+}
+
+/**
+ * Reads a number from an event's details (counts, quantities, transfer numbers).
+ *
+ * @param details - The details.
+ * @param key - The value's name.
+ * @returns The number, or 0.
+ */
+function readDetailNumber(details: ActivityEvent['details'], key: string): number {
+  const value = details[key];
+  return typeof value === 'number' ? value : 0;
 }
 
 /**
@@ -129,7 +144,23 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
     name: readDetailText(details, 'roleName'),
   });
   const plan = readDetailText(details, 'plan');
+  const names = Array.isArray(details['names'])
+    ? formatList(locale, (details['names'] as unknown[]).map(String))
+    : '';
   return t(`admin.activity.action.${event.action}`, {
+    names,
+    count: readDetailNumber(details, 'count'),
+    status: readDetailText(details, 'status'),
+    product: readDetailText(details, 'productTitle'),
+    file: readDetailText(details, 'fileName'),
+    created: readDetailNumber(details, 'created'),
+    updated: readDetailNumber(details, 'updated'),
+    delta: formatNumber(locale, readDetailNumber(details, 'delta'), { signDisplay: 'exceptZero' }),
+    reason: readDetailText(details, 'reason'),
+    onHand: readDetailNumber(details, 'onHand'),
+    number: readDetailNumber(details, 'transferNumber'),
+    units: readDetailNumber(details, 'units'),
+    location: readDetailText(details, 'locationName'),
     store: readDetailText(details, 'storeName'),
     role,
     plan:
@@ -233,8 +264,8 @@ function useActivityAccount() {
  *
  * @returns The page.
  */
-export function ActivityPage(): React.JSX.Element {
-  const { t, locale } = useI18n<AdminCatalog>();
+function ActivityScreen(): React.JSX.Element {
+  const { t, locale } = useI18n<ActivityCatalog>();
   const { account, storeNames, canExport } = useActivityAccount();
   const accountId = account?.id ?? '';
   const [search, setSearch] = useState('');
@@ -453,8 +484,8 @@ export function ActivityPage(): React.JSX.Element {
  *
  * @returns The card, or nothing.
  */
-export function RecentActivityCard(): React.JSX.Element | null {
-  const { t, locale } = useI18n<AdminCatalog>();
+function RecentActivityList(): React.JSX.Element | null {
+  const { t, locale } = useI18n<ActivityCatalog>();
   const { account, storeNames, canView } = useActivityAccount();
   const recent = useQuery({
     queryKey: ['activity', account?.id, 'recent'],
@@ -491,5 +522,32 @@ export function RecentActivityCard(): React.JSX.Element | null {
         </ul>
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Screen 86 with the activity log's messages.
+ *
+ * @returns The page.
+ * @see loadActivityCatalog - its messages.
+ */
+export function ActivityPage(): React.JSX.Element {
+  return (
+    <I18nScope loadCatalog={loadActivityCatalog}>
+      <ActivityScreen />
+    </I18nScope>
+  );
+}
+
+/**
+ * The recent activity card of the stores page (07), with the log's messages.
+ *
+ * @returns The card, or nothing for people who may not see the log.
+ */
+export function RecentActivityCard(): React.JSX.Element {
+  return (
+    <I18nScope loadCatalog={loadActivityCatalog}>
+      <RecentActivityList />
+    </I18nScope>
   );
 }

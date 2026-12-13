@@ -564,6 +564,8 @@ export async function setProductsStatus(
 /** What a deletion removed, and the images it released (P2-09). */
 export interface CatalogDeletion {
   readonly deleted: number;
+  /** Titles of the deleted items, for the audit log. */
+  readonly titles: string[];
   /** Images the deleted items used; some may still be used elsewhere. */
   readonly releasedMediaIds: string[];
 }
@@ -596,9 +598,10 @@ export async function deleteProducts(
     const deleted = await tx
       .delete(products)
       .where(inArray(products.id, ids))
-      .returning({ id: products.id });
+      .returning({ id: products.id, title: products.title });
     return {
       deleted: deleted.length,
+      titles: deleted.map((row) => row.title),
       releasedMediaIds: [...new Set(images.map((row) => row.mediaId))],
     };
   });

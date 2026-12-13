@@ -192,3 +192,35 @@ export function isCollectionVisible(
 ): boolean {
   return collection.published && (!collection.publishAt || collection.publishAt <= now);
 }
+
+/** A variant's prices, as saved: price, compare-at price and cost, in minor units. */
+export interface VariantPrices {
+  readonly id: string;
+  readonly priceMinor: number;
+  readonly compareAtPriceMinor: number | null;
+  readonly costMinor?: number | null;
+}
+
+/**
+ * Lists the variants whose price, compare-at price or cost changed in a save (P2-11: the
+ * audit log records price changes, not every save). New and removed variants do not count.
+ *
+ * @param before - The variants before the save.
+ * @param after - The variants after it.
+ * @returns The ids of the variants whose prices changed.
+ */
+export function listChangedPriceVariants(
+  before: readonly VariantPrices[],
+  after: readonly VariantPrices[],
+): string[] {
+  const previous = new Map(before.map((variant) => [variant.id, variant]));
+  return after.flatMap((variant) => {
+    const old = previous.get(variant.id);
+    if (!old) return [];
+    const changed =
+      old.priceMinor !== variant.priceMinor ||
+      old.compareAtPriceMinor !== variant.compareAtPriceMinor ||
+      (old.costMinor ?? null) !== (variant.costMinor ?? null);
+    return changed ? [variant.id] : [];
+  });
+}

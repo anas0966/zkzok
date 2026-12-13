@@ -282,6 +282,19 @@ export const fakeEvents = [
       occurredAt: '2026-11-30T14:05:00.000Z',
     },
   ),
+  // Products and stock (P2-11).
+  fakeEvent(
+    'event-4',
+    'product.deleted',
+    { storeName: 'Odeh Home', count: 7, names: ['Linen Shirt', 'Clay Mug'] },
+    { occurredAt: '2026-11-30T12:00:00.000Z' },
+  ),
+  fakeEvent(
+    'event-5',
+    'inventory.adjusted',
+    { storeName: 'Odeh Home', delta: -3, reason: 'damaged', onHand: 9 },
+    { occurredAt: '2026-11-30T11:00:00.000Z' },
+  ),
 ];
 
 // What the invitation link `good` offers (screen 55).
@@ -323,7 +336,7 @@ export function answerTeamGraphql(
     return reply({
       activityLog:
         after === 'page-2'
-          ? { events: [fakeEvents[2]], nextCursor: null }
+          ? { events: fakeEvents.slice(2), nextCursor: null }
           : { events: fakeEvents.slice(0, 2), nextCursor: 'page-2' },
     });
   }

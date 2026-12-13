@@ -6,7 +6,7 @@
  * recorded, so a retried batch skips it; problems are added to the import's list.
  * @module imports
  */
-import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
+import { runInTenantContext, runInTransaction, type DatabaseClient } from '@zkzok/db';
 import { eq, sql } from 'drizzle-orm';
 import {
   createProduct,
@@ -14,6 +14,7 @@ import {
   setProductMedia,
   updateVariantPrices,
 } from '../catalog/index.ts';
+import { recordAuditEvent, type AuditActor } from '../audit/index.ts';
 import { applyInventoryCount } from '../inventory/index.ts';
 import { updateJobProgress, type JobTenant } from '../jobs/index.ts';
 import { importMediaFromUrl, type MediaStorage, type RemoteFetchOptions } from '../media/index.ts';
@@ -303,21 +304,50 @@ export async function runProductImportBatch(
   return { created, updated, failed };
 }
 
+/** How an import ended, for its audit event: the job's status and what it did. */
+export interface ImportEnding extends ImportBatchCounts {
+  readonly status: 'succeeded' | 'failed' | 'cancelled';
+}
+
+/** The platform as the actor of a worker's event (screen 86 shows "System"). */
+const WORKER_ACTOR: AuditActor = {
+  type: 'system',
+  userId: null,
+  name: '',
+  source: 'system',
+  ipMasked: null,
+};
+
 /**
- * Marks an import finished (its job records how it ended).
+ * Marks an import finished and records how it ended in the audit log, in one transaction
+ * (P2-11: by "System", tagged with the store). Its job records the outcome separately.
  *
  * @param context - Database and the starter's context.
  * @param importId - The import.
+ * @param ending - The job's status and the products created, updated and failed.
  * @returns Resolves once recorded.
+ * @see recordAuditEvent - the event.
  */
 export async function markProductImportFinished(
   context: ImportRunContext,
   importId: string,
+  ending: ImportEnding,
 ): Promise<void> {
-  await runInTenantContext(context.client, context.tenant, (tx) =>
-    tx
-      .update(productImports)
-      .set({ status: 'finished', updatedAt: new Date() })
-      .where(eq(productImports.id, importId)),
-  );
+  const { tenant } = context;
+  await runInTransaction(context.client, async (client) => {
+    const [record] = await runInTenantContext(client, tenant, (tx) =>
+      tx
+        .update(productImports)
+        .set({ status: 'finished', updatedAt: new Date() })
+        .where(eq(productImports.id, importId))
+        .returning({ fileName: productImports.fileName }),
+    );
+    if (!record) return;
+    await recordAuditEvent(client, WORKER_ACTOR, {
+      accountId: tenant.accountId,
+      storeIds: [tenant.storeId],
+      action: 'product.importFinished',
+      details: { fileName: record.fileName, ...ending },
+    });
+  });
 }

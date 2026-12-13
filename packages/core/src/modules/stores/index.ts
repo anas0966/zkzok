@@ -20,6 +20,7 @@ export {
   StoreType,
   registerStoreGraphql,
 } from './graphql.ts';
+export { runStoreAudited, type StoreAuditEntry } from './audit-graphql.ts';
 export { SETUP_STEPS, stores, storeSubdomains, type SetupStep } from './schema.ts';
 export {
   StoreSetupError,
@@ -28,6 +29,8 @@ export {
   chooseStorePlan,
   createStore,
   findUserStore,
+  readStoreAuditTarget,
+  type StoreAuditTarget,
   findUserStoreAccount,
   listAccountStoreNames,
   listUserStores,

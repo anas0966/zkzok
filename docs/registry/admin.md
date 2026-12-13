@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-279 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+281 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -61,16 +61,17 @@ AccountSwitcher(): React.JSX.Element | null
 
 ### `ActivityPage`
 
-Screen 86: the account's activity log.
+Screen 86 with the activity log's messages.
 
 ```ts
 ActivityPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/activity-page.tsx:236`
+- **File:** `apps/admin/src/activity-page.tsx:534`
 - **Returns:** The page.
-- **Calls:** [`admin.buildCsv`](admin.md#buildcsv), [`admin.downloadCsvFile`](admin.md#downloadcsvfile), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`i18n.useI18n`](i18n.md#usei18n), [`ui.readInitials`](ui.md#readinitials)
+- **Calls:** —
 - **Called by:** —
+- **See:** `loadActivityCatalog` — its messages.
 
 ### `addOwnStoreLocation`
 
@@ -271,7 +272,7 @@ buildCsv(headings: readonly string[], rows: readonly (readonly string[])[]): str
 - **Param `rows`:** The cells, row by row.
 - **Returns:** The CSV text, with a BOM so spreadsheets read Arabic correctly.
 - **Calls:** —
-- **Called by:** [`admin.ActivityPage`](admin.md#activitypage), [`admin.buildImportTemplateCsv`](admin.md#buildimporttemplatecsv), [`admin.buildIssuesCsv`](admin.md#buildissuescsv), [`admin.buildStockCsv`](admin.md#buildstockcsv)
+- **Called by:** [`admin.buildImportTemplateCsv`](admin.md#buildimporttemplatecsv), [`admin.buildIssuesCsv`](admin.md#buildissuescsv), [`admin.buildStockCsv`](admin.md#buildstockcsv)
 
 ### `buildImportTemplateCsv`
 
@@ -922,7 +923,7 @@ Builds the cache key prefix of an account's team (members and invitations).
 createTeamQueryKey(accountId: string): readonly ["team", string]
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:58`
+- **File:** `apps/admin/src/team-dialogs.tsx:67`
 - **Param `accountId`:** The account.
 - **Returns:** The query key.
 - **Calls:** —
@@ -1018,6 +1019,22 @@ describeProductStatus(t: Translate, row: { readonly status: ProductStatus; reado
 - **Calls:** —
 - **Called by:** —
 
+### `describeSharedWarehouseAccess`
+
+Sums up what the chosen roles give on shared warehouses (screen 10, P2-11): the highest `warehouses` level among them, and the shared, active warehouses linked to the chosen stores. A summary only: the roles decide, and each store sees only its own stock there.
+
+```ts
+describeSharedWarehouseAccess(chosen: readonly { readonly storeId: string; readonly permissions: readonly ({ readonly area: PermissionArea } & MatrixGrant)[]; }[], locations: readonly { readonly name: string; readonly shared: boolean; readonly archived: boolean; readonly stores: readonly { readonly storeId: string }[]; }[]): SharedWarehouseAccess
+```
+
+- **File:** `apps/admin/src/permission-matrix.tsx:85`
+- **Param `chosen`:** The chosen stores, each with its role's permissions.
+- **Param `locations`:** The account's locations the inviter can see, with their stores.
+- **Returns:** The level and the warehouses' names.
+- **Calls:** [`admin.readMatrixGrants`](admin.md#readmatrixgrants), [`permissions.hasAccess`](permissions.md#hasaccess)
+- **Called by:** —
+- **See:** `hasAccess` — the level comparison.
+
 ### `describeStoreLocationType`
 
 A store location's type as the table shows it: shared warehouse, shared third party, or the store's own.
@@ -1075,7 +1092,7 @@ downloadCsvFile(name: string, text: string): void
 - **Param `text`:** Its content.
 - **Returns:** Nothing.
 - **Calls:** —
-- **Called by:** [`admin.ActivityPage`](admin.md#activitypage)
+- **Called by:** —
 
 ### `enableTwoFactor`
 
@@ -1124,7 +1141,7 @@ fetchActivityPage(accountId: string, filter: ActivityFilter, first: number, afte
 - **Returns:** The page.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ActivityPage`](admin.md#activitypage), [`admin.RecentActivityCard`](admin.md#recentactivitycard)
+- **Called by:** —
 
 ### `fetchAllStoreStock`
 
@@ -1524,7 +1541,7 @@ fetchTeamMembers(accountId: string): Promise<readonly TeamMember[]>
 - **Returns:** Owners first, then members.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.ActivityPage`](admin.md#activitypage), [`admin.StoresPage`](admin.md#storespage), [`admin.TeamPage`](admin.md#teampage)
+- **Called by:** [`admin.StoresPage`](admin.md#storespage), [`admin.TeamPage`](admin.md#teampage)
 
 ### `fetchTransferList`
 
@@ -1684,7 +1701,7 @@ The name to show for a role: templates in the admin's language, custom roles as 
 formatRoleName(t: ReturnType<typeof useI18n<AdminCatalog>>['t'], role: { readonly template: RoleTemplate | null; readonly name: string }): string
 ```
 
-- **File:** `apps/admin/src/permission-matrix.tsx:42`
+- **File:** `apps/admin/src/permission-matrix.tsx:43`
 - **Param `t`:** The admin translator.
 - **Param `role`:** The role's template and stored name.
 - **Returns:** The name.
@@ -1787,7 +1804,7 @@ Screen 10: invite someone with a role per store, the two-factor condition and an
 InviteMemberDialog({ accountId, stores, roles, onDone, }: InviteMemberDialogProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:251`
+- **File:** `apps/admin/src/team-dialogs.tsx:304`
 - **Param `props`:** Account, its stores and roles, and what to do when sent.
 - **Returns:** The dialog's content.
 - **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
@@ -1895,6 +1912,21 @@ listTransferActions(status: TransferStatus): ('send' | 'receive' | 'cancel')[]
 - **Calls:** —
 - **Called by:** —
 
+### `loadActivityCatalog`
+
+Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).
+
+```ts
+loadActivityCatalog(locale: SupportedLocale): Promise<typeof activityEn>
+```
+
+- **File:** `apps/admin/src/messages.ts:79`
+- **Param `locale`:** The language.
+- **Returns:** The section's messages.
+- **Calls:** —
+- **Called by:** —
+- **See:** `loadProductCatalog` — the products section's.
+
 ### `loadAdminCatalog`
 
 Loads one language's catalog: the shared messages merged with the admin's own.
@@ -1903,7 +1935,7 @@ Loads one language's catalog: the shared messages merged with the admin's own.
 loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
 ```
 
-- **File:** `apps/admin/src/messages.ts:22`
+- **File:** `apps/admin/src/messages.ts:23`
 - **Param `locale`:** The language.
 - **Returns:** Its merged catalog.
 - **Calls:** —
@@ -1934,7 +1966,7 @@ Loads one language's inventory messages, with the inventory routes (not the firs
 loadInventoryCatalog(locale: SupportedLocale): Promise<typeof inventoryEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:59`
+- **File:** `apps/admin/src/messages.ts:60`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -1949,7 +1981,7 @@ Loads one language's products-section messages. They ship with the product route
 loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:41`
+- **File:** `apps/admin/src/messages.ts:42`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2038,7 +2070,7 @@ MediaCard({ storeId, items, onChange, readOnly, maxItems = MEDIA_LIMITS.perProdu
 MemberAccessDialog({ accountId, member, stores, roles, onDone, }: MemberDialogProps & { readonly stores: readonly TeamStore[]; readonly roles: readonly AccountRole[]; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:398`
+- **File:** `apps/admin/src/team-dialogs.tsx:452`
 - **Param `props`:** Account, member, the account's stores and roles, and what to do when done.
 - **Returns:** The dialog's content.
 - **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
@@ -2265,7 +2297,7 @@ The matrix (screen 85): one row per area with none / view / edit (a radio group 
 PermissionMatrix({ permissions, disabled, onChange, title, description, }: PermissionMatrixProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/permission-matrix.tsx:73`
+- **File:** `apps/admin/src/permission-matrix.tsx:123`
 - **Param `props`:** The grants, whether editing is allowed, the change handler, and headings.
 - **Returns:** The card with the table.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -2523,11 +2555,11 @@ Turns the API's matrix rows into grants per area (missing areas read as none).
 readMatrixGrants(rows: readonly ({ readonly area: PermissionArea } & MatrixGrant)[]): Record<PermissionArea, MatrixGrant>
 ```
 
-- **File:** `apps/admin/src/permission-matrix.tsx:55`
+- **File:** `apps/admin/src/permission-matrix.tsx:56`
 - **Param `rows`:** One row per area.
 - **Returns:** The grants.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.describeSharedWarehouseAccess`](admin.md#describesharedwarehouseaccess)
 
 ### `readMediaOrigins`
 
@@ -2636,7 +2668,7 @@ Maps a refused team request to the message the dialog shows.
 readTeamErrorKey(error: unknown): keyof AdminCatalog
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:66`
+- **File:** `apps/admin/src/team-dialogs.tsx:75`
 - **Param `error`:** What the request threw.
 - **Returns:** The message key.
 - **Calls:** —
@@ -2686,15 +2718,15 @@ readVerifyEmailSearch(search: Record<string, unknown>): VerifyEmailSearch
 
 ### `RecentActivityCard`
 
-"Recent activity" (Figma 07): the five latest events with a link to the log. Hidden for people who may not see the log.
+The recent activity card of the stores page (07), with the log's messages.
 
 ```ts
-RecentActivityCard(): React.JSX.Element | null
+RecentActivityCard(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/activity-page.tsx:456`
-- **Returns:** The card, or nothing.
-- **Calls:** [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`i18n.useI18n`](i18n.md#usei18n)
+- **File:** `apps/admin/src/activity-page.tsx:547`
+- **Returns:** The card, or nothing for people who may not see the log.
+- **Calls:** —
 - **Called by:** —
 
 ### `RemoveMemberDialog`
@@ -2705,7 +2737,7 @@ RecentActivityCard(): React.JSX.Element | null
 RemoveMemberDialog({ accountId, member, onDone, }: MemberDialogProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:466`
+- **File:** `apps/admin/src/team-dialogs.tsx:521`
 - **Param `props`:** Account, member and what to do when done.
 - **Returns:** The dialog's content.
 - **Calls:** [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
@@ -3582,7 +3614,7 @@ Figma 09b: make another member the owner. Needs a member with two-factor on, and
 TransferOwnershipDialog({ accountId, accountName, members, initialUserId, onDone, }: TransferOwnershipDialogProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/team-dialogs.tsx:530`
+- **File:** `apps/admin/src/team-dialogs.tsx:585`
 - **Param `props`:** Account, members, the preselected one, and what to do when done.
 - **Returns:** The dialog's content.
 - **Calls:** [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.transferOwnership`](admin.md#transferownership), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)

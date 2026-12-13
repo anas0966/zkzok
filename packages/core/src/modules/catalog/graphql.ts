@@ -24,13 +24,14 @@ import {
   type MediaAsset,
   type MediaWidth,
 } from '../media/index.ts';
+import { runStoreAudited } from '../stores/index.ts';
 import type { ProductDetails, ProductOption, ProductVariant } from './access.ts';
 import { scheduleMediaExpiry } from '../jobs/index.ts';
 import { registerCollectionGraphql } from './collections-graphql.ts';
 import { runCatalogDeletion } from './deletion-graphql.ts';
 import { registerProductLocalizationGraphql } from './localization-graphql.ts';
 import { setProductMedia } from './media.ts';
-import { PRODUCT_STATUSES } from './rules.ts';
+import { PRODUCT_STATUSES, listChangedPriceVariants } from './rules.ts';
 import {
   createProduct,
   deleteProducts,
@@ -385,15 +386,26 @@ export function registerCatalogGraphql(): void {
           id: t.arg.id({ required: true }),
           input: t.arg({ type: ProductInputType, required: true }),
         },
-        resolve: (_root, { storeId, id, input }, context) => {
-          const signedIn = requireViewer(context);
-          return updateProduct(
-            signedIn.database,
-            signedIn.viewer.userId,
+        resolve: async (_root, { storeId, id, input }, context) => {
+          // A price change is recorded (P2-11); other edits are not.
+          const { after } = await runStoreAudited(
+            context,
             storeId,
-            id,
-            convertProductInput(input),
-          ).catch(rethrowAsGraphqlError);
+            async (client, userId) => ({
+              before: await findProduct(client, userId, storeId, id),
+              after: await updateProduct(client, userId, storeId, id, convertProductInput(input)),
+            }),
+            ({ before, after }) => {
+              const changed = listChangedPriceVariants(before.variants, after.variants);
+              return changed.length === 0
+                ? null
+                : {
+                    action: 'product.pricesChanged',
+                    details: { productTitle: after.product.title, count: changed.length },
+                  };
+            },
+          );
+          return after;
         },
       }),
       setProductsStatus: t.int({
@@ -404,23 +416,23 @@ export function registerCatalogGraphql(): void {
           ids: t.arg.idList({ required: true }),
           status: t.arg({ type: ProductStatusEnum, required: true }),
         },
-        resolve: (_root, { storeId, ids, status }, context) => {
-          const signedIn = requireViewer(context);
-          return setProductsStatus(
-            signedIn.database,
-            signedIn.viewer.userId,
+        resolve: (_root, { storeId, ids, status }, context) =>
+          runStoreAudited(
+            context,
             storeId,
-            ids.map(String),
-            status,
-          ).catch(rethrowAsGraphqlError);
-        },
+            (client, userId) => setProductsStatus(client, userId, storeId, ids.map(String), status),
+            (changed) =>
+              changed === 0
+                ? null
+                : { action: 'product.statusChanged', details: { status, count: changed } },
+          ),
       }),
       deleteProducts: t.int({
         description: 'Deletes products; returns how many were deleted.',
         authScopes: readEditScope,
         args: { storeId: t.arg.id({ required: true }), ids: t.arg.idList({ required: true }) },
         resolve: (_root, { storeId, ids }, context) =>
-          runCatalogDeletion(context, storeId, ids, deleteProducts),
+          runCatalogDeletion(context, storeId, ids, 'product.deleted', deleteProducts),
       }),
       setProductMedia: t.field({
         type: [MediaImageType],

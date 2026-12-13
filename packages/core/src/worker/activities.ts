@@ -18,6 +18,7 @@ import {
   markProductImportFinished,
   runProductImportBatch,
   type ImportBatchCounts,
+  type ImportEnding,
 } from '../modules/imports/index.ts';
 import {
   deleteMediaRecords,
@@ -59,7 +60,7 @@ export interface JobActivities {
     offset: number,
     limit: number,
   ): Promise<ImportBatchCounts>;
-  finishImport(tenant: JobTenant, importId: string): Promise<void>;
+  finishImport(tenant: JobTenant, importId: string, ending: ImportEnding): Promise<void>;
 }
 
 /**
@@ -171,14 +172,15 @@ export function createJobActivities(dependencies: JobActivityDependencies): JobA
       return runProductImportBatch(importContext(tenant), jobId, importId, { offset, limit });
     },
     /**
-     * Marks an import finished.
+     * Marks an import finished and records how it ended.
      *
      * @param tenant - The store's context.
      * @param importId - The import.
+     * @param ending - The job's status and counts.
      * @returns Resolves once recorded.
      */
-    async finishImport(tenant, importId) {
-      await markProductImportFinished(importContext(tenant), importId);
+    async finishImport(tenant, importId, ending) {
+      await markProductImportFinished(importContext(tenant), importId, ending);
     },
   };
 }

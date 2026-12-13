@@ -510,21 +510,19 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 236,
+      "line": 534,
       "signature": "(): React.JSX.Element",
-      "summary": "Screen 86: the account's activity log.",
+      "summary": "Screen 86 with the activity log's messages.",
       "params": [],
       "returns": "The page.",
       "throws": [],
-      "see": [],
-      "calls": [
-        "admin.buildCsv",
-        "admin.downloadCsvFile",
-        "admin.fetchActivityPage",
-        "admin.fetchTeamMembers",
-        "i18n.useI18n",
-        "ui.readInitials"
+      "see": [
+        {
+          "target": "loadActivityCatalog",
+          "reason": "its messages."
+        }
       ],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -847,7 +845,6 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.ActivityPage",
         "admin.buildImportTemplateCsv",
         "admin.buildIssuesCsv",
         "admin.buildStockCsv"
@@ -1987,7 +1984,7 @@
       "name": "createTeamQueryKey",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 58,
+      "line": 67,
       "signature": "(accountId: string): readonly [\"team\", string]",
       "summary": "Builds the cache key prefix of an account's team (members and invitations).",
       "params": [
@@ -2158,6 +2155,38 @@
       "calledBy": []
     },
     {
+      "id": "admin.describeSharedWarehouseAccess",
+      "name": "describeSharedWarehouseAccess",
+      "module": "admin",
+      "file": "apps/admin/src/permission-matrix.tsx",
+      "line": 85,
+      "signature": "(chosen: readonly { readonly storeId: string; readonly permissions: readonly ({ readonly area: PermissionArea } & MatrixGrant)[]; }[], locations: readonly { readonly name: string; readonly shared: boolean; readonly archived: boolean; readonly stores: readonly { readonly storeId: string }[]; }[]): SharedWarehouseAccess",
+      "summary": "Sums up what the chosen roles give on shared warehouses (screen 10, P2-11): the highest `warehouses` level among them, and the shared, active warehouses linked to the chosen stores. A summary only: the roles decide, and each store sees only its own stock there.",
+      "params": [
+        {
+          "name": "chosen",
+          "description": "The chosen stores, each with its role's permissions."
+        },
+        {
+          "name": "locations",
+          "description": "The account's locations the inviter can see, with their stores."
+        }
+      ],
+      "returns": "The level and the warehouses' names.",
+      "throws": [],
+      "see": [
+        {
+          "target": "hasAccess",
+          "reason": "the level comparison."
+        }
+      ],
+      "calls": [
+        "admin.readMatrixGrants",
+        "permissions.hasAccess"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.describeStoreLocationType",
       "name": "describeStoreLocationType",
       "module": "admin",
@@ -2247,9 +2276,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "admin.ActivityPage"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.enableTwoFactor",
@@ -2341,10 +2368,7 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": [
-        "admin.ActivityPage",
-        "admin.RecentActivityCard"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.fetchAllStoreStock",
@@ -3021,7 +3045,6 @@
         "admin.requestGraphql"
       ],
       "calledBy": [
-        "admin.ActivityPage",
         "admin.StoresPage",
         "admin.TeamPage"
       ]
@@ -3300,7 +3323,7 @@
       "name": "formatRoleName",
       "module": "admin",
       "file": "apps/admin/src/permission-matrix.tsx",
-      "line": 42,
+      "line": 43,
       "signature": "(t: ReturnType<typeof useI18n<AdminCatalog>>['t'], role: { readonly template: RoleTemplate | null; readonly name: string }): string",
       "summary": "The name to show for a role: templates in the admin's language, custom roles as named.",
       "params": [
@@ -3470,7 +3493,7 @@
       "name": "InviteMemberDialog",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 251,
+      "line": 304,
       "signature": "({ accountId, stores, roles, onDone, }: InviteMemberDialogProps): React.JSX.Element",
       "summary": "Screen 10: invite someone with a role per store, the two-factor condition and an expiry. Render inside a `Dialog`.",
       "params": [
@@ -3652,11 +3675,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.loadActivityCatalog",
+      "name": "loadActivityCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 79,
+      "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
+      "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadProductCatalog",
+          "reason": "the products section's."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.loadAdminCatalog",
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 22,
+      "line": 23,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -3711,7 +3759,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 59,
+      "line": 60,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -3736,7 +3784,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 41,
+      "line": 42,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -3903,7 +3951,7 @@
       "name": "MemberAccessDialog",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 398,
+      "line": 452,
       "signature": "({ accountId, member, stores, roles, onDone, }: MemberDialogProps & { readonly stores: readonly TeamStore[]; readonly roles: readonly AccountRole[]; }): React.JSX.Element",
       "summary": "\"Edit access\": the member's role in each store the person manages.",
       "params": [
@@ -4276,7 +4324,7 @@
       "name": "PermissionMatrix",
       "module": "admin",
       "file": "apps/admin/src/permission-matrix.tsx",
-      "line": 73,
+      "line": 123,
       "signature": "({ permissions, disabled, onChange, title, description, }: PermissionMatrixProps): React.JSX.Element",
       "summary": "The matrix (screen 85): one row per area with none / view / edit (a radio group per row) and export (a checkbox, only with view or edit).",
       "params": [
@@ -4662,7 +4710,7 @@
       "name": "readMatrixGrants",
       "module": "admin",
       "file": "apps/admin/src/permission-matrix.tsx",
-      "line": 55,
+      "line": 56,
       "signature": "(rows: readonly ({ readonly area: PermissionArea } & MatrixGrant)[]): Record<PermissionArea, MatrixGrant>",
       "summary": "Turns the API's matrix rows into grants per area (missing areas read as none).",
       "params": [
@@ -4675,7 +4723,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.describeSharedWarehouseAccess"
+      ]
     },
     {
       "id": "admin.readMediaOrigins",
@@ -4836,7 +4886,7 @@
       "name": "readTeamErrorKey",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 66,
+      "line": 75,
       "signature": "(error: unknown): keyof AdminCatalog",
       "summary": "Maps a refused team request to the message the dialog shows.",
       "params": [
@@ -4929,17 +4979,14 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 456,
-      "signature": "(): React.JSX.Element | null",
-      "summary": "\"Recent activity\" (Figma 07): the five latest events with a link to the log. Hidden for people who may not see the log.",
+      "line": 547,
+      "signature": "(): React.JSX.Element",
+      "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
-      "returns": "The card, or nothing.",
+      "returns": "The card, or nothing for people who may not see the log.",
       "throws": [],
       "see": [],
-      "calls": [
-        "admin.fetchActivityPage",
-        "i18n.useI18n"
-      ],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -4947,7 +4994,7 @@
       "name": "RemoveMemberDialog",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 466,
+      "line": 521,
       "signature": "({ accountId, member, onDone, }: MemberDialogProps): React.JSX.Element",
       "summary": "\"Remove from team\": confirms, then removes the member at once.",
       "params": [
@@ -6499,7 +6546,7 @@
       "name": "TransferOwnershipDialog",
       "module": "admin",
       "file": "apps/admin/src/team-dialogs.tsx",
-      "line": 530,
+      "line": 585,
       "signature": "({ accountId, accountName, members, initialUserId, onDone, }: TransferOwnershipDialogProps): React.JSX.Element",
       "summary": "Figma 09b: make another member the owner. Needs a member with two-factor on, and the account's name typed exactly.",
       "params": [
@@ -7912,11 +7959,33 @@
       "calledBy": []
     },
     {
+      "id": "audit.buildAuditNameList",
+      "name": "buildAuditNameList",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/service.ts",
+      "line": 111,
+      "signature": "(names: readonly string[]): {\n  readonly count: number;\n  readonly names: string[];\n}",
+      "summary": "Keeps an event's list of names short: how many there were, and the first five (P2-11), so deleting a thousand products does not write a thousand titles.",
+      "params": [
+        {
+          "name": "names",
+          "description": "Titles or names of what the action touched."
+        }
+      ],
+      "returns": "The count and the first names.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.runCatalogDeletion"
+      ]
+    },
+    {
       "id": "audit.listAuditEvents",
       "name": "listAuditEvents",
       "module": "audit",
       "file": "packages/core/src/modules/audit/service.ts",
-      "line": 263,
+      "line": 280,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, filters: AuditEventFilters): Promise<AuditEventPage>",
       "summary": "Reads an account's log, newest first, with screen 86's filters and a cursor. The caller has checked the asker may see the log (\"settings: view\") and passes the stores they see.",
       "params": [
@@ -7979,7 +8048,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 67,
+      "line": 92,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -8034,7 +8103,8 @@
       ],
       "calledBy": [
         "audit.recordUserSecurityEvent",
-        "audit.runAudited"
+        "audit.runAudited",
+        "imports.markProductImportFinished"
       ]
     },
     {
@@ -8042,7 +8112,7 @@
       "name": "recordUserSecurityEvent",
       "module": "audit",
       "file": "packages/core/src/modules/audit/service.ts",
-      "line": 162,
+      "line": 179,
       "signature": "(client: DatabaseClient, { userId, action, ip, details = {} }: SecurityEventInput): Promise<number>",
       "summary": "Records a security event on every account the person belongs to, so each account's owners see it (screen 86, \"Failed sign-in\"). A person in no account leaves no trace.",
       "params": [
@@ -8075,11 +8145,53 @@
       ]
     },
     {
+      "id": "audit.runAccountAudited",
+      "name": "runAccountAudited",
+      "module": "audit",
+      "file": "packages/core/src/modules/audit/graphql-audited.ts",
+      "line": 27,
+      "signature": "(context: GraphqlContext, work: (client: DatabaseClient, userId: string) => Promise<T>, describe: ( result: T, client: DatabaseClient, userId: string, ) => AuditEventInput | null | Promise<AuditEventInput | null>): Promise<T>",
+      "summary": "Runs an action for the signed-in person and records the event `describe` gives.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request context."
+        },
+        {
+          "name": "work",
+          "description": "The action; receives the transaction's client and the person."
+        },
+        {
+          "name": "describe",
+          "description": "The event for the action's result (it may read through the same client), or `null` to record nothing."
+        }
+      ],
+      "returns": "What the action returned.",
+      "throws": [
+        "GraphQLError when the action is refused; nothing is recorded then."
+      ],
+      "see": [
+        {
+          "target": "runAudited",
+          "reason": "the transaction."
+        }
+      ],
+      "calls": [
+        "audit.runAudited",
+        "core.readAuditOrigin",
+        "core.requireViewer"
+      ],
+      "calledBy": [
+        "inventory.registerInventoryGraphql",
+        "stores.runStoreAudited"
+      ]
+    },
+    {
       "id": "audit.runAudited",
       "name": "runAudited",
       "module": "audit",
       "file": "packages/core/src/modules/audit/service.ts",
-      "line": 114,
+      "line": 131,
       "signature": "(client: DatabaseClient, origin: AuditOrigin, work: (client: DatabaseClient) => Promise<T>, describe: ( result: T, client: DatabaseClient, ) => | AuditEventInput | readonly AuditEventInput[] | Promise<AuditEventInput | readonly AuditEventInput[]>): Promise<T>",
       "summary": "Runs an action and records what it did, in one transaction: if either fails, neither remains.",
       "params": [
@@ -8115,7 +8227,9 @@
         "audit.recordAuditEvent",
         "db.runInTransaction"
       ],
-      "calledBy": []
+      "calledBy": [
+        "audit.runAccountAudited"
+      ]
     },
     {
       "id": "bundle-budget.listInitialScripts",
@@ -8205,7 +8319,7 @@
       "name": "buildCollectionMembershipFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 654,
+      "line": 656,
       "signature": "(tx: TenantTransaction, collectionId: string): Promise<SQL>",
       "summary": "Builds the SQL test on `products` for \"is in this collection\", for other modules' filters (the inventory screen's collection filter, P2-08). A collection not in the store holds none.",
       "params": [
@@ -8458,7 +8572,7 @@
       "name": "deleteProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 583,
+      "line": 585,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<CatalogDeletion>",
       "summary": "Deletes products (their variants, options, translations and images' places go with them), and tells which images they released, so the caller can have unused images cleaned up.",
       "params": [
@@ -8668,7 +8782,8 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "catalog.registerCatalogGraphql"
+        "catalog.registerCatalogGraphql",
+        "catalog.registerProductLocalizationGraphql"
       ]
     },
     {
@@ -8817,7 +8932,7 @@
       "name": "listCatalogFacets",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 660,
+      "line": 663,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>",
       "summary": "Lists the product types, vendors and tags a store's products use, for the filters and the editor's suggestions.",
       "params": [
@@ -8843,6 +8958,32 @@
         "catalog.requireCatalogAccess",
         "db.runInTenantContext"
       ],
+      "calledBy": [
+        "catalog.registerCatalogGraphql"
+      ]
+    },
+    {
+      "id": "catalog.listChangedPriceVariants",
+      "name": "listChangedPriceVariants",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rules.ts",
+      "line": 212,
+      "signature": "(before: readonly VariantPrices[], after: readonly VariantPrices[]): string[]",
+      "summary": "Lists the variants whose price, compare-at price or cost changed in a save (P2-11: the audit log records price changes, not every save). New and removed variants do not count.",
+      "params": [
+        {
+          "name": "before",
+          "description": "The variants before the save."
+        },
+        {
+          "name": "after",
+          "description": "The variants after it."
+        }
+      ],
+      "returns": "The ids of the variants whose prices changed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": [
         "catalog.registerCatalogGraphql"
       ]
@@ -9035,7 +9176,7 @@
       "name": "listUsedMediaIds",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 615,
+      "line": 618,
       "signature": "(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Set<string>>",
       "summary": "Tells which of some images a product or a collection of the store still uses, so a cleanup deletes only the others (P2-09).",
       "params": [
@@ -9188,7 +9329,7 @@
       "name": "registerCatalogGraphql",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/graphql.ts",
-      "line": 304,
+      "line": 305,
       "signature": "(): void",
       "summary": "Registers the catalog's (and the editor's media) types and fields on the shared builder.",
       "params": [],
@@ -9204,6 +9345,7 @@
         "catalog.createProduct",
         "catalog.findProduct",
         "catalog.listCatalogFacets",
+        "catalog.listChangedPriceVariants",
         "catalog.listProducts",
         "catalog.registerCollectionGraphql",
         "catalog.registerProductLocalizationGraphql",
@@ -9216,7 +9358,8 @@
         "jobs.scheduleMediaExpiry",
         "media.confirmMediaUpload",
         "media.deleteMedia",
-        "media.requestMediaUpload"
+        "media.requestMediaUpload",
+        "stores.runStoreAudited"
       ],
       "calledBy": [
         "core.createGraphqlSchema"
@@ -9263,7 +9406,7 @@
       "name": "registerProductLocalizationGraphql",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/localization-graphql.ts",
-      "line": 196,
+      "line": 197,
       "signature": "(productType: ObjectRef<typeof builder.$inferSchemaTypes, ProductDetails>): void",
       "summary": "Registers translations and market prices: the `Product` fields that read them and the mutations that save them.",
       "params": [
@@ -9282,9 +9425,11 @@
       ],
       "calls": [
         "catalog.deleteProductTranslation",
+        "catalog.findProduct",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
-        "core.requireViewer"
+        "core.requireViewer",
+        "stores.runStoreAudited"
       ],
       "calledBy": [
         "catalog.registerCatalogGraphql"
@@ -9412,9 +9557,9 @@
       "name": "runCatalogDeletion",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/deletion-graphql.ts",
-      "line": 27,
-      "signature": "(context: GraphqlContext, storeId: string, ids: readonly (string | number)[], remove: ( client: DatabaseClient, userId: string, storeId: string, ids: readonly string[], ) => Promise<CatalogDeletion>): Promise<number>",
-      "summary": "Runs a catalog deletion for the signed-in person, then starts the cleanup of the images it released (the deletion stands even when no job can start).",
+      "line": 29,
+      "signature": "(context: GraphqlContext, storeId: string, ids: readonly (string | number)[], action: 'product.deleted' | 'product.collectionsDeleted', remove: ( client: DatabaseClient, userId: string, storeId: string, ids: readonly string[], ) => Promise<CatalogDeletion>): Promise<number>",
+      "summary": "Runs a catalog deletion for the signed-in person and records it with the titles deleted (in one transaction), then starts the cleanup of the images it released (the deletion stands even when no job can start).",
       "params": [
         {
           "name": "context",
@@ -9429,6 +9574,10 @@
           "description": "The items to delete."
         },
         {
+          "name": "action",
+          "description": "What the log calls it (`product.deleted`, `product.collectionsDeleted`)."
+        },
+        {
           "name": "remove",
           "description": "The service that deletes them (`deleteProducts`, `deleteCollections`)."
         }
@@ -9441,11 +9590,17 @@
         {
           "target": "startMediaCleanup",
           "reason": "the cleanup job."
+        },
+        {
+          "target": "runStoreAudited",
+          "reason": "the record."
         }
       ],
       "calls": [
+        "audit.buildAuditNameList",
         "core.requireViewer",
-        "jobs.startMediaCleanup"
+        "jobs.startMediaCleanup",
+        "stores.runStoreAudited"
       ],
       "calledBy": [
         "catalog.registerCatalogGraphql",
@@ -9601,7 +9756,7 @@
       "name": "setCollectionsPublished",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 626,
+      "line": 628,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>",
       "summary": "Shows or hides collections on the online store in one go.",
       "params": [
@@ -10012,7 +10167,7 @@
       "name": "createJobActivities",
       "module": "core",
       "file": "packages/core/src/worker/activities.ts",
-      "line": 86,
+      "line": 87,
       "signature": "(dependencies: JobActivityDependencies): JobActivities",
       "summary": "Creates the worker's activities over the database and storage.",
       "params": [
@@ -10214,14 +10369,16 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "audit.runAccountAudited"
+      ]
     },
     {
       "id": "core.removeExpiredUpload",
       "name": "removeExpiredUpload",
       "module": "core",
       "file": "packages/core/src/worker/workflows.ts",
-      "line": 78,
+      "line": 84,
       "signature": "(input: RemoveExpiredUploadInput): Promise<void>",
       "summary": "Waits until an upload's time is up, then deletes it if it is still pending.",
       "params": [
@@ -10265,7 +10422,7 @@
       "name": "removeReleasedMedia",
       "module": "core",
       "file": "packages/core/src/worker/workflows.ts",
-      "line": 91,
+      "line": 97,
       "signature": "(input: RemoveReleasedMediaInput): Promise<void>",
       "summary": "Deletes the images deleted products or collections released, unless still used, and records the job's outcome: succeeded with counts, failed, or cancelled.",
       "params": [
@@ -10355,6 +10512,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "audit.runAccountAudited",
         "catalog.registerCatalogGraphql",
         "catalog.registerCollectionGraphql",
         "catalog.registerProductLocalizationGraphql",
@@ -10952,6 +11110,7 @@
       "calledBy": [
         "audit.recordUserSecurityEvent",
         "audit.runAudited",
+        "imports.markProductImportFinished",
         "team.acceptInvitation",
         "team.removeTeamMember",
         "team.transferAccountOwnership"
@@ -12734,7 +12893,6 @@
         "admin.AcceptInvitePage",
         "admin.AccountNotices",
         "admin.AccountSwitcher",
-        "admin.ActivityPage",
         "admin.AdminShell",
         "admin.ApiStatusBadge",
         "admin.AuthErrorAlert",
@@ -12766,7 +12924,6 @@
         "admin.PickOneDialog",
         "admin.PricingCard",
         "admin.ProfilePage",
-        "admin.RecentActivityCard",
         "admin.RemoveMemberDialog",
         "admin.ResetPasswordPage",
         "admin.RichTextEditor",
@@ -13245,7 +13402,7 @@
       "name": "countImportProducts",
       "module": "imports",
       "file": "packages/core/src/modules/imports/run.ts",
-      "line": 90,
+      "line": 91,
       "signature": "(context: ImportRunContext, importId: string): Promise<number>",
       "summary": "Counts the products an import's file plans, for the batches.",
       "params": [
@@ -13356,9 +13513,9 @@
       "name": "markProductImportFinished",
       "module": "imports",
       "file": "packages/core/src/modules/imports/run.ts",
-      "line": 313,
-      "signature": "(context: ImportRunContext, importId: string): Promise<void>",
-      "summary": "Marks an import finished (its job records how it ended).",
+      "line": 331,
+      "signature": "(context: ImportRunContext, importId: string, ending: ImportEnding): Promise<void>",
+      "summary": "Marks an import finished and records how it ended in the audit log, in one transaction (P2-11: by \"System\", tagged with the store). Its job records the outcome separately.",
       "params": [
         {
           "name": "context",
@@ -13367,13 +13524,24 @@
         {
           "name": "importId",
           "description": "The import."
+        },
+        {
+          "name": "ending",
+          "description": "The job's status and the products created, updated and failed."
         }
       ],
       "returns": "Resolves once recorded.",
       "throws": [],
-      "see": [],
+      "see": [
+        {
+          "target": "recordAuditEvent",
+          "reason": "the event."
+        }
+      ],
       "calls": [
-        "db.runInTenantContext"
+        "audit.recordAuditEvent",
+        "db.runInTenantContext",
+        "db.runInTransaction"
       ],
       "calledBy": [
         "core.createJobActivities"
@@ -13668,7 +13836,7 @@
       "name": "registerImportGraphql",
       "module": "imports",
       "file": "packages/core/src/modules/imports/graphql.ts",
-      "line": 143,
+      "line": 144,
       "signature": "(): void",
       "summary": "Registers the imports module's types and fields on the shared builder.",
       "params": [],
@@ -13688,7 +13856,8 @@
         "imports.findProductImport",
         "imports.requestProductImportUpload",
         "imports.scanProductImport",
-        "imports.startProductImport"
+        "imports.startProductImport",
+        "stores.runStoreAudited"
       ],
       "calledBy": [
         "core.createGraphqlSchema"
@@ -13791,7 +13960,7 @@
       "name": "runProductImportBatch",
       "module": "imports",
       "file": "packages/core/src/modules/imports/run.ts",
-      "line": 269,
+      "line": 270,
       "signature": "(context: ImportRunContext, jobId: string, importId: string, range: { readonly offset: number; readonly limit: number }): Promise<ImportBatchCounts>",
       "summary": "Imports one batch of an import's planned products (those not done yet), records each, and reports the job's progress.",
       "params": [
@@ -15227,7 +15396,7 @@
       "name": "registerInventoryGraphql",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/graphql.ts",
-      "line": 456,
+      "line": 498,
       "signature": "(): void",
       "summary": "Registers the inventory module's types and fields on the shared builder.",
       "params": [],
@@ -15240,6 +15409,7 @@
         }
       ],
       "calls": [
+        "audit.runAccountAudited",
         "core.removeNullFields",
         "core.requireStoreArea",
         "core.requireViewer",
@@ -15269,7 +15439,8 @@
         "inventory.setLocationArchived",
         "inventory.sortStoreLocations",
         "inventory.updateLocation",
-        "inventory.updateStoreLocation"
+        "inventory.updateStoreLocation",
+        "stores.runStoreAudited"
       ],
       "calledBy": [
         "core.createGraphqlSchema"
@@ -17071,6 +17242,7 @@
         "admin.StoresPage",
         "admin.SubscriptionsPage",
         "admin.TeamPage",
+        "admin.describeSharedWarehouseAccess",
         "admin.useCatalogStoreAccess",
         "admin.useInventoryAccount",
         "permissions.checkRoleGrantable",
@@ -18543,7 +18715,7 @@
       "name": "archiveStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 429,
+      "line": 462,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
       "summary": "Archives a store (screen 07): it leaves the lists and switchers, and its settings are frozen until restored. Only an account owner may do it.",
       "params": [
@@ -18640,7 +18812,7 @@
       "name": "checkSubdomainAvailability",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 223,
+      "line": 256,
       "signature": "(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
       "summary": "Checks a subdomain against the rules and the platform-wide registry.",
       "params": [
@@ -18667,7 +18839,7 @@
       "name": "chooseStorePlan",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 386,
+      "line": 419,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>",
       "summary": "Screen 05: records the plan and starts the free trial (no charge before phase 5); completes the wizard. Choosing again keeps the original trial end.",
       "params": [
@@ -18708,7 +18880,7 @@
       "name": "createStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 251,
+      "line": 284,
       "signature": "(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>",
       "summary": "Screen 03: creates a store, and the person's first account when they have none. The address is claimed in the same transaction as the store.",
       "params": [
@@ -19071,6 +19243,43 @@
       ]
     },
     {
+      "id": "stores.readStoreAuditTarget",
+      "name": "readStoreAuditTarget",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 235,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreAuditTarget>",
+      "summary": "Reads where an action in a store is recorded (P2-11): the store's account, the store itself (so only people who see it see the event), and its name as it is now.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (the action's transaction)."
+        },
+        {
+          "name": "userId",
+          "description": "The person who acted."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The target, to spread into an audit event with its action and details.",
+      "throws": [
+        "StoreSetupError `NOT_FOUND` when the store is not theirs (the action would have been refused first)."
+      ],
+      "see": [
+        {
+          "target": "findUserStore",
+          "reason": "the store."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "stores.runStoreAudited"
+      ]
+    },
+    {
       "id": "stores.readStoreStatus",
       "name": "readStoreStatus",
       "module": "stores",
@@ -19121,7 +19330,7 @@
       "name": "restoreStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 447,
+      "line": 480,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
       "summary": "Restores an archived store (screen 07). Only an account owner may do it.",
       "params": [
@@ -19150,6 +19359,58 @@
       ],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "stores.runStoreAudited",
+      "name": "runStoreAudited",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/audit-graphql.ts",
+      "line": 31,
+      "signature": "(context: GraphqlContext, storeId: string, work: (client: DatabaseClient, userId: string) => Promise<T>, describe: (result: T) => StoreAuditEntry | null): Promise<T>",
+      "summary": "Runs a store action for the signed-in person and records it, or records nothing when `describe` answers `null` (e.g. a save that changed no price).",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request context."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "work",
+          "description": "The action; receives the transaction's client and the person."
+        },
+        {
+          "name": "describe",
+          "description": "What to record for the action's result, or `null`."
+        }
+      ],
+      "returns": "What the action returned.",
+      "throws": [
+        "GraphQLError when the action is refused; nothing is recorded then."
+      ],
+      "see": [
+        {
+          "target": "runAccountAudited",
+          "reason": "the transaction."
+        },
+        {
+          "target": "readStoreAuditTarget",
+          "reason": "the account, the store and its name."
+        }
+      ],
+      "calls": [
+        "audit.runAccountAudited",
+        "stores.readStoreAuditTarget"
+      ],
+      "calledBy": [
+        "catalog.registerCatalogGraphql",
+        "catalog.registerProductLocalizationGraphql",
+        "catalog.runCatalogDeletion",
+        "imports.registerImportGraphql",
+        "inventory.registerInventoryGraphql"
+      ]
     },
     {
       "id": "stores.suggestMarketDefaults",
@@ -19198,7 +19459,7 @@
       "name": "updateStoreDetails",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 306,
+      "line": 339,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>",
       "summary": "Screen 03 again (from \"Back\" or settings): saves the details; a new address releases the old one in the same transaction.",
       "params": [
@@ -19236,7 +19497,7 @@
       "name": "updateStoreMarkets",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 350,
+      "line": 383,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>",
       "summary": "Screen 04: saves languages, currencies and markets, and moves the wizard to the plan.",
       "params": [
@@ -20864,7 +21125,6 @@
       "calls": [],
       "calledBy": [
         "admin.AccountSwitcher",
-        "admin.ActivityPage",
         "admin.MorePage"
       ]
     },
@@ -21585,16 +21845,19 @@
     ],
     "audit": [
       "accounts",
+      "core",
       "db",
       "identity"
     ],
     "bundle-budget": [],
     "catalog": [
+      "audit",
       "core",
       "db",
       "jobs",
       "media",
-      "permissions"
+      "permissions",
+      "stores"
     ],
     "config": [],
     "core": [
@@ -21622,6 +21885,7 @@
       "mail"
     ],
     "imports": [
+      "audit",
       "catalog",
       "core",
       "db",
@@ -21631,10 +21895,12 @@
       "stores"
     ],
     "inventory": [
+      "audit",
       "catalog",
       "core",
       "db",
-      "permissions"
+      "permissions",
+      "stores"
     ],
     "jobs": [
       "config",
@@ -21659,6 +21925,7 @@
     "registry": [],
     "stores": [
       "accounts",
+      "audit",
       "core",
       "db"
     ],

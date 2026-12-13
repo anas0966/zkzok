@@ -8,6 +8,8 @@ import { expect, type Page } from '@playwright/test';
 import { waitForEmail } from '@zkzok/testing';
 import sharedAr from '@zkzok/i18n/messages/ar.json' with { type: 'json' };
 import sharedEn from '@zkzok/i18n/messages/en.json' with { type: 'json' };
+import activityAr from '../messages/activity/ar.json' with { type: 'json' };
+import activityEn from '../messages/activity/en.json' with { type: 'json' };
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
 import inventoryAr from '../messages/inventory/ar.json' with { type: 'json' };
@@ -17,8 +19,8 @@ import productsEn from '../messages/products/en.json' with { type: 'json' };
 
 /** The admin's texts with the shared ones (`common.*`), per language (tests find elements by them). */
 export const TEXT = {
-  ar: { ...sharedAr, ...ar, ...productsAr, ...inventoryAr },
-  en: { ...sharedEn, ...en, ...productsEn, ...inventoryEn },
+  ar: { ...sharedAr, ...ar, ...productsAr, ...inventoryAr, ...activityAr },
+  en: { ...sharedEn, ...en, ...productsEn, ...inventoryEn, ...activityEn },
 } as const;
 
 /**

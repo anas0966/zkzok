@@ -7,7 +7,8 @@
  */
 import type { ObjectRef } from '@pothos/core';
 import { builder, requireViewer, rethrowAsGraphqlError } from '../../graphql/builder.ts';
-import { CountryEnum, CurrencyEnum, LanguageEnum } from '../stores/index.ts';
+import { CountryEnum, CurrencyEnum, LanguageEnum, runStoreAudited } from '../stores/index.ts';
+import { findProduct } from './service.ts';
 import type { ProductDetails, ProductTranslation, VariantMarketPrice } from './access.ts';
 import type { ProductTranslationInput } from './inputs.ts';
 import { saveVariantMarketPrices } from './market-prices.ts';
@@ -260,20 +261,31 @@ export function registerProductLocalizationGraphql(
           productId: t.arg.id({ required: true }),
           prices: t.arg({ type: [VariantMarketPriceInputType], required: true }),
         },
-        resolve: (_root, { storeId, productId, prices }, context) => {
-          const signedIn = requireViewer(context);
-          return saveVariantMarketPrices(
-            signedIn.database,
-            signedIn.viewer.userId,
+        resolve: async (_root, { storeId, productId, prices }, context) => {
+          const { saved } = await runStoreAudited(
+            context,
             storeId,
-            productId,
-            prices.map((price) => ({
-              variantId: price.variantId,
-              market: price.market,
-              priceMinor: price.priceMinor,
-              compareAtPriceMinor: price.compareAtPriceMinor ?? null,
-            })),
-          ).catch(rethrowAsGraphqlError);
+            async (client, userId) => ({
+              saved: await saveVariantMarketPrices(
+                client,
+                userId,
+                storeId,
+                productId,
+                prices.map((price) => ({
+                  variantId: price.variantId,
+                  market: price.market,
+                  priceMinor: price.priceMinor,
+                  compareAtPriceMinor: price.compareAtPriceMinor ?? null,
+                })),
+              ),
+              product: await findProduct(client, userId, storeId, productId),
+            }),
+            ({ product, saved: kept }) => ({
+              action: 'product.marketPricesChanged',
+              details: { productTitle: product.product.title, count: kept.length },
+            }),
+          );
+          return saved;
         },
       }),
     };

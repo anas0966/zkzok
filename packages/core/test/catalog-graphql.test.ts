@@ -690,3 +690,136 @@ describe('inventory over GraphQL (P2-07)', () => {
     });
   });
 });
+
+describe('the audit log of products and stock (P2-11)', () => {
+  const ACTIVITY = `query ($accountId: ID!) { activityLog(accountId: $accountId, first: 50) {
+    events { action category storeIds actorName details } } }`;
+
+  interface LoggedEvent {
+    action: string;
+    category: string;
+    storeIds: string[];
+    actorName: string;
+    details: string;
+  }
+
+  // The account's log as a person sees it, newest first, with parsed details.
+  async function readLog(
+    userId: string,
+    accountId: string,
+  ): Promise<(Omit<LoggedEvent, 'details'> & { details: Record<string, unknown> })[]> {
+    const { activityLog } = readData<{ activityLog: { events: LoggedEvent[] } }>(
+      await runAs(userId, ACTIVITY, { accountId }),
+    );
+    return activityLog.events.map((event) => ({
+      ...event,
+      details: JSON.parse(event.details) as Record<string, unknown>,
+    }));
+  }
+
+  it('records price and status changes and deletions, but not other edits or refusals', async () => {
+    const { owner, storeId, accountId } = await createCatalogStore();
+    const { createProduct: shirt } = readData<{ createProduct: ProductResult }>(
+      await runAs(owner, CREATE, { storeId, input: SHIRT }),
+    );
+    const sameInput = {
+      ...SHIRT,
+      variants: shirt.variants.map((variant, index) => ({
+        ...SHIRT.variants[index],
+        id: variant.id,
+      })),
+    };
+    readData(
+      await runAs(owner, UPDATE, {
+        storeId,
+        id: shirt.id,
+        input: { ...sameInput, title: 'Linen Shirt II' },
+      }),
+    );
+    expect(await readLog(owner, accountId)).toEqual([]);
+
+    const repriced = {
+      ...sameInput,
+      variants: sameInput.variants.map((variant, index) =>
+        index === 1 ? { ...variant, priceMinor: 27_000 } : variant,
+      ),
+    };
+    readData(await runAs(owner, UPDATE, { storeId, id: shirt.id, input: repriced }));
+    readData(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $ids: [ID!]!) { setProductsStatus(storeId: $storeId, ids: $ids, status: archived) }`,
+        { storeId, ids: [shirt.id] },
+      ),
+    );
+    const support = await addMemberWithRole(owner, accountId, storeId, 'support');
+    const DELETE = `mutation ($storeId: ID!, $ids: [ID!]!) { deleteProducts(storeId: $storeId, ids: $ids) }`;
+    const refused = await runAs(support, DELETE, { storeId, ids: [shirt.id] });
+    expect(refused.errors?.[0]?.extensions['code']).toBe('FORBIDDEN');
+    readData(await runAs(owner, DELETE, { storeId, ids: [shirt.id] }));
+
+    const log = await readLog(owner, accountId);
+    expect(log.map((event) => event.action)).toEqual([
+      'product.deleted',
+      'product.statusChanged',
+      'product.pricesChanged',
+    ]);
+    expect(log.every((event) => event.category === 'product')).toBe(true);
+    expect(log.every((event) => event.storeIds.join() === storeId)).toBe(true);
+    expect(log[0]?.details).toMatchObject({ count: 1, names: ['Linen Shirt'] });
+    expect(log[1]?.details).toMatchObject({ status: 'archived', count: 1 });
+    expect(log[2]?.details).toMatchObject({ productTitle: 'Linen Shirt', count: 1 });
+  });
+
+  it('records stock moves for the stores they concern, and hides them from other stores', async () => {
+    const { owner, storeId, accountId } = await createCatalogStore();
+    const other = await createCatalogStore(owner, accountId);
+    const { createProduct: cap } = readData<{ createProduct: ProductResult }>(
+      await runAs(owner, CREATE, {
+        storeId,
+        input: { title: 'Cap', variants: [{ priceMinor: 9_000 }] },
+      }),
+    );
+    const { createLocation: warehouse } = readData<{ createLocation: { id: string } }>(
+      await runAs(
+        owner,
+        `mutation ($accountId: ID!, $input: LocationInput!) { createLocation(accountId: $accountId, input: $input) { id } }`,
+        { accountId, input: { name: 'Amman Central', kind: 'warehouse', country: 'JO' } },
+      ),
+    );
+    readData(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $id: ID!) { linkStoreLocation(storeId: $storeId, locationId: $id) { priority } }`,
+        { storeId, id: warehouse.id },
+      ),
+    );
+    readData(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $input: InventoryAdjustmentInput!) { adjustInventory(storeId: $storeId, input: $input) { onHand } }`,
+        {
+          storeId,
+          input: {
+            locationId: warehouse.id,
+            variantId: cap.variants[0]?.id,
+            delta: 12,
+            reason: 'received',
+          },
+        },
+      ),
+    );
+    const log = await readLog(owner, accountId);
+    expect(log.map((event) => [event.action, event.storeIds])).toEqual([
+      ['inventory.adjusted', [storeId]],
+      ['inventory.locationLinked', [storeId]],
+      ['inventory.locationCreated', []],
+    ]);
+    expect(log[0]?.details).toMatchObject({ delta: 12, reason: 'received', onHand: 12 });
+    expect(log[1]?.details).toMatchObject({ locationName: 'Amman Central' });
+
+    // A manager of the other store sees none of it (the warehouse's creation is account-wide).
+    const manager = await addMemberWithRole(owner, accountId, other.storeId, 'manager');
+    expect(await readLog(manager, accountId)).toEqual([]);
+  });
+});

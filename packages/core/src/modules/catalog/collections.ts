@@ -599,12 +599,14 @@ export async function deleteCollections(
   const scope = await requireCatalogAccess(client, userId, storeId, 'edit');
   const ids = parseCatalogInput(PRODUCT_IDS, collectionIds);
   return runInTenantContext(client, scope.context, async (tx) => {
-    const deleted = await tx
-      .delete(collections)
-      .where(inArray(collections.id, ids))
-      .returning({ id: collections.id, imageMediaId: collections.imageMediaId });
+    const deleted = await tx.delete(collections).where(inArray(collections.id, ids)).returning({
+      id: collections.id,
+      title: collections.title,
+      imageMediaId: collections.imageMediaId,
+    });
     return {
       deleted: deleted.length,
+      titles: deleted.map((row) => row.title),
       releasedMediaIds: [
         ...new Set(deleted.flatMap((row) => (row.imageMediaId ? [row.imageMediaId] : []))),
       ],

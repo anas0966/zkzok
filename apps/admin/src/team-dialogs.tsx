@@ -4,8 +4,9 @@
  * always exactly their role (custom changes go through "Create custom role", screen 85).
  * @module admin
  */
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { formatList } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
@@ -14,6 +15,7 @@ import {
   Checkbox,
   DialogContent,
   FormField,
+  Icon,
   Input,
   Select,
   SelectContent,
@@ -26,7 +28,14 @@ import {
 import { useState } from 'react';
 import { GraphqlRequestError } from './graphql-client.ts';
 import type { AdminCatalog } from './messages.ts';
-import { PermissionMatrix, formatRoleName, readMatrixGrants } from './permission-matrix.tsx';
+import { fetchLocationList } from './inventory-api.ts';
+import {
+  PermissionMatrix,
+  describeSharedWarehouseAccess,
+  formatRoleName,
+  readMatrixGrants,
+} from './permission-matrix.tsx';
+import { buildInventoryQueryKey } from './stock-api.ts';
 import type { AccountRole } from './roles-api.ts';
 import {
   removeTeamMemberAccess,
@@ -101,6 +110,7 @@ function chooseDefaultRoleId(roles: readonly AccountRole[]): string | undefined 
 
 /** Props of `StoreAccessFields`. */
 interface StoreAccessFieldsProps {
+  readonly accountId: string;
   readonly stores: readonly TeamStore[];
   readonly roles: readonly AccountRole[];
   readonly value: StoreRoles;
@@ -115,12 +125,26 @@ interface StoreAccessFieldsProps {
  * @returns The fields.
  */
 function StoreAccessFields({
+  accountId,
   stores,
   roles,
   value,
   onChange,
 }: StoreAccessFieldsProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
+  const { t, locale } = useI18n<AdminCatalog>();
+  // Names only: an inviter without warehouse access still sees the level (P2-11).
+  const locations = useQuery({
+    queryKey: buildInventoryQueryKey(accountId, 'locations'),
+    queryFn: () => fetchLocationList(accountId),
+    retry: false,
+  });
+  const warehouses = describeSharedWarehouseAccess(
+    Object.entries(value).map(([storeId, roleId]) => ({
+      storeId,
+      permissions: roles.find((role) => role.id === roleId)?.permissions ?? [],
+    })),
+    locations.data ?? [],
+  );
   const [sameRole, setSameRole] = useState(false);
   const [focusedId, setFocusedId] = useState<string | undefined>(
     () => Object.keys(value)[0] ?? stores[0]?.id,
@@ -197,6 +221,35 @@ function StoreAccessFields({
           />
           {t('admin.team.sameRole')}
         </label>
+        <p className="flex items-start gap-2 text-body-default">
+          <span
+            aria-hidden="true"
+            className={
+              warehouses.level === 'none'
+                ? 'mt-0.5 flex size-4 items-center justify-center rounded-sm border border-border'
+                : 'mt-0.5 flex size-4 items-center justify-center rounded-sm bg-primary text-primary-foreground'
+            }
+          >
+            {warehouses.level !== 'none' && <Icon name="check" size={12} />}
+          </span>
+          <span className="flex flex-col">
+            <span>
+              {warehouses.level === 'none'
+                ? t('admin.team.warehouses.none')
+                : t('admin.team.warehouses.title')}
+            </span>
+            {warehouses.level !== 'none' && (
+              <span className="text-body-small text-muted-foreground">
+                {warehouses.names.length > 0
+                  ? t('admin.team.warehouses.summary', {
+                      names: formatList(locale, warehouses.names),
+                      level: warehouses.level,
+                    })
+                  : t('admin.team.warehouses.levelOnly', { level: warehouses.level })}
+              </span>
+            )}
+          </span>
+        </p>
         <Link
           to="/team/roles/$roleId"
           params={{ roleId: 'new' }}
@@ -365,6 +418,7 @@ export function InviteMemberDialog({
           </FormField>
         </div>
         <StoreAccessFields
+          accountId={accountId}
           stores={stores}
           roles={roles}
           value={storeRoles}
@@ -446,6 +500,7 @@ export function MemberAccessDialog({
           <Alert variant="destructive" title={t(readTeamErrorKey(save.error))} role="alert" />
         )}
         <StoreAccessFields
+          accountId={accountId}
           stores={stores}
           roles={roles}
           value={storeRoles}

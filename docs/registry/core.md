@@ -69,7 +69,7 @@ Creates the worker's activities over the database and storage.
 createJobActivities(dependencies: JobActivityDependencies): JobActivities
 ```
 
-- **File:** `packages/core/src/worker/activities.ts:86`
+- **File:** `packages/core/src/worker/activities.ts:87`
 - **Param `dependencies`:** Database and storage.
 - **Returns:** The activities, by name.
 - **Calls:** [`catalog.listUsedMediaIds`](catalog.md#listusedmediaids), [`db.runInTenantContext`](db.md#runintenantcontext), [`imports.countImportProducts`](imports.md#countimportproducts), [`imports.markProductImportFinished`](imports.md#markproductimportfinished), [`imports.runProductImportBatch`](imports.md#runproductimportbatch), [`jobs.markJobRunning`](jobs.md#markjobrunning), [`jobs.recordJobOutcome`](jobs.md#recordjoboutcome), [`jobs.updateJobProgress`](jobs.md#updatejobprogress), [`media.deleteMediaRecords`](media.md#deletemediarecords)
@@ -169,7 +169,7 @@ readAuditOrigin(context: SignedInGraphqlContext): {
 - **Param `context`:** A signed-in request's context.
 - **Returns:** The person and their address.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited)
 
 ### `removeExpiredUpload`
 
@@ -179,7 +179,7 @@ Waits until an upload's time is up, then deletes it if it is still pending.
 removeExpiredUpload(input: RemoveExpiredUploadInput): Promise<void>
 ```
 
-- **File:** `packages/core/src/worker/workflows.ts:78`
+- **File:** `packages/core/src/worker/workflows.ts:84`
 - **Param `input`:** The store's context, the upload, and how long to wait.
 - **Returns:** Resolves once checked.
 - **Calls:** —
@@ -207,7 +207,7 @@ Deletes the images deleted products or collections released, unless still used, 
 removeReleasedMedia(input: RemoveReleasedMediaInput): Promise<void>
 ```
 
-- **File:** `packages/core/src/worker/workflows.ts:91`
+- **File:** `packages/core/src/worker/workflows.ts:97`
 - **Param `input`:** The store's context, the job, and the images.
 - **Returns:** Resolves once the outcome is recorded.
 - **Throws:** The cancellation, once recorded, so Temporal shows the workflow cancelled.
@@ -259,7 +259,7 @@ requireViewer(context: GraphqlContext): SignedInGraphqlContext
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
 - **Calls:** —
-- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql)
+- **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql)
 
 ### `rethrowAsGraphqlError`
 

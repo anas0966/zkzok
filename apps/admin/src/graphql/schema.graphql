@@ -67,6 +67,8 @@ input AreaPermissionInput {
 }
 
 enum AuditCategory {
+  inventory
+  product
   role
   security
   store

@@ -213,6 +213,39 @@ export async function findUserStore(
   return (await findStoreWithAccount(client, userId, storeId))?.store ?? null;
 }
 
+/** Where a store's audit event goes: its account, the store, and its name for the log. */
+export interface StoreAuditTarget {
+  readonly accountId: string;
+  readonly storeIds: readonly string[];
+  readonly details: { readonly storeName: string };
+}
+
+/**
+ * Reads where an action in a store is recorded (P2-11): the store's account, the store
+ * itself (so only people who see it see the event), and its name as it is now.
+ *
+ * @param client - The database client (the action's transaction).
+ * @param userId - The person who acted.
+ * @param storeId - The store.
+ * @returns The target, to spread into an audit event with its action and details.
+ * @throws StoreSetupError `NOT_FOUND` when the store is not theirs (the action would have
+ *   been refused first).
+ * @see findUserStore - the store.
+ */
+export async function readStoreAuditTarget(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<StoreAuditTarget> {
+  const found = await findStoreWithAccount(client, userId, storeId);
+  if (!found) throw new StoreSetupError('NOT_FOUND');
+  return {
+    accountId: found.accountId,
+    storeIds: [storeId],
+    details: { storeName: found.store.name },
+  };
+}
+
 /**
  * Checks a subdomain against the rules and the platform-wide registry.
  *

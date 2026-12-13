@@ -14,7 +14,8 @@ import {
   rethrowAsGraphqlError,
 } from '../../graphql/builder.ts';
 import type { VariantSummary } from '../catalog/index.ts';
-import { CountryEnum } from '../stores/index.ts';
+import { runAccountAudited, type AuditEventInput } from '../audit/index.ts';
+import { CountryEnum, runStoreAudited } from '../stores/index.ts';
 import type { InventoryLevel } from './access.ts';
 import { applyInventoryAdjustment, listInventoryMovements, type MovementRow } from './levels.ts';
 import {
@@ -448,6 +449,47 @@ function requireAccountWarehouses(access: 'view' | 'edit') {
 }
 
 /**
+ * Names one of a store's locations for the audit log.
+ *
+ * @param locations - The store's locations.
+ * @param locationId - The location.
+ * @returns Its name, or an empty text when it is not among them.
+ */
+function readStoreLocationName(locations: readonly StoreLocation[], locationId: string): string {
+  return locations.find((item) => item.location.id === locationId)?.location.name ?? '';
+}
+
+/** The audit action of each transfer status; a draft records nothing. */
+const TRANSFER_STATUS_ACTIONS = {
+  in_transit: 'inventory.transferSent',
+  received: 'inventory.transferReceived',
+  cancelled: 'inventory.transferCancelled',
+} as const;
+
+/**
+ * Describes a transfer for the audit log by the status it reached (P2-11), tagged with both
+ * stores so only people who see one of them see it. A share moved between two stores in one
+ * warehouse (received at once) is `shareMoved`; a draft is not recorded.
+ *
+ * @param accountId - The account.
+ * @param details - The transfer after the action.
+ * @returns The event, or `null` for a draft.
+ */
+function describeTransferEvent(
+  accountId: string,
+  { transfer, units }: TransferDetails,
+): AuditEventInput | null {
+  if (transfer.status === 'draft') return null;
+  const moved = transfer.fromLocationId === transfer.toLocationId;
+  return {
+    accountId,
+    storeIds: [transfer.fromStoreId, transfer.toStoreId],
+    action: moved ? 'inventory.shareMoved' : TRANSFER_STATUS_ACTIONS[transfer.status],
+    details: { transferNumber: transfer.number, units },
+  };
+}
+
+/**
  * Registers the inventory module's types and fields on the shared builder.
  *
  * @returns Nothing; the schema is built once by `createGraphqlSchema`.
@@ -647,13 +689,15 @@ export function registerInventoryGraphql(): void {
         input: t.arg({ type: LocationInputType, required: true }),
       },
       resolve: (_root, { accountId, input }, context) => {
-        const signedIn = requireViewer(context);
-        return createLocation(
-          signedIn.database,
-          signedIn.viewer.userId,
-          accountId,
-          removeNullFields(input),
-        ).catch(rethrowAsGraphqlError);
+        return runAccountAudited(
+          context,
+          (client, userId) => createLocation(client, userId, accountId, removeNullFields(input)),
+          (created) => ({
+            accountId,
+            action: 'inventory.locationCreated',
+            details: { locationName: created.location.name },
+          }),
+        );
       },
     }),
     updateLocation: t.field({
@@ -684,14 +728,16 @@ export function registerInventoryGraphql(): void {
         archived: t.arg.boolean({ required: true }),
       },
       resolve: (_root, { accountId, id, archived }, context) => {
-        const signedIn = requireViewer(context);
-        return setLocationArchived(
-          signedIn.database,
-          signedIn.viewer.userId,
-          accountId,
-          id,
-          archived,
-        ).catch(rethrowAsGraphqlError);
+        return runAccountAudited(
+          context,
+          (client, userId) => setLocationArchived(client, userId, accountId, id, archived),
+          (summary) => ({
+            accountId,
+            storeIds: summary.stores.map((share) => share.link.storeId),
+            action: archived ? 'inventory.locationArchived' : 'inventory.locationRestored',
+            details: { locationName: summary.location.name },
+          }),
+        );
       },
     }),
     linkStoreLocation: t.field({
@@ -699,13 +745,15 @@ export function registerInventoryGraphql(): void {
       authScopes: requireStoreArea('settings', 'edit'),
       args: { storeId: t.arg.id({ required: true }), locationId: t.arg.id({ required: true }) },
       resolve: (_root, { storeId, locationId }, context) => {
-        const signedIn = requireViewer(context);
-        return linkStoreLocation(
-          signedIn.database,
-          signedIn.viewer.userId,
+        return runStoreAudited(
+          context,
           storeId,
-          locationId,
-        ).catch(rethrowAsGraphqlError);
+          (client, userId) => linkStoreLocation(client, userId, storeId, locationId),
+          (linked) => ({
+            action: 'inventory.locationLinked',
+            details: { locationName: readStoreLocationName(linked, locationId) },
+          }),
+        );
       },
     }),
     createStoreLocation: t.field({
@@ -716,13 +764,12 @@ export function registerInventoryGraphql(): void {
         input: t.arg({ type: LocationInputType, required: true }),
       },
       resolve: (_root, { storeId, input }, context) => {
-        const signedIn = requireViewer(context);
-        return createStoreLocation(
-          signedIn.database,
-          signedIn.viewer.userId,
+        return runStoreAudited(
+          context,
           storeId,
-          removeNullFields(input),
-        ).catch(rethrowAsGraphqlError);
+          (client, userId) => createStoreLocation(client, userId, storeId, removeNullFields(input)),
+          () => ({ action: 'inventory.locationCreated', details: { locationName: input.name } }),
+        );
       },
     }),
     updateStoreLocation: t.field({
@@ -765,14 +812,20 @@ export function registerInventoryGraphql(): void {
       type: [StoreLocationType],
       authScopes: requireStoreArea('settings', 'edit'),
       args: { storeId: t.arg.id({ required: true }), locationId: t.arg.id({ required: true }) },
-      resolve: (_root, { storeId, locationId }, context) => {
-        const signedIn = requireViewer(context);
-        return removeStoreLocation(
-          signedIn.database,
-          signedIn.viewer.userId,
+      resolve: async (_root, { storeId, locationId }, context) => {
+        const { kept } = await runStoreAudited(
+          context,
           storeId,
-          locationId,
-        ).catch(rethrowAsGraphqlError);
+          async (client, userId) => {
+            const before = await listStoreLocations(client, userId, storeId);
+            return {
+              name: readStoreLocationName(before, locationId),
+              kept: await removeStoreLocation(client, userId, storeId, locationId),
+            };
+          },
+          ({ name }) => ({ action: 'inventory.locationUnlinked', details: { locationName: name } }),
+        );
+        return kept;
       },
     }),
     saveStoreInventorySettings: t.field({
@@ -783,13 +836,18 @@ export function registerInventoryGraphql(): void {
         input: t.arg({ type: StoreInventorySettingsInputType, required: true }),
       },
       resolve: (_root, { storeId, input }, context) => {
-        const signedIn = requireViewer(context);
-        return saveStoreInventorySettings(
-          signedIn.database,
-          signedIn.viewer.userId,
+        return runStoreAudited(
+          context,
           storeId,
-          input,
-        ).catch(rethrowAsGraphqlError);
+          (client, userId) => saveStoreInventorySettings(client, userId, storeId, input),
+          (saved) => ({
+            action: 'inventory.settingsChanged',
+            details: {
+              fulfilmentRule: saved.fulfilmentRule,
+              protectOtherStores: saved.protectOtherStores,
+            },
+          }),
+        );
       },
     }),
     adjustInventory: t.field({
@@ -801,12 +859,20 @@ export function registerInventoryGraphql(): void {
         input: t.arg({ type: AdjustmentInputType, required: true }),
       },
       resolve: (_root, { storeId, input }, context) => {
-        const signedIn = requireViewer(context);
-        return applyInventoryAdjustment(signedIn.database, signedIn.viewer.userId, storeId, {
-          ...removeNullFields(input),
-          locationId: input.locationId,
-          variantId: input.variantId,
-        }).catch(rethrowAsGraphqlError);
+        return runStoreAudited(
+          context,
+          storeId,
+          (client, userId) =>
+            applyInventoryAdjustment(client, userId, storeId, {
+              ...removeNullFields(input),
+              locationId: input.locationId,
+              variantId: input.variantId,
+            }),
+          (level) => ({
+            action: 'inventory.adjusted',
+            details: { delta: input.delta, reason: input.reason, onHand: level.onHand },
+          }),
+        );
       },
     }),
     createTransfer: t.field({
@@ -819,22 +885,26 @@ export function registerInventoryGraphql(): void {
         send: t.arg.boolean({ required: true }),
       },
       resolve: (_root, { accountId, input, send }, context) => {
-        const signedIn = requireViewer(context);
         const { lines, ...fields } = removeNullFields(input);
-        return createTransfer(
-          signedIn.database,
-          signedIn.viewer.userId,
-          accountId,
-          {
-            ...fields,
-            fromLocationId: fields.fromLocationId,
-            toLocationId: fields.toLocationId,
-            fromStoreId: fields.fromStoreId,
-            toStoreId: fields.toStoreId,
-            lines: lines.map((line) => ({ ...line, variantId: line.variantId })),
-          },
-          send,
-        ).catch(rethrowAsGraphqlError);
+        return runAccountAudited(
+          context,
+          (client, userId) =>
+            createTransfer(
+              client,
+              userId,
+              accountId,
+              {
+                ...fields,
+                fromLocationId: fields.fromLocationId,
+                toLocationId: fields.toLocationId,
+                fromStoreId: fields.fromStoreId,
+                toStoreId: fields.toStoreId,
+                lines: lines.map((line) => ({ ...line, variantId: line.variantId })),
+              },
+              send,
+            ),
+          (details) => describeTransferEvent(accountId, details),
+        );
       },
     }),
     sendTransfer: t.field({
@@ -842,9 +912,10 @@ export function registerInventoryGraphql(): void {
       authScopes: requireAccountWarehouses('edit'),
       args: { accountId: t.arg.id({ required: true }), id: t.arg.id({ required: true }) },
       resolve: (_root, { accountId, id }, context) => {
-        const signedIn = requireViewer(context);
-        return sendTransfer(signedIn.database, signedIn.viewer.userId, accountId, id).catch(
-          rethrowAsGraphqlError,
+        return runAccountAudited(
+          context,
+          (client, userId) => sendTransfer(client, userId, accountId, id),
+          (details) => describeTransferEvent(accountId, details),
         );
       },
     }),
@@ -853,9 +924,10 @@ export function registerInventoryGraphql(): void {
       authScopes: requireAccountWarehouses('edit'),
       args: { accountId: t.arg.id({ required: true }), id: t.arg.id({ required: true }) },
       resolve: (_root, { accountId, id }, context) => {
-        const signedIn = requireViewer(context);
-        return markTransferReceived(signedIn.database, signedIn.viewer.userId, accountId, id).catch(
-          rethrowAsGraphqlError,
+        return runAccountAudited(
+          context,
+          (client, userId) => markTransferReceived(client, userId, accountId, id),
+          (details) => describeTransferEvent(accountId, details),
         );
       },
     }),
@@ -864,9 +936,10 @@ export function registerInventoryGraphql(): void {
       authScopes: requireAccountWarehouses('edit'),
       args: { accountId: t.arg.id({ required: true }), id: t.arg.id({ required: true }) },
       resolve: (_root, { accountId, id }, context) => {
-        const signedIn = requireViewer(context);
-        return cancelTransfer(signedIn.database, signedIn.viewer.userId, accountId, id).catch(
-          rethrowAsGraphqlError,
+        return runAccountAudited(
+          context,
+          (client, userId) => cancelTransfer(client, userId, accountId, id),
+          (details) => describeTransferEvent(accountId, details),
         );
       },
     }),

@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-23 functions · calls into: accounts, core, db
+25 functions · calls into: accounts, audit, core, db
 
 ### `archiveStore`
 
@@ -12,7 +12,7 @@ Archives a store (screen 07): it leaves the lists and switchers, and its setting
 archiveStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:429`
+- **File:** `packages/core/src/modules/stores/service.ts:462`
 - **Param `client`:** The database client.
 - **Param `userId`:** The owner.
 - **Param `storeId`:** The store.
@@ -62,7 +62,7 @@ Checks a subdomain against the rules and the platform-wide registry.
 checkSubdomainAvailability(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:223`
+- **File:** `packages/core/src/modules/stores/service.ts:256`
 - **Param `client`:** The database client.
 - **Param `input`:** The typed address.
 - **Returns:** The normalised subdomain and why it cannot be used (`null` when free).
@@ -77,7 +77,7 @@ Screen 05: records the plan and starts the free trial (no charge before phase 5)
 chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:386`
+- **File:** `packages/core/src/modules/stores/service.ts:419`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -96,7 +96,7 @@ Screen 03: creates a store, and the person's first account when they have none. 
 createStore(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:251`
+- **File:** `packages/core/src/modules/stores/service.ts:284`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person creating it (becomes the account owner).
 - **Param `input`:** Name, subdomain, industry, country and selling stage.
@@ -266,6 +266,24 @@ parseMinorUnits(text: string, currency: StoreCurrency): number | null
 - **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertConditionsToRules`](admin.md#convertconditionstorules), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`imports.readImportAmount`](imports.md#readimportamount)
 - **See:** `formatMinorUnits` — the way back.
 
+### `readStoreAuditTarget`
+
+Reads where an action in a store is recorded (P2-11): the store's account, the store itself (so only people who see it see the event), and its name as it is now.
+
+```ts
+readStoreAuditTarget(client: DatabaseClient, userId: string, storeId: string): Promise<StoreAuditTarget>
+```
+
+- **File:** `packages/core/src/modules/stores/service.ts:235`
+- **Param `client`:** The database client (the action's transaction).
+- **Param `userId`:** The person who acted.
+- **Param `storeId`:** The store.
+- **Returns:** The target, to spread into an audit event with its action and details.
+- **Throws:** StoreSetupError `NOT_FOUND` when the store is not theirs (the action would have been refused first).
+- **Calls:** —
+- **Called by:** [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **See:** `findUserStore` — the store.
+
 ### `readStoreStatus`
 
 Tells where a store stands: archived, still in the setup wizard, in its free trial, or active (charging starts in phase 5; until then a finished trial reads as active).
@@ -303,7 +321,7 @@ Restores an archived store (screen 07). Only an account owner may do it.
 restoreStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:447`
+- **File:** `packages/core/src/modules/stores/service.ts:480`
 - **Param `client`:** The database client.
 - **Param `userId`:** The owner.
 - **Param `storeId`:** The store.
@@ -312,6 +330,26 @@ restoreStore(client: DatabaseClient, userId: string, storeId: string): Promise<S
 - **Calls:** —
 - **Called by:** —
 - **See:** `archiveStore` — the opposite.
+
+### `runStoreAudited`
+
+Runs a store action for the signed-in person and records it, or records nothing when `describe` answers `null` (e.g. a save that changed no price).
+
+```ts
+runStoreAudited(context: GraphqlContext, storeId: string, work: (client: DatabaseClient, userId: string) => Promise<T>, describe: (result: T) => StoreAuditEntry | null): Promise<T>
+```
+
+- **File:** `packages/core/src/modules/stores/audit-graphql.ts:31`
+- **Param `context`:** The request context.
+- **Param `storeId`:** The store.
+- **Param `work`:** The action; receives the transaction's client and the person.
+- **Param `describe`:** What to record for the action's result, or `null`.
+- **Returns:** What the action returned.
+- **Throws:** GraphQLError when the action is refused; nothing is recorded then.
+- **Calls:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`stores.readStoreAuditTarget`](stores.md#readstoreaudittarget)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
+- **See:** `runAccountAudited` — the transaction.
+- **See:** `readStoreAuditTarget` — the account, the store and its name.
 
 ### `suggestMarketDefaults`
 
@@ -349,7 +387,7 @@ Screen 03 again (from "Back" or settings): saves the details; a new address rele
 updateStoreDetails(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:306`
+- **File:** `packages/core/src/modules/stores/service.ts:339`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -367,7 +405,7 @@ Screen 04: saves languages, currencies and markets, and moves the wizard to the 
 updateStoreMarkets(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:350`
+- **File:** `packages/core/src/modules/stores/service.ts:383`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.

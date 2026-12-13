@@ -36,6 +36,7 @@ import {
   startStoreJob,
   type TemporalConfig,
 } from '../src/modules/jobs/index.ts';
+import { listAuditEvents } from '../src/modules/audit/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { createJobWorker, type JobWorker } from '../src/worker/index.ts';
 import { createPng, storage, uploadWithForm } from './media-harness.ts';
@@ -225,6 +226,15 @@ describe('the background worker', () => {
     });
     const finished = await findProductImport(database, owner, storeId, scanned.id);
     expect(finished.status).toBe('finished');
+    // The worker records the ending as "System", tagged with the store (P2-11).
+    const { events } = await listAuditEvents(database, owner, accountId, {
+      visibleStoreIds: null,
+      limit: 10,
+    });
+    expect(events.map((event) => [event.action, event.actorType, event.storeIds])).toEqual([
+      ['product.importFinished', 'system', [storeId]],
+    ]);
+    expect(events[0]?.details).toMatchObject({ status: 'succeeded', created: 1, updated: 1 });
     expect(finished.issues).toEqual([
       { row: 3, code: 'image_failed', value: `${imageOrigin}/missing.png`, skipped: false },
     ]);

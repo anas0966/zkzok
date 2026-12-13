@@ -4,12 +4,14 @@
  * @module audit
  */
 export * from './catalog.ts';
+export { runAccountAudited } from './graphql-audited.ts';
 export { auditEvents, type AuditDetails } from './schema.ts';
 export {
   listAuditEvents,
   maskIpAddress,
   recordAuditEvent,
   recordUserSecurityEvent,
+  buildAuditNameList,
   runAudited,
   type AuditActor,
   type AuditEvent,

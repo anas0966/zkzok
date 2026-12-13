@@ -6,6 +6,7 @@
 import {
   ACCESS_LEVELS,
   PERMISSION_AREAS,
+  hasAccess,
   type AccessLevel,
   type PermissionArea,
   type RoleTemplate,
@@ -61,6 +62,55 @@ export function readMatrixGrants(
       return [area, { level: row?.level ?? 'none', export: row?.export ?? false }];
     }),
   ) as Record<PermissionArea, MatrixGrant>;
+}
+
+/** What screen 10 says about shared warehouses: the reach and the warehouses it covers. */
+export interface SharedWarehouseAccess {
+  /** The most the chosen roles allow on warehouses. */
+  readonly level: AccessLevel;
+  /** Shared warehouses linked to the chosen stores (empty when unknown to the inviter). */
+  readonly names: string[];
+}
+
+/**
+ * Sums up what the chosen roles give on shared warehouses (screen 10, P2-11): the highest
+ * `warehouses` level among them, and the shared, active warehouses linked to the chosen
+ * stores. A summary only: the roles decide, and each store sees only its own stock there.
+ *
+ * @param chosen - The chosen stores, each with its role's permissions.
+ * @param locations - The account's locations the inviter can see, with their stores.
+ * @returns The level and the warehouses' names.
+ * @see hasAccess - the level comparison.
+ */
+export function describeSharedWarehouseAccess(
+  chosen: readonly {
+    readonly storeId: string;
+    readonly permissions: readonly ({ readonly area: PermissionArea } & MatrixGrant)[];
+  }[],
+  locations: readonly {
+    readonly name: string;
+    readonly shared: boolean;
+    readonly archived: boolean;
+    readonly stores: readonly { readonly storeId: string }[];
+  }[],
+): SharedWarehouseAccess {
+  const grants = chosen.map((store) => readMatrixGrants(store.permissions).warehouses);
+  const level = grants.some((grant) => hasAccess(grant, 'edit'))
+    ? 'edit'
+    : grants.some((grant) => hasAccess(grant, 'view'))
+      ? 'view'
+      : 'none';
+  if (level === 'none') return { level, names: [] };
+  const storeIds = new Set(chosen.map((store) => store.storeId));
+  const names = locations
+    .filter(
+      (location) =>
+        location.shared &&
+        !location.archived &&
+        location.stores.some((share) => storeIds.has(share.storeId)),
+    )
+    .map((location) => location.name);
+  return { level, names };
 }
 
 /**

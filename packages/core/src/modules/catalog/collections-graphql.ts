@@ -316,7 +316,13 @@ export function registerCollectionGraphql(refs: CollectionGraphqlRefs): void {
         authScopes: readEditScope,
         args: { storeId: t.arg.id({ required: true }), ids: t.arg.idList({ required: true }) },
         resolve: (_root, { storeId, ids }, context) =>
-          runCatalogDeletion(context, storeId, ids, deleteCollections),
+          runCatalogDeletion(
+            context,
+            storeId,
+            ids,
+            'product.collectionsDeleted',
+            deleteCollections,
+          ),
       }),
       setCollectionsPublished: t.int({
         description: 'Shows or hides collections on the online store; returns how many changed.',
