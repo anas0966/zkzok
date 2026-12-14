@@ -12,13 +12,13 @@ import {
   count,
   desc,
   eq,
-  ilike,
   inArray,
   ne,
   notInArray,
   or,
   sql,
   type SQL,
+  type SQLWrapper,
 } from 'drizzle-orm';
 import { z } from 'zod';
 import { listReadyMedia, type MediaAsset } from '../media/index.ts';
@@ -40,10 +40,13 @@ import {
   type ProductListQuery,
 } from './inputs.ts';
 import {
+  ARABIC_MARK_CHARACTERS,
+  ARABIC_SEARCH_FOLD,
   PRODUCT_LIMITS,
   PRODUCT_STATUSES,
   createHandleWithSuffix,
   createProductHandle,
+  normalizeSearchText,
   type ProductStatus,
 } from './rules.ts';
 import { collections, productMedia, productOptions, products, productVariants } from './schema.ts';
@@ -90,6 +93,38 @@ export async function findFreeHandle(
  */
 export function escapeLikePattern(text: string): string {
   return text.replace(/[\\%_]/gu, '\\$&');
+}
+
+/** Where a searched text must appear in a value. */
+export type SearchTextPlace = 'anywhere' | 'start' | 'end' | 'whole';
+
+/** The `ilike` pattern of each place, around the escaped text. */
+const SEARCH_PATTERNS: Readonly<Record<SearchTextPlace, (text: string) => string>> = {
+  anywhere: (text) => `%${text}%`,
+  start: (text) => `${text}%`,
+  end: (text) => `%${text}`,
+  whole: (text) => text,
+};
+
+/**
+ * Matches a text column against what a person typed (P2-12): case ignored, `%` and `_`
+ * literal, and Arabic folded on both sides, so "احمر" finds "أحمر" and "قهوه" finds "قهوة".
+ *
+ * @param column - The column (a missing value reads as empty).
+ * @param text - The text to find.
+ * @param place - Where it must appear (anywhere by default).
+ * @returns The SQL condition.
+ * @see normalizeSearchText - the same folding for the typed text.
+ * @see escapeLikePattern - the escaping.
+ */
+export function matchSearchText(
+  column: SQLWrapper,
+  text: string,
+  place: SearchTextPlace = 'anywhere',
+): SQL {
+  const pattern = SEARCH_PATTERNS[place](escapeLikePattern(normalizeSearchText(text)));
+  const from = ARABIC_SEARCH_FOLD.from + ARABIC_MARK_CHARACTERS;
+  return sql`translate(coalesce(${column}, ''), ${from}, ${ARABIC_SEARCH_FOLD.to}) ilike ${pattern}`;
 }
 
 /**
@@ -459,9 +494,8 @@ export async function listProducts(
   const parsed = parseCatalogInput(PRODUCT_LIST_QUERY, query);
   const filters: SQL[] = [eq(products.storeId, storeId)];
   if (parsed.search) {
-    const pattern = `%${escapeLikePattern(parsed.search)}%`;
-    const bySku = sql`exists (select 1 from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID} and ${productVariants.sku} ilike ${pattern})`;
-    filters.push(sql`(${ilike(products.title, pattern)} or ${bySku})`);
+    const bySku = sql`exists (select 1 from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID} and ${matchSearchText(productVariants.sku, parsed.search)})`;
+    filters.push(sql`(${matchSearchText(products.title, parsed.search)} or ${bySku})`);
   }
   if (parsed.productType) filters.push(eq(products.productType, parsed.productType));
   if (parsed.vendor) filters.push(eq(products.vendor, parsed.vendor));

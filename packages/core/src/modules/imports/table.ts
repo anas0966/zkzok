@@ -1,5 +1,6 @@
 /**
- * Reading an import file into a table (P2-10): CSV (UTF-8, BOM, `,` `;` or tab) or the first
+ * Reading an import file into a table (P2-10): CSV (UTF-8 with or without a BOM, or
+ * Windows-1256 from Excel on Arabic Windows; `,` `;` or tab) or the first
  * sheet of an Excel workbook, as text cells. Formulas are never evaluated (Excel's stored
  * values are read), and a workbook that would unzip past the limit is refused before parsing.
  * @module imports
@@ -107,6 +108,28 @@ export function detectCsvDelimiter(text: string): string {
   return counts.reduce((best, entry) => (entry.count > best.count ? entry : best)).delimiter;
 }
 
+/** A decoder that refuses bytes that are not valid UTF-8, instead of replacing them. */
+const STRICT_UTF8 = new TextDecoder('utf-8', { fatal: true });
+
+/** The code page Excel on Arabic Windows saves CSV files in. */
+const ARABIC_WINDOWS = new TextDecoder('windows-1256');
+
+/**
+ * Decodes a CSV file (P2-12): UTF-8 (with or without a BOM) when the bytes are valid UTF-8,
+ * else Windows-1256, the code page of Excel on Arabic Windows. Plain ASCII reads the same
+ * either way, so UTF-8 comes first; no other encoding is guessed.
+ *
+ * @param bytes - The file.
+ * @returns Its text.
+ */
+export function decodeImportText(bytes: Uint8Array): string {
+  try {
+    return STRICT_UTF8.decode(bytes);
+  } catch {
+    return ARABIC_WINDOWS.decode(bytes);
+  }
+}
+
 /**
  * Reads an import file into a table.
  *
@@ -123,7 +146,7 @@ export async function readImportTable(
   if (type === 'csv') {
     let raw: string[][];
     try {
-      const text = new TextDecoder('utf-8').decode(bytes);
+      const text = decodeImportText(bytes);
       raw = parse(text, {
         bom: true,
         delimiter: detectCsvDelimiter(text.replace(/^\uFEFF/u, '')),

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createProductHandle,
   isProductPublished,
+  normalizeSearchText,
   listVariantCombinations,
   sanitizeRichText,
 } from '../src/modules/catalog/index.ts';
@@ -48,6 +49,14 @@ describe('money in minor units (ADR-0016)', () => {
 });
 
 describe('product handles', () => {
+  it('folds Arabic spelling variants for search (P2-12)', () => {
+    expect(normalizeSearchText('أحمرُ')).toBe('احمر');
+    expect(normalizeSearchText('إبريق آلة ٱلقهوة')).toBe('ابريق اله القهوه');
+    expect(normalizeSearchText('مصطفى')).toBe('مصطفي');
+    expect(normalizeSearchText('قـــميص كتّان')).toBe('قميص كتان');
+    expect(normalizeSearchText('Linen 100%')).toBe('Linen 100%');
+  });
+
   it('keeps Arabic and Latin letters and digits, joined by hyphens', () => {
     expect(createProductHandle('Linen Shirt — Blue / XL')).toBe('linen-shirt-blue-xl');
     expect(createProductHandle('قميص كتّان أزرق')).toBe('قميص-كتان-أزرق');

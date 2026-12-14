@@ -8287,7 +8287,7 @@
       "name": "buildCollectionFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 191,
+      "line": 193,
       "signature": "(match: CollectionMatch, conditions: readonly CollectionCondition[]): SQL",
       "summary": "Joins a collection's conditions: every one, or any one.",
       "params": [
@@ -8319,7 +8319,7 @@
       "name": "buildCollectionMembershipFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 656,
+      "line": 658,
       "signature": "(tx: TenantTransaction, collectionId: string): Promise<SQL>",
       "summary": "Builds the SQL test on `products` for \"is in this collection\", for other modules' filters (the inventory screen's collection filter, P2-08). A collection not in the store holds none.",
       "params": [
@@ -8370,7 +8370,7 @@
         }
       ],
       "calls": [
-        "catalog.escapeLikePattern"
+        "catalog.matchSearchText"
       ],
       "calledBy": []
     },
@@ -8379,7 +8379,7 @@
       "name": "createCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 405,
+      "line": 407,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Creates a collection; a taken handle gets a number appended.",
       "params": [
@@ -8427,7 +8427,7 @@
       "name": "createHandleWithSuffix",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 65,
+      "line": 99,
       "signature": "(handle: string, suffix: string): string",
       "summary": "Cuts a handle so that it, with a suffix (e.g. `-2` for a taken one), fits the length limit, without splitting a character.",
       "params": [
@@ -8454,7 +8454,7 @@
       "name": "createProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 274,
+      "line": 309,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Creates a product with its options and variants. The handle comes from the input or the title, with a number added when taken.",
       "params": [
@@ -8503,7 +8503,7 @@
       "name": "createProductHandle",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 44,
+      "line": 78,
       "signature": "(title: string): string",
       "summary": "Builds a product's address from its title: letters (Arabic or Latin, lowercased, without Arabic vowel marks) and digits, joined by single hyphens.",
       "params": [
@@ -8529,7 +8529,7 @@
       "name": "deleteCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 593,
+      "line": 595,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[]): Promise<CatalogDeletion>",
       "summary": "Deletes collections (never their products), and tells which images they released, so the caller can have unused images cleaned up (P2-09).",
       "params": [
@@ -8572,7 +8572,7 @@
       "name": "deleteProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 585,
+      "line": 619,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<CatalogDeletion>",
       "summary": "Deletes products (their variants, options, translations and images' places go with them), and tells which images they released, so the caller can have unused images cleaned up.",
       "params": [
@@ -8660,7 +8660,7 @@
       "name": "escapeLikePattern",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 91,
+      "line": 94,
       "signature": "(text: string): string",
       "summary": "Escapes a text for a literal match inside `ilike`.",
       "params": [
@@ -8674,9 +8674,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "catalog.buildConditionFilter",
-        "catalog.listProducts",
-        "catalog.listStoreVariants"
+        "catalog.matchSearchText"
       ]
     },
     {
@@ -8684,7 +8682,7 @@
       "name": "escapeRegex",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 101,
+      "line": 136,
       "signature": "(text: string): string",
       "summary": "Escapes a text for use inside a PostgreSQL regular expression.",
       "params": [
@@ -8706,7 +8704,7 @@
       "name": "findFreeHandle",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 62,
+      "line": 65,
       "signature": "(tx: TenantTransaction, table: typeof products | typeof collections, storeId: string, wanted: string, ownId?: string): Promise<string>",
       "summary": "Finds a free handle in the store, among its products or its collections: the wanted one, or it with `-2`, `-3`… appended.",
       "params": [
@@ -8750,7 +8748,7 @@
       "name": "findProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 356,
+      "line": 391,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>",
       "summary": "Reads a product with its options, variants, translations and market prices.",
       "params": [
@@ -8791,7 +8789,7 @@
       "name": "findStoreCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 484,
+      "line": 486,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string): Promise<CollectionDetails>",
       "summary": "Reads a collection with its image and products.",
       "params": [
@@ -8856,7 +8854,7 @@
       "name": "isCollectionVisible",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 189,
+      "line": 223,
       "signature": "(collection: { readonly published: boolean; readonly publishAt: Date | null }, now: Date = new Date()): boolean",
       "summary": "Tells whether shoppers see a collection now: published, and its time (if any) has come.",
       "params": [
@@ -8885,7 +8883,7 @@
       "name": "isConditionValueNeeded",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 177,
+      "line": 211,
       "signature": "(operator: CollectionConditionOperator): boolean",
       "summary": "Tells whether a condition's operator needs a value (`is_set` and `is_not_set` do not).",
       "params": [
@@ -8908,7 +8906,7 @@
       "name": "isProductPublished",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 78,
+      "line": 112,
       "signature": "(product: { readonly status: ProductStatus; readonly publishAt: Date | null }, now: Date = new Date()): boolean",
       "summary": "Tells whether a product is on sale now: active, and its publishing time (if any) has come.",
       "params": [
@@ -8932,7 +8930,7 @@
       "name": "listCatalogFacets",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 663,
+      "line": 697,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>",
       "summary": "Lists the product types, vendors and tags a store's products use, for the filters and the editor's suggestions.",
       "params": [
@@ -8967,7 +8965,7 @@
       "name": "listChangedPriceVariants",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 212,
+      "line": 246,
       "signature": "(before: readonly VariantPrices[], after: readonly VariantPrices[]): string[]",
       "summary": "Lists the variants whose price, compare-at price or cost changed in a save (P2-11: the audit log records price changes, not every save). New and removed variants do not count.",
       "params": [
@@ -8993,7 +8991,7 @@
       "name": "listCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 505,
+      "line": 507,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CollectionListItem[]>",
       "summary": "Lists a store's collections, newest first, each with its image and product count.",
       "params": [
@@ -9029,7 +9027,7 @@
       "name": "listConditionOperators",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 165,
+      "line": 199,
       "signature": "(field: CollectionConditionField): readonly CollectionConditionOperator[]",
       "summary": "Lists the operators a condition field allows, in the order the editor offers them.",
       "params": [
@@ -9051,7 +9049,7 @@
       "name": "listMatchingProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 561,
+      "line": 563,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, rules: CollectionRulesInput, limit: number): Promise<CollectionPreview>",
       "summary": "Shows which products conditions would select, before the collection is saved.",
       "params": [
@@ -9095,7 +9093,7 @@
       "name": "listProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 452,
+      "line": 487,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>",
       "summary": "Lists a store's products, most recently changed first: by status tab, search (title or SKU) and filters (type, vendor, tag), a page at a time.",
       "params": [
@@ -9122,7 +9120,7 @@
       ],
       "see": [],
       "calls": [
-        "catalog.escapeLikePattern",
+        "catalog.matchSearchText",
         "catalog.parseCatalogInput",
         "catalog.readCoverImages",
         "catalog.requireCatalogAccess",
@@ -9164,7 +9162,7 @@
       ],
       "calls": [
         "catalog.buildCollectionMembershipFilter",
-        "catalog.escapeLikePattern"
+        "catalog.matchSearchText"
       ],
       "calledBy": [
         "inventory.listProductStock",
@@ -9176,7 +9174,7 @@
       "name": "listUsedMediaIds",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 618,
+      "line": 652,
       "signature": "(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Set<string>>",
       "summary": "Tells which of some images a product or a collection of the store still uses, so a cleanup deletes only the others (P2-09).",
       "params": [
@@ -9202,7 +9200,7 @@
       "name": "listVariantCombinations",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/rules.ts",
-      "line": 92,
+      "line": 126,
       "signature": "(options: readonly { readonly values: readonly string[] }[]): string[][]",
       "summary": "Lists every combination of option values, in option order (the variants the editor offers to create). A product with no options has one, empty, combination.",
       "params": [
@@ -9250,6 +9248,77 @@
         "inventory.createTransfer",
         "inventory.listInventoryMovements",
         "inventory.readStoreStock"
+      ]
+    },
+    {
+      "id": "catalog.matchSearchText",
+      "name": "matchSearchText",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 120,
+      "signature": "(column: SQLWrapper, text: string, place: SearchTextPlace = 'anywhere'): SQL",
+      "summary": "Matches a text column against what a person typed (P2-12): case ignored, `%` and `_` literal, and Arabic folded on both sides, so \"احمر\" finds \"أحمر\" and \"قهوه\" finds \"قهوة\".",
+      "params": [
+        {
+          "name": "column",
+          "description": "The column (a missing value reads as empty)."
+        },
+        {
+          "name": "text",
+          "description": "The text to find."
+        },
+        {
+          "name": "place",
+          "description": "Where it must appear (anywhere by default)."
+        }
+      ],
+      "returns": "The SQL condition.",
+      "throws": [],
+      "see": [
+        {
+          "target": "normalizeSearchText",
+          "reason": "the same folding for the typed text."
+        },
+        {
+          "target": "escapeLikePattern",
+          "reason": "the escaping."
+        }
+      ],
+      "calls": [
+        "catalog.escapeLikePattern",
+        "catalog.normalizeSearchText"
+      ],
+      "calledBy": [
+        "catalog.buildConditionFilter",
+        "catalog.listProducts",
+        "catalog.listStoreVariants"
+      ]
+    },
+    {
+      "id": "catalog.normalizeSearchText",
+      "name": "normalizeSearchText",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/rules.ts",
+      "line": 61,
+      "signature": "(text: string): string",
+      "summary": "Normalises text for search (P2-12): without Arabic vowel marks or tatweel, and with the spelling variants people mix up folded (أ/إ/آ → ا, ة → ه, ى → ي). The database folds the searched columns the same way (`matchSearchText`).",
+      "params": [
+        {
+          "name": "text",
+          "description": "What the person typed, or a value to compare."
+        }
+      ],
+      "returns": "The folded text (Latin text is unchanged).",
+      "throws": [],
+      "see": [
+        {
+          "target": "matchSearchText",
+          "reason": "the SQL side."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "catalog.matchSearchText"
       ]
     },
     {
@@ -9301,7 +9370,7 @@
       "name": "readCoverImages",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 416,
+      "line": 451,
       "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<Map<string, MediaAsset>>",
       "summary": "Reads the first image of each listed product.",
       "params": [
@@ -9756,7 +9825,7 @@
       "name": "setCollectionsPublished",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 628,
+      "line": 630,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>",
       "summary": "Shows or hides collections on the online store in one go.",
       "params": [
@@ -9847,7 +9916,7 @@
       "name": "setProductsStatus",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 544,
+      "line": 578,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status (activate, archive, back to draft) in one go.",
       "params": [
@@ -9891,7 +9960,7 @@
       "name": "updateCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 445,
+      "line": 447,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Saves a collection as sent (its picked products are replaced). The handle changes only when one is sent; a taken one is refused, since the merchant chose it.",
       "params": [
@@ -9942,7 +10011,7 @@
       "name": "updateProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 316,
+      "line": 351,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Saves a product: its fields, options and variants as sent. Variants sent with their id keep it; those left out are deleted. The handle changes only when one is sent (a taken one is refused, not renumbered, since the merchant chose it).",
       "params": [
@@ -9994,7 +10063,7 @@
       "name": "updateVariantPrices",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/variants.ts",
-      "line": 139,
+      "line": 140,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, updates: VariantPricesInput): Promise<number>",
       "summary": "Sets existing variants' price, compare-at price and cost (imports updating by SKU, P2-10). A compare-at price not above the price is dropped, as the editor would refuse it.",
       "params": [
@@ -13426,11 +13495,33 @@
       ]
     },
     {
+      "id": "imports.decodeImportText",
+      "name": "decodeImportText",
+      "module": "imports",
+      "file": "packages/core/src/modules/imports/table.ts",
+      "line": 125,
+      "signature": "(bytes: Uint8Array): string",
+      "summary": "Decodes a CSV file (P2-12): UTF-8 (with or without a BOM) when the bytes are valid UTF-8, else Windows-1256, the code page of Excel on Arabic Windows. Plain ASCII reads the same either way, so UTF-8 comes first; no other encoding is guessed.",
+      "params": [
+        {
+          "name": "bytes",
+          "description": "The file."
+        }
+      ],
+      "returns": "Its text.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "imports.readImportTable"
+      ]
+    },
+    {
       "id": "imports.detectCsvDelimiter",
       "name": "detectCsvDelimiter",
       "module": "imports",
       "file": "packages/core/src/modules/imports/table.ts",
-      "line": 101,
+      "line": 102,
       "signature": "(text: string): string",
       "summary": "Picks the delimiter of a CSV file from its header line: the most frequent of `,` `;` and tab outside quotes (one per file, so a `;` file keeps its decimal commas).",
       "params": [
@@ -13752,7 +13843,7 @@
       "name": "readImportTable",
       "module": "imports",
       "file": "packages/core/src/modules/imports/table.ts",
-      "line": 118,
+      "line": 141,
       "signature": "(bytes: Uint8Array, type: ImportFileType): Promise<ImportTable>",
       "summary": "Reads an import file into a table.",
       "params": [
@@ -13771,6 +13862,7 @@
       ],
       "see": [],
       "calls": [
+        "imports.decodeImportText",
         "imports.detectCsvDelimiter",
         "imports.readZipUnzippedSize"
       ],
@@ -13814,7 +13906,7 @@
       "name": "readZipUnzippedSize",
       "module": "imports",
       "file": "packages/core/src/modules/imports/table.ts",
-      "line": 29,
+      "line": 30,
       "signature": "(bytes: Uint8Array): number | null",
       "summary": "Adds up how large a ZIP's files are once unzipped, from its central directory, without unzipping anything (a defence against zip bombs).",
       "params": [

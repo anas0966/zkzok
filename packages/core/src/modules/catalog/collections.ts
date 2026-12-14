@@ -32,8 +32,8 @@ import {
 import { collectionProducts, collections, products, productVariants } from './schema.ts';
 import {
   OUTER_PRODUCT_ID,
-  escapeLikePattern,
   findFreeHandle,
+  matchSearchText,
   readCoverImages,
   type CatalogDeletion,
 } from './service.ts';
@@ -166,17 +166,19 @@ export function buildConditionFilter(condition: CollectionCondition): SQL {
     const day = new Date(`${value}T00:00:00Z`);
     return operator === 'after' ? gte(products.createdAt, day) : lt(products.createdAt, day);
   }
-  const column = TEXT_COLUMNS[field];
-  const escaped = escapeLikePattern(value);
-  const patterns = {
-    equals: escaped,
-    not_equals: escaped,
-    contains: `%${escaped}%`,
-    not_contains: `%${escaped}%`,
-    starts_with: `${escaped}%`,
-    ends_with: `%${escaped}`,
+  const places = {
+    equals: 'whole',
+    not_equals: 'whole',
+    contains: 'anywhere',
+    not_contains: 'anywhere',
+    starts_with: 'start',
+    ends_with: 'end',
   } as const;
-  const matches = sql`coalesce(${column}, '') ilike ${patterns[operator as keyof typeof patterns]}`;
+  const matches = matchSearchText(
+    TEXT_COLUMNS[field],
+    value,
+    places[operator as keyof typeof places],
+  );
   return operator === 'not_equals' || operator === 'not_contains' ? not(matches) : matches;
 }
 

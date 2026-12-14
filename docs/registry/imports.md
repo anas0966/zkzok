@@ -2,7 +2,7 @@
 
 # Module `imports`
 
-24 functions · calls into: audit, catalog, core, db, inventory, jobs, permissions, stores
+25 functions · calls into: audit, catalog, core, db, inventory, jobs, permissions, stores
 
 ### `checkProductImport`
 
@@ -57,6 +57,20 @@ countImportProducts(context: ImportRunContext, importId: string): Promise<number
 - **Calls:** —
 - **Called by:** [`core.createJobActivities`](core.md#createjobactivities)
 
+### `decodeImportText`
+
+Decodes a CSV file (P2-12): UTF-8 (with or without a BOM) when the bytes are valid UTF-8, else Windows-1256, the code page of Excel on Arabic Windows. Plain ASCII reads the same either way, so UTF-8 comes first; no other encoding is guessed.
+
+```ts
+decodeImportText(bytes: Uint8Array): string
+```
+
+- **File:** `packages/core/src/modules/imports/table.ts:125`
+- **Param `bytes`:** The file.
+- **Returns:** Its text.
+- **Calls:** —
+- **Called by:** [`imports.readImportTable`](imports.md#readimporttable)
+
 ### `detectCsvDelimiter`
 
 Picks the delimiter of a CSV file from its header line: the most frequent of `,` `;` and tab outside quotes (one per file, so a `;` file keeps its decimal commas).
@@ -65,7 +79,7 @@ Picks the delimiter of a CSV file from its header line: the most frequent of `,`
 detectCsvDelimiter(text: string): string
 ```
 
-- **File:** `packages/core/src/modules/imports/table.ts:101`
+- **File:** `packages/core/src/modules/imports/table.ts:102`
 - **Param `text`:** The file's text.
 - **Returns:** The delimiter.
 - **Calls:** —
@@ -235,12 +249,12 @@ Reads an import file into a table.
 readImportTable(bytes: Uint8Array, type: ImportFileType): Promise<ImportTable>
 ```
 
-- **File:** `packages/core/src/modules/imports/table.ts:118`
+- **File:** `packages/core/src/modules/imports/table.ts:141`
 - **Param `bytes`:** The file.
 - **Param `type`:** `csv` or `xlsx`.
 - **Returns:** The header row and the data rows.
 - **Throws:** ImportError `INVALID_FILE` when it cannot be read or breaks a limit.
-- **Calls:** [`imports.detectCsvDelimiter`](imports.md#detectcsvdelimiter), [`imports.readZipUnzippedSize`](imports.md#readzipunzippedsize)
+- **Calls:** [`imports.decodeImportText`](imports.md#decodeimporttext), [`imports.detectCsvDelimiter`](imports.md#detectcsvdelimiter), [`imports.readZipUnzippedSize`](imports.md#readzipunzippedsize)
 - **Called by:** [`imports.readStoredImportTable`](imports.md#readstoredimporttable)
 
 ### `readStoredImportTable`
@@ -267,7 +281,7 @@ Adds up how large a ZIP's files are once unzipped, from its central directory, w
 readZipUnzippedSize(bytes: Uint8Array): number | null
 ```
 
-- **File:** `packages/core/src/modules/imports/table.ts:29`
+- **File:** `packages/core/src/modules/imports/table.ts:30`
 - **Param `bytes`:** The ZIP file.
 - **Returns:** The total unzipped size in bytes, or `null` when the file is not a ZIP.
 - **Calls:** —

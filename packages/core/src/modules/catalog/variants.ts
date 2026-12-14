@@ -5,12 +5,12 @@
  * @module catalog
  */
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
-import { and, asc, eq, ilike, inArray, isNotNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, or, type SQL } from 'drizzle-orm';
 import { requireCatalogAccess } from './access.ts';
 import { buildCollectionMembershipFilter } from './collections.ts';
 import { VARIANT_PRICES_INPUT, parseCatalogInput, type VariantPricesInput } from './inputs.ts';
 import { products, productVariants } from './schema.ts';
-import { escapeLikePattern } from './service.ts';
+import { matchSearchText } from './service.ts';
 
 /** A variant as stock screens name it. */
 export interface VariantSummary {
@@ -106,10 +106,11 @@ export async function listStoreVariants(
   filter: StoreVariantFilter,
 ): Promise<VariantSummary[]> {
   const search = filter.search?.trim();
-  const pattern = search ? `%${escapeLikePattern(search)}%` : null;
   const conditions: (SQL | undefined)[] = [
     filter.productIds ? inArray(productVariants.productId, [...filter.productIds]) : undefined,
-    pattern ? or(ilike(products.title, pattern), ilike(productVariants.sku, pattern)) : undefined,
+    search
+      ? or(matchSearchText(products.title, search), matchSearchText(productVariants.sku, search))
+      : undefined,
     filter.collectionId
       ? await buildCollectionMembershipFilter(tx, filter.collectionId)
       : undefined,

@@ -1,6 +1,7 @@
 // The import services (docs/tasks/P2-10-product-import.md): a signed upload of a CSV file,
 // scanning it into columns and a suggested mapping, checking a mapping against the store's
 // SKUs and locations (nothing created), starting the import as a job, and who may do it.
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createProduct } from '../src/modules/catalog/index.ts';
 import {
@@ -133,6 +134,29 @@ describe('product imports', () => {
       (await catchImportError(startProductImport(client, fakeJobs, owner, storeId, scanned.id)))
         .code,
     ).toBe('INVALID_STATE');
+  });
+
+  it('keeps a signed upload form to its own key and declared size (P2-12)', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    const other = await createCatalogStore();
+    const bytes = new TextEncoder().encode(CSV);
+    const { form } = await requestProductImportUpload(client, storage, owner, storeId, {
+      fileName: 'export.csv',
+      byteSize: bytes.byteLength,
+    });
+    // Another store's path, with this store's signature.
+    const elsewhere = {
+      ...form,
+      fields: { ...form.fields, key: `stores/${other.storeId}/imports/${randomUUID()}.csv` },
+    };
+    expect((await uploadWithForm(elsewhere, bytes, 'text/csv')).ok).toBe(false);
+    // More bytes than declared.
+    const larger = new TextEncoder().encode(`${CSV}\n${'x'.repeat(64)}`);
+    expect((await uploadWithForm(form, larger, 'text/csv')).ok).toBe(false);
+    // Another type than signed (the form's field, which the stored object takes).
+    const html = { ...form, fields: { ...form.fields, 'Content-Type': 'text/html' } };
+    expect((await uploadWithForm(html, bytes, 'text/html')).ok).toBe(false);
+    expect((await uploadWithForm(form, bytes, 'text/csv')).ok).toBe(true);
   });
 
   it('refuses wrong files, mappings and locations, and keeps imports to the store', async () => {

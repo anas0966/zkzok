@@ -28,8 +28,42 @@ export const PRODUCT_LIMITS = {
   descriptionLength: 100_000,
 } as const;
 
-/** Arabic vowel marks (tashkeel) and the tatweel stretch: not part of a word's spelling. */
-const ARABIC_MARKS = /\u0640|[\u064B-\u065F]|\u0670/gu;
+/** Arabic vowel marks (tashkeel), the tatweel stretch and the superscript alef: not part of a word's spelling. */
+export const ARABIC_MARK_CHARACTERS = [
+  '\u0640',
+  ...Array.from({ length: 0x65f - 0x64b + 1 }, (_, index) => String.fromCodePoint(0x64b + index)),
+  '\u0670',
+].join('');
+
+/** The same marks, to remove them from text. */
+const ARABIC_MARKS = new RegExp(`[${ARABIC_MARK_CHARACTERS}]`, 'gu');
+
+/**
+ * Letters search treats as one (P2-12): the hamza forms of alef as alef, teh marbuta as heh,
+ * alef maqsura as yeh. `from[i]` reads as `to[i]`; SQL `translate()` uses the same pair.
+ */
+export const ARABIC_SEARCH_FOLD = { from: 'أإآٱةى', to: 'ااااهي' } as const;
+
+/** Each folded letter and what it reads as. */
+const FOLDED_LETTERS = new Map(
+  Array.from(ARABIC_SEARCH_FOLD.from, (letter, index) => [letter, ARABIC_SEARCH_FOLD.to[index]]),
+);
+
+/**
+ * Normalises text for search (P2-12): without Arabic vowel marks or tatweel, and with the
+ * spelling variants people mix up folded (أ/إ/آ → ا, ة → ه, ى → ي). The database folds the
+ * searched columns the same way (`matchSearchText`).
+ *
+ * @param text - What the person typed, or a value to compare.
+ * @returns The folded text (Latin text is unchanged).
+ * @see matchSearchText - the SQL side.
+ */
+export function normalizeSearchText(text: string): string {
+  return text
+    .normalize('NFC')
+    .replace(ARABIC_MARKS, '')
+    .replace(/[أإآٱةى]/gu, (letter) => FOLDED_LETTERS.get(letter) ?? letter);
+}
 
 /** The handle given when a title has no letter or digit to build one from. */
 const FALLBACK_HANDLE = 'product';

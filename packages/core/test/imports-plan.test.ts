@@ -72,6 +72,13 @@ describe('reading files', () => {
     expect((await catchImportError(readImportTable(encodeCsv(many), 'csv'))).field).toBe(
       'too_many_rows',
     );
+    // Excel on Arabic Windows saves CSV as Windows-1256 (P2-12): "Title\nمنتج".
+    const cp1256 = new Uint8Array([...encodeCsv('Title\n'), 0xe3, 0xe4, 0xca, 0xcc, 0x0a]);
+    expect(await readImportTable(cp1256, 'csv')).toEqual({ headers: ['Title'], rows: [['منتج']] });
+    expect(await readImportTable(encodeCsv('Title\nمنتج\n'), 'csv')).toEqual({
+      headers: ['Title'],
+      rows: [['منتج']],
+    });
     expect(readImportFileType('Export.XLSX')).toBe('xlsx');
     expect(readImportFileType('export.xls')).toBeNull();
   });

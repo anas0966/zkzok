@@ -256,6 +256,26 @@ describe('products with options and variants', () => {
 });
 
 describe('the products list (screen 15)', () => {
+  it('finds Arabic titles whatever the spelling of hamza, teh marbuta, yeh or marks (P2-12)', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    await createProduct(client, owner, storeId, {
+      title: 'قميص أحمر قطنيّ',
+      variants: [{ priceMinor: 9_000 }],
+    });
+    await createProduct(client, owner, storeId, {
+      title: 'قهوة مصطفى',
+      variants: [{ priceMinor: 4_000 }],
+    });
+    const find = async (search: string) =>
+      (await listProducts(client, owner, storeId, { search })).items.map((item) => item.title);
+    for (const search of ['احمر', 'أحمر', 'قطني', 'قُطني', 'قميص احمر']) {
+      expect(await find(search)).toEqual(['قميص أحمر قطنيّ']);
+    }
+    expect(await find('قهوه')).toEqual(['قهوة مصطفى']);
+    expect(await find('مصطفي')).toEqual(['قهوة مصطفى']);
+    expect(await find('اخضر')).toEqual([]);
+  });
+
   it('lists by tab, search and filters, with counts and price ranges', async () => {
     const { owner, storeId } = await createCatalogStore();
     const sku = randomUUID().slice(0, 8);
