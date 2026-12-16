@@ -6,41 +6,16 @@
 import { requestGraphql } from './graphql-client.ts';
 import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
 
-/** Store facts the product screens need: currency, markets, languages and permissions. */
-const STORE_CONTEXT = parseGraphql(`
-  query ProductStore($id: ID!) {
-    store(id: $id) {
-      id accountId country name address defaultCurrency defaultLanguage languages primaryMarket
-      otherMarkets
-      permissions { area level export }
-    }
-  }
-`);
-
-/** The store as the product screens read it. */
-export type ProductStore = NonNullable<ResultOf<typeof STORE_CONTEXT>['store']>;
-
-const PRODUCT_LIST = parseGraphql(`
-  query ProductList($storeId: ID!, $query: ProductListQuery) {
-    products(storeId: $storeId, query: $query) {
-      total page pageSize currency variantTotal
-      counts { all active draft archived }
-      items {
-        id title status publishAt productType vendor variantCount minPriceMinor maxPriceMinor sku
-        cover { id alt url(width: 128) }
-      }
-    }
-  }
-`);
-
-/** A page of the products list. */
-export type ProductListPage = ResultOf<typeof PRODUCT_LIST>['products'];
-
-/** A row of the products list. */
-export type ProductListRow = ProductListPage['items'][number];
-
-/** What the list asks for: tab, search, filters, page. */
-export type ProductListQuery = NonNullable<VariablesOf<typeof PRODUCT_LIST>['query']>;
+// The store and the list are read by the route before the page loads (P2-13): they live in
+// the small module the router imports, and are offered here with the other operations.
+export {
+  fetchProductList,
+  fetchProductStore,
+  type ProductListPage,
+  type ProductListQuery,
+  type ProductListRow,
+  type ProductStore,
+} from './catalog-reads.ts';
 
 const CATALOG_FACETS = parseGraphql(`
   query CatalogFacets($storeId: ID!) { catalogFacets(storeId: $storeId) { productTypes vendors tags } }
@@ -185,30 +160,6 @@ const CONFIRM_UPLOAD = parseGraphql(
   }`,
   [IMAGE_FIELDS],
 );
-
-/**
- * Reads the store facts the product screens need.
- *
- * @param storeId - The store.
- * @returns The store, or `null` when it is not the person's.
- */
-export async function fetchProductStore(storeId: string): Promise<ProductStore | null> {
-  return (await requestGraphql(STORE_CONTEXT, { id: storeId })).store;
-}
-
-/**
- * Reads a page of the products list.
- *
- * @param storeId - The store.
- * @param query - Tab, search, filters and page.
- * @returns The page with its counts.
- */
-export async function fetchProductList(
-  storeId: string,
-  query: ProductListQuery,
-): Promise<ProductListPage> {
-  return (await requestGraphql(PRODUCT_LIST, { storeId, query })).products;
-}
 
 /**
  * Reads the types, vendors and tags the store uses.

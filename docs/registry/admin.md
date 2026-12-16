@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-281 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+286 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -107,11 +107,11 @@ addPasskey(): Promise<void>
 The whole admin app.
 
 ```ts
-AdminApp({ initialLocale, initialCatalog, history, }: AdminAppProps): React.JSX.Element
+AdminApp({ initialLocale, initialCatalog, history, queryClient: givenQueryClient, }: AdminAppProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/app.tsx:46`
-- **Param `props`:** Starting language and its catalog, and optional router history.
+- **File:** `apps/admin/src/app.tsx:48`
+- **Param `props`:** Starting language and its catalog, and optional router history and cache.
 - **Returns:** The app.
 - **Calls:** [`admin.createAdminRouter`](admin.md#createadminrouter)
 - **Called by:** —
@@ -319,6 +319,26 @@ buildIssuesCsv(headings: readonly [string, string, string], issues: readonly { r
 - **Calls:** [`admin.buildCsv`](admin.md#buildcsv)
 - **Called by:** —
 
+### `buildProductListQuery`
+
+A page of the products list for the address's parameters.
+
+```ts
+buildProductListQuery(storeId: string, search: ProductListSearch): {
+  readonly queryKey: unknown[];
+  readonly queryFn: () => Promise<ProductListPage>;
+  readonly staleTime: number;
+}
+```
+
+- **File:** `apps/admin/src/catalog-reads.ts:120`
+- **Param `storeId`:** The store.
+- **Param `search`:** Tab, search, filters and page, as the address holds them.
+- **Returns:** The query's key and function.
+- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.fetchProductList`](admin.md#fetchproductlist)
+- **Called by:** [`admin.startProductsPageReads`](admin.md#startproductspagereads)
+- **See:** `fetchProductList` — the request.
+
 ### `buildProductQueryKey`
 
 Builds a query key of the product screens. Every key of a store's catalog starts with `['products', storeId]`, so one invalidation refreshes lists, facets and products together.
@@ -327,12 +347,31 @@ Builds a query key of the product screens. Every key of a store's catalog starts
 buildProductQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[]
 ```
 
-- **File:** `apps/admin/src/catalog-shared.tsx:25`
+- **File:** `apps/admin/src/catalog-reads.ts:89`
 - **Param `storeId`:** The store.
 - **Param `parts`:** What is cached: `'store'`, `'facets'`, `'list', search`, `'product', id`.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard), [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.TranslationsPanel`](admin.md#translationspanel), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess)
+- **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard), [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.TranslationsPanel`](admin.md#translationspanel), [`admin.buildProductListQuery`](admin.md#buildproductlistquery), [`admin.buildProductStoreQuery`](admin.md#buildproductstorequery)
+
+### `buildProductStoreQuery`
+
+The store with the person's `products` access, as every catalog screen reads it.
+
+```ts
+buildProductStoreQuery(storeId: string): {
+  readonly queryKey: unknown[];
+  readonly queryFn: () => Promise<ProductStore | null>;
+  readonly staleTime: number;
+}
+```
+
+- **File:** `apps/admin/src/catalog-reads.ts:100`
+- **Param `storeId`:** The store.
+- **Returns:** The query's key and function.
+- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.fetchProductStore`](admin.md#fetchproductstore)
+- **Called by:** [`admin.startProductsPageReads`](admin.md#startproductspagereads), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess)
+- **See:** `fetchProductStore` — the request.
 
 ### `buildStockCsv`
 
@@ -493,7 +532,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:192`
+- **File:** `apps/admin/src/router.tsx:228`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -508,7 +547,7 @@ Removes a product's translation in one language.
 clearProductTranslation(storeId: string, productId: string, locale: ProductTranslationInput['locale']): Promise<boolean>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:326`
+- **File:** `apps/admin/src/products-api.ts:277`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `locale`:** The language.
@@ -825,7 +864,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:430`
+- **File:** `apps/admin/src/router.tsx:479`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -980,7 +1019,7 @@ Deletes products.
 deleteStoreProducts(storeId: string, ids: readonly string[]): Promise<number>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:276`
+- **File:** `apps/admin/src/products-api.ts:227`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The products.
 - **Returns:** How many were deleted.
@@ -1182,7 +1221,7 @@ Reads the types, vendors and tags the store uses.
 fetchCatalogFacets(storeId: string): Promise<CatalogFacets>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:219`
+- **File:** `apps/admin/src/products-api.ts:170`
 - **Param `storeId`:** The store.
 - **Returns:** The values in use.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -1373,12 +1412,12 @@ Reads a page of the products list.
 fetchProductList(storeId: string, query: ProductListQuery): Promise<ProductListPage>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:206`
+- **File:** `apps/admin/src/catalog-reads.ts:74`
 - **Param `storeId`:** The store.
 - **Param `query`:** Tab, search, filters and page.
 - **Returns:** The page with its counts.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard)
+- **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard), [`admin.buildProductListQuery`](admin.md#buildproductlistquery)
 
 ### `fetchProductRecord`
 
@@ -1388,7 +1427,7 @@ Reads one product for the editor.
 fetchProductRecord(storeId: string, id: string): Promise<ProductRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:230`
+- **File:** `apps/admin/src/products-api.ts:181`
 - **Param `storeId`:** The store.
 - **Param `id`:** The product.
 - **Returns:** The product.
@@ -1418,11 +1457,11 @@ Reads the store facts the product screens need.
 fetchProductStore(storeId: string): Promise<ProductStore | null>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:195`
+- **File:** `apps/admin/src/catalog-reads.ts:63`
 - **Param `storeId`:** The store.
 - **Returns:** The store, or `null` when it is not the person's.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess)
+- **Called by:** [`admin.buildProductStoreQuery`](admin.md#buildproductstorequery)
 
 ### `fetchSession`
 
@@ -1920,7 +1959,7 @@ Loads one language's activity-log messages, with the log's screens (P2-11: they 
 loadActivityCatalog(locale: SupportedLocale): Promise<typeof activityEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:79`
+- **File:** `apps/admin/src/messages.ts:80`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -1935,7 +1974,7 @@ Loads one language's catalog: the shared messages merged with the admin's own.
 loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
 ```
 
-- **File:** `apps/admin/src/messages.ts:23`
+- **File:** `apps/admin/src/messages.ts:24`
 - **Param `locale`:** The language.
 - **Returns:** Its merged catalog.
 - **Calls:** —
@@ -1950,7 +1989,7 @@ The alert a list shows when it cannot load, with a button to try again.
 LoadErrorAlert({ title, onRetry, }: { readonly title: string; readonly onRetry: () => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/catalog-shared.tsx:118`
+- **File:** `apps/admin/src/catalog-shared.tsx:106`
 - **Param `props`:** The message and how to try again.
 - **Param `props.title`:** What could not load.
 - **Param `props.onRetry`:** Loads again.
@@ -1966,7 +2005,7 @@ Loads one language's inventory messages, with the inventory routes (not the firs
 loadInventoryCatalog(locale: SupportedLocale): Promise<typeof inventoryEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:60`
+- **File:** `apps/admin/src/messages.ts:61`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -1981,12 +2020,28 @@ Loads one language's products-section messages. They ship with the product route
 loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:42`
+- **File:** `apps/admin/src/messages.ts:43`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
 - **Called by:** —
 - **See:** `I18nScope` — adds them to the translator under the product routes.
+
+### `loadSectionMessagesEarly`
+
+Starts fetching a section's messages, in the language the page shows, alongside the code of the route that needs them (P2-13): they then arrive together, and the screen's data requests are not held back waiting for them.
+
+```ts
+loadSectionMessagesEarly(loadCatalog: (locale: SupportedLocale) => Promise<Record<string, string>>, page: Promise<T>): Promise<T>
+```
+
+- **File:** `apps/admin/src/messages.ts:98`
+- **Param `loadCatalog`:** The section's loader (`loadProductCatalog`…).
+- **Param `page`:** The route's code being fetched.
+- **Returns:** The route's code, unchanged.
+- **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale), [`i18n.loadScopeCatalog`](i18n.md#loadscopecatalog)
+- **Called by:** —
+- **See:** `loadScopeCatalog` — the shared fetch the section's `I18nScope` then reads.
 
 ### `LocationDialog`
 
@@ -2382,7 +2437,7 @@ Screen 15 with the products section's messages.
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:495`
+- **File:** `apps/admin/src/products-page.tsx:508`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -2426,7 +2481,7 @@ readCachedSession(queryClient: QueryClient): Promise<SessionUser | null>
 - **Param `queryClient`:** The app's query client.
 - **Returns:** The signed-in user, or `null`.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.startSignedInReads`](admin.md#startsignedinreads)
 - **See:** `fetchSession` — the request.
 
 ### `readCachedStores`
@@ -2441,7 +2496,7 @@ readCachedStores(queryClient: QueryClient): Promise<readonly SetupStore[] | null
 - **Param `queryClient`:** The app's query client.
 - **Returns:** The stores, or `null` when they could not be read.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.startSignedInReads`](admin.md#startsignedinreads)
 - **See:** `fetchMyStores` — the request.
 
 ### `readCollectionParams`
@@ -2992,7 +3047,7 @@ Saves a product: creates it without an id, else saves it.
 saveProduct(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:242`
+- **File:** `apps/admin/src/products-api.ts:193`
 - **Param `storeId`:** The store.
 - **Param `id`:** The product, or `null` for a new one.
 - **Param `input`:** Fields, options and variants.
@@ -3008,7 +3063,7 @@ Saves a product's images in order with their alternative text.
 saveProductImages(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:291`
+- **File:** `apps/admin/src/products-api.ts:242`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `media`:** Image ids and alternative text, in order.
@@ -3024,7 +3079,7 @@ Replaces every fixed market price of a product.
 saveProductMarketPrices(storeId: string, productId: string, prices: readonly MarketPriceInput[]): Promise<readonly MarketPriceRecord[]>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:343`
+- **File:** `apps/admin/src/products-api.ts:294`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `prices`:** All the fixed prices it should have.
@@ -3107,7 +3162,7 @@ Sends a file to storage with a signed form, reporting progress (fetch cannot rep
 sendFileToStorage(form: { readonly url: string; readonly fields: readonly { name: string; value: string }[] }, file: File, onProgress: (share: number) => void): Promise<void>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:362`
+- **File:** `apps/admin/src/products-api.ts:313`
 - **Param `form`:** The signed URL and fields.
 - **Param `file`:** The file.
 - **Param `onProgress`:** Called with the share sent, 0 to 1.
@@ -3182,7 +3237,7 @@ Whether to ask again for a record: up to three times, never when it is not there
 shouldRetryUnlessMissing(count: number, error: unknown): boolean
 ```
 
-- **File:** `apps/admin/src/catalog-shared.tsx:69`
+- **File:** `apps/admin/src/catalog-shared.tsx:57`
 - **Param `count`:** Attempts so far.
 - **Param `error`:** What the last one threw.
 - **Returns:** True to try again.
@@ -3318,6 +3373,40 @@ startImportJob(storeId: string, id: string): Promise<ProductImportRecord>
 - **Returns:** The import with its job.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `startProductsPageReads`
+
+Starts the products page's reads, the store and the list, as soon as its route is chosen: they travel while the page's code and messages load, instead of after it renders.
+
+```ts
+startProductsPageReads(queryClient: QueryClient, storeId: string, search: ProductListSearch): void
+```
+
+- **File:** `apps/admin/src/catalog-reads.ts:153`
+- **Param `queryClient`:** The app's query client.
+- **Param `storeId`:** The store.
+- **Param `search`:** The address's parameters.
+- **Returns:** Nothing; the page reads the results from the cache.
+- **Calls:** [`admin.buildProductListQuery`](admin.md#buildproductlistquery), [`admin.buildProductStoreQuery`](admin.md#buildproductstorequery)
+- **Called by:** —
+- **See:** `buildProductListQuery` — the list.
+
+### `startSignedInReads`
+
+Starts the reads every signed-in screen needs, the session, the stores and the accounts, all at once (P2-13). The entry calls it before the first render, alongside the language's messages, and the admin's route guard calls it again: both share the same requests through the cache, so the guard finds them already on their way. Guest pages skip it.
+
+```ts
+startSignedInReads(queryClient: QueryClient, path: string): void
+```
+
+- **File:** `apps/admin/src/session.ts:100`
+- **Param `queryClient`:** The app's query client.
+- **Param `path`:** The page's path.
+- **Returns:** Nothing; failures read as signed out (the guard decides).
+- **Calls:** [`admin.readCachedSession`](admin.md#readcachedsession), [`admin.readCachedStores`](admin.md#readcachedstores)
+- **Called by:** —
+- **See:** `readCachedSession` — the session.
+- **See:** `readCachedStores` — the stores.
 
 ### `StatusCard`
 
@@ -3495,7 +3584,7 @@ Saves a product's texts in one of the store's other languages (replacing them).
 submitProductTranslation(storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslationRecord>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:309`
+- **File:** `apps/admin/src/products-api.ts:260`
 - **Param `storeId`:** The store.
 - **Param `productId`:** The product.
 - **Param `input`:** The language and its texts.
@@ -3780,7 +3869,7 @@ Moves products to a status.
 updateProductsStatus(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:260`
+- **File:** `apps/admin/src/products-api.ts:211`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The products.
 - **Param `status`:** The new status.
@@ -3845,7 +3934,7 @@ Uploads an image: asks the API for a signed form, sends the file straight to sto
 uploadProductImage(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>
 ```
 
-- **File:** `apps/admin/src/products-api.ts:398`
+- **File:** `apps/admin/src/products-api.ts:349`
 - **Param `storeId`:** The store.
 - **Param `file`:** The chosen file.
 - **Param `onProgress`:** Called with the share sent, 0 to 1.
@@ -3890,10 +3979,10 @@ Reads the store with the person's `products` access, cached for every catalog sc
 useCatalogStoreAccess(storeId: string): CatalogStoreAccess
 ```
 
-- **File:** `apps/admin/src/catalog-shared.tsx:47`
+- **File:** `apps/admin/src/catalog-shared.tsx:38`
 - **Param `storeId`:** The store.
 - **Returns:** The store query, its currency, and whether the person may edit and export.
-- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`permissions.hasAccess`](permissions.md#hasaccess)
+- **Calls:** [`admin.buildProductStoreQuery`](admin.md#buildproductstorequery), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —
 
 ### `useColorThemeChoice`
@@ -3989,7 +4078,7 @@ Keeps the rows chosen in a list for bulk actions.
 useRowSelection(): RowSelection
 ```
 
-- **File:** `apps/admin/src/catalog-shared.tsx:89`
+- **File:** `apps/admin/src/catalog-shared.tsx:77`
 - **Returns:** The selection and its changes.
 - **Calls:** —
 - **Called by:** —
@@ -4002,7 +4091,7 @@ Logging out: ends the session on the server, clears the cached session and retur
 useSignOut(): UseMutationResult<void, Error, void>
 ```
 
-- **File:** `apps/admin/src/session.ts:91`
+- **File:** `apps/admin/src/session.ts:114`
 - **Returns:** The mutation; `mutate()` logs out, `isPending` while it runs.
 - **Calls:** —
 - **Called by:** [`admin.MorePage`](admin.md#morepage)

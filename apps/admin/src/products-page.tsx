@@ -37,6 +37,7 @@ import {
   useCatalogStoreAccess,
   useRowSelection,
 } from './catalog-shared.tsx';
+import { buildProductListQuery } from './catalog-reads.ts';
 import { CatalogNav } from './catalog-nav.tsx';
 import { FilterSelect } from './filter-select.tsx';
 import type { ProductCatalog } from './messages.ts';
@@ -45,7 +46,6 @@ import { formatMinorRange } from './money.ts';
 import {
   updateProductsStatus,
   fetchCatalogFacets,
-  fetchProductList,
   deleteStoreProducts,
   type ProductListPage,
   type ProductListRow,
@@ -341,6 +341,7 @@ function ProductGrid({
   locale,
   selected,
   canEdit,
+  stock,
   onToggle,
   compact,
 }: ProductViewProps & { readonly compact: boolean }): React.JSX.Element {
@@ -355,6 +356,8 @@ function ProductGrid({
     >
       {rows.map((row) => {
         const status = describeProductStatus(t, row);
+        // Stock in every view (217 shows it at the end of each phone row).
+        const summary = formatStockSummary(t, locale, stock.get(row.id));
         return (
           <li
             key={row.id}
@@ -385,12 +388,22 @@ function ProductGrid({
                 {t('admin.products.variantCount', { count: row.variantCount })} ·{' '}
                 <span className="tabular-nums">{formatRowPrice(locale, row, currency)}</span>
               </span>
+              {!compact && (
+                <span className="text-body-small">
+                  <ProductStockCell summary={summary} />
+                </span>
+              )}
               {row.status !== 'active' || status.variant === 'info' ? (
                 <Badge variant={status.variant} className="self-start">
                   {status.label}
                 </Badge>
               ) : null}
             </Link>
+            {compact && (
+              <span className="shrink-0 text-end text-body-small text-muted-foreground">
+                <ProductStockCell summary={summary} />
+              </span>
+            )}
             {compact && <Icon name="right" size={16} className="text-muted-foreground" />}
           </li>
         );
@@ -548,16 +561,7 @@ function ProductListPage(): React.JSX.Element {
     queryFn: () => fetchCatalogFacets(storeId),
   });
   const list = useQuery({
-    queryKey: buildProductQueryKey(storeId, 'list', search),
-    queryFn: () =>
-      fetchProductList(storeId, {
-        status: search.tab ?? 'all',
-        search: search.q ?? null,
-        vendor: search.vendor ?? null,
-        productType: search.type ?? null,
-        page: search.page ?? 1,
-        pageSize: search.size ?? 25,
-      }),
+    ...buildProductListQuery(storeId, search),
     placeholderData: keepPreviousData,
   });
 

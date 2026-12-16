@@ -142,6 +142,61 @@ export function I18nProvider<C extends MessageCatalog>({
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
+/** How a scope fetches one language's messages. */
+type ScopeCatalogLoader = (locale: SupportedLocale) => Promise<MessageCatalog>;
+
+/**
+ * Scope catalogs being fetched or fetched, by loader and language, shared by every scope that
+ * uses the same loader: a section loads its messages once, and a route can start them early
+ * (`loadScopeCatalog`) so they arrive with its code instead of after it (P2-13).
+ */
+const SCOPE_CATALOG_REQUESTS = new WeakMap<
+  ScopeCatalogLoader,
+  Map<SupportedLocale, Promise<MessageCatalog>>
+>();
+
+/** The scope catalogs that have arrived, for a scope to show them without waiting a render. */
+const SCOPE_CATALOGS_LOADED = new WeakMap<
+  ScopeCatalogLoader,
+  Map<SupportedLocale, MessageCatalog>
+>();
+
+/**
+ * Starts fetching a section's messages in one language, once: later calls, and the scopes
+ * that use the same loader, share the result. A failed fetch is forgotten, so the next call
+ * tries again.
+ *
+ * @param loadCatalog - The section's loader (the same function its `I18nScope` is given).
+ * @param locale - The language.
+ * @returns The catalog.
+ * @see I18nScope - which reads what this has fetched.
+ */
+export function loadScopeCatalog(
+  loadCatalog: ScopeCatalogLoader,
+  locale: SupportedLocale,
+): Promise<MessageCatalog> {
+  const requests =
+    SCOPE_CATALOG_REQUESTS.get(loadCatalog) ?? new Map<SupportedLocale, Promise<MessageCatalog>>();
+  SCOPE_CATALOG_REQUESTS.set(loadCatalog, requests);
+  const existing = requests.get(locale);
+  if (existing) return existing;
+  const request = loadCatalog(locale).then(
+    (catalog) => {
+      const loaded =
+        SCOPE_CATALOGS_LOADED.get(loadCatalog) ?? new Map<SupportedLocale, MessageCatalog>();
+      loaded.set(locale, catalog);
+      SCOPE_CATALOGS_LOADED.set(loadCatalog, loaded);
+      return catalog;
+    },
+    (error: unknown) => {
+      requests.delete(locale);
+      throw error;
+    },
+  );
+  requests.set(locale, request);
+  return request;
+}
+
 /** Props of `I18nScope`. */
 export interface I18nScopeProps {
   /**
@@ -166,6 +221,7 @@ export interface I18nScopeProps {
  * @returns The scope.
  * @throws Error outside an `I18nProvider`.
  * @see I18nProvider - the app-wide catalogs it extends.
+ * @see loadScopeCatalog - the shared fetch.
  */
 export function I18nScope({
   loadCatalog,
@@ -174,13 +230,17 @@ export function I18nScope({
   children,
 }: I18nScopeProps): React.JSX.Element {
   const parent = useI18nState();
-  const [sections, setSections] = useState<Partial<Record<SupportedLocale, MessageCatalog>>>({});
+  // A catalog already fetched (by an earlier scope or a route's preload) shows at once.
+  const [sections, setSections] = useState<Partial<Record<SupportedLocale, MessageCatalog>>>(() => {
+    const ready = SCOPE_CATALOGS_LOADED.get(loadCatalog)?.get(parent.locale);
+    return ready ? { [parent.locale]: ready } : {};
+  });
   const [shown, setShown] = useState<I18nState | null>(null);
   const section = sections[parent.locale];
   useEffect(() => {
     if (section) return;
     let current = true;
-    loadCatalog(parent.locale).then(
+    loadScopeCatalog(loadCatalog, parent.locale).then(
       (catalog) => {
         if (current) setSections((loaded) => ({ ...loaded, [parent.locale]: catalog }));
       },

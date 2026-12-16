@@ -16,16 +16,29 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { chooseCurrentStore, readCurrentStoreChoice } from './current-account.ts';
+import { startProductsPageReads } from './catalog-reads.ts';
+import {
+  loadActivityCatalog,
+  loadInventoryCatalog,
+  loadProductCatalog,
+  loadSectionMessagesEarly,
+} from './messages.ts';
 import { CustomersPage, HomePage, NotFoundPage, OrdersPage, RouteErrorPage } from './pages.tsx';
 
 import {
   readImportSearch,
   readProductListSearch,
+  type ProductListSearch,
   readResetPasswordSearch,
   readSignInSearch,
   readVerifyEmailSearch,
 } from './search.ts';
-import { readCachedSession, readCachedStores, MY_ACCOUNTS_QUERY } from './session.ts';
+import {
+  MY_ACCOUNTS_QUERY,
+  readCachedSession,
+  readCachedStores,
+  startSignedInReads,
+} from './session.ts';
 import type { SetupStore } from './setup-api.ts';
 import { AdminShell } from './shell.tsx';
 
@@ -40,34 +53,55 @@ const ForgotPasswordPage = lazyRouteComponent(
   'ForgotPasswordPage',
 );
 const ResetPasswordPage = lazyRouteComponent(() => import('./auth-pages.tsx'), 'ResetPasswordPage');
-const ActivityPage = lazyRouteComponent(() => import('./activity-page.tsx'), 'ActivityPage');
+const ActivityPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadActivityCatalog, import('./activity-page.tsx')),
+  'ActivityPage',
+);
 const AcceptInvitePage = lazyRouteComponent(() => import('./invite-page.tsx'), 'AcceptInvitePage');
-const ProductsPage = lazyRouteComponent(() => import('./products-page.tsx'), 'ProductsPage');
+const ProductsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadProductCatalog, import('./products-page.tsx')),
+  'ProductsPage',
+);
 // The editor carries the rich-text editor (TipTap), so it loads only when opened (ADR-0018).
 const ProductEditorPage = lazyRouteComponent(
-  () => import('./product-editor/page.tsx'),
+  () => loadSectionMessagesEarly(loadProductCatalog, import('./product-editor/page.tsx')),
   'ProductEditorPage',
 );
 const CollectionsPage = lazyRouteComponent(
-  () => import('./collections-page.tsx'),
+  () => loadSectionMessagesEarly(loadProductCatalog, import('./collections-page.tsx')),
   'CollectionsPage',
 );
 // The collection editor reuses the product editor's rich text and cards (P2-06).
 const CollectionEditorPage = lazyRouteComponent(
-  () => import('./collection-editor/page.tsx'),
+  () => loadSectionMessagesEarly(loadProductCatalog, import('./collection-editor/page.tsx')),
   'CollectionEditorPage',
 );
 const ProductImportPage = lazyRouteComponent(
-  () => import('./import-page.tsx'),
+  () => loadSectionMessagesEarly(loadProductCatalog, import('./import-page.tsx')),
   'ProductImportPage',
 );
-const WarehousesPage = lazyRouteComponent(() => import('./warehouses-page.tsx'), 'WarehousesPage');
-const WarehousePage = lazyRouteComponent(() => import('./warehouse-page.tsx'), 'WarehousePage');
-const TransfersPage = lazyRouteComponent(() => import('./transfers-page.tsx'), 'TransfersPage');
-const NewTransferPage = lazyRouteComponent(() => import('./transfers-page.tsx'), 'NewTransferPage');
-const InventoryPage = lazyRouteComponent(() => import('./inventory-page.tsx'), 'InventoryPage');
+const WarehousesPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadInventoryCatalog, import('./warehouses-page.tsx')),
+  'WarehousesPage',
+);
+const WarehousePage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadInventoryCatalog, import('./warehouse-page.tsx')),
+  'WarehousePage',
+);
+const TransfersPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadInventoryCatalog, import('./transfers-page.tsx')),
+  'TransfersPage',
+);
+const NewTransferPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadInventoryCatalog, import('./transfers-page.tsx')),
+  'NewTransferPage',
+);
+const InventoryPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadInventoryCatalog, import('./inventory-page.tsx')),
+  'InventoryPage',
+);
 const StoreLocationsPage = lazyRouteComponent(
-  () => import('./store-locations-page.tsx'),
+  () => loadSectionMessagesEarly(loadInventoryCatalog, import('./store-locations-page.tsx')),
   'StoreLocationsPage',
 );
 const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
@@ -123,8 +157,10 @@ const appRoute = createRoute({
   beforeLoad: async ({ context, location }) => {
     // The session, the stores and the accounts are asked for together: every screen needs
     // them, and asking one after another cost the first screen a round trip each (P1-11).
-    // Without a session the other two simply fail and are asked again after sign-in.
-    void context.queryClient.query(MY_ACCOUNTS_QUERY).catch(() => undefined);
+    // The entry already started them before the first render (P2-13); these calls share
+    // the same requests. Without a session the other two simply fail and are asked again
+    // after sign-in.
+    startSignedInReads(context.queryClient, location.pathname);
     const [user, stores] = await Promise.all([
       readCachedSession(context.queryClient),
       readCachedStores(context.queryClient),
@@ -358,6 +394,19 @@ const routeTree = rootRoute.addChildren([
         path: 'products',
         component: ProductsPage,
         validateSearch: readProductListSearch,
+        // The store and the list leave with the page's code, not after it renders (P2-13).
+        loaderDeps: ({ search }) => search,
+        loader: ({
+          context,
+          params,
+          deps,
+        }: {
+          context: AdminRouterContext;
+          params: { storeId: string };
+          deps: ProductListSearch;
+        }) => {
+          startProductsPageReads(context.queryClient, params.storeId, deps);
+        },
       }),
       createStoreSectionRoute('products/new', ProductEditorPage),
       createRoute({

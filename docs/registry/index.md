@@ -8,7 +8,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | Module | Functions | Files | Calls into |
 | --- | --- | --- | --- |
 | [accounts](accounts.md) | 12 | 2 | [db](db.md) |
-| [admin](admin.md) | 281 | 72 | [catalog](catalog.md), [i18n](i18n.md), [identity](identity.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
+| [admin](admin.md) | 286 | 73 | [catalog](catalog.md), [i18n](i18n.md), [identity](identity.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
 | [api](api.md) | 15 | 9 | [audit](audit.md), [config](config.md), [core](core.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [jobs](jobs.md), [mail](mail.md), [media](media.md), [permissions](permissions.md), [team](team.md) |
 | [audit](audit.md) | 8 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [identity](identity.md) |
 | [bundle-budget](bundle-budget.md) | 2 | 1 | — |
@@ -18,7 +18,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [db](db.md) | 16 | 7 | [config](config.md) |
 | [dependency-freshness](dependency-freshness.md) | 17 | 5 | [registry](registry.md) |
 | [design-tokens](design-tokens.md) | 23 | 5 | — |
-| [i18n](i18n.md) | 19 | 6 | — |
+| [i18n](i18n.md) | 20 | 6 | — |
 | [identity](identity.md) | 11 | 7 | [i18n](i18n.md), [mail](mail.md) |
 | [imports](imports.md) | 25 | 8 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [inventory](inventory.md), [jobs](jobs.md), [permissions](permissions.md), [stores](stores.md) |
 | [inventory](inventory.md) | 43 | 7 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |

@@ -12,19 +12,10 @@ import { Alert, Button } from '@zkzok/ui';
 import { useState } from 'react';
 import { GraphqlRequestError } from './graphql-client.ts';
 import type { ProductCatalog } from './messages.ts';
-import { fetchProductStore, type ProductStore } from './products-api.ts';
+import { buildProductStoreQuery, type ProductStore } from './catalog-reads.ts';
 
-/**
- * Builds a query key of the product screens. Every key of a store's catalog starts with
- * `['products', storeId]`, so one invalidation refreshes lists, facets and products together.
- *
- * @param storeId - The store.
- * @param parts - What is cached: `'store'`, `'facets'`, `'list', search`, `'product', id`.
- * @returns The key.
- */
-export function buildProductQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[] {
-  return ['products', storeId, ...parts];
-}
+// The key builder lives with the reads the router starts early (P2-13).
+export { buildProductQueryKey } from './catalog-reads.ts';
 
 /** The store as a catalog screen needs it. */
 export interface CatalogStoreAccess {
@@ -45,10 +36,7 @@ export interface CatalogStoreAccess {
  * @returns The store query, its currency, and whether the person may edit and export.
  */
 export function useCatalogStoreAccess(storeId: string): CatalogStoreAccess {
-  const store = useQuery({
-    queryKey: buildProductQueryKey(storeId, 'store'),
-    queryFn: () => fetchProductStore(storeId),
-  });
+  const store = useQuery(buildProductStoreQuery(storeId));
   const grant = store.data?.permissions.find((row) => row.area === 'products');
   return {
     store,

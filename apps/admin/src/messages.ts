@@ -3,7 +3,8 @@
  * language in use is downloaded (P1-11); the other arrives on the first switch.
  * @module admin
  */
-import type { SupportedLocale } from '@zkzok/i18n';
+import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n';
+import { loadScopeCatalog } from '@zkzok/i18n/react';
 import type sharedEn from '@zkzok/i18n/messages/en.json';
 import type activityEn from '../messages/activity/en.json';
 import type adminEn from '../messages/en.json';
@@ -82,4 +83,26 @@ export async function loadActivityCatalog(locale: SupportedLocale): Promise<type
       ? await import('../messages/activity/ar.json')
       : await import('../messages/activity/en.json');
   return messages.default;
+}
+
+/**
+ * Starts fetching a section's messages, in the language the page shows, alongside the code
+ * of the route that needs them (P2-13): they then arrive together, and the screen's data
+ * requests are not held back waiting for them.
+ *
+ * @param loadCatalog - The section's loader (`loadProductCatalog`…).
+ * @param page - The route's code being fetched.
+ * @returns The route's code, unchanged.
+ * @see loadScopeCatalog - the shared fetch the section's `I18nScope` then reads.
+ */
+export function loadSectionMessagesEarly<T>(
+  loadCatalog: (locale: SupportedLocale) => Promise<Record<string, string>>,
+  page: Promise<T>,
+): Promise<T> {
+  const locale = document.documentElement.lang;
+  if (isSupportedLocale(locale)) {
+    // A failure is left to the section's scope, which fetches again and reports it.
+    loadScopeCatalog(loadCatalog, locale).catch(() => undefined);
+  }
+  return page;
 }

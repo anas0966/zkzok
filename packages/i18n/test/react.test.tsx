@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import ar from '../src/messages/ar.json' with { type: 'json' };
 import en from '../src/messages/en.json' with { type: 'json' };
 import { applyDocumentLocale } from '../src/document.ts';
-import { I18nProvider, I18nScope, useI18n } from '../src/react.tsx';
+import { I18nProvider, I18nScope, loadScopeCatalog, useI18n } from '../src/react.tsx';
 import type { SupportedLocale } from '../src/locales.ts';
 
 // Shows a translated label, a formatted price and the language switch.
@@ -172,6 +172,35 @@ describe('I18nScope', () => {
     });
     expect(view.getByTestId('section')).toHaveTextContent('المنتجات');
     expect(requested).toEqual(['ar', 'en']);
+  });
+
+  it('fetches a section once, shows it at once when fetched early, and retries a failure (P2-13)', async () => {
+    cleanup();
+    let calls = 0;
+    const loadSection = (locale: SupportedLocale) => {
+      calls += 1;
+      return Promise.resolve(SECTION[locale]);
+    };
+    // A route starts the fetch with its code; two calls share one request.
+    await Promise.all([loadScopeCatalog(loadSection, 'ar'), loadScopeCatalog(loadSection, 'ar')]);
+    expect(calls).toBe(1);
+    const view = render(
+      <I18nProvider initialLocale="ar" catalogs={catalogs}>
+        <I18nScope loadCatalog={loadSection} fallback={<p>loading</p>}>
+          <SectionSample />
+        </I18nScope>
+      </I18nProvider>,
+    );
+    // No fallback frame: the catalog was already there.
+    expect(view.getByTestId('section')).toHaveTextContent('المنتجات');
+    expect(calls).toBe(1);
+
+    let failing = true;
+    const flaky = () =>
+      failing ? Promise.reject(new Error('offline')) : Promise.resolve(SECTION.en);
+    await expect(loadScopeCatalog(flaky, 'en')).rejects.toThrow('offline');
+    failing = false;
+    await expect(loadScopeCatalog(flaky, 'en')).resolves.toEqual(SECTION.en);
   });
 
   it('reports a failed load and keeps showing the fallback', async () => {

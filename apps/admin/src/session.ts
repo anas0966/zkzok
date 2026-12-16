@@ -81,6 +81,29 @@ export async function readCachedStores(
   }
 }
 
+/** Guest pages: no session to read there, so the signed-in reads are not started. */
+const GUEST_PATHS =
+  /^\/(sign-in|sign-up|verify-email|forgot-password|reset-password|invite)(\/|$)/u;
+
+/**
+ * Starts the reads every signed-in screen needs, the session, the stores and the accounts,
+ * all at once (P2-13). The entry calls it before the first render, alongside the language's
+ * messages, and the admin's route guard calls it again: both share the same requests through
+ * the cache, so the guard finds them already on their way. Guest pages skip it.
+ *
+ * @param queryClient - The app's query client.
+ * @param path - The page's path.
+ * @returns Nothing; failures read as signed out (the guard decides).
+ * @see readCachedSession - the session.
+ * @see readCachedStores - the stores.
+ */
+export function startSignedInReads(queryClient: QueryClient, path: string): void {
+  if (GUEST_PATHS.test(path)) return;
+  void readCachedSession(queryClient);
+  void readCachedStores(queryClient);
+  void queryClient.query(MY_ACCOUNTS_QUERY).catch(() => undefined);
+}
+
 /**
  * Logging out: ends the session on the server, clears the cached session and returns to the
  * sign-in screen. Shared by the desktop header and the phone's "More" page.

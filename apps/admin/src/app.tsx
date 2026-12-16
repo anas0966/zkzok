@@ -34,12 +34,14 @@ export interface AdminAppProps {
   readonly initialCatalog: AdminCatalog;
   /** History for the router; browser history when omitted. */
   readonly history?: RouterHistory;
+  /** The server-state cache, when the entry already started reads with it; a new one otherwise. */
+  readonly queryClient?: QueryClient;
 }
 
 /**
  * The whole admin app.
  *
- * @param props - Starting language and its catalog, and optional router history.
+ * @param props - Starting language and its catalog, and optional router history and cache.
  * @returns The app.
  * @see createAdminRouter - the routes.
  */
@@ -47,8 +49,9 @@ export function AdminApp({
   initialLocale,
   initialCatalog,
   history,
+  queryClient: givenQueryClient,
 }: AdminAppProps): React.JSX.Element {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(() => givenQueryClient ?? new QueryClient());
   const [router] = useState(() => createAdminRouter(queryClient, history));
   return (
     <I18nProvider

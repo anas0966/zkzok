@@ -573,13 +573,13 @@
       "name": "AdminApp",
       "module": "admin",
       "file": "apps/admin/src/app.tsx",
-      "line": 46,
-      "signature": "({ initialLocale, initialCatalog, history, }: AdminAppProps): React.JSX.Element",
+      "line": 48,
+      "signature": "({ initialLocale, initialCatalog, history, queryClient: givenQueryClient, }: AdminAppProps): React.JSX.Element",
       "summary": "The whole admin app.",
       "params": [
         {
           "name": "props",
-          "description": "Starting language and its catalog, and optional router history."
+          "description": "Starting language and its catalog, and optional router history and cache."
         }
       ],
       "returns": "The app.",
@@ -929,11 +929,45 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildProductListQuery",
+      "name": "buildProductListQuery",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-reads.ts",
+      "line": 120,
+      "signature": "(storeId: string, search: ProductListSearch): {\n  readonly queryKey: unknown[];\n  readonly queryFn: () => Promise<ProductListPage>;\n  readonly staleTime: number;\n}",
+      "summary": "A page of the products list for the address's parameters.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "Tab, search, filters and page, as the address holds them."
+        }
+      ],
+      "returns": "The query's key and function.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchProductList",
+          "reason": "the request."
+        }
+      ],
+      "calls": [
+        "admin.buildProductQueryKey",
+        "admin.fetchProductList"
+      ],
+      "calledBy": [
+        "admin.startProductsPageReads"
+      ]
+    },
+    {
       "id": "admin.buildProductQueryKey",
       "name": "buildProductQueryKey",
       "module": "admin",
-      "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 25,
+      "file": "apps/admin/src/catalog-reads.ts",
+      "line": 89,
       "signature": "(storeId: string, ...parts: readonly unknown[]): unknown[]",
       "summary": "Builds a query key of the product screens. Every key of a store's catalog starts with `['products', storeId]`, so one invalidation refreshes lists, facets and products together.",
       "params": [
@@ -954,6 +988,38 @@
         "admin.CollectionProductsCard",
         "admin.MarketPricesPanel",
         "admin.TranslationsPanel",
+        "admin.buildProductListQuery",
+        "admin.buildProductStoreQuery"
+      ]
+    },
+    {
+      "id": "admin.buildProductStoreQuery",
+      "name": "buildProductStoreQuery",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-reads.ts",
+      "line": 100,
+      "signature": "(storeId: string): {\n  readonly queryKey: unknown[];\n  readonly queryFn: () => Promise<ProductStore | null>;\n  readonly staleTime: number;\n}",
+      "summary": "The store with the person's `products` access, as every catalog screen reads it.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The query's key and function.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchProductStore",
+          "reason": "the request."
+        }
+      ],
+      "calls": [
+        "admin.buildProductQueryKey",
+        "admin.fetchProductStore"
+      ],
+      "calledBy": [
+        "admin.startProductsPageReads",
         "admin.useCatalogStoreAccess"
       ]
     },
@@ -1227,7 +1293,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 192,
+      "line": 228,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1251,7 +1317,7 @@
       "name": "clearProductTranslation",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 326,
+      "line": 277,
       "signature": "(storeId: string, productId: string, locale: ProductTranslationInput['locale']): Promise<boolean>",
       "summary": "Removes a product's translation in one language.",
       "params": [
@@ -1826,7 +1892,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 430,
+      "line": 479,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2074,7 +2140,7 @@
       "name": "deleteStoreProducts",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 276,
+      "line": 227,
       "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
       "summary": "Deletes products.",
       "params": [
@@ -2430,7 +2496,7 @@
       "name": "fetchCatalogFacets",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 219,
+      "line": 170,
       "signature": "(storeId: string): Promise<CatalogFacets>",
       "summary": "Reads the types, vendors and tags the store uses.",
       "params": [
@@ -2747,8 +2813,8 @@
       "id": "admin.fetchProductList",
       "name": "fetchProductList",
       "module": "admin",
-      "file": "apps/admin/src/products-api.ts",
-      "line": 206,
+      "file": "apps/admin/src/catalog-reads.ts",
+      "line": 74,
       "signature": "(storeId: string, query: ProductListQuery): Promise<ProductListPage>",
       "summary": "Reads a page of the products list.",
       "params": [
@@ -2768,7 +2834,8 @@
         "admin.requestGraphql"
       ],
       "calledBy": [
-        "admin.CollectionProductsCard"
+        "admin.CollectionProductsCard",
+        "admin.buildProductListQuery"
       ]
     },
     {
@@ -2776,7 +2843,7 @@
       "name": "fetchProductRecord",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 230,
+      "line": 181,
       "signature": "(storeId: string, id: string): Promise<ProductRecord>",
       "summary": "Reads one product for the editor.",
       "params": [
@@ -2829,8 +2896,8 @@
       "id": "admin.fetchProductStore",
       "name": "fetchProductStore",
       "module": "admin",
-      "file": "apps/admin/src/products-api.ts",
-      "line": 195,
+      "file": "apps/admin/src/catalog-reads.ts",
+      "line": 63,
       "signature": "(storeId: string): Promise<ProductStore | null>",
       "summary": "Reads the store facts the product screens need.",
       "params": [
@@ -2846,7 +2913,7 @@
         "admin.requestGraphql"
       ],
       "calledBy": [
-        "admin.useCatalogStoreAccess"
+        "admin.buildProductStoreQuery"
       ]
     },
     {
@@ -3679,7 +3746,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 79,
+      "line": 80,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -3704,7 +3771,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 23,
+      "line": 24,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -3729,7 +3796,7 @@
       "name": "LoadErrorAlert",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 118,
+      "line": 106,
       "signature": "({ title, onRetry, }: { readonly title: string; readonly onRetry: () => void; }): React.JSX.Element",
       "summary": "The alert a list shows when it cannot load, with a button to try again.",
       "params": [
@@ -3759,7 +3826,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 60,
+      "line": 61,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -3784,7 +3851,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 42,
+      "line": 43,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -3802,6 +3869,38 @@
         }
       ],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.loadSectionMessagesEarly",
+      "name": "loadSectionMessagesEarly",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 98,
+      "signature": "(loadCatalog: (locale: SupportedLocale) => Promise<Record<string, string>>, page: Promise<T>): Promise<T>",
+      "summary": "Starts fetching a section's messages, in the language the page shows, alongside the code of the route that needs them (P2-13): they then arrive together, and the screen's data requests are not held back waiting for them.",
+      "params": [
+        {
+          "name": "loadCatalog",
+          "description": "The section's loader (`loadProductCatalog`…)."
+        },
+        {
+          "name": "page",
+          "description": "The route's code being fetched."
+        }
+      ],
+      "returns": "The route's code, unchanged.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadScopeCatalog",
+          "reason": "the shared fetch the section's `I18nScope` then reads."
+        }
+      ],
+      "calls": [
+        "i18n.isSupportedLocale",
+        "i18n.loadScopeCatalog"
+      ],
       "calledBy": []
     },
     {
@@ -4458,7 +4557,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 495,
+      "line": 508,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 15 with the products section's messages.",
       "params": [],
@@ -4530,7 +4629,9 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.startSignedInReads"
+      ]
     },
     {
       "id": "admin.readCachedStores",
@@ -4555,7 +4656,9 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.startSignedInReads"
+      ]
     },
     {
       "id": "admin.readCollectionParams",
@@ -5497,7 +5600,7 @@
       "name": "saveProduct",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 242,
+      "line": 193,
       "signature": "(storeId: string, id: string | null, input: ProductInput): Promise<ProductRecord>",
       "summary": "Saves a product: creates it without an id, else saves it.",
       "params": [
@@ -5527,7 +5630,7 @@
       "name": "saveProductImages",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 291,
+      "line": 242,
       "signature": "(storeId: string, productId: string, media: readonly { readonly mediaId: string; readonly alt: string }[]): Promise<readonly ProductImage[]>",
       "summary": "Saves a product's images in order with their alternative text.",
       "params": [
@@ -5557,7 +5660,7 @@
       "name": "saveProductMarketPrices",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 343,
+      "line": 294,
       "signature": "(storeId: string, productId: string, prices: readonly MarketPriceInput[]): Promise<readonly MarketPriceRecord[]>",
       "summary": "Replaces every fixed market price of a product.",
       "params": [
@@ -5715,7 +5818,7 @@
       "name": "sendFileToStorage",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 362,
+      "line": 313,
       "signature": "(form: { readonly url: string; readonly fields: readonly { name: string; value: string }[] }, file: File, onProgress: (share: number) => void): Promise<void>",
       "summary": "Sends a file to storage with a signed form, reporting progress (fetch cannot report upload progress, so this uses XMLHttpRequest).",
       "params": [
@@ -5842,7 +5945,7 @@
       "name": "shouldRetryUnlessMissing",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 69,
+      "line": 57,
       "signature": "(count: number, error: unknown): boolean",
       "summary": "Whether to ask again for a record: up to three times, never when it is not there (or not the person's), since asking again will not make it appear.",
       "params": [
@@ -6059,6 +6162,78 @@
       "see": [],
       "calls": [
         "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.startProductsPageReads",
+      "name": "startProductsPageReads",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-reads.ts",
+      "line": 153,
+      "signature": "(queryClient: QueryClient, storeId: string, search: ProductListSearch): void",
+      "summary": "Starts the products page's reads, the store and the list, as soon as its route is chosen: they travel while the page's code and messages load, instead of after it renders.",
+      "params": [
+        {
+          "name": "queryClient",
+          "description": "The app's query client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "The address's parameters."
+        }
+      ],
+      "returns": "Nothing; the page reads the results from the cache.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildProductListQuery",
+          "reason": "the list."
+        }
+      ],
+      "calls": [
+        "admin.buildProductListQuery",
+        "admin.buildProductStoreQuery"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.startSignedInReads",
+      "name": "startSignedInReads",
+      "module": "admin",
+      "file": "apps/admin/src/session.ts",
+      "line": 100,
+      "signature": "(queryClient: QueryClient, path: string): void",
+      "summary": "Starts the reads every signed-in screen needs, the session, the stores and the accounts, all at once (P2-13). The entry calls it before the first render, alongside the language's messages, and the admin's route guard calls it again: both share the same requests through the cache, so the guard finds them already on their way. Guest pages skip it.",
+      "params": [
+        {
+          "name": "queryClient",
+          "description": "The app's query client."
+        },
+        {
+          "name": "path",
+          "description": "The page's path."
+        }
+      ],
+      "returns": "Nothing; failures read as signed out (the guard decides).",
+      "throws": [],
+      "see": [
+        {
+          "target": "readCachedSession",
+          "reason": "the session."
+        },
+        {
+          "target": "readCachedStores",
+          "reason": "the stores."
+        }
+      ],
+      "calls": [
+        "admin.readCachedSession",
+        "admin.readCachedStores"
       ],
       "calledBy": []
     },
@@ -6326,7 +6501,7 @@
       "name": "submitProductTranslation",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 309,
+      "line": 260,
       "signature": "(storeId: string, productId: string, input: ProductTranslationInput): Promise<ProductTranslationRecord>",
       "summary": "Saves a product's texts in one of the store's other languages (replacing them).",
       "params": [
@@ -6850,7 +7025,7 @@
       "name": "updateProductsStatus",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 260,
+      "line": 211,
       "signature": "(storeId: string, ids: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status.",
       "params": [
@@ -6973,7 +7148,7 @@
       "name": "uploadProductImage",
       "module": "admin",
       "file": "apps/admin/src/products-api.ts",
-      "line": 398,
+      "line": 349,
       "signature": "(storeId: string, file: File, onProgress: (share: number) => void): Promise<ProductImage>",
       "summary": "Uploads an image: asks the API for a signed form, sends the file straight to storage, then has the API check it (its real type and size).",
       "params": [
@@ -7059,7 +7234,7 @@
       "name": "useCatalogStoreAccess",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 47,
+      "line": 38,
       "signature": "(storeId: string): CatalogStoreAccess",
       "summary": "Reads the store with the person's `products` access, cached for every catalog screen.",
       "params": [
@@ -7072,8 +7247,7 @@
       "throws": [],
       "see": [],
       "calls": [
-        "admin.buildProductQueryKey",
-        "admin.fetchProductStore",
+        "admin.buildProductStoreQuery",
         "permissions.hasAccess"
       ],
       "calledBy": []
@@ -7224,7 +7398,7 @@
       "name": "useRowSelection",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 89,
+      "line": 77,
       "signature": "(): RowSelection",
       "summary": "Keeps the rows chosen in a list for bulk actions.",
       "params": [],
@@ -7239,7 +7413,7 @@
       "name": "useSignOut",
       "module": "admin",
       "file": "apps/admin/src/session.ts",
-      "line": 91,
+      "line": 114,
       "signature": "(): UseMutationResult<void, Error, void>",
       "summary": "Logging out: ends the session on the server, clears the cached session and returns to the sign-in screen. Shared by the desktop header and the phone's \"More\" page.",
       "params": [],
@@ -12810,7 +12984,7 @@
       "name": "I18nScope",
       "module": "i18n",
       "file": "packages/i18n/src/react.tsx",
-      "line": 170,
+      "line": 226,
       "signature": "({ loadCatalog, fallback = null, onLoadError, children, }: I18nScopeProps): React.JSX.Element",
       "summary": "Adds a section's messages to the translator for the tree inside it. On a language switch the section keeps its previous language until its catalog for the new one has arrived, so the tree stays mounted (unsaved form state survives).",
       "params": [
@@ -12827,10 +13001,15 @@
         {
           "target": "I18nProvider",
           "reason": "the app-wide catalogs it extends."
+        },
+        {
+          "target": "loadScopeCatalog",
+          "reason": "the shared fetch."
         }
       ],
       "calls": [
-        "i18n.createTranslator"
+        "i18n.createTranslator",
+        "i18n.loadScopeCatalog"
       ],
       "calledBy": []
     },
@@ -12853,7 +13032,40 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.loadSectionMessagesEarly",
         "i18n.resolveLocale"
+      ]
+    },
+    {
+      "id": "i18n.loadScopeCatalog",
+      "name": "loadScopeCatalog",
+      "module": "i18n",
+      "file": "packages/i18n/src/react.tsx",
+      "line": 174,
+      "signature": "(loadCatalog: ScopeCatalogLoader, locale: SupportedLocale): Promise<MessageCatalog>",
+      "summary": "Starts fetching a section's messages in one language, once: later calls, and the scopes that use the same loader, share the result. A failed fetch is forgotten, so the next call tries again.",
+      "params": [
+        {
+          "name": "loadCatalog",
+          "description": "The section's loader (the same function its `I18nScope` is given)."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The catalog.",
+      "throws": [],
+      "see": [
+        {
+          "target": "I18nScope",
+          "reason": "which reads what this has fetched."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.loadSectionMessagesEarly",
+        "i18n.I18nScope"
       ]
     },
     {
@@ -12943,7 +13155,7 @@
       "name": "useI18n",
       "module": "i18n",
       "file": "packages/i18n/src/react.tsx",
-      "line": 219,
+      "line": 279,
       "signature": "(): I18nValue<C>",
       "summary": "Returns the language, translator and formatters of the nearest `I18nProvider`. Pass the catalog type for typed keys: `useI18n<typeof en>()`.",
       "params": [],

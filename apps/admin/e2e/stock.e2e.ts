@@ -63,11 +63,13 @@ test('an owner adjusts stock and sees it in the history and the products list', 
   await expectNoAccessibilityViolations(page, testInfo);
   await page.keyboard.press('Escape');
 
-  // Screen 15: the products list shows the new stock.
+  // Screen 15 (217 on phones): the products list shows the new stock, as a table row on a
+  // computer and a list item on a phone.
   await page.goto(`${ADMIN_URL}/s/${storeId}/products`);
   await expect(
     page
-      .getByRole('row', { name: /Canvas Sneakers/u })
+      .locator('tr, li')
+      .filter({ hasText: 'Canvas Sneakers', visible: true })
       .getByText(
         matchMessage(text['admin.products.stock.inStock'], { count: formatNumber(locale, 7) }),
       ),
