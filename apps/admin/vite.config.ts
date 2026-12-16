@@ -41,6 +41,47 @@ function createMessageCompilerPlugin(): Plugin {
   };
 }
 
+/** The module that picks the starting language and requests its messages (`initial-catalog.ts`). */
+const EARLY_CATALOG_ENTRY = 'src/initial-catalog.ts';
+
+/**
+ * Makes the starting-language module its own entry, loaded from the top of the page. A module
+ * runs only once its whole import graph has downloaded, so inside the app's entry the
+ * messages request waited for all of the app's code (about 1.3 s on a slow phone); as a small
+ * entry of its own it leaves with the page, and the app's entry reuses it (P3-01).
+ *
+ * @returns The Vite plugin (build only; the dev server loads modules one by one anyway).
+ * @see createMessageCompilerPlugin - what those messages are compiled to.
+ */
+function createEarlyCatalogEntryPlugin(): Plugin {
+  return {
+    name: 'zkzok:early-catalog-entry',
+    apply: 'build',
+    buildStart() {
+      this.emitFile({ type: 'chunk', id: EARLY_CATALOG_ENTRY, name: 'initial-catalog' });
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        const entry = Object.values(bundle ?? {}).find(
+          (output) =>
+            output.type === 'chunk' &&
+            output.isEntry &&
+            output.facadeModuleId?.endsWith(EARLY_CATALOG_ENTRY) === true,
+        );
+        if (!entry) throw new Error(`${EARLY_CATALOG_ENTRY} was not built as an entry`);
+        return [
+          {
+            tag: 'script',
+            attrs: { type: 'module', crossorigin: true, src: `/${entry.fileName}` },
+            injectTo: 'head-prepend',
+          },
+        ];
+      },
+    },
+  };
+}
+
 /** Every catalog is precompiled, so the parser is replaced by FormatJS's parser-free entry. */
 const PARSER_ALIAS = [
   {
@@ -75,7 +116,7 @@ const VENDOR_GROUPS = [
 ];
 
 export default defineConfig({
-  plugins: [createMessageCompilerPlugin(), react(), tailwindcss()],
+  plugins: [createMessageCompilerPlugin(), createEarlyCatalogEntryPlugin(), react(), tailwindcss()],
   resolve: { alias: PARSER_ALIAS },
   build: {
     rolldownOptions: {

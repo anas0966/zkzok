@@ -5,6 +5,9 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './editor-setup.ts';
+import { QueryClient } from '@tanstack/react-query';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { createAdminRouter } from '../src/router.tsx';
 import { DONE_STORE, matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { createFakeImage, createFakeProduct, fakeCatalog, stubUploads } from './fake-catalog.ts';
 
@@ -38,6 +41,27 @@ async function openEditor(id: string): Promise<void> {
 }
 
 describe('the products list (15, 143, 217)', () => {
+  it('asks for the store and the list as the router is created, before any render (P3-01)', async () => {
+    const { requests } = stubApi({ signedIn: true });
+    createAdminRouter(
+      new QueryClient(),
+      createMemoryHistory({ initialEntries: [`${LIST}?q=linen&page=2`] }),
+    );
+    const graphql = () => requests.filter((request) => request.path === '/graphql');
+    await waitFor(() => {
+      expect(
+        graphql().some((request) => String(request.body['query']).includes('query ProductList')),
+      ).toBe(true);
+    });
+    const list = graphql().find((request) =>
+      String(request.body['query']).includes('query ProductList'),
+    );
+    expect(JSON.stringify(list?.body['variables'])).toContain('linen');
+    expect(
+      graphql().some((request) => String(request.body['query']).includes('query ProductStore')),
+    ).toBe(true);
+  });
+
   it('invites to add the first product when the store has none', async () => {
     renderAdmin(LIST);
     expect(await screen.findByRole('heading', { name: 'No products yet' })).toBeInTheDocument();

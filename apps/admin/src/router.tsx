@@ -4,6 +4,8 @@
  * @module admin
  */
 import type { QueryClient } from '@tanstack/react-query';
+import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n/locales';
+import { loadScopeCatalog } from '@zkzok/i18n/react';
 import {
   createRootRouteWithContext,
   createRoute,
@@ -17,12 +19,7 @@ import {
 } from '@tanstack/react-router';
 import { chooseCurrentStore, readCurrentStoreChoice } from './current-account.ts';
 import { startProductsPageReads } from './catalog-reads.ts';
-import {
-  loadActivityCatalog,
-  loadInventoryCatalog,
-  loadProductCatalog,
-  loadSectionMessagesEarly,
-} from './messages.ts';
+import { loadActivityCatalog, loadInventoryCatalog, loadProductCatalog } from './messages.ts';
 import { CustomersPage, HomePage, NotFoundPage, OrdersPage, RouteErrorPage } from './pages.tsx';
 
 import {
@@ -44,6 +41,28 @@ import { AdminShell } from './shell.tsx';
 
 // Screens load on demand, so the first page carries only the shell and the sign-in screens.
 // Guest screens load on their own: a signed-in person never downloads them (P1-11 budget).
+/**
+ * Starts fetching a section's messages, in the language the page shows, alongside the code
+ * of the route that needs them (P2-13): they then arrive together, and the screen's data
+ * requests are not held back waiting for them.
+ *
+ * @param loadCatalog - The section's loader (`loadProductCatalog`…).
+ * @param page - The route's code being fetched.
+ * @returns The route's code, unchanged.
+ * @see loadScopeCatalog - the shared fetch the section's `I18nScope` then reads.
+ */
+function loadSectionMessagesEarly<T>(
+  loadCatalog: (locale: SupportedLocale) => Promise<Record<string, string>>,
+  page: Promise<T>,
+): Promise<T> {
+  const locale = document.documentElement.lang;
+  if (isSupportedLocale(locale)) {
+    // A failure is left to the section's scope, which fetches again and reports it.
+    loadScopeCatalog(loadCatalog, locale).catch(() => undefined);
+  }
+  return page;
+}
+
 const AuthLayout = lazyRouteComponent(() => import('./auth-pages.tsx'), 'AuthLayout');
 const SignInPage = lazyRouteComponent(() => import('./auth-pages.tsx'), 'SignInPage');
 const SignUpPage = lazyRouteComponent(() => import('./auth-pages.tsx'), 'SignUpPage');
@@ -395,6 +414,13 @@ const routeTree = rootRoute.addChildren([
         component: ProductsPage,
         validateSearch: readProductListSearch,
         // The store and the list leave with the page's code, not after it renders (P2-13).
+        staticData: {
+          startEarlyReads: (queryClient, params, search) => {
+            const storeId = params['storeId'];
+            if (storeId)
+              startProductsPageReads(queryClient, storeId, readProductListSearch(search));
+          },
+        },
         loaderDeps: ({ search }) => search,
         loader: ({
           context,
@@ -415,7 +441,25 @@ const routeTree = rootRoute.addChildren([
         component: ProductImportPage,
         validateSearch: readImportSearch,
       }),
-      createStoreSectionRoute('products/collections', CollectionsPage),
+      createRoute({
+        getParentRoute: () => storeRoute,
+        path: 'products/collections',
+        component: CollectionsPage,
+        staticData: {
+          startEarlyReads: (queryClient, params) => {
+            const storeId = params['storeId'];
+            // Imported here: the list's query stays out of the first load (`pnpm budget`).
+            if (storeId) {
+              import('./collections-api.ts').then(
+                ({ startCollectionsPageReads }) => {
+                  startCollectionsPageReads(queryClient, storeId);
+                },
+                () => undefined,
+              );
+            }
+          },
+        },
+      }),
       createStoreSectionRoute('products/collections/new', CollectionEditorPage),
       createStoreSectionRoute('products/collections/$collectionId', CollectionEditorPage),
       createStoreSectionRoute('products/$productId', ProductEditorPage),
@@ -484,21 +528,37 @@ export function createAdminRouter(queryClient: QueryClient, history?: RouterHist
 
 /**
  * Starts downloading the screens of the first URL right away, alongside the session check,
- * instead of after it (P1-11: first-screen time). A failure is left to the normal load.
+ * instead of after it (P1-11: first-screen time), and the reads its routes declare in
+ * `staticData.startEarlyReads` (P3-01). A failure is left to the normal load.
  *
  * @param router - The new router, before its first load.
  * @returns Nothing; the downloads run in the background.
  * @see createAdminRouter - the caller.
  */
 function loadInitialScreens(router: AdminRouter): void {
-  const [routes] = router.getMatchedRoutes(router.state.location.pathname);
+  const { pathname } = router.state.location;
+  // The router types the parsed search loosely; the routes' own readers check it.
+  const search = router.state.location.search as Record<string, unknown>;
+  const [routes, params] = router.getMatchedRoutes(pathname);
   for (const route of routes) {
     void Promise.resolve(router.loadRouteChunk(route)).catch(() => undefined);
+    route.options.staticData?.startEarlyReads?.(router.options.context.queryClient, params, search);
   }
 }
 
 declare module '@tanstack/react-router' {
   interface Register {
     router: AdminRouter;
+  }
+  interface StaticDataRouteOption {
+    /**
+     * Starts a route's reads when it is the first screen, alongside the session check rather
+     * than after the guards (`loadInitialScreens`). Its loader still covers later visits.
+     */
+    startEarlyReads?: (
+      queryClient: QueryClient,
+      params: Readonly<Record<string, string>>,
+      search: Record<string, unknown>,
+    ) => void;
   }
 }

@@ -16,7 +16,7 @@ import type { ProductListSearch } from './search.ts';
  * later visit asks the server (a background import changes the list without the cache
  * knowing). Changes made in the admin refresh the list explicitly.
  */
-const EARLY_READ_FRESH_MS = 2_000;
+export const EARLY_READ_FRESH_MS = 2_000;
 
 /** Store facts the product screens need: currency, markets, languages and permissions. */
 const STORE_CONTEXT = parseGraphql(`

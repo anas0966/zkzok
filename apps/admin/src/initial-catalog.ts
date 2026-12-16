@@ -1,10 +1,11 @@
 /**
  * The starting language and its messages, requested as early as the page allows (P1-11).
- * `main.tsx` imports this module first, so the request leaves while the rest of the app's
- * code is still being evaluated instead of after it.
+ * The build makes this module its own small entry, run from the top of the page before the
+ * app's code has downloaded (P3-01, `createEarlyCatalogEntryPlugin`); `main.tsx` then reads
+ * the same promise. Keep its imports light: all of them load before the request leaves.
  * @module admin
  */
-import { parseAcceptLanguage, resolveLocale } from '@zkzok/i18n';
+import { parseAcceptLanguage, resolveLocale } from '@zkzok/i18n/locales';
 import { loadAdminCatalog } from './messages.ts';
 
 /** The language from `?locale=`, else the browser's, else Arabic (ADR-0005). */

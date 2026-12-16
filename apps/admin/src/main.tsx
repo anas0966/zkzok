@@ -11,6 +11,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AdminApp } from './app.tsx';
+import { createAdminRouter } from './router.tsx';
 import { startSignedInReads } from './session.ts';
 import './styles.css';
 
@@ -19,6 +20,8 @@ applyColorTheme(readPreferredColorTheme());
 // The session, stores and accounts leave now, with the messages, not after the first render.
 const queryClient = new QueryClient();
 startSignedInReads(queryClient, location.pathname);
+// The router too: the first screen's code and reads start now, not once the messages arrive (P3-01).
+const router = createAdminRouter(queryClient);
 // No top-level await: it would make the bundler split the shared code into many small files.
 void INITIAL_CATALOG.then((initialCatalog) => {
   const root = document.getElementById('root');
@@ -29,6 +32,7 @@ void INITIAL_CATALOG.then((initialCatalog) => {
         initialLocale={INITIAL_LOCALE}
         initialCatalog={initialCatalog}
         queryClient={queryClient}
+        router={router}
       />
     </StrictMode>,
   );

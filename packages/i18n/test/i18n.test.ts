@@ -60,6 +60,24 @@ describe('createTranslator', () => {
     expect(items).toEqual(['لا منتجات', 'منتج واحد', 'منتجان', '3 منتجات', '11 منتجًا', '100 منتج']);
   });
 
+  it('shares Intl formatters between messages and translators (P3-01)', () => {
+    const catalog = { a: '{n, number} {n, plural, one {x} other {y}}', b: '{n, number} b' };
+    const plural = vi.spyOn(Intl, 'PluralRules');
+    const numberFormat = vi.spyOn(Intl, 'NumberFormat');
+    try {
+      for (let round = 0; round < 5; round += 1) {
+        const t = createTranslator('en', catalog, { region: 'KW' });
+        expect(t('a', { n: 2 })).toBe('2 y');
+        expect(t('b', { n: 3 })).toBe('3 b');
+      }
+      expect(plural.mock.calls.length).toBeLessThanOrEqual(1);
+      expect(numberFormat.mock.calls.length).toBeLessThanOrEqual(2);
+    } finally {
+      plural.mockRestore();
+      numberFormat.mockRestore();
+    }
+  });
+
   it('formats English plurals, selects and Western digits in Arabic', () => {
     const t = createTranslator('en', en);
     expect(t('order.items', { count: 0 })).toBe('No items');
@@ -138,6 +156,26 @@ describe('formatters', () => {
       'Damascus, Riyadh, and Baghdad',
     );
     expect(formatList('ar', ['دمشق', 'الرياض'])).toBe('دمشق والرياض');
+  });
+
+  it('builds each Intl formatter once per locale and options (P3-01)', () => {
+    const numberFormat = vi.spyOn(Intl, 'NumberFormat');
+    const dateFormat = vi.spyOn(Intl, 'DateTimeFormat');
+    try {
+      for (let row = 0; row < 40; row += 1) {
+        formatCurrency('en', row, 'KWD');
+        formatNumber('en', row, { maximumFractionDigits: 3 });
+        formatDate('en', day, { dateStyle: 'medium', timeZone: 'Asia/Kuwait' });
+      }
+      expect(numberFormat).toHaveBeenCalledTimes(2);
+      expect(dateFormat).toHaveBeenCalledTimes(1);
+      // Different options are a different formatter, with their own output.
+      expect(formatNumber('en', 0.5, { style: 'percent' })).toBe('50%');
+      expect(numberFormat).toHaveBeenCalledTimes(3);
+    } finally {
+      numberFormat.mockRestore();
+      dateFormat.mockRestore();
+    }
   });
 
   it('names countries and languages in the language shown', () => {

@@ -5,6 +5,97 @@
 import { toIntlLocale, type SupportedLocale } from './locales.ts';
 
 /**
+ * Built Intl formatters, keyed by kind, locale and options. Building one is costly (it loads
+ * CLDR data), and a list of 40 prices would otherwise build 40; with the cache it builds one.
+ */
+const FORMATTER_CACHE = new Map<string, unknown>();
+
+/**
+ * Returns the formatter built for this kind, locale and options, building it the first time.
+ *
+ * @param kind - What it formats, part of the key (`number`, `date`…).
+ * @param locales - The Intl locale(s).
+ * @param options - Its options; equal options (same keys in the same order) share a formatter.
+ * @param build - Builds the formatter when none is cached.
+ * @returns The cached formatter.
+ */
+function readCachedFormatter<F>(
+  kind: string,
+  locales: string | readonly string[] | undefined,
+  options: object | undefined,
+  build: () => F,
+): F {
+  const key = `${kind}|${String(locales)}|${options ? JSON.stringify(options) : ''}`;
+  let formatter = FORMATTER_CACHE.get(key) as F | undefined;
+  if (formatter === undefined) {
+    formatter = build();
+    FORMATTER_CACHE.set(key, formatter);
+  }
+  return formatter;
+}
+
+/**
+ * Returns a shared `Intl.NumberFormat`, built once per locale and options.
+ *
+ * @param locales - The Intl locale(s), e.g. `ar-u-nu-latn`.
+ * @param options - `Intl.NumberFormat` options.
+ * @returns The formatter.
+ * @see formatNumber - formats with it.
+ * @see createTranslator - messages share these formatters.
+ */
+export function readNumberFormat(
+  locales?: string | string[],
+  options?: Intl.NumberFormatOptions,
+): Intl.NumberFormat {
+  return readCachedFormatter(
+    'number',
+    locales,
+    options,
+    () => new Intl.NumberFormat(locales, options),
+  );
+}
+
+/**
+ * Returns a shared `Intl.DateTimeFormat`, built once per locale and options.
+ *
+ * @param locales - The Intl locale(s).
+ * @param options - `Intl.DateTimeFormat` options.
+ * @returns The formatter.
+ * @see formatDate - formats with it.
+ */
+export function readDateTimeFormat(
+  locales?: string | string[],
+  options?: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  return readCachedFormatter(
+    'date',
+    locales,
+    options,
+    () => new Intl.DateTimeFormat(locales, options),
+  );
+}
+
+/**
+ * Returns shared `Intl.PluralRules`, built once per locale and options.
+ *
+ * @param locales - The Intl locale(s).
+ * @param options - `Intl.PluralRules` options.
+ * @returns The plural rules.
+ * @see createTranslator - plural messages use them.
+ */
+export function readPluralRules(
+  locales?: string | string[],
+  options?: Intl.PluralRulesOptions,
+): Intl.PluralRules {
+  return readCachedFormatter(
+    'plural',
+    locales,
+    options,
+    () => new Intl.PluralRules(locales, options),
+  );
+}
+
+/**
  * Formats a number in the language's conventions, with Western digits.
  *
  * @param locale - The language.
@@ -13,6 +104,7 @@ import { toIntlLocale, type SupportedLocale } from './locales.ts';
  * @param region - Optional country, e.g. `SA`.
  * @returns The formatted number, e.g. `1,234.5`.
  * @see toIntlLocale - digits and calendar.
+ * @see readNumberFormat - the shared formatter it uses.
  */
 export function formatNumber(
   locale: SupportedLocale,
@@ -20,7 +112,7 @@ export function formatNumber(
   options?: Intl.NumberFormatOptions,
   region?: string,
 ): string {
-  return new Intl.NumberFormat(toIntlLocale(locale, region), options).format(value);
+  return readNumberFormat(toIntlLocale(locale, region), options).format(value);
 }
 
 /**
@@ -52,6 +144,7 @@ export function formatCurrency(
  * @param region - Optional country, e.g. `SA`.
  * @returns The formatted date, e.g. `7 ديسمبر 2026`.
  * @see toIntlLocale - digits and calendar.
+ * @see readDateTimeFormat - the shared formatter it uses.
  */
 export function formatDate(
   locale: SupportedLocale,
@@ -59,7 +152,7 @@ export function formatDate(
   options?: Intl.DateTimeFormatOptions,
   region?: string,
 ): string {
-  return new Intl.DateTimeFormat(toIntlLocale(locale, region), options).format(date);
+  return readDateTimeFormat(toIntlLocale(locale, region), options).format(date);
 }
 
 /**
@@ -75,7 +168,13 @@ export function formatList(
   items: readonly string[],
   options?: Intl.ListFormatOptions,
 ): string {
-  return new Intl.ListFormat(toIntlLocale(locale), options).format(items);
+  const locales = toIntlLocale(locale);
+  return readCachedFormatter(
+    'list',
+    locales,
+    options,
+    () => new Intl.ListFormat(locales, options),
+  ).format(items);
 }
 
 /**

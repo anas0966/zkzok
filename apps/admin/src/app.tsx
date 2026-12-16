@@ -9,7 +9,7 @@ import { I18nProvider, useI18n } from '@zkzok/i18n/react';
 import { UiProviders } from '@zkzok/ui';
 import { useState, type ReactNode } from 'react';
 import { loadAdminCatalog, type AdminCatalog } from './messages.ts';
-import { createAdminRouter } from './router.tsx';
+import { createAdminRouter, type AdminRouter } from './router.tsx';
 
 /**
  * Gives the tree the shared UI providers in the current language's direction.
@@ -36,12 +36,17 @@ export interface AdminAppProps {
   readonly history?: RouterHistory;
   /** The server-state cache, when the entry already started reads with it; a new one otherwise. */
   readonly queryClient?: QueryClient;
+  /**
+   * The router, when the entry created it early (with `queryClient`) so the first screen's
+   * code and reads start while the messages load; a new one otherwise.
+   */
+  readonly router?: AdminRouter;
 }
 
 /**
  * The whole admin app.
  *
- * @param props - Starting language and its catalog, and optional router history and cache.
+ * @param props - Starting language and its catalog, and optional router history, cache and router.
  * @returns The app.
  * @see createAdminRouter - the routes.
  */
@@ -50,9 +55,10 @@ export function AdminApp({
   initialCatalog,
   history,
   queryClient: givenQueryClient,
+  router: givenRouter,
 }: AdminAppProps): React.JSX.Element {
   const [queryClient] = useState(() => givenQueryClient ?? new QueryClient());
-  const [router] = useState(() => createAdminRouter(queryClient, history));
+  const [router] = useState(() => givenRouter ?? createAdminRouter(queryClient, history));
   return (
     <I18nProvider
       initialLocale={initialLocale}

@@ -3,6 +3,7 @@
  * @module ui
  */
 export { mergeClassNames } from './lib/class-names.ts';
+export { useMediaQueryMatch, WIDE_SCREEN_QUERY } from './lib/media-query.ts';
 export { DIRECTIONAL_ICONS, Icon, ICONS, type IconName, type IconProps } from './icons/icon.tsx';
 export { TEXT_STYLE_NAMES, type TextStyleName } from './tokens/text-styles.ts';
 export {

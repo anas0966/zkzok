@@ -573,13 +573,13 @@
       "name": "AdminApp",
       "module": "admin",
       "file": "apps/admin/src/app.tsx",
-      "line": 48,
-      "signature": "({ initialLocale, initialCatalog, history, queryClient: givenQueryClient, }: AdminAppProps): React.JSX.Element",
+      "line": 53,
+      "signature": "({ initialLocale, initialCatalog, history, queryClient: givenQueryClient, router: givenRouter, }: AdminAppProps): React.JSX.Element",
       "summary": "The whole admin app.",
       "params": [
         {
           "name": "props",
-          "description": "Starting language and its catalog, and optional router history and cache."
+          "description": "Starting language and its catalog, and optional router history, cache and router."
         }
       ],
       "returns": "The app.",
@@ -801,6 +801,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildCollectionListQuery",
+      "name": "buildCollectionListQuery",
+      "module": "admin",
+      "file": "apps/admin/src/collections-api.ts",
+      "line": 125,
+      "signature": "(storeId: string): {\n  readonly queryKey: unknown[];\n  readonly queryFn: () => Promise<readonly CollectionRecord[]>;\n  readonly staleTime: number;\n}",
+      "summary": "The collections list's query (screen 64), shared by the page and its early start.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The query's key, function and freshness.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchCollectionList",
+          "reason": "the request."
+        }
+      ],
+      "calls": [
+        "admin.buildProductQueryKey",
+        "admin.fetchCollectionList"
+      ],
+      "calledBy": [
+        "admin.startCollectionsPageReads"
+      ]
+    },
+    {
       "id": "admin.buildContentSecurityPolicy",
       "name": "buildContentSecurityPolicy",
       "module": "admin",
@@ -988,6 +1018,7 @@
         "admin.CollectionProductsCard",
         "admin.MarketPricesPanel",
         "admin.TranslationsPanel",
+        "admin.buildCollectionListQuery",
         "admin.buildProductListQuery",
         "admin.buildProductStoreQuery"
       ]
@@ -1019,6 +1050,7 @@
         "admin.fetchProductStore"
       ],
       "calledBy": [
+        "admin.startCollectionsPageReads",
         "admin.startProductsPageReads",
         "admin.useCatalogStoreAccess"
       ]
@@ -1293,7 +1325,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 228,
+      "line": 247,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1439,7 +1471,7 @@
       "name": "CollectionsPage",
       "module": "admin",
       "file": "apps/admin/src/collections-page.tsx",
-      "line": 206,
+      "line": 208,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 64 with the products section's messages.",
       "params": [],
@@ -1892,7 +1924,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 479,
+      "line": 523,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2114,7 +2146,7 @@
       "name": "deleteStoreCollections",
       "module": "admin",
       "file": "apps/admin/src/collections-api.ts",
-      "line": 167,
+      "line": 208,
       "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
       "summary": "Deletes collections (not their products).",
       "params": [
@@ -2166,7 +2198,7 @@
       "name": "describeCollectionRules",
       "module": "admin",
       "file": "apps/admin/src/collections-page.tsx",
-      "line": 102,
+      "line": 104,
       "signature": "(t: Translate, collection: Pick<CollectionRecord, 'kind' | 'match' | 'conditions' | 'publishAt'>, currency: StoreCurrency, locale: SupportedLocale): string | null",
       "summary": "Describes a collection's conditions, or when it becomes visible (a manual collection).",
       "params": [
@@ -2201,7 +2233,7 @@
       "name": "describeProductStatus",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 102,
+      "line": 104,
       "signature": "(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }",
       "summary": "Reads a product's status label, saying \"Scheduled\" for an active product whose publishing time is still ahead.",
       "params": [
@@ -2518,7 +2550,7 @@
       "name": "fetchCollectionList",
       "module": "admin",
       "file": "apps/admin/src/collections-api.ts",
-      "line": 108,
+      "line": 114,
       "signature": "(storeId: string): Promise<readonly CollectionRecord[]>",
       "summary": "Reads a store's collections (screen 64).",
       "params": [
@@ -2533,14 +2565,16 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.buildCollectionListQuery"
+      ]
     },
     {
       "id": "admin.fetchCollectionPreview",
       "name": "fetchCollectionPreview",
       "module": "admin",
       "file": "apps/admin/src/collections-api.ts",
-      "line": 134,
+      "line": 175,
       "signature": "(storeId: string, rules: CollectionRules, first: number): Promise<CollectionPreviewRecord>",
       "summary": "Asks which products conditions select, before saving.",
       "params": [
@@ -2572,7 +2606,7 @@
       "name": "fetchCollectionRecord",
       "module": "admin",
       "file": "apps/admin/src/collections-api.ts",
-      "line": 119,
+      "line": 160,
       "signature": "(storeId: string, id: string): Promise<CollectionDetailsRecord>",
       "summary": "Reads one collection with a manual collection's products (screen 65).",
       "params": [
@@ -3416,7 +3450,7 @@
       "name": "formatStockSummary",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 203,
+      "line": 205,
       "signature": "(t: Translate, locale: SupportedLocale, stock: ProductStockRecord | undefined): { readonly text: string; readonly detail: string | null; readonly warning: boolean }",
       "summary": "The inventory cell's text (screen 15): \"412 in stock · 3 locations\", \"3 in stock · low\", \"Not tracked\", or a dash while stock is loading.",
       "params": [
@@ -3746,7 +3780,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 80,
+      "line": 79,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -3771,7 +3805,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 24,
+      "line": 23,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -3826,7 +3860,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 61,
+      "line": 60,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -3851,7 +3885,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 43,
+      "line": 42,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -3869,38 +3903,6 @@
         }
       ],
       "calls": [],
-      "calledBy": []
-    },
-    {
-      "id": "admin.loadSectionMessagesEarly",
-      "name": "loadSectionMessagesEarly",
-      "module": "admin",
-      "file": "apps/admin/src/messages.ts",
-      "line": 98,
-      "signature": "(loadCatalog: (locale: SupportedLocale) => Promise<Record<string, string>>, page: Promise<T>): Promise<T>",
-      "summary": "Starts fetching a section's messages, in the language the page shows, alongside the code of the route that needs them (P2-13): they then arrive together, and the screen's data requests are not held back waiting for them.",
-      "params": [
-        {
-          "name": "loadCatalog",
-          "description": "The section's loader (`loadProductCatalog`…)."
-        },
-        {
-          "name": "page",
-          "description": "The route's code being fetched."
-        }
-      ],
-      "returns": "The route's code, unchanged.",
-      "throws": [],
-      "see": [
-        {
-          "target": "loadScopeCatalog",
-          "reason": "the shared fetch the section's `I18nScope` then reads."
-        }
-      ],
-      "calls": [
-        "i18n.isSupportedLocale",
-        "i18n.loadScopeCatalog"
-      ],
       "calledBy": []
     },
     {
@@ -4557,7 +4559,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 508,
+      "line": 510,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 15 with the products section's messages.",
       "params": [],
@@ -4969,7 +4971,7 @@
       "name": "readStoreIdParam",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 89,
+      "line": 91,
       "signature": "(params: unknown): string",
       "summary": "Reads the store id from the route's parameters.",
       "params": [
@@ -5540,7 +5542,7 @@
       "name": "saveCollection",
       "module": "admin",
       "file": "apps/admin/src/collections-api.ts",
-      "line": 150,
+      "line": 191,
       "signature": "(storeId: string, id: string | null, input: CollectionInput): Promise<CollectionDetailsRecord>",
       "summary": "Saves a collection: creates it without an id, else saves it.",
       "params": [
@@ -6136,6 +6138,42 @@
       "see": [],
       "calls": [
         "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.startCollectionsPageReads",
+      "name": "startCollectionsPageReads",
+      "module": "admin",
+      "file": "apps/admin/src/collections-api.ts",
+      "line": 147,
+      "signature": "(queryClient: QueryClient, storeId: string): void",
+      "summary": "Starts the collections page's reads, the store and the list, when it is the first screen, alongside its code instead of after it renders (P3-01).",
+      "params": [
+        {
+          "name": "queryClient",
+          "description": "The app's query client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Nothing; the page reads the results from the cache.",
+      "throws": [],
+      "see": [
+        {
+          "target": "startProductsPageReads",
+          "reason": "the same for the products list."
+        },
+        {
+          "target": "buildCollectionListQuery",
+          "reason": "the list."
+        }
+      ],
+      "calls": [
+        "admin.buildCollectionListQuery",
+        "admin.buildProductStoreQuery"
       ],
       "calledBy": []
     },
@@ -6911,7 +6949,7 @@
       "name": "updateCollectionsPublished",
       "module": "admin",
       "file": "apps/admin/src/collections-api.ts",
-      "line": 182,
+      "line": 223,
       "signature": "(storeId: string, ids: readonly string[], published: boolean): Promise<number>",
       "summary": "Shows or hides collections on the online store.",
       "params": [
@@ -7332,7 +7370,7 @@
       "name": "useDebouncedValue",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 119,
+      "line": 121,
       "signature": "(value: string, delay: number): string",
       "summary": "Keeps a typed value until typing pauses, so each keystroke does not query the server.",
       "params": [
@@ -12642,7 +12680,7 @@
       "name": "createTranslator",
       "module": "i18n",
       "file": "packages/i18n/src/translator.ts",
-      "line": 101,
+      "line": 115,
       "signature": "(locale: SupportedLocale, catalog: C, options: TranslatorOptions = {}): Translator<C>",
       "summary": "Creates a translator for one language and catalog. Messages are compiled once and cached; numbers inside messages use Western digits. Never throws: a missing or broken message returns its key and is reported to `onError`.",
       "params": [
@@ -12673,6 +12711,10 @@
         {
           "target": "compileMessageCatalog",
           "reason": "the precompiled form a catalog may take."
+        },
+        {
+          "target": "readNumberFormat",
+          "reason": "with readDateTimeFormat and readPluralRules, the formatters shared by all messages."
         }
       ],
       "calls": [
@@ -12691,7 +12733,7 @@
       "name": "formatCurrency",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 37,
+      "line": 129,
       "signature": "(locale: SupportedLocale, amount: number, currency: string, region?: string): string",
       "summary": "Formats an amount of money with the currency's own number of decimals (from CLDR): none for SYP and IQD, two for SAR, three for JOD and KWD.",
       "params": [
@@ -12732,7 +12774,7 @@
       "name": "formatDate",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 56,
+      "line": 149,
       "signature": "(locale: SupportedLocale, date: Date, options?: Intl.DateTimeFormatOptions, region?: string): string",
       "summary": "Formats a date (and optionally time) in the Gregorian calendar with Western digits.",
       "params": [
@@ -12759,9 +12801,14 @@
         {
           "target": "toIntlLocale",
           "reason": "digits and calendar."
+        },
+        {
+          "target": "readDateTimeFormat",
+          "reason": "the shared formatter it uses."
         }
       ],
       "calls": [
+        "i18n.readDateTimeFormat",
         "i18n.toIntlLocale"
       ],
       "calledBy": [
@@ -12776,7 +12823,7 @@
       "name": "formatLanguageName",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 100,
+      "line": 199,
       "signature": "(locale: SupportedLocale, code: string): string",
       "summary": "Names a language in the language shown (Intl).",
       "params": [
@@ -12809,7 +12856,7 @@
       "name": "formatList",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 73,
+      "line": 166,
       "signature": "(locale: SupportedLocale, items: readonly string[], options?: Intl.ListFormatOptions): string",
       "summary": "Joins items into a sentence-style list: \"a, b, and c\" or \"أ وب\".",
       "params": [
@@ -12842,7 +12889,7 @@
       "name": "formatNumber",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 17,
+      "line": 109,
       "signature": "(locale: SupportedLocale, value: number, options?: Intl.NumberFormatOptions, region?: string): string",
       "summary": "Formats a number in the language's conventions, with Western digits.",
       "params": [
@@ -12869,9 +12916,14 @@
         {
           "target": "toIntlLocale",
           "reason": "digits and calendar."
+        },
+        {
+          "target": "readNumberFormat",
+          "reason": "the shared formatter it uses."
         }
       ],
       "calls": [
+        "i18n.readNumberFormat",
         "i18n.toIntlLocale"
       ],
       "calledBy": [
@@ -12888,7 +12940,7 @@
       "name": "formatRegionName",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 88,
+      "line": 187,
       "signature": "(locale: SupportedLocale, code: string): string",
       "summary": "Names a country or region in the language (Intl, so there is no list to translate).",
       "params": [
@@ -13032,7 +13084,6 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.loadSectionMessagesEarly",
         "i18n.resolveLocale"
       ]
     },
@@ -13064,7 +13115,6 @@
       ],
       "calls": [],
       "calledBy": [
-        "admin.loadSectionMessagesEarly",
         "i18n.I18nScope"
       ]
     },
@@ -13089,6 +13139,101 @@
       "calledBy": [
         "api.buildServer"
       ]
+    },
+    {
+      "id": "i18n.readDateTimeFormat",
+      "name": "readDateTimeFormat",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 66,
+      "signature": "(locales?: string | string[], options?: Intl.DateTimeFormatOptions): Intl.DateTimeFormat",
+      "summary": "Returns a shared `Intl.DateTimeFormat`, built once per locale and options.",
+      "params": [
+        {
+          "name": "locales",
+          "description": "The Intl locale(s)."
+        },
+        {
+          "name": "options",
+          "description": "`Intl.DateTimeFormat` options."
+        }
+      ],
+      "returns": "The formatter.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatDate",
+          "reason": "formats with it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "i18n.formatDate"
+      ]
+    },
+    {
+      "id": "i18n.readNumberFormat",
+      "name": "readNumberFormat",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 46,
+      "signature": "(locales?: string | string[], options?: Intl.NumberFormatOptions): Intl.NumberFormat",
+      "summary": "Returns a shared `Intl.NumberFormat`, built once per locale and options.",
+      "params": [
+        {
+          "name": "locales",
+          "description": "The Intl locale(s), e.g. `ar-u-nu-latn`."
+        },
+        {
+          "name": "options",
+          "description": "`Intl.NumberFormat` options."
+        }
+      ],
+      "returns": "The formatter.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatNumber",
+          "reason": "formats with it."
+        },
+        {
+          "target": "createTranslator",
+          "reason": "messages share these formatters."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "i18n.formatNumber"
+      ]
+    },
+    {
+      "id": "i18n.readPluralRules",
+      "name": "readPluralRules",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 86,
+      "signature": "(locales?: string | string[], options?: Intl.PluralRulesOptions): Intl.PluralRules",
+      "summary": "Returns shared `Intl.PluralRules`, built once per locale and options.",
+      "params": [
+        {
+          "name": "locales",
+          "description": "The Intl locale(s)."
+        },
+        {
+          "name": "options",
+          "description": "`Intl.PluralRules` options."
+        }
+      ],
+      "returns": "The plural rules.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createTranslator",
+          "reason": "plural messages use them."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "i18n.resolveLocale",
@@ -13237,7 +13382,7 @@
       "name": "wrapBidiIsolate",
       "module": "i18n",
       "file": "packages/i18n/src/translator.ts",
-      "line": 55,
+      "line": 68,
       "signature": "(text: string): string",
       "summary": "Wraps text in Unicode isolates so it keeps its own direction inside a sentence, e.g. an order number or an English product name in an Arabic sentence.",
       "params": [
@@ -22055,6 +22200,26 @@
         "ui.SelectTrigger",
         "ui.Textarea"
       ]
+    },
+    {
+      "id": "ui.useMediaQueryMatch",
+      "name": "useMediaQueryMatch",
+      "module": "ui",
+      "file": "packages/ui/src/lib/media-query.ts",
+      "line": 18,
+      "signature": "(query: string): boolean | undefined",
+      "summary": "Tells whether a media query matches now, and re-renders when that changes. Rendering one layout instead of two (one hidden by CSS) halves the work on long lists.",
+      "params": [
+        {
+          "name": "query",
+          "description": "A CSS media query, e.g. `WIDE_SCREEN_QUERY`."
+        }
+      ],
+      "returns": "Whether it matches; `undefined` where there is no `matchMedia` (tests, servers), so callers can fall back to rendering both layouts behind CSS.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "ui.useToast",

@@ -28,7 +28,9 @@ import {
   TableHeader,
   TableRow,
   mergeClassNames,
+  useMediaQueryMatch,
   useToast,
+  WIDE_SCREEN_QUERY,
 } from '@zkzok/ui';
 import { useEffect, useState } from 'react';
 import {
@@ -520,6 +522,8 @@ export function ProductsPage(): React.JSX.Element {
  */
 function ProductListPage(): React.JSX.Element {
   const { t, locale } = useI18n<ProductCatalog>();
+  // One layout for the screen; both (one hidden by CSS) only where it cannot be told.
+  const wide = useMediaQueryMatch(WIDE_SCREEN_QUERY);
   // The router imports this page, so its route types would be circular here; read and check.
   const storeId = readStoreIdParam(useParams({ strict: false }) as unknown);
   const search = readProductListSearch(useSearch({ strict: false }));
@@ -830,16 +834,20 @@ function ProductListPage(): React.JSX.Element {
         </div>
       ) : (
         <>
-          <div className="md:hidden">
-            <ProductGrid {...viewProps} compact />
-          </div>
-          <div className="hidden md:block">
-            {search.view === 'grid' ? (
-              <ProductGrid {...viewProps} compact={false} />
-            ) : (
-              <ProductTable {...viewProps} />
-            )}
-          </div>
+          {wide !== true && (
+            <div className="md:hidden">
+              <ProductGrid {...viewProps} compact />
+            </div>
+          )}
+          {wide !== false && (
+            <div className="hidden md:block">
+              {search.view === 'grid' ? (
+                <ProductGrid {...viewProps} compact={false} />
+              ) : (
+                <ProductTable {...viewProps} />
+              )}
+            </div>
+          )}
           <ProductPagination
             page={list.data}
             locale={locale}

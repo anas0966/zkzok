@@ -32,7 +32,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  useMediaQueryMatch,
   useToast,
+  WIDE_SCREEN_QUERY,
 } from '@zkzok/ui';
 import { useState } from 'react';
 import {
@@ -44,7 +46,7 @@ import {
 import { CatalogNav } from './catalog-nav.tsx';
 import {
   deleteStoreCollections,
-  fetchCollectionList,
+  buildCollectionListQuery,
   updateCollectionsPublished,
   type CollectionRecord,
 } from './collections-api.ts';
@@ -218,6 +220,8 @@ export function CollectionsPage(): React.JSX.Element {
  */
 function CollectionListPage(): React.JSX.Element {
   const { t, locale } = useI18n<ProductCatalog>();
+  // One layout for the screen; both (one hidden by CSS) only where it cannot be told.
+  const wide = useMediaQueryMatch(WIDE_SCREEN_QUERY);
   const storeId = readStoreIdParam(useParams({ strict: false }) as unknown);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -226,10 +230,7 @@ function CollectionListPage(): React.JSX.Element {
   const [deleting, setDeleting] = useState<readonly string[] | null>(null);
 
   const { currency, canEdit } = useCatalogStoreAccess(storeId);
-  const list = useQuery({
-    queryKey: buildProductQueryKey(storeId, 'collections'),
-    queryFn: () => fetchCollectionList(storeId),
-  });
+  const list = useQuery(buildCollectionListQuery(storeId));
   const rows = list.data ?? [];
 
   const refresh = () =>
@@ -414,76 +415,85 @@ function CollectionListPage(): React.JSX.Element {
         </div>
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border md:hidden">
-            {rows.map((row) => (
-              <li key={row.id} className="flex items-start gap-3 p-3">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  {renderTitle(row)}
-                  <div className="flex flex-wrap items-center gap-2 ps-13 text-body-small text-muted-foreground">
-                    <KindBadge collection={row} />
-                    <span>{t('admin.collections.productCount', { count: row.productCount })}</span>
+          {wide !== true && (
+            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border md:hidden">
+              {rows.map((row) => (
+                <li key={row.id} className="flex items-start gap-3 p-3">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    {renderTitle(row)}
+                    <div className="flex flex-wrap items-center gap-2 ps-13 text-body-small text-muted-foreground">
+                      <KindBadge collection={row} />
+                      <span>
+                        {t('admin.collections.productCount', { count: row.productCount })}
+                      </span>
+                    </div>
                   </div>
-                </div>
-                {renderRowMenu(row)}
-              </li>
-            ))}
-          </ul>
-          <div className="hidden md:block">
-            <Table label={t('admin.collections.title')}>
-              <TableHeader>
-                <TableRow>
-                  {canEdit && (
-                    <TableHead className="w-10">
-                      <Checkbox
-                        aria-label={t('admin.collections.selectAll')}
-                        checked={allSelected ? true : selected.size > 0 ? 'indeterminate' : false}
-                        onCheckedChange={() => {
-                          toggleAll(rows.map((row) => row.id));
-                        }}
-                      />
-                    </TableHead>
-                  )}
-                  <TableHead>{t('admin.collections.column.collection')}</TableHead>
-                  <TableHead className="text-end">
-                    {t('admin.collections.column.products')}
-                  </TableHead>
-                  <TableHead>{t('admin.collections.column.type')}</TableHead>
-                  <TableHead>{t('admin.collections.column.conditions')}</TableHead>
-                  <TableHead className="w-12">
-                    <span className="sr-only">{t('admin.collections.edit')}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.id} data-state={selected.has(row.id) ? 'selected' : undefined}>
+                  {renderRowMenu(row)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {wide !== false && (
+            <div className="hidden md:block">
+              <Table label={t('admin.collections.title')}>
+                <TableHeader>
+                  <TableRow>
                     {canEdit && (
-                      <TableCell>
+                      <TableHead className="w-10">
                         <Checkbox
-                          aria-label={t('admin.collections.selectRow', { name: row.title })}
-                          checked={selected.has(row.id)}
+                          aria-label={t('admin.collections.selectAll')}
+                          checked={allSelected ? true : selected.size > 0 ? 'indeterminate' : false}
                           onCheckedChange={() => {
-                            toggle(row.id);
+                            toggleAll(rows.map((row) => row.id));
                           }}
                         />
-                      </TableCell>
+                      </TableHead>
                     )}
-                    <TableCell>{renderTitle(row)}</TableCell>
-                    <TableCell className="text-end tabular-nums">
-                      {formatNumber(locale, row.productCount)}
-                    </TableCell>
-                    <TableCell>
-                      <KindBadge collection={row} />
-                    </TableCell>
-                    <TableCell className="text-body-small text-muted-foreground">
-                      {describeCollectionRules(t, row, currency, locale) ?? '—'}
-                    </TableCell>
-                    <TableCell>{renderRowMenu(row)}</TableCell>
+                    <TableHead>{t('admin.collections.column.collection')}</TableHead>
+                    <TableHead className="text-end">
+                      {t('admin.collections.column.products')}
+                    </TableHead>
+                    <TableHead>{t('admin.collections.column.type')}</TableHead>
+                    <TableHead>{t('admin.collections.column.conditions')}</TableHead>
+                    <TableHead className="w-12">
+                      <span className="sr-only">{t('admin.collections.edit')}</span>
+                    </TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={selected.has(row.id) ? 'selected' : undefined}
+                    >
+                      {canEdit && (
+                        <TableCell>
+                          <Checkbox
+                            aria-label={t('admin.collections.selectRow', { name: row.title })}
+                            checked={selected.has(row.id)}
+                            onCheckedChange={() => {
+                              toggle(row.id);
+                            }}
+                          />
+                        </TableCell>
+                      )}
+                      <TableCell>{renderTitle(row)}</TableCell>
+                      <TableCell className="text-end tabular-nums">
+                        {formatNumber(locale, row.productCount)}
+                      </TableCell>
+                      <TableCell>
+                        <KindBadge collection={row} />
+                      </TableCell>
+                      <TableCell className="text-body-small text-muted-foreground">
+                        {describeCollectionRules(t, row, currency, locale) ?? '—'}
+                      </TableCell>
+                      <TableCell>{renderRowMenu(row)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </>
       )}
 

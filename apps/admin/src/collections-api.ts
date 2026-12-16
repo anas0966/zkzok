@@ -3,6 +3,12 @@
  * (ADR-0015).
  * @module admin
  */
+import type { QueryClient } from '@tanstack/react-query';
+import {
+  buildProductQueryKey,
+  buildProductStoreQuery,
+  EARLY_READ_FRESH_MS,
+} from './catalog-reads.ts';
 import { requestGraphql } from './graphql-client.ts';
 import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
 import { IMAGE_FIELDS } from './products-api.ts';
@@ -107,6 +113,41 @@ const SET_COLLECTIONS_PUBLISHED = parseGraphql(`
  */
 export async function fetchCollectionList(storeId: string): Promise<readonly CollectionRecord[]> {
   return (await requestGraphql(COLLECTION_LIST, { storeId })).collections;
+}
+
+/**
+ * The collections list's query (screen 64), shared by the page and its early start.
+ *
+ * @param storeId - The store.
+ * @returns The query's key, function and freshness.
+ * @see fetchCollectionList - the request.
+ */
+export function buildCollectionListQuery(storeId: string): {
+  readonly queryKey: unknown[];
+  readonly queryFn: () => Promise<readonly CollectionRecord[]>;
+  readonly staleTime: number;
+} {
+  return {
+    queryKey: buildProductQueryKey(storeId, 'collections'),
+    queryFn: () => fetchCollectionList(storeId),
+    staleTime: EARLY_READ_FRESH_MS,
+  };
+}
+
+/**
+ * Starts the collections page's reads, the store and the list, when it is the first screen,
+ * alongside its code instead of after it renders (P3-01).
+ *
+ * @param queryClient - The app's query client.
+ * @param storeId - The store.
+ * @returns Nothing; the page reads the results from the cache.
+ * @see startProductsPageReads - the same for the products list.
+ * @see buildCollectionListQuery - the list.
+ */
+export function startCollectionsPageReads(queryClient: QueryClient, storeId: string): void {
+  // A failure is left to the page, which asks again and shows it.
+  queryClient.query(buildProductStoreQuery(storeId)).catch(() => undefined);
+  queryClient.query(buildCollectionListQuery(storeId)).catch(() => undefined);
 }
 
 /**

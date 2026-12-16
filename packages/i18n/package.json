@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./react": "./src/react.tsx",
+    "./locales": "./src/locales.ts",
     "./document": "./src/document.ts",
     "./messages/ar.json": "./src/messages/ar.json",
     "./messages/en.json": "./src/messages/en.json"

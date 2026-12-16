@@ -2,7 +2,7 @@
 
 # Module `ui`
 
-60 functions · calls into: —
+61 functions · calls into: —
 
 ### `Alert`
 
@@ -835,6 +835,20 @@ useFormFieldControl(): FormFieldControlProps
 - **Calls:** —
 - **Called by:** [`ui.Input`](ui.md#input), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.Textarea`](ui.md#textarea)
 - **See:** `FormField` — provides the values.
+
+### `useMediaQueryMatch`
+
+Tells whether a media query matches now, and re-renders when that changes. Rendering one layout instead of two (one hidden by CSS) halves the work on long lists.
+
+```ts
+useMediaQueryMatch(query: string): boolean | undefined
+```
+
+- **File:** `packages/ui/src/lib/media-query.ts:18`
+- **Param `query`:** A CSS media query, e.g. `WIDE_SCREEN_QUERY`.
+- **Returns:** Whether it matches; `undefined` where there is no `matchMedia` (tests, servers), so callers can fall back to rendering both layouts behind CSS.
+- **Calls:** —
+- **Called by:** —
 
 ### `useToast`
 

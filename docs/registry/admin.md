@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-286 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+287 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -107,11 +107,11 @@ addPasskey(): Promise<void>
 The whole admin app.
 
 ```ts
-AdminApp({ initialLocale, initialCatalog, history, queryClient: givenQueryClient, }: AdminAppProps): React.JSX.Element
+AdminApp({ initialLocale, initialCatalog, history, queryClient: givenQueryClient, router: givenRouter, }: AdminAppProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/app.tsx:48`
-- **Param `props`:** Starting language and its catalog, and optional router history and cache.
+- **File:** `apps/admin/src/app.tsx:53`
+- **Param `props`:** Starting language and its catalog, and optional router history, cache and router.
 - **Returns:** The app.
 - **Calls:** [`admin.createAdminRouter`](admin.md#createadminrouter)
 - **Called by:** —
@@ -245,6 +245,25 @@ buildAdminSecurityHeaders(media: MediaOrigins): Readonly<Record<string, string>>
 - **Calls:** [`admin.buildContentSecurityPolicy`](admin.md#buildcontentsecuritypolicy)
 - **Called by:** —
 
+### `buildCollectionListQuery`
+
+The collections list's query (screen 64), shared by the page and its early start.
+
+```ts
+buildCollectionListQuery(storeId: string): {
+  readonly queryKey: unknown[];
+  readonly queryFn: () => Promise<readonly CollectionRecord[]>;
+  readonly staleTime: number;
+}
+```
+
+- **File:** `apps/admin/src/collections-api.ts:125`
+- **Param `storeId`:** The store.
+- **Returns:** The query's key, function and freshness.
+- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist)
+- **Called by:** [`admin.startCollectionsPageReads`](admin.md#startcollectionspagereads)
+- **See:** `fetchCollectionList` — the request.
+
 ### `buildContentSecurityPolicy`
 
 Builds the Content-Security-Policy header value.
@@ -352,7 +371,7 @@ buildProductQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[]
 - **Param `parts`:** What is cached: `'store'`, `'facets'`, `'list', search`, `'product', id`.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard), [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.TranslationsPanel`](admin.md#translationspanel), [`admin.buildProductListQuery`](admin.md#buildproductlistquery), [`admin.buildProductStoreQuery`](admin.md#buildproductstorequery)
+- **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard), [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.TranslationsPanel`](admin.md#translationspanel), [`admin.buildCollectionListQuery`](admin.md#buildcollectionlistquery), [`admin.buildProductListQuery`](admin.md#buildproductlistquery), [`admin.buildProductStoreQuery`](admin.md#buildproductstorequery)
 
 ### `buildProductStoreQuery`
 
@@ -370,7 +389,7 @@ buildProductStoreQuery(storeId: string): {
 - **Param `storeId`:** The store.
 - **Returns:** The query's key and function.
 - **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.fetchProductStore`](admin.md#fetchproductstore)
-- **Called by:** [`admin.startProductsPageReads`](admin.md#startproductspagereads), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess)
+- **Called by:** [`admin.startCollectionsPageReads`](admin.md#startcollectionspagereads), [`admin.startProductsPageReads`](admin.md#startproductspagereads), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess)
 - **See:** `fetchProductStore` — the request.
 
 ### `buildStockCsv`
@@ -532,7 +551,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:228`
+- **File:** `apps/admin/src/router.tsx:247`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -618,7 +637,7 @@ Screen 64 with the products section's messages.
 CollectionsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/collections-page.tsx:206`
+- **File:** `apps/admin/src/collections-page.tsx:208`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -864,7 +883,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:479`
+- **File:** `apps/admin/src/router.tsx:523`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -1004,7 +1023,7 @@ Deletes collections (not their products).
 deleteStoreCollections(storeId: string, ids: readonly string[]): Promise<number>
 ```
 
-- **File:** `apps/admin/src/collections-api.ts:167`
+- **File:** `apps/admin/src/collections-api.ts:208`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The collections.
 - **Returns:** How many were deleted.
@@ -1034,7 +1053,7 @@ Describes a collection's conditions, or when it becomes visible (a manual collec
 describeCollectionRules(t: Translate, collection: Pick<CollectionRecord, 'kind' | 'match' | 'conditions' | 'publishAt'>, currency: StoreCurrency, locale: SupportedLocale): string | null
 ```
 
-- **File:** `apps/admin/src/collections-page.tsx:102`
+- **File:** `apps/admin/src/collections-page.tsx:104`
 - **Param `t`:** The translator.
 - **Param `collection`:** The collection.
 - **Param `currency`:** The store currency.
@@ -1051,7 +1070,7 @@ Reads a product's status label, saying "Scheduled" for an active product whose p
 describeProductStatus(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:102`
+- **File:** `apps/admin/src/products-page.tsx:104`
 - **Param `t`:** The admin translator.
 - **Param `row`:** The product's status and publishing time.
 - **Returns:** The label and badge variant.
@@ -1235,11 +1254,11 @@ Reads a store's collections (screen 64).
 fetchCollectionList(storeId: string): Promise<readonly CollectionRecord[]>
 ```
 
-- **File:** `apps/admin/src/collections-api.ts:108`
+- **File:** `apps/admin/src/collections-api.ts:114`
 - **Param `storeId`:** The store.
 - **Returns:** The collections, newest first.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** —
+- **Called by:** [`admin.buildCollectionListQuery`](admin.md#buildcollectionlistquery)
 
 ### `fetchCollectionPreview`
 
@@ -1249,7 +1268,7 @@ Asks which products conditions select, before saving.
 fetchCollectionPreview(storeId: string, rules: CollectionRules, first: number): Promise<CollectionPreviewRecord>
 ```
 
-- **File:** `apps/admin/src/collections-api.ts:134`
+- **File:** `apps/admin/src/collections-api.ts:175`
 - **Param `storeId`:** The store.
 - **Param `rules`:** Match, conditions and order.
 - **Param `first`:** How many products to return.
@@ -1265,7 +1284,7 @@ Reads one collection with a manual collection's products (screen 65).
 fetchCollectionRecord(storeId: string, id: string): Promise<CollectionDetailsRecord>
 ```
 
-- **File:** `apps/admin/src/collections-api.ts:119`
+- **File:** `apps/admin/src/collections-api.ts:160`
 - **Param `storeId`:** The store.
 - **Param `id`:** The collection.
 - **Returns:** The collection.
@@ -1755,7 +1774,7 @@ The inventory cell's text (screen 15): "412 in stock · 3 locations", "3 in stoc
 formatStockSummary(t: Translate, locale: SupportedLocale, stock: ProductStockRecord | undefined): { readonly text: string; readonly detail: string | null; readonly warning: boolean }
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:203`
+- **File:** `apps/admin/src/products-page.tsx:205`
 - **Param `t`:** The admin translator.
 - **Param `locale`:** The admin's language.
 - **Param `stock`:** The product's stock, if loaded.
@@ -1959,7 +1978,7 @@ Loads one language's activity-log messages, with the log's screens (P2-11: they 
 loadActivityCatalog(locale: SupportedLocale): Promise<typeof activityEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:80`
+- **File:** `apps/admin/src/messages.ts:79`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -1974,7 +1993,7 @@ Loads one language's catalog: the shared messages merged with the admin's own.
 loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
 ```
 
-- **File:** `apps/admin/src/messages.ts:24`
+- **File:** `apps/admin/src/messages.ts:23`
 - **Param `locale`:** The language.
 - **Returns:** Its merged catalog.
 - **Calls:** —
@@ -2005,7 +2024,7 @@ Loads one language's inventory messages, with the inventory routes (not the firs
 loadInventoryCatalog(locale: SupportedLocale): Promise<typeof inventoryEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:61`
+- **File:** `apps/admin/src/messages.ts:60`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2020,28 +2039,12 @@ Loads one language's products-section messages. They ship with the product route
 loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:43`
+- **File:** `apps/admin/src/messages.ts:42`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
 - **Called by:** —
 - **See:** `I18nScope` — adds them to the translator under the product routes.
-
-### `loadSectionMessagesEarly`
-
-Starts fetching a section's messages, in the language the page shows, alongside the code of the route that needs them (P2-13): they then arrive together, and the screen's data requests are not held back waiting for them.
-
-```ts
-loadSectionMessagesEarly(loadCatalog: (locale: SupportedLocale) => Promise<Record<string, string>>, page: Promise<T>): Promise<T>
-```
-
-- **File:** `apps/admin/src/messages.ts:98`
-- **Param `loadCatalog`:** The section's loader (`loadProductCatalog`…).
-- **Param `page`:** The route's code being fetched.
-- **Returns:** The route's code, unchanged.
-- **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale), [`i18n.loadScopeCatalog`](i18n.md#loadscopecatalog)
-- **Called by:** —
-- **See:** `loadScopeCatalog` — the shared fetch the section's `I18nScope` then reads.
 
 ### `LocationDialog`
 
@@ -2437,7 +2440,7 @@ Screen 15 with the products section's messages.
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:508`
+- **File:** `apps/admin/src/products-page.tsx:510`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -2709,7 +2712,7 @@ Reads the store id from the route's parameters.
 readStoreIdParam(params: unknown): string
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:89`
+- **File:** `apps/admin/src/products-page.tsx:91`
 - **Param `params`:** The route's parameters.
 - **Returns:** The store id (empty when missing, which the API reads as "not found").
 - **Calls:** —
@@ -3015,7 +3018,7 @@ Saves a collection: creates it without an id, else saves it.
 saveCollection(storeId: string, id: string | null, input: CollectionInput): Promise<CollectionDetailsRecord>
 ```
 
-- **File:** `apps/admin/src/collections-api.ts:150`
+- **File:** `apps/admin/src/collections-api.ts:191`
 - **Param `storeId`:** The store.
 - **Param `id`:** The collection, or `null` for a new one.
 - **Param `input`:** Its fields.
@@ -3358,6 +3361,23 @@ sortStoreLocationLinks(storeId: string, locationIds: readonly string[]): Promise
 - **Returns:** The store's locations.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `startCollectionsPageReads`
+
+Starts the collections page's reads, the store and the list, when it is the first screen, alongside its code instead of after it renders (P3-01).
+
+```ts
+startCollectionsPageReads(queryClient: QueryClient, storeId: string): void
+```
+
+- **File:** `apps/admin/src/collections-api.ts:147`
+- **Param `queryClient`:** The app's query client.
+- **Param `storeId`:** The store.
+- **Returns:** Nothing; the page reads the results from the cache.
+- **Calls:** [`admin.buildCollectionListQuery`](admin.md#buildcollectionlistquery), [`admin.buildProductStoreQuery`](admin.md#buildproductstorequery)
+- **Called by:** —
+- **See:** `startProductsPageReads` — the same for the products list.
+- **See:** `buildCollectionListQuery` — the list.
 
 ### `startImportJob`
 
@@ -3806,7 +3826,7 @@ Shows or hides collections on the online store.
 updateCollectionsPublished(storeId: string, ids: readonly string[], published: boolean): Promise<number>
 ```
 
-- **File:** `apps/admin/src/collections-api.ts:182`
+- **File:** `apps/admin/src/collections-api.ts:223`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The collections.
 - **Param `published`:** Shown or hidden.
@@ -4036,7 +4056,7 @@ Keeps a typed value until typing pauses, so each keystroke does not query the se
 useDebouncedValue(value: string, delay: number): string
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:119`
+- **File:** `apps/admin/src/products-page.tsx:121`
 - **Param `value`:** The value as typed.
 - **Param `delay`:** The pause, in milliseconds.
 - **Returns:** The value after the pause.

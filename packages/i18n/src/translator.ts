@@ -3,8 +3,21 @@
  * @module i18n
  */
 import { TYPE, type MessageFormatElement } from '@formatjs/icu-messageformat-parser';
-import { IntlMessageFormat, type PrimitiveType } from 'intl-messageformat';
+import { IntlMessageFormat, type Formatters, type PrimitiveType } from 'intl-messageformat';
+import { readDateTimeFormat, readNumberFormat, readPluralRules } from './format.ts';
 import { toIntlLocale, type SupportedLocale } from './locales.ts';
+
+/**
+ * Formatters every message shares. By default each compiled message keeps its own, so a
+ * screen of messages with numbers or plurals built a new Intl formatter per message.
+ */
+const SHARED_MESSAGE_FORMATTERS: Formatters = {
+  // FormatJS types a newer options shape than TypeScript's lib; the values are the same.
+  getNumberFormat: (locales, options) =>
+    readNumberFormat(locales, options as Intl.NumberFormatOptions | undefined),
+  getDateTimeFormat: readDateTimeFormat,
+  getPluralRules: readPluralRules,
+};
 
 /** First-strong isolate and pop-directional-isolate (Unicode bidi). */
 const FIRST_STRONG_ISOLATE = '⁨';
@@ -97,6 +110,7 @@ interface CompiledMessage {
  * @see wrapBidiIsolate - applied to text arguments that are printed.
  * @see toIntlLocale - the locale used for numbers and dates in messages.
  * @see compileMessageCatalog - the precompiled form a catalog may take.
+ * @see readNumberFormat - with readDateTimeFormat and readPluralRules, the formatters shared by all messages.
  */
 export function createTranslator<C extends MessageCatalog>(
   locale: SupportedLocale,
@@ -116,7 +130,9 @@ export function createTranslator<C extends MessageCatalog>(
     try {
       let message = compiled.get(key);
       if (!message) {
-        const format = new IntlMessageFormat(source, intlLocale);
+        const format = new IntlMessageFormat(source, intlLocale, undefined, {
+          formatters: SHARED_MESSAGE_FORMATTERS,
+        });
         message = { format, printed: collectPrintedArguments(format.getAst()) };
         compiled.set(key, message);
       }
