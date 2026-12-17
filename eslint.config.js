@@ -215,6 +215,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/.turbo/**',
+      // Wrangler's local state and bundles (P3-02).
+      '**/.wrangler/**',
       '**/*.d.ts',
       'docs/**',
       '**/test/fixtures/**',

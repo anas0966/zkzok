@@ -1,0 +1,12 @@
+// The storefront Worker (P3-02, ADR-0020). Locally `wrangler dev` runs it on workerd with
+// local KV; production values (KV ids, routes, custom hostnames) come when Cloudflare is linked.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "zkzok-storefront",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-08",
+  "kv_namespaces": [{ "binding": "STORE_HOSTS", "id": "local-store-hosts" }],
+  "dev": { "ip": "127.0.0.1", "port": 4330, "local_protocol": "http" },
+  "send_metrics": false,
+  "observability": { "enabled": true },
+}

@@ -17,6 +17,9 @@ allowBuilds:
   lefthook: true
   # esbuild's binary comes from its per-platform optional package; its script only re-checks it.
   esbuild: false
+  # The storefront's runtime (P3-02): workerd's binary comes from its per-platform optional
+  # package too; its script only re-checks it or downloads it as a fallback.
+  workerd: false
   # Temporal's workflow bundler (P2-09): swc's binary comes from its per-platform optional
   # package (its script only falls back to WebAssembly); protobufjs's script only prints a notice.
   '@swc/core': false

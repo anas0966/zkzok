@@ -1,0 +1,106 @@
+/**
+ * Which store a request is for: the host name, normalized, looked up in the `STORE_HOSTS`
+ * table (Workers KV, ADR-0020). Nothing else in the request (no `X-Forwarded-Host`) counts.
+ * @module storefront
+ */
+import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n/locales';
+
+/** The minimal part of a KV namespace the storefront reads; tests pass a map-backed one. */
+export interface StoreHostTable {
+  /**
+   * Reads a key as JSON.
+   *
+   * @param key - The key.
+   * @param options - JSON type and how long the edge may keep the value.
+   * @returns The value, or null when absent.
+   */
+  get(key: string, options: { type: 'json'; cacheTtl?: number }): Promise<unknown>;
+}
+
+/** A host's row: the store it serves, the store's main host, and its default language. */
+export interface StoreHostRecord {
+  /** The store. */
+  readonly storeId: string;
+  /** Where the store lives; any other host of the store redirects there. */
+  readonly primaryHost: string;
+  /** The language pages open in. */
+  readonly defaultLocale: SupportedLocale;
+}
+
+/** Longest DNS name (RFC 1035). */
+const MAX_HOST_LENGTH = 253;
+
+/** A DNS name: labels of letters, digits and inner hyphens (punycode for others). */
+const HOST_NAME =
+  /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/u;
+
+/** An IPv4 address; IPv6 hosts arrive in brackets and fail `HOST_NAME`. */
+const IPV4_ADDRESS = /^\d{1,3}(?:\.\d{1,3}){3}$/u;
+
+/** Seconds the edge may keep a host's row before reading KV again. */
+const HOST_CACHE_SECONDS = 60;
+
+/** Store ids are UUIDs (v7 in the platform). */
+const STORE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
+/**
+ * Normalizes a request's host name for lookup: lower case, no trailing dot. Addresses and
+ * malformed names have no store.
+ *
+ * @param hostname - The host of the request URL (`URL.hostname`, without port).
+ * @returns The normalized host, or null when no store can live there.
+ */
+export function normalizeRequestHost(hostname: string): string | null {
+  const host = hostname.toLowerCase().replace(/\.$/u, '');
+  if (host.length === 0 || host.length > MAX_HOST_LENGTH) return null;
+  if (IPV4_ADDRESS.test(host) || !HOST_NAME.test(host)) return null;
+  return host;
+}
+
+/**
+ * The table key of a host.
+ *
+ * @param host - A normalized host (`normalizeRequestHost`).
+ * @returns The key, e.g. `host:shop.example.com`.
+ * @see readStoreHost - reads it.
+ */
+export function buildStoreHostKey(host: string): string {
+  return `host:${host}`;
+}
+
+/**
+ * Checks a row read from the table. A malformed row counts as absent rather than failing
+ * the request.
+ *
+ * @param value - The parsed JSON.
+ * @returns The row, or null.
+ */
+function readStoreHostRecord(value: unknown): StoreHostRecord | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const row = value as Record<string, unknown>;
+  const { storeId, primaryHost, defaultLocale } = row;
+  if (typeof storeId !== 'string' || !STORE_ID.test(storeId)) return null;
+  if (typeof primaryHost !== 'string' || normalizeRequestHost(primaryHost) !== primaryHost)
+    return null;
+  if (typeof defaultLocale !== 'string' || !isSupportedLocale(defaultLocale)) return null;
+  return { storeId, primaryHost, defaultLocale };
+}
+
+/**
+ * Reads the store a host serves.
+ *
+ * @param table - The `STORE_HOSTS` namespace.
+ * @param host - A normalized host (`normalizeRequestHost`).
+ * @returns Its row, or null when the host is not a store's (or its row is malformed).
+ * @see buildStoreHostKey - the key.
+ */
+export async function readStoreHost(
+  table: StoreHostTable,
+  host: string,
+): Promise<StoreHostRecord | null> {
+  const value = await table.get(buildStoreHostKey(host), {
+    type: 'json',
+    cacheTtl: HOST_CACHE_SECONDS,
+  });
+  return readStoreHostRecord(value);
+}

@@ -36,7 +36,7 @@
       ]
     },
     "packages/i18n": {
-      "entry": ["src/index.ts", "src/react.tsx", "src/document.ts"],
+      "entry": ["src/index.ts", "src/react.tsx", "src/document.ts", "src/locales.ts"],
       "project": ["src/**/*.{ts,tsx}"]
     },
     "tools/dependency-freshness": {
@@ -61,6 +61,10 @@
     "packages/core": {
       "entry": ["src/modules/*/index.ts"],
       "project": ["src/**/*.ts"]
+    },
+    "apps/storefront": {
+      "entry": ["src/worker.ts", "scripts/add-host.ts", "e2e/**/*.e2e.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts"]
     }
   },
   "rules": {

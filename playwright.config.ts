@@ -40,7 +40,8 @@ export default defineConfig({
   // (font rendering differs between machines) and is not committed. See P0-13.
   snapshotPathTemplate: `{testFileDir}/__screenshots__/${isCi ? 'ci' : 'local'}/{testFileName}/{projectName}/{arg}{ext}`,
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' } },
-  // The gallery (P0-10e), the API, the worker (P2-09) and the admin (P0-12), served like production.
+  // The gallery (P0-10e), the API, the worker (P2-09), the storefront (P3-02) and the admin
+  // (P0-12), served like production.
   webServer: [
     {
       command: 'pnpm --filter @zkzok/ui gallery:build && pnpm --filter @zkzok/ui gallery:preview',
@@ -65,6 +66,13 @@ export default defineConfig({
       // (P2-10). Ready once Temporal reports it running.
       command: 'node --env-file-if-exists=.env apps/worker/src/main.ts',
       wait: { stderr: /state: 'RUNNING'/u },
+      reuseExistingServer: !isCi,
+      timeout: 120_000,
+    },
+    {
+      // The storefront Worker on workerd (P3-02, ADR-0020), with its local KV.
+      command: 'pnpm --filter @zkzok/storefront dev',
+      url: 'http://127.0.0.1:4330/health/live',
       reuseExistingServer: !isCi,
       timeout: 120_000,
     },

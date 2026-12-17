@@ -12987,7 +12987,8 @@
       "calledBy": [
         "i18n.I18nProvider",
         "i18n.applyDocumentLocale",
-        "mail.renderEmailDocument"
+        "mail.renderEmailDocument",
+        "storefront.renderPlatformPage"
       ]
     },
     {
@@ -13137,7 +13138,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "api.buildServer"
+        "api.buildServer",
+        "storefront.handleStorefrontRequest"
       ]
     },
     {
@@ -13261,7 +13263,8 @@
         "i18n.isSupportedLocale"
       ],
       "calledBy": [
-        "api.buildServer"
+        "api.buildServer",
+        "storefront.handleStorefrontRequest"
       ]
     },
     {
@@ -19160,6 +19163,226 @@
       ]
     },
     {
+      "id": "storefront.buildStorefrontSecurityHeaders",
+      "name": "buildStorefrontSecurityHeaders",
+      "module": "storefront",
+      "file": "apps/storefront/src/security-headers.ts",
+      "line": 18,
+      "signature": "(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; }): Readonly<Record<string, string>>",
+      "summary": "Builds the security headers of a response.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Whether the request came over HTTPS, and the image service's origins."
+        }
+      ],
+      "returns": "The headers. HSTS only over HTTPS, and without `includeSubDomains`: a merchant's other subdomains are not the platform's to decide.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "storefront.buildStoreHostKey",
+      "name": "buildStoreHostKey",
+      "module": "storefront",
+      "file": "apps/storefront/src/hosts.ts",
+      "line": 67,
+      "signature": "(host: string): string",
+      "summary": "The table key of a host.",
+      "params": [
+        {
+          "name": "host",
+          "description": "A normalized host (`normalizeRequestHost`)."
+        }
+      ],
+      "returns": "The key, e.g. `host:shop.example.com`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreHost",
+          "reason": "reads it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.readStoreHost"
+      ]
+    },
+    {
+      "id": "storefront.createThemeEngine",
+      "name": "createThemeEngine",
+      "module": "storefront",
+      "file": "apps/storefront/src/theme-engine.ts",
+      "line": 34,
+      "signature": "(options: ThemeEngineOptions): Liquid",
+      "summary": "Creates a Liquid engine that escapes every output (`| raw` opts out), reads only an object's own properties (no `constructor` or `__proto__`), knows only its own filters, and stops at the render limits. Templates come from memory, never from a file system.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Templates and translator."
+        }
+      ],
+      "returns": "The engine; parsed templates are cached in it.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderPlatformPage",
+          "reason": "renders the platform's own pages with it."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "storefront.handleStorefrontRequest",
+      "name": "handleStorefrontRequest",
+      "module": "storefront",
+      "file": "apps/storefront/src/handler.ts",
+      "line": 90,
+      "signature": "(request: Request, env: StorefrontEnv): Promise<Response>",
+      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request."
+        },
+        {
+          "name": "env",
+          "description": "The Worker's bindings."
+        }
+      ],
+      "returns": "The response.",
+      "throws": [],
+      "see": [
+        {
+          "target": "normalizeRequestHost",
+          "reason": "the host rules."
+        },
+        {
+          "target": "readStoreHost",
+          "reason": "the lookup."
+        },
+        {
+          "target": "renderPlatformPage",
+          "reason": "the pages."
+        }
+      ],
+      "calls": [
+        "i18n.parseAcceptLanguage",
+        "i18n.resolveLocale",
+        "storefront.normalizeRequestHost",
+        "storefront.readStoreHost"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "storefront.normalizeRequestHost",
+      "name": "normalizeRequestHost",
+      "module": "storefront",
+      "file": "apps/storefront/src/hosts.ts",
+      "line": 53,
+      "signature": "(hostname: string): string | null",
+      "summary": "Normalizes a request's host name for lookup: lower case, no trailing dot. Addresses and malformed names have no store.",
+      "params": [
+        {
+          "name": "hostname",
+          "description": "The host of the request URL (`URL.hostname`, without port)."
+        }
+      ],
+      "returns": "The normalized host, or null when no store can live there.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readStorefrontCatalog",
+      "name": "readStorefrontCatalog",
+      "module": "storefront",
+      "file": "apps/storefront/src/platform-pages.ts",
+      "line": 31,
+      "signature": "(locale: SupportedLocale): StorefrontCatalog",
+      "summary": "Reads the storefront's messages in a language.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "Its catalog.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "storefront.readStoreHost",
+      "name": "readStoreHost",
+      "module": "storefront",
+      "file": "apps/storefront/src/hosts.ts",
+      "line": 97,
+      "signature": "(table: StoreHostTable, host: string): Promise<StoreHostRecord | null>",
+      "summary": "Reads the store a host serves.",
+      "params": [
+        {
+          "name": "table",
+          "description": "The `STORE_HOSTS` namespace."
+        },
+        {
+          "name": "host",
+          "description": "A normalized host (`normalizeRequestHost`)."
+        }
+      ],
+      "returns": "Its row, or null when the host is not a store's (or its row is malformed).",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildStoreHostKey",
+          "reason": "the key."
+        }
+      ],
+      "calls": [
+        "storefront.buildStoreHostKey"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.renderPlatformPage",
+      "name": "renderPlatformPage",
+      "module": "storefront",
+      "file": "apps/storefront/src/platform-pages.ts",
+      "line": 63,
+      "signature": "(page: PlatformPage, locale: SupportedLocale): Promise<string>",
+      "summary": "Renders a platform page.",
+      "params": [
+        {
+          "name": "page",
+          "description": "Which page."
+        },
+        {
+          "name": "locale",
+          "description": "Its language; sets `lang` and `dir`."
+        }
+      ],
+      "returns": "The HTML document.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createThemeEngine",
+          "reason": "the engine."
+        }
+      ],
+      "calls": [
+        "i18n.getTextDirection"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "stores.archiveStore",
       "name": "archiveStore",
       "module": "stores",
@@ -22392,6 +22615,9 @@
       "stores"
     ],
     "registry": [],
+    "storefront": [
+      "i18n"
+    ],
     "stores": [
       "accounts",
       "audit",

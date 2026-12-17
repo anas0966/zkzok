@@ -27,6 +27,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [media](media.md) | 14 | 6 | [config](config.md), [core](core.md), [db](db.md) |
 | [permissions](permissions.md) | 23 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [registry](registry.md) | 34 | 7 | — |
+| [storefront](storefront.md) | 8 | 5 | [i18n](i18n.md) |
 | [stores](stores.md) | 25 | 6 | [accounts](accounts.md), [audit](audit.md), [core](core.md), [db](db.md) |
 | [team](team.md) | 15 | 3 | [accounts](accounts.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |
 | [testing](testing.md) | 11 | 6 | — |

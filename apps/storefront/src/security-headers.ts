@@ -1,0 +1,44 @@
+/**
+ * Security headers of every storefront response (P3-02). Pages carry no inline script or
+ * style; islands (P3-05) are files from the store's own origin, and images come from the
+ * image service.
+ * @module storefront
+ */
+
+/** Two years, the usual HSTS lifetime. */
+const HSTS_SECONDS = 63_072_000;
+
+/**
+ * Builds the security headers of a response.
+ *
+ * @param options - Whether the request came over HTTPS, and the image service's origins.
+ * @returns The headers. HSTS only over HTTPS, and without `includeSubDomains`: a
+ *   merchant's other subdomains are not the platform's to decide.
+ */
+export function buildStorefrontSecurityHeaders(options: {
+  readonly secure: boolean;
+  readonly imageOrigins: readonly string[];
+}): Readonly<Record<string, string>> {
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    ["img-src 'self' data:", ...options.imageOrigins].join(' '),
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(options.secure ? ['upgrade-insecure-requests'] : []),
+  ].join('; ');
+  return {
+    'Content-Security-Policy': policy,
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), usb=(), payment=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    ...(options.secure ? { 'Strict-Transport-Security': `max-age=${String(HSTS_SECONDS)}` } : {}),
+  };
+}
