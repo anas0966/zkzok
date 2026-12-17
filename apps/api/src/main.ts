@@ -7,6 +7,13 @@ import { createSmtpMailer } from '@zkzok/core/mail';
 import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/media';
 import { recordUserSecurityEvent } from '@zkzok/core/audit';
 import { createTemporalJobStarter, readTemporalConfig } from '@zkzok/core/jobs';
+import {
+  findOnlineStoreCollection,
+  findOnlineStoreProduct,
+  listOnlineStoreCollections,
+  listOnlineStoreProducts,
+  readOnlineStore,
+} from '@zkzok/core/online-store';
 import { readInvitedEmail } from '@zkzok/core/team';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { readApiConfig } from './config.ts';
@@ -61,6 +68,8 @@ export async function startApiServer(
       },
     },
   });
+  // The storefront's reads run in the public store context, with signed image links (P3-03).
+  const onlineStore = { database, urls: media.urls };
   const app = buildServer({
     config,
     probes: {
@@ -83,6 +92,22 @@ export async function startApiServer(
       media,
       jobs,
     },
+    ...(config.STOREFRONT_API_TOKEN
+      ? {
+          storefront: {
+            token: config.STOREFRONT_API_TOKEN,
+            reads: {
+              readOnlineStore: (...args) => readOnlineStore(onlineStore, ...args),
+              listOnlineStoreProducts: (...args) => listOnlineStoreProducts(onlineStore, ...args),
+              findOnlineStoreProduct: (...args) => findOnlineStoreProduct(onlineStore, ...args),
+              listOnlineStoreCollections: (...args) =>
+                listOnlineStoreCollections(onlineStore, ...args),
+              findOnlineStoreCollection: (...args) =>
+                findOnlineStoreCollection(onlineStore, ...args),
+            },
+          },
+        }
+      : {}),
   });
   logWarning = (message) => {
     app.log.warn({ source: 'identity' }, message);

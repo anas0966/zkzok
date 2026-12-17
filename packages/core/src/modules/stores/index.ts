@@ -52,3 +52,4 @@ export {
   suggestSubdomain,
   type SubdomainProblem,
 } from './subdomain.ts';
+export { readPublicStore, type PublicStore, type PublicStoreMarket } from './public-reads.ts';

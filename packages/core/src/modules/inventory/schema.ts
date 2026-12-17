@@ -9,6 +9,7 @@
 import {
   createAccountScopedPolicies,
   createAppendOnlyPolicies,
+  createPublicReadPolicies,
   createStoreScopedPolicies,
 } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
@@ -183,6 +184,12 @@ export const inventoryLevels = pgTable(
       sql`${table.onHand} >= 0 and ${table.reserved} >= 0 and ${table.incoming} >= 0`,
     ),
     ...createAccountScopedPolicies(table.accountId),
+    // The online store tells whether a published variant is in stock (P3-03); it shows
+    // available or not, never the quantity.
+    ...createPublicReadPolicies(
+      table.storeId,
+      sql`exists (select 1 from ${productVariants} where ${productVariants.id} = ${table.variantId})`,
+    ),
   ],
 ).enableRLS();
 

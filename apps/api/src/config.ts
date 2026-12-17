@@ -54,6 +54,11 @@ const API_CONFIG = z.object({
     .default('zkzok.com'),
   /** Outgoing mail server (Mailpit locally). */
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+  /**
+   * The token the storefront Worker sends to the internal routes (P3-03); at least 32
+   * characters, from a secret store. Without it the routes are not served.
+   */
+  STOREFRONT_API_TOKEN: z.string().min(32).optional(),
   /** `From` of every email. */
   MAIL_FROM: z.string().min(3).default('zkzok <no-reply@zkzok.local>'),
 });

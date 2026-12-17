@@ -12,6 +12,7 @@ export {
 export { POSTGRES_URL, readDatabaseConfig, type DatabaseConfig } from './config.ts';
 export { runMigrations } from './migrate.ts';
 export {
+  runInPublicStoreContext,
   runInTenantContext,
   runInTransaction,
   type TenantContext,
@@ -21,6 +22,8 @@ export {
   createAccountScopedPolicies,
   createAppendOnlyPolicies,
   createMemberReadPolicies,
+  createPublicReadPolicies,
+  createPublicReadPolicy,
   createSecretReadPolicies,
   createStoreScopedPolicies,
   createUserReadPolicies,

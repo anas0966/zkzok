@@ -5,16 +5,24 @@
  */
 import { parseAcceptLanguage, resolveLocale, type SupportedLocale } from '@zkzok/i18n/locales';
 import { normalizeRequestHost, readStoreHost, type StoreHostTable } from './hosts.ts';
+import {
+  createPlatformApiClient,
+  PlatformApiUnavailableError,
+  type PlatformApiEnv,
+} from './platform-api.ts';
 import { renderPlatformPage, type PlatformPage } from './platform-pages.ts';
 import { buildStorefrontSecurityHeaders } from './security-headers.ts';
 
-/** The Worker's bindings and variables (`wrangler.jsonc`). */
-export interface StorefrontEnv {
+/** The Worker's bindings and variables (`wrangler.jsonc`), and the API's (`PlatformApiEnv`). */
+export interface StorefrontEnv extends PlatformApiEnv {
   /** Host name → store (Workers KV). */
   readonly STORE_HOSTS: StoreHostTable;
   /** The image service's origin, allowed by the page policy (space-separated when several). */
   readonly IMAGE_ORIGINS?: string;
 }
+
+/** Seconds a shopper is asked to wait before trying again when the API is down. */
+const RETRY_AFTER_SECONDS = 30;
 
 /** Answers load balancers and the test runner, on any host. */
 const HEALTH_PATH = '/health/live';
@@ -51,6 +59,9 @@ function buildResponse(
  * @param locale - Its language.
  * @param status - The status code.
  * @param context - Security header context.
+ * @param extra - The store, for its own page, and extra headers.
+ * @param extra.store - The store whose page it is.
+ * @param extra.headers - More headers (e.g. `Retry-After`).
  * @returns The response.
  */
 async function buildPageResponse(
@@ -59,8 +70,12 @@ async function buildPageResponse(
   locale: SupportedLocale,
   status: number,
   context: { readonly secure: boolean; readonly imageOrigins: readonly string[] },
+  extra: {
+    readonly store?: { readonly name: string };
+    readonly headers?: Readonly<Record<string, string>>;
+  } = {},
 ): Promise<Response> {
-  const html = await renderPlatformPage(page, locale);
+  const html = await renderPlatformPage(page, locale, extra.store);
   return buildResponse(
     request.method === 'HEAD' ? null : html,
     {
@@ -69,6 +84,7 @@ async function buildPageResponse(
         'Content-Type': 'text/html; charset=utf-8',
         'Content-Language': locale,
         'X-Robots-Tag': 'noindex',
+        ...extra.headers,
       },
     },
     context,
@@ -78,11 +94,15 @@ async function buildPageResponse(
 /**
  * Handles a storefront request. The store comes from the request URL's host alone; headers
  * such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about
- * other stores; a store's other hosts redirect (301) to its main one.
+ * other stores; a store's other hosts redirect (301) to its main one. The store is then read
+ * from the platform (P3-03): one that is not public is a 404 too, and an API that cannot
+ * answer gives a 503 asking to try again.
  *
  * @param request - The request.
  * @param env - The Worker's bindings.
+ * @param fetcher - The fetch the API client uses (the runtime's; tests pass a fake).
  * @returns The response.
+ * @see createPlatformApiClient - the store's read.
  * @see normalizeRequestHost - the host rules.
  * @see readStoreHost - the lookup.
  * @see renderPlatformPage - the pages.
@@ -90,6 +110,7 @@ async function buildPageResponse(
 export async function handleStorefrontRequest(
   request: Request,
   env: StorefrontEnv,
+  fetcher: typeof fetch = (input, init) => fetch(input, init),
 ): Promise<Response> {
   const url = new URL(request.url);
   const context = {
@@ -104,14 +125,26 @@ export async function handleStorefrontRequest(
   }
   const host = normalizeRequestHost(url.hostname);
   const store = host === null ? null : await readStoreHost(env.STORE_HOSTS, host);
-  if (!store) {
-    const locale = resolveLocale(parseAcceptLanguage(request.headers.get('Accept-Language') ?? ''));
-    return buildPageResponse(request, 'not-found', locale, 404, context);
-  }
+  const readVisitorLocale = () =>
+    resolveLocale(parseAcceptLanguage(request.headers.get('Accept-Language') ?? ''));
+  if (!store) return buildPageResponse(request, 'not-found', readVisitorLocale(), 404, context);
   if (store.primaryHost !== host) {
     // Only the path and query come from the request, so the target host is always the table's.
     const target = `${url.protocol}//${store.primaryHost}${url.port ? `:${url.port}` : ''}${url.pathname}${url.search}`;
     return buildResponse(null, { status: 301, headers: { Location: target } }, context);
   }
-  return buildPageResponse(request, 'coming-soon', store.defaultLocale, 200, context);
+  try {
+    const found = await createPlatformApiClient(env, fetcher).readStore(store.storeId);
+    if (!found)
+      return await buildPageResponse(request, 'not-found', readVisitorLocale(), 404, context);
+    return await buildPageResponse(request, 'coming-soon', found.locale, 200, context, {
+      store: found,
+    });
+  } catch (error) {
+    if (!(error instanceof PlatformApiUnavailableError)) throw error;
+    console.error(error.message);
+    return buildPageResponse(request, 'unavailable', store.defaultLocale, 503, context, {
+      headers: { 'Retry-After': String(RETRY_AFTER_SECONDS) },
+    });
+  }
 }

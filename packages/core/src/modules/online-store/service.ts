@@ -1,0 +1,524 @@
+/**
+ * The online store's reads (P3-03): the store, product lists, a product, collections. Each
+ * runs in one public store transaction (`runInPublicStoreContext`, read only), so only what
+ * is on sale is visible, and returns data shaped for the theme: texts in the shopper's
+ * language, prices in the market, availability, image sources. Never a cost, a quantity, a
+ * location or who made a product.
+ * @module online-store
+ */
+import { runInPublicStoreContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
+import { z } from 'zod';
+import { parseServiceInput, ServiceError } from '../../errors.ts';
+import {
+  COLLECTION_SORT_ORDERS,
+  findPublishedProduct,
+  findVisibleCollection,
+  listProductTitleTranslations,
+  listPublishedProducts,
+  listPublishedVariants,
+  listVariantMarketPrices,
+  listVisibleCollections,
+  type CollectionSortOrder,
+  type PublishedProductRow,
+  type VisibleCollection,
+} from '../catalog/index.ts';
+import { calculateAvailable, readStoreStock } from '../inventory/index.ts';
+import type { MediaUrlBuilder } from '../media/index.ts';
+import {
+  readPublicStore,
+  type PublicStore,
+  type PublicStoreMarket,
+  type StorefrontLanguage,
+} from '../stores/index.ts';
+import {
+  buildImageSources,
+  chooseVariantPrices,
+  isVariantAvailable,
+  translateProductTexts,
+  chooseStorefrontLocale,
+  chooseStorefrontMarket,
+  calculatePriceRange,
+  type StorefrontImage,
+  type StorefrontPrice,
+  type StorefrontPriceRange,
+} from './rules.ts';
+
+/** What the online store's reads need. */
+export interface OnlineStoreDependencies {
+  /** The database (app role); reads run in the public context. */
+  readonly database: DatabaseClient;
+  /** Signed image links (imgproxy). */
+  readonly urls: MediaUrlBuilder;
+}
+
+/** Why the online store refused a request (always a malformed input). */
+export type OnlineStoreErrorCode = 'VALIDATION';
+
+/** A refused online store request, naming the field. */
+export class OnlineStoreError extends ServiceError<OnlineStoreErrorCode> {}
+
+/** The most products a page may hold. */
+const MAX_PAGE_SIZE = 48;
+
+/** Products per page when the request does not say. */
+const DEFAULT_PAGE_SIZE = 24;
+
+/** The language and market a request asks for. */
+const SHOPPER_CHOICE = z.object({
+  locale: z.string().max(10).optional(),
+  market: z.string().max(10).optional(),
+});
+
+/** What a product list request may ask. */
+const PRODUCT_LIST_REQUEST = SHOPPER_CHOICE.extend({
+  q: z.string().trim().max(100).optional(),
+  sort: z.enum(COLLECTION_SORT_ORDERS).optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+});
+
+/** A product or collection address. */
+const HANDLE = z.string().min(1).max(255);
+
+/** The language and market a shopper asked for. */
+export type ShopperChoice = z.input<typeof SHOPPER_CHOICE>;
+
+/** A product list request: search, order and page, in a language and market. */
+export type ProductListRequest = z.input<typeof PRODUCT_LIST_REQUEST>;
+
+/**
+ * Validates a request, naming the first field at fault.
+ *
+ * @param schema - The schema.
+ * @param input - The request.
+ * @returns The parsed request.
+ * @throws OnlineStoreError `VALIDATION` naming the field.
+ * @see parseServiceInput - the shared validation.
+ */
+function parseOnlineStoreInput<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
+  return parseServiceInput(schema, input, (field) => new OnlineStoreError('VALIDATION', field));
+}
+
+/** The store as the theme shows it, in the request's language and market. */
+export interface StorefrontStore {
+  readonly id: string;
+  readonly name: string;
+  readonly locale: StorefrontLanguage;
+  readonly locales: readonly StorefrontLanguage[];
+  readonly defaultLocale: StorefrontLanguage;
+  readonly market: PublicStoreMarket;
+  readonly markets: readonly PublicStoreMarket[];
+}
+
+/** A product card (lists, search, collections). */
+export interface StorefrontProductCard {
+  readonly id: string;
+  readonly handle: string;
+  readonly title: string;
+  readonly vendor: string | null;
+  readonly image: StorefrontImage | null;
+  readonly price: StorefrontPriceRange | null;
+  readonly available: boolean;
+}
+
+/** A page of product cards. */
+export interface StorefrontProductPage {
+  readonly items: readonly StorefrontProductCard[];
+  readonly total: number;
+  readonly page: number;
+  readonly pageSize: number;
+  readonly pageCount: number;
+}
+
+/** One of a product's options with its values in the shopper's language. */
+export interface StorefrontOption {
+  readonly name: string;
+  /** `value` is what variants hold (stable for selection); `label` is shown. */
+  readonly values: readonly { readonly value: string; readonly label: string }[];
+}
+
+/** One of a product's variants. */
+export interface StorefrontVariant {
+  readonly id: string;
+  /** Its option values, as `StorefrontOption.values[].value`. */
+  readonly optionValues: readonly string[];
+  /** Its option labels joined, e.g. "أزرق / M". */
+  readonly title: string;
+  readonly sku: string | null;
+  readonly price: StorefrontPrice;
+  readonly available: boolean;
+}
+
+/** A product page's data. */
+export interface StorefrontProduct {
+  readonly id: string;
+  readonly handle: string;
+  readonly title: string;
+  /** Sanitized when saved (ADR-0016). */
+  readonly descriptionHtml: string;
+  readonly vendor: string | null;
+  readonly productType: string | null;
+  readonly tags: readonly string[];
+  readonly seo: { readonly title: string; readonly description: string | null };
+  readonly options: readonly StorefrontOption[];
+  readonly variants: readonly StorefrontVariant[];
+  readonly images: readonly StorefrontImage[];
+  readonly price: StorefrontPriceRange | null;
+  readonly available: boolean;
+}
+
+/** A collection as lists and its page show it (in the store's language: no translations yet). */
+export interface StorefrontCollection {
+  readonly id: string;
+  readonly handle: string;
+  readonly title: string;
+  readonly descriptionHtml: string;
+  readonly seo: { readonly title: string; readonly description: string | null };
+  readonly image: StorefrontImage | null;
+}
+
+/** The store and the shopper's language and market, inside one public transaction. */
+interface ShopperContext {
+  readonly tx: TenantTransaction;
+  readonly storeId: string;
+  readonly store: PublicStore;
+  readonly locale: StorefrontLanguage;
+  readonly market: PublicStoreMarket;
+  readonly urls: MediaUrlBuilder;
+}
+
+/**
+ * Runs a read in the store's public context, once the store is known to be public.
+ *
+ * @param dependencies - Database and image links.
+ * @param storeId - The store (from the host table).
+ * @param choice - The language and market asked for.
+ * @param work - The read.
+ * @returns What it returns, or null when the store is not public.
+ * @throws OnlineStoreError for a malformed store id.
+ */
+async function runShopperRead<T>(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  choice: { readonly locale?: string | undefined; readonly market?: string | undefined },
+  work: (context: ShopperContext) => Promise<T>,
+): Promise<T | null> {
+  if (!z.uuid().safeParse(storeId).success) throw new OnlineStoreError('VALIDATION', 'storeId');
+  return runInPublicStoreContext(dependencies.database, storeId, async (tx) => {
+    const store = await readPublicStore(tx);
+    if (!store) return null;
+    return work({
+      tx,
+      storeId,
+      store,
+      locale: chooseStorefrontLocale(store, choice.locale),
+      market: chooseStorefrontMarket(store, choice.market),
+      urls: dependencies.urls,
+    });
+  });
+}
+
+/**
+ * Sums the units available in the store for some variants.
+ *
+ * @param context - The shopper's context.
+ * @param variantIds - The variants.
+ * @returns Available units by variant (absent means none).
+ * @see calculateAvailable - one level's units.
+ */
+async function readAvailableUnits(
+  context: ShopperContext,
+  variantIds: readonly string[],
+): Promise<Map<string, number>> {
+  if (variantIds.length === 0) return new Map();
+  const rows = await readStoreStock(context.tx, context.storeId, { variantIds });
+  const units = new Map<string, number>();
+  for (const { level } of rows) {
+    units.set(level.variantId, (units.get(level.variantId) ?? 0) + calculateAvailable(level));
+  }
+  return units;
+}
+
+/**
+ * Turns listed products into cards: titles in the shopper's language, prices in the market,
+ * availability and cover image.
+ *
+ * @param context - The shopper's context.
+ * @param rows - The products.
+ * @returns The cards, in the same order.
+ */
+async function buildProductCards(
+  context: ShopperContext,
+  rows: readonly PublishedProductRow[],
+): Promise<StorefrontProductCard[]> {
+  const productIds = rows.map((row) => row.id);
+  const variants = await listPublishedVariants(context.tx, productIds);
+  const variantIds = variants.map((variant) => variant.id);
+  const [marketPrices, units, titles] = await Promise.all([
+    listVariantMarketPrices(context.tx, variantIds, context.market.country),
+    readAvailableUnits(context, variantIds),
+    context.locale === context.store.defaultLanguage
+      ? Promise.resolve(new Map<string, string>())
+      : listProductTitleTranslations(context.tx, productIds, context.locale),
+  ]);
+  return rows.map((row) => {
+    const own = variants.filter((variant) => variant.productId === row.id);
+    const prices = chooseVariantPrices(
+      own,
+      marketPrices.filter((price) => own.some((variant) => variant.id === price.variantId)),
+      context.store.defaultCurrency,
+    );
+    return {
+      id: row.id,
+      handle: row.handle,
+      title: titles.get(row.id) ?? row.title,
+      vendor: row.vendor,
+      image: row.cover ? buildImageSources(context.urls, row.cover, row.cover.alt) : null,
+      price: calculatePriceRange([...prices.values()]),
+      available: own.some((variant) => isVariantAvailable(variant, units.get(variant.id) ?? 0)),
+    };
+  });
+}
+
+/**
+ * Reads a page of published products as cards.
+ *
+ * @param context - The shopper's context.
+ * @param request - Search, order and page.
+ * @param collection - Only this collection's products (its order by default).
+ * @returns The page.
+ */
+async function readProductPage(
+  context: ShopperContext,
+  request: z.output<typeof PRODUCT_LIST_REQUEST>,
+  collection?: VisibleCollection,
+): Promise<StorefrontProductPage> {
+  const sortOrder: CollectionSortOrder =
+    request.sort ?? collection?.collection.sortOrder ?? 'created_desc';
+  const { total, items } = await listPublishedProducts(context.tx, {
+    ...(request.q ? { search: request.q } : {}),
+    ...(collection ? { collection: collection.collection } : {}),
+    sortOrder,
+    offset: (request.page - 1) * request.pageSize,
+    limit: request.pageSize,
+  });
+  return {
+    items: await buildProductCards(context, items),
+    total,
+    page: request.page,
+    pageSize: request.pageSize,
+    pageCount: Math.ceil(total / request.pageSize),
+  };
+}
+
+/**
+ * Shapes a visible collection for the theme.
+ *
+ * @param context - The shopper's context.
+ * @param visible - The collection and its image.
+ * @returns The collection.
+ */
+function describeCollection(
+  context: ShopperContext,
+  visible: VisibleCollection,
+): StorefrontCollection {
+  const { collection, image } = visible;
+  return {
+    id: collection.id,
+    handle: collection.handle,
+    title: collection.title,
+    descriptionHtml: collection.descriptionHtml,
+    seo: {
+      title: collection.seoTitle ?? collection.title,
+      description: collection.seoDescription,
+    },
+    image: image ? buildImageSources(context.urls, image, image.alt) : null,
+  };
+}
+
+/**
+ * Reads the public store in the shopper's language and market.
+ *
+ * @param dependencies - Database and image links.
+ * @param storeId - The store.
+ * @param choice - The language and market asked for (the store's defaults otherwise).
+ * @returns The store, or null when it is not public.
+ * @throws OnlineStoreError `storeId`, `locale`, `market`.
+ */
+export async function readOnlineStore(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  choice: ShopperChoice = {},
+): Promise<StorefrontStore | null> {
+  const parsed = parseOnlineStoreInput(SHOPPER_CHOICE, choice);
+  return runShopperRead(dependencies, storeId, parsed, (context) =>
+    Promise.resolve({
+      id: context.store.id,
+      name: context.store.name,
+      locale: context.locale,
+      locales: context.store.languages,
+      defaultLocale: context.store.defaultLanguage,
+      market: context.market,
+      markets: context.store.markets,
+    }),
+  );
+}
+
+/**
+ * Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.
+ *
+ * @param dependencies - Database and image links.
+ * @param storeId - The store.
+ * @param request - Language, market, search, order and page.
+ * @returns The page, or null when the store is not public.
+ * @throws OnlineStoreError naming a malformed field.
+ * @see listPublishedProducts - the catalog's read.
+ */
+export async function listOnlineStoreProducts(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  request: ProductListRequest = {},
+): Promise<StorefrontProductPage | null> {
+  const parsed = parseOnlineStoreInput(PRODUCT_LIST_REQUEST, request);
+  return runShopperRead(dependencies, storeId, parsed, (context) =>
+    readProductPage(context, parsed),
+  );
+}
+
+/**
+ * Reads a product page: texts and options in the shopper's language (the store's where not
+ * translated), each variant's price in the market and availability, and its images.
+ *
+ * @param dependencies - Database and image links.
+ * @param storeId - The store.
+ * @param handle - The product's address.
+ * @param choice - Language and market.
+ * @returns The product, or null when the store or the product is not public.
+ * @throws OnlineStoreError naming a malformed field.
+ * @see findPublishedProduct - the catalog's read.
+ */
+export async function findOnlineStoreProduct(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  handle: string,
+  choice: ShopperChoice = {},
+): Promise<StorefrontProduct | null> {
+  const parsedHandle = parseOnlineStoreInput(HANDLE, handle);
+  const parsed = parseOnlineStoreInput(SHOPPER_CHOICE, choice);
+  const found = await runShopperRead(dependencies, storeId, parsed, async (context) => {
+    const details = await findPublishedProduct(context.tx, parsedHandle);
+    if (!details) return null;
+    const units = await readAvailableUnits(
+      context,
+      details.variants.map((variant) => variant.id),
+    );
+    const translation = details.translations.find(
+      (candidate) => candidate.locale === context.locale,
+    );
+    const texts = translateProductTexts(details.product, translation);
+    const options: StorefrontOption[] = details.options.map((option) => {
+      const translated = translation?.options[option.id];
+      return {
+        name: translated?.name ?? option.name,
+        values: option.values.map((value) => ({
+          value,
+          label: translated?.values?.[value] ?? value,
+        })),
+      };
+    });
+    const readOptionLabel = (position: number, value: string) =>
+      options[position]?.values.find((entry) => entry.value === value)?.label ?? value;
+    const prices = chooseVariantPrices(
+      details.variants,
+      details.marketPrices.filter((price) => price.market === context.market.country),
+      context.store.defaultCurrency,
+    );
+    const variants = details.variants.flatMap((variant) => {
+      const price = prices.get(variant.id);
+      return price
+        ? [
+            {
+              id: variant.id,
+              optionValues: variant.optionValues,
+              title: variant.optionValues
+                .map((value, index) => readOptionLabel(index, value))
+                .join(' / '),
+              sku: variant.sku,
+              price,
+              available: isVariantAvailable(variant, units.get(variant.id) ?? 0),
+            },
+          ]
+        : [];
+    });
+    return {
+      id: details.product.id,
+      handle: details.product.handle,
+      title: texts.title,
+      descriptionHtml: texts.descriptionHtml,
+      vendor: details.product.vendor,
+      productType: details.product.productType,
+      tags: details.product.tags,
+      seo: { title: texts.seoTitle ?? texts.title, description: texts.seoDescription },
+      options,
+      variants,
+      images: details.media.map((asset) =>
+        buildImageSources(context.urls, asset, translation?.mediaAlt[asset.id] ?? asset.alt),
+      ),
+      price: calculatePriceRange(variants.map((variant) => variant.price)),
+      available: variants.some((variant) => variant.available),
+    };
+  });
+  return found ?? null;
+}
+
+/**
+ * Lists the visible collections.
+ *
+ * @param dependencies - Database and image links.
+ * @param storeId - The store.
+ * @param choice - Language and market.
+ * @returns The collections, or null when the store is not public.
+ * @throws OnlineStoreError naming a malformed field.
+ */
+export async function listOnlineStoreCollections(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  choice: ShopperChoice = {},
+): Promise<StorefrontCollection[] | null> {
+  const parsed = parseOnlineStoreInput(SHOPPER_CHOICE, choice);
+  return runShopperRead(dependencies, storeId, parsed, async (context) =>
+    (await listVisibleCollections(context.tx)).map((visible) =>
+      describeCollection(context, visible),
+    ),
+  );
+}
+
+/**
+ * Reads a collection page: the collection and a page of its published products, in its own
+ * order unless another is asked.
+ *
+ * @param dependencies - Database and image links.
+ * @param storeId - The store.
+ * @param handle - The collection's address.
+ * @param request - Language, market, search, order and page.
+ * @returns The collection and products, or null when the store or the collection is not public.
+ * @throws OnlineStoreError naming a malformed field.
+ */
+export async function findOnlineStoreCollection(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  handle: string,
+  request: ProductListRequest = {},
+): Promise<{ collection: StorefrontCollection; products: StorefrontProductPage } | null> {
+  const parsedHandle = parseOnlineStoreInput(HANDLE, handle);
+  const parsed = parseOnlineStoreInput(PRODUCT_LIST_REQUEST, request);
+  const found = await runShopperRead(dependencies, storeId, parsed, async (context) => {
+    const visible = await findVisibleCollection(context.tx, parsedHandle);
+    if (!visible) return null;
+    return {
+      collection: describeCollection(context, visible),
+      products: await readProductPage(context, parsed, visible),
+    };
+  });
+  return found ?? null;
+}

@@ -184,7 +184,7 @@ listReadyMedia(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Medi
 - **Param `mediaIds`:** The images wanted.
 - **Returns:** The ready ones found, in no particular order.
 - **Calls:** —
-- **Called by:** [`catalog.readCoverImages`](catalog.md#readcoverimages), [`catalog.setProductMedia`](catalog.md#setproductmedia)
+- **Called by:** [`catalog.readCollectionImages`](catalog.md#readcollectionimages), [`catalog.readCoverImages`](catalog.md#readcoverimages), [`catalog.setProductMedia`](catalog.md#setproductmedia)
 
 ### `readMediaConfig`
 

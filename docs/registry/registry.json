@@ -7686,8 +7686,8 @@
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 54,
-      "signature": "({ config, probes, identity, graphql, logStream, }: ServerDependencies): FastifyInstance",
+      "line": 61,
+      "signature": "({ config, probes, identity, graphql, storefront, logStream, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -7715,6 +7715,10 @@
           "reason": "the admin GraphQL API."
         },
         {
+          "target": "registerStorefrontRoutes",
+          "reason": "the storefront's internal routes."
+        },
+        {
           "target": "sanitizeRequestForLog",
           "reason": "what a request log line holds."
         }
@@ -7723,6 +7727,7 @@
         "api.registerAuthRoutes",
         "api.registerGraphqlRoute",
         "api.registerHealthRoutes",
+        "api.registerStorefrontRoutes",
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale"
       ],
@@ -7931,11 +7936,37 @@
       ]
     },
     {
+      "id": "api.isStorefrontTokenValid",
+      "name": "isStorefrontTokenValid",
+      "module": "api",
+      "file": "apps/api/src/storefront-routes.ts",
+      "line": 54,
+      "signature": "(header: string | undefined, token: string): boolean",
+      "summary": "Tells whether a request's `Authorization` header carries the token. Both sides are hashed first, so the comparison takes the same time whatever the header holds.",
+      "params": [
+        {
+          "name": "header",
+          "description": "The `Authorization` header, if any."
+        },
+        {
+          "name": "token",
+          "description": "The expected token."
+        }
+      ],
+      "returns": "Whether it is `Bearer <token>`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerStorefrontRoutes"
+      ]
+    },
+    {
       "id": "api.readApiConfig",
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 72,
+      "line": 77,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -8068,6 +8099,39 @@
       ]
     },
     {
+      "id": "api.registerStorefrontRoutes",
+      "name": "registerStorefrontRoutes",
+      "module": "api",
+      "file": "apps/api/src/storefront-routes.ts",
+      "line": 89,
+      "signature": "(app: FastifyInstance, { token, reads }: StorefrontRoutesDependencies): void",
+      "summary": "Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection. Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify server."
+        },
+        {
+          "name": "dependencies",
+          "description": "The token and the reads."
+        }
+      ],
+      "returns": "Nothing; the routes are registered in their own scope.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isStorefrontTokenValid",
+          "reason": "the token check."
+        }
+      ],
+      "calls": [
+        "api.isStorefrontTokenValid"
+      ],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
       "id": "api.sanitizeRequestForLog",
       "name": "sanitizeRequestForLog",
       "module": "api",
@@ -8128,7 +8192,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 27,
+      "line": 34,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -8166,6 +8230,11 @@
         "media.createImgproxyUrlBuilder",
         "media.createS3MediaStorage",
         "media.readMediaConfig",
+        "online-store.findOnlineStoreCollection",
+        "online-store.findOnlineStoreProduct",
+        "online-store.listOnlineStoreCollections",
+        "online-store.listOnlineStoreProducts",
+        "online-store.readOnlineStore",
         "team.readInvitedEmail"
       ],
       "calledBy": []
@@ -8499,7 +8568,7 @@
       "name": "buildCollectionFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 193,
+      "line": 196,
       "signature": "(match: CollectionMatch, conditions: readonly CollectionCondition[]): SQL",
       "summary": "Joins a collection's conditions: every one, or any one.",
       "params": [
@@ -8523,7 +8592,8 @@
       "calls": [],
       "calledBy": [
         "catalog.buildCollectionMembershipFilter",
-        "catalog.listCollections"
+        "catalog.listCollections",
+        "catalog.readCollectionProducts"
       ]
     },
     {
@@ -8531,7 +8601,7 @@
       "name": "buildCollectionMembershipFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 658,
+      "line": 692,
       "signature": "(tx: TenantTransaction, collectionId: string): Promise<SQL>",
       "summary": "Builds the SQL test on `products` for \"is in this collection\", for other modules' filters (the inventory screen's collection filter, P2-08). A collection not in the store holds none.",
       "params": [
@@ -8564,7 +8634,7 @@
       "name": "buildConditionFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 145,
+      "line": 148,
       "signature": "(condition: CollectionCondition): SQL",
       "summary": "Turns one condition into SQL on `products`, with its value bound (never spliced in). Text comparisons ignore case.",
       "params": [
@@ -8591,7 +8661,7 @@
       "name": "createCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 407,
+      "line": 441,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Creates a collection; a taken handle gets a number appended.",
       "params": [
@@ -8741,7 +8811,7 @@
       "name": "deleteCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 595,
+      "line": 629,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[]): Promise<CatalogDeletion>",
       "summary": "Deletes collections (never their products), and tells which images they released, so the caller can have unused images cleaned up (P2-09).",
       "params": [
@@ -8997,11 +9067,44 @@
       ]
     },
     {
+      "id": "catalog.findPublishedProduct",
+      "name": "findPublishedProduct",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 98,
+      "signature": "(tx: TenantTransaction, handle: string): Promise<ProductDetails | null>",
+      "summary": "Reads a published product by its address, with its options, variants, translations, market prices and ready images.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "handle",
+          "description": "The product's handle."
+        }
+      ],
+      "returns": "The details, or null when no published product has it.",
+      "throws": [],
+      "see": [
+        {
+          "target": "requireProductDetails",
+          "reason": "the same read the admin uses."
+        }
+      ],
+      "calls": [
+        "catalog.requireProductDetails"
+      ],
+      "calledBy": [
+        "online-store.findOnlineStoreProduct"
+      ]
+    },
+    {
       "id": "catalog.findStoreCollection",
       "name": "findStoreCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 486,
+      "line": 520,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string): Promise<CollectionDetails>",
       "summary": "Reads a collection with its image and products.",
       "params": [
@@ -9059,6 +9162,34 @@
       "calls": [],
       "calledBy": [
         "imports.checkProductImport"
+      ]
+    },
+    {
+      "id": "catalog.findVisibleCollection",
+      "name": "findVisibleCollection",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 227,
+      "signature": "(tx: TenantTransaction, handle: string): Promise<VisibleCollection | null>",
+      "summary": "Reads a visible collection by its address.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "handle",
+          "description": "The collection's handle."
+        }
+      ],
+      "returns": "It and its image, or null.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "catalog.readCollectionImages"
+      ],
+      "calledBy": [
+        "online-store.findOnlineStoreCollection"
       ]
     },
     {
@@ -9203,7 +9334,7 @@
       "name": "listCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 507,
+      "line": 541,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CollectionListItem[]>",
       "summary": "Lists a store's collections, newest first, each with its image and product count.",
       "params": [
@@ -9227,6 +9358,7 @@
       "see": [],
       "calls": [
         "catalog.buildCollectionFilter",
+        "catalog.readCollectionImages",
         "catalog.requireCatalogAccess",
         "db.runInTenantContext"
       ],
@@ -9261,7 +9393,7 @@
       "name": "listMatchingProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 563,
+      "line": 597,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, rules: CollectionRulesInput, limit: number): Promise<CollectionPreview>",
       "summary": "Shows which products conditions would select, before the collection is saved.",
       "params": [
@@ -9293,6 +9425,7 @@
       "see": [],
       "calls": [
         "catalog.parseCatalogInput",
+        "catalog.readCollectionProducts",
         "catalog.requireCatalogAccess",
         "db.runInTenantContext"
       ],
@@ -9341,6 +9474,90 @@
       "calledBy": [
         "catalog.registerCatalogGraphql"
       ]
+    },
+    {
+      "id": "catalog.listProductTitleTranslations",
+      "name": "listProductTitleTranslations",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 178,
+      "signature": "(tx: TenantTransaction, productIds: readonly string[], locale: StorefrontLanguage): Promise<Map<string, string>>",
+      "summary": "Reads the titles of some products in one language, for lists.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "productIds",
+          "description": "The products."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The translated titles by product (only those translated).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.listPublishedProducts",
+      "name": "listPublishedProducts",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 57,
+      "signature": "(tx: TenantTransaction, query: PublishedProductQuery): Promise<{ readonly total: number; readonly items: PublishedProductRow[] }>",
+      "summary": "Lists published products a page at a time: all of them, a search, or a collection's (its picked products, or those meeting its conditions), in the order asked.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "query",
+          "description": "Search, collection, order and page."
+        }
+      ],
+      "returns": "The page's products and how many match in all.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readCollectionProducts",
+          "reason": "the shared read (conditions, orders, covers)."
+        }
+      ],
+      "calls": [
+        "catalog.matchSearchText",
+        "catalog.readCollectionProducts"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "catalog.listPublishedVariants",
+      "name": "listPublishedVariants",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 126,
+      "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<PublishedVariantRow[]>",
+      "summary": "Reads the variants of some published products, in their order.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "productIds",
+          "description": "The products."
+        }
+      ],
+      "returns": "Their variants.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "catalog.listStoreVariants",
@@ -9430,6 +9647,34 @@
       ]
     },
     {
+      "id": "catalog.listVariantMarketPrices",
+      "name": "listVariantMarketPrices",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 153,
+      "signature": "(tx: TenantTransaction, variantIds: readonly string[], market: MarketCountry): Promise<(typeof variantMarketPrices.$inferSelect)[]>",
+      "summary": "Reads the fixed prices of some variants in one market.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "variantIds",
+          "description": "The variants."
+        },
+        {
+          "name": "market",
+          "description": "The market."
+        }
+      ],
+      "returns": "The prices, in the market's currency.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "catalog.listVariantSummaries",
       "name": "listVariantSummaries",
       "module": "catalog",
@@ -9460,6 +9705,30 @@
         "inventory.createTransfer",
         "inventory.listInventoryMovements",
         "inventory.readStoreStock"
+      ]
+    },
+    {
+      "id": "catalog.listVisibleCollections",
+      "name": "listVisibleCollections",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 208,
+      "signature": "(tx: TenantTransaction): Promise<VisibleCollection[]>",
+      "summary": "Lists the visible collections, by title.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        }
+      ],
+      "returns": "The collections and their images.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "catalog.readCollectionImages"
+      ],
+      "calledBy": [
+        "online-store.listOnlineStoreCollections"
       ]
     },
     {
@@ -9503,6 +9772,7 @@
       "calledBy": [
         "catalog.buildConditionFilter",
         "catalog.listProducts",
+        "catalog.listPublishedProducts",
         "catalog.listStoreVariants"
       ]
     },
@@ -9578,6 +9848,71 @@
       ]
     },
     {
+      "id": "catalog.readCollectionImages",
+      "name": "readCollectionImages",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 322,
+      "signature": "(tx: TenantTransaction, rows: readonly Collection[]): Promise<Map<string, MediaAsset>>",
+      "summary": "Reads collections' images that are still ready, by media id.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "rows",
+          "description": "The collections."
+        }
+      ],
+      "returns": "Their images.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "media.listReadyMedia"
+      ],
+      "calledBy": [
+        "catalog.findVisibleCollection",
+        "catalog.listCollections",
+        "catalog.listVisibleCollections"
+      ]
+    },
+    {
+      "id": "catalog.readCollectionProducts",
+      "name": "readCollectionProducts",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 258,
+      "signature": "(tx: TenantTransaction, query: CollectionProductQuery): Promise<CollectionPreview>",
+      "summary": "Reads products in order, with how many there are in all: a collection's (its picked ones or those meeting its conditions), or all, optionally narrowed. The admin's collection screens and the online store's lists (P3-03) share it.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction (or a public store transaction)."
+        },
+        {
+          "name": "query",
+          "description": "Membership, order, filter and page."
+        }
+      ],
+      "returns": "The products and the total.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildCollectionFilter",
+          "reason": "an automated collection's conditions."
+        }
+      ],
+      "calls": [
+        "catalog.buildCollectionFilter",
+        "catalog.readCoverImages"
+      ],
+      "calledBy": [
+        "catalog.listMatchingProducts",
+        "catalog.listPublishedProducts"
+      ]
+    },
+    {
       "id": "catalog.readCoverImages",
       "name": "readCoverImages",
       "module": "catalog",
@@ -9602,7 +9937,8 @@
         "media.listReadyMedia"
       ],
       "calledBy": [
-        "catalog.listProducts"
+        "catalog.listProducts",
+        "catalog.readCollectionProducts"
       ]
     },
     {
@@ -9721,7 +10057,7 @@
       "name": "registerProductStockSource",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 133,
+      "line": 136,
       "signature": "(source: ProductStockSource): void",
       "summary": "Registers how stock is summed for `inventory_stock` conditions; the inventory module calls it once at start-up (dependency inversion: catalog does not import inventory).",
       "params": [
@@ -9827,6 +10163,7 @@
         "catalog.createProduct",
         "catalog.deleteProductTranslation",
         "catalog.findProduct",
+        "catalog.findPublishedProduct",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
         "catalog.setProductMedia",
@@ -10037,7 +10374,7 @@
       "name": "setCollectionsPublished",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 630,
+      "line": 664,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>",
       "summary": "Shows or hides collections on the online store in one go.",
       "params": [
@@ -10172,7 +10509,7 @@
       "name": "updateCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 447,
+      "line": 481,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Saves a collection as sent (its picked products are replaced). The handle changes only when one is sent; a taken one is refused, since the merchant chose it.",
       "params": [
@@ -10963,7 +11300,7 @@
       "name": "createAccountScopedPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 30,
+      "line": 31,
       "signature": "(accountColumn: PgColumn): PgPolicy[]",
       "summary": "Policies for a table owned by an account: rows are visible and writable only when the column equals `app.account_id` (reads use USING, writes WITH CHECK). Enable RLS on the table too, and FORCE it in a migration (ADR-0014).",
       "params": [
@@ -10988,7 +11325,7 @@
       "name": "createAppendOnlyPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 118,
+      "line": 119,
       "signature": "(accountColumn: PgColumn): PgPolicy[]",
       "summary": "Policies for a log owned by an account that nobody may change: rows can be read and added within the account (`app.account_id`), never updated or deleted (no policy allows it). Pair it with a migration revoking UPDATE and DELETE from the app role, and FORCE RLS.",
       "params": [
@@ -11046,7 +11383,7 @@
       "name": "createMemberReadPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 81,
+      "line": 82,
       "signature": "(accountColumn: PgColumn): PgPolicy[]",
       "summary": "A read-only policy letting the members of an account read its rows before choosing it, so a person's accounts or stores come back in one query (P2-01): rows whose account the person in `app.user_id` belongs to. Membership is checked by the SQL function `app_is_account_member` (accounts module, migration 0014), which reads memberships under their own policies. Writes still need the table's account or store policy.",
       "params": [
@@ -11067,11 +11404,77 @@
       "calledBy": []
     },
     {
+      "id": "db.createPublicReadPolicies",
+      "name": "createPublicReadPolicies",
+      "module": "db",
+      "file": "packages/db/src/policies.ts",
+      "line": 154,
+      "signature": "(storeColumn: PgColumn, visible: SQL): PgPolicy[]",
+      "summary": "The online store's read policy, for a table's extra config (P3-03).",
+      "params": [
+        {
+          "name": "storeColumn",
+          "description": "The table's `store_id` column (or `stores.id`)."
+        },
+        {
+          "name": "visible",
+          "description": "What makes a row public."
+        }
+      ],
+      "returns": "The policies.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createPublicReadPolicy",
+          "reason": "the policy itself."
+        }
+      ],
+      "calls": [
+        "db.createPublicReadPolicy"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "db.createPublicReadPolicy",
+      "name": "createPublicReadPolicy",
+      "module": "db",
+      "file": "packages/db/src/policies.ts",
+      "line": 139,
+      "signature": "(storeColumn: PgColumn, visible: SQL): PgPolicy",
+      "summary": "The online store's read policy (P3-03): in the public context (`runInPublicStoreContext`), rows of that store that meet `visible` (published, ready…) can be read. Nothing else is opened: no write, no other store, and a table without this policy shows no row there at all. A child table passes an `exists` on its parent, which the parent's own policy governs.",
+      "params": [
+        {
+          "name": "storeColumn",
+          "description": "The table's `store_id` column (or `stores.id`)."
+        },
+        {
+          "name": "visible",
+          "description": "What makes a row public, e.g. `status = 'active'`."
+        }
+      ],
+      "returns": "The policy; `.link(table)` it to define it on another module's table.",
+      "throws": [],
+      "see": [
+        {
+          "target": "runInPublicStoreContext",
+          "reason": "sets `app.public_store_id`."
+        },
+        {
+          "target": "createPublicReadPolicies",
+          "reason": "the same, for a table's extra config."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "db.createPublicReadPolicies"
+      ]
+    },
+    {
       "id": "db.createSecretReadPolicies",
       "name": "createSecretReadPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 100,
+      "line": 101,
       "signature": "(secretHashColumn: PgColumn): PgPolicy[]",
       "summary": "A read-only policy for rows reached by a secret before any membership exists (e.g. an invitation opened from its emailed link): rows whose stored SHA-256 equals `app.secret_hash`. Only someone holding the secret can produce the hash, so no other row of any tenant becomes readable. Use alongside `createAccountScopedPolicies`.",
       "params": [
@@ -11096,7 +11499,7 @@
       "name": "createStoreScopedPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 45,
+      "line": 46,
       "signature": "(storeColumn: PgColumn): PgPolicy[]",
       "summary": "Policies for a table owned by a store: rows are visible and writable only when the column equals `app.store_id`.",
       "params": [
@@ -11121,7 +11524,7 @@
       "name": "createUserReadPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 61,
+      "line": 62,
       "signature": "(userColumn: PgColumn): PgPolicy[]",
       "summary": "A read-only policy letting a person see their own rows (e.g. their memberships) before any account is chosen: rows whose column equals `app.user_id`. Writes still need the table's account or store policy. Use alongside `createAccountScopedPolicies`.",
       "params": [
@@ -11221,6 +11624,45 @@
       "calledBy": [
         "db.migrateDatabaseForTests"
       ]
+    },
+    {
+      "id": "db.runInPublicStoreContext",
+      "name": "runInPublicStoreContext",
+      "module": "db",
+      "file": "packages/db/src/tenant-context.ts",
+      "line": 107,
+      "signature": "(client: DatabaseClient, storeId: string, work: (tx: TenantTransaction) => Promise<T>): Promise<T>",
+      "summary": "Runs public reads of one store (the online store, P3-03): a READ ONLY transaction where only `app.public_store_id` is set. Every ordinary policy needs `app.store_id` or `app.account_id`, so private tables return no rows; only tables with a public read policy show their published rows (ADR-0014, P3-03 update). Nothing can be written.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (app role)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store whose published data is read (UUID)."
+        },
+        {
+          "name": "work",
+          "description": "The queries to run."
+        }
+      ],
+      "returns": "What the work returns.",
+      "throws": [
+        "Error naming `storeId` when it is not a UUID, or whatever the work throws."
+      ],
+      "see": [
+        {
+          "target": "createPublicReadPolicies",
+          "reason": "the policies that read `app.public_store_id`."
+        },
+        {
+          "target": "runInTenantContext",
+          "reason": "the signed-in counterpart."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "db.runInTenantContext",
@@ -13085,7 +13527,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "i18n.resolveLocale"
+        "i18n.resolveLocale",
+        "storefront.createPlatformApiClient"
       ]
     },
     {
@@ -17259,6 +17702,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "catalog.readCollectionImages",
         "catalog.readCoverImages",
         "catalog.setProductMedia"
       ]
@@ -17367,6 +17811,379 @@
       "calls": [],
       "calledBy": [
         "catalog.setProductMedia"
+      ]
+    },
+    {
+      "id": "online-store.buildImageSources",
+      "name": "buildImageSources",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/rules.ts",
+      "line": 186,
+      "signature": "(urls: MediaUrlBuilder, asset: MediaAsset, alt: string): StorefrontImage",
+      "summary": "Builds an image's sources: AVIF and WebP `srcset`s and a WebP fallback, all signed links of the image service.",
+      "params": [
+        {
+          "name": "urls",
+          "description": "The image service's link builder."
+        },
+        {
+          "name": "asset",
+          "description": "The stored image."
+        },
+        {
+          "name": "alt",
+          "description": "Its alternative text in the shopper's language."
+        }
+      ],
+      "returns": "The image.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.findOnlineStoreProduct"
+      ]
+    },
+    {
+      "id": "online-store.calculatePriceRange",
+      "name": "calculatePriceRange",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/rules.ts",
+      "line": 148,
+      "signature": "(prices: readonly StorefrontPrice[]): StorefrontPriceRange | null",
+      "summary": "Summarizes a product's variant prices for a card: the lowest and highest, and the sale price the lowest is compared with.",
+      "params": [
+        {
+          "name": "prices",
+          "description": "The variants' prices (one currency, from `chooseVariantPrices`)."
+        }
+      ],
+      "returns": "The range, or null for a product without variants.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.findOnlineStoreProduct"
+      ]
+    },
+    {
+      "id": "online-store.chooseStorefrontLocale",
+      "name": "chooseStorefrontLocale",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/rules.ts",
+      "line": 61,
+      "signature": "(store: PublicStore, requested: string | undefined): StorefrontLanguage",
+      "summary": "Picks the language of a request: the one asked for if the store offers it, else the store's default.",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store."
+        },
+        {
+          "name": "requested",
+          "description": "The language asked for (from the address), if any."
+        }
+      ],
+      "returns": "The language.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "online-store.chooseStorefrontMarket",
+      "name": "chooseStorefrontMarket",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/rules.ts",
+      "line": 77,
+      "signature": "(store: PublicStore, requested: string | undefined): PublicStoreMarket",
+      "summary": "Picks the market of a request: the one asked for if the store sells there, else its primary market.",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store (its primary market comes first)."
+        },
+        {
+          "name": "requested",
+          "description": "The market asked for (a country code), if any."
+        }
+      ],
+      "returns": "The market and its currency.",
+      "throws": [
+        "Error when the store has no market (a set-up store always has one)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "online-store.chooseVariantPrices",
+      "name": "chooseVariantPrices",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/rules.ts",
+      "line": 113,
+      "signature": "(variants: readonly PricedVariant[], marketPrices: readonly MarketPrice[], storeCurrency: StoreCurrency): Map<string, StorefrontPrice>",
+      "summary": "Chooses the prices a product's variants show in a market. When every variant has a fixed price there, those are used, in the market's currency; otherwise all show the store's price in its currency (conversion arrives with checkout, phase 4). A product thus never mixes two currencies.",
+      "params": [
+        {
+          "name": "variants",
+          "description": "The product's variants."
+        },
+        {
+          "name": "marketPrices",
+          "description": "Fixed prices in the market (any of the product's variants)."
+        },
+        {
+          "name": "storeCurrency",
+          "description": "The store's default currency."
+        }
+      ],
+      "returns": "Each variant's price, by variant id.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.findOnlineStoreProduct"
+      ]
+    },
+    {
+      "id": "online-store.findOnlineStoreCollection",
+      "name": "findOnlineStoreCollection",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 507,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{ collection: StorefrontCollection; products: StorefrontProductPage } | null>",
+      "summary": "Reads a collection page: the collection and a page of its published products, in its own order unless another is asked.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "handle",
+          "description": "The collection's address."
+        },
+        {
+          "name": "request",
+          "description": "Language, market, search, order and page."
+        }
+      ],
+      "returns": "The collection and products, or null when the store or the collection is not public.",
+      "throws": [
+        "OnlineStoreError naming a malformed field."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.findVisibleCollection"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.findOnlineStoreProduct",
+      "name": "findOnlineStoreProduct",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 400,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
+      "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "handle",
+          "description": "The product's address."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The product, or null when the store or the product is not public.",
+      "throws": [
+        "OnlineStoreError naming a malformed field."
+      ],
+      "see": [
+        {
+          "target": "findPublishedProduct",
+          "reason": "the catalog's read."
+        }
+      ],
+      "calls": [
+        "catalog.findPublishedProduct",
+        "online-store.buildImageSources",
+        "online-store.calculatePriceRange",
+        "online-store.chooseVariantPrices",
+        "online-store.isVariantAvailable",
+        "online-store.translateProductTexts"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.isVariantAvailable",
+      "name": "isVariantAvailable",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/rules.ts",
+      "line": 170,
+      "signature": "(variant: { readonly trackQuantity: boolean; readonly continueSellingWhenOutOfStock: boolean }, availableUnits: number): boolean",
+      "summary": "Tells whether a variant can be bought now: it does not track stock, sells when out, or has units available in the store.",
+      "params": [
+        {
+          "name": "variant",
+          "description": "Whether it tracks stock and sells when out."
+        },
+        {
+          "name": "availableUnits",
+          "description": "Units available in the store (on hand less reserved)."
+        }
+      ],
+      "returns": "Whether a shopper can buy it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.findOnlineStoreProduct"
+      ]
+    },
+    {
+      "id": "online-store.listOnlineStoreCollections",
+      "name": "listOnlineStoreCollections",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 483,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
+      "summary": "Lists the visible collections.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The collections, or null when the store is not public.",
+      "throws": [
+        "OnlineStoreError naming a malformed field."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.listVisibleCollections"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.listOnlineStoreProducts",
+      "name": "listOnlineStoreProducts",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 377,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
+      "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "request",
+          "description": "Language, market, search, order and page."
+        }
+      ],
+      "returns": "The page, or null when the store is not public.",
+      "throws": [
+        "OnlineStoreError naming a malformed field."
+      ],
+      "see": [
+        {
+          "target": "listPublishedProducts",
+          "reason": "the catalog's read."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.readOnlineStore",
+      "name": "readOnlineStore",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 348,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
+      "summary": "Reads the public store in the shopper's language and market.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "choice",
+          "description": "The language and market asked for (the store's defaults otherwise)."
+        }
+      ],
+      "returns": "The store, or null when it is not public.",
+      "throws": [
+        "OnlineStoreError `storeId`, `locale`, `market`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.translateProductTexts",
+      "name": "translateProductTexts",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/rules.ts",
+      "line": 221,
+      "signature": "(own: ProductTexts, translated: Partial<Record<keyof ProductTexts, string | null>> | undefined): ProductTexts",
+      "summary": "Picks each text in the shopper's language, falling back to the store's for any text not translated (empty counts as missing).",
+      "params": [
+        {
+          "name": "own",
+          "description": "The texts in the store's language."
+        },
+        {
+          "name": "translated",
+          "description": "The translation in the shopper's language, if any."
+        }
+      ],
+      "returns": "The texts to show.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.findOnlineStoreProduct"
       ]
     },
     {
@@ -19210,6 +20027,36 @@
       ]
     },
     {
+      "id": "storefront.createPlatformApiClient",
+      "name": "createPlatformApiClient",
+      "module": "storefront",
+      "file": "apps/storefront/src/platform-api.ts",
+      "line": 60,
+      "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient",
+      "summary": "Creates the client.",
+      "params": [
+        {
+          "name": "env",
+          "description": "The API's origin and token."
+        },
+        {
+          "name": "fetcher",
+          "description": "The fetch to use (the runtime's; tests pass a fake)."
+        }
+      ],
+      "returns": "The client.",
+      "throws": [
+        "PlatformApiUnavailableError from its reads when the API is not configured or fails."
+      ],
+      "see": [],
+      "calls": [
+        "i18n.isSupportedLocale"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.createThemeEngine",
       "name": "createThemeEngine",
       "module": "storefront",
@@ -19239,9 +20086,9 @@
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 90,
-      "signature": "(request: Request, env: StorefrontEnv): Promise<Response>",
-      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one.",
+      "line": 110,
+      "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>",
+      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again.",
       "params": [
         {
           "name": "request",
@@ -19250,11 +20097,19 @@
         {
           "name": "env",
           "description": "The Worker's bindings."
+        },
+        {
+          "name": "fetcher",
+          "description": "The fetch the API client uses (the runtime's; tests pass a fake)."
         }
       ],
       "returns": "The response.",
       "throws": [],
       "see": [
+        {
+          "target": "createPlatformApiClient",
+          "reason": "the store's read."
+        },
         {
           "target": "normalizeRequestHost",
           "reason": "the host rules."
@@ -19271,6 +20126,7 @@
       "calls": [
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale",
+        "storefront.createPlatformApiClient",
         "storefront.normalizeRequestHost",
         "storefront.readStoreHost"
       ],
@@ -19303,7 +20159,7 @@
       "name": "readStorefrontCatalog",
       "module": "storefront",
       "file": "apps/storefront/src/platform-pages.ts",
-      "line": 31,
+      "line": 32,
       "signature": "(locale: SupportedLocale): StorefrontCatalog",
       "summary": "Reads the storefront's messages in a language.",
       "params": [
@@ -19356,8 +20212,8 @@
       "name": "renderPlatformPage",
       "module": "storefront",
       "file": "apps/storefront/src/platform-pages.ts",
-      "line": 63,
-      "signature": "(page: PlatformPage, locale: SupportedLocale): Promise<string>",
+      "line": 65,
+      "signature": "(page: PlatformPage, locale: SupportedLocale, store?: { readonly name: string }): Promise<string>",
       "summary": "Renders a platform page.",
       "params": [
         {
@@ -19367,6 +20223,10 @@
         {
           "name": "locale",
           "description": "Its language; sets `lang` and `dir`."
+        },
+        {
+          "name": "store",
+          "description": "The store's name, for its own page (it then titles the page too)."
         }
       ],
       "returns": "The HTML document.",
@@ -19913,6 +20773,26 @@
         "admin.parseOptionalAmount",
         "imports.readImportAmount"
       ]
+    },
+    {
+      "id": "stores.readPublicStore",
+      "name": "readPublicStore",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/public-reads.ts",
+      "line": 39,
+      "signature": "(tx: TenantTransaction): Promise<PublicStore | null>",
+      "summary": "Reads the public store's settings.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        }
+      ],
+      "returns": "The settings, or null when the store is not public (archived, or still in setup).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "stores.readStoreAuditTarget",
@@ -22532,6 +23412,7 @@
       "jobs",
       "mail",
       "media",
+      "online-store",
       "permissions",
       "team"
     ],
@@ -22607,6 +23488,9 @@
       "config",
       "core",
       "db"
+    ],
+    "online-store": [
+      "catalog"
     ],
     "permissions": [
       "accounts",

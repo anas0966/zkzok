@@ -89,3 +89,35 @@ export async function runInTransaction<T>(
     work({ ...client, db: tx }),
   );
 }
+
+/**
+ * Runs public reads of one store (the online store, P3-03): a READ ONLY transaction where
+ * only `app.public_store_id` is set. Every ordinary policy needs `app.store_id` or
+ * `app.account_id`, so private tables return no rows; only tables with a public read policy
+ * show their published rows (ADR-0014, P3-03 update). Nothing can be written.
+ *
+ * @param client - The database client (app role).
+ * @param storeId - The store whose published data is read (UUID).
+ * @param work - The queries to run.
+ * @returns What the work returns.
+ * @throws Error naming `storeId` when it is not a UUID, or whatever the work throws.
+ * @see createPublicReadPolicies - the policies that read `app.public_store_id`.
+ * @see runInTenantContext - the signed-in counterpart.
+ */
+export async function runInPublicStoreContext<T>(
+  client: DatabaseClient,
+  storeId: string,
+  work: (tx: TenantTransaction) => Promise<T>,
+): Promise<T> {
+  if (!z.uuid().safeParse(storeId).success) {
+    throw new Error('Invalid public store context: storeId must be a UUID.');
+  }
+  return client.db.transaction(async (tx) => {
+    // First statement of the transaction, so nothing before it could write.
+    await tx.execute(sql`set transaction read only`);
+    await tx.execute(
+      sql`select set_config('app.public_store_id', ${storeId}, true), set_config('app.store_id', '', true), set_config('app.account_id', '', true), set_config('app.user_id', '', true), set_config('app.secret_hash', '', true)`,
+    );
+    return work(tx);
+  });
+}

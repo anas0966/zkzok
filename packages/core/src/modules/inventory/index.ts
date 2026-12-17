@@ -39,6 +39,7 @@ export {
   applyInventoryCount,
   buildVariantStockSum,
   listInventoryMovements,
+  readStoreStock,
   type MovementRow,
   type StoreStockRow,
 } from './levels.ts';

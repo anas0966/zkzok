@@ -5,7 +5,11 @@
  * (ADR-0016).
  * @module catalog
  */
-import { createStoreScopedPolicies } from '@zkzok/db';
+import {
+  createPublicReadPolicies,
+  createPublicReadPolicy,
+  createStoreScopedPolicies,
+} from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -110,6 +114,11 @@ export const products = pgTable(
     index('products_store_status_updated_idx').on(table.storeId, table.status, table.updatedAt),
     check('products_status_check', sql`${table.status} in ('draft', 'active', 'archived')`),
     ...createStoreScopedPolicies(table.storeId),
+    // The online store reads a product once it is on sale (P3-03, as `isProductPublished`).
+    ...createPublicReadPolicies(
+      table.storeId,
+      sql`${table.status} = 'active' and (${table.publishAt} is null or ${table.publishAt} <= now())`,
+    ),
   ],
 ).enableRLS();
 
@@ -132,6 +141,24 @@ function createProductReference(
   }).onDelete('cascade');
 }
 
+/**
+ * The online store's read policy for a product's child rows: readable when their product is
+ * (P3-03). The `exists` runs under the product's own policies, so a draft's rows stay hidden.
+ *
+ * @param columns - The child table's `store_id` and `product_id` columns.
+ * @returns The policies, for the table's extra config.
+ * @see createPublicReadPolicies - the shared policy.
+ */
+function createPublishedProductReadPolicies(columns: {
+  storeId: AnyPgColumn;
+  productId: AnyPgColumn;
+}) {
+  return createPublicReadPolicies(
+    columns.storeId,
+    sql`exists (select 1 from ${products} where ${products.id} = ${columns.productId})`,
+  );
+}
+
 /** One of a product's options (up to 3), e.g. Color with its values in order. */
 export const productOptions = pgTable(
   'product_options',
@@ -149,6 +176,7 @@ export const productOptions = pgTable(
     uniqueIndex('product_options_product_position_unique').on(table.productId, table.position),
     createProductReference('product_options', table),
     ...createStoreScopedPolicies(table.storeId),
+    ...createPublishedProductReadPolicies(table),
   ],
 ).enableRLS();
 
@@ -206,6 +234,7 @@ export const productVariants = pgTable(
     ),
     check('product_variants_low_stock_check', sql`${table.lowStockThreshold} >= 0`),
     ...createStoreScopedPolicies(table.storeId),
+    ...createPublishedProductReadPolicies(table),
   ],
 ).enableRLS();
 
@@ -238,6 +267,7 @@ export const productTranslations = pgTable(
     primaryKey({ columns: [table.productId, table.locale] }),
     createProductReference('product_translations', table),
     ...createStoreScopedPolicies(table.storeId),
+    ...createPublishedProductReadPolicies(table),
   ],
 ).enableRLS();
 
@@ -267,6 +297,7 @@ export const variantMarketPrices = pgTable(
       sql`${table.priceMinor} >= 0 and coalesce(${table.compareAtPriceMinor}, 0) >= 0`,
     ),
     ...createStoreScopedPolicies(table.storeId),
+    ...createPublishedProductReadPolicies(table),
   ],
 ).enableRLS();
 
@@ -288,6 +319,7 @@ export const productMedia = pgTable(
       foreignColumns: [mediaAssets.id, mediaAssets.storeId],
     }).onDelete('cascade'),
     ...createStoreScopedPolicies(table.storeId),
+    ...createPublishedProductReadPolicies(table),
   ],
 ).enableRLS();
 
@@ -319,6 +351,11 @@ export const collections = pgTable(
     check('collections_kind_check', sql`${table.kind} in ('manual', 'automated')`),
     check('collections_match_check', sql`${table.match} in ('all', 'any')`),
     ...createStoreScopedPolicies(table.storeId),
+    // Shown on the online store once published and its time has come (as `isCollectionVisible`).
+    ...createPublicReadPolicies(
+      table.storeId,
+      sql`${table.published} and (${table.publishAt} is null or ${table.publishAt} <= now())`,
+    ),
   ],
 ).enableRLS();
 
@@ -341,5 +378,20 @@ export const collectionProducts = pgTable(
     }).onDelete('cascade'),
     createProductReference('collection_products', table),
     ...createStoreScopedPolicies(table.storeId),
+    // Readable when both the collection and the product are (each under its own policy).
+    ...createPublicReadPolicies(
+      table.storeId,
+      sql`exists (select 1 from ${collections} where ${collections.id} = ${table.collectionId}) and exists (select 1 from ${products} where ${products.id} = ${table.productId})`,
+    ),
   ],
 ).enableRLS();
+
+/**
+ * The online store's read policy on media's table, defined here because its condition is the
+ * catalog's (P3-03): a ready image that a readable product or collection shows. Defined on
+ * `media_assets` with `.link`, so media keeps no dependency on the catalog.
+ */
+export const mediaAssetsPublicRead = createPublicReadPolicy(
+  mediaAssets.storeId,
+  sql`${mediaAssets.status} = 'ready' and (exists (select 1 from ${productMedia} where ${productMedia.mediaId} = ${mediaAssets.id}) or exists (select 1 from ${collections} where ${collections.imageMediaId} = ${mediaAssets.id}))`,
+).link(mediaAssets);

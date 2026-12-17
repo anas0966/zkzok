@@ -13,6 +13,10 @@ import type { ApiConfig } from './config.ts';
 import { registerGraphqlRoute, type GraphqlRouteDependencies } from './graphql-route.ts';
 import { registerHealthRoutes, type DependencyProbe } from './health.ts';
 import { REQUEST_LOG_SERIALIZERS } from './request-log.ts';
+import {
+  registerStorefrontRoutes,
+  type StorefrontRoutesDependencies,
+} from './storefront-routes.ts';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -34,6 +38,8 @@ export interface ServerDependencies {
   readonly identity?: AuthRoutesDependencies;
   /** The admin GraphQL API; omitted in tests that only need health. */
   readonly graphql?: GraphqlRouteDependencies;
+  /** The storefront Worker's internal routes (P3-03); omitted without a token. */
+  readonly storefront?: StorefrontRoutesDependencies;
   /** Where log lines go; standard output when omitted (tests pass a collector). */
   readonly logStream?: { write: (line: string) => void };
 }
@@ -49,6 +55,7 @@ export interface ServerDependencies {
  * @see resolveLocale - the request language.
  * @see registerAuthRoutes - the identity routes.
  * @see registerGraphqlRoute - the admin GraphQL API.
+ * @see registerStorefrontRoutes - the storefront's internal routes.
  * @see sanitizeRequestForLog - what a request log line holds.
  */
 export function buildServer({
@@ -56,6 +63,7 @@ export function buildServer({
   probes,
   identity,
   graphql,
+  storefront,
   logStream,
 }: ServerDependencies): FastifyInstance {
   const app = Fastify({
@@ -98,5 +106,6 @@ export function buildServer({
   registerHealthRoutes(app, probes, config.HEALTH_TIMEOUT_MS);
   if (identity) registerAuthRoutes(app, identity);
   if (graphql) registerGraphqlRoute(app, graphql);
+  if (storefront) registerStorefrontRoutes(app, storefront);
   return app;
 }

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Storefront on Cloudflare Workers (P3-02, ADR-0020): picks the store from the host name and renders Liquid pages.",
   "scripts": {
-    "dev": "CLOUDFLARE_CF_FETCH_ENABLED=false WRANGLER_SEND_METRICS=false wrangler dev",
+    "dev": "node scripts/dev.ts",
     "build": "CLOUDFLARE_CF_FETCH_ENABLED=false WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --outdir dist",
     "host:add": "node scripts/add-host.ts",
     "typecheck": "tsc -p tsconfig.json",

@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-25 functions · calls into: accounts, audit, core, db
+26 functions · calls into: accounts, audit, core, db
 
 ### `archiveStore`
 
@@ -265,6 +265,20 @@ parseMinorUnits(text: string, currency: StoreCurrency): number | null
 - **Calls:** [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
 - **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertConditionsToRules`](admin.md#convertconditionstorules), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`imports.readImportAmount`](imports.md#readimportamount)
 - **See:** `formatMinorUnits` — the way back.
+
+### `readPublicStore`
+
+Reads the public store's settings.
+
+```ts
+readPublicStore(tx: TenantTransaction): Promise<PublicStore | null>
+```
+
+- **File:** `packages/core/src/modules/stores/public-reads.ts:39`
+- **Param `tx`:** A public store transaction.
+- **Returns:** The settings, or null when the store is not public (archived, or still in setup).
+- **Calls:** —
+- **Called by:** —
 
 ### `readStoreAuditTarget`
 

@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-8 functions · calls into: i18n
+9 functions · calls into: i18n
 
 ### `buildStorefrontSecurityHeaders`
 
@@ -33,6 +33,22 @@ buildStoreHostKey(host: string): string
 - **Called by:** [`storefront.readStoreHost`](storefront.md#readstorehost)
 - **See:** `readStoreHost` — reads it.
 
+### `createPlatformApiClient`
+
+Creates the client.
+
+```ts
+createPlatformApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient
+```
+
+- **File:** `apps/storefront/src/platform-api.ts:60`
+- **Param `env`:** The API's origin and token.
+- **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
+- **Returns:** The client.
+- **Throws:** PlatformApiUnavailableError from its reads when the API is not configured or fails.
+- **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
 ### `createThemeEngine`
 
 Creates a Liquid engine that escapes every output (`| raw` opts out), reads only an object's own properties (no `constructor` or `__proto__`), knows only its own filters, and stops at the render limits. Templates come from memory, never from a file system.
@@ -50,18 +66,20 @@ createThemeEngine(options: ThemeEngineOptions): Liquid
 
 ### `handleStorefrontRequest`
 
-Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one.
+Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again.
 
 ```ts
-handleStorefrontRequest(request: Request, env: StorefrontEnv): Promise<Response>
+handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:90`
+- **File:** `apps/storefront/src/handler.ts:110`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
+- **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readStoreHost`](storefront.md#readstorehost)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readStoreHost`](storefront.md#readstorehost)
 - **Called by:** —
+- **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
 - **See:** `readStoreHost` — the lookup.
 - **See:** `renderPlatformPage` — the pages.
@@ -88,7 +106,7 @@ Reads the storefront's messages in a language.
 readStorefrontCatalog(locale: SupportedLocale): StorefrontCatalog
 ```
 
-- **File:** `apps/storefront/src/platform-pages.ts:31`
+- **File:** `apps/storefront/src/platform-pages.ts:32`
 - **Param `locale`:** The language.
 - **Returns:** Its catalog.
 - **Calls:** —
@@ -115,12 +133,13 @@ readStoreHost(table: StoreHostTable, host: string): Promise<StoreHostRecord | nu
 Renders a platform page.
 
 ```ts
-renderPlatformPage(page: PlatformPage, locale: SupportedLocale): Promise<string>
+renderPlatformPage(page: PlatformPage, locale: SupportedLocale, store?: { readonly name: string }): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/platform-pages.ts:63`
+- **File:** `apps/storefront/src/platform-pages.ts:65`
 - **Param `page`:** Which page.
 - **Param `locale`:** Its language; sets `lang` and `dir`.
+- **Param `store`:** The store's name, for its own page (it then titles the page too).
 - **Returns:** The HTML document.
 - **Calls:** [`i18n.getTextDirection`](i18n.md#gettextdirection)
 - **Called by:** —

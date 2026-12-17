@@ -2,25 +2,26 @@
 
 # Module `api`
 
-15 functions · calls into: audit, config, core, db, i18n, identity, jobs, mail, media, permissions, team
+17 functions · calls into: audit, config, core, db, i18n, identity, jobs, mail, media, online-store, permissions, team
 
 ### `buildServer`
 
 Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.
 
 ```ts
-buildServer({ config, probes, identity, graphql, logStream, }: ServerDependencies): FastifyInstance
+buildServer({ config, probes, identity, graphql, storefront, logStream, }: ServerDependencies): FastifyInstance
 ```
 
-- **File:** `apps/api/src/server.ts:54`
+- **File:** `apps/api/src/server.ts:61`
 - **Param `dependencies`:** Configuration and readiness probes.
 - **Returns:** The Fastify instance (plugins load on `ready`, `listen` or `inject`).
-- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
+- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `registerHealthRoutes` — the health endpoints.
 - **See:** `resolveLocale` — the request language.
 - **See:** `registerAuthRoutes` — the identity routes.
 - **See:** `registerGraphqlRoute` — the admin GraphQL API.
+- **See:** `registerStorefrontRoutes` — the storefront's internal routes.
 - **See:** `sanitizeRequestForLog` — what a request log line holds.
 
 ### `checkDependencyHealth`
@@ -131,6 +132,21 @@ ensureValkeyConnected(client: Valkey): Promise<void>
 - **Called by:** [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.consumeRateLimit`](api.md#consumeratelimit)
 - **See:** `checkValkeyConnection` — and `consumeRateLimit` build on it.
 
+### `isStorefrontTokenValid`
+
+Tells whether a request's `Authorization` header carries the token. Both sides are hashed first, so the comparison takes the same time whatever the header holds.
+
+```ts
+isStorefrontTokenValid(header: string | undefined, token: string): boolean
+```
+
+- **File:** `apps/api/src/storefront-routes.ts:54`
+- **Param `header`:** The `Authorization` header, if any.
+- **Param `token`:** The expected token.
+- **Returns:** Whether it is `Bearer <token>`.
+- **Calls:** —
+- **Called by:** [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes)
+
 ### `readApiConfig`
 
 Reads and validates the API configuration.
@@ -139,7 +155,7 @@ Reads and validates the API configuration.
 readApiConfig(environment: Readonly<Record<string, string | undefined>>): ApiConfig
 ```
 
-- **File:** `apps/api/src/config.ts:72`
+- **File:** `apps/api/src/config.ts:77`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The configuration with defaults applied.
 - **Throws:** ConfigError naming every missing or invalid variable, without values.
@@ -197,6 +213,22 @@ registerHealthRoutes(app: FastifyInstance, probes: Readonly<Record<string, Depen
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `checkDependencyHealth` — runs each probe.
 
+### `registerStorefrontRoutes`
+
+Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection. Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.
+
+```ts
+registerStorefrontRoutes(app: FastifyInstance, { token, reads }: StorefrontRoutesDependencies): void
+```
+
+- **File:** `apps/api/src/storefront-routes.ts:89`
+- **Param `app`:** The Fastify server.
+- **Param `dependencies`:** The token and the reads.
+- **Returns:** Nothing; the routes are registered in their own scope.
+- **Calls:** [`api.isStorefrontTokenValid`](api.md#isstorefronttokenvalid)
+- **Called by:** [`api.buildServer`](api.md#buildserver)
+- **See:** `isStorefrontTokenValid` — the token check.
+
 ### `sanitizeRequestForLog`
 
 Turns a request into its log entry: id, method, path and masked address.
@@ -238,10 +270,10 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:27`
+- **File:** `apps/api/src/main.ts:34`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`team.readInvitedEmail`](team.md#readinvitedemail)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`team.readInvitedEmail`](team.md#readinvitedemail)
 - **Called by:** —
 - **See:** `buildServer` — the server.

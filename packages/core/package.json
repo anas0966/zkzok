@@ -22,6 +22,7 @@
     "./mail": "./src/modules/mail/index.ts",
     "./media": "./src/modules/media/index.ts",
     "./media/rules": "./src/modules/media/rules.ts",
+    "./online-store": "./src/modules/online-store/index.ts",
     "./permissions": "./src/modules/permissions/index.ts",
     "./permissions/catalog": "./src/modules/permissions/catalog.ts",
     "./stores": "./src/modules/stores/index.ts",

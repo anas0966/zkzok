@@ -2,7 +2,7 @@
 
 # Module `db`
 
-16 functions · calls into: config
+19 functions · calls into: config
 
 ### `assertTenantIsolation`
 
@@ -59,7 +59,7 @@ Policies for a table owned by an account: rows are visible and writable only whe
 createAccountScopedPolicies(accountColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:30`
+- **File:** `packages/db/src/policies.ts:31`
 - **Param `accountColumn`:** The table's `account_id` column (or `accounts.id`).
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -74,7 +74,7 @@ Policies for a log owned by an account that nobody may change: rows can be read 
 createAppendOnlyPolicies(accountColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:118`
+- **File:** `packages/db/src/policies.ts:119`
 - **Param `accountColumn`:** The table's `account_id` column.
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -105,12 +105,45 @@ A read-only policy letting the members of an account read its rows before choosi
 createMemberReadPolicies(accountColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:81`
+- **File:** `packages/db/src/policies.ts:82`
 - **Param `accountColumn`:** The table's `account_id` column (or `accounts.id`).
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
 - **Called by:** —
 - **See:** `createUserReadPolicies` — the memberships themselves.
+
+### `createPublicReadPolicies`
+
+The online store's read policy, for a table's extra config (P3-03).
+
+```ts
+createPublicReadPolicies(storeColumn: PgColumn, visible: SQL): PgPolicy[]
+```
+
+- **File:** `packages/db/src/policies.ts:154`
+- **Param `storeColumn`:** The table's `store_id` column (or `stores.id`).
+- **Param `visible`:** What makes a row public.
+- **Returns:** The policies.
+- **Calls:** [`db.createPublicReadPolicy`](db.md#createpublicreadpolicy)
+- **Called by:** —
+- **See:** `createPublicReadPolicy` — the policy itself.
+
+### `createPublicReadPolicy`
+
+The online store's read policy (P3-03): in the public context (`runInPublicStoreContext`), rows of that store that meet `visible` (published, ready…) can be read. Nothing else is opened: no write, no other store, and a table without this policy shows no row there at all. A child table passes an `exists` on its parent, which the parent's own policy governs.
+
+```ts
+createPublicReadPolicy(storeColumn: PgColumn, visible: SQL): PgPolicy
+```
+
+- **File:** `packages/db/src/policies.ts:139`
+- **Param `storeColumn`:** The table's `store_id` column (or `stores.id`).
+- **Param `visible`:** What makes a row public, e.g. `status = 'active'`.
+- **Returns:** The policy; `.link(table)` it to define it on another module's table.
+- **Calls:** —
+- **Called by:** [`db.createPublicReadPolicies`](db.md#createpublicreadpolicies)
+- **See:** `runInPublicStoreContext` — sets `app.public_store_id`.
+- **See:** `createPublicReadPolicies` — the same, for a table's extra config.
 
 ### `createSecretReadPolicies`
 
@@ -120,7 +153,7 @@ A read-only policy for rows reached by a secret before any membership exists (e.
 createSecretReadPolicies(secretHashColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:100`
+- **File:** `packages/db/src/policies.ts:101`
 - **Param `secretHashColumn`:** The table's column holding the secret's SHA-256 (hex).
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -135,7 +168,7 @@ Policies for a table owned by a store: rows are visible and writable only when t
 createStoreScopedPolicies(storeColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:45`
+- **File:** `packages/db/src/policies.ts:46`
 - **Param `storeColumn`:** The table's `store_id` column.
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -150,7 +183,7 @@ A read-only policy letting a person see their own rows (e.g. their memberships) 
 createUserReadPolicies(userColumn: PgColumn): PgPolicy[]
 ```
 
-- **File:** `packages/db/src/policies.ts:61`
+- **File:** `packages/db/src/policies.ts:62`
 - **Param `userColumn`:** The table's `user_id` column.
 - **Returns:** The policies, for the table's extra config.
 - **Calls:** —
@@ -202,6 +235,25 @@ readDatabaseConfig(environment: Readonly<Record<string, string | undefined>>): D
 - **Calls:** [`config.loadConfig`](config.md#loadconfig)
 - **Called by:** [`db.migrateDatabaseForTests`](db.md#migratedatabasefortests)
 - **See:** `loadConfig` — validation and error format.
+
+### `runInPublicStoreContext`
+
+Runs public reads of one store (the online store, P3-03): a READ ONLY transaction where only `app.public_store_id` is set. Every ordinary policy needs `app.store_id` or `app.account_id`, so private tables return no rows; only tables with a public read policy show their published rows (ADR-0014, P3-03 update). Nothing can be written.
+
+```ts
+runInPublicStoreContext(client: DatabaseClient, storeId: string, work: (tx: TenantTransaction) => Promise<T>): Promise<T>
+```
+
+- **File:** `packages/db/src/tenant-context.ts:107`
+- **Param `client`:** The database client (app role).
+- **Param `storeId`:** The store whose published data is read (UUID).
+- **Param `work`:** The queries to run.
+- **Returns:** What the work returns.
+- **Throws:** Error naming `storeId` when it is not a UUID, or whatever the work throws.
+- **Calls:** —
+- **Called by:** —
+- **See:** `createPublicReadPolicies` — the policies that read `app.public_store_id`.
+- **See:** `runInTenantContext` — the signed-in counterpart.
 
 ### `runInTenantContext`
 

@@ -1,9 +1,9 @@
 // The Worker as `wrangler dev` runs it on workerd, with a local KV namespace filled by
-// `wrangler kv key put`: proves the code and its libraries work in the Workers runtime, through
+// `wrangler kv key put` and a stand-in for the platform API (P3-03): proves the code and its libraries work in the Workers runtime, through
 // the same commands development uses (ADR-0020).
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { request } from 'node:http';
+import { createServer as createHttpServer, request, type Server } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +15,31 @@ import { STORE_ID } from './fake-hosts.ts';
 let stateDir = '';
 let port = 0;
 let server: ChildProcess | undefined;
+let api: Server | undefined;
+const TOKEN = 'test-only-storefront-token-of-32-characters';
+
+/**
+ * Starts a stand-in for the platform API's store route, checking the token like the real one.
+ *
+ * @returns Its origin.
+ */
+async function startFakeApi(): Promise<string> {
+  api = createHttpServer((incoming, outgoing) => {
+    const authorized = incoming.headers.authorization === `Bearer ${TOKEN}`;
+    const found = incoming.url === `/storefront/v1/stores/${STORE_ID}`;
+    outgoing.writeHead(!authorized ? 401 : found ? 200 : 404, {
+      'content-type': 'application/json',
+    });
+    outgoing.end(
+      found && authorized
+        ? JSON.stringify({ id: STORE_ID, name: 'متجر الأناقة', locale: 'ar' })
+        : '{}',
+    );
+  });
+  const apiPort = await findFreePort();
+  await new Promise<void>((resolve) => api?.listen(apiPort, '127.0.0.1', resolve));
+  return `http://127.0.0.1:${String(apiPort)}`;
+}
 
 /**
  * Finds a free local port.
@@ -64,6 +89,7 @@ function fetchAsHost(
 beforeAll(async () => {
   stateDir = mkdtempSync(join(tmpdir(), 'storefront-'));
   port = await findFreePort();
+  const apiOrigin = await startFakeApi();
   runWrangler([
     'kv',
     'key',
@@ -78,7 +104,19 @@ beforeAll(async () => {
   ]);
   server = spawn(
     'pnpm',
-    ['exec', 'wrangler', 'dev', '--port', String(port), '--persist-to', stateDir],
+    [
+      'exec',
+      'wrangler',
+      'dev',
+      '--port',
+      String(port),
+      '--persist-to',
+      stateDir,
+      '--var',
+      `API_ORIGIN:${apiOrigin}`,
+      '--var',
+      `STOREFRONT_API_TOKEN:${TOKEN}`,
+    ],
     { cwd: STOREFRONT_FOLDER, env: WRANGLER_ENV },
   );
   // Ready once the health check answers.
@@ -95,6 +133,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   server?.kill();
+  api?.close();
   rmSync(stateDir, { recursive: true, force: true });
 });
 
@@ -102,7 +141,8 @@ describe('the Worker on workerd', () => {
   it('renders a store’s page from KV and a 404 for any other host', async () => {
     const page = await fetchAsHost('shop.example');
     expect(page.status).toBe(200);
-    expect(page.body).toContain('<h1>قريبًا</h1>');
+    // The store's name, read from the (stand-in) platform API with the token.
+    expect(page.body).toContain('<h1>متجر الأناقة</h1>');
     const missing = await fetchAsHost('other.example', { 'Accept-Language': 'en' });
     expect(missing.status).toBe(404);
     expect(missing.body).toContain('Store not found');

@@ -4,6 +4,7 @@ import {
   closeDatabaseClient,
   createDatabaseClient,
   readDatabaseConfig,
+  runInPublicStoreContext,
   runInTenantContext,
   runInTransaction,
 } from '../src/index.ts';
@@ -73,6 +74,36 @@ describe('runInTenantContext', () => {
     await expect(
       runInTenantContext(client, { secretHash: "' or 1=1" }, () => Promise.resolve()),
     ).rejects.toThrow(/secretHash/);
+  });
+});
+
+describe('runInPublicStoreContext (P3-03)', () => {
+  const STORE = '0193a000-0000-7000-8000-0000000000c1';
+  const readPublic = sql`select current_setting('app.public_store_id', true) as public_store, current_setting('app.store_id', true) as store, current_setting('app.account_id', true) as account, current_setting('transaction_read_only') as read_only`;
+
+  it('sets only the public store, in a read-only transaction, cleared afterwards', async () => {
+    const [inside] = await runInPublicStoreContext(client, STORE, (tx) =>
+      tx.execute<{ public_store: string; store: string; account: string; read_only: string }>(
+        readPublic,
+      ),
+    );
+    expect(inside).toEqual({ public_store: STORE, store: '', account: '', read_only: 'on' });
+    const [after] = await client.db.execute<{ public_store: string | null }>(readPublic);
+    expect(after?.public_store ?? '').toBe('');
+  });
+
+  it('refuses any write, even where a policy would allow it', async () => {
+    await expect(
+      runInPublicStoreContext(client, STORE, (tx) =>
+        tx.execute(sql`create temporary table public_write_probe (id int)`),
+      ),
+    ).rejects.toMatchObject({ cause: { code: '25006' } });
+  });
+
+  it('rejects a store id that is not a UUID before touching the database', async () => {
+    await expect(
+      runInPublicStoreContext(client, "x' or '1'='1", () => Promise.resolve()),
+    ).rejects.toThrow(/storeId/);
   });
 });
 

@@ -44,7 +44,10 @@ export type Collection = typeof collections.$inferSelect;
 export interface CollectionProduct {
   readonly id: string;
   readonly title: string;
+  readonly handle: string;
   readonly status: ProductStatus;
+  readonly vendor: string | null;
+  readonly productType: string | null;
   /** Lowest variant price, in the store's default currency. */
   readonly minPriceMinor: number;
   readonly cover: MediaAsset | null;
@@ -220,7 +223,7 @@ function buildCollectionOrder(sortOrder: CollectionSortOrder): SQL[] {
 }
 
 /** Which products a collection holds: its picked ones, or those meeting its conditions. */
-interface CollectionMembership {
+export interface CollectionMembership {
   readonly kind: CollectionKind;
   readonly collectionId?: string;
   readonly match: CollectionMatch;
@@ -228,50 +231,77 @@ interface CollectionMembership {
   readonly sortOrder: CollectionSortOrder;
 }
 
+/** Which products `readCollectionProducts` reads, in what order, and how many. */
+export interface CollectionProductQuery {
+  /** A collection's membership; null for every product. */
+  readonly membership: CollectionMembership | null;
+  /** The order; `manual` needs a manual collection, else the newest come first. */
+  readonly sortOrder: CollectionSortOrder;
+  /** A further condition on `products` (a search). */
+  readonly filter?: SQL;
+  /** The most to read (`null` for all). */
+  readonly limit: number | null;
+  /** How many to skip first. */
+  readonly offset?: number;
+}
+
 /**
- * Reads a collection's products in order, with how many there are in all.
+ * Reads products in order, with how many there are in all: a collection's (its picked ones
+ * or those meeting its conditions), or all, optionally narrowed. The admin's collection
+ * screens and the online store's lists (P3-03) share it.
  *
- * @param tx - The store's transaction.
- * @param membership - What decides the products.
- * @param limit - The most to read (`null` for all).
+ * @param tx - The store's transaction (or a public store transaction).
+ * @param query - Membership, order, filter and page.
  * @returns The products and the total.
+ * @see buildCollectionFilter - an automated collection's conditions.
  */
-async function readCollectionProducts(
+export async function readCollectionProducts(
   tx: TenantTransaction,
-  membership: CollectionMembership,
-  limit: number | null,
+  query: CollectionProductQuery,
 ): Promise<CollectionPreview> {
-  const manual = membership.kind === 'manual';
-  const where = manual
-    ? eq(collectionProducts.collectionId, membership.collectionId ?? '')
-    : buildCollectionFilter(membership.match, membership.conditions);
+  const { membership } = query;
+  const manual = membership?.kind === 'manual';
+  const where = and(
+    manual
+      ? eq(collectionProducts.collectionId, membership.collectionId ?? '')
+      : membership
+        ? buildCollectionFilter(membership.match, membership.conditions)
+        : undefined,
+    query.filter,
+  );
+  const sortOrder = query.sortOrder === 'manual' && !manual ? 'created_desc' : query.sortOrder;
   const lowestPrice = sql<number>`coalesce((select min(${productVariants.priceMinor}) from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID}), 0)`;
   const columns = {
     id: products.id,
     title: products.title,
+    handle: products.handle,
     status: products.status,
+    vendor: products.vendor,
+    productType: products.productType,
     minPriceMinor: lowestPrice.mapWith(Number),
   };
-  const order = buildCollectionOrder(membership.sortOrder);
   const rowsQuery = manual
     ? tx
         .select(columns)
         .from(products)
         .innerJoin(collectionProducts, eq(collectionProducts.productId, products.id))
         .where(where)
-        .orderBy(...order)
+        .orderBy(...buildCollectionOrder(sortOrder))
     : tx
         .select(columns)
         .from(products)
         .where(where)
-        .orderBy(...order);
+        .orderBy(...buildCollectionOrder(sortOrder));
   const totalQuery = manual
-    ? tx.select({ total: count() }).from(collectionProducts).where(where)
+    ? tx
+        .select({ total: count() })
+        .from(products)
+        .innerJoin(collectionProducts, eq(collectionProducts.productId, products.id))
+        .where(where)
     : tx.select({ total: count() }).from(products).where(where);
-  const [rows, [total]] = await Promise.all([
-    limit === null ? rowsQuery : rowsQuery.limit(limit),
-    totalQuery,
-  ]);
+  const paged =
+    query.limit === null ? rowsQuery : rowsQuery.limit(query.limit).offset(query.offset ?? 0);
+  const [rows, [total]] = await Promise.all([paged, totalQuery]);
   const covers = await readCoverImages(
     tx,
     rows.map((row) => row.id),
@@ -289,7 +319,7 @@ async function readCollectionProducts(
  * @param rows - The collections.
  * @returns Their images.
  */
-async function readCollectionImages(
+export async function readCollectionImages(
   tx: TenantTransaction,
   rows: readonly Collection[],
 ): Promise<Map<string, MediaAsset>> {
@@ -316,7 +346,11 @@ async function requireCollectionDetails(
   if (!collection) throw new CatalogError('NOT_FOUND');
   const [images, members] = await Promise.all([
     readCollectionImages(tx, [collection]),
-    readCollectionProducts(tx, { ...collection, collectionId }, null),
+    readCollectionProducts(tx, {
+      membership: { ...collection, collectionId },
+      sortOrder: collection.sortOrder,
+      limit: null,
+    }),
   ]);
   return {
     collection,
@@ -572,11 +606,11 @@ export async function listMatchingProducts(
   if (parsed.conditions.length === 0) throw new CatalogError('VALIDATION', 'conditions');
   const sortOrder = parsed.sortOrder === 'manual' ? 'created_desc' : parsed.sortOrder;
   return runInTenantContext(client, scope.context, (tx) =>
-    readCollectionProducts(
-      tx,
-      { kind: 'automated', ...parsed, sortOrder },
-      Math.min(Math.max(Math.trunc(limit), 1), 50),
-    ),
+    readCollectionProducts(tx, {
+      membership: { kind: 'automated', ...parsed, sortOrder },
+      sortOrder,
+      limit: Math.min(Math.max(Math.trunc(limit), 1), 50),
+    }),
   );
 }
 

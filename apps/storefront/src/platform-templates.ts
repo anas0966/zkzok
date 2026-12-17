@@ -1,6 +1,6 @@
 /**
- * The platform's own pages, before any theme: an unknown address, and a store whose theme is
- * not ready (P3-02). The theme's designs of these screens (75, 76) come with P3-04.
+ * The platform's own pages, before any theme: an unknown address, a store whose theme is not
+ * ready (P3-02), and a store that cannot be read right now (P3-03). The theme's designs of these screens (75, 76) come with P3-04.
  * @module storefront
  */
 
@@ -40,8 +40,15 @@ export const PLATFORM_TEMPLATES: Readonly<Record<string, string>> = {
     'storefront.notFound.title',
     'storefront.notFound.body',
   ),
-  'pages/coming-soon.liquid': buildMessagePage(
-    'storefront.comingSoon.title',
-    'storefront.comingSoon.body',
+  // The store's name heads its page; the engine escapes it like any value.
+  'pages/coming-soon.liquid': `{% layout 'layout' %}
+{% block content %}
+<h1>{{ store_name }}</h1>
+<p>{{ 'storefront.comingSoon.body' | t }}</p>
+{% endblock %}
+`,
+  'pages/unavailable.liquid': buildMessagePage(
+    'storefront.unavailable.title',
+    'storefront.unavailable.body',
   ),
 };

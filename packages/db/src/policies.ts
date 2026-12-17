@@ -3,7 +3,7 @@
  * written by hand twice.
  * @module db
  */
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { pgPolicy, type PgColumn, type PgPolicy } from 'drizzle-orm/pg-core';
 
 /**
@@ -16,6 +16,7 @@ const TENANT_SETTINGS = {
   store: sql`nullif(current_setting('app.store_id', true), '')::uuid`,
   user: sql`nullif(current_setting('app.user_id', true), '')::uuid`,
   secretHash: sql`nullif(current_setting('app.secret_hash', true), '')`,
+  publicStore: sql`nullif(current_setting('app.public_store_id', true), '')::uuid`,
 } as const;
 
 /**
@@ -121,4 +122,35 @@ export function createAppendOnlyPolicies(accountColumn: PgColumn): PgPolicy[] {
     pgPolicy('tenant_account_read', { for: 'select', using: condition }),
     pgPolicy('tenant_account_append', { for: 'insert', withCheck: condition }),
   ];
+}
+
+/**
+ * The online store's read policy (P3-03): in the public context (`runInPublicStoreContext`),
+ * rows of that store that meet `visible` (published, ready…) can be read. Nothing else is
+ * opened: no write, no other store, and a table without this policy shows no row there at
+ * all. A child table passes an `exists` on its parent, which the parent's own policy governs.
+ *
+ * @param storeColumn - The table's `store_id` column (or `stores.id`).
+ * @param visible - What makes a row public, e.g. `status = 'active'`.
+ * @returns The policy; `.link(table)` it to define it on another module's table.
+ * @see runInPublicStoreContext - sets `app.public_store_id`.
+ * @see createPublicReadPolicies - the same, for a table's extra config.
+ */
+export function createPublicReadPolicy(storeColumn: PgColumn, visible: SQL): PgPolicy {
+  return pgPolicy('public_store_read', {
+    for: 'select',
+    using: sql`${storeColumn} = ${TENANT_SETTINGS.publicStore} and (${visible})`,
+  });
+}
+
+/**
+ * The online store's read policy, for a table's extra config (P3-03).
+ *
+ * @param storeColumn - The table's `store_id` column (or `stores.id`).
+ * @param visible - What makes a row public.
+ * @returns The policies.
+ * @see createPublicReadPolicy - the policy itself.
+ */
+export function createPublicReadPolicies(storeColumn: PgColumn, visible: SQL): PgPolicy[] {
+  return [createPublicReadPolicy(storeColumn, visible)];
 }

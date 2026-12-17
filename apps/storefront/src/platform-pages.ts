@@ -14,12 +14,13 @@ import { createThemeEngine } from './theme-engine.ts';
 export type StorefrontCatalog = typeof en;
 
 /** The platform pages. */
-export type PlatformPage = 'not-found' | 'coming-soon';
+export type PlatformPage = 'not-found' | 'coming-soon' | 'unavailable';
 
 /** Each page's title message. */
 const PAGE_TITLES = {
   'not-found': 'storefront.notFound.title',
   'coming-soon': 'storefront.comingSoon.title',
+  unavailable: 'storefront.unavailable.title',
 } as const satisfies Record<PlatformPage, keyof StorefrontCatalog>;
 
 /**
@@ -57,19 +58,22 @@ function readPlatformEngine(locale: SupportedLocale) {
  *
  * @param page - Which page.
  * @param locale - Its language; sets `lang` and `dir`.
+ * @param store - The store's name, for its own page (it then titles the page too).
  * @returns The HTML document.
  * @see createThemeEngine - the engine.
  */
 export async function renderPlatformPage(
   page: PlatformPage,
   locale: SupportedLocale,
+  store?: { readonly name: string },
 ): Promise<string> {
   const { engine, translate } = readPlatformEngine(locale);
   return String(
     await engine.renderFile(`pages/${page}`, {
       locale,
       dir: getTextDirection(locale),
-      page_title: translate(PAGE_TITLES[page]),
+      page_title: store?.name ?? translate(PAGE_TITLES[page]),
+      store_name: store?.name ?? '',
     }),
   );
 }
