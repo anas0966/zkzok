@@ -30,7 +30,8 @@
     "./stores/money": "./src/modules/stores/money.ts",
     "./stores/subdomain": "./src/modules/stores/subdomain.ts",
     "./team": "./src/modules/team/index.ts",
-    "./worker": "./src/worker/index.ts"
+    "./worker": "./src/worker/index.ts",
+    "./testing": "./src/testing/stores.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

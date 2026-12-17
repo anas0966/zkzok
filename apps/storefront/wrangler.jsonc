@@ -7,6 +7,11 @@
   "compatibility_date": "2026-12-08",
   // The platform API (P3-03); the token comes as a secret (`scripts/dev.ts` locally).
   "vars": { "API_ORIGIN": "http://127.0.0.1:3000" },
+  // Theme files are bundled as text (P3-04a).
+  "rules": [{ "type": "Text", "globs": ["**/*.liquid", "**/*.css"], "fallthrough": true }],
+  // The theme's fonts, copied from their package before each run (P3-04a).
+  "build": { "command": "node scripts/copy-fonts.ts" },
+  "assets": { "directory": "./public" },
   "kv_namespaces": [{ "binding": "STORE_HOSTS", "id": "local-store-hosts" }],
   "dev": { "ip": "127.0.0.1", "port": 4330, "local_protocol": "http" },
   "send_metrics": false,

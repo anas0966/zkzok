@@ -1,0 +1,16 @@
+{%- comment -%} The not-found page (75): "404", a line, a search form, and the way back. {%- endcomment -%}
+<div class="page-width not-found">
+  {%- comment -%} Pure decoration (WCAG 1.4.3 exempts it): drawn by CSS, so it is not read or checked as text. {%- endcomment -%}
+  <span class="not-found__code" data-code="{{ 'not_found.code' | t }}" aria-hidden="true"></span>
+  <h1 class="heading-2">{{ 'not_found.title' | t }}</h1>
+  <p class="muted">{{ 'not_found.body' | t }}</p>
+  <form class="search-form" action="{{ routes.search }}" method="get" role="search">
+    <label class="visually-hidden" for="not-found-search">{{ 'header.search' | t }}</label>
+    <input class="input" id="not-found-search" type="search" name="q" placeholder="{{ 'header.search_placeholder' | t }}">
+    <button class="button button--primary" type="submit">{{ 'header.search' | t }}</button>
+  </form>
+  <div class="hero__actions">
+    <a class="button" href="{{ routes.root }}">{% render 'snippets/icon', name: 'home' %}{{ 'not_found.home' | t }}</a>
+    <a class="button button--primary" href="{{ routes.search }}">{{ 'not_found.shop_new' | t }}{% render 'snippets/icon', name: 'arrow', directional: true %}</a>
+  </div>
+</div>

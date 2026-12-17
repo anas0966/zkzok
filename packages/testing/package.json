@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./dom-setup": "./src/dom-setup.ts",
     "./load-env": "./src/load-env.ts",
-    "./vitest-resolve": "./src/vitest-resolve.ts"
+    "./vitest-resolve": "./src/vitest-resolve.ts",
+    "./images": "./src/images.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

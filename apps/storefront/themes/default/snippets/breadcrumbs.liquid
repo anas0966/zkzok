@@ -1,0 +1,8 @@
+{%- comment -%} The trail from home to the page: `title`, and an optional `parent` {title, url}. {%- endcomment -%}
+<nav class="breadcrumbs" aria-label="{{ 'general.breadcrumbs' | t }}">
+  <ol>
+    <li><a href="{{ routes.root }}">{{ 'general.home' | t }}</a></li>
+    {%- if parent -%}<li><a href="{{ parent.url }}">{{ parent.title }}</a></li>{%- endif -%}
+    <li aria-current="page">{{ title }}</li>
+  </ol>
+</nav>

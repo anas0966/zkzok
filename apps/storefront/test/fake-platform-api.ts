@@ -1,0 +1,201 @@
+// A stand-in for the platform's internal storefront routes (P3-03), for the Worker's tests:
+// stores with products and collections, answered like the real API (token, 404, pages).
+import type {
+  StorefrontCollection,
+  StorefrontProduct,
+  StorefrontProductCard,
+  StorefrontStore,
+} from '@zkzok/core/online-store';
+
+export const TOKEN = 'test-only-storefront-token-of-32-characters';
+
+/** A store the fake API serves. */
+export interface FakeStoreData {
+  readonly store: StorefrontStore;
+  readonly products: readonly StorefrontProduct[];
+  readonly collections: readonly {
+    readonly collection: StorefrontCollection;
+    readonly handles: readonly string[];
+  }[];
+}
+
+/**
+ * Builds a store selling in Jordan (JOD) and Saudi Arabia (SAR), in Arabic and English.
+ *
+ * @param id - The store id.
+ * @param name - Its name.
+ * @param defaultLocale - Its default language.
+ * @returns The store.
+ */
+export function buildFakeStore(
+  id: string,
+  name: string,
+  defaultLocale: 'ar' | 'en' = 'ar',
+): StorefrontStore {
+  const markets = [
+    { country: 'JO', currency: 'JOD' },
+    { country: 'SA', currency: 'SAR' },
+  ] as const;
+  return {
+    id,
+    name,
+    locale: defaultLocale,
+    locales: ['ar', 'en'],
+    defaultLocale,
+    market: markets[0],
+    markets,
+  };
+}
+
+/**
+ * Builds a product in JOD with one variant and one image.
+ *
+ * @param handle - Its handle.
+ * @param title - Its title.
+ * @param priceMinor - Its price in fils.
+ * @param extra - Other fields to set.
+ * @returns The product.
+ */
+export function buildFakeProduct(
+  handle: string,
+  title: string,
+  priceMinor: number,
+  extra: Partial<StorefrontProduct> = {},
+): StorefrontProduct {
+  const amount = { amountMinor: priceMinor, currency: 'JOD' } as const;
+  return {
+    id: `id-${handle}`,
+    handle,
+    title,
+    descriptionHtml: '<p>وصف</p>',
+    vendor: 'Atelier',
+    productType: null,
+    tags: [],
+    seo: { title, description: null },
+    options: [{ name: 'اللون', values: [{ value: 'أزرق', label: 'أزرق' }] }],
+    variants: [
+      {
+        id: `v-${handle}`,
+        optionValues: ['أزرق'],
+        title: 'أزرق',
+        sku: null,
+        price: { amount, compareAt: null },
+        available: true,
+      },
+    ],
+    images: [
+      {
+        id: `m-${handle}`,
+        alt: title,
+        width: 800,
+        height: 1000,
+        src: `https://images.example/${handle}.webp`,
+        srcset: {
+          avif: `https://images.example/${handle}.avif 256w`,
+          webp: `https://images.example/${handle}.webp 256w`,
+        },
+      },
+    ],
+    price: { min: amount, max: amount, compareAt: null },
+    available: true,
+    ...extra,
+  };
+}
+
+/**
+ * The card of a product, as lists show it.
+ *
+ * @param product - The product.
+ * @returns Its card.
+ */
+function toCard(product: StorefrontProduct): StorefrontProductCard {
+  return {
+    id: product.id,
+    handle: product.handle,
+    title: product.title,
+    vendor: product.vendor,
+    image: product.images[0] ?? null,
+    price: product.price,
+    available: product.available,
+  };
+}
+
+/**
+ * Pages some products like the API: `page` and `pageSize` from the query.
+ *
+ * @param products - All matching products.
+ * @param query - The request's query.
+ * @returns The page.
+ */
+function buildPage(products: readonly StorefrontProduct[], query: URLSearchParams) {
+  const page = Number(query.get('page') ?? '1');
+  const pageSize = Number(query.get('pageSize') ?? '24');
+  return {
+    items: products.slice((page - 1) * pageSize, page * pageSize).map(toCard),
+    total: products.length,
+    page,
+    pageSize,
+    pageCount: Math.ceil(products.length / pageSize),
+  };
+}
+
+/**
+ * Creates the fake: a `fetch` for the Worker, and the URLs it was asked.
+ *
+ * @param stores - The stores by id.
+ * @param broken - Store ids whose reads fail as if the API were down.
+ * @returns The fake.
+ */
+export function createFakePlatformApi(
+  stores: Readonly<Record<string, FakeStoreData>>,
+  broken: ReadonlySet<string> = new Set(),
+): { fetch: typeof fetch; requested: string[] } {
+  const requested: string[] = [];
+  const answer = (input: RequestInfo | URL, init?: RequestInit): Response | null => {
+    const url = new URL(input instanceof Request ? input.url : input.toString());
+    requested.push(`${url.pathname}${url.search}`);
+    if (new Headers(init?.headers).get('authorization') !== `Bearer ${TOKEN}`) {
+      return new Response(null, { status: 401 });
+    }
+    const [, , , , storeId = '', kind, handle] = url.pathname.split('/').map(decodeURIComponent);
+    if (broken.has(storeId)) return null;
+    const storeData = stores[storeId];
+    if (!storeData) return Response.json({ error: { code: 'not_found' } }, { status: 404 });
+    const query = url.searchParams;
+    if (kind === undefined) {
+      const market = storeData.store.markets.find((entry) => entry.country === query.get('market'));
+      return Response.json({ ...storeData.store, ...(market ? { market } : {}) });
+    }
+    if (kind === 'products' && handle === undefined) {
+      const q = query.get('q');
+      return Response.json(
+        buildPage(
+          q
+            ? storeData.products.filter((product) => product.title.includes(q))
+            : storeData.products,
+          query,
+        ),
+      );
+    }
+    if (kind === 'products') {
+      const product = storeData.products.find((entry) => entry.handle === handle);
+      return product ? Response.json(product) : Response.json({}, { status: 404 });
+    }
+    if (kind === 'collections' && handle === undefined) {
+      return Response.json(storeData.collections.map((entry) => entry.collection));
+    }
+    const found = storeData.collections.find((entry) => entry.collection.handle === handle);
+    if (!found) return Response.json({}, { status: 404 });
+    const members = storeData.products.filter((product) => found.handles.includes(product.handle));
+    return Response.json({ collection: found.collection, products: buildPage(members, query) });
+  };
+  return {
+    requested,
+    fetch: (input, init) => {
+      const response = answer(input, init);
+      return response
+        ? Promise.resolve(response)
+        : Promise.reject(new TypeError('connection refused'));
+    },
+  };
+}

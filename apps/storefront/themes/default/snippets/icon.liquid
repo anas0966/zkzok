@@ -1,0 +1,12 @@
+{%- comment -%} An inline icon (no request, no script): name, and `directional` to mirror it in RTL. {%- endcomment -%}
+<svg class="icon{% if directional %} icon--directional{% endif %}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- case name -%}
+{%- when 'search' -%}<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+{%- when 'menu' -%}<path d="M4 6h16M4 12h16M4 18h16"/>
+{%- when 'close' -%}<path d="M6 6l12 12M18 6 6 18"/>
+{%- when 'globe' -%}<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+{%- when 'arrow' -%}<path d="M5 12h14M13 6l6 6-6 6"/>
+{%- when 'home' -%}<path d="M4 11 12 4l8 7v9H4z"/>
+{%- else -%}<rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m20 16-4-4-8 8"/>
+{%- endcase -%}
+</svg>

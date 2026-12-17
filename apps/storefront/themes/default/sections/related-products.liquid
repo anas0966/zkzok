@@ -1,0 +1,9 @@
+{%- comment -%} "You may also like" (28, 75): other products of the store. {%- endcomment -%}
+{%- if related_products.size > 0 -%}
+<section class="section page-width">
+  <div class="section__header">
+    <h2 class="heading-2">{{ 'product.you_may_like' | t }}</h2>
+  </div>
+  {%- render 'snippets/product-grid', products: related_products -%}
+</section>
+{%- endif -%}

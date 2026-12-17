@@ -1,0 +1,8 @@
+{%- comment -%} A price: `price` (amount, compareAt) or a card's range (min, max, compareAt), and `large`. {%- endcomment -%}
+{%- assign current = price.amount | default: price.min -%}
+<div class="price{% if large %} price--large{% endif %}">
+  <span class="price__current">{{ current | money }}{% if price.max and price.max.amountMinor > price.min.amountMinor %} – {{ price.max | money }}{% endif %}</span>
+  {%- if price.compareAt -%}
+  <s class="price__compare">{{ price.compareAt | money }}</s>
+  {%- endif -%}
+</div>

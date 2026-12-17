@@ -1,0 +1,18 @@
+{%- comment -%} "Shop by category" (26/226): the visible collections as cards. {%- endcomment -%}
+{%- if nav_collections.size > 0 -%}
+<section class="section page-width">
+  <div class="section__header">
+    <h2 class="heading-2">{{ 'collection_list.heading' | t }}</h2>
+  </div>
+  <ul class="grid" role="list">
+    {%- for collection in nav_collections limit: section.settings.limit -%}
+    <li>
+      <a class="category-card" href="{{ collection.url }}">
+        {%- render 'snippets/image', image: collection.image, sizes: '(min-width: 64rem) 25vw, 50vw' -%}
+        <span class="category-card__label">{{ collection.title }}{% render 'snippets/icon', name: 'arrow', directional: true %}</span>
+      </a>
+    </li>
+    {%- endfor -%}
+  </ul>
+</section>
+{%- endif -%}

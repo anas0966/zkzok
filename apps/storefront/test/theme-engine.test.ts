@@ -4,7 +4,9 @@ import { createThemeEngine } from '../src/theme-engine.ts';
 const render = (source: string, scope: Record<string, unknown> = {}) =>
   createThemeEngine({
     templates: { 'page.liquid': source },
-    translate: (key) => `«${key}»`,
+    translate: (key, values) =>
+      `«${key}${values['count'] === undefined ? '' : `:${String(values['count'])}`}»`,
+    filters: { shout: (value) => `${String(value)}!` },
   }).renderFile('page', scope);
 
 describe('createThemeEngine', () => {
@@ -25,6 +27,11 @@ describe('createThemeEngine', () => {
 
   it('translates with the t filter, escaped too', async () => {
     expect(await render("{{ 'a.b' | t }}")).toBe('«a.b»');
+  });
+
+  it('passes named values to t, never objects, and adds the theme’s filters', async () => {
+    expect(await render("{{ 'n' | t: count: 3, other: x }}", { x: { a: 1 } })).toBe('«n:3»');
+    expect(await render('{{ name | shout }}', { name: '<b>' })).toBe('&lt;b&gt;!');
   });
 
   it('refuses unknown filters', async () => {

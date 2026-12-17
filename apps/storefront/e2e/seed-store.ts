@@ -1,0 +1,170 @@
+/**
+ * A store to browse (P3-04a): set up, with active products (Arabic, translated into English,
+ * with images), a manual and an automated collection, a sale and a sold-out product, and its
+ * local host registered for `wrangler dev`. The end-to-end tests use it, and so does
+ * `node apps/storefront/e2e/seed-store.ts` to look at the theme by hand.
+ * @module storefront
+ */
+import { randomUUID } from 'node:crypto';
+import {
+  createCollection,
+  createProduct,
+  saveProductTranslation,
+  setProductMedia,
+} from '@zkzok/core/catalog';
+import {
+  confirmMediaUpload,
+  createS3MediaStorage,
+  readMediaConfig,
+  requestMediaUpload,
+} from '@zkzok/core/media';
+import { createSetUpStore } from '@zkzok/core/testing';
+import { closeDatabaseClient, createDatabaseClient, type DatabaseClient } from '@zkzok/db';
+import { createPng, uploadWithForm } from '@zkzok/testing/images';
+import { runWrangler } from '../scripts/wrangler.ts';
+import { buildStoreHostKey } from '../src/hosts.ts';
+
+/** The seeded store. */
+export interface SeededStore {
+  readonly storeId: string;
+  /** Its local host, e.g. `seed-1a2b3c4d.localhost`. */
+  readonly host: string;
+  readonly name: string;
+  /** Product handles by role. */
+  readonly products: { readonly shirt: string; readonly soldOut: string };
+  /** Collection handles. */
+  readonly collections: { readonly linen: string; readonly shirts: string };
+}
+
+/** The products, in Arabic with their English titles. */
+const PRODUCTS = [
+  {
+    title: 'قميص كتان واسع',
+    english: 'Relaxed Linen Shirt',
+    type: 'قمصان',
+    price: 49_000,
+    compareAt: 59_000,
+  },
+  { title: 'قميص كتان كاجوال', english: 'Casual Linen Shirt', type: 'قمصان', price: 45_000 },
+  { title: 'قميص كتان ملفوف', english: 'Wrap Linen Shirt', type: 'قمصان', price: 52_000 },
+  { title: 'فستان قميص من الكتان', english: 'Linen Shirt Dress', type: 'فساتين', price: 69_000 },
+  { title: 'بنطال كتان واسع', english: 'Wide Linen Trousers', type: 'بناطيل', price: 59_000 },
+  {
+    title: 'وشاح من مزيج الصوف',
+    english: 'Wool Blend Scarf',
+    type: 'إكسسوارات',
+    price: 24_000,
+    soldOut: true,
+  },
+] as const;
+
+/**
+ * Uploads an image as the admin does, and returns its id.
+ *
+ * @param client - The database.
+ * @param owner - The store's owner.
+ * @param storeId - The store.
+ * @returns The ready image's id.
+ */
+async function uploadSeedImage(
+  client: DatabaseClient,
+  owner: string,
+  storeId: string,
+): Promise<string> {
+  const storage = createS3MediaStorage(readMediaConfig(process.env).storage);
+  const png = createPng(400, 500);
+  const upload = await requestMediaUpload(client, storage, owner, storeId, {
+    fileName: 'product.png',
+    contentType: 'image/png',
+    byteSize: png.length,
+  });
+  const response = await uploadWithForm(upload.form, new Uint8Array(png), 'image/png');
+  if (!response.ok) throw new Error(`Image upload failed: ${String(response.status)}`);
+  return (await confirmMediaUpload(client, storage, owner, storeId, upload.media.id)).id;
+}
+
+/**
+ * Creates the store and registers its host in the local `STORE_HOSTS` table.
+ *
+ * @returns The store.
+ */
+export async function seedStore(): Promise<SeededStore> {
+  const client = createDatabaseClient(process.env['DATABASE_URL'] ?? '', {
+    applicationName: 'seed',
+  });
+  try {
+    const owner = randomUUID();
+    const subdomain = `seed-${randomUUID().slice(0, 8)}`;
+    const name = 'Urban Threads';
+    const { storeId } = await createSetUpStore(client, owner, { name, subdomain });
+    const store = { id: storeId };
+    const handles: string[] = [];
+    const ids: string[] = [];
+    for (const [index, item] of PRODUCTS.entries()) {
+      const created = await createProduct(client, owner, store.id, {
+        title: item.title,
+        descriptionHtml: '<p>قطعة خفيفة من كتان أوروبي، مغسولة مسبقًا حتى لا تنكمش.</p>',
+        status: 'active',
+        vendor: 'Urban Threads',
+        productType: item.type,
+        tags: ['linen'],
+        options: [{ name: 'المقاس', values: ['S', 'M', 'L'] }],
+        variants: ['S', 'M', 'L'].map((size) => ({
+          optionValues: [size],
+          sku: `${subdomain}-${String(index)}-${size}`,
+          priceMinor: item.price,
+          ...('compareAt' in item ? { compareAtPriceMinor: item.compareAt } : {}),
+          // A sold-out product tracks stock and has none; the others sell without counting.
+          trackQuantity: 'soldOut' in item,
+        })),
+      });
+      await saveProductTranslation(client, owner, store.id, created.product.id, {
+        locale: 'en',
+        title: item.english,
+      });
+      const image = await uploadSeedImage(client, owner, store.id);
+      await setProductMedia(client, owner, store.id, created.product.id, [
+        { mediaId: image, alt: item.title },
+      ]);
+      handles.push(created.product.handle);
+      ids.push(created.product.id);
+    }
+    const linen = await createCollection(client, owner, store.id, {
+      title: 'كتان',
+      descriptionHtml: '<p>قطع تتنفّس للأيام الحارّة، بألوان طبيعية.</p>',
+      kind: 'manual',
+      sortOrder: 'manual',
+      productIds: ids.slice(0, 4),
+    });
+    const shirts = await createCollection(client, owner, store.id, {
+      title: 'قمصان',
+      kind: 'automated',
+      conditions: [{ field: 'product_type', operator: 'equals', value: 'قمصان' }],
+    });
+    const host = `${subdomain}.localhost`;
+    runWrangler([
+      'kv',
+      'key',
+      'put',
+      buildStoreHostKey(host),
+      JSON.stringify({ storeId: store.id, primaryHost: host, defaultLocale: 'ar' }),
+      '--binding',
+      'STORE_HOSTS',
+      '--local',
+    ]);
+    return {
+      storeId: store.id,
+      host,
+      name,
+      products: { shirt: handles[0] ?? '', soldOut: handles[PRODUCTS.length - 1] ?? '' },
+      collections: { linen: linen.collection.handle, shirts: shirts.collection.handle },
+    };
+  } finally {
+    await closeDatabaseClient(client);
+  }
+}
+
+if (import.meta.main) {
+  const seeded = await seedStore();
+  console.warn(`Seeded: http://${seeded.host}:4330/`);
+}

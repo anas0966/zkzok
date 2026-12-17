@@ -1,8 +1,6 @@
 {
   "storefront.notFound.title": "Store not found",
   "storefront.notFound.body": "There is no store at this address. Check the link, or ask the store for its address.",
-  "storefront.comingSoon.title": "Coming soon",
-  "storefront.comingSoon.body": "This store is getting ready. Please come back soon.",
   "storefront.unavailable.title": "Temporarily unavailable",
   "storefront.unavailable.body": "The store cannot be reached right now. Please try again in a moment."
 }

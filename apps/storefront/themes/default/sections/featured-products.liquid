@@ -1,0 +1,10 @@
+{%- comment -%} "New arrivals" (26/226's best sellers until orders exist): the newest products. {%- endcomment -%}
+{%- if featured_products.size > 0 -%}
+<section class="section page-width">
+  <div class="section__header">
+    <h2 class="heading-2">{{ 'featured.heading' | t }}</h2>
+    <a href="{{ routes.search }}">{{ 'general.view_all' | t }}</a>
+  </div>
+  {%- render 'snippets/product-grid', products: featured_products -%}
+</section>
+{%- endif -%}

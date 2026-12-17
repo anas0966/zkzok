@@ -1,0 +1,14 @@
+{%- comment -%} A product card: `product` (a card from the API, with `url`) and `priority` for the first. {%- endcomment -%}
+<article class="card">
+  <a class="card__media" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+    {%- render 'snippets/image', image: product.image, sizes: '(min-width: 64rem) 25vw, 50vw', priority: priority -%}
+    {%- if product.available == false -%}
+    <span class="card__badge badge--sold-out">{{ 'product.sold_out' | t }}</span>
+    {%- elsif product.price.compareAt -%}
+    {%- assign saved = product.price.compareAt.amountMinor | minus: product.price.min.amountMinor | times: 100 | divided_by: product.price.compareAt.amountMinor | floor -%}
+    <span class="card__badge badge--sale" dir="ltr">{{ 'product.sale_badge' | t: percent: saved }}</span>
+    {%- endif -%}
+  </a>
+  <h3 class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+  {%- if product.price -%}{%- render 'snippets/price', price: product.price -%}{%- endif -%}
+</article>

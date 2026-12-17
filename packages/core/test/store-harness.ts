@@ -14,7 +14,7 @@ import {
   findTemplateRoleId,
   type RoleTemplate,
 } from '../src/modules/permissions/index.ts';
-import { chooseStorePlan, createStore, updateStoreMarkets } from '../src/modules/stores/index.ts';
+import { createSetUpStore } from '../src/testing/stores.ts';
 
 const config = readDatabaseConfig({
   DATABASE_URL: process.env['TEST_DATABASE_URL'],
@@ -31,28 +31,13 @@ export async function createCatalogStore(
   owner: string = randomUUID(),
   accountId?: string,
 ): Promise<{ owner: string; storeId: string; accountId: string }> {
-  const store = await createStore(
+  const store = await createSetUpStore(
     client,
     owner,
-    {
-      name: 'Urban Threads',
-      subdomain: `cat-${randomUUID().slice(0, 8)}`,
-      industry: 'fashion',
-      country: 'JO',
-      sellingStage: 'starting',
-    },
+    { name: 'Urban Threads', subdomain: `cat-${randomUUID().slice(0, 8)}` },
     accountId,
   );
-  await updateStoreMarkets(client, owner, store.id, {
-    languages: ['ar', 'en'],
-    defaultLanguage: 'ar',
-    currencies: ['JOD'],
-    defaultCurrency: 'JOD',
-    primaryMarket: 'JO',
-    otherMarkets: ['SA'],
-  });
-  await chooseStorePlan(client, owner, store.id, { plan: 'pro', billingInterval: 'monthly' });
-  return { owner, storeId: store.id, accountId: store.accountId };
+  return { owner, ...store };
 }
 
 // Adds a member with a template role in a store.

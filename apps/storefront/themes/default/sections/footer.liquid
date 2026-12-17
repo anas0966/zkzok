@@ -1,0 +1,22 @@
+{%- comment -%} The footer: the store's name, its collections, and the copyright. {%- endcomment -%}
+<footer class="footer">
+  <div class="page-width">
+    <div class="footer__grid">
+      <div>
+        <p class="footer__heading">{{ shop.name }}</p>
+      </div>
+      <nav aria-label="{{ 'footer.shop' | t }}">
+        <p class="footer__heading">{{ 'footer.shop' | t }}</p>
+        <ul>
+          {%- for collection in nav_collections limit: 6 -%}
+          <li><a href="{{ collection.url }}">{{ collection.title }}</a></li>
+          {%- endfor -%}
+        </ul>
+      </nav>
+    </div>
+    <div class="footer__bottom">
+      <span>{{ 'footer.copyright' | t: year: request.year, store: shop.name }}</span>
+      <span>{{ 'footer.powered' | t }}</span>
+    </div>
+  </div>
+</footer>

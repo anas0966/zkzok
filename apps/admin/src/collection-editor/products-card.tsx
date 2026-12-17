@@ -19,7 +19,7 @@ import {
 } from '../collections-api.ts';
 import { FilterSelect } from '../filter-select.tsx';
 import type { ProductCatalog } from '../messages.ts';
-import { formatMinorAmount } from '../money.ts';
+import { formatMinorAmount } from '@zkzok/core/stores/money';
 import { moveListItem } from '../product-editor/media-card.tsx';
 import { fetchProductList } from '../products-api.ts';
 import { useDebouncedValue } from '../products-page.tsx';

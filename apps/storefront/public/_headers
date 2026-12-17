@@ -1,0 +1,5 @@
+# Static assets of the storefront Worker (P3-04a): fonts change only with the font package,
+# so browsers may keep them for a week.
+/fonts/*
+  Cache-Control: public, max-age=604800
+  Access-Control-Allow-Origin: *

@@ -11,18 +11,21 @@ const HSTS_SECONDS = 63_072_000;
 /**
  * Builds the security headers of a response.
  *
- * @param options - Whether the request came over HTTPS, and the image service's origins.
+ * @param options - Whether the request came over HTTPS, the image service's origins, and the
+ *   fingerprints of inline stylesheets.
  * @returns The headers. HSTS only over HTTPS, and without `includeSubDomains`: a
  *   merchant's other subdomains are not the platform's to decide.
  */
 export function buildStorefrontSecurityHeaders(options: {
   readonly secure: boolean;
   readonly imageOrigins: readonly string[];
+  /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */
+  readonly styleHashes?: readonly string[];
 }): Readonly<Record<string, string>> {
   const policy = [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self'",
+    ["style-src 'self'", ...(options.styleHashes ?? []).map((hash) => `'${hash}'`)].join(' '),
     ["img-src 'self' data:", ...options.imageOrigins].join(' '),
     "font-src 'self'",
     "connect-src 'self'",

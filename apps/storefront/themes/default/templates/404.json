@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-404"
+    },
+    "related": {
+      "type": "related-products"
+    }
+  },
+  "order": ["main", "related"]
+}

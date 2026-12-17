@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { handleStorefrontRequest } from '../src/handler.ts';
 import { createFakeHostTable, STORE_ID } from './fake-hosts.ts';
+import { buildFakeStore, createFakePlatformApi, TOKEN } from './fake-platform-api.ts';
 
 const ENGLISH_STORE = '01a28069-8da3-74ed-bb1d-28ca6d8faf67';
 const HIDDEN_STORE = '01a28069-8da3-74ed-bb1d-28ca6d8faf68';
 const BROKEN_STORE = '01a28069-8da3-74ed-bb1d-28ca6d8faf69';
-const TOKEN = 'test-only-storefront-token-of-32-characters';
 
 const table = createFakeHostTable({
   'shop.example': { storeId: STORE_ID, primaryHost: 'shop.example', defaultLocale: 'ar' },
@@ -25,36 +25,24 @@ const env = {
   STOREFRONT_API_TOKEN: TOKEN,
 };
 
-/** The API's answers by store; it checks the token like the real one. */
-const API_STORES: Record<string, unknown> = {
-  [STORE_ID]: { id: STORE_ID, name: 'متجر <b>الأناقة</b>', locale: 'ar' },
-  [ENGLISH_STORE]: { id: ENGLISH_STORE, name: 'Urban Threads', locale: 'en' },
-};
-const requested: string[] = [];
-
-/**
- * A fake of the platform API's store route.
- *
- * @param input - The URL.
- * @param init - Headers.
- * @returns The answer.
- */
-function fakeApi(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const url = input instanceof Request ? input.url : input.toString();
-  requested.push(url);
-  if (new Headers(init?.headers).get('authorization') !== `Bearer ${TOKEN}`) {
-    return Promise.resolve(new Response(null, { status: 401 }));
-  }
-  const id = url.split('/').pop() ?? '';
-  if (id === BROKEN_STORE) return Promise.reject(new TypeError('connection refused'));
-  const store = API_STORES[id];
-  return Promise.resolve(
-    store ? Response.json(store) : new Response('{"error":{}}', { status: 404 }),
-  );
-}
+const api = createFakePlatformApi(
+  {
+    [STORE_ID]: {
+      store: buildFakeStore(STORE_ID, 'متجر <b>الأناقة</b>'),
+      products: [],
+      collections: [],
+    },
+    [ENGLISH_STORE]: {
+      store: buildFakeStore(ENGLISH_STORE, 'Urban Threads', 'en'),
+      products: [],
+      collections: [],
+    },
+  },
+  new Set([BROKEN_STORE]),
+);
 
 const handle = (url: string, init: RequestInit = {}, overrides: Partial<typeof env> = {}) =>
-  handleStorefrontRequest(new Request(url, init), { ...env, ...overrides }, fakeApi);
+  handleStorefrontRequest(new Request(url, init), { ...env, ...overrides }, api.fetch);
 
 describe('handleStorefrontRequest', () => {
   it('shows a store’s page in its language, with lang and dir', async () => {
@@ -65,12 +53,12 @@ describe('handleStorefrontRequest', () => {
     const html = await response.text();
     expect(html).toContain('<html lang="ar" dir="rtl">');
     // The store's name comes from the API, escaped like any value.
-    expect(html).toContain('<h1>متجر &lt;b&gt;الأناقة&lt;/b&gt;</h1>');
     expect(html).toContain('<title>متجر &lt;b&gt;الأناقة&lt;/b&gt;</title>');
-    expect(requested).toContain(`https://api.test/storefront/v1/stores/${STORE_ID}`);
+    expect(html).not.toContain('<b>الأناقة</b>');
+    expect(api.requested).toContain(`/storefront/v1/stores/${STORE_ID}`);
     const english = await (await handle('https://english.example/')).text();
     expect(english).toContain('<html lang="en" dir="ltr">');
-    expect(english).toContain('<h1>Urban Threads</h1>');
+    expect(english).toContain('<title>Urban Threads</title>');
   });
 
   it('answers an unknown host with a 404 in the visitor’s language, naming no store', async () => {
@@ -156,7 +144,10 @@ describe('handleStorefrontRequest', () => {
     expect(secure.headers.get('x-content-type-options')).toBe('nosniff');
     expect(secure.headers.get('x-frame-options')).toBe('DENY');
     expect(secure.headers.get('cache-control')).toBe('no-store');
-    expect(secure.headers.get('x-robots-tag')).toBe('noindex');
+    // A platform page is not for search engines; a store's own pages are.
+    expect(secure.headers.get('x-robots-tag')).toBeNull();
+    const missing = await handle('https://unknown.example/');
+    expect(missing.headers.get('x-robots-tag')).toBe('noindex');
     const plain = await handle('http://shop.example/');
     expect(plain.headers.get('strict-transport-security')).toBeNull();
     expect(plain.headers.get('content-security-policy')).not.toContain('upgrade-insecure-requests');

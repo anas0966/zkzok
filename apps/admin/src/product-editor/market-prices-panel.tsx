@@ -17,7 +17,7 @@ import { Alert, Badge, Button, Card, CardContent, CardHeader, Switch, useToast }
 import { useEffect, useState } from 'react';
 import { buildProductQueryKey } from '../catalog-shared.tsx';
 import type { ProductCatalog } from '../messages.ts';
-import { formatMinorRange } from '../money.ts';
+import { formatMinorRange } from '@zkzok/core/stores/money';
 import { saveProductMarketPrices, type ProductRecord } from '../products-api.ts';
 import { AmountField } from './cards.tsx';
 import type { ProductFormErrors } from './form.ts';

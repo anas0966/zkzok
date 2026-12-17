@@ -1,0 +1,16 @@
+{%- comment -%}
+  The home page's hero (26/226): a heading, a line, and a button to the products; an image
+  when the theme's settings give one (P3-04b). Its texts default to the theme's own.
+{%- endcomment -%}
+<section class="hero">
+  <div class="hero__media">
+    {%- render 'snippets/image', image: section.settings.image, sizes: '(min-width: 64rem) 50vw, 100vw', priority: true -%}
+  </div>
+  <div class="hero__text">
+    <h1 class="heading-1">{% if section.settings.heading %}{{ section.settings.heading }}{% else %}{{ 'hero.heading' | t: store: shop.name }}{% endif %}</h1>
+    <p class="muted">{% if section.settings.subheading %}{{ section.settings.subheading }}{% else %}{{ 'hero.subheading' | t }}{% endif %}</p>
+    <div class="hero__actions">
+      <a class="button button--primary" href="{{ routes.search }}">{{ 'hero.shop_now' | t }}{% render 'snippets/icon', name: 'arrow', directional: true %}</a>
+    </div>
+  </div>
+</section>

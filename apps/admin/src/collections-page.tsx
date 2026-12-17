@@ -51,7 +51,7 @@ import {
   type CollectionRecord,
 } from './collections-api.ts';
 import type { ProductCatalog } from './messages.ts';
-import { formatMinorAmount } from './money.ts';
+import { formatMinorAmount } from '@zkzok/core/stores/money';
 import { ConfirmDialog } from './product-editor/editor-chrome.tsx';
 import { ProductMessages } from './product-messages.tsx';
 

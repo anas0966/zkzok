@@ -27,7 +27,7 @@ import {
 } from '@zkzok/ui';
 import { useId } from 'react';
 import type { ProductCatalog } from '../messages.ts';
-import { formatMinorAmount } from '../money.ts';
+import { formatMinorAmount } from '@zkzok/core/stores/money';
 import type { ProductStatus } from '../products-api.ts';
 import {
   calculateProfit,

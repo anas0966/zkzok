@@ -1,0 +1,13 @@
+{%- comment -%} Search results (71/235): the query, a search form, then the matching products (all of them without a query). {%- endcomment -%}
+<div class="page-width">
+  <div class="listing__header">
+    <h1 class="heading-1">{% if listing.query %}{{ 'search.title' | t: query: listing.query }}{% else %}{{ 'search.title_empty' | t }}{% endif %}</h1>
+    <form class="search-form" action="{{ routes.search }}" method="get" role="search">
+      <label class="visually-hidden" for="search-query">{{ 'header.search' | t }}</label>
+      <input class="input" id="search-query" type="search" name="q" value="{{ listing.query }}" placeholder="{{ 'header.search_placeholder' | t }}">
+      <button class="button button--primary" type="submit">{{ 'header.search' | t }}</button>
+    </form>
+  </div>
+  {%- assign empty_message = 'search.no_results' | t: query: listing.query -%}
+  {%- render 'snippets/listing', listing: listing, empty_message: empty_message -%}
+</div>

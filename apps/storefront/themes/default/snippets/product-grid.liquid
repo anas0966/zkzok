@@ -1,0 +1,7 @@
+{%- comment -%} A grid of product cards: `products`, and `eager` to load the first one first. {%- endcomment -%}
+<ul class="grid" role="list">
+{%- for product in products -%}
+  {%- assign first = false -%}{%- if eager and forloop.first -%}{%- assign first = true -%}{%- endif -%}
+  <li>{% render 'snippets/product-card', product: product, priority: first %}</li>
+{%- endfor -%}
+</ul>

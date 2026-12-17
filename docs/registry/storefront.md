@@ -2,18 +2,34 @@
 
 # Module `storefront`
 
-9 functions · calls into: i18n
+15 functions · calls into: i18n
+
+### `buildLocalePrefix`
+
+The path prefix of a language: none for the store's default.
+
+```ts
+buildLocalePrefix(locale: SupportedLocale, store: StoreLanguages): string
+```
+
+- **File:** `apps/storefront/src/routes.ts:90`
+- **Param `locale`:** The language.
+- **Param `store`:** The store's languages.
+- **Returns:** `''` or `/<locale>`.
+- **Calls:** —
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **See:** `readStorefrontRoute` — reads it back.
 
 ### `buildStorefrontSecurityHeaders`
 
 Builds the security headers of a response.
 
 ```ts
-buildStorefrontSecurityHeaders(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; }): Readonly<Record<string, string>>
+buildStorefrontSecurityHeaders(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; }): Readonly<Record<string, string>>
 ```
 
-- **File:** `apps/storefront/src/security-headers.ts:18`
-- **Param `options`:** Whether the request came over HTTPS, and the image service's origins.
+- **File:** `apps/storefront/src/security-headers.ts:19`
+- **Param `options`:** Whether the request came over HTTPS, the image service's origins, and the fingerprints of inline stylesheets.
 - **Returns:** The headers. HSTS only over HTTPS, and without `includeSubDomains`: a merchant's other subdomains are not the platform's to decide.
 - **Calls:** —
 - **Called by:** —
@@ -41,7 +57,7 @@ Creates the client.
 createPlatformApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient
 ```
 
-- **File:** `apps/storefront/src/platform-api.ts:60`
+- **File:** `apps/storefront/src/platform-api.ts:147`
 - **Param `env`:** The API's origin and token.
 - **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
 - **Returns:** The client.
@@ -57,8 +73,8 @@ Creates a Liquid engine that escapes every output (`| raw` opts out), reads only
 createThemeEngine(options: ThemeEngineOptions): Liquid
 ```
 
-- **File:** `apps/storefront/src/theme-engine.ts:34`
-- **Param `options`:** Templates and translator.
+- **File:** `apps/storefront/src/theme-engine.ts:61`
+- **Param `options`:** Templates, translator and the theme's filters.
 - **Returns:** The engine; parsed templates are cached in it.
 - **Calls:** —
 - **Called by:** —
@@ -66,23 +82,24 @@ createThemeEngine(options: ThemeEngineOptions): Liquid
 
 ### `handleStorefrontRequest`
 
-Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again.
+Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheet allowed by its fingerprint.
 
 ```ts
 handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:110`
+- **File:** `apps/storefront/src/handler.ts:134`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readStoreHost`](storefront.md#readstorehost)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
 - **See:** `readStoreHost` — the lookup.
-- **See:** `renderPlatformPage` — the pages.
+- **See:** `renderPlatformPage` — the platform's own pages.
+- **See:** `renderStorefrontPage` — the store's pages.
 
 ### `normalizeRequestHost`
 
@@ -106,11 +123,26 @@ Reads the storefront's messages in a language.
 readStorefrontCatalog(locale: SupportedLocale): StorefrontCatalog
 ```
 
-- **File:** `apps/storefront/src/platform-pages.ts:32`
+- **File:** `apps/storefront/src/platform-pages.ts:31`
 - **Param `locale`:** The language.
 - **Returns:** Its catalog.
 - **Calls:** —
 - **Called by:** —
+
+### `readStorefrontRoute`
+
+Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.
+
+```ts
+readStorefrontRoute(pathname: string, store: StoreLanguages): StorefrontRoute
+```
+
+- **File:** `apps/storefront/src/routes.ts:55`
+- **Param `pathname`:** The request path.
+- **Param `store`:** The store's languages.
+- **Returns:** The route.
+- **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale)
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 
 ### `readStoreHost`
 
@@ -128,19 +160,86 @@ readStoreHost(table: StoreHostTable, host: string): Promise<StoreHostRecord | nu
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `buildStoreHostKey` — the key.
 
+### `readThemeStyleHash`
+
+The fingerprint of a theme's inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.
+
+```ts
+readThemeStyleHash(theme: Theme): Promise<string>
+```
+
+- **File:** `apps/storefront/src/theme.ts:199`
+- **Param `theme`:** The theme.
+- **Returns:** `sha256-<base64>`.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
 ### `renderPlatformPage`
 
 Renders a platform page.
 
 ```ts
-renderPlatformPage(page: PlatformPage, locale: SupportedLocale, store?: { readonly name: string }): Promise<string>
+renderPlatformPage(page: PlatformPage, locale: SupportedLocale): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/platform-pages.ts:65`
+- **File:** `apps/storefront/src/platform-pages.ts:69`
 - **Param `page`:** Which page.
 - **Param `locale`:** Its language; sets `lang` and `dir`.
-- **Param `store`:** The store's name, for its own page (it then titles the page too).
 - **Returns:** The HTML document.
 - **Calls:** [`i18n.getTextDirection`](i18n.md#gettextdirection)
 - **Called by:** —
 - **See:** `createThemeEngine` — the engine.
+
+### `renderStorefrontPage`
+
+Reads a store's page: the page's data and its template. A product or collection that is not public renders the not-found template (status 404).
+
+```ts
+renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>
+```
+
+- **File:** `apps/storefront/src/storefront-pages.ts:163`
+- **Param `api`:** The platform API client.
+- **Param `theme`:** The store's theme.
+- **Param `store`:** The public store.
+- **Param `url`:** The request URL.
+- **Returns:** The page.
+- **Throws:** PlatformApiUnavailableError when the platform cannot answer.
+- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+- **See:** `readStorefrontRoute` — which page a path asks for.
+- **See:** `renderThemePage` — the rendering.
+
+### `renderThemePage`
+
+Renders one of the theme's pages: its template's sections inside the header and footer groups and the layout.
+
+```ts
+renderThemePage(theme: Theme, page: ThemePageName, context: ThemeContext): Promise<string>
+```
+
+- **File:** `apps/storefront/src/theme.ts:167`
+- **Param `theme`:** The theme.
+- **Param `page`:** Which page template.
+- **Param `context`:** The page's objects (`shop`, `request`, `routes`, and the page's own).
+- **Returns:** The HTML document.
+- **Calls:** —
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **See:** `readThemeStyleHash` — the stylesheet's fingerprint for the page's policy.
+
+### `translateThemeText`
+
+Translates one of the theme's texts outside a template (the page title, for example).
+
+```ts
+translateThemeText(theme: Theme, locale: SupportedLocale, key: string, values: Readonly<Record<string, string | number>> = {}): string
+```
+
+- **File:** `apps/storefront/src/theme.ts:107`
+- **Param `theme`:** The theme.
+- **Param `locale`:** The language.
+- **Param `key`:** The message key.
+- **Param `values`:** Its values.
+- **Returns:** The text.
+- **Calls:** [`i18n.createTranslator`](i18n.md#createtranslator)
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)

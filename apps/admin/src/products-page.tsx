@@ -44,7 +44,7 @@ import { CatalogNav } from './catalog-nav.tsx';
 import { FilterSelect } from './filter-select.tsx';
 import type { ProductCatalog } from './messages.ts';
 import { ProductMessages } from './product-messages.tsx';
-import { formatMinorRange } from './money.ts';
+import { formatMinorRange } from '@zkzok/core/stores/money';
 import {
   updateProductsStatus,
   fetchCatalogFacets,

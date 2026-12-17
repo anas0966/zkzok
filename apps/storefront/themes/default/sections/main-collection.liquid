@@ -1,0 +1,10 @@
+{%- comment -%} A collection page (27/228): the trail, its title, count and description, then its products. {%- endcomment -%}
+<div class="page-width">
+  <div class="listing__header">
+    {%- render 'snippets/breadcrumbs', title: collection.title -%}
+    <h1 class="heading-1">{{ collection.title }}</h1>
+    {%- if collection.descriptionHtml != blank -%}<div class="rte">{{ collection.descriptionHtml | raw }}</div>{%- endif -%}
+  </div>
+  {%- assign empty_message = 'collection.empty' | t -%}
+  {%- render 'snippets/listing', listing: listing, empty_message: empty_message -%}
+</div>

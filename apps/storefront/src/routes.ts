@@ -1,0 +1,92 @@
+/**
+ * The storefront's addresses (P3-04a): the page a path asks for, and its language. The store's
+ * default language has no prefix (`/products/x`); its others do (`/en/products/x`).
+ * @module storefront
+ */
+import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n/locales';
+
+/** The theme's page templates. */
+export type ThemePageName = 'index' | 'collection' | 'product' | 'search' | '404';
+
+/** What a path asks for. */
+export interface StorefrontRoute {
+  /** The page's language. */
+  readonly locale: SupportedLocale;
+  readonly page: ThemePageName;
+  /** The product's or collection's handle, decoded. */
+  readonly handle?: string;
+  /** The path without its language prefix, for links to the same page in another language. */
+  readonly path: string;
+}
+
+/** The languages a store offers. */
+export interface StoreLanguages {
+  readonly locales: readonly SupportedLocale[];
+  readonly defaultLocale: SupportedLocale;
+}
+
+/** The longest handle accepted (as the catalog stores them). */
+const MAX_HANDLE_LENGTH = 255;
+
+/**
+ * Decodes a path segment used as a handle.
+ *
+ * @param segment - The raw segment.
+ * @returns The handle, or null when malformed or too long.
+ */
+function readHandleSegment(segment: string): string | null {
+  try {
+    const handle = decodeURIComponent(segment);
+    return handle.length > 0 && handle.length <= MAX_HANDLE_LENGTH ? handle : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reads the page and language of a storefront path. Anything else (an unknown path, a prefix
+ * the store does not offer, the default language's own prefix, a malformed handle) is the
+ * not-found page.
+ *
+ * @param pathname - The request path.
+ * @param store - The store's languages.
+ * @returns The route.
+ */
+export function readStorefrontRoute(pathname: string, store: StoreLanguages): StorefrontRoute {
+  const segments = pathname.split('/').filter((segment) => segment.length > 0);
+  const [first] = segments;
+  const prefixed =
+    first !== undefined &&
+    isSupportedLocale(first) &&
+    first !== store.defaultLocale &&
+    store.locales.includes(first);
+  const locale = prefixed ? first : store.defaultLocale;
+  const rest = prefixed ? segments.slice(1) : segments;
+  const path = `/${rest.join('/')}`;
+  const notFound: StorefrontRoute = { locale, page: '404', path };
+  const [kind, segment, extra] = rest;
+  if (kind === undefined) return { locale, page: 'index', path: '/' };
+  if (kind === 'search' && segment === undefined) return { locale, page: 'search', path };
+  if (
+    (kind === 'products' || kind === 'collections') &&
+    segment !== undefined &&
+    extra === undefined
+  ) {
+    const handle = readHandleSegment(segment);
+    if (handle === null) return notFound;
+    return { locale, page: kind === 'products' ? 'product' : 'collection', handle, path };
+  }
+  return notFound;
+}
+
+/**
+ * The path prefix of a language: none for the store's default.
+ *
+ * @param locale - The language.
+ * @param store - The store's languages.
+ * @returns `''` or `/<locale>`.
+ * @see readStorefrontRoute - reads it back.
+ */
+export function buildLocalePrefix(locale: SupportedLocale, store: StoreLanguages): string {
+  return locale === store.defaultLocale ? '' : `/${locale}`;
+}

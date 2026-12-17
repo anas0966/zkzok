@@ -1,0 +1,17 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero"
+    },
+    "collections": {
+      "type": "collection-list",
+      "settings": {
+        "limit": 4
+      }
+    },
+    "featured": {
+      "type": "featured-products"
+    }
+  },
+  "order": ["hero", "collections", "featured"]
+}

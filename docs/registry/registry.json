@@ -3316,81 +3316,6 @@
       "calledBy": []
     },
     {
-      "id": "admin.formatMinorAmount",
-      "name": "formatMinorAmount",
-      "module": "admin",
-      "file": "apps/admin/src/money.ts",
-      "line": 19,
-      "signature": "(locale: SupportedLocale, minor: number, currency: StoreCurrency): string",
-      "summary": "Formats an amount in minor units for display, in the admin's language.",
-      "params": [
-        {
-          "name": "locale",
-          "description": "The admin's language."
-        },
-        {
-          "name": "minor",
-          "description": "The amount in minor units."
-        },
-        {
-          "name": "currency",
-          "description": "Its currency (ISO 4217)."
-        }
-      ],
-      "returns": "E.g. \"JOD 34.750\" or \"‏34.750 د.أ.‏\".",
-      "throws": [],
-      "see": [
-        {
-          "target": "formatMinorUnits",
-          "reason": "the plain decimal form, for inputs."
-        }
-      ],
-      "calls": [
-        "i18n.formatNumber",
-        "stores.formatMinorUnits"
-      ],
-      "calledBy": [
-        "admin.PricingCard",
-        "admin.formatMinorRange"
-      ]
-    },
-    {
-      "id": "admin.formatMinorRange",
-      "name": "formatMinorRange",
-      "module": "admin",
-      "file": "apps/admin/src/money.ts",
-      "line": 42,
-      "signature": "(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string",
-      "summary": "Formats a price, or a range when variants differ (\"JOD 25.000 – JOD 27.500\").",
-      "params": [
-        {
-          "name": "locale",
-          "description": "The admin's language."
-        },
-        {
-          "name": "min",
-          "description": "The lowest price, in minor units."
-        },
-        {
-          "name": "max",
-          "description": "The highest price, in minor units."
-        },
-        {
-          "name": "currency",
-          "description": "The currency."
-        }
-      ],
-      "returns": "The price or range.",
-      "throws": [],
-      "see": [],
-      "calls": [
-        "admin.formatMinorAmount"
-      ],
-      "calledBy": [
-        "admin.MarketPricesPanel"
-      ]
-    },
-    {
       "id": "admin.formatOptionalAmount",
       "name": "formatOptionalAmount",
       "module": "admin",
@@ -3988,10 +3913,10 @@
         "admin.buildProductQueryKey",
         "admin.convertMarketPricesFormToInput",
         "admin.convertMarketPricesToForm",
-        "admin.formatMinorRange",
         "admin.saveProductMarketPrices",
         "i18n.formatRegionName",
         "i18n.useI18n",
+        "stores.formatMinorRange",
         "ui.useToast"
       ],
       "calledBy": []
@@ -4488,9 +4413,9 @@
       "see": [],
       "calls": [
         "admin.calculateProfit",
-        "admin.formatMinorAmount",
         "i18n.formatNumber",
         "i18n.useI18n",
+        "stores.formatMinorAmount",
         "stores.parseMinorUnits"
       ],
       "calledBy": []
@@ -10875,6 +10800,63 @@
       "calledBy": []
     },
     {
+      "id": "core.createSetUpStore",
+      "name": "createSetUpStore",
+      "module": "core",
+      "file": "packages/core/src/testing/stores.ts",
+      "line": 25,
+      "signature": "(client: DatabaseClient, owner: string, store: { readonly name: string; readonly subdomain: string }, accountId?: string): Promise<{ readonly storeId: string; readonly accountId: string }>",
+      "summary": "Creates a store and takes it through the wizard: Arabic by default plus English, JOD, Jordan then Saudi Arabia, and the pro plan.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database."
+        },
+        {
+          "name": "owner",
+          "description": "Who creates it (their first account is created when they have none)."
+        },
+        {
+          "name": "store",
+          "description": "Its name and subdomain."
+        },
+        {
+          "name": "store.name",
+          "description": "The store's name."
+        },
+        {
+          "name": "store.subdomain",
+          "description": "Its subdomain (must be free)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account to create it in, if not the owner's first."
+        }
+      ],
+      "returns": "The store's id and its account.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStore",
+          "reason": "screen 03."
+        },
+        {
+          "target": "updateStoreMarkets",
+          "reason": "screen 04."
+        },
+        {
+          "target": "chooseStorePlan",
+          "reason": "screen 05."
+        }
+      ],
+      "calls": [
+        "stores.chooseStorePlan",
+        "stores.createStore",
+        "stores.updateStoreMarkets"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "core.isUniqueViolation",
       "name": "isUniqueViolation",
       "module": "core",
@@ -13167,6 +13149,7 @@
         "i18n.I18nProvider",
         "i18n.I18nScope",
         "identity.renderIdentityEmail",
+        "storefront.translateThemeText",
         "team.renderTeamEmail"
       ]
     },
@@ -13290,7 +13273,8 @@
         "i18n.toIntlLocale"
       ],
       "calledBy": [
-        "admin.TranslationsPanel"
+        "admin.TranslationsPanel",
+        "storefront.renderStorefrontPage"
       ]
     },
     {
@@ -13371,10 +13355,10 @@
       "calledBy": [
         "admin.PricingCard",
         "admin.VariantsCard",
-        "admin.formatMinorAmount",
         "admin.formatStockSummary",
         "i18n.I18nProvider",
-        "i18n.formatCurrency"
+        "i18n.formatCurrency",
+        "stores.formatMinorAmount"
       ]
     },
     {
@@ -13430,7 +13414,8 @@
         "i18n.I18nProvider",
         "i18n.applyDocumentLocale",
         "mail.renderEmailDocument",
-        "storefront.renderPlatformPage"
+        "storefront.renderPlatformPage",
+        "storefront.renderStorefrontPage"
       ]
     },
     {
@@ -13528,7 +13513,8 @@
       "calls": [],
       "calledBy": [
         "i18n.resolveLocale",
-        "storefront.createPlatformApiClient"
+        "storefront.createPlatformApiClient",
+        "storefront.readStorefrontRoute"
       ]
     },
     {
@@ -19980,17 +19966,48 @@
       ]
     },
     {
+      "id": "storefront.buildLocalePrefix",
+      "name": "buildLocalePrefix",
+      "module": "storefront",
+      "file": "apps/storefront/src/routes.ts",
+      "line": 90,
+      "signature": "(locale: SupportedLocale, store: StoreLanguages): string",
+      "summary": "The path prefix of a language: none for the store's default.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "store",
+          "description": "The store's languages."
+        }
+      ],
+      "returns": "`''` or `/<locale>`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStorefrontRoute",
+          "reason": "reads it back."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
       "id": "storefront.buildStorefrontSecurityHeaders",
       "name": "buildStorefrontSecurityHeaders",
       "module": "storefront",
       "file": "apps/storefront/src/security-headers.ts",
-      "line": 18,
-      "signature": "(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; }): Readonly<Record<string, string>>",
+      "line": 19,
+      "signature": "(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; }): Readonly<Record<string, string>>",
       "summary": "Builds the security headers of a response.",
       "params": [
         {
           "name": "options",
-          "description": "Whether the request came over HTTPS, and the image service's origins."
+          "description": "Whether the request came over HTTPS, the image service's origins, and the fingerprints of inline stylesheets."
         }
       ],
       "returns": "The headers. HSTS only over HTTPS, and without `includeSubDomains`: a merchant's other subdomains are not the platform's to decide.",
@@ -20031,7 +20048,7 @@
       "name": "createPlatformApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/platform-api.ts",
-      "line": 60,
+      "line": 147,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient",
       "summary": "Creates the client.",
       "params": [
@@ -20061,13 +20078,13 @@
       "name": "createThemeEngine",
       "module": "storefront",
       "file": "apps/storefront/src/theme-engine.ts",
-      "line": 34,
+      "line": 61,
       "signature": "(options: ThemeEngineOptions): Liquid",
       "summary": "Creates a Liquid engine that escapes every output (`| raw` opts out), reads only an object's own properties (no `constructor` or `__proto__`), knows only its own filters, and stops at the render limits. Templates come from memory, never from a file system.",
       "params": [
         {
           "name": "options",
-          "description": "Templates and translator."
+          "description": "Templates, translator and the theme's filters."
         }
       ],
       "returns": "The engine; parsed templates are cached in it.",
@@ -20086,9 +20103,9 @@
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 110,
+      "line": 134,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>",
-      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again.",
+      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheet allowed by its fingerprint.",
       "params": [
         {
           "name": "request",
@@ -20120,7 +20137,11 @@
         },
         {
           "target": "renderPlatformPage",
-          "reason": "the pages."
+          "reason": "the platform's own pages."
+        },
+        {
+          "target": "renderStorefrontPage",
+          "reason": "the store's pages."
         }
       ],
       "calls": [
@@ -20128,7 +20149,9 @@
         "i18n.resolveLocale",
         "storefront.createPlatformApiClient",
         "storefront.normalizeRequestHost",
-        "storefront.readStoreHost"
+        "storefront.readStoreHost",
+        "storefront.readThemeStyleHash",
+        "storefront.renderStorefrontPage"
       ],
       "calledBy": []
     },
@@ -20159,7 +20182,7 @@
       "name": "readStorefrontCatalog",
       "module": "storefront",
       "file": "apps/storefront/src/platform-pages.ts",
-      "line": 32,
+      "line": 31,
       "signature": "(locale: SupportedLocale): StorefrontCatalog",
       "summary": "Reads the storefront's messages in a language.",
       "params": [
@@ -20173,6 +20196,34 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "storefront.readStorefrontRoute",
+      "name": "readStorefrontRoute",
+      "module": "storefront",
+      "file": "apps/storefront/src/routes.ts",
+      "line": 55,
+      "signature": "(pathname: string, store: StoreLanguages): StorefrontRoute",
+      "summary": "Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.",
+      "params": [
+        {
+          "name": "pathname",
+          "description": "The request path."
+        },
+        {
+          "name": "store",
+          "description": "The store's languages."
+        }
+      ],
+      "returns": "The route.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.isSupportedLocale"
+      ],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
     },
     {
       "id": "storefront.readStoreHost",
@@ -20208,12 +20259,34 @@
       ]
     },
     {
+      "id": "storefront.readThemeStyleHash",
+      "name": "readThemeStyleHash",
+      "module": "storefront",
+      "file": "apps/storefront/src/theme.ts",
+      "line": 199,
+      "signature": "(theme: Theme): Promise<string>",
+      "summary": "The fingerprint of a theme's inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.",
+      "params": [
+        {
+          "name": "theme",
+          "description": "The theme."
+        }
+      ],
+      "returns": "`sha256-<base64>`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.renderPlatformPage",
       "name": "renderPlatformPage",
       "module": "storefront",
       "file": "apps/storefront/src/platform-pages.ts",
-      "line": 65,
-      "signature": "(page: PlatformPage, locale: SupportedLocale, store?: { readonly name: string }): Promise<string>",
+      "line": 69,
+      "signature": "(page: PlatformPage, locale: SupportedLocale): Promise<string>",
       "summary": "Renders a platform page.",
       "params": [
         {
@@ -20223,10 +20296,6 @@
         {
           "name": "locale",
           "description": "Its language; sets `lang` and `dir`."
-        },
-        {
-          "name": "store",
-          "description": "The store's name, for its own page (it then titles the page too)."
         }
       ],
       "returns": "The HTML document.",
@@ -20241,6 +20310,129 @@
         "i18n.getTextDirection"
       ],
       "calledBy": []
+    },
+    {
+      "id": "storefront.renderStorefrontPage",
+      "name": "renderStorefrontPage",
+      "module": "storefront",
+      "file": "apps/storefront/src/storefront-pages.ts",
+      "line": 163,
+      "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>",
+      "summary": "Reads a store's page: the page's data and its template. A product or collection that is not public renders the not-found template (status 404).",
+      "params": [
+        {
+          "name": "api",
+          "description": "The platform API client."
+        },
+        {
+          "name": "theme",
+          "description": "The store's theme."
+        },
+        {
+          "name": "store",
+          "description": "The public store."
+        },
+        {
+          "name": "url",
+          "description": "The request URL."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "PlatformApiUnavailableError when the platform cannot answer."
+      ],
+      "see": [
+        {
+          "target": "readStorefrontRoute",
+          "reason": "which page a path asks for."
+        },
+        {
+          "target": "renderThemePage",
+          "reason": "the rendering."
+        }
+      ],
+      "calls": [
+        "i18n.formatLanguageName",
+        "i18n.getTextDirection",
+        "storefront.buildLocalePrefix",
+        "storefront.readStorefrontRoute",
+        "storefront.renderThemePage",
+        "storefront.translateThemeText"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.renderThemePage",
+      "name": "renderThemePage",
+      "module": "storefront",
+      "file": "apps/storefront/src/theme.ts",
+      "line": 167,
+      "signature": "(theme: Theme, page: ThemePageName, context: ThemeContext): Promise<string>",
+      "summary": "Renders one of the theme's pages: its template's sections inside the header and footer groups and the layout.",
+      "params": [
+        {
+          "name": "theme",
+          "description": "The theme."
+        },
+        {
+          "name": "page",
+          "description": "Which page template."
+        },
+        {
+          "name": "context",
+          "description": "The page's objects (`shop`, `request`, `routes`, and the page's own)."
+        }
+      ],
+      "returns": "The HTML document.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readThemeStyleHash",
+          "reason": "the stylesheet's fingerprint for the page's policy."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
+      "id": "storefront.translateThemeText",
+      "name": "translateThemeText",
+      "module": "storefront",
+      "file": "apps/storefront/src/theme.ts",
+      "line": 107,
+      "signature": "(theme: Theme, locale: SupportedLocale, key: string, values: Readonly<Record<string, string | number>> = {}): string",
+      "summary": "Translates one of the theme's texts outside a template (the page title, for example).",
+      "params": [
+        {
+          "name": "theme",
+          "description": "The theme."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "key",
+          "description": "The message key."
+        },
+        {
+          "name": "values",
+          "description": "Its values."
+        }
+      ],
+      "returns": "The text.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.createTranslator"
+      ],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
     },
     {
       "id": "stores.archiveStore",
@@ -20405,7 +20597,9 @@
         "core.parseServiceInput",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "core.createSetUpStore"
+      ]
     },
     {
       "id": "stores.createStore",
@@ -20451,7 +20645,9 @@
         "core.parseServiceInput",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "core.createSetUpStore"
+      ]
     },
     {
       "id": "stores.findSubdomainProblem",
@@ -20551,7 +20747,7 @@
       "name": "formatDecimalUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 78,
+      "line": 79,
       "signature": "(value: number, digits: number): string",
       "summary": "Writes an integer of a smallest unit as plain decimal text (\"0.350\" for 350 grams in kg).",
       "params": [
@@ -20578,11 +20774,86 @@
       ]
     },
     {
+      "id": "stores.formatMinorAmount",
+      "name": "formatMinorAmount",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/money.ts",
+      "line": 107,
+      "signature": "(locale: SupportedLocale, minor: number, currency: StoreCurrency): string",
+      "summary": "Formats an amount in minor units for display (the admin's screens, the storefront's `money` filter).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language shown."
+        },
+        {
+          "name": "minor",
+          "description": "The amount in minor units."
+        },
+        {
+          "name": "currency",
+          "description": "Its currency (ISO 4217)."
+        }
+      ],
+      "returns": "E.g. \"JOD 34.750\" or \"‏34.750 د.أ.‏\".",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatMinorUnits",
+          "reason": "the plain decimal form, for inputs."
+        }
+      ],
+      "calls": [
+        "i18n.formatNumber",
+        "stores.formatMinorUnits"
+      ],
+      "calledBy": [
+        "admin.PricingCard",
+        "stores.formatMinorRange"
+      ]
+    },
+    {
+      "id": "stores.formatMinorRange",
+      "name": "formatMinorRange",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/money.ts",
+      "line": 130,
+      "signature": "(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string",
+      "summary": "Formats a price, or a range when variants differ (\"JOD 25.000 – JOD 27.500\").",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language shown."
+        },
+        {
+          "name": "min",
+          "description": "The lowest price, in minor units."
+        },
+        {
+          "name": "max",
+          "description": "The highest price, in minor units."
+        },
+        {
+          "name": "currency",
+          "description": "The currency."
+        }
+      ],
+      "returns": "The price or range.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.formatMinorAmount"
+      ],
+      "calledBy": [
+        "admin.MarketPricesPanel"
+      ]
+    },
+    {
       "id": "stores.formatMinorUnits",
       "name": "formatMinorUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 92,
+      "line": 93,
       "signature": "(minor: number, currency: StoreCurrency): string",
       "summary": "Writes an amount in minor units as plain decimal text with the currency's digits (\"12.50\"), for inputs and exports; for display use `formatCurrency` from `@zkzok/i18n`.",
       "params": [
@@ -20609,8 +20880,8 @@
       "calledBy": [
         "admin.convertCollectionToForm",
         "admin.convertProductToForm",
-        "admin.formatMinorAmount",
-        "admin.formatOptionalAmount"
+        "admin.formatOptionalAmount",
+        "stores.formatMinorAmount"
       ]
     },
     {
@@ -20707,7 +20978,7 @@
       "name": "parseDecimalUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 43,
+      "line": 44,
       "signature": "(text: string, digits: number, max: number): number | null",
       "summary": "Reads a typed decimal (\"12.5\", \"١٢٫٥\") as an integer of its smallest unit, given how many decimal digits that unit has (3 for grams typed in kilograms). Only plain decimals are accepted: no sign, grouping, exponent, or more digits than allowed (refused, never rounded).",
       "params": [
@@ -20742,7 +21013,7 @@
       "name": "parseMinorUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 66,
+      "line": 67,
       "signature": "(text: string, currency: StoreCurrency): number | null",
       "summary": "Reads a typed amount (\"12.5\", \"١٢٫٥\") as an integer in the currency's minor unit, with no more digits than the currency has.",
       "params": [
@@ -21079,7 +21350,9 @@
         "core.parseServiceInput",
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "core.createSetUpStore"
+      ]
     },
     {
       "id": "team.acceptInvitation",
@@ -21649,6 +21922,26 @@
       "calledBy": []
     },
     {
+      "id": "testing.collectPolicyViolations",
+      "name": "collectPolicyViolations",
+      "module": "testing",
+      "file": "packages/testing/src/csp.ts",
+      "line": 14,
+      "signature": "(page: Page): Promise<() => Promise<string[]>>",
+      "summary": "Collects every Content-Security-Policy violation the page reports, from its first script.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The test page."
+        }
+      ],
+      "returns": "A reader for the violations so far (`directive: blocked URI`).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "testing.createNodeAlignedResolve",
       "name": "createNodeAlignedResolve",
       "module": "testing",
@@ -21663,6 +21956,34 @@
         }
       ],
       "returns": "`resolve.alias` sending `graphql` to the file Node resolves for that package.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "testing.createPng",
+      "name": "createPng",
+      "module": "testing",
+      "file": "packages/testing/src/images.ts",
+      "line": 41,
+      "signature": "(width: number, height: number, claimed?: [number, number]): Buffer",
+      "summary": "Builds a real red PNG of the given size.",
+      "params": [
+        {
+          "name": "width",
+          "description": "Its width in pixels."
+        },
+        {
+          "name": "height",
+          "description": "Its height in pixels."
+        },
+        {
+          "name": "claimed",
+          "description": "Other dimensions to write in its header only (to test checks)."
+        }
+      ],
+      "returns": "The PNG's bytes.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -21877,6 +22198,34 @@
       "throws": [
         "Error when the link has no secret."
       ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "testing.uploadWithForm",
+      "name": "uploadWithForm",
+      "module": "testing",
+      "file": "packages/testing/src/images.ts",
+      "line": 67,
+      "signature": "(form: { readonly url: string; readonly fields: Readonly<Record<string, string>> }, body: Uint8Array<ArrayBuffer>, contentType: string): Promise<Response>",
+      "summary": "Uploads a file as a browser would: the signed form's fields, then the file.",
+      "params": [
+        {
+          "name": "form",
+          "description": "Where to send it and the signed fields (the media module's upload form)."
+        },
+        {
+          "name": "body",
+          "description": "The file's bytes."
+        },
+        {
+          "name": "contentType",
+          "description": "Its type."
+        }
+      ],
+      "returns": "The storage's answer.",
+      "throws": [],
       "see": [],
       "calls": [],
       "calledBy": []
@@ -23506,7 +23855,8 @@
       "accounts",
       "audit",
       "core",
-      "db"
+      "db",
+      "i18n"
     ],
     "team": [
       "accounts",

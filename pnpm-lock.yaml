@@ -363,9 +363,18 @@ importers:
 
   apps/storefront:
     dependencies:
+      '@fontsource-variable/noto-sans-arabic':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@zkzok/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@zkzok/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@zkzok/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       liquidjs:
         specifier: 10.31.0
         version: 10.31.0
@@ -373,6 +382,9 @@ importers:
       '@playwright/test':
         specifier: 1.66.0
         version: 1.66.0
+      '@zkzok/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@zkzok/testing':
         specifier: workspace:*
         version: link:../../packages/testing

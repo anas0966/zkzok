@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-26 functions · calls into: accounts, audit, core, db
+28 functions · calls into: accounts, audit, core, db, i18n
 
 ### `archiveStore`
 
@@ -86,7 +86,7 @@ chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: 
 - **Returns:** The updated store, at the `done` step.
 - **Throws:** StoreSetupError `NOT_FOUND`, `ARCHIVED`, `VALIDATION` or `STEP_ORDER` (markets not saved yet).
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`core.createSetUpStore`](core.md#createsetupstore)
 
 ### `createStore`
 
@@ -104,7 +104,7 @@ createStore(client: DatabaseClient, userId: string, input: StoreDetailsInput, ta
 - **Returns:** The store, at the `markets` step.
 - **Throws:** StoreSetupError `VALIDATION`, `SUBDOMAIN_TAKEN`, or `FORBIDDEN` for an account they do not own.
 - **Calls:** [`accounts.createAccountForOwner`](accounts.md#createaccountforowner), [`accounts.findAccountMemberRole`](accounts.md#findaccountmemberrole), [`accounts.listUserAccountIds`](accounts.md#listuseraccountids), [`core.isUniqueViolation`](core.md#isuniqueviolation), [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`core.createSetUpStore`](core.md#createsetupstore)
 - **See:** `createAccountForOwner` — the first account.
 
 ### `findSubdomainProblem`
@@ -163,13 +163,47 @@ Writes an integer of a smallest unit as plain decimal text ("0.350" for 350 gram
 formatDecimalUnits(value: number, digits: number): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:78`
+- **File:** `packages/core/src/modules/stores/money.ts:79`
 - **Param `value`:** The integer (non-negative).
 - **Param `digits`:** Decimal digits of the smallest unit.
 - **Returns:** The decimal text.
 - **Calls:** —
 - **Called by:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
 - **See:** `parseDecimalUnits` — the way in.
+
+### `formatMinorAmount`
+
+Formats an amount in minor units for display (the admin's screens, the storefront's `money` filter).
+
+```ts
+formatMinorAmount(locale: SupportedLocale, minor: number, currency: StoreCurrency): string
+```
+
+- **File:** `packages/core/src/modules/stores/money.ts:107`
+- **Param `locale`:** The language shown.
+- **Param `minor`:** The amount in minor units.
+- **Param `currency`:** Its currency (ISO 4217).
+- **Returns:** E.g. "JOD 34.750" or "‏34.750 د.أ.‏".
+- **Calls:** [`i18n.formatNumber`](i18n.md#formatnumber), [`stores.formatMinorUnits`](stores.md#formatminorunits)
+- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`stores.formatMinorRange`](stores.md#formatminorrange)
+- **See:** `formatMinorUnits` — the plain decimal form, for inputs.
+
+### `formatMinorRange`
+
+Formats a price, or a range when variants differ ("JOD 25.000 – JOD 27.500").
+
+```ts
+formatMinorRange(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string
+```
+
+- **File:** `packages/core/src/modules/stores/money.ts:130`
+- **Param `locale`:** The language shown.
+- **Param `min`:** The lowest price, in minor units.
+- **Param `max`:** The highest price, in minor units.
+- **Param `currency`:** The currency.
+- **Returns:** The price or range.
+- **Calls:** [`stores.formatMinorAmount`](stores.md#formatminoramount)
+- **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel)
 
 ### `formatMinorUnits`
 
@@ -179,12 +213,12 @@ Writes an amount in minor units as plain decimal text with the currency's digits
 formatMinorUnits(minor: number, currency: StoreCurrency): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:92`
+- **File:** `packages/core/src/modules/stores/money.ts:93`
 - **Param `minor`:** The amount in minor units (a non-negative integer).
 - **Param `currency`:** Its currency.
 - **Returns:** The decimal text.
 - **Calls:** [`stores.formatDecimalUnits`](stores.md#formatdecimalunits)
-- **Called by:** [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatMinorAmount`](admin.md#formatminoramount), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount)
+- **Called by:** [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount), [`stores.formatMinorAmount`](stores.md#formatminoramount)
 - **See:** `parseMinorUnits` — the way in.
 
 ### `listAccountStoreNames`
@@ -241,7 +275,7 @@ Reads a typed decimal ("12.5", "١٢٫٥") as an integer of its smallest unit, g
 parseDecimalUnits(text: string, digits: number, max: number): number | null
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:43`
+- **File:** `packages/core/src/modules/stores/money.ts:44`
 - **Param `text`:** The number as typed.
 - **Param `digits`:** Decimal digits of the smallest unit.
 - **Param `max`:** The largest value accepted, in the smallest unit.
@@ -258,7 +292,7 @@ Reads a typed amount ("12.5", "١٢٫٥") as an integer in the currency's minor 
 parseMinorUnits(text: string, currency: StoreCurrency): number | null
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:66`
+- **File:** `packages/core/src/modules/stores/money.ts:67`
 - **Param `text`:** The amount as typed.
 - **Param `currency`:** Its currency.
 - **Returns:** The amount in minor units, or `null` when not a valid amount.
@@ -427,4 +461,4 @@ updateStoreMarkets(client: DatabaseClient, userId: string, storeId: string, inpu
 - **Returns:** The updated store.
 - **Throws:** StoreSetupError `NOT_FOUND`, `ARCHIVED` or `VALIDATION`.
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`core.createSetUpStore`](core.md#createsetupstore)

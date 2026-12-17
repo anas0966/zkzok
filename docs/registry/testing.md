@@ -2,7 +2,7 @@
 
 # Module `testing`
 
-11 functions · calls into: —
+14 functions · calls into: —
 
 ### `buildTestMatrixProjects`
 
@@ -19,6 +19,20 @@ buildTestMatrixProjects(browsers: readonly TestBrowser[] = TEST_BROWSERS): Proje
 - **Called by:** —
 - **See:** `readTestMatrix` — reads a cell back from a project name.
 
+### `collectPolicyViolations`
+
+Collects every Content-Security-Policy violation the page reports, from its first script.
+
+```ts
+collectPolicyViolations(page: Page): Promise<() => Promise<string[]>>
+```
+
+- **File:** `packages/testing/src/csp.ts:14`
+- **Param `page`:** The test page.
+- **Returns:** A reader for the violations so far (`directive: blocked URI`).
+- **Calls:** —
+- **Called by:** —
+
 ### `createNodeAlignedResolve`
 
 Builds the config fragment for a package that uses GraphQL.
@@ -32,6 +46,22 @@ createNodeAlignedResolve(packageDirectory: string): {
 - **File:** `packages/testing/src/vitest-resolve.ts:18`
 - **Param `packageDirectory`:** The package's folder (its `import.meta.dirname` in the config).
 - **Returns:** `resolve.alias` sending `graphql` to the file Node resolves for that package.
+- **Calls:** —
+- **Called by:** —
+
+### `createPng`
+
+Builds a real red PNG of the given size.
+
+```ts
+createPng(width: number, height: number, claimed?: [number, number]): Buffer
+```
+
+- **File:** `packages/testing/src/images.ts:41`
+- **Param `width`:** Its width in pixels.
+- **Param `height`:** Its height in pixels.
+- **Param `claimed`:** Other dimensions to write in its header only (to test checks).
+- **Returns:** The PNG's bytes.
 - **Calls:** —
 - **Called by:** —
 
@@ -155,6 +185,22 @@ readTotpSecretFromUri(uri: string): string
 - **Param `uri`:** The link from the two-factor setup.
 - **Returns:** The secret.
 - **Throws:** Error when the link has no secret.
+- **Calls:** —
+- **Called by:** —
+
+### `uploadWithForm`
+
+Uploads a file as a browser would: the signed form's fields, then the file.
+
+```ts
+uploadWithForm(form: { readonly url: string; readonly fields: Readonly<Record<string, string>> }, body: Uint8Array<ArrayBuffer>, contentType: string): Promise<Response>
+```
+
+- **File:** `packages/testing/src/images.ts:67`
+- **Param `form`:** Where to send it and the signed fields (the media module's upload form).
+- **Param `body`:** The file's bytes.
+- **Param `contentType`:** Its type.
+- **Returns:** The storage's answer.
 - **Calls:** —
 - **Called by:** —
 

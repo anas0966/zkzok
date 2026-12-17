@@ -1,0 +1,33 @@
+{%- comment -%}
+  A list of products with its toolbar (27, 71): the count, the order (a GET form, so it works
+  without script), the grid, and "show more" as a link to the next page. `listing` holds
+  `products` (a page), `sort`, `sort_options`, `next_url`, `shown`, and `query` for search.
+{%- endcomment -%}
+<div class="listing__toolbar">
+  <p class="muted">{{ 'collection.count' | t: count: listing.products.total }}</p>
+  {%- if listing.products.total > 1 -%}
+  <form class="sort-form" method="get">
+    {%- if listing.query -%}<input type="hidden" name="q" value="{{ listing.query }}">{%- endif -%}
+    <label for="sort">{{ 'sort.label' | t }}</label>
+    <select class="input" id="sort" name="sort">
+      {%- for option in listing.sort_options -%}
+      {%- assign label = 'sort.' | append: option -%}
+      <option value="{{ option }}"{% if option == listing.sort %} selected{% endif %}>{{ label | t }}</option>
+      {%- endfor -%}
+    </select>
+    <button class="button" type="submit">{{ 'sort.apply' | t }}</button>
+  </form>
+  {%- endif -%}
+</div>
+{%- if listing.products.total == 0 -%}
+<p class="empty">{{ empty_message }}</p>
+{%- else -%}
+{%- render 'snippets/product-grid', products: listing.products.items, eager: true -%}
+<div class="pagination">
+  <p class="muted">{{ 'pagination.showing' | t: shown: listing.shown, total: listing.products.total }}</p>
+  <div class="pagination__bar" aria-hidden="true"><span class="pagination__fill-{{ listing.progress }}"></span></div>
+  {%- if listing.next_url -%}
+  <a class="button" href="{{ listing.next_url }}" rel="next">{{ 'pagination.more' | t }}</a>
+  {%- endif -%}
+</div>
+{%- endif -%}

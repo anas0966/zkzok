@@ -2,7 +2,7 @@
 
 # Module `core`
 
-20 functions · calls into: accounts, catalog, db, imports, inventory, jobs, media, permissions, stores, team
+21 functions · calls into: accounts, catalog, db, imports, inventory, jobs, media, permissions, stores, team
 
 ### `createAliasLimitRule`
 
@@ -105,6 +105,28 @@ createQueryLimitRules(): ValidationRule[]
 - **Calls:** [`core.createAliasLimitRule`](core.md#createaliaslimitrule), [`core.createCostLimitRule`](core.md#createcostlimitrule), [`core.createDepthLimitRule`](core.md#createdepthlimitrule)
 - **Called by:** —
 - **See:** `createDepthLimitRule` — and the alias and cost rules it combines.
+
+### `createSetUpStore`
+
+Creates a store and takes it through the wizard: Arabic by default plus English, JOD, Jordan then Saudi Arabia, and the pro plan.
+
+```ts
+createSetUpStore(client: DatabaseClient, owner: string, store: { readonly name: string; readonly subdomain: string }, accountId?: string): Promise<{ readonly storeId: string; readonly accountId: string }>
+```
+
+- **File:** `packages/core/src/testing/stores.ts:25`
+- **Param `client`:** The database.
+- **Param `owner`:** Who creates it (their first account is created when they have none).
+- **Param `store`:** Its name and subdomain.
+- **Param `store.name`:** The store's name.
+- **Param `store.subdomain`:** Its subdomain (must be free).
+- **Param `accountId`:** The account to create it in, if not the owner's first.
+- **Returns:** The store's id and its account.
+- **Calls:** [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
+- **Called by:** —
+- **See:** `createStore` — screen 03.
+- **See:** `updateStoreMarkets` — screen 04.
+- **See:** `chooseStorePlan` — screen 05.
 
 ### `isUniqueViolation`
 

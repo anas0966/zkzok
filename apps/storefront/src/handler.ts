@@ -12,6 +12,9 @@ import {
 } from './platform-api.ts';
 import { renderPlatformPage, type PlatformPage } from './platform-pages.ts';
 import { buildStorefrontSecurityHeaders } from './security-headers.ts';
+import { renderStorefrontPage } from './storefront-pages.ts';
+import { readThemeStyleHash } from './theme.ts';
+import { DEFAULT_THEME } from '../themes/default/index.ts';
 
 /** The Worker's bindings and variables (`wrangler.jsonc`), and the API's (`PlatformApiEnv`). */
 export interface StorefrontEnv extends PlatformApiEnv {
@@ -19,6 +22,25 @@ export interface StorefrontEnv extends PlatformApiEnv {
   readonly STORE_HOSTS: StoreHostTable;
   /** The image service's origin, allowed by the page policy (space-separated when several). */
   readonly IMAGE_ORIGINS?: string;
+}
+
+/** A market cookie's value: a country code. */
+const MARKET_CODE = /^[A-Z]{2}$/u;
+
+/**
+ * Reads the market the shopper chose (the `market` cookie, set by the switcher in P3-05). Only
+ * a country code is kept; the platform then accepts it only if the store sells there.
+ *
+ * @param request - The request.
+ * @returns The market, if any.
+ */
+function readMarketCookie(request: Request): { market?: string } {
+  for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
+    const [name, value] = part.trim().split('=');
+    if (name === 'market' && value !== undefined && MARKET_CODE.test(value))
+      return { market: value };
+  }
+  return {};
 }
 
 /** Seconds a shopper is asked to wait before trying again when the API is down. */
@@ -33,13 +55,17 @@ const HEALTH_PATH = '/health/live';
  *
  * @param body - The body, or null.
  * @param init - Status and extra headers.
- * @param context - Whether the request was HTTPS, and the image origins.
+ * @param context - Whether the request was HTTPS, the image origins, inline style fingerprints.
  * @returns The response.
  */
 function buildResponse(
   body: string | null,
   init: { readonly status: number; readonly headers?: Readonly<Record<string, string>> },
-  context: { readonly secure: boolean; readonly imageOrigins: readonly string[] },
+  context: {
+    readonly secure: boolean;
+    readonly imageOrigins: readonly string[];
+    readonly styleHashes?: readonly string[];
+  },
 ): Response {
   return new Response(body, {
     status: init.status,
@@ -59,8 +85,7 @@ function buildResponse(
  * @param locale - Its language.
  * @param status - The status code.
  * @param context - Security header context.
- * @param extra - The store, for its own page, and extra headers.
- * @param extra.store - The store whose page it is.
+ * @param extra - Extra headers.
  * @param extra.headers - More headers (e.g. `Retry-After`).
  * @returns The response.
  */
@@ -70,12 +95,9 @@ async function buildPageResponse(
   locale: SupportedLocale,
   status: number,
   context: { readonly secure: boolean; readonly imageOrigins: readonly string[] },
-  extra: {
-    readonly store?: { readonly name: string };
-    readonly headers?: Readonly<Record<string, string>>;
-  } = {},
+  extra: { readonly headers?: Readonly<Record<string, string>> } = {},
 ): Promise<Response> {
-  const html = await renderPlatformPage(page, locale, extra.store);
+  const html = await renderPlatformPage(page, locale);
   return buildResponse(
     request.method === 'HEAD' ? null : html,
     {
@@ -96,7 +118,8 @@ async function buildPageResponse(
  * such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about
  * other stores; a store's other hosts redirect (301) to its main one. The store is then read
  * from the platform (P3-03): one that is not public is a 404 too, and an API that cannot
- * answer gives a 503 asking to try again.
+ * answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the
+ * theme's inline stylesheet allowed by its fingerprint.
  *
  * @param request - The request.
  * @param env - The Worker's bindings.
@@ -105,7 +128,8 @@ async function buildPageResponse(
  * @see createPlatformApiClient - the store's read.
  * @see normalizeRequestHost - the host rules.
  * @see readStoreHost - the lookup.
- * @see renderPlatformPage - the pages.
+ * @see renderPlatformPage - the platform's own pages.
+ * @see renderStorefrontPage - the store's pages.
  */
 export async function handleStorefrontRequest(
   request: Request,
@@ -134,12 +158,23 @@ export async function handleStorefrontRequest(
     return buildResponse(null, { status: 301, headers: { Location: target } }, context);
   }
   try {
-    const found = await createPlatformApiClient(env, fetcher).readStore(store.storeId);
-    if (!found)
+    const api = createPlatformApiClient(env, fetcher);
+    const found = await api.readStore(store.storeId, readMarketCookie(request));
+    if (!found) {
       return await buildPageResponse(request, 'not-found', readVisitorLocale(), 404, context);
-    return await buildPageResponse(request, 'coming-soon', found.locale, 200, context, {
-      store: found,
-    });
+    }
+    const [page, styleHash] = await Promise.all([
+      renderStorefrontPage(api, DEFAULT_THEME, found, url),
+      readThemeStyleHash(DEFAULT_THEME),
+    ]);
+    return buildResponse(
+      request.method === 'HEAD' ? null : page.html,
+      {
+        status: page.status,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Language': page.locale },
+      },
+      { ...context, styleHashes: [styleHash] },
+    );
   } catch (error) {
     if (!(error instanceof PlatformApiUnavailableError)) throw error;
     console.error(error.message);

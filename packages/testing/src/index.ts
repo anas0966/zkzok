@@ -14,6 +14,7 @@ export {
   type TestMatrixCell,
 } from './matrix.ts';
 export { expectDocumentDirection, expectNoAccessibilityViolations } from './assertions.ts';
+export { collectPolicyViolations } from './csp.ts';
 export { waitForEmail, type CapturedEmail, type WaitForEmailOptions } from './mailpit.ts';
 export { generateTotpCode, generateUnusedTotpCode, readTotpSecretFromUri } from './totp.ts';
 export {

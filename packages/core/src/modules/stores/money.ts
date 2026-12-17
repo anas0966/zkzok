@@ -4,6 +4,7 @@
  * point. Pure and dependency-free, so the admin parses prices exactly as the server does.
  * @module stores
  */
+import { formatNumber, type SupportedLocale } from '@zkzok/i18n';
 import type { StoreCurrency } from './catalog.ts';
 
 /** Minor-unit digits of each store currency (ISO 4217); a new currency must be added here. */
@@ -91,4 +92,47 @@ export function formatDecimalUnits(value: number, digits: number): string {
  */
 export function formatMinorUnits(minor: number, currency: StoreCurrency): string {
   return formatDecimalUnits(minor, CURRENCY_MINOR_DIGITS[currency]);
+}
+
+/**
+ * Formats an amount in minor units for display (the admin's screens, the storefront's `money`
+ * filter).
+ *
+ * @param locale - The language shown.
+ * @param minor - The amount in minor units.
+ * @param currency - Its currency (ISO 4217).
+ * @returns E.g. "JOD 34.750" or "‏34.750 د.أ.‏".
+ * @see formatMinorUnits - the plain decimal form, for inputs.
+ */
+export function formatMinorAmount(
+  locale: SupportedLocale,
+  minor: number,
+  currency: StoreCurrency,
+): string {
+  const digits = CURRENCY_MINOR_DIGITS[currency];
+  return formatNumber(locale, Number(formatMinorUnits(minor, currency)), {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+/**
+ * Formats a price, or a range when variants differ ("JOD 25.000 – JOD 27.500").
+ *
+ * @param locale - The language shown.
+ * @param min - The lowest price, in minor units.
+ * @param max - The highest price, in minor units.
+ * @param currency - The currency.
+ * @returns The price or range.
+ */
+export function formatMinorRange(
+  locale: SupportedLocale,
+  min: number,
+  max: number,
+  currency: StoreCurrency,
+): string {
+  const low = formatMinorAmount(locale, min, currency);
+  return min === max ? low : `${low} – ${formatMinorAmount(locale, max, currency)}`;
 }

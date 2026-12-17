@@ -1,0 +1,310 @@
+/**
+ * Builds a storefront page (P3-04a): reads the store, finds the page the path asks for, reads
+ * its data from the platform with the navigation's collections, and renders the theme's
+ * template with links in the page's language.
+ * @module storefront
+ */
+import type {
+  StorefrontCollection,
+  StorefrontProductCard,
+  StorefrontProductPage,
+} from '@zkzok/core/online-store';
+import { formatLanguageName } from '@zkzok/i18n';
+import { getTextDirection, type SupportedLocale } from '@zkzok/i18n/locales';
+import type { PlatformApiClient, PlatformStore, ProductListOptions } from './platform-api.ts';
+import { buildLocalePrefix, readStorefrontRoute, type ThemePageName } from './routes.ts';
+import { renderThemePage, translateThemeText, type Theme } from './theme.ts';
+
+/** A rendered storefront page. */
+export interface StorefrontPage {
+  readonly status: number;
+  readonly locale: SupportedLocale;
+  readonly html: string;
+}
+
+/** Products per page on collection and search pages. */
+const LISTING_PAGE_SIZE = 24;
+
+/** New arrivals on the home page. */
+const FEATURED_COUNT = 8;
+
+/** Other products under a product page and the not-found page. */
+const RELATED_COUNT = 4;
+
+/** The orders a search offers (a collection also offers its own, "featured"). */
+const SEARCH_SORTS = ['created_desc', 'price_asc', 'price_desc', 'title_asc'] as const;
+
+/** A collection's own order: no `sort` sent, so the collection decides. */
+const FEATURED_SORT = 'featured';
+
+/** The longest search accepted, as the platform's. */
+const MAX_QUERY_LENGTH = 100;
+
+/** A page's own objects, its template, status, and title and description. */
+interface PageContent {
+  readonly page: ThemePageName;
+  readonly status: number;
+  readonly title: string;
+  readonly description?: string | null;
+  readonly objects: Readonly<Record<string, unknown>>;
+}
+
+/** How a page's links are built in its language. */
+interface PageLinks {
+  /** `''` for the store's default language, `/en` otherwise. */
+  readonly prefix: string;
+}
+
+/**
+ * Adds its address to a product card.
+ *
+ * @param links - The page's links.
+ * @param card - The card.
+ * @returns The card with `url`.
+ */
+function addProductUrl<T extends { readonly handle: string }>(
+  links: PageLinks,
+  card: T,
+): T & { url: string } {
+  return { ...card, url: `${links.prefix}/products/${encodeURIComponent(card.handle)}` };
+}
+
+/**
+ * Adds its address to a collection.
+ *
+ * @param links - The page's links.
+ * @param collection - The collection.
+ * @returns The collection with `url`.
+ */
+function addCollectionUrl(
+  links: PageLinks,
+  collection: StorefrontCollection,
+): StorefrontCollection & { url: string } {
+  return {
+    ...collection,
+    url: `${links.prefix}/collections/${encodeURIComponent(collection.handle)}`,
+  };
+}
+
+/**
+ * Reads a listing's order and page from the address, keeping only what is offered.
+ *
+ * @param url - The request URL.
+ * @param sorts - The orders offered.
+ * @returns The order (or none) and the page.
+ */
+function readListingQuery(
+  url: URL,
+  sorts: readonly string[],
+): { readonly sort: string | undefined; readonly page: number } {
+  const sort = url.searchParams.get('sort') ?? undefined;
+  const page = Number(url.searchParams.get('page') ?? '1');
+  return {
+    sort: sort !== undefined && sorts.includes(sort) ? sort : undefined,
+    page: Number.isInteger(page) && page >= 1 && page <= 1000 ? page : 1,
+  };
+}
+
+/**
+ * Builds what a listing template shows: its products with addresses, the order and its
+ * choices, how far the shopper is, and the next page's address.
+ *
+ * @param links - The page's links.
+ * @param url - The request URL (its path and query are kept for the next page).
+ * @param products - The page of products.
+ * @param sort - The order shown as chosen.
+ * @param sortOptions - The orders offered.
+ * @param query - The search, for search pages.
+ * @returns The `listing` object.
+ */
+function describeListing(
+  links: PageLinks,
+  url: URL,
+  products: StorefrontProductPage,
+  sort: string,
+  sortOptions: readonly string[],
+  query?: string,
+) {
+  const shown = Math.min(
+    (products.page - 1) * products.pageSize + products.items.length,
+    products.total,
+  );
+  let nextUrl: string | null = null;
+  if (products.page < products.pageCount) {
+    const next = new URL(url);
+    next.searchParams.set('page', String(products.page + 1));
+    nextUrl = `${next.pathname}${next.search}`;
+  }
+  return {
+    products: { ...products, items: products.items.map((card) => addProductUrl(links, card)) },
+    sort,
+    sort_options: sortOptions,
+    shown,
+    // Tens of percent, for the bar's width class (no inline style under the page's policy).
+    progress: products.total === 0 ? 0 : Math.round((shown / products.total) * 10) * 10,
+    next_url: nextUrl,
+    query: query ?? '',
+  };
+}
+
+/**
+ * Reads a store's page: the page's data and its template. A product or collection that is not
+ * public renders the not-found template (status 404).
+ *
+ * @param api - The platform API client.
+ * @param theme - The store's theme.
+ * @param store - The public store.
+ * @param url - The request URL.
+ * @returns The page.
+ * @throws PlatformApiUnavailableError when the platform cannot answer.
+ * @see readStorefrontRoute - which page a path asks for.
+ * @see renderThemePage - the rendering.
+ */
+export async function renderStorefrontPage(
+  api: PlatformApiClient,
+  theme: Theme,
+  store: PlatformStore,
+  url: URL,
+): Promise<StorefrontPage> {
+  const route = readStorefrontRoute(url.pathname, store);
+  const { locale } = route;
+  const links: PageLinks = { prefix: buildLocalePrefix(locale, store) };
+  const choice = { locale, market: store.market.country };
+  const listRelated = () => api.listProducts(store.id, { ...choice, pageSize: RELATED_COUNT + 1 });
+  const collections = api.listCollections(store.id, choice);
+  const translateTitle = (key: string, values: Readonly<Record<string, string>> = {}) =>
+    translateThemeText(theme, locale, key, values);
+  const buildRelatedCards = (page: StorefrontProductPage | null, skip?: string) =>
+    (page?.items ?? [])
+      .filter((card) => card.handle !== skip)
+      .slice(0, RELATED_COUNT)
+      .map((card: StorefrontProductCard) => addProductUrl(links, card));
+  const buildNotFoundPage = async (): Promise<PageContent> => ({
+    page: '404',
+    status: 404,
+    title: translateTitle('not_found.title'),
+    objects: { related_products: buildRelatedCards(await listRelated()) },
+  });
+
+  const readPage = async (): Promise<PageContent> => {
+    switch (route.page) {
+      case 'index': {
+        const featured = await api.listProducts(store.id, {
+          ...choice,
+          sort: 'created_desc',
+          pageSize: FEATURED_COUNT,
+        });
+        return {
+          page: 'index',
+          status: 200,
+          title: store.name,
+          objects: {
+            featured_products: (featured?.items ?? []).map((card) => addProductUrl(links, card)),
+          },
+        };
+      }
+      case 'collection': {
+        const sorts = [FEATURED_SORT, ...SEARCH_SORTS];
+        const { sort, page } = readListingQuery(url, sorts);
+        const options: ProductListOptions = {
+          ...choice,
+          page,
+          pageSize: LISTING_PAGE_SIZE,
+          ...(sort && sort !== FEATURED_SORT ? { sort } : {}),
+        };
+        const found = await api.findCollection(store.id, route.handle ?? '', options);
+        if (!found) return buildNotFoundPage();
+        return {
+          page: 'collection',
+          status: 200,
+          title: `${found.collection.seo.title} – ${store.name}`,
+          description: found.collection.seo.description,
+          objects: {
+            collection: addCollectionUrl(links, found.collection),
+            listing: describeListing(links, url, found.products, sort ?? FEATURED_SORT, sorts),
+          },
+        };
+      }
+      case 'product': {
+        const [product, related] = await Promise.all([
+          api.findProduct(store.id, route.handle ?? '', choice),
+          listRelated(),
+        ]);
+        if (!product) return buildNotFoundPage();
+        return {
+          page: 'product',
+          status: 200,
+          title: `${product.seo.title} – ${store.name}`,
+          description: product.seo.description,
+          objects: {
+            product: addProductUrl(links, product),
+            related_products: buildRelatedCards(related, product.handle),
+          },
+        };
+      }
+      case 'search': {
+        const query = (url.searchParams.get('q') ?? '').trim().slice(0, MAX_QUERY_LENGTH);
+        const { sort, page } = readListingQuery(url, SEARCH_SORTS);
+        const products = await api.listProducts(store.id, {
+          ...choice,
+          ...(query ? { q: query } : {}),
+          sort: sort ?? 'created_desc',
+          page,
+          pageSize: LISTING_PAGE_SIZE,
+        });
+        return {
+          page: 'search',
+          status: 200,
+          title: query
+            ? translateTitle('search.title', { query })
+            : translateTitle('search.title_empty'),
+          objects: {
+            listing: describeListing(
+              links,
+              url,
+              products ?? {
+                items: [],
+                total: 0,
+                page: 1,
+                pageSize: LISTING_PAGE_SIZE,
+                pageCount: 0,
+              },
+              sort ?? 'created_desc',
+              SEARCH_SORTS,
+              query,
+            ),
+          },
+        };
+      }
+      case '404':
+        return buildNotFoundPage();
+    }
+  };
+
+  const [content, navigation] = await Promise.all([readPage(), collections]);
+  const html = await renderThemePage(theme, content.page, {
+    shop: { name: store.name, locales: store.locales, market: store.market },
+    request: {
+      locale,
+      dir: getTextDirection(locale),
+      path: route.path,
+      year: new Date().getUTCFullYear(),
+    },
+    routes: {
+      root: links.prefix || '/',
+      search: `${links.prefix}/search`,
+      languages: store.locales.map((language) => ({
+        locale: language,
+        // Each language named in itself: "العربية", "English".
+        name: formatLanguageName(language, language),
+        url: `${buildLocalePrefix(language, store)}${route.path === '/' && language !== store.defaultLocale ? '' : route.path}${url.search}`,
+        current: language === locale,
+      })),
+    },
+    nav_collections: (navigation ?? []).map((collection) => addCollectionUrl(links, collection)),
+    page_title: content.title,
+    page_description: content.description ?? null,
+    ...content.objects,
+  });
+  return { status: content.status, locale, html };
+}

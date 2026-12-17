@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-287 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+285 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -1702,40 +1702,6 @@ formatLocationPlace(t: InventoryTranslate, locale: SupportedLocale, location: { 
 - **Calls:** [`i18n.formatRegionName`](i18n.md#formatregionname)
 - **Called by:** —
 
-### `formatMinorAmount`
-
-Formats an amount in minor units for display, in the admin's language.
-
-```ts
-formatMinorAmount(locale: SupportedLocale, minor: number, currency: StoreCurrency): string
-```
-
-- **File:** `apps/admin/src/money.ts:19`
-- **Param `locale`:** The admin's language.
-- **Param `minor`:** The amount in minor units.
-- **Param `currency`:** Its currency (ISO 4217).
-- **Returns:** E.g. "JOD 34.750" or "‏34.750 د.أ.‏".
-- **Calls:** [`i18n.formatNumber`](i18n.md#formatnumber), [`stores.formatMinorUnits`](stores.md#formatminorunits)
-- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.formatMinorRange`](admin.md#formatminorrange)
-- **See:** `formatMinorUnits` — the plain decimal form, for inputs.
-
-### `formatMinorRange`
-
-Formats a price, or a range when variants differ ("JOD 25.000 – JOD 27.500").
-
-```ts
-formatMinorRange(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string
-```
-
-- **File:** `apps/admin/src/money.ts:42`
-- **Param `locale`:** The admin's language.
-- **Param `min`:** The lowest price, in minor units.
-- **Param `max`:** The highest price, in minor units.
-- **Param `currency`:** The currency.
-- **Returns:** The price or range.
-- **Calls:** [`admin.formatMinorAmount`](admin.md#formatminoramount)
-- **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel)
-
 ### `formatOptionalAmount`
 
 Writes an amount for an input, or an empty one.
@@ -2087,7 +2053,7 @@ MarketPricesPanel({ storeId, product, currency, primaryMarket, otherMarkets, rea
 - **File:** `apps/admin/src/product-editor/market-prices-panel.tsx:49`
 - **Param `props`:** The product, the store's currency and markets, access, and where to report changes.
 - **Returns:** The panel.
-- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.convertMarketPricesFormToInput`](admin.md#convertmarketpricesformtoinput), [`admin.convertMarketPricesToForm`](admin.md#convertmarketpricestoform), [`admin.formatMinorRange`](admin.md#formatminorrange), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.convertMarketPricesFormToInput`](admin.md#convertmarketpricesformtoinput), [`admin.convertMarketPricesToForm`](admin.md#convertmarketpricestoform), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.useI18n`](i18n.md#usei18n), [`stores.formatMinorRange`](stores.md#formatminorrange), [`ui.useToast`](ui.md#usetoast)
 - **Called by:** —
 - **See:** `convertMarketPricesFormToInput` — what it saves.
 
@@ -2387,7 +2353,7 @@ PricingCard(props: SharedCardProps): React.JSX.Element
 - **File:** `apps/admin/src/product-editor/cards.tsx:182`
 - **Param `props`:** The form, currency and handlers.
 - **Returns:** The card.
-- **Calls:** [`admin.calculateProfit`](admin.md#calculateprofit), [`admin.formatMinorAmount`](admin.md#formatminoramount), [`i18n.formatNumber`](i18n.md#formatnumber), [`i18n.useI18n`](i18n.md#usei18n), [`stores.parseMinorUnits`](stores.md#parseminorunits)
+- **Calls:** [`admin.calculateProfit`](admin.md#calculateprofit), [`i18n.formatNumber`](i18n.md#formatnumber), [`i18n.useI18n`](i18n.md#usei18n), [`stores.formatMinorAmount`](stores.md#formatminoramount), [`stores.parseMinorUnits`](stores.md#parseminorunits)
 - **Called by:** —
 
 ### `ProductEditorPage`

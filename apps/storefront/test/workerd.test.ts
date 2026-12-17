@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runWrangler, STOREFRONT_FOLDER, WRANGLER_ENV } from '../scripts/wrangler.ts';
 import { buildStoreHostKey } from '../src/hosts.ts';
 import { STORE_ID } from './fake-hosts.ts';
+import { buildFakeStore } from './fake-platform-api.ts';
 
 let stateDir = '';
 let port = 0;
@@ -26,14 +27,12 @@ const TOKEN = 'test-only-storefront-token-of-32-characters';
 async function startFakeApi(): Promise<string> {
   api = createHttpServer((incoming, outgoing) => {
     const authorized = incoming.headers.authorization === `Bearer ${TOKEN}`;
-    const found = incoming.url === `/storefront/v1/stores/${STORE_ID}`;
+    const found = incoming.url?.split('?')[0] === `/storefront/v1/stores/${STORE_ID}`;
     outgoing.writeHead(!authorized ? 401 : found ? 200 : 404, {
       'content-type': 'application/json',
     });
     outgoing.end(
-      found && authorized
-        ? JSON.stringify({ id: STORE_ID, name: 'متجر الأناقة', locale: 'ar' })
-        : '{}',
+      found && authorized ? JSON.stringify(buildFakeStore(STORE_ID, 'متجر الأناقة')) : '{}',
     );
   });
   const apiPort = await findFreePort();
@@ -141,8 +140,9 @@ describe('the Worker on workerd', () => {
   it('renders a store’s page from KV and a 404 for any other host', async () => {
     const page = await fetchAsHost('shop.example');
     expect(page.status).toBe(200);
-    // The store's name, read from the (stand-in) platform API with the token.
-    expect(page.body).toContain('<h1>متجر الأناقة</h1>');
+    // The theme's home page, with the store's name read from the (stand-in) platform API.
+    expect(page.body).toContain('<title>متجر الأناقة</title>');
+    expect(page.headers['content-security-policy']).toMatch(/style-src 'self' 'sha256-/u);
     const missing = await fetchAsHost('other.example', { 'Accept-Language': 'en' });
     expect(missing.status).toBe(404);
     expect(missing.body).toContain('Store not found');

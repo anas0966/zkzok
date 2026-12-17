@@ -4,6 +4,12 @@
  * an unreachable or failing API throws, so the page can say "try again" instead of "not found".
  * @module storefront
  */
+import type {
+  StorefrontCollection,
+  StorefrontProduct,
+  StorefrontProductPage,
+  StorefrontStore,
+} from '@zkzok/core/online-store';
 import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n/locales';
 
 /** Where the API is and the token it expects (`wrangler.jsonc` vars and secrets). */
@@ -14,12 +20,22 @@ export interface PlatformApiEnv {
   readonly STOREFRONT_API_TOKEN?: string;
 }
 
-/** The store as the pages need it. */
-export interface PlatformStore {
-  readonly id: string;
-  readonly name: string;
-  /** The language its pages open in. */
-  readonly locale: SupportedLocale;
+/** The store as the pages need it (the API's `StorefrontStore`). */
+export type PlatformStore = StorefrontStore;
+
+/** The language and market a page is read in. */
+interface ShopperChoice {
+  readonly locale?: SupportedLocale;
+  /** A market country the shopper chose (from the `market` cookie), if any. */
+  readonly market?: string;
+}
+
+/** A product list's search, order and page. */
+export interface ProductListOptions extends ShopperChoice {
+  readonly q?: string;
+  readonly sort?: string;
+  readonly page?: number;
+  readonly pageSize?: number;
 }
 
 /** The API could not answer (down, misconfigured, or failing). */
@@ -35,15 +51,86 @@ export class PlatformApiUnavailableError extends Error {
   }
 }
 
-/** The client: one read per page kind (more come with the theme, P3-04). */
+/** The client: the store and the reads its pages need. */
 export interface PlatformApiClient {
   /**
-   * Reads the public store.
+   * Reads the public store, in a market.
    *
    * @param storeId - The store (from the host table).
+   * @param choice - The market asked for (the language does not change the store's data).
    * @returns The store, or null when it is not public.
    */
-  readStore(storeId: string): Promise<PlatformStore | null>;
+  readStore(storeId: string, choice?: ShopperChoice): Promise<PlatformStore | null>;
+  /**
+   * Lists published products as cards.
+   *
+   * @param storeId - The store.
+   * @param options - Language, market, search, order, page.
+   * @returns The page, or null when the store is not public.
+   */
+  listProducts(storeId: string, options: ProductListOptions): Promise<StorefrontProductPage | null>;
+  /**
+   * Reads a product page.
+   *
+   * @param storeId - The store.
+   * @param handle - The product's handle.
+   * @param choice - Language and market.
+   * @returns The product, or null when it is not on sale.
+   */
+  findProduct(
+    storeId: string,
+    handle: string,
+    choice: ShopperChoice,
+  ): Promise<StorefrontProduct | null>;
+  /**
+   * Lists the visible collections.
+   *
+   * @param storeId - The store.
+   * @param choice - Language and market.
+   * @returns The collections, or null when the store is not public.
+   */
+  listCollections(storeId: string, choice: ShopperChoice): Promise<StorefrontCollection[] | null>;
+  /**
+   * Reads a collection page.
+   *
+   * @param storeId - The store.
+   * @param handle - The collection's handle.
+   * @param options - Language, market, order, page.
+   * @returns The collection and its products, or null when it is not visible.
+   */
+  findCollection(
+    storeId: string,
+    handle: string,
+    options: ProductListOptions,
+  ): Promise<{ collection: StorefrontCollection; products: StorefrontProductPage } | null>;
+}
+
+/**
+ * Builds a query string from the options that are set.
+ *
+ * @param options - The values.
+ * @returns `?a=1&b=2`, or `''`.
+ */
+function buildQueryString(options: Readonly<Record<string, string | number | undefined>>): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(options)) {
+    if (value !== undefined && value !== '') query.set(name, String(value));
+  }
+  const text = query.toString();
+  return text ? `?${text}` : '';
+}
+
+/**
+ * Checks that a body is a JSON object (or array), as every route answers.
+ *
+ * @param body - The parsed body, or null for 404.
+ * @returns The body, or null.
+ * @throws PlatformApiUnavailableError for anything else.
+ */
+function readJsonAnswer(body: unknown): object | null {
+  if (body === null) return null;
+  if (typeof body !== 'object') throw new PlatformApiUnavailableError('unexpected answer');
+  return body;
 }
 
 /** Longest wait for the API before the page answers "unavailable". */
@@ -87,15 +174,40 @@ export function createPlatformApiClient(
     if (!response.ok) throw new PlatformApiUnavailableError(`status ${String(response.status)}`);
     return response.json();
   };
+  const buildStorePath = (storeId: string) => `/stores/${encodeURIComponent(storeId)}`;
   return {
-    async readStore(storeId) {
-      const body = await getJson(`/stores/${encodeURIComponent(storeId)}`);
-      if (typeof body !== 'object' || body === null) return null;
-      const { id, name, locale } = body as Record<string, unknown>;
-      if (typeof id !== 'string' || typeof name !== 'string' || typeof locale !== 'string') {
+    async readStore(storeId, choice = {}) {
+      const store = readJsonAnswer(
+        await getJson(`${buildStorePath(storeId)}${buildQueryString({ market: choice.market })}`),
+      ) as PlatformStore | null;
+      if (store && (typeof store.name !== 'string' || !isSupportedLocale(store.locale))) {
         throw new PlatformApiUnavailableError('unexpected store');
       }
-      return { id, name, locale: isSupportedLocale(locale) ? locale : 'ar' };
+      return store;
+    },
+    async listProducts(storeId, options) {
+      return readJsonAnswer(
+        await getJson(`${buildStorePath(storeId)}/products${buildQueryString({ ...options })}`),
+      ) as StorefrontProductPage | null;
+    },
+    async findProduct(storeId, handle, choice) {
+      return readJsonAnswer(
+        await getJson(
+          `${buildStorePath(storeId)}/products/${encodeURIComponent(handle)}${buildQueryString({ ...choice })}`,
+        ),
+      ) as StorefrontProduct | null;
+    },
+    async listCollections(storeId, choice) {
+      return readJsonAnswer(
+        await getJson(`${buildStorePath(storeId)}/collections${buildQueryString({ ...choice })}`),
+      ) as StorefrontCollection[] | null;
+    },
+    async findCollection(storeId, handle, options) {
+      return readJsonAnswer(
+        await getJson(
+          `${buildStorePath(storeId)}/collections/${encodeURIComponent(handle)}${buildQueryString({ ...options })}`,
+        ),
+      ) as { collection: StorefrontCollection; products: StorefrontProductPage } | null;
     },
   };
 }

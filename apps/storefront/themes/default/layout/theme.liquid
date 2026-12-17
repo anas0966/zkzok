@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="{{ request.locale }}" dir="{{ request.dir }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }}</title>
+    {%- if page_description -%}<meta name="description" content="{{ page_description }}">{%- endif %}
+    <style>{{ stylesheet | raw }}</style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{{ 'general.skip_to_content' | t }}</a>
+    {{ content_for_header | raw }}
+    <main id="main">{{ content_for_layout | raw }}</main>
+    {{ content_for_footer | raw }}
+  </body>
+</html>
