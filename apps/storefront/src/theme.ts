@@ -161,13 +161,16 @@ async function renderSections(
  * @param theme - The theme.
  * @param page - Which page template.
  * @param context - The page's objects (`shop`, `request`, `routes`, and the page's own).
+ * @param accentStyle - The button colour's stylesheet (P3-04b), placed after the theme's.
  * @returns The HTML document.
+ * @see buildAccentStyle - the colour's stylesheet.
  * @see readThemeStyleHash - the stylesheet's fingerprint for the page's policy.
  */
 export async function renderThemePage(
   theme: Theme,
   page: ThemePageName,
   context: ThemeContext,
+  accentStyle: string | null = null,
 ): Promise<string> {
   const engine = readThemeEngine(theme, context.request.locale);
   const [header, main, footer] = await Promise.all([
@@ -179,6 +182,7 @@ export async function renderThemePage(
     await engine.renderFile('layout/theme', {
       ...context,
       stylesheet: theme.stylesheet,
+      accent_style: accentStyle,
       content_for_header: header,
       content_for_layout: main,
       content_for_footer: footer,
@@ -186,26 +190,55 @@ export async function renderThemePage(
   );
 }
 
+/**
+ * The fingerprint of an inline stylesheet, for the page's Content-Security-Policy
+ * (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.
+ *
+ * @param text - The `<style>` element's exact text.
+ * @returns `sha256-<base64>`.
+ * @see readThemeStyleHash - the theme's stylesheet, fingerprinted once.
+ */
+export async function hashInlineStyle(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return `sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}`;
+}
+
 /** Stylesheet fingerprints by theme, computed once. */
 const STYLE_HASHES = new WeakMap<Theme, Promise<string>>();
 
 /**
- * The fingerprint of a theme's inline stylesheet, for the page's Content-Security-Policy
- * (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.
+ * The fingerprint of a theme's inline stylesheet, computed once per theme.
  *
  * @param theme - The theme.
  * @returns `sha256-<base64>`.
+ * @see hashInlineStyle - the fingerprint.
  */
 export function readThemeStyleHash(theme: Theme): Promise<string> {
   let hash = STYLE_HASHES.get(theme);
   if (!hash) {
-    hash = crypto.subtle
-      .digest('SHA-256', new TextEncoder().encode(theme.stylesheet))
-      .then((digest) => {
-        const bytes = String.fromCharCode(...new Uint8Array(digest));
-        return `sha256-${btoa(bytes)}`;
-      });
+    hash = hashInlineStyle(theme.stylesheet);
     STYLE_HASHES.set(theme, hash);
   }
   return hash;
+}
+
+/** A published button colour (P3-04b), as `readOnlineStore` gives it. */
+export interface ThemeAccent {
+  readonly color: string;
+  readonly foreground: 'light' | 'dark';
+}
+
+/**
+ * Builds the small stylesheet that colours the buttons with the merchant's colour, and their
+ * text light or dark for contrast. The colour is checked again here, so nothing else can
+ * reach CSS.
+ *
+ * @param accent - The published colour, or none.
+ * @returns The stylesheet, or null when there is no (valid) colour.
+ * @see hashInlineStyle - its fingerprint for the page's policy.
+ */
+export function buildAccentStyle(accent: ThemeAccent | null): string | null {
+  if (!accent || !/^#[0-9a-f]{6}$/u.test(accent.color)) return null;
+  const foreground = accent.foreground === 'light' ? 'var(--background)' : 'var(--foreground)';
+  return `:root{--primary:${accent.color};--primary-foreground:${foreground}}`;
 }

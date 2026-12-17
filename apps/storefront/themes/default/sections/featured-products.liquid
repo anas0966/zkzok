@@ -1,9 +1,12 @@
-{%- comment -%} "New arrivals" (26/226's best sellers until orders exist): the newest products. {%- endcomment -%}
+{%- comment -%}
+  "New arrivals" (26/226's best sellers until orders exist): the newest products, or the
+  collection and heading the theme's settings name (P3-04b).
+{%- endcomment -%}
 {%- if featured_products.size > 0 -%}
 <section class="section page-width">
   <div class="section__header">
-    <h2 class="heading-2">{{ 'featured.heading' | t }}</h2>
-    <a href="{{ routes.search }}">{{ 'general.view_all' | t }}</a>
+    <h2 class="heading-2">{% if theme_settings.featured.heading %}{{ theme_settings.featured.heading }}{% else %}{{ 'featured.heading' | t }}{% endif %}</h2>
+    <a href="{{ featured_url }}">{{ 'general.view_all' | t }}</a>
   </div>
   {%- render 'snippets/product-grid', products: featured_products -%}
 </section>

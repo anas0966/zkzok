@@ -10945,6 +10945,7 @@
         "inventory.parseInventoryInput",
         "jobs.listBackgroundJobs",
         "media.requestMediaUpload",
+        "online-store.parseThemeSettings",
         "stores.chooseStorePlan",
         "stores.createStore",
         "stores.updateStoreDetails",
@@ -11390,7 +11391,7 @@
       "name": "createPublicReadPolicies",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 154,
+      "line": 159,
       "signature": "(storeColumn: PgColumn, visible: SQL): PgPolicy[]",
       "summary": "The online store's read policy, for a table's extra config (P3-03).",
       "params": [
@@ -11421,8 +11422,8 @@
       "name": "createPublicReadPolicy",
       "module": "db",
       "file": "packages/db/src/policies.ts",
-      "line": 139,
-      "signature": "(storeColumn: PgColumn, visible: SQL): PgPolicy",
+      "line": 140,
+      "signature": "(storeColumn: PgColumn, visible: SQL, name = 'public_store_read'): PgPolicy",
       "summary": "The online store's read policy (P3-03): in the public context (`runInPublicStoreContext`), rows of that store that meet `visible` (published, ready…) can be read. Nothing else is opened: no write, no other store, and a table without this policy shows no row there at all. A child table passes an `exists` on its parent, which the parent's own policy governs.",
       "params": [
         {
@@ -11432,6 +11433,10 @@
         {
           "name": "visible",
           "description": "What makes a row public, e.g. `status = 'active'`."
+        },
+        {
+          "name": "name",
+          "description": "The policy's name; another module's second policy on a table needs its own."
         }
       ],
       "returns": "The policy; `.link(table)` it to define it on another module's table.",
@@ -11756,6 +11761,9 @@
         "media.deleteMedia",
         "media.importMediaFromUrl",
         "media.requestMediaUpload",
+        "online-store.publishTheme",
+        "online-store.readThemeDraft",
+        "online-store.saveThemeDraft",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
         "permissions.deleteRole",
@@ -13514,6 +13522,7 @@
       "calledBy": [
         "i18n.resolveLocale",
         "storefront.createPlatformApiClient",
+        "storefront.readPathLocale",
         "storefront.readStorefrontRoute"
       ]
     },
@@ -17690,7 +17699,10 @@
       "calledBy": [
         "catalog.readCollectionImages",
         "catalog.readCoverImages",
-        "catalog.setProductMedia"
+        "catalog.setProductMedia",
+        "online-store.publishTheme",
+        "online-store.readOnlineStore",
+        "online-store.saveThemeDraft"
       ]
     },
     {
@@ -17826,7 +17838,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "online-store.findOnlineStoreProduct"
+        "online-store.findOnlineStoreProduct",
+        "online-store.readOnlineStore"
       ]
     },
     {
@@ -17849,6 +17862,28 @@
       "calls": [],
       "calledBy": [
         "online-store.findOnlineStoreProduct"
+      ]
+    },
+    {
+      "id": "online-store.chooseAccentForeground",
+      "name": "chooseAccentForeground",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/theme-settings.ts",
+      "line": 155,
+      "signature": "(hex: string): AccentForeground",
+      "summary": "Chooses the text colour on a button colour: whichever of white or black contrasts more.",
+      "params": [
+        {
+          "name": "hex",
+          "description": "The button colour, `#rrggbb`."
+        }
+      ],
+      "returns": "`light` for white text, `dark` for black.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.translateThemeSettings"
       ]
     },
     {
@@ -17936,7 +17971,7 @@
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 507,
+      "line": 530,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{ collection: StorefrontCollection; products: StorefrontProductPage } | null>",
       "summary": "Reads a collection page: the collection and a page of its published products, in its own order unless another is asked.",
       "params": [
@@ -17974,7 +18009,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 400,
+      "line": 423,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -18048,7 +18083,7 @@
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 483,
+      "line": 506,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -18082,7 +18117,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 377,
+      "line": 400,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
       "params": [
@@ -18115,13 +18150,103 @@
       ]
     },
     {
+      "id": "online-store.listThemeSettingsMedia",
+      "name": "listThemeSettingsMedia",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/theme-settings.ts",
+      "line": 124,
+      "signature": "(settings: ThemeSettings): string[]",
+      "summary": "Lists the images settings use, so they can be checked as the store's own and opened to the public with the published version.",
+      "params": [
+        {
+          "name": "settings",
+          "description": "The settings."
+        }
+      ],
+      "returns": "The image ids, each once.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.publishTheme",
+        "online-store.readOnlineStore",
+        "online-store.saveThemeDraft"
+      ]
+    },
+    {
+      "id": "online-store.parseThemeSettings",
+      "name": "parseThemeSettings",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/theme-settings.ts",
+      "line": 95,
+      "signature": "(input: unknown): ThemeSettings",
+      "summary": "Validates settings a merchant saves.",
+      "params": [
+        {
+          "name": "input",
+          "description": "What was sent."
+        }
+      ],
+      "returns": "The settings, trimmed and colours in lower case.",
+      "throws": [
+        "ThemeError `VALIDATION` naming the field (`hero.heading.ar`)."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "online-store.saveThemeDraft"
+      ]
+    },
+    {
+      "id": "online-store.publishTheme",
+      "name": "publishTheme",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/themes.ts",
+      "line": 147,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<{ readonly version: number }>",
+      "summary": "Publishes the draft as the next version: the store shows it from now on. Versions never change; the draft's lock and the (store, version) key keep two publications apart.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who publishes (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The new version's number.",
+      "throws": [
+        "ThemeError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [
+        {
+          "target": "readPublishedTheme",
+          "reason": "what the storefront reads."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "media.listReadyMedia",
+        "online-store.listThemeSettingsMedia",
+        "online-store.readStoredThemeSettings"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "online-store.readOnlineStore",
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 348,
+      "line": 357,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
-      "summary": "Reads the public store in the shopper's language and market.",
+      "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b).",
       "params": [
         {
           "name": "dependencies",
@@ -18141,10 +18266,139 @@
         "OnlineStoreError `storeId`, `locale`, `market`."
       ],
       "see": [],
-      "calls": [],
+      "calls": [
+        "media.listReadyMedia",
+        "online-store.buildImageSources",
+        "online-store.listThemeSettingsMedia",
+        "online-store.readPublishedTheme",
+        "online-store.translateThemeSettings"
+      ],
       "calledBy": [
         "api.startApiServer"
       ]
+    },
+    {
+      "id": "online-store.readPublishedTheme",
+      "name": "readPublishedTheme",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/themes.ts",
+      "line": 187,
+      "signature": "(tx: TenantTransaction): Promise<{ readonly version: number; readonly settings: ThemeSettings } | null>",
+      "summary": "Reads the store's newest published theme version, in the public store context.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        }
+      ],
+      "returns": "Its number and settings, or null before the first publication.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "online-store.readStoredThemeSettings"
+      ],
+      "calledBy": [
+        "online-store.readOnlineStore"
+      ]
+    },
+    {
+      "id": "online-store.readStoredThemeSettings",
+      "name": "readStoredThemeSettings",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/theme-settings.ts",
+      "line": 106,
+      "signature": "(value: unknown): ThemeSettings",
+      "summary": "Reads settings stored earlier, key by key: a key that no longer fits the schema (it changed since) is dropped, so a store never breaks over an old value.",
+      "params": [
+        {
+          "name": "value",
+          "description": "The stored JSON."
+        }
+      ],
+      "returns": "The settings still valid.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.publishTheme",
+        "online-store.readPublishedTheme"
+      ]
+    },
+    {
+      "id": "online-store.readThemeDraft",
+      "name": "readThemeDraft",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/themes.ts",
+      "line": 86,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<ThemeDraft>",
+      "summary": "Reads the store's theme draft (screen 93, P3-06).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The draft, its published version, and whether it has unpublished changes.",
+      "throws": [
+        "ThemeError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "online-store.saveThemeDraft",
+      "name": "saveThemeDraft",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/themes.ts",
+      "line": 108,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: unknown): Promise<ThemeDraft>",
+      "summary": "Saves the theme draft as sent (the store does not change until it is published). Every image must be one of the store's ready images.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The settings."
+        }
+      ],
+      "returns": "The draft.",
+      "throws": [
+        "ThemeError `VALIDATION` naming the field (an image not the store's: `hero.imageId`), `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [
+        {
+          "target": "parseThemeSettings",
+          "reason": "what may be saved."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "media.listReadyMedia",
+        "online-store.listThemeSettingsMedia",
+        "online-store.parseThemeSettings"
+      ],
+      "calledBy": []
     },
     {
       "id": "online-store.translateProductTexts",
@@ -18170,6 +18424,47 @@
       "calls": [],
       "calledBy": [
         "online-store.findOnlineStoreProduct"
+      ]
+    },
+    {
+      "id": "online-store.translateThemeSettings",
+      "name": "translateThemeSettings",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/theme-settings.ts",
+      "line": 198,
+      "signature": "(settings: ThemeSettings, locale: StorefrontLanguage, defaultLocale: StorefrontLanguage, images: ReadonlyMap<string, StorefrontImage>): PublicThemeSettings",
+      "summary": "Shows settings in the shopper's language: each text in it, else in the store's language, else nothing (the theme then uses its own text); images as their sources.",
+      "params": [
+        {
+          "name": "settings",
+          "description": "The published settings."
+        },
+        {
+          "name": "locale",
+          "description": "The shopper's language."
+        },
+        {
+          "name": "defaultLocale",
+          "description": "The store's language."
+        },
+        {
+          "name": "images",
+          "description": "The settings' images that are ready, by id."
+        }
+      ],
+      "returns": "The settings to render.",
+      "throws": [],
+      "see": [
+        {
+          "target": "chooseAccentForeground",
+          "reason": "the text on the button colour."
+        }
+      ],
+      "calls": [
+        "online-store.chooseAccentForeground"
+      ],
+      "calledBy": [
+        "online-store.readOnlineStore"
       ]
     },
     {
@@ -19966,11 +20261,38 @@
       ]
     },
     {
+      "id": "storefront.buildAccentStyle",
+      "name": "buildAccentStyle",
+      "module": "storefront",
+      "file": "apps/storefront/src/theme.ts",
+      "line": 240,
+      "signature": "(accent: ThemeAccent | null): string | null",
+      "summary": "Builds the small stylesheet that colours the buttons with the merchant's colour, and their text light or dark for contrast. The colour is checked again here, so nothing else can reach CSS.",
+      "params": [
+        {
+          "name": "accent",
+          "description": "The published colour, or none."
+        }
+      ],
+      "returns": "The stylesheet, or null when there is no (valid) colour.",
+      "throws": [],
+      "see": [
+        {
+          "target": "hashInlineStyle",
+          "reason": "its fingerprint for the page's policy."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
       "id": "storefront.buildLocalePrefix",
       "name": "buildLocalePrefix",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 90,
+      "line": 104,
       "signature": "(locale: SupportedLocale, store: StoreLanguages): string",
       "summary": "The path prefix of a language: none for the store's default.",
       "params": [
@@ -20105,7 +20427,7 @@
       "file": "apps/storefront/src/handler.ts",
       "line": 134,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>",
-      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheet allowed by its fingerprint.",
+      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints.",
       "params": [
         {
           "name": "request",
@@ -20149,11 +20471,39 @@
         "i18n.resolveLocale",
         "storefront.createPlatformApiClient",
         "storefront.normalizeRequestHost",
+        "storefront.readPathLocale",
         "storefront.readStoreHost",
-        "storefront.readThemeStyleHash",
         "storefront.renderStorefrontPage"
       ],
       "calledBy": []
+    },
+    {
+      "id": "storefront.hashInlineStyle",
+      "name": "hashInlineStyle",
+      "module": "storefront",
+      "file": "apps/storefront/src/theme.ts",
+      "line": 201,
+      "signature": "(text: string): Promise<string>",
+      "summary": "The fingerprint of an inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The `<style>` element's exact text."
+        }
+      ],
+      "returns": "`sha256-<base64>`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readThemeStyleHash",
+          "reason": "the theme's stylesheet, fingerprinted once."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.readThemeStyleHash",
+        "storefront.renderStorefrontPage"
+      ]
     },
     {
       "id": "storefront.normalizeRequestHost",
@@ -20173,6 +20523,35 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readPathLocale",
+      "name": "readPathLocale",
+      "module": "storefront",
+      "file": "apps/storefront/src/routes.ts",
+      "line": 55,
+      "signature": "(pathname: string): SupportedLocale | undefined",
+      "summary": "Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.",
+      "params": [
+        {
+          "name": "pathname",
+          "description": "The request path."
+        }
+      ],
+      "returns": "The prefix's language, or undefined without one.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStorefrontRoute",
+          "reason": "the page and its language, once the store is known."
+        }
+      ],
+      "calls": [
+        "i18n.isSupportedLocale"
+      ],
       "calledBy": [
         "storefront.handleStorefrontRequest"
       ]
@@ -20202,7 +20581,7 @@
       "name": "readStorefrontRoute",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 55,
+      "line": 69,
       "signature": "(pathname: string, store: StoreLanguages): StorefrontRoute",
       "summary": "Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.",
       "params": [
@@ -20263,9 +20642,9 @@
       "name": "readThemeStyleHash",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 199,
+      "line": 216,
       "signature": "(theme: Theme): Promise<string>",
-      "summary": "The fingerprint of a theme's inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.",
+      "summary": "The fingerprint of a theme's inline stylesheet, computed once per theme.",
       "params": [
         {
           "name": "theme",
@@ -20274,10 +20653,17 @@
       ],
       "returns": "`sha256-<base64>`.",
       "throws": [],
-      "see": [],
-      "calls": [],
+      "see": [
+        {
+          "target": "hashInlineStyle",
+          "reason": "the fingerprint."
+        }
+      ],
+      "calls": [
+        "storefront.hashInlineStyle"
+      ],
       "calledBy": [
-        "storefront.handleStorefrontRequest"
+        "storefront.renderStorefrontPage"
       ]
     },
     {
@@ -20316,7 +20702,7 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 163,
+      "line": 214,
       "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product or collection that is not public renders the not-found template (status 404).",
       "params": [
@@ -20349,13 +20735,20 @@
         {
           "target": "renderThemePage",
           "reason": "the rendering."
+        },
+        {
+          "target": "buildAccentStyle",
+          "reason": "the theme's button colour (P3-04b)."
         }
       ],
       "calls": [
         "i18n.formatLanguageName",
         "i18n.getTextDirection",
+        "storefront.buildAccentStyle",
         "storefront.buildLocalePrefix",
+        "storefront.hashInlineStyle",
         "storefront.readStorefrontRoute",
+        "storefront.readThemeStyleHash",
         "storefront.renderThemePage",
         "storefront.translateThemeText"
       ],
@@ -20368,8 +20761,8 @@
       "name": "renderThemePage",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 167,
-      "signature": "(theme: Theme, page: ThemePageName, context: ThemeContext): Promise<string>",
+      "line": 169,
+      "signature": "(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null): Promise<string>",
       "summary": "Renders one of the theme's pages: its template's sections inside the header and footer groups and the layout.",
       "params": [
         {
@@ -20383,11 +20776,19 @@
         {
           "name": "context",
           "description": "The page's objects (`shop`, `request`, `routes`, and the page's own)."
+        },
+        {
+          "name": "accentStyle",
+          "description": "The button colour's stylesheet (P3-04b), placed after the theme's."
         }
       ],
       "returns": "The HTML document.",
       "throws": [],
       "see": [
+        {
+          "target": "buildAccentStyle",
+          "reason": "the colour's stylesheet."
+        },
         {
           "target": "readThemeStyleHash",
           "reason": "the stylesheet's fingerprint for the page's policy."
@@ -23839,7 +24240,10 @@
       "db"
     ],
     "online-store": [
-      "catalog"
+      "catalog",
+      "core",
+      "db",
+      "media"
     ],
     "permissions": [
       "accounts",

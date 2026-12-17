@@ -23,7 +23,7 @@ import {
   type VisibleCollection,
 } from '../catalog/index.ts';
 import { calculateAvailable, readStoreStock } from '../inventory/index.ts';
-import type { MediaUrlBuilder } from '../media/index.ts';
+import { listReadyMedia, type MediaUrlBuilder } from '../media/index.ts';
 import {
   readPublicStore,
   type PublicStore,
@@ -42,6 +42,12 @@ import {
   type StorefrontPrice,
   type StorefrontPriceRange,
 } from './rules.ts';
+import { readPublishedTheme } from './themes.ts';
+import {
+  listThemeSettingsMedia,
+  translateThemeSettings,
+  type PublicThemeSettings,
+} from './theme-settings.ts';
 
 /** What the online store's reads need. */
 export interface OnlineStoreDependencies {
@@ -108,6 +114,8 @@ export interface StorefrontStore {
   readonly defaultLocale: StorefrontLanguage;
   readonly market: PublicStoreMarket;
   readonly markets: readonly PublicStoreMarket[];
+  /** The published theme settings in the request's language (P3-04b); version null before any. */
+  readonly theme: { readonly version: number | null; readonly settings: PublicThemeSettings };
 }
 
 /** A product card (lists, search, collections). */
@@ -337,7 +345,8 @@ function describeCollection(
 }
 
 /**
- * Reads the public store in the shopper's language and market.
+ * Reads the public store in the shopper's language and market, with its published theme
+ * settings (P3-04b).
  *
  * @param dependencies - Database and image links.
  * @param storeId - The store.
@@ -351,8 +360,11 @@ export async function readOnlineStore(
   choice: ShopperChoice = {},
 ): Promise<StorefrontStore | null> {
   const parsed = parseOnlineStoreInput(SHOPPER_CHOICE, choice);
-  return runShopperRead(dependencies, storeId, parsed, (context) =>
-    Promise.resolve({
+  return runShopperRead(dependencies, storeId, parsed, async (context) => {
+    const published = await readPublishedTheme(context.tx);
+    const settings = published?.settings ?? {};
+    const images = await listReadyMedia(context.tx, listThemeSettingsMedia(settings));
+    return {
       id: context.store.id,
       name: context.store.name,
       locale: context.locale,
@@ -360,8 +372,19 @@ export async function readOnlineStore(
       defaultLocale: context.store.defaultLanguage,
       market: context.market,
       markets: context.store.markets,
-    }),
-  );
+      theme: {
+        version: published?.version ?? null,
+        settings: translateThemeSettings(
+          settings,
+          context.locale,
+          context.store.defaultLanguage,
+          new Map(
+            images.map((asset) => [asset.id, buildImageSources(context.urls, asset, asset.alt)]),
+          ),
+        ),
+      },
+    };
+  });
 }
 
 /**

@@ -173,7 +173,7 @@ parseServiceInput(schema: S, input: unknown, refuse: (field: string | undefined)
 - **Returns:** The parsed value.
 - **Throws:** What `refuse` builds.
 - **Calls:** —
-- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`jobs.listBackgroundJobs`](jobs.md#listbackgroundjobs), [`media.requestMediaUpload`](media.md#requestmediaupload), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
+- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`jobs.listBackgroundJobs`](jobs.md#listbackgroundjobs), [`media.requestMediaUpload`](media.md#requestmediaupload), [`online-store.parseThemeSettings`](online-store.md#parsethemesettings), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
 
 ### `readAuditOrigin`
 

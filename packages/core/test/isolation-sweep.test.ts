@@ -16,6 +16,7 @@ import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.t
 import { recordAuditEvent } from '../src/modules/audit/index.ts';
 import { requestProductImportUpload } from '../src/modules/imports/index.ts';
 import { startStoreJob } from '../src/modules/jobs/index.ts';
+import { publishTheme, saveThemeDraft } from '../src/modules/online-store/index.ts';
 import {
   createProduct,
   saveProductTranslation,
@@ -272,6 +273,12 @@ beforeAll(async () => {
   target.otherLocationId = thirdParty.location.id;
   target.variantId = variantId;
   target.transferId = transfer.transfer.id;
+  // Published theme settings with an image (P3-04b): theme_drafts, theme_versions and
+  // theme_version_media.
+  await saveThemeDraft(client, tenantA.person.userId, storeId, {
+    story: { imageId: upload.media.id },
+  });
+  await publishTheme(client, tenantA.person.userId, storeId);
   const job = await startStoreJob(client, fakeJobs, tenantA.person.userId, storeId, {
     kind: 'media_cleanup',
     mediaIds: [randomUUID()],

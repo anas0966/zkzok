@@ -6,6 +6,9 @@
     <title>{{ page_title }}</title>
     {%- if page_description -%}<meta name="description" content="{{ page_description }}">{%- endif %}
     <style>{{ stylesheet | raw }}</style>
+    {%- if accent_style %}
+    <style>{{ accent_style | raw }}</style>
+    {%- endif %}
   </head>
   <body>
     <a class="skip-link" href="#main">{{ 'general.skip_to_content' | t }}</a>

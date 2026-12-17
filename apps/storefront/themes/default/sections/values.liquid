@@ -1,0 +1,19 @@
+{%- comment -%}
+  The store's promises under the hero (26/226: delivery, returns…), as the merchant wrote them
+  (P3-04b). Nothing is shown without them: the theme makes no claims for the merchant.
+{%- endcomment -%}
+{%- if theme_settings.values.size > 0 -%}
+<section class="values page-width" aria-label="{{ 'values.label' | t }}">
+  <ul class="values__list">
+    {%- for value in theme_settings.values -%}
+    <li class="values__item">
+      <span class="values__icon">{% render 'snippets/icon', name: value.icon %}</span>
+      <span>
+        {%- if value.title %}<strong class="values__title">{{ value.title }}</strong>{% endif -%}
+        {%- if value.text %}<span class="values__text">{{ value.text }}</span>{% endif -%}
+      </span>
+    </li>
+    {%- endfor -%}
+  </ul>
+</section>
+{%- endif -%}

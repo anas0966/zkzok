@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLocalePrefix, readStorefrontRoute } from '../src/routes.ts';
+import { buildLocalePrefix, readPathLocale, readStorefrontRoute } from '../src/routes.ts';
 
 const store = { locales: ['ar', 'en'] as const, defaultLocale: 'ar' as const };
 
@@ -49,5 +49,15 @@ describe('buildLocalePrefix', () => {
   it('has no prefix for the default language', () => {
     expect(buildLocalePrefix('ar', store)).toBe('');
     expect(buildLocalePrefix('en', store)).toBe('/en');
+  });
+});
+
+describe('readPathLocale', () => {
+  it('reads a known language prefix only', () => {
+    expect(readPathLocale('/en/products/x')).toBe('en');
+    expect(readPathLocale('/ar')).toBe('ar');
+    expect(readPathLocale('/')).toBeUndefined();
+    expect(readPathLocale('/products/en')).toBeUndefined();
+    expect(readPathLocale('/fr/')).toBeUndefined();
   });
 });

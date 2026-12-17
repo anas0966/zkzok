@@ -9,6 +9,7 @@ import stylesheet from './assets/theme.css';
 import layout from './layout/theme.liquid';
 import ar from './locales/ar.json' with { type: 'json' };
 import en from './locales/en.json' with { type: 'json' };
+import announcement from './sections/announcement.liquid';
 import collectionList from './sections/collection-list.liquid';
 import featuredProducts from './sections/featured-products.liquid';
 import footerGroup from './sections/footer-group.json' with { type: 'json' };
@@ -21,6 +22,8 @@ import mainCollection from './sections/main-collection.liquid';
 import mainProduct from './sections/main-product.liquid';
 import mainSearch from './sections/main-search.liquid';
 import relatedProducts from './sections/related-products.liquid';
+import story from './sections/story.liquid';
+import values from './sections/values.liquid';
 import breadcrumbs from './snippets/breadcrumbs.liquid';
 import icon from './snippets/icon.liquid';
 import image from './snippets/image.liquid';
@@ -62,9 +65,12 @@ export const DEFAULT_THEME: Theme = {
   name: 'default',
   files: {
     'layout/theme.liquid': layout,
+    'sections/announcement.liquid': announcement,
     'sections/header.liquid': header,
     'sections/footer.liquid': footer,
     'sections/hero.liquid': hero,
+    'sections/values.liquid': values,
+    'sections/story.liquid': story,
     'sections/collection-list.liquid': collectionList,
     'sections/featured-products.liquid': featuredProducts,
     'sections/main-collection.liquid': mainCollection,

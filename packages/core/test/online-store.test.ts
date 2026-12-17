@@ -35,37 +35,10 @@ import {
 } from '../src/modules/online-store/index.ts';
 import { archiveStore, createStore, stores } from '../src/modules/stores/index.ts';
 import { createInventoryAccount } from './inventory-harness.ts';
-import { imgproxy } from './media-harness.ts';
+import { addReadyImage, imgproxy } from './media-harness.ts';
 import { client, createCatalogStore } from './store-harness.ts';
 
 const dependencies = { database: client, urls: imgproxy };
-
-/**
- * Records a ready image of the store, as a confirmed upload leaves it.
- *
- * @param storeId - The store.
- * @param alt - Its alternative text.
- * @returns The image's id.
- */
-async function addReadyImage(storeId: string, alt: string): Promise<string> {
-  const [row] = await runInTenantContext(client, { storeId }, (tx) =>
-    tx
-      .insert(mediaAssets)
-      .values({
-        storeId,
-        storageKey: `stores/${storeId}/media/${randomUUID()}`,
-        status: 'ready',
-        contentType: 'image/png',
-        byteSize: 100,
-        width: 800,
-        height: 600,
-        fileName: 'shirt.png',
-        alt,
-      })
-      .returning({ id: mediaAssets.id }),
-  );
-  return row?.id ?? '';
-}
 
 /**
  * A store (Arabic first, English too; JOD; markets Jordan then Saudi Arabia) selling a shirt

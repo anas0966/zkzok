@@ -11,7 +11,13 @@
     },
     "featured": {
       "type": "featured-products"
+    },
+    "values": {
+      "type": "values"
+    },
+    "story": {
+      "type": "story"
     }
   },
-  "order": ["hero", "collections", "featured"]
+  "order": ["hero", "values", "collections", "featured", "story"]
 }

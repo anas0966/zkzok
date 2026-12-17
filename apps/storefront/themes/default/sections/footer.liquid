@@ -1,9 +1,13 @@
-{%- comment -%} The footer: the store's name, its collections, and the copyright. {%- endcomment -%}
+{%- comment -%}
+  The footer: the store's name with the merchant's line about it (P3-04b), its collections, and
+  the copyright.
+{%- endcomment -%}
 <footer class="footer">
   <div class="page-width">
     <div class="footer__grid">
       <div>
         <p class="footer__heading">{{ shop.name }}</p>
+        {%- if theme_settings.footer.about %}<p class="footer__about">{{ theme_settings.footer.about }}</p>{% endif %}
       </div>
       <nav aria-label="{{ 'footer.shop' | t }}">
         <p class="footer__heading">{{ 'footer.shop' | t }}</p>

@@ -1,7 +1,12 @@
 // Media test helpers (docs/tasks/P2-03-media.md): the test bucket on the local SeaweedFS,
-// imgproxy, real image bytes, and a browser-like upload with a signed form.
+// imgproxy, real image bytes, a browser-like upload with a signed form, and a ready image
+// recorded directly.
+import { randomUUID } from 'node:crypto';
+import { runInTenantContext } from '@zkzok/db';
+import { client } from './store-harness.ts';
 import {
   createImgproxyUrlBuilder,
+  mediaAssets,
   createS3MediaStorage,
   type MediaStorageConfig,
 } from '../src/modules/media/index.ts';
@@ -33,3 +38,31 @@ export const imgproxy = createImgproxyUrlBuilder({
 });
 
 export { createPng, uploadWithForm } from '@zkzok/testing/images';
+
+/**
+ * Records a ready image of a store (800 × 600), as a confirmed upload leaves it, without
+ * uploading a file.
+ *
+ * @param storeId - The store.
+ * @param alt - Its alternative text.
+ * @returns The image's id.
+ */
+export async function addReadyImage(storeId: string, alt = 'image'): Promise<string> {
+  const [row] = await runInTenantContext(client, { storeId }, (tx) =>
+    tx
+      .insert(mediaAssets)
+      .values({
+        storeId,
+        storageKey: `stores/${storeId}/media/${randomUUID()}`,
+        status: 'ready',
+        contentType: 'image/png',
+        byteSize: 100,
+        width: 800,
+        height: 600,
+        fileName: 'image.png',
+        alt,
+      })
+      .returning({ id: mediaAssets.id }),
+  );
+  return row?.id ?? '';
+}

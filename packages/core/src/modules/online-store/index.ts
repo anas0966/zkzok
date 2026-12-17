@@ -24,3 +24,25 @@ export {
   type StorefrontStore,
   type StorefrontVariant,
 } from './service.ts';
+export {
+  chooseAccentForeground,
+  listThemeSettingsMedia,
+  parseThemeSettings,
+  readStoredThemeSettings,
+  THEME_VALUE_ICONS,
+  ThemeError,
+  translateThemeSettings,
+  type AccentForeground,
+  type PublicThemeSettings,
+  type ThemeErrorCode,
+  type ThemeSettings,
+  type ThemeSettingsInput,
+} from './theme-settings.ts';
+export { themeDrafts, themeVersionMedia, themeVersions } from './schema.ts';
+export {
+  publishTheme,
+  readPublishedTheme,
+  readThemeDraft,
+  saveThemeDraft,
+  type ThemeDraft,
+} from './themes.ts';

@@ -24,7 +24,7 @@ export interface PlatformApiEnv {
 export type PlatformStore = StorefrontStore;
 
 /** The language and market a page is read in. */
-interface ShopperChoice {
+export interface ShopperChoice {
   readonly locale?: SupportedLocale;
   /** A market country the shopper chose (from the `market` cookie), if any. */
   readonly market?: string;
@@ -57,7 +57,7 @@ export interface PlatformApiClient {
    * Reads the public store, in a market.
    *
    * @param storeId - The store (from the host table).
-   * @param choice - The market asked for (the language does not change the store's data).
+   * @param choice - The market asked for, and the language its theme's texts are read in.
    * @returns The store, or null when it is not public.
    */
   readStore(storeId: string, choice?: ShopperChoice): Promise<PlatformStore | null>;
@@ -178,7 +178,9 @@ export function createPlatformApiClient(
   return {
     async readStore(storeId, choice = {}) {
       const store = readJsonAnswer(
-        await getJson(`${buildStorePath(storeId)}${buildQueryString({ market: choice.market })}`),
+        await getJson(
+          `${buildStorePath(storeId)}${buildQueryString({ locale: choice.locale, market: choice.market })}`,
+        ),
       ) as PlatformStore | null;
       if (store && (typeof store.name !== 'string' || !isSupportedLocale(store.locale))) {
         throw new PlatformApiUnavailableError('unexpected store');

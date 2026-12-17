@@ -44,6 +44,20 @@ function readHandleSegment(segment: string): string | null {
 }
 
 /**
+ * Reads the language a path's prefix names, before the store's languages are known, so the
+ * store is read in it (its theme's texts, P3-04b). The platform falls back to the store's
+ * language when the store does not offer it, and `readStorefrontRoute` then decides the page.
+ *
+ * @param pathname - The request path.
+ * @returns The prefix's language, or undefined without one.
+ * @see readStorefrontRoute - the page and its language, once the store is known.
+ */
+export function readPathLocale(pathname: string): SupportedLocale | undefined {
+  const first = pathname.split('/').find((segment) => segment.length > 0);
+  return first !== undefined && isSupportedLocale(first) ? first : undefined;
+}
+
+/**
  * Reads the page and language of a storefront path. Anything else (an unknown path, a prefix
  * the store does not offer, the default language's own prefix, a malformed handle) is the
  * not-found page.

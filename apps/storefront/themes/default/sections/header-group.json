@@ -1,8 +1,11 @@
 {
   "sections": {
+    "announcement": {
+      "type": "announcement"
+    },
     "header": {
       "type": "header"
     }
   },
-  "order": ["header"]
+  "order": ["announcement", "header"]
 }

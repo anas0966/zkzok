@@ -1,6 +1,7 @@
 // A stand-in for the platform's internal storefront routes (P3-03), for the Worker's tests:
 // stores with products and collections, answered like the real API (token, 404, pages).
 import type {
+  PublicThemeSettings,
   StorefrontCollection,
   StorefrontProduct,
   StorefrontProductCard,
@@ -25,12 +26,14 @@ export interface FakeStoreData {
  * @param id - The store id.
  * @param name - Its name.
  * @param defaultLocale - Its default language.
+ * @param theme - Its published theme settings (none by default).
  * @returns The store.
  */
 export function buildFakeStore(
   id: string,
   name: string,
   defaultLocale: 'ar' | 'en' = 'ar',
+  theme: Partial<PublicThemeSettings> | null = null,
 ): StorefrontStore {
   const markets = [
     { country: 'JO', currency: 'JOD' },
@@ -44,6 +47,19 @@ export function buildFakeStore(
     defaultLocale,
     market: markets[0],
     markets,
+    theme: {
+      version: theme ? 1 : null,
+      settings: {
+        accent: null,
+        announcement: null,
+        hero: { heading: null, subheading: null, button: null, image: null },
+        values: [],
+        story: null,
+        featured: { heading: null, collection: null },
+        footer: { about: null },
+        ...theme,
+      },
+    },
   };
 }
 

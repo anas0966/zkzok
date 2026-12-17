@@ -132,12 +132,17 @@ export function createAppendOnlyPolicies(accountColumn: PgColumn): PgPolicy[] {
  *
  * @param storeColumn - The table's `store_id` column (or `stores.id`).
  * @param visible - What makes a row public, e.g. `status = 'active'`.
+ * @param name - The policy's name; another module's second policy on a table needs its own.
  * @returns The policy; `.link(table)` it to define it on another module's table.
  * @see runInPublicStoreContext - sets `app.public_store_id`.
  * @see createPublicReadPolicies - the same, for a table's extra config.
  */
-export function createPublicReadPolicy(storeColumn: PgColumn, visible: SQL): PgPolicy {
-  return pgPolicy('public_store_read', {
+export function createPublicReadPolicy(
+  storeColumn: PgColumn,
+  visible: SQL,
+  name = 'public_store_read',
+): PgPolicy {
+  return pgPolicy(name, {
     for: 'select',
     using: sql`${storeColumn} = ${TENANT_SETTINGS.publicStore} and (${visible})`,
   });

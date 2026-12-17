@@ -1,0 +1,17 @@
+{%- comment -%}
+  The store's story (26/226: "our story"), with its image: shown only when the merchant wrote
+  a heading or a text (P3-04b).
+{%- endcomment -%}
+{%- assign story = theme_settings.story -%}
+{%- if story.heading or story.text -%}
+<section class="story section page-width">
+  <div class="story__media">
+    {%- render 'snippets/image', image: story.image, sizes: '(min-width: 64rem) 50vw, 100vw' -%}
+  </div>
+  <div class="story__text">
+    {%- if story.eyebrow %}<p class="story__eyebrow">{{ story.eyebrow }}</p>{% endif -%}
+    {%- if story.heading %}<h2 class="heading-2">{{ story.heading }}</h2>{% endif -%}
+    {%- if story.text %}<p class="muted story__body">{{ story.text }}</p>{% endif -%}
+  </div>
+</section>
+{%- endif -%}

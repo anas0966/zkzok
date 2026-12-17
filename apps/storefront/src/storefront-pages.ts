@@ -11,15 +11,29 @@ import type {
 } from '@zkzok/core/online-store';
 import { formatLanguageName } from '@zkzok/i18n';
 import { getTextDirection, type SupportedLocale } from '@zkzok/i18n/locales';
-import type { PlatformApiClient, PlatformStore, ProductListOptions } from './platform-api.ts';
+import type {
+  PlatformApiClient,
+  PlatformStore,
+  ProductListOptions,
+  ShopperChoice,
+} from './platform-api.ts';
 import { buildLocalePrefix, readStorefrontRoute, type ThemePageName } from './routes.ts';
-import { renderThemePage, translateThemeText, type Theme } from './theme.ts';
+import {
+  buildAccentStyle,
+  hashInlineStyle,
+  readThemeStyleHash,
+  renderThemePage,
+  translateThemeText,
+  type Theme,
+} from './theme.ts';
 
 /** A rendered storefront page. */
 export interface StorefrontPage {
   readonly status: number;
   readonly locale: SupportedLocale;
   readonly html: string;
+  /** The fingerprints of the page's inline stylesheets, for its policy. */
+  readonly styleHashes: readonly string[];
 }
 
 /** Products per page on collection and search pages. */
@@ -148,6 +162,42 @@ function describeListing(
 }
 
 /**
+ * Reads the home page's featured products: the collection the theme's settings name
+ * (P3-04b) in its own order, else, when none is set, it is not public or it is empty, the
+ * newest products.
+ *
+ * @param api - The platform API client.
+ * @param store - The public store with its theme settings.
+ * @param choice - The page's language and market.
+ * @returns The products, and the collection they came from (null for the newest).
+ */
+async function readFeaturedProducts(
+  api: PlatformApiClient,
+  store: PlatformStore,
+  choice: ShopperChoice,
+): Promise<{
+  readonly products: readonly StorefrontProductCard[];
+  readonly collection: StorefrontCollection | null;
+}> {
+  const handle = store.theme.settings.featured.collection;
+  if (handle) {
+    const found = await api.findCollection(store.id, handle, {
+      ...choice,
+      pageSize: FEATURED_COUNT,
+    });
+    if (found && found.products.items.length > 0) {
+      return { products: found.products.items, collection: found.collection };
+    }
+  }
+  const newest = await api.listProducts(store.id, {
+    ...choice,
+    sort: 'created_desc',
+    pageSize: FEATURED_COUNT,
+  });
+  return { products: newest?.items ?? [], collection: null };
+}
+
+/**
  * Reads a store's page: the page's data and its template. A product or collection that is not
  * public renders the not-found template (status 404).
  *
@@ -159,6 +209,7 @@ function describeListing(
  * @throws PlatformApiUnavailableError when the platform cannot answer.
  * @see readStorefrontRoute - which page a path asks for.
  * @see renderThemePage - the rendering.
+ * @see buildAccentStyle - the theme's button colour (P3-04b).
  */
 export async function renderStorefrontPage(
   api: PlatformApiClient,
@@ -189,17 +240,16 @@ export async function renderStorefrontPage(
   const readPage = async (): Promise<PageContent> => {
     switch (route.page) {
       case 'index': {
-        const featured = await api.listProducts(store.id, {
-          ...choice,
-          sort: 'created_desc',
-          pageSize: FEATURED_COUNT,
-        });
+        const featured = await readFeaturedProducts(api, store, choice);
         return {
           page: 'index',
           status: 200,
           title: store.name,
           objects: {
-            featured_products: (featured?.items ?? []).map((card) => addProductUrl(links, card)),
+            featured_products: featured.products.map((card) => addProductUrl(links, card)),
+            featured_url: featured.collection
+              ? addCollectionUrl(links, featured.collection).url
+              : `${links.prefix}/search`,
           },
         };
       }
@@ -282,29 +332,40 @@ export async function renderStorefrontPage(
   };
 
   const [content, navigation] = await Promise.all([readPage(), collections]);
-  const html = await renderThemePage(theme, content.page, {
-    shop: { name: store.name, locales: store.locales, market: store.market },
-    request: {
-      locale,
-      dir: getTextDirection(locale),
-      path: route.path,
-      year: new Date().getUTCFullYear(),
+  const accentStyle = buildAccentStyle(store.theme.settings.accent);
+  const html = await renderThemePage(
+    theme,
+    content.page,
+    {
+      shop: { name: store.name, locales: store.locales, market: store.market },
+      request: {
+        locale,
+        dir: getTextDirection(locale),
+        path: route.path,
+        year: new Date().getUTCFullYear(),
+      },
+      routes: {
+        root: links.prefix || '/',
+        search: `${links.prefix}/search`,
+        languages: store.locales.map((language) => ({
+          locale: language,
+          // Each language named in itself: "العربية", "English".
+          name: formatLanguageName(language, language),
+          url: `${buildLocalePrefix(language, store)}${route.path === '/' && language !== store.defaultLocale ? '' : route.path}${url.search}`,
+          current: language === locale,
+        })),
+      },
+      nav_collections: (navigation ?? []).map((collection) => addCollectionUrl(links, collection)),
+      theme_settings: store.theme.settings,
+      page_title: content.title,
+      page_description: content.description ?? null,
+      ...content.objects,
     },
-    routes: {
-      root: links.prefix || '/',
-      search: `${links.prefix}/search`,
-      languages: store.locales.map((language) => ({
-        locale: language,
-        // Each language named in itself: "العربية", "English".
-        name: formatLanguageName(language, language),
-        url: `${buildLocalePrefix(language, store)}${route.path === '/' && language !== store.defaultLocale ? '' : route.path}${url.search}`,
-        current: language === locale,
-      })),
-    },
-    nav_collections: (navigation ?? []).map((collection) => addCollectionUrl(links, collection)),
-    page_title: content.title,
-    page_description: content.description ?? null,
-    ...content.objects,
-  });
-  return { status: content.status, locale, html };
+    accentStyle,
+  );
+  const styleHashes = await Promise.all([
+    readThemeStyleHash(theme),
+    ...(accentStyle ? [hashInlineStyle(accentStyle)] : []),
+  ]);
+  return { status: content.status, locale, html, styleHashes };
 }

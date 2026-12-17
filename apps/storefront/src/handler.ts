@@ -11,9 +11,9 @@ import {
   type PlatformApiEnv,
 } from './platform-api.ts';
 import { renderPlatformPage, type PlatformPage } from './platform-pages.ts';
+import { readPathLocale } from './routes.ts';
 import { buildStorefrontSecurityHeaders } from './security-headers.ts';
 import { renderStorefrontPage } from './storefront-pages.ts';
-import { readThemeStyleHash } from './theme.ts';
 import { DEFAULT_THEME } from '../themes/default/index.ts';
 
 /** The Worker's bindings and variables (`wrangler.jsonc`), and the API's (`PlatformApiEnv`). */
@@ -119,7 +119,7 @@ async function buildPageResponse(
  * other stores; a store's other hosts redirect (301) to its main one. The store is then read
  * from the platform (P3-03): one that is not public is a 404 too, and an API that cannot
  * answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the
- * theme's inline stylesheet allowed by its fingerprint.
+ * theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints.
  *
  * @param request - The request.
  * @param env - The Worker's bindings.
@@ -159,21 +159,22 @@ export async function handleStorefrontRequest(
   }
   try {
     const api = createPlatformApiClient(env, fetcher);
-    const found = await api.readStore(store.storeId, readMarketCookie(request));
+    const pathLocale = readPathLocale(url.pathname);
+    const found = await api.readStore(store.storeId, {
+      ...readMarketCookie(request),
+      ...(pathLocale ? { locale: pathLocale } : {}),
+    });
     if (!found) {
       return await buildPageResponse(request, 'not-found', readVisitorLocale(), 404, context);
     }
-    const [page, styleHash] = await Promise.all([
-      renderStorefrontPage(api, DEFAULT_THEME, found, url),
-      readThemeStyleHash(DEFAULT_THEME),
-    ]);
+    const page = await renderStorefrontPage(api, DEFAULT_THEME, found, url);
     return buildResponse(
       request.method === 'HEAD' ? null : page.html,
       {
         status: page.status,
         headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Language': page.locale },
       },
-      { ...context, styleHashes: [styleHash] },
+      { ...context, styleHashes: page.styleHashes },
     );
   } catch (error) {
     if (!(error instanceof PlatformApiUnavailableError)) throw error;

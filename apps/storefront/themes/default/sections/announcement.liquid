@@ -1,0 +1,9 @@
+{%- comment -%}
+  The announcement bar above the header (26/226): the merchant's one line (P3-04b), shown only
+  when they wrote one.
+{%- endcomment -%}
+{%- if theme_settings.announcement -%}
+<div class="announcement">
+  <p class="page-width">{{ theme_settings.announcement }}</p>
+</div>
+{%- endif -%}

@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-12 functions · calls into: catalog
+21 functions · calls into: catalog, core, db, media
 
 ### `buildImageSources`
 
@@ -18,7 +18,7 @@ buildImageSources(urls: MediaUrlBuilder, asset: MediaAsset, alt: string): Storef
 - **Param `alt`:** Its alternative text in the shopper's language.
 - **Returns:** The image.
 - **Calls:** —
-- **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
+- **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.readOnlineStore`](online-store.md#readonlinestore)
 
 ### `calculatePriceRange`
 
@@ -33,6 +33,20 @@ calculatePriceRange(prices: readonly StorefrontPrice[]): StorefrontPriceRange | 
 - **Returns:** The range, or null for a product without variants.
 - **Calls:** —
 - **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
+
+### `chooseAccentForeground`
+
+Chooses the text colour on a button colour: whichever of white or black contrasts more.
+
+```ts
+chooseAccentForeground(hex: string): AccentForeground
+```
+
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:155`
+- **Param `hex`:** The button colour, `#rrggbb`.
+- **Returns:** `light` for white text, `dark` for black.
+- **Calls:** —
+- **Called by:** [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
 
 ### `chooseStorefrontLocale`
 
@@ -89,7 +103,7 @@ Reads a collection page: the collection and a page of its published products, in
 findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{ collection: StorefrontCollection; products: StorefrontProductPage } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:507`
+- **File:** `packages/core/src/modules/online-store/service.ts:530`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The collection's address.
@@ -107,7 +121,7 @@ Reads a product page: texts and options in the shopper's language (the store's w
 findOnlineStoreProduct(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:400`
+- **File:** `packages/core/src/modules/online-store/service.ts:423`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The product's address.
@@ -141,7 +155,7 @@ Lists the visible collections.
 listOnlineStoreCollections(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:483`
+- **File:** `packages/core/src/modules/online-store/service.ts:506`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** Language and market.
@@ -158,7 +172,7 @@ Lists published products as cards: a search (Arabic folded, P2-12), an order, a 
 listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:377`
+- **File:** `packages/core/src/modules/online-store/service.ts:400`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `request`:** Language, market, search, order and page.
@@ -168,22 +182,133 @@ listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, 
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `listPublishedProducts` — the catalog's read.
 
+### `listThemeSettingsMedia`
+
+Lists the images settings use, so they can be checked as the store's own and opened to the public with the published version.
+
+```ts
+listThemeSettingsMedia(settings: ThemeSettings): string[]
+```
+
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:124`
+- **Param `settings`:** The settings.
+- **Returns:** The image ids, each once.
+- **Calls:** —
+- **Called by:** [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.saveThemeDraft`](online-store.md#savethemedraft)
+
+### `parseThemeSettings`
+
+Validates settings a merchant saves.
+
+```ts
+parseThemeSettings(input: unknown): ThemeSettings
+```
+
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:95`
+- **Param `input`:** What was sent.
+- **Returns:** The settings, trimmed and colours in lower case.
+- **Throws:** ThemeError `VALIDATION` naming the field (`hero.heading.ar`).
+- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
+- **Called by:** [`online-store.saveThemeDraft`](online-store.md#savethemedraft)
+
+### `publishTheme`
+
+Publishes the draft as the next version: the store shows it from now on. Versions never change; the draft's lock and the (store, version) key keep two publications apart.
+
+```ts
+publishTheme(client: DatabaseClient, userId: string, storeId: string): Promise<{ readonly version: number }>
+```
+
+- **File:** `packages/core/src/modules/online-store/themes.ts:147`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who publishes (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Returns:** The new version's number.
+- **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readStoredThemeSettings`](online-store.md#readstoredthemesettings)
+- **Called by:** —
+- **See:** `readPublishedTheme` — what the storefront reads.
+
 ### `readOnlineStore`
 
-Reads the public store in the shopper's language and market.
+Reads the public store in the shopper's language and market, with its published theme settings (P3-04b).
 
 ```ts
 readOnlineStore(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:348`
+- **File:** `packages/core/src/modules/online-store/service.ts:357`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** The language and market asked for (the store's defaults otherwise).
 - **Returns:** The store, or null when it is not public.
 - **Throws:** OnlineStoreError `storeId`, `locale`, `market`.
-- **Calls:** —
+- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
+### `readPublishedTheme`
+
+Reads the store's newest published theme version, in the public store context.
+
+```ts
+readPublishedTheme(tx: TenantTransaction): Promise<{ readonly version: number; readonly settings: ThemeSettings } | null>
+```
+
+- **File:** `packages/core/src/modules/online-store/themes.ts:187`
+- **Param `tx`:** A public store transaction.
+- **Returns:** Its number and settings, or null before the first publication.
+- **Calls:** [`online-store.readStoredThemeSettings`](online-store.md#readstoredthemesettings)
+- **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
+
+### `readStoredThemeSettings`
+
+Reads settings stored earlier, key by key: a key that no longer fits the schema (it changed since) is dropped, so a store never breaks over an old value.
+
+```ts
+readStoredThemeSettings(value: unknown): ThemeSettings
+```
+
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:106`
+- **Param `value`:** The stored JSON.
+- **Returns:** The settings still valid.
+- **Calls:** —
+- **Called by:** [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme)
+
+### `readThemeDraft`
+
+Reads the store's theme draft (screen 93, P3-06).
+
+```ts
+readThemeDraft(client: DatabaseClient, userId: string, storeId: string): Promise<ThemeDraft>
+```
+
+- **File:** `packages/core/src/modules/online-store/themes.ts:86`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The draft, its published version, and whether it has unpublished changes.
+- **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** —
+
+### `saveThemeDraft`
+
+Saves the theme draft as sent (the store does not change until it is published). Every image must be one of the store's ready images.
+
+```ts
+saveThemeDraft(client: DatabaseClient, userId: string, storeId: string, input: unknown): Promise<ThemeDraft>
+```
+
+- **File:** `packages/core/src/modules/online-store/themes.ts:108`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `input`:** The settings.
+- **Returns:** The draft.
+- **Throws:** ThemeError `VALIDATION` naming the field (an image not the store's: `hero.imageId`), `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.parseThemeSettings`](online-store.md#parsethemesettings)
+- **Called by:** —
+- **See:** `parseThemeSettings` — what may be saved.
 
 ### `translateProductTexts`
 
@@ -199,3 +324,21 @@ translateProductTexts(own: ProductTexts, translated: Partial<Record<keyof Produc
 - **Returns:** The texts to show.
 - **Calls:** —
 - **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
+
+### `translateThemeSettings`
+
+Shows settings in the shopper's language: each text in it, else in the store's language, else nothing (the theme then uses its own text); images as their sources.
+
+```ts
+translateThemeSettings(settings: ThemeSettings, locale: StorefrontLanguage, defaultLocale: StorefrontLanguage, images: ReadonlyMap<string, StorefrontImage>): PublicThemeSettings
+```
+
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:198`
+- **Param `settings`:** The published settings.
+- **Param `locale`:** The shopper's language.
+- **Param `defaultLocale`:** The store's language.
+- **Param `images`:** The settings' images that are ready, by id.
+- **Returns:** The settings to render.
+- **Calls:** [`online-store.chooseAccentForeground`](online-store.md#chooseaccentforeground)
+- **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
+- **See:** `chooseAccentForeground` — the text on the button colour.

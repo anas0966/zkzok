@@ -1,7 +1,9 @@
 /**
  * A store to browse (P3-04a): set up, with active products (Arabic, translated into English,
  * with images), a manual and an automated collection, a sale and a sold-out product, and its
- * local host registered for `wrangler dev`. The end-to-end tests use it, and so does
+ * local host registered for `wrangler dev`, and published theme settings (P3-04b: an
+ * announcement, values, a story with its image, a button colour, the featured collection and
+ * the footer's line; the hero keeps the theme's own heading). The end-to-end tests use it, and so does
  * `node apps/storefront/e2e/seed-store.ts` to look at the theme by hand.
  * @module storefront
  */
@@ -18,6 +20,7 @@ import {
   readMediaConfig,
   requestMediaUpload,
 } from '@zkzok/core/media';
+import { publishTheme, saveThemeDraft } from '@zkzok/core/online-store';
 import { createSetUpStore } from '@zkzok/core/testing';
 import { closeDatabaseClient, createDatabaseClient, type DatabaseClient } from '@zkzok/db';
 import { createPng, uploadWithForm } from '@zkzok/testing/images';
@@ -141,6 +144,28 @@ export async function seedStore(): Promise<SeededStore> {
       kind: 'automated',
       conditions: [{ field: 'product_type', operator: 'equals', value: 'قمصان' }],
     });
+    await saveThemeDraft(client, owner, store.id, {
+      accent: '#0f766e',
+      announcement: {
+        text: { ar: 'توصيل مجاني للطلبات فوق 50 دينارًا', en: 'Free delivery over 50 JOD' },
+      },
+      values: [
+        { icon: 'truck', title: { ar: 'توصيل خلال يومين', en: 'Two-day delivery' } },
+        { icon: 'return', title: { ar: 'إرجاع خلال 14 يومًا', en: '14-day returns' } },
+      ],
+      story: {
+        eyebrow: { ar: 'قصتنا', en: 'Our story' },
+        heading: { ar: 'كتان من عمّان', en: 'Linen from Amman' },
+        text: { ar: 'نصنع قطعًا بسيطة تدوم.', en: 'We make simple pieces that last.' },
+        imageId: await uploadSeedImage(client, owner, store.id),
+      },
+      featured: {
+        heading: { ar: 'مختارات الكتان', en: 'Linen picks' },
+        collection: linen.collection.handle,
+      },
+      footer: { about: { ar: 'ملابس كتان من عمّان.', en: 'Linen clothing from Amman.' } },
+    });
+    await publishTheme(client, owner, store.id);
     const host = `${subdomain}.localhost`;
     runWrangler([
       'kv',

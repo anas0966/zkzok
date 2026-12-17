@@ -2,7 +2,22 @@
 
 # Module `storefront`
 
-15 functions · calls into: i18n
+18 functions · calls into: i18n
+
+### `buildAccentStyle`
+
+Builds the small stylesheet that colours the buttons with the merchant's colour, and their text light or dark for contrast. The colour is checked again here, so nothing else can reach CSS.
+
+```ts
+buildAccentStyle(accent: ThemeAccent | null): string | null
+```
+
+- **File:** `apps/storefront/src/theme.ts:240`
+- **Param `accent`:** The published colour, or none.
+- **Returns:** The stylesheet, or null when there is no (valid) colour.
+- **Calls:** —
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **See:** `hashInlineStyle` — its fingerprint for the page's policy.
 
 ### `buildLocalePrefix`
 
@@ -12,7 +27,7 @@ The path prefix of a language: none for the store's default.
 buildLocalePrefix(locale: SupportedLocale, store: StoreLanguages): string
 ```
 
-- **File:** `apps/storefront/src/routes.ts:90`
+- **File:** `apps/storefront/src/routes.ts:104`
 - **Param `locale`:** The language.
 - **Param `store`:** The store's languages.
 - **Returns:** `''` or `/<locale>`.
@@ -82,7 +97,7 @@ createThemeEngine(options: ThemeEngineOptions): Liquid
 
 ### `handleStorefrontRequest`
 
-Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheet allowed by its fingerprint.
+Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints.
 
 ```ts
 handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>
@@ -93,13 +108,28 @@ handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fe
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
 - **See:** `readStoreHost` — the lookup.
 - **See:** `renderPlatformPage` — the platform's own pages.
 - **See:** `renderStorefrontPage` — the store's pages.
+
+### `hashInlineStyle`
+
+The fingerprint of an inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.
+
+```ts
+hashInlineStyle(text: string): Promise<string>
+```
+
+- **File:** `apps/storefront/src/theme.ts:201`
+- **Param `text`:** The `<style>` element's exact text.
+- **Returns:** `sha256-<base64>`.
+- **Calls:** —
+- **Called by:** [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **See:** `readThemeStyleHash` — the theme's stylesheet, fingerprinted once.
 
 ### `normalizeRequestHost`
 
@@ -114,6 +144,21 @@ normalizeRequestHost(hostname: string): string | null
 - **Returns:** The normalized host, or null when no store can live there.
 - **Calls:** —
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
+### `readPathLocale`
+
+Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.
+
+```ts
+readPathLocale(pathname: string): SupportedLocale | undefined
+```
+
+- **File:** `apps/storefront/src/routes.ts:55`
+- **Param `pathname`:** The request path.
+- **Returns:** The prefix's language, or undefined without one.
+- **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+- **See:** `readStorefrontRoute` — the page and its language, once the store is known.
 
 ### `readStorefrontCatalog`
 
@@ -137,7 +182,7 @@ Reads the page and language of a storefront path. Anything else (an unknown path
 readStorefrontRoute(pathname: string, store: StoreLanguages): StorefrontRoute
 ```
 
-- **File:** `apps/storefront/src/routes.ts:55`
+- **File:** `apps/storefront/src/routes.ts:69`
 - **Param `pathname`:** The request path.
 - **Param `store`:** The store's languages.
 - **Returns:** The route.
@@ -162,17 +207,18 @@ readStoreHost(table: StoreHostTable, host: string): Promise<StoreHostRecord | nu
 
 ### `readThemeStyleHash`
 
-The fingerprint of a theme's inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.
+The fingerprint of a theme's inline stylesheet, computed once per theme.
 
 ```ts
 readThemeStyleHash(theme: Theme): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:199`
+- **File:** `apps/storefront/src/theme.ts:216`
 - **Param `theme`:** The theme.
 - **Returns:** `sha256-<base64>`.
-- **Calls:** —
-- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+- **Calls:** [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle)
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **See:** `hashInlineStyle` — the fingerprint.
 
 ### `renderPlatformPage`
 
@@ -198,33 +244,36 @@ Reads a store's page: the page's data and its template. A product or collection 
 renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:163`
+- **File:** `apps/storefront/src/storefront-pages.ts:214`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.
 - **Param `url`:** The request URL.
 - **Returns:** The page.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
-- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
+- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `readStorefrontRoute` — which page a path asks for.
 - **See:** `renderThemePage` — the rendering.
+- **See:** `buildAccentStyle` — the theme's button colour (P3-04b).
 
 ### `renderThemePage`
 
 Renders one of the theme's pages: its template's sections inside the header and footer groups and the layout.
 
 ```ts
-renderThemePage(theme: Theme, page: ThemePageName, context: ThemeContext): Promise<string>
+renderThemePage(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:167`
+- **File:** `apps/storefront/src/theme.ts:169`
 - **Param `theme`:** The theme.
 - **Param `page`:** Which page template.
 - **Param `context`:** The page's objects (`shop`, `request`, `routes`, and the page's own).
+- **Param `accentStyle`:** The button colour's stylesheet (P3-04b), placed after the theme's.
 - **Returns:** The HTML document.
 - **Calls:** —
 - **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **See:** `buildAccentStyle` — the colour's stylesheet.
 - **See:** `readThemeStyleHash` — the stylesheet's fingerprint for the page's policy.
 
 ### `translateThemeText`

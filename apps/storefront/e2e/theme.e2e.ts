@@ -106,3 +106,35 @@ test('switches language on the same page, and shows a sold-out product as unavai
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wool Blend Scarf');
   await expect(page.getByText('Currently unavailable')).toBeVisible();
 });
+
+test('shows the theme settings the merchant published, in each language', async ({
+  page,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const english = locale === 'en';
+  const readViolations = await openStore(page);
+  await page.goto(`http://${store.host}${english ? '/en' : ''}/`);
+  await expect(page.locator('.announcement')).toHaveText(
+    english ? 'Free delivery over 50 JOD' : 'توصيل مجاني للطلبات فوق 50 دينارًا',
+  );
+  await expect(page.locator('.values__item')).toHaveCount(2);
+  await expect(
+    page.getByRole('heading', { name: english ? 'Linen from Amman' : 'كتان من عمّان' }),
+  ).toBeVisible();
+  await expect(page.locator('.story img')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: english ? 'Linen picks' : 'مختارات الكتان' }),
+  ).toBeVisible();
+  // The featured products are the linen collection's four.
+  await expect(page.locator('.section .card')).toHaveCount(4);
+  await expect(page.locator('.footer__about')).toHaveText(
+    english ? 'Linen clothing from Amman.' : 'ملابس كتان من عمّان.',
+  );
+  // The merchant's colour reaches the buttons through the second, fingerprinted style.
+  const accent = await page
+    .locator('.hero .button--primary')
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(accent).toBe('rgb(15, 118, 110)');
+  await expectNoAccessibilityViolations(page, testInfo);
+  expect(await readViolations()).toEqual([]);
+});
