@@ -39,6 +39,6 @@
     "@zkzok/testing": "workspace:*",
     "jsdom": "31.3.0",
     "tailwindcss": "4.3.5",
-    "vite": "8.4.3"
+    "vite": "8.4.4"
   }
 }
