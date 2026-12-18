@@ -8,3 +8,5 @@ packages/ui/src/tokens/figma-export.json
 packages/ui/src/tokens/text-styles.ts
 apps/admin/src/graphql/schema.graphql
 apps/admin/src/graphql/graphql-env.d.ts
+apps/storefront/public/islands
+apps/storefront/themes/default/islands.json

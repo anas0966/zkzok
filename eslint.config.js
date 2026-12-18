@@ -217,6 +217,8 @@ export default tseslint.config(
       '**/.turbo/**',
       // Wrangler's local state and bundles (P3-02).
       '**/.wrangler/**',
+      // The storefront's built islands (P3-05a): esbuild's minified output, not committed.
+      'apps/storefront/public/islands/**',
       '**/*.d.ts',
       'docs/**',
       '**/test/fixtures/**',

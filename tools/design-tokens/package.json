@@ -12,5 +12,8 @@
   "devDependencies": {
     "@tailwindcss/node": "4.3.5",
     "tailwindcss": "4.3.5"
+  },
+  "exports": {
+    "./contrast": "./src/contrast.ts"
   }
 }

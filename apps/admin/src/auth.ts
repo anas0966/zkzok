@@ -484,14 +484,3 @@ export function readTotpSecret(totpUri: string): string {
     return '';
   }
 }
-
-/**
- * Keeps a post-sign-in destination only when it is a path inside the admin (no open
- * redirect to another site).
- *
- * @param value - The `redirect` search parameter.
- * @returns The path, or `/`.
- */
-export function readSafeRedirectPath(value: unknown): string {
-  return typeof value === 'string' && /^\/(?![/\\])/.test(value) ? value : '/';
-}

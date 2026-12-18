@@ -93,7 +93,7 @@ calculateContrastRatio(first: string, second: string): number
 - **Param `second`:** Second colour.
 - **Returns:** Ratio from 1 (same colour) to 21 (black on white).
 - **Calls:** [`design-tokens.calculateRelativeLuminance`](design-tokens.md#calculaterelativeluminance)
-- **Called by:** [`design-tokens.checkContrastPairs`](design-tokens.md#checkcontrastpairs)
+- **Called by:** [`design-tokens.checkContrastPairs`](design-tokens.md#checkcontrastpairs), [`online-store.chooseAccentForeground`](online-store.md#chooseaccentforeground)
 - **See:** `calculateRelativeLuminance` — luminance of each colour.
 
 ### `calculateRelativeLuminance`

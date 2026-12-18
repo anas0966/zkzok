@@ -1,17 +1,16 @@
 {%- comment -%}
   The header (26–28, 71, 75; phone 226/227): the store's name, its collections as navigation
   (menus come with P3-06), search, and the other language. On phones the navigation opens in
-  a drawer (a native disclosure, no script).
+  a drawer (a native disclosure). Islands (P3-05a): search suggestions, and menus that close
+  with Escape or a click outside. The language and market picker is links (no script needed).
 {%- endcomment -%}
 <header class="header">
   <div class="page-width header__bar">
+    <details-dismiss class="drawer-host">
     <details class="drawer">
       <summary aria-label="{{ 'header.menu' | t }}">{% render 'snippets/icon', name: 'menu' %}</summary>
       <div class="drawer__panel">
-        <form class="search-form" action="{{ routes.search }}" method="get" role="search">
-          <label class="visually-hidden" for="drawer-search">{{ 'header.search' | t }}</label>
-          <input class="input" id="drawer-search" type="search" name="q" placeholder="{{ 'header.search_placeholder' | t }}">
-        </form>
+        {%- render 'snippets/search-form', id: 'drawer-search', class: 'search-form' -%}
         <nav aria-label="{{ 'header.navigation' | t }}">
           <ul>
             {%- for collection in nav_collections limit: 8 -%}
@@ -21,6 +20,7 @@
         </nav>
       </div>
     </details>
+    </details-dismiss>
     <a class="header__logo" href="{{ routes.root }}">{{ shop.name }}</a>
     <nav class="header__nav" aria-label="{{ 'header.navigation' | t }}">
       <ul>
@@ -29,17 +29,32 @@
         {%- endfor -%}
       </ul>
     </nav>
-    <form class="header__search" action="{{ routes.search }}" method="get" role="search">
-      <label class="visually-hidden" for="header-search">{{ 'header.search' | t }}</label>
-      <input class="input" id="header-search" type="search" name="q" placeholder="{{ 'header.search_placeholder' | t }}">
-    </form>
+    {%- render 'snippets/search-form', id: 'header-search', class: 'header__search' -%}
     <div class="header__tools">
       <a class="header__search-link" href="{{ routes.search }}" aria-label="{{ 'header.search' | t }}">{% render 'snippets/icon', name: 'search' %}</a>
-      {%- for language in routes.languages -%}
-        {%- unless language.current -%}
-        <a href="{{ language.url }}" hreflang="{{ language.locale }}" lang="{{ language.locale }}">{% render 'snippets/icon', name: 'globe' %}<span class="visually-hidden">{{ 'header.language' | t }}: </span>{{ language.name }}</a>
-        {%- endunless -%}
-      {%- endfor -%}
+      <details-dismiss class="locale-picker">
+        <details>
+          <summary><span class="visually-hidden">{{ 'header.locale_label' | t }}: </span>{% render 'snippets/icon', name: 'globe' %}<span dir="ltr">{{ request.locale | upcase }} · {{ shop.market.currency }}</span></summary>
+          <div class="locale-picker__panel">
+            <p class="locale-picker__heading">{{ 'header.language' | t }}</p>
+            <ul role="list">
+              {%- for language in routes.languages -%}
+              <li><a href="{{ language.url }}" hreflang="{{ language.locale }}" lang="{{ language.locale }}"{% if language.current %} aria-current="true"{% endif %}>{{ language.name }}</a></li>
+              {%- endfor -%}
+            </ul>
+            {%- if routes.markets.size > 1 -%}
+            <p class="locale-picker__heading">{{ 'header.market' | t }}</p>
+            <ul role="list">
+              {%- for market in routes.markets -%}
+              <li><a href="{{ market.url }}"{% if market.current %} aria-current="true"{% endif %}>{{ market.name }} · {{ market.currency }}</a></li>
+              {%- endfor -%}
+            </ul>
+            {%- endif -%}
+          </div>
+        </details>
+      </details-dismiss>
     </div>
   </div>
 </header>
+<script type="module" src="{{ 'details-dismiss' | island }}"></script>
+<script type="module" src="{{ 'search-suggest' | island }}"></script>

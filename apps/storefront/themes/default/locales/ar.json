@@ -49,5 +49,13 @@
   "footer.copyright": "© {year} {store}",
   "footer.powered": "مدعوم من zkzok",
   "sort.featured": "المميز",
-  "values.label": "لماذا تتسوق معنا"
+  "values.label": "لماذا تتسوق معنا",
+  "product.choose": "اختيار",
+  "product.combination_missing": "هذا الاختيار غير متوفر",
+  "product.show_image": "الصورة {number} من {count}",
+  "header.suggestions": "اقتراحات",
+  "header.locale_label": "اللغة والعملة",
+  "header.market": "البلد والعملة",
+  "search.all_results": "كل النتائج لـ “{query}”",
+  "search.suggest_status": "{count, plural, zero {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}"
 }

@@ -8,6 +8,7 @@ import { Link, Outlet, useNavigate, useRouterState, useSearch } from '@tanstack/
 import { findPasswordPolicyProblems } from '@zkzok/core/identity/password-policy';
 import { useI18n } from '@zkzok/i18n/react';
 import { Alert, Button, Checkbox, FormField, Icon, Input, type IconName } from '@zkzok/ui';
+import { readSafeRedirectPath } from '@zkzok/ui/paths';
 import { useEffect, useState } from 'react';
 import {
   AuthErrorAlert,
@@ -17,7 +18,6 @@ import {
   PasswordRules,
 } from './auth-parts.tsx';
 import {
-  readSafeRedirectPath,
   requestPasswordReset,
   resetPassword,
   sendVerificationCode,

@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-21 functions · calls into: catalog, core, db, media
+21 functions · calls into: catalog, core, db, design-tokens, media
 
 ### `buildImageSources`
 
@@ -42,11 +42,12 @@ Chooses the text colour on a button colour: whichever of white or black contrast
 chooseAccentForeground(hex: string): AccentForeground
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:155`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:143`
 - **Param `hex`:** The button colour, `#rrggbb`.
 - **Returns:** `light` for white text, `dark` for black.
-- **Calls:** —
+- **Calls:** [`design-tokens.calculateContrastRatio`](design-tokens.md#calculatecontrastratio)
 - **Called by:** [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
+- **See:** `calculateContrastRatio` — the WCAG ratio, shared with the design tokens' check.
 
 ### `chooseStorefrontLocale`
 
@@ -190,7 +191,7 @@ Lists the images settings use, so they can be checked as the store's own and ope
 listThemeSettingsMedia(settings: ThemeSettings): string[]
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:124`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:125`
 - **Param `settings`:** The settings.
 - **Returns:** The image ids, each once.
 - **Calls:** —
@@ -204,7 +205,7 @@ Validates settings a merchant saves.
 parseThemeSettings(input: unknown): ThemeSettings
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:95`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:96`
 - **Param `input`:** What was sent.
 - **Returns:** The settings, trimmed and colours in lower case.
 - **Throws:** ThemeError `VALIDATION` naming the field (`hero.heading.ar`).
@@ -268,7 +269,7 @@ Reads settings stored earlier, key by key: a key that no longer fits the schema 
 readStoredThemeSettings(value: unknown): ThemeSettings
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:106`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:107`
 - **Param `value`:** The stored JSON.
 - **Returns:** The settings still valid.
 - **Calls:** —
@@ -333,7 +334,7 @@ Shows settings in the shopper's language: each text in it, else in the store's l
 translateThemeSettings(settings: ThemeSettings, locale: StorefrontLanguage, defaultLocale: StorefrontLanguage, images: ReadonlyMap<string, StorefrontImage>): PublicThemeSettings
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:198`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:185`
 - **Param `settings`:** The published settings.
 - **Param `locale`:** The shopper's language.
 - **Param `defaultLocale`:** The store's language.

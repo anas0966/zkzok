@@ -11,12 +11,39 @@ import {
   TOKEN,
 } from './fake-platform-api.ts';
 
+const sizeVariant = (
+  size: string,
+  amountMinor: number,
+  available: boolean,
+  compareAt?: number,
+) => ({
+  id: `v-shirt-${size}`,
+  optionValues: [size],
+  title: size,
+  sku: null,
+  price: {
+    amount: { amountMinor, currency: 'JOD' as const },
+    compareAt: compareAt ? { amountMinor: compareAt, currency: 'JOD' as const } : null,
+  },
+  available,
+});
 const shirt = buildFakeProduct('linen-shirt', 'قميص كتان', 25_000, {
   price: {
     min: { amountMinor: 25_000, currency: 'JOD' },
     max: { amountMinor: 27_500, currency: 'JOD' },
     compareAt: { amountMinor: 30_000, currency: 'JOD' },
   },
+  options: [
+    {
+      name: 'المقاس',
+      values: ['M', 'L', 'XL'].map((size) => ({ value: size, label: size })),
+    },
+  ],
+  variants: [
+    sizeVariant('M', 25_000, true, 30_000),
+    sizeVariant('L', 27_500, true),
+    sizeVariant('XL', 27_500, false),
+  ],
 });
 const products = [
   shirt,
@@ -85,7 +112,14 @@ describe('the store’s pages', () => {
     // The inline stylesheet is the only inline CSS allowed, by its fingerprint.
     expect(policy).toMatch(/style-src 'self' 'sha256-[^']+'/u);
     expect(html).not.toContain('style="');
-    expect(html).not.toContain('<script');
+    // Scripts are the theme's islands only, from the store's own origin, never inline.
+    const scripts = html.match(/<script[^>]*>[^<]*<\/script>/gu) ?? [];
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const script of scripts) {
+      expect(script).toMatch(
+        /^<script type="module" src="\/islands\/[a-z-]+\.[0-9a-f]{10}\.js"><\/script>$/u,
+      );
+    }
   });
 
   it('shows the English pages under /en, with English links', async () => {
@@ -101,12 +135,30 @@ describe('the store’s pages', () => {
     const { status, html } = await openPage('/products/linen-shirt');
     expect(status).toBe(200);
     expect(html).toContain('<title>قميص كتان – Urban Threads</title>');
+    // The first variant that can be bought: its price, compare-at price and saving.
     expect(html).toContain('25.000');
-    expect(html).toContain('27.500');
+    expect(html).toContain('30.000');
     expect(html).toContain('وفّر 16%');
     expect(html).toContain('fetchpriority="high"');
     expect(html).toContain('<p>وصف</p>');
     expect(html).toMatch(/<button[^>]*disabled>أضف إلى السلة<\/button>/u);
+  });
+
+  it('opens on the variant the address names, and crosses out what cannot be bought', async () => {
+    const { html } = await openPage('/products/linen-shirt?variant=v-shirt-L');
+    expect(html).toMatch(/data-variant-price>[^<]*27\.500/u);
+    expect(html).toMatch(/data-variant-save hidden>/u);
+    expect(html).toMatch(/value="L" data-label="L" checked/u);
+    expect(html).toMatch(/swatch is-unavailable">\s*<input[^>]*value="XL"/u);
+    // Without JavaScript the options are a form that reloads on the choice.
+    expect(html).toContain(
+      '<form class="variant-form" method="get" action="/products/linen-shirt">',
+    );
+    const byValues = await openPage('/products/linen-shirt?option0=XL');
+    expect(byValues.html).toMatch(/value="XL" data-label="XL" checked/u);
+    expect(byValues.html).toContain('stock--out');
+    // Every variant for the island, escaped inside its attribute.
+    expect(html).toMatch(/data-variants="\[\{&#34;id&#34;:&#34;v-shirt-M&#34;/u);
   });
 
   it('escapes what the store wrote', async () => {

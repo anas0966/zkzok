@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-18 functions · calls into: i18n
+25 functions · calls into: i18n, stores, ui
 
 ### `buildAccentStyle`
 
@@ -12,7 +12,7 @@ Builds the small stylesheet that colours the buttons with the merchant's colour,
 buildAccentStyle(accent: ThemeAccent | null): string | null
 ```
 
-- **File:** `apps/storefront/src/theme.ts:240`
+- **File:** `apps/storefront/src/theme.ts:265`
 - **Param `accent`:** The published colour, or none.
 - **Returns:** The stylesheet, or null when there is no (valid) colour.
 - **Calls:** —
@@ -27,13 +27,48 @@ The path prefix of a language: none for the store's default.
 buildLocalePrefix(locale: SupportedLocale, store: StoreLanguages): string
 ```
 
-- **File:** `apps/storefront/src/routes.ts:104`
+- **File:** `apps/storefront/src/routes.ts:108`
 - **Param `locale`:** The language.
 - **Param `store`:** The store's languages.
 - **Returns:** `''` or `/<locale>`.
 - **Calls:** —
-- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Called by:** [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **See:** `readStorefrontRoute` — reads it back.
+
+### `buildMarketChoiceUrl`
+
+Builds the link that chooses a market and comes back to a page.
+
+```ts
+buildMarketChoiceUrl(country: string, returnPath: string): string
+```
+
+- **File:** `apps/storefront/src/market.ts:42`
+- **Param `country`:** The market's country code.
+- **Param `returnPath`:** The page to come back to (path and query).
+- **Returns:** `/market?country=…&return=…`.
+- **Calls:** —
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **See:** `readMarketChoice` — its answer.
+
+### `buildSearchSuggestions`
+
+Suggests products for a search in the store, in the page's language and market.
+
+```ts
+buildSearchSuggestions(api: PlatformApiClient, theme: Theme, store: PlatformStore, locale: SupportedLocale, url: URL): Promise<SearchSuggestions>
+```
+
+- **File:** `apps/storefront/src/suggestions.ts:46`
+- **Param `api`:** The platform API client.
+- **Param `theme`:** The store's theme (its texts).
+- **Param `store`:** The public store.
+- **Param `locale`:** The page's language.
+- **Param `url`:** The request URL (`q`).
+- **Returns:** The suggestions (none under two letters).
+- **Throws:** PlatformApiUnavailableError when the platform cannot answer.
+- **Calls:** [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.translateThemeText`](storefront.md#translatethemetext), [`stores.formatMinorRange`](stores.md#formatminorrange)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `buildStorefrontSecurityHeaders`
 
@@ -63,6 +98,23 @@ buildStoreHostKey(host: string): string
 - **Calls:** —
 - **Called by:** [`storefront.readStoreHost`](storefront.md#readstorehost)
 - **See:** `readStoreHost` — reads it.
+
+### `chooseInitialVariant`
+
+Chooses the variant a product page opens on: the one the address names (`variant=<id>`, else `option0=…&option1=…`), else the first that can be bought, else the first.
+
+```ts
+chooseInitialVariant(variants: readonly V[], optionCount: number, query: URLSearchParams): V | null
+```
+
+- **File:** `apps/storefront/src/variant-selection.ts:62`
+- **Param `variants`:** The product's variants.
+- **Param `optionCount`:** How many options the product has.
+- **Param `query`:** The page's query.
+- **Returns:** The variant, or null for a product without variants.
+- **Calls:** [`storefront.findSelectedVariant`](storefront.md#findselectedvariant)
+- **Called by:** —
+- **See:** `findSelectedVariant` — the match on option values.
 
 ### `createPlatformApiClient`
 
@@ -95,26 +147,59 @@ createThemeEngine(options: ThemeEngineOptions): Liquid
 - **Called by:** —
 - **See:** `renderPlatformPage` — renders the platform's own pages with it.
 
+### `describeOptionChoices`
+
+Describes each option's values for the chosen variant: which is selected, and which can still be bought when only that option changes (the others are crossed out, 28/230).
+
+```ts
+describeOptionChoices(options: readonly SelectableOption[], variants: readonly SelectableVariant[], selected: readonly (string | undefined)[]): OptionChoice[][]
+```
+
+- **File:** `apps/storefront/src/variant-selection.ts:88`
+- **Param `options`:** The product's options.
+- **Param `variants`:** Its variants.
+- **Param `selected`:** The chosen value of each option, in option order.
+- **Returns:** The choices of each option, in order.
+- **Calls:** [`storefront.findSelectedVariant`](storefront.md#findselectedvariant)
+- **Called by:** —
+
+### `findSelectedVariant`
+
+Finds the variant with exactly the chosen value of every option.
+
+```ts
+findSelectedVariant(variants: readonly V[], selected: readonly (string | undefined)[]): V | null
+```
+
+- **File:** `apps/storefront/src/variant-selection.ts:39`
+- **Param `variants`:** The product's variants.
+- **Param `selected`:** The chosen value of each option, in option order.
+- **Returns:** The variant, or null when none has them all.
+- **Calls:** —
+- **Called by:** [`storefront.chooseInitialVariant`](storefront.md#chooseinitialvariant), [`storefront.describeOptionChoices`](storefront.md#describeoptionchoices)
+
 ### `handleStorefrontRequest`
 
-Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints.
+Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a).
 
 ```ts
 handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:134`
+- **File:** `apps/storefront/src/handler.ts:121`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
 - **See:** `readStoreHost` — the lookup.
 - **See:** `renderPlatformPage` — the platform's own pages.
 - **See:** `renderStorefrontPage` — the store's pages.
+- **See:** `readMarketChoice` — the market picker.
+- **See:** `buildSearchSuggestions` — the search suggestions.
 
 ### `hashInlineStyle`
 
@@ -124,7 +209,7 @@ The fingerprint of an inline stylesheet, for the page's Content-Security-Policy 
 hashInlineStyle(text: string): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:201`
+- **File:** `apps/storefront/src/theme.ts:226`
 - **Param `text`:** The `<style>` element's exact text.
 - **Returns:** `sha256-<base64>`.
 - **Calls:** —
@@ -145,6 +230,38 @@ normalizeRequestHost(hostname: string): string | null
 - **Calls:** —
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
+### `readMarketChoice`
+
+Reads a market choice: the cookie to set (none for a code that is not a country's), and the page to go back to, on this site only (no open redirect).
+
+```ts
+readMarketChoice(url: URL): {
+  readonly cookie: string | null;
+  readonly location: string;
+}
+```
+
+- **File:** `apps/storefront/src/market.ts:55`
+- **Param `url`:** The `/market` request's URL.
+- **Returns:** The `Set-Cookie` value or null, and the path to return to.
+- **Calls:** [`ui.readSafeRedirectPath`](ui.md#readsaferedirectpath)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+- **See:** `readSafeRedirectPath` — the same rule as the admin's.
+
+### `readMarketCookie`
+
+Reads the market the shopper chose (the `market` cookie). Only a country code is kept; the platform then accepts it only if the store sells there.
+
+```ts
+readMarketCookie(request: Request): { market?: string }
+```
+
+- **File:** `apps/storefront/src/market.ts:25`
+- **Param `request`:** The request.
+- **Returns:** The market, if any.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
 ### `readPathLocale`
 
 Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.
@@ -153,7 +270,7 @@ Reads the language a path's prefix names, before the store's languages are known
 readPathLocale(pathname: string): SupportedLocale | undefined
 ```
 
-- **File:** `apps/storefront/src/routes.ts:55`
+- **File:** `apps/storefront/src/routes.ts:56`
 - **Param `pathname`:** The request path.
 - **Returns:** The prefix's language, or undefined without one.
 - **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale)
@@ -182,12 +299,12 @@ Reads the page and language of a storefront path. Anything else (an unknown path
 readStorefrontRoute(pathname: string, store: StoreLanguages): StorefrontRoute
 ```
 
-- **File:** `apps/storefront/src/routes.ts:69`
+- **File:** `apps/storefront/src/routes.ts:70`
 - **Param `pathname`:** The request path.
 - **Param `store`:** The store's languages.
 - **Returns:** The route.
 - **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale)
-- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 
 ### `readStoreHost`
 
@@ -213,7 +330,7 @@ The fingerprint of a theme's inline stylesheet, computed once per theme.
 readThemeStyleHash(theme: Theme): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:216`
+- **File:** `apps/storefront/src/theme.ts:241`
 - **Param `theme`:** The theme.
 - **Returns:** `sha256-<base64>`.
 - **Calls:** [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle)
@@ -244,14 +361,14 @@ Reads a store's page: the page's data and its template. A product or collection 
 renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:214`
+- **File:** `apps/storefront/src/storefront-pages.ts:293`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.
 - **Param `url`:** The request URL.
 - **Returns:** The page.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
-- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
+- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `readStorefrontRoute` — which page a path asks for.
 - **See:** `renderThemePage` — the rendering.
@@ -265,7 +382,7 @@ Renders one of the theme's pages: its template's sections inside the header and 
 renderThemePage(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:169`
+- **File:** `apps/storefront/src/theme.ts:190`
 - **Param `theme`:** The theme.
 - **Param `page`:** Which page template.
 - **Param `context`:** The page's objects (`shop`, `request`, `routes`, and the page's own).
@@ -284,11 +401,11 @@ Translates one of the theme's texts outside a template (the page title, for exam
 translateThemeText(theme: Theme, locale: SupportedLocale, key: string, values: Readonly<Record<string, string | number>> = {}): string
 ```
 
-- **File:** `apps/storefront/src/theme.ts:107`
+- **File:** `apps/storefront/src/theme.ts:114`
 - **Param `theme`:** The theme.
 - **Param `locale`:** The language.
 - **Param `key`:** The message key.
 - **Param `values`:** Its values.
 - **Returns:** The text.
 - **Calls:** [`i18n.createTranslator`](i18n.md#createtranslator)
-- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Called by:** [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)

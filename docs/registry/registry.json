@@ -4820,29 +4820,6 @@
       ]
     },
     {
-      "id": "admin.readSafeRedirectPath",
-      "name": "readSafeRedirectPath",
-      "module": "admin",
-      "file": "apps/admin/src/auth.ts",
-      "line": 495,
-      "signature": "(value: unknown): string",
-      "summary": "Keeps a post-sign-in destination only when it is a path inside the admin (no open redirect to another site).",
-      "params": [
-        {
-          "name": "value",
-          "description": "The `redirect` search parameter."
-        }
-      ],
-      "returns": "The path, or `/`.",
-      "throws": [],
-      "see": [],
-      "calls": [],
-      "calledBy": [
-        "admin.SignInPage",
-        "admin.TwoFactorChallengePage"
-      ]
-    },
-    {
       "id": "admin.readSaveError",
       "name": "readSaveError",
       "module": "admin",
@@ -5905,10 +5882,10 @@
       "see": [],
       "calls": [
         "admin.isPasskeySupported",
-        "admin.readSafeRedirectPath",
         "admin.readSignInSearch",
         "admin.signInWithEmail",
-        "i18n.useI18n"
+        "i18n.useI18n",
+        "ui.readSafeRedirectPath"
       ],
       "calledBy": []
     },
@@ -6782,11 +6759,11 @@
         }
       ],
       "calls": [
-        "admin.readSafeRedirectPath",
         "admin.readSignInSearch",
         "admin.verifyBackupCode",
         "admin.verifyTwoFactorCode",
-        "i18n.useI18n"
+        "i18n.useI18n",
+        "ui.readSafeRedirectPath"
       ],
       "calledBy": []
     },
@@ -12495,7 +12472,8 @@
         "design-tokens.calculateRelativeLuminance"
       ],
       "calledBy": [
-        "design-tokens.checkContrastPairs"
+        "design-tokens.checkContrastPairs",
+        "online-store.chooseAccentForeground"
       ]
     },
     {
@@ -13397,7 +13375,8 @@
         "admin.LocationDialog",
         "admin.MarketPricesPanel",
         "admin.StoresPage",
-        "admin.formatLocationPlace"
+        "admin.formatLocationPlace",
+        "storefront.renderStorefrontPage"
       ]
     },
     {
@@ -17869,7 +17848,7 @@
       "name": "chooseAccentForeground",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 155,
+      "line": 143,
       "signature": "(hex: string): AccentForeground",
       "summary": "Chooses the text colour on a button colour: whichever of white or black contrasts more.",
       "params": [
@@ -17880,8 +17859,15 @@
       ],
       "returns": "`light` for white text, `dark` for black.",
       "throws": [],
-      "see": [],
-      "calls": [],
+      "see": [
+        {
+          "target": "calculateContrastRatio",
+          "reason": "the WCAG ratio, shared with the design tokens' check."
+        }
+      ],
+      "calls": [
+        "design-tokens.calculateContrastRatio"
+      ],
       "calledBy": [
         "online-store.translateThemeSettings"
       ]
@@ -18154,7 +18140,7 @@
       "name": "listThemeSettingsMedia",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 124,
+      "line": 125,
       "signature": "(settings: ThemeSettings): string[]",
       "summary": "Lists the images settings use, so they can be checked as the store's own and opened to the public with the published version.",
       "params": [
@@ -18178,7 +18164,7 @@
       "name": "parseThemeSettings",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 95,
+      "line": 96,
       "signature": "(input: unknown): ThemeSettings",
       "summary": "Validates settings a merchant saves.",
       "params": [
@@ -18306,7 +18292,7 @@
       "name": "readStoredThemeSettings",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 106,
+      "line": 107,
       "signature": "(value: unknown): ThemeSettings",
       "summary": "Reads settings stored earlier, key by key: a key that no longer fits the schema (it changed since) is dropped, so a store never breaks over an old value.",
       "params": [
@@ -18431,7 +18417,7 @@
       "name": "translateThemeSettings",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 198,
+      "line": 185,
       "signature": "(settings: ThemeSettings, locale: StorefrontLanguage, defaultLocale: StorefrontLanguage, images: ReadonlyMap<string, StorefrontImage>): PublicThemeSettings",
       "summary": "Shows settings in the shopper's language: each text in it, else in the store's language, else nothing (the theme then uses its own text); images as their sources.",
       "params": [
@@ -20265,7 +20251,7 @@
       "name": "buildAccentStyle",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 240,
+      "line": 265,
       "signature": "(accent: ThemeAccent | null): string | null",
       "summary": "Builds the small stylesheet that colours the buttons with the merchant's colour, and their text light or dark for contrast. The colour is checked again here, so nothing else can reach CSS.",
       "params": [
@@ -20292,7 +20278,7 @@
       "name": "buildLocalePrefix",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 104,
+      "line": 108,
       "signature": "(locale: SupportedLocale, store: StoreLanguages): string",
       "summary": "The path prefix of a language: none for the store's default.",
       "params": [
@@ -20315,7 +20301,83 @@
       ],
       "calls": [],
       "calledBy": [
+        "storefront.buildSearchSuggestions",
         "storefront.renderStorefrontPage"
+      ]
+    },
+    {
+      "id": "storefront.buildMarketChoiceUrl",
+      "name": "buildMarketChoiceUrl",
+      "module": "storefront",
+      "file": "apps/storefront/src/market.ts",
+      "line": 42,
+      "signature": "(country: string, returnPath: string): string",
+      "summary": "Builds the link that chooses a market and comes back to a page.",
+      "params": [
+        {
+          "name": "country",
+          "description": "The market's country code."
+        },
+        {
+          "name": "returnPath",
+          "description": "The page to come back to (path and query)."
+        }
+      ],
+      "returns": "`/market?country=…&return=…`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readMarketChoice",
+          "reason": "its answer."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
+      "id": "storefront.buildSearchSuggestions",
+      "name": "buildSearchSuggestions",
+      "module": "storefront",
+      "file": "apps/storefront/src/suggestions.ts",
+      "line": 46,
+      "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, locale: SupportedLocale, url: URL): Promise<SearchSuggestions>",
+      "summary": "Suggests products for a search in the store, in the page's language and market.",
+      "params": [
+        {
+          "name": "api",
+          "description": "The platform API client."
+        },
+        {
+          "name": "theme",
+          "description": "The store's theme (its texts)."
+        },
+        {
+          "name": "store",
+          "description": "The public store."
+        },
+        {
+          "name": "locale",
+          "description": "The page's language."
+        },
+        {
+          "name": "url",
+          "description": "The request URL (`q`)."
+        }
+      ],
+      "returns": "The suggestions (none under two letters).",
+      "throws": [
+        "PlatformApiUnavailableError when the platform cannot answer."
+      ],
+      "see": [],
+      "calls": [
+        "storefront.buildLocalePrefix",
+        "storefront.translateThemeText",
+        "stores.formatMinorRange"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
       ]
     },
     {
@@ -20364,6 +20426,41 @@
       "calledBy": [
         "storefront.readStoreHost"
       ]
+    },
+    {
+      "id": "storefront.chooseInitialVariant",
+      "name": "chooseInitialVariant",
+      "module": "storefront",
+      "file": "apps/storefront/src/variant-selection.ts",
+      "line": 62,
+      "signature": "(variants: readonly V[], optionCount: number, query: URLSearchParams): V | null",
+      "summary": "Chooses the variant a product page opens on: the one the address names (`variant=<id>`, else `option0=…&option1=…`), else the first that can be bought, else the first.",
+      "params": [
+        {
+          "name": "variants",
+          "description": "The product's variants."
+        },
+        {
+          "name": "optionCount",
+          "description": "How many options the product has."
+        },
+        {
+          "name": "query",
+          "description": "The page's query."
+        }
+      ],
+      "returns": "The variant, or null for a product without variants.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findSelectedVariant",
+          "reason": "the match on option values."
+        }
+      ],
+      "calls": [
+        "storefront.findSelectedVariant"
+      ],
+      "calledBy": []
     },
     {
       "id": "storefront.createPlatformApiClient",
@@ -20421,13 +20518,70 @@
       "calledBy": []
     },
     {
+      "id": "storefront.describeOptionChoices",
+      "name": "describeOptionChoices",
+      "module": "storefront",
+      "file": "apps/storefront/src/variant-selection.ts",
+      "line": 88,
+      "signature": "(options: readonly SelectableOption[], variants: readonly SelectableVariant[], selected: readonly (string | undefined)[]): OptionChoice[][]",
+      "summary": "Describes each option's values for the chosen variant: which is selected, and which can still be bought when only that option changes (the others are crossed out, 28/230).",
+      "params": [
+        {
+          "name": "options",
+          "description": "The product's options."
+        },
+        {
+          "name": "variants",
+          "description": "Its variants."
+        },
+        {
+          "name": "selected",
+          "description": "The chosen value of each option, in option order."
+        }
+      ],
+      "returns": "The choices of each option, in order.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "storefront.findSelectedVariant"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "storefront.findSelectedVariant",
+      "name": "findSelectedVariant",
+      "module": "storefront",
+      "file": "apps/storefront/src/variant-selection.ts",
+      "line": 39,
+      "signature": "(variants: readonly V[], selected: readonly (string | undefined)[]): V | null",
+      "summary": "Finds the variant with exactly the chosen value of every option.",
+      "params": [
+        {
+          "name": "variants",
+          "description": "The product's variants."
+        },
+        {
+          "name": "selected",
+          "description": "The chosen value of each option, in option order."
+        }
+      ],
+      "returns": "The variant, or null when none has them all.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.chooseInitialVariant",
+        "storefront.describeOptionChoices"
+      ]
+    },
+    {
       "id": "storefront.handleStorefrontRequest",
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 134,
+      "line": 121,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>",
-      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints.",
+      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a).",
       "params": [
         {
           "name": "request",
@@ -20464,15 +20618,27 @@
         {
           "target": "renderStorefrontPage",
           "reason": "the store's pages."
+        },
+        {
+          "target": "readMarketChoice",
+          "reason": "the market picker."
+        },
+        {
+          "target": "buildSearchSuggestions",
+          "reason": "the search suggestions."
         }
       ],
       "calls": [
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale",
+        "storefront.buildSearchSuggestions",
         "storefront.createPlatformApiClient",
         "storefront.normalizeRequestHost",
+        "storefront.readMarketChoice",
+        "storefront.readMarketCookie",
         "storefront.readPathLocale",
         "storefront.readStoreHost",
+        "storefront.readStorefrontRoute",
         "storefront.renderStorefrontPage"
       ],
       "calledBy": []
@@ -20482,7 +20648,7 @@
       "name": "hashInlineStyle",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 201,
+      "line": 226,
       "signature": "(text: string): Promise<string>",
       "summary": "The fingerprint of an inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.",
       "params": [
@@ -20528,11 +20694,62 @@
       ]
     },
     {
+      "id": "storefront.readMarketChoice",
+      "name": "readMarketChoice",
+      "module": "storefront",
+      "file": "apps/storefront/src/market.ts",
+      "line": 55,
+      "signature": "(url: URL): {\n  readonly cookie: string | null;\n  readonly location: string;\n}",
+      "summary": "Reads a market choice: the cookie to set (none for a code that is not a country's), and the page to go back to, on this site only (no open redirect).",
+      "params": [
+        {
+          "name": "url",
+          "description": "The `/market` request's URL."
+        }
+      ],
+      "returns": "The `Set-Cookie` value or null, and the path to return to.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readSafeRedirectPath",
+          "reason": "the same rule as the admin's."
+        }
+      ],
+      "calls": [
+        "ui.readSafeRedirectPath"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readMarketCookie",
+      "name": "readMarketCookie",
+      "module": "storefront",
+      "file": "apps/storefront/src/market.ts",
+      "line": 25,
+      "signature": "(request: Request): { market?: string }",
+      "summary": "Reads the market the shopper chose (the `market` cookie). Only a country code is kept; the platform then accepts it only if the store sells there.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request."
+        }
+      ],
+      "returns": "The market, if any.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.readPathLocale",
       "name": "readPathLocale",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 55,
+      "line": 56,
       "signature": "(pathname: string): SupportedLocale | undefined",
       "summary": "Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.",
       "params": [
@@ -20581,7 +20798,7 @@
       "name": "readStorefrontRoute",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 69,
+      "line": 70,
       "signature": "(pathname: string, store: StoreLanguages): StorefrontRoute",
       "summary": "Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.",
       "params": [
@@ -20601,6 +20818,7 @@
         "i18n.isSupportedLocale"
       ],
       "calledBy": [
+        "storefront.handleStorefrontRequest",
         "storefront.renderStorefrontPage"
       ]
     },
@@ -20642,7 +20860,7 @@
       "name": "readThemeStyleHash",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 216,
+      "line": 241,
       "signature": "(theme: Theme): Promise<string>",
       "summary": "The fingerprint of a theme's inline stylesheet, computed once per theme.",
       "params": [
@@ -20702,7 +20920,7 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 214,
+      "line": 293,
       "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product or collection that is not public renders the not-found template (status 404).",
       "params": [
@@ -20743,9 +20961,11 @@
       ],
       "calls": [
         "i18n.formatLanguageName",
+        "i18n.formatRegionName",
         "i18n.getTextDirection",
         "storefront.buildAccentStyle",
         "storefront.buildLocalePrefix",
+        "storefront.buildMarketChoiceUrl",
         "storefront.hashInlineStyle",
         "storefront.readStorefrontRoute",
         "storefront.readThemeStyleHash",
@@ -20761,7 +20981,7 @@
       "name": "renderThemePage",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 169,
+      "line": 190,
       "signature": "(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null): Promise<string>",
       "summary": "Renders one of the theme's pages: its template's sections inside the header and footer groups and the layout.",
       "params": [
@@ -20804,7 +21024,7 @@
       "name": "translateThemeText",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 107,
+      "line": 114,
       "signature": "(theme: Theme, locale: SupportedLocale, key: string, values: Readonly<Record<string, string | number>> = {}): string",
       "summary": "Translates one of the theme's texts outside a template (the page title, for example).",
       "params": [
@@ -20832,6 +21052,7 @@
         "i18n.createTranslator"
       ],
       "calledBy": [
+        "storefront.buildSearchSuggestions",
         "storefront.renderStorefrontPage"
       ]
     },
@@ -21246,7 +21467,8 @@
         "stores.formatMinorAmount"
       ],
       "calledBy": [
-        "admin.MarketPricesPanel"
+        "admin.MarketPricesPanel",
+        "storefront.buildSearchSuggestions"
       ]
     },
     {
@@ -23451,6 +23673,30 @@
       "calledBy": []
     },
     {
+      "id": "ui.readSafeRedirectPath",
+      "name": "readSafeRedirectPath",
+      "module": "ui",
+      "file": "packages/ui/src/paths.ts",
+      "line": 13,
+      "signature": "(value: unknown): string",
+      "summary": "Keeps a destination only when it is a path on the same site: it starts with one `/`, not `//` or `/\\\\`, which browsers read as another host (no open redirect).",
+      "params": [
+        {
+          "name": "value",
+          "description": "The destination asked for (a search parameter)."
+        }
+      ],
+      "returns": "The path, or `/`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.SignInPage",
+        "admin.TwoFactorChallengePage",
+        "storefront.readMarketChoice"
+      ]
+    },
+    {
       "id": "ui.Select",
       "name": "Select",
       "module": "ui",
@@ -24243,6 +24489,7 @@
       "catalog",
       "core",
       "db",
+      "design-tokens",
       "media"
     ],
     "permissions": [
@@ -24253,7 +24500,9 @@
     ],
     "registry": [],
     "storefront": [
-      "i18n"
+      "i18n",
+      "stores",
+      "ui"
     ],
     "stores": [
       "accounts",

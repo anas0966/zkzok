@@ -37,6 +37,8 @@ export interface Theme {
   readonly locales: Readonly<Record<SupportedLocale, MessageCatalog>>;
   /** The whole stylesheet, inlined in every page. */
   readonly stylesheet: string;
+  /** Its islands' built files by name (`islands.json`, ADR-0021). */
+  readonly islands: Readonly<Record<string, { readonly file: string }>>;
 }
 
 /** An amount of money as the API sends it. */
@@ -64,8 +66,8 @@ function isThemeMoney(value: unknown): value is ThemeMoney {
 const THEME_ENGINES = new WeakMap<Theme, Map<SupportedLocale, Liquid>>();
 
 /**
- * Returns the theme's engine for a language: its files, `t` from its messages, and `money`
- * in that language's conventions.
+ * Returns the theme's engine for a language: its files, `t` from its messages, `money` in
+ * that language's conventions, and `island` for its scripts (ADR-0021).
  *
  * @param theme - The theme.
  * @param locale - The page's language.
@@ -88,6 +90,11 @@ function readThemeEngine(theme: Theme, locale: SupportedLocale): Liquid {
       filters: {
         money: (value) =>
           isThemeMoney(value) ? formatMinorAmount(locale, value.amountMinor, value.currency) : '',
+        // An island's address by name (P3-05a); an unknown name gives none, so no script loads.
+        island: (value) => {
+          const entry = theme.islands[String(value)];
+          return entry ? `/islands/${entry.file}` : '';
+        },
       },
     });
     engines.set(locale, engine);
@@ -126,6 +133,19 @@ export interface ThemeContext extends Readonly<Record<string, unknown>> {
 }
 
 /**
+ * The objects every template and snippet of a page sees (`shop`, `request`, `routes`, and
+ * the theme's settings): Liquid's `render` gives a snippet only what it is passed, so these
+ * are the render's globals, as a theme expects of its global objects.
+ *
+ * @param context - The page's objects.
+ * @returns The globals.
+ */
+function readPageGlobals(context: ThemeContext): Readonly<Record<string, unknown>> {
+  const { shop, request, routes, theme_settings: settings } = context;
+  return { shop, request, routes, theme_settings: settings };
+}
+
+/**
  * Renders a template's sections in order, each with its id and settings.
  *
  * @param engine - The theme's engine.
@@ -143,10 +163,11 @@ async function renderSections(
       const entry = template.sections[id];
       return entry
         ? [
-            engine.renderFile(`sections/${entry.type}`, {
-              ...context,
-              section: { id, settings: entry.settings ?? {} },
-            }) as Promise<string>,
+            engine.renderFile(
+              `sections/${entry.type}`,
+              { ...context, section: { id, settings: entry.settings ?? {} } },
+              { globals: readPageGlobals(context) },
+            ) as Promise<string>,
           ]
         : [];
     }),
@@ -179,14 +200,18 @@ export async function renderThemePage(
     renderSections(engine, theme.groups.footer, context),
   ]);
   return String(
-    await engine.renderFile('layout/theme', {
-      ...context,
-      stylesheet: theme.stylesheet,
-      accent_style: accentStyle,
-      content_for_header: header,
-      content_for_layout: main,
-      content_for_footer: footer,
-    }),
+    await engine.renderFile(
+      'layout/theme',
+      {
+        ...context,
+        stylesheet: theme.stylesheet,
+        accent_style: accentStyle,
+        content_for_header: header,
+        content_for_layout: main,
+        content_for_footer: footer,
+      },
+      { globals: readPageGlobals(context) },
+    ),
   );
 }
 

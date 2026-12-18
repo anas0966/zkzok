@@ -1,0 +1,18 @@
+{
+  "details-dismiss": {
+    "file": "details-dismiss.503939be29.js",
+    "gzipBytes": 298
+  },
+  "product-gallery": {
+    "file": "product-gallery.e666ff361b.js",
+    "gzipBytes": 507
+  },
+  "search-suggest": {
+    "file": "search-suggest.edb04b325f.js",
+    "gzipBytes": 1114
+  },
+  "variant-picker": {
+    "file": "variant-picker.d046e60215.js",
+    "gzipBytes": 850
+  }
+}

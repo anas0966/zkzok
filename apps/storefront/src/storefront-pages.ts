@@ -6,10 +6,13 @@
  */
 import type {
   StorefrontCollection,
+  StorefrontPrice,
+  StorefrontProduct,
   StorefrontProductCard,
   StorefrontProductPage,
 } from '@zkzok/core/online-store';
-import { formatLanguageName } from '@zkzok/i18n';
+import { formatMinorAmount } from '@zkzok/core/stores/money';
+import { formatLanguageName, formatRegionName } from '@zkzok/i18n';
 import { getTextDirection, type SupportedLocale } from '@zkzok/i18n/locales';
 import type {
   PlatformApiClient,
@@ -17,7 +20,9 @@ import type {
   ProductListOptions,
   ShopperChoice,
 } from './platform-api.ts';
+import { buildMarketChoiceUrl } from './market.ts';
 import { buildLocalePrefix, readStorefrontRoute, type ThemePageName } from './routes.ts';
+import { chooseInitialVariant, describeOptionChoices } from './variant-selection.ts';
 import {
   buildAccentStyle,
   hashInlineStyle,
@@ -162,6 +167,80 @@ function describeListing(
 }
 
 /**
+ * Describes a variant's price for the page and the `variant-picker` island: the amounts
+ * formatted in the page's language, and the saving as a sentence (P3-05a).
+ *
+ * @param price - The variant's price.
+ * @param locale - The page's language.
+ * @param translate - The theme's texts in that language.
+ * @returns The price, the compare-at price and the saving ('' when there is none).
+ */
+function formatVariantPrice(
+  price: StorefrontPrice,
+  locale: SupportedLocale,
+  translate: (key: string, values?: Readonly<Record<string, string | number>>) => string,
+): { readonly price: string; readonly compareAt: string; readonly save: string } {
+  const format = (amountMinor: number) =>
+    formatMinorAmount(locale, amountMinor, price.amount.currency);
+  const compareAt = price.compareAt?.amountMinor ?? 0;
+  const saving =
+    compareAt > price.amount.amountMinor
+      ? Math.floor(((compareAt - price.amount.amountMinor) * 100) / compareAt)
+      : 0;
+  return {
+    price: format(price.amount.amountMinor),
+    compareAt: saving > 0 ? format(compareAt) : '',
+    save: saving > 0 ? translate('product.save', { percent: saving }) : '',
+  };
+}
+
+/**
+ * Describes the product page's choice (P3-05a): the variant the address names (or the first
+ * that can be bought), each option's values with which is chosen and which can be bought,
+ * and every variant for the `variant-picker` island (in a `data-*` attribute, ADR-0021).
+ *
+ * @param product - The product.
+ * @param query - The page's query (`variant`, `option0`…).
+ * @param locale - The page's language.
+ * @param translate - The theme's texts in that language.
+ * @returns `selected_variant`, `option_choices` and `variants_json` for the template.
+ * @see chooseInitialVariant - the variant opened.
+ * @see describeOptionChoices - the values crossed out.
+ */
+function describeProductChoice(
+  product: StorefrontProduct,
+  query: URLSearchParams,
+  locale: SupportedLocale,
+  translate: (key: string, values?: Readonly<Record<string, string | number>>) => string,
+) {
+  const variant = chooseInitialVariant(product.variants, product.options.length, query);
+  const choices = describeOptionChoices(
+    product.options,
+    product.variants,
+    variant?.optionValues ?? [],
+  );
+  return {
+    selected_variant: variant
+      ? { ...variant, ...formatVariantPrice(variant.price, locale, translate) }
+      : null,
+    option_choices: product.options.map((option, index) => ({
+      name: option.name,
+      field: `option${String(index)}`,
+      values: choices[index] ?? [],
+      selected_label: choices[index]?.find((choice) => choice.selected)?.label ?? '',
+    })),
+    variants_json: JSON.stringify(
+      product.variants.map(({ id, optionValues, available, price }) => ({
+        id,
+        optionValues,
+        available,
+        ...formatVariantPrice(price, locale, translate),
+      })),
+    ),
+  };
+}
+
+/**
  * Reads the home page's featured products: the collection the theme's settings name
  * (P3-04b) in its own order, else, when none is set, it is not public or it is empty, the
  * newest products.
@@ -223,7 +302,7 @@ export async function renderStorefrontPage(
   const choice = { locale, market: store.market.country };
   const listRelated = () => api.listProducts(store.id, { ...choice, pageSize: RELATED_COUNT + 1 });
   const collections = api.listCollections(store.id, choice);
-  const translateTitle = (key: string, values: Readonly<Record<string, string>> = {}) =>
+  const translateTitle = (key: string, values: Readonly<Record<string, string | number>> = {}) =>
     translateThemeText(theme, locale, key, values);
   const buildRelatedCards = (page: StorefrontProductPage | null, skip?: string) =>
     (page?.items ?? [])
@@ -288,6 +367,7 @@ export async function renderStorefrontPage(
           description: product.seo.description,
           objects: {
             product: addProductUrl(links, product),
+            ...describeProductChoice(product, url.searchParams, locale, translateTitle),
             related_products: buildRelatedCards(related, product.handle),
           },
         };
@@ -326,6 +406,8 @@ export async function renderStorefrontPage(
           },
         };
       }
+      // Suggestions are JSON, answered by the handler before any page; never a page here.
+      case 'suggest':
       case '404':
         return buildNotFoundPage();
     }
@@ -353,6 +435,14 @@ export async function renderStorefrontPage(
           name: formatLanguageName(language, language),
           url: `${buildLocalePrefix(language, store)}${route.path === '/' && language !== store.defaultLocale ? '' : route.path}${url.search}`,
           current: language === locale,
+        })),
+        // Each market named in the page's language, with its currency (P3-05a).
+        markets: store.markets.map((market) => ({
+          country: market.country,
+          currency: market.currency,
+          name: formatRegionName(locale, market.country),
+          url: buildMarketChoiceUrl(market.country, `${url.pathname}${url.search}`),
+          current: market.country === store.market.country,
         })),
       },
       nav_collections: (navigation ?? []).map((collection) => addCollectionUrl(links, collection)),

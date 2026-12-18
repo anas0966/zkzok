@@ -8,6 +8,7 @@
  * @module storefront
  */
 import { randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import {
   createCollection,
   createProduct,
@@ -115,7 +116,8 @@ export async function seedStore(): Promise<SeededStore> {
         variants: ['S', 'M', 'L'].map((size) => ({
           optionValues: [size],
           sku: `${subdomain}-${String(index)}-${size}`,
-          priceMinor: item.price,
+          // The first product's L costs more, so choosing it changes the price (P3-05a).
+          priceMinor: index === 0 && size === 'L' ? item.price + 2_000 : item.price,
           ...('compareAt' in item ? { compareAtPriceMinor: item.compareAt } : {}),
           // A sold-out product tracks stock and has none; the others sell without counting.
           trackQuantity: 'soldOut' in item,
@@ -126,8 +128,11 @@ export async function seedStore(): Promise<SeededStore> {
         title: item.english,
       });
       const image = await uploadSeedImage(client, owner, store.id);
+      // The first product has a second image, for the gallery (P3-05a).
+      const extra = index === 0 ? [await uploadSeedImage(client, owner, store.id)] : [];
       await setProductMedia(client, owner, store.id, created.product.id, [
         { mediaId: image, alt: item.title },
+        ...extra.map((mediaId) => ({ mediaId, alt: `${item.title} 2` })),
       ]);
       handles.push(created.product.handle);
       ids.push(created.product.id);
@@ -167,16 +172,25 @@ export async function seedStore(): Promise<SeededStore> {
     });
     await publishTheme(client, owner, store.id);
     const host = `${subdomain}.localhost`;
-    runWrangler([
-      'kv',
-      'key',
-      'put',
-      buildStoreHostKey(host),
-      JSON.stringify({ storeId: store.id, primaryHost: host, defaultLocale: 'ar' }),
-      '--binding',
-      'STORE_HOSTS',
-      '--local',
-    ]);
+    // Workers seeding at once can find the local KV's database busy; a short wait clears it.
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        runWrangler([
+          'kv',
+          'key',
+          'put',
+          buildStoreHostKey(host),
+          JSON.stringify({ storeId: store.id, primaryHost: host, defaultLocale: 'ar' }),
+          '--binding',
+          'STORE_HOSTS',
+          '--local',
+        ]);
+        break;
+      } catch (error) {
+        if (attempt >= 5) throw error;
+        await setTimeout(500 * attempt);
+      }
+    }
     return {
       storeId: store.id,
       host,

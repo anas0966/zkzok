@@ -35,6 +35,8 @@ async function openStore(page: Page): Promise<() => Promise<string[]>> {
     const response = await route.fetch({
       url: `${WORKER}${url.pathname}${url.search}`,
       headers: { ...route.request().headers(), host: store.host },
+      // Redirects (the market picker's 303) go back to the browser, which asks the store again.
+      maxRedirects: 0,
     });
     await route.fulfill({ response });
   });
@@ -100,6 +102,8 @@ test('switches language on the same page, and shows a sold-out product as unavai
   await openStore(page);
   await page.goto(`http://${store.host}/products/${encodeURIComponent(store.products.soldOut)}`);
   await expect(page.getByText('غير متوفر حاليًا')).toBeVisible();
+  // The language is in the header's language and market picker (P3-05a).
+  await page.locator('.locale-picker summary').click();
   await page.getByRole('link', { name: /English/u }).click();
   await expect(page).toHaveURL(new RegExp(`/en/products/`, 'u'));
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -136,5 +140,79 @@ test('shows the theme settings the merchant published, in each language', async 
     .evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(accent).toBe('rgb(15, 118, 110)');
   await expectNoAccessibilityViolations(page, testInfo);
+  expect(await readViolations()).toEqual([]);
+});
+
+test('chooses a variant and an image on the product page, with JavaScript and without', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const prefix = locale === 'en' ? '/en' : '';
+  const readViolations = await openStore(page);
+  const productUrl = `http://${store.host}${prefix}/products/${encodeURIComponent(store.products.shirt)}`;
+  await page.goto(productUrl);
+  const price = page.locator('[data-variant-price]');
+  await expect(price).toContainText('49.000');
+  // The island is defined: the form's own button is hidden, and choosing updates in place.
+  await expect(page.locator('.variant-form__apply')).toBeHidden();
+  await page.locator('label.swatch', { hasText: /^\s*L\s*$/u }).click();
+  await expect(price).toContainText('51.000');
+  await expect(page).toHaveURL(/[?&]variant=/u);
+  await expect(page.locator('[data-option-label]')).toHaveText('L');
+  // The gallery: the second thumbnail brings its image into view and becomes current.
+  const thumbs = page.locator('.product__thumbs a');
+  await expect(thumbs).toHaveCount(2);
+  await thumbs.nth(1).click();
+  await expect(thumbs.nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect(thumbs.nth(0)).not.toHaveAttribute('aria-current', 'true');
+  await expectNoAccessibilityViolations(page, testInfo);
+  expect(await readViolations()).toEqual([]);
+
+  // Without JavaScript the same choice reloads the page on the variant.
+  const plain = await browser.newContext({ javaScriptEnabled: false });
+  const plainPage = await plain.newPage();
+  await openStore(plainPage);
+  await plainPage.goto(productUrl);
+  await plainPage.locator('label.swatch', { hasText: /^\s*L\s*$/u }).click();
+  await plainPage.locator('.variant-form__apply').click();
+  await expect(plainPage).toHaveURL(/[?&]option0=L/u);
+  await expect(plainPage.locator('[data-variant-price]')).toContainText('51.000');
+  await plain.close();
+});
+
+test('suggests products while typing, and keeps the market the shopper picks', async ({
+  page,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const english = locale === 'en';
+  const prefix = english ? '/en' : '';
+  const readViolations = await openStore(page);
+  await page.goto(`http://${store.host}${prefix}/`);
+  const search = page.locator('#header-search');
+  await search.fill(english ? 'Shirt' : 'قميص');
+  const options = page.locator('#header-search-list [role=option]');
+  // Four shirts and the link to all results.
+  await expect(options).toHaveCount(5);
+  await expect(search).toHaveAttribute('aria-expanded', 'true');
+  await expectNoAccessibilityViolations(page, testInfo);
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`${prefix}/products/`, 'u'));
+
+  // The market picker returns to the same page, now in the chosen market.
+  const here = page.url();
+  await page.locator('.locale-picker summary').click();
+  await page.getByRole('link', { name: english ? /Saudi Arabia/u : /السعودية/u }).click();
+  await expect(page).toHaveURL(here);
+  const cookies = await page.context().cookies(`http://${store.host}`);
+  expect(cookies.find((cookie) => cookie.name === 'market')?.value).toBe('SA');
+  await page.locator('.locale-picker summary').click();
+  await expect(
+    page.getByRole('link', { name: english ? /Saudi Arabia/u : /السعودية/u }),
+  ).toHaveAttribute('aria-current', 'true');
+  // Escape closes the picker and returns to its button.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.locale-picker__panel')).toBeHidden();
   expect(await readViolations()).toEqual([]);
 });

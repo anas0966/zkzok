@@ -10,7 +10,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css",
-    "./tokens.css": "./src/tokens/tokens.css"
+    "./tokens.css": "./src/tokens/tokens.css",
+    "./paths": "./src/paths.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -29,7 +30,7 @@
     "@fontsource-variable/noto-sans-arabic": "5.3.1",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "lucide-react": "1.91.0",
+    "lucide-react": "1.92.0",
     "radix-ui": "1.8.4",
     "tailwind-merge": "3.7.3"
   },
@@ -39,7 +40,7 @@
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "@zkzok/i18n": "workspace:*",

@@ -203,7 +203,7 @@ formatMinorRange(locale: SupportedLocale, min: number, max: number, currency: St
 - **Param `currency`:** The currency.
 - **Returns:** The price or range.
 - **Calls:** [`stores.formatMinorAmount`](stores.md#formatminoramount)
-- **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel)
+- **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions)
 
 ### `formatMinorUnits`
 

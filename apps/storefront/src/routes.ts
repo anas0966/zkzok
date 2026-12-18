@@ -12,7 +12,8 @@ export type ThemePageName = 'index' | 'collection' | 'product' | 'search' | '404
 export interface StorefrontRoute {
   /** The page's language. */
   readonly locale: SupportedLocale;
-  readonly page: ThemePageName;
+  /** A theme page, or the search suggestions' JSON (P3-05a). */
+  readonly page: ThemePageName | 'suggest';
   /** The product's or collection's handle, decoded. */
   readonly handle?: string;
   /** The path without its language prefix, for links to the same page in another language. */
@@ -81,6 +82,9 @@ export function readStorefrontRoute(pathname: string, store: StoreLanguages): St
   const [kind, segment, extra] = rest;
   if (kind === undefined) return { locale, page: 'index', path: '/' };
   if (kind === 'search' && segment === undefined) return { locale, page: 'search', path };
+  if (kind === 'search' && segment === 'suggest' && extra === undefined) {
+    return { locale, page: 'suggest', path };
+  }
   if (
     (kind === 'products' || kind === 'collections') &&
     segment !== undefined &&

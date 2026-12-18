@@ -3,6 +3,7 @@
  * second sign-in step on the guest layout, and the backup-code list both use.
  * @module admin
  */
+import { readSafeRedirectPath } from '@zkzok/ui/paths';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
@@ -13,7 +14,6 @@ import { AuthErrorAlert, AuthHeading, CodeInput, PasswordInput } from './auth-pa
 import {
   confirmTwoFactorSetup,
   enableTwoFactor,
-  readSafeRedirectPath,
   readTotpSecret,
   verifyBackupCode,
   verifyTwoFactorCode,

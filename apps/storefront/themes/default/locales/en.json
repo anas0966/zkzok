@@ -49,5 +49,13 @@
   "footer.copyright": "© {year} {store}",
   "footer.powered": "Powered by zkzok",
   "sort.featured": "Featured",
-  "values.label": "Why shop with us"
+  "values.label": "Why shop with us",
+  "product.choose": "Choose",
+  "product.combination_missing": "This combination is not available",
+  "product.show_image": "Image {number} of {count}",
+  "header.suggestions": "Suggestions",
+  "header.locale_label": "Language and currency",
+  "header.market": "Country and currency",
+  "search.all_results": "All results for “{query}”",
+  "search.suggest_status": "{count, plural, =0 {No products} one {# product} other {# products}}"
 }

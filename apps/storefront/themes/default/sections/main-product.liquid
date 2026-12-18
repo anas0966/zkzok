@@ -1,46 +1,81 @@
 {%- comment -%}
   A product page (28/230): the images, then its vendor, title, price and sale, its options,
   whether it is in stock, the buy button ("opens soon" until the cart, phase 4), and its
-  description. Choosing a variant arrives with the islands (P3-05).
+  description. The options are a GET form that reloads on the chosen variant; the
+  `variant-picker` island updates the page in place instead, and `product-gallery` follows the
+  images (P3-05a).
 {%- endcomment -%}
 <div class="page-width">
   {%- render 'snippets/breadcrumbs', title: product.title -%}
   <div class="product">
-    <div class="product__gallery" aria-label="{{ 'product.gallery' | t }}">
-      <div class="product__media">
-        {%- render 'snippets/image', image: product.images.first, sizes: '(min-width: 64rem) 50vw, 100vw', priority: true -%}
+    <product-gallery class="product__gallery">
+      {%- comment -%} The track scrolls, so it takes focus and arrow keys (a named region). {%- endcomment -%}
+      <div class="product__track" data-gallery-track tabindex="0" role="region" aria-label="{{ 'product.gallery' | t }}">
+        {%- for image in product.images -%}
+        <div class="product__media" id="product-media-{{ forloop.index }}" data-gallery-slide>
+          {%- if forloop.first -%}
+          {%- render 'snippets/image', image: image, sizes: '(min-width: 64rem) 50vw, 100vw', priority: true -%}
+          {%- else -%}
+          {%- render 'snippets/image', image: image, sizes: '(min-width: 64rem) 50vw, 100vw' -%}
+          {%- endif -%}
+        </div>
+        {%- else -%}
+        <div class="product__media">{%- render 'snippets/image', image: nil -%}</div>
+        {%- endfor -%}
       </div>
       {%- if product.images.size > 1 -%}
       <ul class="product__thumbs" role="list">
         {%- for image in product.images -%}
-        <li>{% render 'snippets/image', image: image, sizes: '5rem' %}</li>
+        <li><a href="#product-media-{{ forloop.index }}" data-gallery-link aria-label="{{ 'product.show_image' | t: number: forloop.index, count: product.images.size }}"{% if forloop.first %} aria-current="true"{% endif %}>{% render 'snippets/image', image: image, sizes: '5rem' %}</a></li>
         {%- endfor -%}
       </ul>
+      <div class="product__dots" aria-hidden="true">
+        {%- for image in product.images -%}
+        <a href="#product-media-{{ forloop.index }}" data-gallery-link tabindex="-1"{% if forloop.first %} aria-current="true"{% endif %}></a>
+        {%- endfor -%}
+      </div>
       {%- endif -%}
-    </div>
+    </product-gallery>
+    <script type="module" src="{{ 'product-gallery' | island }}"></script>
     <div class="product__info">
       {%- if product.vendor -%}<p class="product__vendor">{{ product.vendor }}</p>{%- endif -%}
       <h1 class="heading-1">{{ product.title }}</h1>
-      {%- if product.price -%}
-      <div class="price-row">
-        {%- render 'snippets/price', price: product.price, large: true -%}
-        {%- if product.price.compareAt -%}
-        {%- assign saved = product.price.compareAt.amountMinor | minus: product.price.min.amountMinor | times: 100 | divided_by: product.price.compareAt.amountMinor | floor -%}
-        <span class="card__badge badge--sale">{{ 'product.save' | t: percent: saved }}</span>
+      {%- if selected_variant -%}
+      <variant-picker class="product__choice" data-variants="{{ variants_json }}" data-in-stock="{{ 'product.in_stock' | t }}" data-out-of-stock="{{ 'product.out_of_stock' | t }}" data-missing="{{ 'product.combination_missing' | t }}">
+        <div class="price-row">
+          <div class="price price--large">
+            <span class="price__current" data-variant-price>{{ selected_variant.price }}</span>
+            <s class="price__compare" data-variant-compare{% if selected_variant.compareAt == blank %} hidden{% endif %}>{{ selected_variant.compareAt }}</s>
+          </div>
+          <span class="card__badge badge--sale" data-variant-save{% if selected_variant.save == blank %} hidden{% endif %}>{{ selected_variant.save }}</span>
+        </div>
+        {%- if option_choices.size > 0 -%}
+        <form class="variant-form" method="get" action="{{ product.url }}">
+          {%- for option in option_choices -%}
+          <fieldset class="option" data-option>
+            <legend>{{ 'product.option' | t: name: option.name }} <span data-option-label>{{ option.selected_label }}</span></legend>
+            <div class="option__values">
+              {%- for choice in option.values -%}
+              <label class="swatch{% unless choice.available %} is-unavailable{% endunless %}">
+                <input class="visually-hidden" type="radio" name="{{ option.field }}" value="{{ choice.value }}" data-label="{{ choice.label }}"{% if choice.selected %} checked{% endif %}>
+                <span>{{ choice.label }}</span>
+              </label>
+              {%- endfor -%}
+            </div>
+          </fieldset>
+          {%- endfor -%}
+          <button class="button variant-form__apply" type="submit">{{ 'product.choose' | t }}</button>
+        </form>
         {%- endif -%}
-      </div>
-      {%- endif -%}
-      {%- for option in product.options -%}
-      <div class="option">
-        <p>{{ 'product.option' | t: name: option.name }}</p>
-        <ul class="option__values" role="list">
-          {%- for entry in option.values -%}<li>{{ entry.label }}</li>{%- endfor -%}
-        </ul>
-      </div>
-      {%- endfor -%}
-      {%- if product.available -%}
-      <p class="stock stock--in">{{ 'product.in_stock' | t }}</p>
+        <p class="stock {% if selected_variant.available %}stock--in{% else %}stock--out{% endif %}" data-variant-stock>
+          {%- if selected_variant.available %}{{ 'product.in_stock' | t }}{% else %}{{ 'product.out_of_stock' | t }}{% endif -%}
+        </p>
+      </variant-picker>
+      <script type="module" src="{{ 'variant-picker' | island }}"></script>
       {%- else -%}
+      {%- if product.price -%}
+      <div class="price-row">{%- render 'snippets/price', price: product.price, large: true -%}</div>
+      {%- endif -%}
       <p class="stock stock--out">{{ 'product.out_of_stock' | t }}</p>
       {%- endif -%}
       <div class="product__buy">

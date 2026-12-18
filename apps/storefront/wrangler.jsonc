@@ -10,7 +10,7 @@
   // Theme files are bundled as text (P3-04a).
   "rules": [{ "type": "Text", "globs": ["**/*.liquid", "**/*.css"], "fallthrough": true }],
   // The theme's fonts, copied from their package before each run (P3-04a).
-  "build": { "command": "node scripts/copy-fonts.ts" },
+  "build": { "command": "node scripts/copy-fonts.ts && node scripts/build-islands.ts" },
   "assets": { "directory": "./public" },
   "kv_namespaces": [{ "binding": "STORE_HOSTS", "id": "local-store-hosts" }],
   "dev": { "ip": "127.0.0.1", "port": 4330, "local_protocol": "http" },

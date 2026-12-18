@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-285 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+284 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -2627,20 +2627,6 @@ readResetPasswordSearch(search: Record<string, unknown>): ResetPasswordSearch
 - **Calls:** —
 - **Called by:** [`admin.ResetPasswordPage`](admin.md#resetpasswordpage)
 
-### `readSafeRedirectPath`
-
-Keeps a post-sign-in destination only when it is a path inside the admin (no open redirect to another site).
-
-```ts
-readSafeRedirectPath(value: unknown): string
-```
-
-- **File:** `apps/admin/src/auth.ts:495`
-- **Param `value`:** The `redirect` search parameter.
-- **Returns:** The path, or `/`.
-- **Calls:** —
-- **Called by:** [`admin.SignInPage`](admin.md#signinpage), [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage)
-
 ### `readSaveError`
 
 Turns a save refusal into the field it concerns, when the server named one.
@@ -3223,7 +3209,7 @@ SignInPage(): React.JSX.Element
 
 - **File:** `apps/admin/src/auth-pages.tsx:122`
 - **Returns:** The page.
-- **Calls:** [`admin.isPasskeySupported`](admin.md#ispasskeysupported), [`admin.readSafeRedirectPath`](admin.md#readsaferedirectpath), [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.signInWithEmail`](admin.md#signinwithemail), [`i18n.useI18n`](i18n.md#usei18n)
+- **Calls:** [`admin.isPasskeySupported`](admin.md#ispasskeysupported), [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.signInWithEmail`](admin.md#signinwithemail), [`i18n.useI18n`](i18n.md#usei18n), [`ui.readSafeRedirectPath`](ui.md#readsaferedirectpath)
 - **Called by:** —
 
 ### `signInWithEmail`
@@ -3734,7 +3720,7 @@ TwoFactorChallengePage(): React.JSX.Element
 
 - **File:** `apps/admin/src/two-factor-pages.tsx:246`
 - **Returns:** The page.
-- **Calls:** [`admin.readSafeRedirectPath`](admin.md#readsaferedirectpath), [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.verifyBackupCode`](admin.md#verifybackupcode), [`admin.verifyTwoFactorCode`](admin.md#verifytwofactorcode), [`i18n.useI18n`](i18n.md#usei18n)
+- **Calls:** [`admin.readSignInSearch`](admin.md#readsigninsearch), [`admin.verifyBackupCode`](admin.md#verifybackupcode), [`admin.verifyTwoFactorCode`](admin.md#verifytwofactorcode), [`i18n.useI18n`](i18n.md#usei18n), [`ui.readSafeRedirectPath`](ui.md#readsaferedirectpath)
 - **Called by:** —
 - **See:** `verifyTwoFactorCode` — app code.
 - **See:** `verifyBackupCode` — backup code.

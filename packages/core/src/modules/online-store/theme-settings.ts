@@ -4,6 +4,7 @@
  * and how it is shown in the shopper's language. No database here.
  * @module online-store
  */
+import { calculateContrastRatio } from '@zkzok/design-tokens/contrast';
 import { z } from 'zod';
 import { parseServiceInput, ServiceError } from '../../errors.ts';
 import { STOREFRONT_LANGUAGES, type StorefrontLanguage } from '../stores/index.ts';
@@ -133,30 +134,16 @@ export function listThemeSettingsMedia(settings: ThemeSettings): string[] {
 export type AccentForeground = 'light' | 'dark';
 
 /**
- * The relative luminance of an sRGB colour (WCAG 2.1).
- *
- * @param hex - `#rrggbb`.
- * @returns 0 (black) to 1 (white).
- */
-function calculateLuminance(hex: string): number {
-  const channels = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255);
-  const [red = 0, green = 0, blue = 0] = channels.map((channel) =>
-    channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
-  );
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-/**
  * Chooses the text colour on a button colour: whichever of white or black contrasts more.
  *
  * @param hex - The button colour, `#rrggbb`.
  * @returns `light` for white text, `dark` for black.
+ * @see calculateContrastRatio - the WCAG ratio, shared with the design tokens' check.
  */
 export function chooseAccentForeground(hex: string): AccentForeground {
-  const luminance = calculateLuminance(hex);
-  const withWhite = 1.05 / (luminance + 0.05);
-  const withBlack = (luminance + 0.05) / 0.05;
-  return withWhite >= withBlack ? 'light' : 'dark';
+  return calculateContrastRatio(hex, '#ffffff') >= calculateContrastRatio(hex, '#000000')
+    ? 'light'
+    : 'dark';
 }
 
 /** The settings in one language, as the theme shows them (null where nothing is set). */

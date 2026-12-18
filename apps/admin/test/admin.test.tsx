@@ -12,12 +12,7 @@ import productsAr from '../messages/products/ar.json' with { type: 'json' };
 import productsEn from '../messages/products/en.json' with { type: 'json' };
 import { fetchApiHealth } from '../src/api.ts';
 import { createFakeLocation, createFakeShare, fakeInventory } from './fake-inventory.ts';
-import {
-  AuthRequestError,
-  readAuthErrorMessageKey,
-  readSafeRedirectPath,
-  readTotpSecret,
-} from '../src/auth.ts';
+import { AuthRequestError, readAuthErrorMessageKey, readTotpSecret } from '../src/auth.ts';
 import { chooseStoreHomeId } from '../src/router.tsx';
 import {
   BACKUP_CODES,
@@ -261,19 +256,6 @@ describe('password reset (screens 51, 52)', () => {
 });
 
 describe('auth helpers', () => {
-  it('keeps only paths inside the admin as a redirect', () => {
-    expect(readSafeRedirectPath('/orders?page=2')).toBe('/orders?page=2');
-    for (const unsafe of [
-      '//evil.example',
-      '/\\evil.example',
-      'https://evil.example',
-      42,
-      undefined,
-    ]) {
-      expect(readSafeRedirectPath(unsafe)).toBe('/');
-    }
-  });
-
   it('maps server answers to messages', () => {
     expect(readAuthErrorMessageKey(new AuthRequestError(0, 'network'))).toBe(
       'admin.auth.error.network',

@@ -10,7 +10,9 @@
     "host:add": "node scripts/add-host.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "islands": "node scripts/build-islands.ts",
+    "islands:check": "node scripts/build-islands.ts --check"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-arabic": "5.3.1",
@@ -23,6 +25,8 @@
     "@playwright/test": "1.66.0",
     "@zkzok/db": "workspace:*",
     "@zkzok/testing": "workspace:*",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
     "wrangler": "4.173.1"
   }
 }

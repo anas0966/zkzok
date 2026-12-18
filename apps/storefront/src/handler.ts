@@ -11,7 +11,9 @@ import {
   type PlatformApiEnv,
 } from './platform-api.ts';
 import { renderPlatformPage, type PlatformPage } from './platform-pages.ts';
-import { readPathLocale } from './routes.ts';
+import { MARKET_PATH, readMarketChoice, readMarketCookie } from './market.ts';
+import { readPathLocale, readStorefrontRoute } from './routes.ts';
+import { buildSearchSuggestions } from './suggestions.ts';
 import { buildStorefrontSecurityHeaders } from './security-headers.ts';
 import { renderStorefrontPage } from './storefront-pages.ts';
 import { DEFAULT_THEME } from '../themes/default/index.ts';
@@ -22,25 +24,6 @@ export interface StorefrontEnv extends PlatformApiEnv {
   readonly STORE_HOSTS: StoreHostTable;
   /** The image service's origin, allowed by the page policy (space-separated when several). */
   readonly IMAGE_ORIGINS?: string;
-}
-
-/** A market cookie's value: a country code. */
-const MARKET_CODE = /^[A-Z]{2}$/u;
-
-/**
- * Reads the market the shopper chose (the `market` cookie, set by the switcher in P3-05). Only
- * a country code is kept; the platform then accepts it only if the store sells there.
- *
- * @param request - The request.
- * @returns The market, if any.
- */
-function readMarketCookie(request: Request): { market?: string } {
-  for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
-    const [name, value] = part.trim().split('=');
-    if (name === 'market' && value !== undefined && MARKET_CODE.test(value))
-      return { market: value };
-  }
-  return {};
 }
 
 /** Seconds a shopper is asked to wait before trying again when the API is down. */
@@ -120,6 +103,8 @@ async function buildPageResponse(
  * from the platform (P3-03): one that is not public is a 404 too, and an API that cannot
  * answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the
  * theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints.
+ * `/market` chooses the shopper's market, and `/search/suggest` answers the search island
+ * (P3-05a).
  *
  * @param request - The request.
  * @param env - The Worker's bindings.
@@ -130,6 +115,8 @@ async function buildPageResponse(
  * @see readStoreHost - the lookup.
  * @see renderPlatformPage - the platform's own pages.
  * @see renderStorefrontPage - the store's pages.
+ * @see readMarketChoice - the market picker.
+ * @see buildSearchSuggestions - the search suggestions.
  */
 export async function handleStorefrontRequest(
   request: Request,
@@ -157,6 +144,20 @@ export async function handleStorefrontRequest(
     const target = `${url.protocol}//${store.primaryHost}${url.port ? `:${url.port}` : ''}${url.pathname}${url.search}`;
     return buildResponse(null, { status: 301, headers: { Location: target } }, context);
   }
+  if (url.pathname === MARKET_PATH) {
+    const choice = readMarketChoice(url);
+    return buildResponse(
+      null,
+      {
+        status: 303,
+        headers: {
+          Location: choice.location,
+          ...(choice.cookie ? { 'Set-Cookie': choice.cookie } : {}),
+        },
+      },
+      context,
+    );
+  }
   try {
     const api = createPlatformApiClient(env, fetcher);
     const pathLocale = readPathLocale(url.pathname);
@@ -166,6 +167,21 @@ export async function handleStorefrontRequest(
     });
     if (!found) {
       return await buildPageResponse(request, 'not-found', readVisitorLocale(), 404, context);
+    }
+    const route = readStorefrontRoute(url.pathname, found);
+    if (route.page === 'suggest') {
+      const suggestions = await buildSearchSuggestions(
+        api,
+        DEFAULT_THEME,
+        found,
+        route.locale,
+        url,
+      );
+      return buildResponse(
+        request.method === 'HEAD' ? null : JSON.stringify(suggestions),
+        { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
+        context,
+      );
     }
     const page = await renderStorefrontPage(api, DEFAULT_THEME, found, url);
     return buildResponse(

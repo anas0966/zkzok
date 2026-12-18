@@ -1,0 +1,13 @@
+{%- comment -%}
+  A search form (header and drawer): `id` for its input, `class` for the form. Without
+  JavaScript it opens the search page; the `search-suggest` island lists products as the
+  shopper types (P3-05a, 235), in a listbox the input controls (ARIA combobox).
+{%- endcomment -%}
+<search-suggest data-endpoint="{{ routes.search }}/suggest" id="{{ id }}-suggest">
+  <form class="{{ class }}" action="{{ routes.search }}" method="get" role="search">
+    <label class="visually-hidden" for="{{ id }}">{{ 'header.search' | t }}</label>
+    <input class="input" id="{{ id }}" type="search" name="q" placeholder="{{ 'header.search_placeholder' | t }}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}-list" autocomplete="off">
+    <ul class="suggest" id="{{ id }}-list" role="listbox" aria-label="{{ 'header.suggestions' | t }}" hidden></ul>
+    <p class="visually-hidden" role="status"></p>
+  </form>
+</search-suggest>

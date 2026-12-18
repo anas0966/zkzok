@@ -2,7 +2,7 @@
 
 # Module `ui`
 
-61 functions · calls into: —
+62 functions · calls into: —
 
 ### `Alert`
 
@@ -465,6 +465,20 @@ readPreferredColorTheme(queryMedia: ((query: string) => { matches: boolean }) | 
 - **Returns:** `dark` when the system prefers dark, otherwise `light`.
 - **Calls:** —
 - **Called by:** —
+
+### `readSafeRedirectPath`
+
+Keeps a destination only when it is a path on the same site: it starts with one `/`, not `//` or `/\\`, which browsers read as another host (no open redirect).
+
+```ts
+readSafeRedirectPath(value: unknown): string
+```
+
+- **File:** `packages/ui/src/paths.ts:13`
+- **Param `value`:** The destination asked for (a search parameter).
+- **Returns:** The path, or `/`.
+- **Calls:** —
+- **Called by:** [`admin.SignInPage`](admin.md#signinpage), [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage), [`storefront.readMarketChoice`](storefront.md#readmarketchoice)
 
 ### `Select`
 

@@ -6,6 +6,7 @@
 import tokens from '@zkzok/ui/tokens.css';
 import type { Theme } from '../../src/theme.ts';
 import stylesheet from './assets/theme.css';
+import islands from './islands.json' with { type: 'json' };
 import layout from './layout/theme.liquid';
 import ar from './locales/ar.json' with { type: 'json' };
 import en from './locales/en.json' with { type: 'json' };
@@ -31,6 +32,7 @@ import listing from './snippets/listing.liquid';
 import price from './snippets/price.liquid';
 import productCard from './snippets/product-card.liquid';
 import productGrid from './snippets/product-grid.liquid';
+import searchForm from './snippets/search-form.liquid';
 import notFoundTemplate from './templates/404.json' with { type: 'json' };
 import collectionTemplate from './templates/collection.json' with { type: 'json' };
 import indexTemplate from './templates/index.json' with { type: 'json' };
@@ -85,6 +87,7 @@ export const DEFAULT_THEME: Theme = {
     'snippets/price.liquid': price,
     'snippets/product-card.liquid': productCard,
     'snippets/product-grid.liquid': productGrid,
+    'snippets/search-form.liquid': searchForm,
   },
   templates: {
     index: indexTemplate,
@@ -96,4 +99,5 @@ export const DEFAULT_THEME: Theme = {
   groups: { header: headerGroup, footer: footerGroup },
   locales: { ar, en },
   stylesheet: `${extractTokenVariables(tokens)}\n${stylesheet}`,
+  islands,
 };

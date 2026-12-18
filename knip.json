@@ -75,7 +75,8 @@
         "scripts/dev.ts",
         "scripts/copy-fonts.ts",
         "e2e/**/*.e2e.ts",
-        "e2e/seed-store.ts"
+        "e2e/seed-store.ts",
+        "themes/*/islands/*.ts"
       ],
       "project": ["src/**/*.ts", "scripts/**/*.ts", "themes/**/*.ts", "e2e/**/*.ts"],
       "ignoreDependencies": ["@fontsource-variable/noto-sans-arabic"]
