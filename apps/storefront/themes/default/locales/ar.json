@@ -72,5 +72,6 @@
   "filters.clear": "مسح الكل",
   "filters.chosen": "الفلاتر المختارة",
   "filters.remove": "إزالة",
-  "filters.no_match": "لا منتجات تطابق هذه الفلاتر."
+  "filters.no_match": "لا منتجات تطابق هذه الفلاتر.",
+  "preview.banner": "معاينة المسودة — لم تُنشر بعد"
 }

@@ -341,7 +341,7 @@ function CollectionListPage(): React.JSX.Element {
           </Button>
         )}
       </header>
-      <CatalogNav storeId={storeId} current="collections" />
+      <CatalogNav storeId={storeId} />
 
       {canEdit && selected.size > 0 && (
         <div

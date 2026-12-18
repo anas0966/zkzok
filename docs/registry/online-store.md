@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-24 functions · calls into: catalog, core, db, design-tokens, media, stores
+31 functions · calls into: catalog, core, db, design-tokens, identity, media, stores
 
 ### `buildImageSources`
 
@@ -113,6 +113,56 @@ convertShopperFilters(filters: ShopperFilters, currency: StoreCurrency): Product
 - **Called by:** [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters)
 - **See:** `parseMinorUnits` — the typed amount.
 
+### `createThemePreview`
+
+Issues a preview of the store's draft for the editor's frame (ADR-0022): a token signed for this store, good for 30 minutes.
+
+```ts
+createThemePreview(client: DatabaseClient, key: Buffer, userId: string, storeId: string): Promise<{ readonly token: string; readonly expiresAt: Date }>
+```
+
+- **File:** `packages/core/src/modules/online-store/themes.ts:252`
+- **Param `client`:** The database client.
+- **Param `key`:** The preview key.
+- **Param `userId`:** Who asks (needs settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The token and when it expires.
+- **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`online-store.createThemePreviewToken`](online-store.md#createthemepreviewtoken)
+- **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
+- **See:** `verifyThemePreviewToken` — its check, when the storefront shows it.
+
+### `createThemePreviewKey`
+
+Derives the preview key from the server's secret, labelled so a token signed with it is good for nothing else.
+
+```ts
+createThemePreviewKey(secret: string): Buffer
+```
+
+- **File:** `packages/core/src/modules/online-store/preview.ts:25`
+- **Param `secret`:** The server's secret (`AUTH_SECRET`).
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
+### `createThemePreviewToken`
+
+Creates a preview token for a store, valid for 30 minutes.
+
+```ts
+createThemePreviewToken(key: Buffer, storeId: string, now: Date = new Date()): { readonly token: string; readonly expiresAt: Date }
+```
+
+- **File:** `packages/core/src/modules/online-store/preview.ts:49`
+- **Param `key`:** The preview key.
+- **Param `storeId`:** The store.
+- **Param `now`:** The current time.
+- **Returns:** The token and when it expires.
+- **Calls:** —
+- **Called by:** [`online-store.createThemePreview`](online-store.md#createthemepreview)
+- **See:** `verifyThemePreviewToken` — its check.
+
 ### `describeProductFacets`
 
 Describes the catalog's counts for the theme: labels in the shopper's language (from the products' translations, else the store's), chosen values, and the price bounds as money.
@@ -142,7 +192,7 @@ findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string
 } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:597`
+- **File:** `packages/core/src/modules/online-store/service.ts:616`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The collection's address.
@@ -160,7 +210,7 @@ Reads a product page: texts and options in the shopper's language (the store's w
 findOnlineStoreProduct(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:489`
+- **File:** `packages/core/src/modules/online-store/service.ts:508`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The product's address.
@@ -194,7 +244,7 @@ Lists the visible collections.
 listOnlineStoreCollections(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:572`
+- **File:** `packages/core/src/modules/online-store/service.ts:591`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** Language and market.
@@ -211,7 +261,7 @@ Lists published products as cards: a search (Arabic folded, P2-12), an order, a 
 listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:460`
+- **File:** `packages/core/src/modules/online-store/service.ts:479`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `request`:** Language, market, search, order and page.
@@ -233,7 +283,24 @@ listThemeSettingsMedia(settings: ThemeSettings): string[]
 - **Param `settings`:** The settings.
 - **Returns:** The image ids, each once.
 - **Calls:** —
-- **Called by:** [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.saveThemeDraft`](online-store.md#savethemedraft)
+- **Called by:** [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.readThemePreview`](online-store.md#readthemepreview), [`online-store.saveThemeDraft`](online-store.md#savethemedraft)
+
+### `listThemeVersions`
+
+Lists the store's published theme versions, newest first (the editor's history, 19).
+
+```ts
+listThemeVersions(client: DatabaseClient, userId: string, storeId: string): Promise<ThemeVersionSummary[]>
+```
+
+- **File:** `packages/core/src/modules/online-store/themes.ts:221`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The newest versions, at most 20.
+- **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 
 ### `parseThemeSettings`
 
@@ -258,31 +325,31 @@ Publishes the draft as the next version: the store shows it from now on. Version
 publishTheme(client: DatabaseClient, userId: string, storeId: string): Promise<{ readonly version: number }>
 ```
 
-- **File:** `packages/core/src/modules/online-store/themes.ts:147`
+- **File:** `packages/core/src/modules/online-store/themes.ts:151`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who publishes (needs settings: edit).
 - **Param `storeId`:** The store.
 - **Returns:** The new version's number.
 - **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readStoredThemeSettings`](online-store.md#readstoredthemesettings)
-- **Called by:** —
+- **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 - **See:** `readPublishedTheme` — what the storefront reads.
 
 ### `readOnlineStore`
 
-Reads the public store in the shopper's language and market, with its published theme settings (P3-04b).
+Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).
 
 ```ts
 readOnlineStore(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:417`
+- **File:** `packages/core/src/modules/online-store/service.ts:427`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** The language and market asked for (the store's defaults otherwise).
 - **Returns:** The store, or null when it is not public.
 - **Throws:** OnlineStoreError `storeId`, `locale`, `market`.
-- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
+- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.readThemePreview`](online-store.md#readthemepreview), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings), [`online-store.verifyThemePreviewToken`](online-store.md#verifythemepreviewtoken)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `readProductFilters`
@@ -309,7 +376,7 @@ Reads the store's newest published theme version, in the public store context.
 readPublishedTheme(tx: TenantTransaction): Promise<{ readonly version: number; readonly settings: ThemeSettings } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/themes.ts:187`
+- **File:** `packages/core/src/modules/online-store/themes.ts:191`
 - **Param `tx`:** A public store transaction.
 - **Returns:** Its number and settings, or null before the first publication.
 - **Calls:** [`online-store.readStoredThemeSettings`](online-store.md#readstoredthemesettings)
@@ -327,7 +394,7 @@ readStoredThemeSettings(value: unknown): ThemeSettings
 - **Param `value`:** The stored JSON.
 - **Returns:** The settings still valid.
 - **Calls:** —
-- **Called by:** [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme)
+- **Called by:** [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.readThemePreview`](online-store.md#readthemepreview)
 
 ### `readThemeDraft`
 
@@ -337,14 +404,44 @@ Reads the store's theme draft (screen 93, P3-06).
 readThemeDraft(client: DatabaseClient, userId: string, storeId: string): Promise<ThemeDraft>
 ```
 
-- **File:** `packages/core/src/modules/online-store/themes.ts:86`
+- **File:** `packages/core/src/modules/online-store/themes.ts:90`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs settings: view).
 - **Param `storeId`:** The store.
 - **Returns:** The draft, its published version, and whether it has unpublished changes.
 - **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
+
+### `readThemePreview`
+
+Reads the store's theme draft for a preview whose token was checked: its settings and the ready images they use. Read in the store's own context (the draft is never public).
+
+```ts
+readThemePreview(client: DatabaseClient, storeId: string): Promise<{ readonly settings: ThemeSettings; readonly images: MediaAsset[] }>
+```
+
+- **File:** `packages/core/src/modules/online-store/themes.ts:271`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Returns:** The draft's settings and images.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readStoredThemeSettings`](online-store.md#readstoredthemesettings)
+- **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
+- **See:** `readOnlineStore` — its only caller, after `verifyThemePreviewToken`.
+
+### `registerOnlineStoreGraphql`
+
+Registers the online store's types and fields on the shared builder.
+
+```ts
+registerOnlineStoreGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/online-store/graphql.ts:77`
+- **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`identity.listUserProfiles`](identity.md#listuserprofiles), [`online-store.createThemePreview`](online-store.md#createthemepreview), [`online-store.listThemeVersions`](online-store.md#listthemeversions), [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readThemeDraft`](online-store.md#readthemedraft), [`online-store.saveThemeDraft`](online-store.md#savethemedraft)
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **See:** `createGraphqlSchema` — where it is called.
 
 ### `saveThemeDraft`
 
@@ -354,7 +451,7 @@ Saves the theme draft as sent (the store does not change until it is published).
 saveThemeDraft(client: DatabaseClient, userId: string, storeId: string, input: unknown): Promise<ThemeDraft>
 ```
 
-- **File:** `packages/core/src/modules/online-store/themes.ts:108`
+- **File:** `packages/core/src/modules/online-store/themes.ts:112`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -362,7 +459,7 @@ saveThemeDraft(client: DatabaseClient, userId: string, storeId: string, input: u
 - **Returns:** The draft.
 - **Throws:** ThemeError `VALIDATION` naming the field (an image not the store's: `hero.imageId`), `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.parseThemeSettings`](online-store.md#parsethemesettings)
-- **Called by:** —
+- **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 - **See:** `parseThemeSettings` — what may be saved.
 
 ### `translateProductTexts`
@@ -397,3 +494,21 @@ translateThemeSettings(settings: ThemeSettings, locale: StorefrontLanguage, defa
 - **Calls:** [`online-store.chooseAccentForeground`](online-store.md#chooseaccentforeground)
 - **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
 - **See:** `chooseAccentForeground` — the text on the button colour.
+
+### `verifyThemePreviewToken`
+
+Tells whether a preview token was signed for this store and has not expired. The signature is compared in constant time.
+
+```ts
+verifyThemePreviewToken(key: Buffer, token: string, storeId: string, now: Date = new Date()): boolean
+```
+
+- **File:** `packages/core/src/modules/online-store/preview.ts:73`
+- **Param `key`:** The preview key.
+- **Param `token`:** The token, as received.
+- **Param `storeId`:** The store being shown.
+- **Param `now`:** The current time.
+- **Returns:** Whether the draft may be shown.
+- **Calls:** —
+- **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
+- **See:** `createThemePreviewToken` — the token.

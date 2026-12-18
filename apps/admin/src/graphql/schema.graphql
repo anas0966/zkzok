@@ -546,6 +546,11 @@ input InviteTeamMemberInput {
 }
 
 """
+A JSON value whose shape the field documents (theme settings); the service checks it with its own schema.
+"""
+scalar JSON
+
+"""
 A place of the account that holds stock, with totals for the stores in reach.
 """
 type Location {
@@ -724,6 +729,9 @@ type Mutation {
   ): Store!
   createStoreLocation(input: LocationInput!, storeId: ID!): [StoreLocation!]!
 
+  """A 30-minute preview of the draft for the editor’s frame."""
+  createThemePreview(storeId: ID!): ThemePreview!
+
   """Screen 88: a draft, or sent at once."""
   createTransfer(accountId: ID!, input: InventoryTransferInput!, send: Boolean!): InventoryTransfer!
 
@@ -743,6 +751,9 @@ type Mutation {
   deleteRole(roleId: ID!): Boolean!
   inviteTeamMember(accountId: ID!, input: InviteTeamMemberInput!): TeamInvitation!
   linkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
+
+  """Publishes the draft as the next version; returns the draft after it."""
+  publishTheme(storeId: ID!): ThemeDraft!
   receiveTransfer(accountId: ID!, id: ID!): InventoryTransfer!
   removeTeamMember(accountId: ID!, userId: ID!): Boolean!
   reorderStoreLocations(locationIds: [ID!]!, storeId: ID!): [StoreLocation!]!
@@ -765,6 +776,9 @@ type Mutation {
   """
   saveProductTranslation(input: ProductTranslationInput!, productId: ID!, storeId: ID!): ProductTranslation!
   saveStoreInventorySettings(input: StoreInventorySettingsInput!, storeId: ID!): StoreInventorySettings!
+
+  """Saves the draft; the storefront changes only when it is published."""
+  saveThemeDraft(settings: JSON!, storeId: ID!): ThemeDraft!
 
   """Screen 18c: replaces every fixed market price of a product."""
   saveVariantMarketPrices(prices: [VariantMarketPriceInput!]!, productId: ID!, storeId: ID!): [VariantMarketPrice!]!
@@ -1153,6 +1167,10 @@ type Query {
 
   """The account’s team (screen 09)."""
   teamMembers(accountId: ID!): [TeamMember!]!
+  themeDraft(storeId: ID!): ThemeDraft!
+
+  """The newest published versions, newest first."""
+  themeVersions(storeId: ID!): [ThemeVersion!]!
   transfer(accountId: ID!, id: ID!): InventoryTransfer!
 
   """Screen 88: what can move on a route, with what the destination holds."""
@@ -1263,6 +1281,11 @@ type Store {
 
   """Setup, trial, active or archived (screens 07 and 08)."""
   status: StoreStatus!
+
+  """
+  The storefront’s address, e.g. https://urbanthreads.zkzok.com (P3-06a).
+  """
+  storefrontUrl: String!
   subdomain: String!
   trialEndsAt: DateTime
 }
@@ -1405,6 +1428,37 @@ type TeamMemberStore {
   roleTemplate: RoleTemplate
   storeId: ID!
   storeName: String!
+}
+
+"""The store’s theme draft (screens 93 and 19): what the editor changes."""
+type ThemeDraft {
+  """The ready images the settings use."""
+  images: [MediaImage!]!
+  publishedVersion: Int
+
+  """
+  The settings as saved: accent, announcement, hero, values, story, featured, footer; texts by language, images by id.
+  """
+  settings: JSON!
+  unpublishedChanges: Boolean!
+  updatedAt: DateTime
+}
+
+"""
+A preview of the draft: open the storefront with `?preview_theme=<token>` (ADR-0022).
+"""
+type ThemePreview {
+  expiresAt: DateTime!
+  token: String!
+}
+
+"""A published version of the store’s theme."""
+type ThemeVersion {
+  publishedAt: DateTime!
+
+  """Who published it, by name; null when no longer known."""
+  publishedBy: String
+  version: Int!
 }
 
 type TransferLine {

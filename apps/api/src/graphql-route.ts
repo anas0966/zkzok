@@ -30,6 +30,10 @@ export interface GraphqlRouteDependencies {
   readonly database: DatabaseClient;
   /** Root domain of store addresses. */
   readonly storefrontDomain: string;
+  /** A store's storefront address from its subdomain (P3-06a). */
+  readonly buildStorefrontUrl: (subdomain: string) => string;
+  /** The key theme previews are signed with (ADR-0022). */
+  readonly themePreviewKey: Buffer;
   /** Origins allowed to call (the admin). */
   readonly trustedOrigins: readonly string[];
   /** The shared rate-limit counter. */
@@ -106,6 +110,8 @@ export function registerGraphqlRoute(
     readSession,
     database,
     storefrontDomain,
+    buildStorefrontUrl,
+    themePreviewKey,
     trustedOrigins,
     consumeRateLimit,
     mailer,
@@ -135,6 +141,8 @@ export function registerGraphqlRoute(
         access: viewer ? createAccessEvaluator(database, viewer.userId) : null,
         database,
         storefrontDomain,
+        buildStorefrontUrl,
+        themePreviewKey,
         mailer,
         appUrl,
         media,

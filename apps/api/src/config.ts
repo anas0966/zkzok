@@ -52,6 +52,14 @@ const API_CONFIG = z.object({
     .string()
     .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/)
     .default('zkzok.com'),
+  /**
+   * A store's storefront address (P3-06a): `{subdomain}` and `{domain}` are filled in. The
+   * local Worker answers `http://{subdomain}.localhost:4330`.
+   */
+  STOREFRONT_URL_TEMPLATE: z
+    .string()
+    .regex(/^https?:\/\/[^\s]*\{subdomain\}[^\s]*$/u)
+    .default('https://{subdomain}.{domain}'),
   /** Outgoing mail server (Mailpit locally). */
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
   /**
@@ -78,4 +86,22 @@ export function readApiConfig(
   environment: Readonly<Record<string, string | undefined>>,
 ): ApiConfig {
   return loadConfig(API_CONFIG, environment);
+}
+
+/**
+ * Builds a store's storefront address from the configured template.
+ *
+ * @param template - `STOREFRONT_URL_TEMPLATE`.
+ * @param domain - `STOREFRONT_DOMAIN`.
+ * @returns The address of a store, from its subdomain (no trailing slash).
+ */
+export function createStorefrontUrlBuilder(
+  template: string,
+  domain: string,
+): (subdomain: string) => string {
+  return (subdomain) =>
+    template
+      .replaceAll('{subdomain}', subdomain)
+      .replaceAll('{domain}', domain)
+      .replace(/\/$/u, '');
 }

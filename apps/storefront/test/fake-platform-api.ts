@@ -11,6 +11,9 @@ import { describeProductFacets, readProductFilters } from '@zkzok/core/online-st
 
 export const TOKEN = 'test-only-storefront-token-of-32-characters';
 
+/** The preview token the stand-in accepts (the platform signs real ones). */
+export const PREVIEW_TOKEN = 'v1.preview.1.token';
+
 /** A store the fake API serves. */
 export interface FakeStoreData {
   readonly store: StorefrontStore;
@@ -50,6 +53,7 @@ export function buildFakeStore(
     markets,
     theme: {
       version: theme ? 1 : null,
+      preview: false,
       settings: {
         accent: null,
         announcement: null,
@@ -181,7 +185,21 @@ export function createFakePlatformApi(
     const query = url.searchParams;
     if (kind === undefined) {
       const market = storeData.store.markets.find((entry) => entry.country === query.get('market'));
-      return Response.json({ ...storeData.store, ...(market ? { market } : {}) });
+      // The platform checks preview tokens; here one known token shows a draft (ADR-0022).
+      const preview = query.get('preview') === PREVIEW_TOKEN;
+      return Response.json({
+        ...storeData.store,
+        ...(market ? { market } : {}),
+        ...(preview
+          ? {
+              theme: {
+                ...storeData.store.theme,
+                preview: true,
+                settings: { ...storeData.store.theme.settings, announcement: 'إعلان المسودة' },
+              },
+            }
+          : {}),
+      });
     }
     if (kind === 'products' && handle === undefined) {
       const q = query.get('q');

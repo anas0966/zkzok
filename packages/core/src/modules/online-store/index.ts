@@ -40,15 +40,20 @@ export {
 } from './theme-settings.ts';
 export { themeDrafts, themeVersionMedia, themeVersions } from './schema.ts';
 export {
+  createThemePreview,
+  listThemeVersions,
   publishTheme,
   readPublishedTheme,
   readThemeDraft,
   saveThemeDraft,
   type ThemeDraft,
+  type ThemeVersionSummary,
 } from './themes.ts';
+export { createThemePreviewKey } from './preview.ts';
 export {
   readProductFilters,
   type ShopperFilters,
   type StorefrontFacetValue,
   type StorefrontFacets,
 } from './product-filters.ts';
+export { registerOnlineStoreGraphql } from './graphql.ts';

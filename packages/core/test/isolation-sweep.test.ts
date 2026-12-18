@@ -1,6 +1,7 @@
 // Isolation sweep over every tenant table (docs/tasks/P1-10-security.md): account A is seeded
 // through the real services, then account B's full context must neither read, change nor
 // delete any of A's rows. A new tenant table that the seed does not reach fails the sweep.
+import { STOREFRONT_TEST_CONTEXT } from './store-harness.ts';
 import { randomUUID } from 'node:crypto';
 import {
   closeDatabaseClient,
@@ -32,12 +33,12 @@ import {
   saveStoreInventorySettings,
 } from '../src/modules/inventory/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
-import { users, type SignedInUser } from '../src/modules/identity/index.ts';
+import type { SignedInUser } from '../src/modules/identity/index.ts';
 import type { Mailer } from '../src/modules/mail/index.ts';
 import { createAccessEvaluator, listAccountRoles } from '../src/modules/permissions/index.ts';
 import { createStore, updateStoreMarkets } from '../src/modules/stores/index.ts';
 import { acceptInvitation, inviteTeamMember } from '../src/modules/team/index.ts';
-import { client, closeIdentityHarness, newEmail } from './identity-harness.ts';
+import { client, closeIdentityHarness, createPerson, newEmail } from './identity-harness.ts';
 import { fakeJobs } from './jobs-harness.ts';
 import { createPng, imgproxy, storage, uploadWithForm } from './media-harness.ts';
 
@@ -63,17 +64,6 @@ afterAll(async () => {
   await closeIdentityHarness();
 });
 
-// A person in the identity tables.
-async function createPerson(): Promise<SignedInUser> {
-  const email = newEmail();
-  const [row] = await client.db
-    .insert(users)
-    .values({ name: 'Sweep Person', email, emailVerified: true })
-    .returning();
-  if (!row) throw new Error('user not created');
-  return { userId: row.id, name: row.name, email, locale: 'en' };
-}
-
 /** A tenant's full context, every id present. */
 interface Tenant extends TenantContext {
   readonly userId: string;
@@ -83,7 +73,7 @@ interface Tenant extends TenantContext {
 
 // An account with one store, returned as the owner's full context.
 async function createTenant(): Promise<{ person: SignedInUser; context: Tenant }> {
-  const person = await createPerson();
+  const person = await createPerson({ name: 'Sweep Person' });
   const store = await createStore(client, person.userId, {
     name: 'Sweep Store',
     subdomain: `sweep-${randomUUID().slice(0, 8)}`,
@@ -173,7 +163,7 @@ beforeAll(async () => {
   const invite = { name: null, twoFactorRequired: false, expiresInDays: 7 };
   const stores = [{ storeId, roleId }];
   // One accepted invitation (member + store role) and one pending (invitation rows).
-  const member = await createPerson();
+  const member = await createPerson({ name: 'Sweep Person' });
   await inviteTeamMember(client, mail, tenantA.person, accountId, {
     ...invite,
     email: member.email,
@@ -344,7 +334,7 @@ function createContext(userId: string): GraphqlContext {
     viewer: { userId, name: 'Sweep Person', email: `${userId}@sweep.test`, locale: 'en' },
     access: createAccessEvaluator(client, userId),
     database: client,
-    storefrontDomain: 'zkzok.com',
+    ...STOREFRONT_TEST_CONTEXT,
     mailer,
     appUrl: 'http://localhost:4320',
     media: { storage, urls: imgproxy },
@@ -460,6 +450,13 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { startProductImport(storeId: "${a.storeId}", id: "${target.importId}") { id } }`,
   backgroundJob: () => `{ backgroundJob(storeId: "${a.storeId}", id: "${target.jobId}") { id } }`,
   backgroundJobs: () => `{ backgroundJobs(storeId: "${a.storeId}") { id } }`,
+  // The theme (P3-06a): the draft, its versions, saving, publishing and a preview.
+  themeDraft: () => `{ themeDraft(storeId: "${a.storeId}") { settings } }`,
+  themeVersions: () => `{ themeVersions(storeId: "${a.storeId}") { version } }`,
+  saveThemeDraft: () =>
+    `mutation { saveThemeDraft(storeId: "${a.storeId}", settings: {}) { settings } }`,
+  publishTheme: () => `mutation { publishTheme(storeId: "${a.storeId}") { publishedVersion } }`,
+  createThemePreview: () => `mutation { createThemePreview(storeId: "${a.storeId}") { token } }`,
   cancelBackgroundJob: () =>
     `mutation { cancelBackgroundJob(storeId: "${a.storeId}", id: "${target.jobId}") { id } }`,
   storeStockLocations: () => `{ storeStockLocations(storeId: "${a.storeId}") { onHand } }`,

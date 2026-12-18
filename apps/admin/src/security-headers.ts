@@ -19,9 +19,13 @@ export interface MediaOrigins {
  * Content-Security-Policy directives, one per entry.
  *
  * @param media - The media origins to allow.
+ * @param frames - The storefront sources the theme editor may frame.
  * @returns The directives.
  */
-const listPolicyDirectives = (media: MediaOrigins): readonly string[] => [
+const listPolicyDirectives = (
+  media: MediaOrigins,
+  frames: readonly string[],
+): readonly string[] => [
   "default-src 'self'",
   "script-src 'self'",
   // Radix's dialog scroll lock (react-remove-scroll) adds a <style> element; a static host
@@ -34,6 +38,8 @@ const listPolicyDirectives = (media: MediaOrigins): readonly string[] => [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  // The theme editor frames the store showing its draft (P3-06a, ADR-0022).
+  ...(frames.length > 0 ? [["frame-src 'self'", ...frames].join(' ')] : []),
   "frame-ancestors 'none'",
 ];
 
@@ -41,10 +47,33 @@ const listPolicyDirectives = (media: MediaOrigins): readonly string[] => [
  * Builds the Content-Security-Policy header value.
  *
  * @param media - The media origins to allow.
+ * @param frames - The storefront sources the theme editor may frame.
  * @returns The directives joined as the header expects.
  */
-export function buildContentSecurityPolicy(media: MediaOrigins): string {
-  return listPolicyDirectives(media).join('; ');
+export function buildContentSecurityPolicy(
+  media: MediaOrigins,
+  frames: readonly string[] = [],
+): string {
+  return listPolicyDirectives(media, frames).join('; ');
+}
+
+/**
+ * Reads the storefronts the theme editor frames, as a CSP source: the API's address template
+ * (`STOREFRONT_URL_TEMPLATE`) with any subdomain, on the platform's domain
+ * (`STOREFRONT_DOMAIN`). Previews always use that address, never a merchant's own domain.
+ *
+ * @param environment - Usually `process.env`.
+ * @returns The sources, e.g. `https://*.zkzok.com`.
+ */
+export function readStorefrontFrameSources(
+  environment: Readonly<Record<string, string | undefined>>,
+): readonly string[] {
+  const template = environment['STOREFRONT_URL_TEMPLATE'] ?? 'https://{subdomain}.{domain}';
+  const source = template
+    .replaceAll('{subdomain}', '*')
+    .replaceAll('{domain}', environment['STOREFRONT_DOMAIN'] ?? 'zkzok.com')
+    .replace(/\/+$/u, '');
+  return /^https?:\/\/\*\.[a-z0-9.-]+(?::\d+)?$/u.test(source) ? [source] : [];
 }
 
 /**
@@ -74,11 +103,15 @@ export function readMediaOrigins(
  * Every security header of the admin document and its assets.
  *
  * @param media - The media origins to allow.
+ * @param frames - The storefront sources the theme editor may frame.
  * @returns The headers.
  */
-export function buildAdminSecurityHeaders(media: MediaOrigins): Readonly<Record<string, string>> {
+export function buildAdminSecurityHeaders(
+  media: MediaOrigins,
+  frames: readonly string[] = [],
+): Readonly<Record<string, string>> {
   return {
-    'Content-Security-Policy': buildContentSecurityPolicy(media),
+    'Content-Security-Policy': buildContentSecurityPolicy(media, frames),
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',

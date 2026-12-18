@@ -7,6 +7,8 @@ import { runInPublicStoreContext } from '@zkzok/db';
 import { describe, expect, it } from 'vitest';
 import { mediaAssets } from '../src/modules/media/index.ts';
 import {
+  createThemePreview,
+  listThemeVersions,
   publishTheme,
   readOnlineStore,
   readThemeDraft,
@@ -15,6 +17,7 @@ import {
   themeDrafts,
   themeVersions,
 } from '../src/modules/online-store/index.ts';
+import { createThemePreviewKey } from '../src/modules/online-store/preview.ts';
 import { archiveStore } from '../src/modules/stores/index.ts';
 import { addReadyImage, imgproxy } from './media-harness.ts';
 import { addMemberWithRole, client, createCatalogStore } from './store-harness.ts';
@@ -40,6 +43,7 @@ describe('the theme draft and its versions', () => {
     const { owner, storeId } = await createCatalogStore();
     const image = await addReadyImage(storeId, 'hero');
     expect(await readThemeDraft(client, owner, storeId)).toEqual({
+      images: [],
       settings: {},
       updatedAt: null,
       publishedVersion: null,
@@ -146,5 +150,60 @@ describe('the public context and themes', () => {
       media: (await tx.select({ id: mediaAssets.id }).from(mediaAssets)).map((row) => row.id),
     }));
     expect(seen).toEqual({ drafts: [], versions: [1], media: [published] });
+  });
+});
+
+describe('the draft’s preview (P3-06a)', () => {
+  it('shows the draft and its images with a valid token, the published version otherwise', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    const other = await createCatalogStore(owner);
+    const previewKey = createThemePreviewKey('test-only-secret-with-at-least-32-characters');
+    const dependencies = { database: client, urls: imgproxy, previewKey };
+    await saveThemeDraft(client, owner, storeId, { announcement: { text: { ar: 'منشور' } } });
+    await publishTheme(client, owner, storeId);
+    const image = await addReadyImage(storeId, 'draft');
+    await saveThemeDraft(client, owner, storeId, {
+      announcement: { text: { ar: 'مسودة' } },
+      hero: { imageId: image },
+    });
+    const { token } = await createThemePreview(client, previewKey, owner, storeId);
+    const preview = (await readOnlineStore(dependencies, storeId, { preview: token }))?.theme;
+    expect(preview?.preview).toBe(true);
+    expect(preview?.settings.announcement).toBe('مسودة');
+    // The draft's image is not public; the preview reads it in the store's own context.
+    expect(preview?.settings.hero.image?.id).toBe(image);
+    for (const choice of [{}, { preview: 'v1.x.1.y' }]) {
+      const shown = (await readOnlineStore(dependencies, storeId, choice))?.theme;
+      expect(shown).toMatchObject({ preview: false, version: 1 });
+      expect(shown?.settings.announcement).toBe('منشور');
+    }
+    // Another store's token, or no key on the server, shows the published version.
+    const foreign = await createThemePreview(client, previewKey, owner, other.storeId);
+    expect(
+      (await readOnlineStore(dependencies, storeId, { preview: foreign.token }))?.theme.preview,
+    ).toBe(false);
+    expect(
+      (await readOnlineStore({ database: client, urls: imgproxy }, storeId, { preview: token }))
+        ?.theme.preview,
+    ).toBe(false);
+  });
+
+  it('issues previews to settings viewers, and lists published versions newest first', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    const previewKey = createThemePreviewKey('test-only-secret-with-at-least-32-characters');
+    await publishTheme(client, owner, storeId);
+    await publishTheme(client, owner, storeId);
+    expect(
+      (await listThemeVersions(client, owner, storeId)).map(({ version, publishedBy }) => [
+        version,
+        publishedBy,
+      ]),
+    ).toEqual([
+      [2, owner],
+      [1, owner],
+    ]);
+    await expect(
+      createThemePreview(client, previewKey, randomUUID(), storeId),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

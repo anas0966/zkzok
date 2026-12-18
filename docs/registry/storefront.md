@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-27 functions · calls into: i18n, online-store, stores, ui
+29 functions · calls into: i18n, online-store, stores, ui
 
 ### `buildAccentStyle`
 
@@ -75,11 +75,11 @@ buildSearchSuggestions(api: PlatformApiClient, theme: Theme, store: PlatformStor
 Builds the security headers of a response.
 
 ```ts
-buildStorefrontSecurityHeaders(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; }): Readonly<Record<string, string>>
+buildStorefrontSecurityHeaders(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; /** * Origins that may frame the page: the admin, for a theme preview only (ADR-0022). Without * them no one may. */ readonly frameAncestors?: readonly string[]; }): Readonly<Record<string, string>>
 ```
 
 - **File:** `apps/storefront/src/security-headers.ts:19`
-- **Param `options`:** Whether the request came over HTTPS, the image service's origins, and the fingerprints of inline stylesheets.
+- **Param `options`:** Whether the request came over HTTPS, the image service's origins, the fingerprints of inline stylesheets, and who may frame the page.
 - **Returns:** The headers. HSTS only over HTTPS, and without `includeSubDomains`: a merchant's other subdomains are not the platform's to decide.
 - **Calls:** —
 - **Called by:** —
@@ -98,6 +98,21 @@ buildStoreHostKey(host: string): string
 - **Calls:** —
 - **Called by:** [`storefront.readStoreHost`](storefront.md#readstorehost)
 - **See:** `readStoreHost` — reads it.
+
+### `buildThemePreviewCookie`
+
+Builds the cookie that keeps a preview inside the admin's frame: partitioned and cross-site over HTTPS (the frame is another site), plain `Lax` over local HTTP.
+
+```ts
+buildThemePreviewCookie(token: string, secure: boolean): string
+```
+
+- **File:** `apps/storefront/src/theme-preview.ts:52`
+- **Param `token`:** The token.
+- **Param `secure`:** Whether the request came over HTTPS.
+- **Returns:** The `Set-Cookie` value.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `chooseInitialVariant`
 
@@ -124,7 +139,7 @@ Creates the client.
 createPlatformApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient
 ```
 
-- **File:** `apps/storefront/src/platform-api.ts:169`
+- **File:** `apps/storefront/src/platform-api.ts:171`
 - **Param `env`:** The API's origin and token.
 - **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
 - **Returns:** The client.
@@ -203,12 +218,12 @@ Handles a storefront request. The store comes from the request URL's host alone;
 handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:121`
+- **File:** `apps/storefront/src/handler.ts:125`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
@@ -355,6 +370,21 @@ readStoreHost(table: StoreHostTable, host: string): Promise<StoreHostRecord | nu
 - **Calls:** [`storefront.buildStoreHostKey`](storefront.md#buildstorehostkey)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `buildStoreHostKey` — the key.
+
+### `readThemePreviewToken`
+
+Reads a preview token: the address's first, else the cookie's.
+
+```ts
+readThemePreviewToken(request: Request, url: URL): { readonly token: string; readonly fromAddress: boolean } | null
+```
+
+- **File:** `apps/storefront/src/theme-preview.ts:27`
+- **Param `request`:** The request.
+- **Param `url`:** Its URL.
+- **Returns:** The token and whether it came from the address, or null.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `readThemeStyleHash`
 

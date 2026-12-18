@@ -8,10 +8,14 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { compileMessageCatalog } from '@zkzok/i18n';
 import { defineConfig, type Plugin } from 'vite';
-import { buildAdminSecurityHeaders, readMediaOrigins } from './src/security-headers.ts';
+import {
+  buildAdminSecurityHeaders,
+  readMediaOrigins,
+  readStorefrontFrameSources,
+} from './src/security-headers.ts';
 
-// The media origins the preview's policy allows come from the repository's .env (CI copies
-// it from .env.example); variables already set win.
+// The media origins and the framed storefronts (P3-06a) the preview's policy allows come from
+// the repository's .env (CI copies it from .env.example); variables already set win.
 const ENV_FILE = new URL('../../.env', import.meta.url);
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
@@ -130,6 +134,9 @@ export default defineConfig({
     port: 4320,
     strictPort: true,
     proxy: API_PROXY,
-    headers: buildAdminSecurityHeaders(readMediaOrigins(process.env)),
+    headers: buildAdminSecurityHeaders(
+      readMediaOrigins(process.env),
+      readStorefrontFrameSources(process.env),
+    ),
   },
 });

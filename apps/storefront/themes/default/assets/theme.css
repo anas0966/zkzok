@@ -1393,3 +1393,14 @@ variant-picker:defined .variant-form__apply {
     display: none;
   }
 }
+
+/* Theme preview (P3-06a, ADR-0022): the draft is never mistaken for the store. */
+
+.preview-banner {
+  margin: 0;
+  padding: 0.375rem var(--gutter);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}

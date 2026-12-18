@@ -19,7 +19,12 @@ import {
 } from '@tanstack/react-router';
 import { chooseCurrentStore, readCurrentStoreChoice } from './current-account.ts';
 import { startProductsPageReads } from './catalog-reads.ts';
-import { loadActivityCatalog, loadInventoryCatalog, loadProductCatalog } from './messages.ts';
+import {
+  loadActivityCatalog,
+  loadInventoryCatalog,
+  loadOnlineStoreCatalog,
+  loadProductCatalog,
+} from './messages.ts';
 import { CustomersPage, HomePage, NotFoundPage, OrdersPage, RouteErrorPage } from './pages.tsx';
 
 import {
@@ -122,6 +127,14 @@ const InventoryPage = lazyRouteComponent(
 const StoreLocationsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadInventoryCatalog, import('./store-locations-page.tsx')),
   'StoreLocationsPage',
+);
+const ThemesPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./online-store-pages.tsx')),
+  'ThemesPage',
+);
+const ThemeEditorPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./theme-editor-page.tsx')),
+  'ThemeEditorPage',
 );
 const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
 const MorePage = lazyRouteComponent(() => import('./more-page.tsx'), 'MorePage');
@@ -465,6 +478,9 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('products/$productId', ProductEditorPage),
       createStoreSectionRoute('inventory', InventoryPage),
       createStoreSectionRoute('customers', STORE_SECTIONS.customers),
+      // The online store (P3-06a): its themes (93), and the theme editor (19), full screen.
+      createStoreSectionRoute('online-store', ThemesPage),
+      createStoreSectionRoute('online-store/themes/editor', ThemeEditorPage),
       // Locations are the store's only settings page so far (P2-07); Settings opens them.
       createRoute({
         getParentRoute: () => storeRoute,

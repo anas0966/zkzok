@@ -662,7 +662,7 @@ function ProductListPage(): React.JSX.Element {
           </div>
         )}
       </header>
-      <CatalogNav storeId={storeId} current="products" />
+      <CatalogNav storeId={storeId} />
 
       {/* Status filters: toggle buttons shaped like tabs (one list, not tab panels). */}
       <div

@@ -44,6 +44,7 @@ import {
   newEmail,
   readCookies,
   auth,
+  createPerson,
 } from './identity-harness.ts';
 
 afterAll(async () => {
@@ -60,24 +61,13 @@ const mailer: Mailer = {
 };
 const mail = { mailer, appUrl: 'http://localhost:4320' };
 
-// A person in the identity tables (no sign-in needed for these services).
-async function createPerson(twoFactorEnabled = false): Promise<SignedInUser> {
-  const email = newEmail();
-  const [row] = await client.db
-    .insert(users)
-    .values({ name: `Person ${email.slice(5, 9)}`, email, emailVerified: true, twoFactorEnabled })
-    .returning();
-  if (!row) throw new Error('user not created');
-  return { userId: row.id, name: row.name, email, locale: 'en' };
-}
-
 // An owner with two stores.
 async function createTeamAccount(): Promise<{
   owner: SignedInUser;
   accountId: string;
   storeIds: [string, string];
 }> {
-  const owner = await createPerson(true);
+  const owner = await createPerson({ twoFactorEnabled: true });
   const first = await createStore(client, owner.userId, {
     name: 'Urban Threads',
     subdomain: `team-${randomUUID().slice(0, 8)}`,
@@ -444,7 +434,7 @@ describe('the team (screen 09) and ownership (09b)', () => {
     const { owner, accountId, storeIds } = await createTeamAccount();
     const support = await findTemplateRole(owner.userId, accountId, 'support');
     const withoutTwoFactor = await createPerson();
-    const next = await createPerson(true);
+    const next = await createPerson({ twoFactorEnabled: true });
     for (const person of [withoutTwoFactor, next]) {
       await invite(owner, accountId, person.email, {
         stores: [{ storeId: storeIds[0], roleId: support.id }],

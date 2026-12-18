@@ -11,7 +11,7 @@ import {
 } from '../src/modules/identity/index.ts';
 import type { Mailer, OutgoingEmail } from '../src/modules/mail/index.ts';
 import { recordUserSecurityEvent } from '../src/modules/audit/index.ts';
-import type { IdentitySecurityEvent } from '../src/modules/identity/index.ts';
+import type { IdentitySecurityEvent, SignedInUser } from '../src/modules/identity/index.ts';
 import { readInvitedEmail } from '../src/modules/team/index.ts';
 
 const config = readDatabaseConfig({
@@ -151,4 +151,25 @@ export async function createVerifiedUser(email: string, password = PASSWORD): Pr
   const verified = await callAuth('/email-otp/verify-email', { email, otp });
   expect(verified.status).toBe(200);
   return readCookies(verified);
+}
+
+/**
+ * Adds a person to the identity tables, without signing in (for services that take a user).
+ *
+ * @param options - Their name, and whether two-factor is on.
+ * @param options.name - Their name.
+ * @param options.twoFactorEnabled - Whether two-factor is on.
+ * @returns The person as the services see them.
+ */
+export async function createPerson({
+  name = 'Test Person',
+  twoFactorEnabled = false,
+}: { readonly name?: string; readonly twoFactorEnabled?: boolean } = {}): Promise<SignedInUser> {
+  const email = newEmail();
+  const [row] = await client.db
+    .insert(users)
+    .values({ name, email, emailVerified: true, twoFactorEnabled })
+    .returning();
+  if (!row) throw new Error('user not created');
+  return { userId: row.id, name: row.name, email, locale: 'en' };
 }

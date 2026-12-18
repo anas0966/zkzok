@@ -189,6 +189,30 @@ function applyProductInput(product: FakeProduct, input: Record<string, unknown>)
 }
 
 /**
+ * A GraphQL answer with data, as the fake API sends it.
+ *
+ * @param result - The response's data.
+ * @returns The response.
+ */
+export function buildGraphqlReply(result: unknown): Response {
+  // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
+  return new Response(JSON.stringify({ data: result }));
+}
+
+/**
+ * A GraphQL refusal with its code and the field refused, as the fake API sends it.
+ *
+ * @param code - The error code.
+ * @param field - The field refused, if any.
+ * @returns The response.
+ */
+export function buildGraphqlRefusal(code: string, field?: string): Response {
+  return new Response(
+    JSON.stringify({ errors: [{ extensions: { code, ...(field ? { field } : {}) } }] }),
+  );
+}
+
+/**
  * Answers the catalog's GraphQL operations, or `null` for other operations.
  *
  * @param query - The operation.
@@ -201,12 +225,8 @@ export function answerCatalogGraphql(
   variables: Record<string, unknown>,
   store: Record<string, unknown> | undefined,
 ): Response | null {
-  // eslint-disable-next-line id-denylist -- `data` is the GraphQL response field's name.
-  const reply = (result: unknown) => new Response(JSON.stringify({ data: result }));
-  const refuse = (code: string, field?: string) =>
-    new Response(
-      JSON.stringify({ errors: [{ extensions: { code, ...(field ? { field } : {}) } }] }),
-    );
+  const reply = buildGraphqlReply;
+  const refuse = buildGraphqlRefusal;
   const find = () => fakeCatalog.products.find((product) => product.id === variables['id']);
   if (query.includes('query ProductStore')) {
     return reply({

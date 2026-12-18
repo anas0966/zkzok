@@ -1,6 +1,6 @@
 /**
  * Runs the storefront Worker locally (P3-03): `wrangler dev` on workerd, given the API's
- * token and the image service's origin from the repository's `.env`. Only those values reach
+ * token, the image service's origin and the admin's origin from the repository's `.env`. Only those values reach
  * the Worker; the rest of `.env` (database passwords…) does not.
  * @module storefront
  */
@@ -19,6 +19,9 @@ if (token.length === 0) {
 // Product images come from the image service; the page policy allows its origin (P3-04a).
 const imageService = process.env['MEDIA_IMGPROXY_URL'];
 const imageOrigins = imageService ? new URL(imageService).origin : '';
+// The admin frames theme previews (ADR-0022): its origin, from APP_URL.
+const appUrl = process.env['APP_URL'];
+const adminOrigin = appUrl ? new URL(appUrl).origin : '';
 
 const wrangler = spawn(
   'pnpm',
@@ -28,6 +31,7 @@ const wrangler = spawn(
     'dev',
     ...(token ? ['--var', `STOREFRONT_API_TOKEN:${token}`] : []),
     ...(imageOrigins ? ['--var', `IMAGE_ORIGINS:${imageOrigins}`] : []),
+    ...(adminOrigin ? ['--var', `ADMIN_ORIGIN:${adminOrigin}`] : []),
   ],
   { cwd: STOREFRONT_FOLDER, env: WRANGLER_ENV, stdio: 'inherit' },
 );

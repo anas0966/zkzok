@@ -467,6 +467,8 @@ export async function renderStorefrontPage(
       },
       nav_collections: (navigation ?? []).map((collection) => addCollectionUrl(links, collection)),
       theme_settings: store.theme.settings,
+      // The draft, shown in the editor's frame (ADR-0022).
+      theme_preview: store.theme.preview,
       page_title: content.title,
       page_description: content.description ?? null,
       ...content.objects,

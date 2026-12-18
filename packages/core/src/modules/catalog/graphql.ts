@@ -51,8 +51,8 @@ const ProductTabEnum = builder.enumType('ProductTab', {
 });
 const ImageFormatEnum = builder.enumType('ImageFormat', { values: MEDIA_FORMATS });
 
-/** A stored image, with links at chosen widths. */
-const MediaImageType = builder
+/** A stored image, with links at chosen widths (the online store's theme images too). */
+export const MediaImageType = builder
   .objectRef<MediaAsset & { position?: number }>('MediaImage')
   .implement({
     description: 'An uploaded image of the store.',

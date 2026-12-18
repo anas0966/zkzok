@@ -36,6 +36,8 @@ export interface ShopperChoice {
   readonly locale?: SupportedLocale;
   /** A market country the shopper chose (from the `market` cookie), if any. */
   readonly market?: string;
+  /** A theme preview token, passed on for the platform to check (ADR-0022). */
+  readonly preview?: string;
 }
 
 /** A product list's search, order and page. */
@@ -201,7 +203,7 @@ export function createPlatformApiClient(
     async readStore(storeId, choice = {}) {
       const store = readJsonAnswer(
         await getJson(
-          `${buildStorePath(storeId)}${buildQueryString({ locale: choice.locale, market: choice.market })}`,
+          `${buildStorePath(storeId)}${buildQueryString({ locale: choice.locale, market: choice.market, preview: choice.preview })}`,
         ),
       ) as PlatformStore | null;
       if (store && (typeof store.name !== 'string' || !isSupportedLocale(store.locale))) {

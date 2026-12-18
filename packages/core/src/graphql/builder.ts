@@ -85,6 +85,13 @@ export interface GraphqlContext {
   readonly database: DatabaseClient;
   /** Root domain of store addresses, e.g. `zkzok.com` (`<subdomain>.zkzok.com`). */
   readonly storefrontDomain: string;
+  /**
+   * A store's storefront address from its subdomain (`https://{subdomain}.{domain}` in
+   * production, the local Worker in development), P3-06a.
+   */
+  readonly buildStorefrontUrl: (subdomain: string) => string;
+  /** The key theme previews are signed with (ADR-0022). */
+  readonly themePreviewKey: Buffer;
   /** Sends emails the API triggers (team invitations). */
   readonly mailer: Mailer;
   /** Public origin of the admin, for links in emails. */
@@ -245,6 +252,7 @@ export const builder = new SchemaBuilder<{
   Scalars: {
     DateTime: { Input: Date; Output: Date };
     MinorAmount: { Input: number; Output: number };
+    JSON: { Input: unknown; Output: unknown };
   };
 }>({
   plugins: [ScopeAuthPlugin],
@@ -281,6 +289,13 @@ builder.scalarType('MinorAmount', {
     }
     return value;
   },
+});
+
+builder.scalarType('JSON', {
+  description:
+    'A JSON value whose shape the field documents (theme settings); the service checks it with its own schema.',
+  serialize: (value) => value,
+  parseValue: (value) => value,
 });
 
 builder.queryType({});

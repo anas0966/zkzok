@@ -9,6 +9,7 @@ import { loadAdminCatalog } from '../src/messages.ts';
 import { answerCatalogGraphql } from './fake-catalog.ts';
 import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
+import { answerOnlineStoreGraphql } from './fake-online-store.ts';
 
 // A signed-in user for the fake API.
 export const USER = {
@@ -62,6 +63,13 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
     stores.find((candidate) => candidate.id === variables['id']) ?? stores[0],
   );
   if (catalog) return catalog;
+  // The online store screens (P3-06a), against the fake theme.
+  const theme = answerOnlineStoreGraphql(
+    query,
+    variables,
+    stores.find((candidate) => candidate.id === variables['id']) ?? stores[0],
+  );
+  if (theme) return theme;
   // The inventory screens (P2-07), against the fake stock.
   const stock = answerInventoryGraphql(query, variables);
   if (stock !== undefined) return reply(stock);
