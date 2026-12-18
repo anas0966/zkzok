@@ -6,8 +6,9 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { compileMessageCatalog } from '@zkzok/i18n';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Plugin, type Rolldown } from 'vite';
 import {
   buildAdminSecurityHeaders,
   readMediaOrigins,
@@ -119,12 +120,65 @@ const VENDOR_GROUPS = [
   },
 ];
 
+/** The early-catalog entry's module id, as the bundler sees it. */
+const EARLY_CATALOG_MODULE_ID = fileURLToPath(new URL(EARLY_CATALOG_ENTRY, import.meta.url));
+
+/**
+ * Tells whether the early-catalog entry loads a module statically (or is it). Such modules
+ * stay out of the first-load chunks: if they were merged into the app's entry, the early entry
+ * would have to wait for the app's code again (P3-01).
+ *
+ * @param moduleId - The module to check.
+ * @param ctx - The bundler's view of the module graph during chunking.
+ * @returns Whether the module is in the early entry's static import graph.
+ * @see createEarlyCatalogEntryPlugin - the early entry.
+ */
+function isEarlyCatalogModule(moduleId: string, ctx: Rolldown.ChunkingContext): boolean {
+  // A small graph (four modules today), walked again for each module: no state to go stale.
+  const seen = new Set<string>();
+  const queue = [EARLY_CATALOG_MODULE_ID];
+  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+    if (seen.has(id)) continue;
+    if (id === moduleId) return true;
+    seen.add(id);
+    queue.push(...(ctx.getModuleInfo(id)?.importedIds ?? []));
+  }
+  return false;
+}
+
+/**
+ * Names the chunk of a module the page loads up front (and that no vendor group took): the
+ * admin's own code goes into its entry chunk (`app`, which the bundler merges into the entry),
+ * the libraries into `libs`. Without it, Vite 8.4.4 splits the shared parts of the first load
+ * into about 20 small chunks, each gzipped on its own (P3-01b, ADR-0023).
+ *
+ * @param moduleId - A module of the first load.
+ * @param ctx - The bundler's view of the module graph during chunking.
+ * @returns The chunk's name, or `null` for the early entry's own modules.
+ * @see isEarlyCatalogModule - what stays out.
+ */
+function chooseFirstLoadChunk(moduleId: string, ctx: Rolldown.ChunkingContext): string | null {
+  if (isEarlyCatalogModule(moduleId, ctx)) return null;
+  // Libraries apart, so the entry imports them and never the other way around.
+  return /[\\/]node_modules[\\/]/u.test(moduleId) ? 'libs' : 'app';
+}
+
+/**
+ * How the build splits the admin: the vendor groups first, then everything else the page loads
+ * up front (`$initial`: imported statically from an entry) in two chunks. Screens loaded with
+ * their routes keep the bundler's own splitting.
+ */
+const CHUNK_GROUPS: Rolldown.CodeSplittingGroup[] = [
+  ...VENDOR_GROUPS,
+  { name: chooseFirstLoadChunk, tags: ['$initial'] },
+];
+
 export default defineConfig({
   plugins: [createMessageCompilerPlugin(), createEarlyCatalogEntryPlugin(), react(), tailwindcss()],
   resolve: { alias: PARSER_ALIAS },
   build: {
     rolldownOptions: {
-      output: { codeSplitting: { groups: VENDOR_GROUPS, includeDependenciesRecursively: false } },
+      output: { codeSplitting: { groups: CHUNK_GROUPS, includeDependenciesRecursively: false } },
     },
   },
   server: { host: '127.0.0.1', port: 4320, strictPort: true, proxy: API_PROXY },
