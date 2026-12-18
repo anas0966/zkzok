@@ -21,6 +21,7 @@ import {
 } from '../src/modules/catalog/index.ts';
 import {
   applyInventoryAdjustment,
+  connectInventoryToCatalog,
   inventoryMovements,
   locations,
 } from '../src/modules/inventory/index.ts';
@@ -159,6 +160,7 @@ async function createShop() {
 let shop: Awaited<ReturnType<typeof createShop>>;
 
 beforeAll(async () => {
+  connectInventoryToCatalog();
   shop = await createShop();
 });
 
@@ -420,5 +422,41 @@ describe('collections', () => {
       shop.giftCard,
     ]);
     expect(await findOnlineStoreCollection(dependencies, shop.storeId, 'mukhfiya')).toBeNull();
+  });
+
+  it('filters a collection and counts its values in the shopper’s language (P3-05b)', async () => {
+    const linen = await findOnlineStoreCollection(dependencies, shop.storeId, shop.linen, {
+      locale: 'en',
+      'filter.option.اللون': 'أزرق',
+      'filter.availability': 'in',
+    });
+    expect(linen?.products.items.map((item) => item.id)).toEqual([shop.shirt.product.id]);
+    expect(linen?.facets.options).toEqual([
+      {
+        name: 'اللون',
+        label: 'Colour',
+        values: [
+          { value: 'أزرق', label: 'Blue', count: 1, selected: true },
+          { value: 'أبيض', label: 'أبيض', count: 1, selected: false },
+        ],
+      },
+    ]);
+    expect(linen?.facets.activeCount).toBe(2);
+    // In Saudi Arabia the shirt shows SAR prices: the bounds are its SAR prices.
+    const saudi = await findOnlineStoreCollection(dependencies, shop.storeId, shop.linen, {
+      market: 'SA',
+      'filter.price.max': '5',
+    });
+    expect(saudi?.products.total).toBe(0);
+    expect(saudi?.facets.price).toMatchObject({
+      currency: 'SAR',
+      min: { amountMinor: 9_900, currency: 'SAR' },
+      chosenMax: '5',
+    });
+    await expect(
+      findOnlineStoreCollection(dependencies, shop.storeId, shop.linen, {
+        'filter.price.min': 'ten',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'filter.price.min' });
   });
 });

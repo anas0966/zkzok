@@ -20,6 +20,7 @@ COPY packages/config/package.json packages/config/
 COPY packages/core/package.json packages/core/
 COPY packages/db/package.json packages/db/
 COPY packages/i18n/package.json packages/i18n/
+COPY tools/design-tokens/package.json tools/design-tokens/
 RUN --mount=type=secret,id=ca_bundle,required=false \
     if [ -f "$CA_SECRET" ]; then export NODE_EXTRA_CA_CERTS="$CA_SECRET" SSL_CERT_FILE="$CA_SECRET"; fi; \
     pnpm install --frozen-lockfile --prod --ignore-scripts --filter "@zkzok/api..."
@@ -33,14 +34,18 @@ COPY packages/core/src packages/core/src
 COPY packages/db/src packages/db/src
 COPY packages/db/migrations packages/db/migrations
 COPY packages/i18n/src packages/i18n/src
+# The contrast rules the online store's theme colour uses (P3-05a).
+COPY tools/design-tokens/src/contrast.ts tools/design-tokens/src/contrast.ts
 
 FROM node:26-alpine
 ENV NODE_ENV=production \
     API_HOST=0.0.0.0 \
     API_PORT=3000
-# The API never runs npm, so it is removed with its bundled packages: less to attack and
-# no inherited vulnerabilities (Trivy found npm's bundled tar in P0-15).
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+# Security updates the base image does not have yet (as the worker image does; Trivy found
+# busybox's in P3-05a). The API never runs npm, so it is removed with its bundled packages:
+# less to attack and no inherited vulnerabilities (Trivy found npm's bundled tar in P0-15).
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 # Files stay owned by root and read-only for the unprivileged `node` user that runs the API.
 COPY --from=install /repo /repo
 USER node

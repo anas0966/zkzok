@@ -12,6 +12,11 @@ import type { MediaAsset } from '../media/index.ts';
 import type { MarketCountry, StorefrontLanguage } from '../stores/index.ts';
 import { requireProductDetails, type ProductDetails } from './access.ts';
 import { readCollectionImages, readCollectionProducts, type Collection } from './collections.ts';
+import {
+  buildProductFilterCondition,
+  type ProductFilters,
+  type ShownPriceMarket,
+} from './filters.ts';
 import type { CollectionSortOrder } from './rules.ts';
 import {
   collections,
@@ -41,18 +46,22 @@ export interface PublishedProductQuery {
   readonly collection?: Collection;
   /** The order; `manual` needs a manual collection, else the newest come first. */
   readonly sortOrder: CollectionSortOrder;
+  /** The shopper's filters, and the market whose shown price they use (P3-05b). */
+  readonly filters?: { readonly chosen: ProductFilters; readonly market: ShownPriceMarket };
   readonly offset: number;
   readonly limit: number;
 }
 
 /**
  * Lists published products a page at a time: all of them, a search, or a collection's
- * (its picked products, or those meeting its conditions), in the order asked.
+ * (its picked products, or those meeting its conditions), in the order asked, narrowed by
+ * the shopper's filters (P3-05b).
  *
  * @param tx - A public store transaction.
  * @param query - Search, collection, order and page.
  * @returns The page's products and how many match in all.
  * @see readCollectionProducts - the shared read (conditions, orders, covers).
+ * @see buildProductFilterCondition - the filters.
  */
 export async function listPublishedProducts(
   tx: TenantTransaction,
@@ -65,11 +74,14 @@ export async function listPublishedProducts(
       ? { ...query.collection, collectionId: query.collection.id }
       : null,
     sortOrder: query.sortOrder,
-    ...(query.search
-      ? {
-          filter: sql`(${matchSearchText(products.title, query.search)} or ${matchTranslatedTitle(query.search)})`,
-        }
-      : {}),
+    filter: and(
+      query.search
+        ? sql`(${matchSearchText(products.title, query.search)} or ${matchTranslatedTitle(query.search)})`
+        : undefined,
+      query.filters
+        ? buildProductFilterCondition(query.filters.chosen, query.filters.market)
+        : undefined,
+    ),
     limit: query.limit,
     offset: query.offset,
   });

@@ -8,6 +8,7 @@ import type {
   StorefrontCollection,
   StorefrontProduct,
   StorefrontProductPage,
+  StorefrontFacets,
   StorefrontStore,
 } from '@zkzok/core/online-store';
 import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n/locales';
@@ -18,6 +19,13 @@ export interface PlatformApiEnv {
   readonly API_ORIGIN?: string;
   /** The shared token (`STOREFRONT_API_TOKEN`). */
   readonly STOREFRONT_API_TOKEN?: string;
+}
+
+/** A collection page as the API answers it (P3-05b adds the filters' counts). */
+interface PlatformCollectionPage {
+  readonly collection: StorefrontCollection;
+  readonly products: StorefrontProductPage;
+  readonly facets: StorefrontFacets;
 }
 
 /** The store as the pages need it (the API's `StorefrontStore`). */
@@ -36,6 +44,8 @@ export interface ProductListOptions extends ShopperChoice {
   readonly sort?: string;
   readonly page?: number;
   readonly pageSize?: number;
+  /** The shopper's `filter.*` parameters, as pairs (a value may repeat), P3-05b. */
+  readonly filters?: readonly (readonly [string, string])[];
 }
 
 /** The API could not answer (down, misconfigured, or failing). */
@@ -95,26 +105,38 @@ export interface PlatformApiClient {
    *
    * @param storeId - The store.
    * @param handle - The collection's handle.
-   * @param options - Language, market, order, page.
-   * @returns The collection and its products, or null when it is not visible.
+   * @param options - Language, market, order, page and filters.
+   * @returns The collection, its products and the filters' counts, or null when it is not
+   *   visible.
    */
   findCollection(
     storeId: string,
     handle: string,
     options: ProductListOptions,
-  ): Promise<{ collection: StorefrontCollection; products: StorefrontProductPage } | null>;
+  ): Promise<PlatformCollectionPage | null>;
 }
 
 /**
  * Builds a query string from the options that are set.
  *
- * @param options - The values.
+ * @param options - The values; a list of pairs adds each pair (repeated filters).
  * @returns `?a=1&b=2`, or `''`.
  */
-function buildQueryString(options: Readonly<Record<string, string | number | undefined>>): string {
+function buildQueryString(
+  options: Readonly<
+    Record<string, string | number | readonly (readonly [string, string])[] | undefined>
+  >,
+): string {
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(options)) {
-    if (value !== undefined && value !== '') query.set(name, String(value));
+    if (Array.isArray(value)) {
+      // Pairs (the shopper's filters) are sent as they came, each a parameter of its own.
+      for (const [key, entry] of value as readonly (readonly [string, string])[]) {
+        query.append(key, entry);
+      }
+    } else if (value !== undefined && value !== '') {
+      query.set(name, String(value));
+    }
   }
   const text = query.toString();
   return text ? `?${text}` : '';
@@ -209,7 +231,7 @@ export function createPlatformApiClient(
         await getJson(
           `${buildStorePath(storeId)}/collections/${encodeURIComponent(handle)}${buildQueryString({ ...options })}`,
         ),
-      ) as { collection: StorefrontCollection; products: StorefrontProductPage } | null;
+      ) as PlatformCollectionPage | null;
     },
   };
 }

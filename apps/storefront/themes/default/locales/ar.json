@@ -57,5 +57,20 @@
   "header.locale_label": "اللغة والعملة",
   "header.market": "البلد والعملة",
   "search.all_results": "كل النتائج لـ “{query}”",
-  "search.suggest_status": "{count, plural, zero {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}"
+  "search.suggest_status": "{count, plural, zero {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+  "filters.title": "الفلاتر",
+  "filters.availability": "التوفّر",
+  "filters.in_stock": "متوفر",
+  "filters.out_of_stock": "غير متوفر",
+  "filters.price": "السعر",
+  "filters.price_min": "أقل سعر",
+  "filters.price_max": "أعلى سعر",
+  "filters.price_from": "من {amount}",
+  "filters.price_to": "حتى {amount}",
+  "filters.type": "نوع المنتج",
+  "filters.apply": "عرض النتائج",
+  "filters.clear": "مسح الكل",
+  "filters.chosen": "الفلاتر المختارة",
+  "filters.remove": "إزالة",
+  "filters.no_match": "لا منتجات تطابق هذه الفلاتر."
 }

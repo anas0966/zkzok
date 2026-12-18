@@ -13,6 +13,7 @@ import {
   type OnlineStoreDependencies,
   type readOnlineStore,
 } from '@zkzok/core/online-store';
+import { connectInventoryToCatalog } from '@zkzok/core/inventory';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 
 /** Where the routes live. */
@@ -85,11 +86,14 @@ interface StorefrontRequest {
  * @param dependencies - The token and the reads.
  * @returns Nothing; the routes are registered in their own scope.
  * @see isStorefrontTokenValid - the token check.
+ * @see connectInventoryToCatalog - stock for the availability filter.
  */
 export function registerStorefrontRoutes(
   app: FastifyInstance,
   { token, reads }: StorefrontRoutesDependencies,
 ): void {
+  // Collection filters count stock (P3-05b): inventory provides it to the catalog.
+  connectInventoryToCatalog();
   void app.register(
     (scope, _options, done) => {
       scope.addHook('onRequest', async (request, reply) => {

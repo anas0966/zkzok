@@ -35,8 +35,6 @@ async function openStore(page: Page): Promise<() => Promise<string[]>> {
     const response = await route.fetch({
       url: `${WORKER}${url.pathname}${url.search}`,
       headers: { ...route.request().headers(), host: store.host },
-      // Redirects (the market picker's 303) go back to the browser, which asks the store again.
-      maxRedirects: 0,
     });
     await route.fulfill({ response });
   });
@@ -200,19 +198,85 @@ test('suggests products while typing, and keeps the market the shopper picks', a
   await search.press('Enter');
   await expect(page).toHaveURL(new RegExp(`${prefix}/products/`, 'u'));
 
-  // The market picker returns to the same page, now in the chosen market.
-  const here = page.url();
+  // The market picker's link sets the market and returns to the same page. Its 303 is asked
+  // of the Worker directly: browsers differ in following a redirect through request routing.
+  const here = new URL(page.url());
   await page.locator('.locale-picker summary').click();
-  await page.getByRole('link', { name: english ? /Saudi Arabia/u : /السعودية/u }).click();
-  await expect(page).toHaveURL(here);
-  const cookies = await page.context().cookies(`http://${store.host}`);
-  expect(cookies.find((cookie) => cookie.name === 'market')?.value).toBe('SA');
+  const marketLink = page.getByRole('link', { name: english ? /Saudi Arabia/u : /السعودية/u });
+  const href = (await marketLink.getAttribute('href')) ?? '';
+  const answer = await page.request.get(`${WORKER}${href}`, {
+    headers: { host: store.host },
+    maxRedirects: 0,
+  });
+  expect(answer.status()).toBe(303);
+  expect(answer.headers()['location']).toBe(`${here.pathname}${here.search}`);
+  expect(answer.headers()['set-cookie']).toMatch(
+    /^market=SA; Path=\/; Max-Age=31536000; SameSite=Lax; HttpOnly/u,
+  );
+  await page.context().addCookies([{ name: 'market', value: 'SA', url: here.origin }]);
+  await page.goto(here.href);
   await page.locator('.locale-picker summary').click();
-  await expect(
-    page.getByRole('link', { name: english ? /Saudi Arabia/u : /السعودية/u }),
-  ).toHaveAttribute('aria-current', 'true');
+  await expect(marketLink).toHaveAttribute('aria-current', 'true');
   // Escape closes the picker and returns to its button.
   await page.keyboard.press('Escape');
   await expect(page.locator('.locale-picker__panel')).toBeHidden();
   expect(await readViolations()).toEqual([]);
+});
+
+test('filters a collection beside the grid, as a sheet on a phone, and without JavaScript', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const english = locale === 'en';
+  const prefix = english ? '/en' : '';
+  const readViolations = await openStore(page);
+  const collectionUrl = `http://${store.host}${prefix}/collections/${encodeURIComponent(store.collections.linen)}`;
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(collectionUrl);
+  const cards = page.locator('.collection-layout__main .card');
+  await expect(cards).toHaveCount(4);
+  // Beside the grid a ticked type applies at once (the island), with its chip above.
+  const shirts = page.getByRole('checkbox', { name: /قمصان/u });
+  await shirts.check();
+  await expect(page).toHaveURL(/filter\.type=/u);
+  await expect(cards).toHaveCount(3);
+  await expect(page.locator('.chip')).toHaveCount(1);
+  await expectNoAccessibilityViolations(page, testInfo);
+  // A highest price, confirmed with Enter: 49 and 45 JOD stay.
+  const highest = page.getByRole('textbox', { name: english ? 'Highest price' : 'أعلى سعر' });
+  await highest.fill('50');
+  await highest.press('Enter');
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator('.chip')).toHaveCount(2);
+  // The type's chip removes the type only.
+  await page.locator('.chip', { hasText: /قمصان/u }).click();
+  await expect(page).not.toHaveURL(/filter\.type=/u);
+  await expect(page).toHaveURL(/filter\.price\.max=50/u);
+  await page
+    .getByRole('link', { name: english ? 'Clear all' : 'مسح الكل' })
+    .first()
+    .click();
+  await expect(cards).toHaveCount(4);
+  expect(await readViolations()).toEqual([]);
+
+  // On a phone the filters open as a sheet and apply with their button.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(collectionUrl);
+  await page.locator('.filters__toggle').click();
+  await page.locator('label.pill', { hasText: /^\s*S\s*\(/u }).click();
+  await page.getByRole('button', { name: english ? 'Show results' : 'عرض النتائج' }).click();
+  await expect(page).toHaveURL(/filter\.option\./u);
+  await expect(page.locator('.filters__toggle')).toContainText('· 1');
+  await expectNoAccessibilityViolations(page, testInfo);
+
+  // Without JavaScript the same form applies with its button.
+  const plain = await browser.newContext({ javaScriptEnabled: false });
+  const plainPage = await plain.newPage();
+  await openStore(plainPage);
+  await plainPage.goto(collectionUrl);
+  await plainPage.getByRole('checkbox', { name: /فساتين/u }).check();
+  await plainPage.getByRole('button', { name: english ? 'Show results' : 'عرض النتائج' }).click();
+  await expect(plainPage.locator('.collection-layout__main .card')).toHaveCount(1);
+  await plain.close();
 });

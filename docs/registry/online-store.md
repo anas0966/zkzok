@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-21 functions · calls into: catalog, core, db, design-tokens, media
+24 functions · calls into: catalog, core, db, design-tokens, media, stores
 
 ### `buildImageSources`
 
@@ -96,22 +96,60 @@ chooseVariantPrices(variants: readonly PricedVariant[], marketPrices: readonly M
 - **Calls:** —
 - **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
 
-### `findOnlineStoreCollection`
+### `convertShopperFilters`
 
-Reads a collection page: the collection and a page of its published products, in its own order unless another is asked.
+Turns a shopper's filters into the catalog's: one availability, or none when both or neither is chosen; the price in the market currency's minor units.
 
 ```ts
-findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{ collection: StorefrontCollection; products: StorefrontProductPage } | null>
+convertShopperFilters(filters: ShopperFilters, currency: StoreCurrency): ProductFilters
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:530`
+- **File:** `packages/core/src/modules/online-store/product-filters.ts:107`
+- **Param `filters`:** The shopper's filters.
+- **Param `currency`:** The market's currency.
+- **Returns:** The catalog's filters.
+- **Throws:** OnlineStoreError `VALIDATION` naming a price that is not an amount of the currency, or a lowest price above the highest.
+- **Calls:** [`stores.parseMinorUnits`](stores.md#parseminorunits)
+- **Called by:** [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters)
+- **See:** `parseMinorUnits` — the typed amount.
+
+### `describeProductFacets`
+
+Describes the catalog's counts for the theme: labels in the shopper's language (from the products' translations, else the store's), chosen values, and the price bounds as money.
+
+```ts
+describeProductFacets(facets: ProductFacets, filters: ShopperFilters, translations: OptionNameTranslations, currency: StoreCurrency): StorefrontFacets
+```
+
+- **File:** `packages/core/src/modules/online-store/product-filters.ts:210`
+- **Param `facets`:** The catalog's counts.
+- **Param `filters`:** The shopper's filters.
+- **Param `translations`:** Option names and values in the shopper's language.
+- **Param `currency`:** The market's currency.
+- **Returns:** The filters to show.
+- **Calls:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
+- **Called by:** —
+
+### `findOnlineStoreCollection`
+
+Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).
+
+```ts
+findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{
+  collection: StorefrontCollection;
+  products: StorefrontProductPage;
+  facets: StorefrontFacets;
+} | null>
+```
+
+- **File:** `packages/core/src/modules/online-store/service.ts:597`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The collection's address.
 - **Param `request`:** Language, market, search, order and page.
 - **Returns:** The collection and products, or null when the store or the collection is not public.
 - **Throws:** OnlineStoreError naming a malformed field.
-- **Calls:** [`catalog.findVisibleCollection`](catalog.md#findvisiblecollection)
+- **Calls:** [`catalog.findVisibleCollection`](catalog.md#findvisiblecollection), [`online-store.convertShopperFilters`](online-store.md#convertshopperfilters), [`online-store.readProductFilters`](online-store.md#readproductfilters)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `findOnlineStoreProduct`
@@ -122,7 +160,7 @@ Reads a product page: texts and options in the shopper's language (the store's w
 findOnlineStoreProduct(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:423`
+- **File:** `packages/core/src/modules/online-store/service.ts:489`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The product's address.
@@ -156,7 +194,7 @@ Lists the visible collections.
 listOnlineStoreCollections(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:506`
+- **File:** `packages/core/src/modules/online-store/service.ts:572`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** Language and market.
@@ -173,13 +211,13 @@ Lists published products as cards: a search (Arabic folded, P2-12), an order, a 
 listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:400`
+- **File:** `packages/core/src/modules/online-store/service.ts:460`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `request`:** Language, market, search, order and page.
 - **Returns:** The page, or null when the store is not public.
 - **Throws:** OnlineStoreError naming a malformed field.
-- **Calls:** —
+- **Calls:** [`online-store.convertShopperFilters`](online-store.md#convertshopperfilters), [`online-store.readProductFilters`](online-store.md#readproductfilters)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `listPublishedProducts` — the catalog's read.
 
@@ -238,7 +276,7 @@ Reads the public store in the shopper's language and market, with its published 
 readOnlineStore(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:357`
+- **File:** `packages/core/src/modules/online-store/service.ts:417`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** The language and market asked for (the store's defaults otherwise).
@@ -246,6 +284,22 @@ readOnlineStore(dependencies: OnlineStoreDependencies, storeId: string, choice: 
 - **Throws:** OnlineStoreError `storeId`, `locale`, `market`.
 - **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
+### `readProductFilters`
+
+Reads the `filter.*` parameters of a request: availability (`in`, `out`), price bounds as typed, product types, and option values by option name. Other parameters are left alone.
+
+```ts
+readProductFilters(request: Readonly<Record<string, unknown>>): ShopperFilters
+```
+
+- **File:** `packages/core/src/modules/online-store/product-filters.ts:61`
+- **Param `request`:** The request's parameters.
+- **Returns:** The filters.
+- **Throws:** OnlineStoreError `VALIDATION` naming an unknown or malformed filter parameter.
+- **Calls:** —
+- **Called by:** [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters)
+- **See:** `convertShopperFilters` — the price in minor units.
 
 ### `readPublishedTheme`
 

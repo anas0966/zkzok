@@ -138,6 +138,19 @@ export function registerProductStockSource(source: ProductStockSource): void {
 }
 
 /**
+ * Builds the available stock of some variants from the registered source (inventory's).
+ *
+ * @param variantIds - SQL giving the variant ids (a subquery or a column).
+ * @returns The SQL sum.
+ * @throws Error when no source is registered (inventory not connected).
+ * @see registerProductStockSource - the source.
+ */
+export function buildVariantStock(variantIds: SQL): SQL {
+  if (!buildProductStock) throw new Error('No product stock source is registered.');
+  return buildProductStock(variantIds);
+}
+
+/**
  * Turns one condition into SQL on `products`, with its value bound (never spliced in).
  * Text comparisons ignore case.
  *
@@ -155,8 +168,7 @@ export function buildConditionFilter(condition: CollectionCondition): SQL {
     return matchAnyVariant(buildNumberComparison(productVariants.priceMinor, operator, value));
   }
   if (field === 'inventory_stock') {
-    if (!buildProductStock) throw new Error('No product stock source is registered.');
-    const stock = buildProductStock(
+    const stock = buildVariantStock(
       sql`select ${productVariants.id} from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID}`,
     );
     return buildNumberComparison(stock, operator, value);
@@ -231,14 +243,30 @@ export interface CollectionMembership {
   readonly sortOrder: CollectionSortOrder;
 }
 
+/**
+ * Tells as SQL on `products` whether a product is in a collection: picked (manual), or meeting
+ * its conditions. For counts and filters, where the manual order's join is not needed.
+ *
+ * @param membership - The collection's membership, or null for every product.
+ * @returns The SQL test, or undefined for every product.
+ * @see buildCollectionFilter - an automated collection's conditions.
+ */
+export function buildMembershipCondition(membership: CollectionMembership | null): SQL | undefined {
+  if (!membership) return undefined;
+  if (membership.kind !== 'manual') {
+    return buildCollectionFilter(membership.match, membership.conditions);
+  }
+  return sql`exists (select 1 from ${collectionProducts} where ${collectionProducts.collectionId} = ${membership.collectionId ?? ''} and ${collectionProducts.productId} = ${OUTER_PRODUCT_ID})`;
+}
+
 /** Which products `readCollectionProducts` reads, in what order, and how many. */
 export interface CollectionProductQuery {
   /** A collection's membership; null for every product. */
   readonly membership: CollectionMembership | null;
   /** The order; `manual` needs a manual collection, else the newest come first. */
   readonly sortOrder: CollectionSortOrder;
-  /** A further condition on `products` (a search). */
-  readonly filter?: SQL;
+  /** A further condition on `products` (a search, the shopper's filters). */
+  readonly filter?: SQL | undefined;
   /** The most to read (`null` for all). */
   readonly limit: number | null;
   /** How many to skip first. */
