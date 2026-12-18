@@ -17,6 +17,7 @@ COPY packages/config/package.json packages/config/
 COPY packages/core/package.json packages/core/
 COPY packages/db/package.json packages/db/
 COPY packages/i18n/package.json packages/i18n/
+COPY tools/design-tokens/package.json tools/design-tokens/
 RUN --mount=type=secret,id=ca_bundle,required=false \
     if [ -f "$CA_SECRET" ]; then export NODE_EXTRA_CA_CERTS="$CA_SECRET" SSL_CERT_FILE="$CA_SECRET"; fi; \
     pnpm install --frozen-lockfile --prod --ignore-scripts --filter "@zkzok/worker..."
@@ -29,6 +30,8 @@ COPY packages/config/src packages/config/src
 COPY packages/core/src packages/core/src
 COPY packages/db/src packages/db/src
 COPY packages/i18n/src packages/i18n/src
+# The contrast rules the online store's theme colour uses (P3-05a).
+COPY tools/design-tokens/src/contrast.ts tools/design-tokens/src/contrast.ts
 
 FROM node:26-trixie-slim
 ENV NODE_ENV=production

@@ -35,8 +35,6 @@ async function openStore(page: Page): Promise<() => Promise<string[]>> {
     const response = await route.fetch({
       url: `${WORKER}${url.pathname}${url.search}`,
       headers: { ...route.request().headers(), host: store.host },
-      // Redirects (the market picker's 303) go back to the browser, which asks the store again.
-      maxRedirects: 0,
     });
     await route.fulfill({ response });
   });
@@ -200,17 +198,25 @@ test('suggests products while typing, and keeps the market the shopper picks', a
   await search.press('Enter');
   await expect(page).toHaveURL(new RegExp(`${prefix}/products/`, 'u'));
 
-  // The market picker returns to the same page, now in the chosen market.
-  const here = page.url();
+  // The market picker's link sets the market and returns to the same page. Its 303 is asked
+  // of the Worker directly: browsers differ in following a redirect through request routing.
+  const here = new URL(page.url());
   await page.locator('.locale-picker summary').click();
-  await page.getByRole('link', { name: english ? /Saudi Arabia/u : /السعودية/u }).click();
-  await expect(page).toHaveURL(here);
-  const cookies = await page.context().cookies(`http://${store.host}`);
-  expect(cookies.find((cookie) => cookie.name === 'market')?.value).toBe('SA');
+  const marketLink = page.getByRole('link', { name: english ? /Saudi Arabia/u : /السعودية/u });
+  const href = (await marketLink.getAttribute('href')) ?? '';
+  const answer = await page.request.get(`${WORKER}${href}`, {
+    headers: { host: store.host },
+    maxRedirects: 0,
+  });
+  expect(answer.status()).toBe(303);
+  expect(answer.headers()['location']).toBe(`${here.pathname}${here.search}`);
+  expect(answer.headers()['set-cookie']).toMatch(
+    /^market=SA; Path=\/; Max-Age=31536000; SameSite=Lax; HttpOnly/u,
+  );
+  await page.context().addCookies([{ name: 'market', value: 'SA', url: here.origin }]);
+  await page.goto(here.href);
   await page.locator('.locale-picker summary').click();
-  await expect(
-    page.getByRole('link', { name: english ? /Saudi Arabia/u : /السعودية/u }),
-  ).toHaveAttribute('aria-current', 'true');
+  await expect(marketLink).toHaveAttribute('aria-current', 'true');
   // Escape closes the picker and returns to its button.
   await page.keyboard.press('Escape');
   await expect(page.locator('.locale-picker__panel')).toBeHidden();
