@@ -487,5 +487,6 @@
   "admin.more.profileSummary": "{role} · {account}",
   "admin.mobile.switchStore": "تبديل المتجر",
   "admin.nav.warehouses": "المستودعات المشتركة",
-  "admin.nav.inventory": "المخزون"
+  "admin.nav.inventory": "المخزون",
+  "admin.nav.onlineStore": "المتجر الإلكتروني"
 }

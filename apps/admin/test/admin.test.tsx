@@ -8,6 +8,8 @@ import activityAr from '../messages/activity/ar.json' with { type: 'json' };
 import activityEn from '../messages/activity/en.json' with { type: 'json' };
 import inventoryAr from '../messages/inventory/ar.json' with { type: 'json' };
 import inventoryEn from '../messages/inventory/en.json' with { type: 'json' };
+import onlineStoreAr from '../messages/online-store/ar.json' with { type: 'json' };
+import onlineStoreEn from '../messages/online-store/en.json' with { type: 'json' };
 import productsAr from '../messages/products/ar.json' with { type: 'json' };
 import productsEn from '../messages/products/en.json' with { type: 'json' };
 import { fetchApiHealth } from '../src/api.ts';
@@ -54,10 +56,11 @@ describe('admin messages', () => {
     expect(compareCatalogs(productsEn, productsAr)).toEqual([]);
     expect(compareCatalogs(inventoryEn, inventoryAr)).toEqual([]);
     expect(compareCatalogs(activityEn, activityAr)).toEqual([]);
+    expect(compareCatalogs(onlineStoreEn, onlineStoreAr)).toEqual([]);
   });
 
   it('keeps the sections’ keys out of the first-load catalog', () => {
-    const shared = [productsEn, inventoryEn, activityEn].flatMap((section) =>
+    const shared = [productsEn, inventoryEn, activityEn, onlineStoreEn].flatMap((section) =>
       Object.keys(section).filter((key) => key in en),
     );
     expect(shared).toEqual([]);

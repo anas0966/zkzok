@@ -2,7 +2,7 @@
 
 # Module `core`
 
-21 functions · calls into: accounts, catalog, db, imports, inventory, jobs, media, permissions, stores, team
+21 functions · calls into: accounts, catalog, db, imports, inventory, jobs, media, online-store, permissions, stores, team
 
 ### `createAliasLimitRule`
 
@@ -55,9 +55,9 @@ Builds the schema once (the builder is shared), with every module's types.
 createGraphqlSchema(): GraphQLSchema
 ```
 
-- **File:** `packages/core/src/graphql/schema.ts:45`
+- **File:** `packages/core/src/graphql/schema.ts:46`
 - **Returns:** The executable schema.
-- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql)
+- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql)
 - **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`core.renderGraphqlSchema`](core.md#rendergraphqlschema)
 - **See:** `registerStoreGraphql` — the stores module's part.
 
@@ -151,7 +151,7 @@ Lists a signed upload form's fields for GraphQL.
 listUploadFields(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:318`
+- **File:** `packages/core/src/graphql/builder.ts:333`
 - **Param `form`:** The form.
 - **Param `form.fields`:** Its fields by name.
 - **Returns:** The fields as name and value pairs (GraphQL type `UploadField`).
@@ -187,7 +187,7 @@ readAuditOrigin(context: SignedInGraphqlContext): {
 }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:226`
+- **File:** `packages/core/src/graphql/builder.ts:233`
 - **Param `context`:** A signed-in request's context.
 - **Returns:** The person and their address.
 - **Calls:** —
@@ -215,7 +215,7 @@ Removes GraphQL's `null`s from an input object (absent and null mean "not set" t
 removeNullFields(input: T): { [K in keyof T]: Exclude<T[K], null> }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:296`
+- **File:** `packages/core/src/graphql/builder.ts:311`
 - **Param `input`:** The input as GraphQL parsed it.
 - **Returns:** The same fields without `null` values.
 - **Calls:** —
@@ -261,12 +261,12 @@ requireStoreArea(area: 'settings' | 'products', access: 'view' | 'edit'): (
 ) => { storeAccess: { id: string; area: 'settings' | 'products'; access: 'view' | 'edit' } }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:333`
+- **File:** `packages/core/src/graphql/builder.ts:348`
 - **Param `area`:** The permission area, e.g. `products` (the catalog, its stock and its jobs) or `settings` (the store's locations).
 - **Param `access`:** View to read, edit to change.
 - **Returns:** The scope builder for `authScopes`.
 - **Calls:** —
-- **Called by:** [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql)
+- **Called by:** [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 
 ### `requireViewer`
 
@@ -276,12 +276,12 @@ Narrows a context to a signed-in one inside a field guarded by `signedIn`.
 requireViewer(context: GraphqlContext): SignedInGraphqlContext
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:211`
+- **File:** `packages/core/src/graphql/builder.ts:218`
 - **Param `context`:** The request context.
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
 - **Calls:** —
-- **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql)
+- **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 
 ### `rethrowAsGraphqlError`
 
@@ -291,7 +291,7 @@ Turns a refused service request into a GraphQL error the admin can read (`code`,
 rethrowAsGraphqlError(error: unknown): never
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:189`
+- **File:** `packages/core/src/graphql/builder.ts:196`
 - **Param `error`:** What the service threw.
 - **Returns:** Never; always throws.
 - **Throws:** GraphQLError for a `ServiceError`, the original error otherwise.

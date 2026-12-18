@@ -1,42 +1,10 @@
 // The catalog's GraphQL fields (docs/tasks/P2-04-products-screens.md): the editor's round
 // trip, the list, errors with their field, permissions, image uploads and image links.
-import { graphql, type ExecutionResult } from 'graphql';
 import { describe, expect, it } from 'vitest';
-import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.ts';
-import { createAccessEvaluator } from '../src/modules/permissions/index.ts';
+import { readData, runAs } from './graphql-harness.ts';
 import { fakeJobs } from './jobs-harness.ts';
-import { createPng, imgproxy, storage, uploadWithForm } from './media-harness.ts';
-import { addMemberWithRole, client, createCatalogStore } from './store-harness.ts';
-
-const schema = createGraphqlSchema();
-
-// Runs an operation as a person.
-function runAs(
-  userId: string,
-  source: string,
-  variableValues: Record<string, unknown> = {},
-): Promise<ExecutionResult> {
-  const context: GraphqlContext = {
-    viewer: { userId, name: 'Rania Odeh', email: `${userId}@catalog.test`, locale: 'en' },
-    access: createAccessEvaluator(client, userId),
-    database: client,
-    storefrontDomain: 'zkzok.com',
-    mailer: { sendMail: () => Promise.resolve(), close: () => undefined },
-    appUrl: 'http://localhost:4320',
-    media: { storage, urls: imgproxy },
-    jobs: fakeJobs,
-    origin: { ip: '203.0.113.9' },
-    consumeRateLimit: () => Promise.resolve({ allowed: true }),
-  };
-  return graphql({ schema, source, contextValue: context, variableValues });
-}
-
-// The data of a result that must have succeeded.
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names the shape it expects.
-function readData<T>(result: ExecutionResult): T {
-  expect(result.errors).toBeUndefined();
-  return result.data as T;
-}
+import { createPng, uploadWithForm } from './media-harness.ts';
+import { addMemberWithRole, createCatalogStore } from './store-harness.ts';
 
 const PRODUCT_FIELDS = `id title handle status descriptionHtml tags
   options { id name values }

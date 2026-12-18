@@ -487,5 +487,6 @@
   "admin.more.profileSummary": "{role} · {account}",
   "admin.mobile.switchStore": "Switch store",
   "admin.nav.warehouses": "Shared warehouses",
-  "admin.nav.inventory": "Inventory"
+  "admin.nav.inventory": "Inventory",
+  "admin.nav.onlineStore": "Online store"
 }

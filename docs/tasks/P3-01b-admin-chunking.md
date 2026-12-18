@@ -10,7 +10,7 @@
 - [x] تقسيم حزم اللوحة صراحةً في `apps/admin/vite.config.ts`، فيعود الحمل الأول تحت الميزانية (200,000 بايت، `pnpm budget`)، وبملفات لا تزيد عمّا كانت.
 - [x] حذف استثناء vite من `dependency-exceptions.json`، و`pnpm deps:fresh` ينجح.
 - [x] اختبارات e2e للوحة والاختبارات البصرية تمر.
-- [x] القرار مسجّل في ADR-0022.
+- [x] القرار مسجّل في ADR-0023.
 
 ## التحليل (القياس قبل الإصلاح)
 
@@ -51,7 +51,7 @@
 | `isEarlyCatalogModule` | admin  | هل تُحمَّل الوحدة ثابتًا من دخول اللغة المبكر               | `ctx.getModuleInfo`    | `chooseFirstLoadChunk`     |
 | `chooseFirstLoadChunk` | admin  | اسم حزمة وحدة من الحمل الأول: `app` أو `libs` أو لا شيء | `isEarlyCatalogModule` | rolldown (`codeSplitting`) |
 | `CHUNK_GROUPS`         | admin  | مجموعات التقسيم: المكتبات ثم الحمل الأول                | —                      | `vite.config.ts`           |
-| ADR-0022               | docs   | قرار تقسيم حزم اللوحة                                   | —                      | —                          |
+| ADR-0023               | docs   | قرار تقسيم حزم اللوحة                                   | —                      | —                          |
 
 ## فحص التكرار
 

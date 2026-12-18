@@ -9,7 +9,7 @@ import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts
 /** What the wizard and the hub read of a store. */
 const STORE_FIELDS = parseGraphql(`
   fragment StoreFields on Store {
-    id accountId status archivedAt name subdomain address industry country sellingStage
+    id accountId status archivedAt name subdomain address storefrontUrl industry country sellingStage
     setupStep languages defaultLanguage currencies defaultCurrency primaryMarket otherMarkets
     plan billingInterval trialEndsAt
   }

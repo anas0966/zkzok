@@ -14,13 +14,15 @@ import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
 import inventoryAr from '../messages/inventory/ar.json' with { type: 'json' };
 import inventoryEn from '../messages/inventory/en.json' with { type: 'json' };
+import onlineStoreAr from '../messages/online-store/ar.json' with { type: 'json' };
+import onlineStoreEn from '../messages/online-store/en.json' with { type: 'json' };
 import productsAr from '../messages/products/ar.json' with { type: 'json' };
 import productsEn from '../messages/products/en.json' with { type: 'json' };
 
 /** The admin's texts with the shared ones (`common.*`), per language (tests find elements by them). */
 export const TEXT = {
-  ar: { ...sharedAr, ...ar, ...productsAr, ...inventoryAr, ...activityAr },
-  en: { ...sharedEn, ...en, ...productsEn, ...inventoryEn, ...activityEn },
+  ar: { ...sharedAr, ...ar, ...productsAr, ...inventoryAr, ...activityAr, ...onlineStoreAr },
+  en: { ...sharedEn, ...en, ...productsEn, ...inventoryEn, ...activityEn, ...onlineStoreEn },
 } as const;
 
 /**

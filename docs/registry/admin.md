@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-284 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+306 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -53,7 +53,7 @@ The account switcher (top of the sidebar): the current account and its store cou
 AccountSwitcher(): React.JSX.Element | null
 ```
 
-- **File:** `apps/admin/src/shell.tsx:55`
+- **File:** `apps/admin/src/shell.tsx:59`
 - **Returns:** The switcher.
 - **Calls:** [`admin.chooseCurrentAccount`](admin.md#choosecurrentaccount), [`admin.useAccountStores`](admin.md#useaccountstores), [`admin.useCurrentAccount`](admin.md#usecurrentaccount), [`i18n.useI18n`](i18n.md#usei18n), [`ui.readInitials`](ui.md#readinitials)
 - **Called by:** —
@@ -102,6 +102,20 @@ addPasskey(): Promise<void>
 - **Calls:** —
 - **Called by:** —
 
+### `addThemeValue`
+
+Adds a promise with the first icon, up to the most a store shows.
+
+```ts
+addThemeValue(form: ThemeSettingsForm): ThemeSettingsForm
+```
+
+- **File:** `apps/admin/src/theme-editor-form.ts:240`
+- **Param `form`:** The settings.
+- **Returns:** The new settings.
+- **Calls:** [`admin.listThemeValues`](admin.md#listthemevalues), [`admin.writeSettingsValue`](admin.md#writesettingsvalue)
+- **Called by:** —
+
 ### `AdminApp`
 
 The whole admin app.
@@ -125,7 +139,7 @@ The page frame: sidebar with the current page marked, a header with the API stat
 AdminShell(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:386`
+- **File:** `apps/admin/src/shell.tsx:391`
 - **Returns:** The shell around the current route.
 - **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`admin.useColorThemeChoice`](admin.md#usecolorthemechoice), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —
@@ -154,7 +168,7 @@ Shows whether the API answers: checking, connected or unavailable.
 ApiStatusBadge(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:189`
+- **File:** `apps/admin/src/shell.tsx:193`
 - **Returns:** The status badge.
 - **Calls:** [`admin.fetchApiHealth`](admin.md#fetchapihealth), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -236,11 +250,12 @@ BackupCodeList({ codes, }: { readonly codes: readonly string[]; }): React.JSX.El
 Every security header of the admin document and its assets.
 
 ```ts
-buildAdminSecurityHeaders(media: MediaOrigins): Readonly<Record<string, string>>
+buildAdminSecurityHeaders(media: MediaOrigins, frames: readonly string[] = []): Readonly<Record<string, string>>
 ```
 
-- **File:** `apps/admin/src/security-headers.ts:79`
+- **File:** `apps/admin/src/security-headers.ts:109`
 - **Param `media`:** The media origins to allow.
+- **Param `frames`:** The storefront sources the theme editor may frame.
 - **Returns:** The headers.
 - **Calls:** [`admin.buildContentSecurityPolicy`](admin.md#buildcontentsecuritypolicy)
 - **Called by:** —
@@ -269,11 +284,12 @@ buildCollectionListQuery(storeId: string): {
 Builds the Content-Security-Policy header value.
 
 ```ts
-buildContentSecurityPolicy(media: MediaOrigins): string
+buildContentSecurityPolicy(media: MediaOrigins, frames: readonly string[] = []): string
 ```
 
-- **File:** `apps/admin/src/security-headers.ts:46`
+- **File:** `apps/admin/src/security-headers.ts:53`
 - **Param `media`:** The media origins to allow.
+- **Param `frames`:** The storefront sources the theme editor may frame.
 - **Returns:** The directives joined as the header expects.
 - **Calls:** —
 - **Called by:** [`admin.buildAdminSecurityHeaders`](admin.md#buildadminsecurityheaders)
@@ -337,6 +353,21 @@ buildIssuesCsv(headings: readonly [string, string, string], issues: readonly { r
 - **Returns:** The CSV text.
 - **Calls:** [`admin.buildCsv`](admin.md#buildcsv)
 - **Called by:** —
+
+### `buildOnlineStoreQueryKey`
+
+The query key of an online store read.
+
+```ts
+buildOnlineStoreQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[]
+```
+
+- **File:** `apps/admin/src/online-store-api.ts:72`
+- **Param `storeId`:** The store.
+- **Param `parts`:** What is read.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess)
 
 ### `buildProductListQuery`
 
@@ -486,19 +517,19 @@ cancelImportJob(storeId: string, jobId: string): Promise<void>
 
 ### `CatalogNav`
 
-The section links, the current one underlined (the router marks it as the current page).
+The catalog's section links.
 
 ```ts
-CatalogNav({ storeId, current, }: { readonly storeId: string; readonly current: 'products' | 'collections'; }): React.JSX.Element
+CatalogNav({ storeId }: { readonly storeId: string }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/catalog-nav.tsx:19`
-- **Param `props`:** The store, and which section is open.
+- **File:** `apps/admin/src/catalog-nav.tsx:18`
+- **Param `props`:** The store.
 - **Param `props.storeId`:** The store.
-- **Param `props.current`:** The open section.
 - **Returns:** The navigation.
-- **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+- **See:** `SectionNav` — the shared links.
 
 ### `checkSubdomain`
 
@@ -551,7 +582,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:247`
+- **File:** `apps/admin/src/router.tsx:260`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -883,7 +914,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:523`
+- **File:** `apps/admin/src/router.tsx:539`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -986,6 +1017,22 @@ createTeamQueryKey(accountId: string): readonly ["team", string]
 - **Returns:** The query key.
 - **Calls:** —
 - **Called by:** [`admin.InviteMemberDialog`](admin.md#invitememberdialog), [`admin.MemberAccessDialog`](admin.md#memberaccessdialog), [`admin.RemoveMemberDialog`](admin.md#removememberdialog), [`admin.TeamPage`](admin.md#teampage)
+
+### `createThemePreviewUrl`
+
+Builds the address of the store showing the draft (ADR-0022): a fresh 30-minute preview.
+
+```ts
+createThemePreviewUrl(storeId: string, storefrontUrl: string, path = '/'): Promise<string>
+```
+
+- **File:** `apps/admin/src/online-store-api.ts:141`
+- **Param `storeId`:** The store.
+- **Param `storefrontUrl`:** The store's address.
+- **Param `path`:** The page shown, e.g. `/`.
+- **Returns:** The address for the editor's frame.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `CustomersPage`
 
@@ -1422,6 +1469,20 @@ fetchMyStores(): Promise<readonly SetupStore[]>
 - **Throws:** GraphqlRequestError when signed out or unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `fetchOnlineStoreContext`
+
+Reads the store as the online store screens need it.
+
+```ts
+fetchOnlineStoreContext(storeId: string): Promise<OnlineStoreContext | null>
+```
+
+- **File:** `apps/admin/src/online-store-api.ts:82`
+- **Param `storeId`:** The store.
+- **Returns:** The store, or null when the person cannot see it.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess)
 
 ### `fetchProductList`
 
@@ -1922,6 +1983,20 @@ listPasskeys(): Promise<readonly PasskeySummary[]>
 - **Calls:** —
 - **Called by:** —
 
+### `listThemeValues`
+
+Lists the store promises the settings hold.
+
+```ts
+listThemeValues(form: ThemeSettingsForm): readonly Readonly<Record<string, unknown>>[]
+```
+
+- **File:** `apps/admin/src/theme-editor-form.ts:227`
+- **Param `form`:** The settings.
+- **Returns:** The promises (each has at least its icon).
+- **Calls:** [`admin.readSettingsValue`](admin.md#readsettingsvalue)
+- **Called by:** [`admin.addThemeValue`](admin.md#addthemevalue), [`admin.removeThemeValue`](admin.md#removethemevalue)
+
 ### `listTransferActions`
 
 The actions a transfer in a state allows.
@@ -1944,7 +2019,7 @@ Loads one language's activity-log messages, with the log's screens (P2-11: they 
 loadActivityCatalog(locale: SupportedLocale): Promise<typeof activityEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:79`
+- **File:** `apps/admin/src/messages.ts:100`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -1959,7 +2034,7 @@ Loads one language's catalog: the shared messages merged with the admin's own.
 loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
 ```
 
-- **File:** `apps/admin/src/messages.ts:23`
+- **File:** `apps/admin/src/messages.ts:24`
 - **Param `locale`:** The language.
 - **Returns:** Its merged catalog.
 - **Calls:** —
@@ -1990,7 +2065,22 @@ Loads one language's inventory messages, with the inventory routes (not the firs
 loadInventoryCatalog(locale: SupportedLocale): Promise<typeof inventoryEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:60`
+- **File:** `apps/admin/src/messages.ts:61`
+- **Param `locale`:** The language.
+- **Returns:** The section's messages.
+- **Calls:** —
+- **Called by:** —
+- **See:** `loadProductCatalog` — the products section's.
+
+### `loadOnlineStoreCatalog`
+
+Loads one language's online store messages, with its routes (not the first page).
+
+```ts
+loadOnlineStoreCatalog(locale: SupportedLocale): Promise<typeof onlineStoreEn>
+```
+
+- **File:** `apps/admin/src/messages.ts:79`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2005,7 +2095,7 @@ Loads one language's products-section messages. They ship with the product route
 loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:42`
+- **File:** `apps/admin/src/messages.ts:43`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2184,6 +2274,22 @@ NotFoundPage(): React.JSX.Element
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `OnlineStoreMessages`
+
+Gives the online store's screens their messages, loaded with their routes.
+
+```ts
+OnlineStoreMessages({ children, }: { readonly children: ReactNode; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/online-store-pages.tsx:33`
+- **Param `props`:** The screen.
+- **Param `props.children`:** The screen.
+- **Returns:** The scoped screen.
+- **Calls:** —
+- **Called by:** —
+- **See:** `loadOnlineStoreCatalog` — what it loads.
 
 ### `OrdersPage`
 
@@ -2424,6 +2530,20 @@ ProfilePage(): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `publishThemeDraft`
+
+Publishes the saved draft as the next version.
+
+```ts
+publishThemeDraft(storeId: string): Promise<ThemeDraftRecord>
+```
+
+- **File:** `apps/admin/src/online-store-api.ts:129`
+- **Param `storeId`:** The store.
+- **Returns:** The draft after publishing (its new version).
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `readAuthErrorMessageKey`
 
 Maps a failed identity request to the message the form shows.
@@ -2557,6 +2677,22 @@ readImportStep(status: string | null, jobStatus: string | null): ImportStep
 - **Calls:** —
 - **Called by:** —
 
+### `readLocalizedText`
+
+Reads a text in one language.
+
+```ts
+readLocalizedText(form: ThemeSettingsForm, path: readonly SettingsPathStep[], locale: string): string
+```
+
+- **File:** `apps/admin/src/theme-editor-form.ts:194`
+- **Param `form`:** The settings.
+- **Param `path`:** The text's path.
+- **Param `locale`:** The language.
+- **Returns:** The text, or `''`.
+- **Calls:** [`admin.readSettingsValue`](admin.md#readsettingsvalue)
+- **Called by:** —
+
 ### `readLocationParam`
 
 Reads the page's address parameter: the location.
@@ -2593,7 +2729,7 @@ Reads the media origins from the environment the build or preview runs in: the i
 readMediaOrigins(environment: Readonly<Record<string, string | undefined>>): MediaOrigins
 ```
 
-- **File:** `apps/admin/src/security-headers.ts:57`
+- **File:** `apps/admin/src/security-headers.ts:86`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The origins (none when unset).
 - **Calls:** —
@@ -2642,6 +2778,21 @@ readSaveError(error: unknown, hasOptions: boolean): { readonly field: string; re
 - **Calls:** [`admin.findFormField`](admin.md#findformfield)
 - **Called by:** —
 
+### `readSettingsValue`
+
+Reads a value at a path.
+
+```ts
+readSettingsValue(form: ThemeSettingsForm, path: readonly SettingsPathStep[]): unknown
+```
+
+- **File:** `apps/admin/src/theme-editor-form.ts:129`
+- **Param `form`:** The settings.
+- **Param `path`:** The path.
+- **Returns:** The value, or undefined.
+- **Calls:** —
+- **Called by:** [`admin.listThemeValues`](admin.md#listthemevalues), [`admin.readLocalizedText`](admin.md#readlocalizedtext)
+
 ### `readSignInSearch`
 
 Reads the sign-in parameters.
@@ -2655,6 +2806,20 @@ readSignInSearch(search: Record<string, unknown>): SignInSearch
 - **Returns:** Only the valid ones.
 - **Calls:** —
 - **Called by:** [`admin.SignInPage`](admin.md#signinpage), [`admin.TwoFactorChallengePage`](admin.md#twofactorchallengepage)
+
+### `readStorefrontFrameSources`
+
+Reads the storefronts the theme editor frames, as a CSP source: the API's address template (`STOREFRONT_URL_TEMPLATE`) with any subdomain, on the platform's domain (`STOREFRONT_DOMAIN`). Previews always use that address, never a merchant's own domain.
+
+```ts
+readStorefrontFrameSources(environment: Readonly<Record<string, string | undefined>>): readonly string[]
+```
+
+- **File:** `apps/admin/src/security-headers.ts:68`
+- **Param `environment`:** Usually `process.env`.
+- **Returns:** The sources, e.g. `https://*.zkzok.com`.
+- **Calls:** —
+- **Called by:** —
 
 ### `readStoreIdParam`
 
@@ -2683,6 +2848,20 @@ readTeamErrorKey(error: unknown): keyof AdminCatalog
 - **Returns:** The message key.
 - **Calls:** —
 - **Called by:** [`admin.InviteMemberDialog`](admin.md#invitememberdialog), [`admin.MemberAccessDialog`](admin.md#memberaccessdialog), [`admin.RemoveMemberDialog`](admin.md#removememberdialog), [`admin.TeamPage`](admin.md#teampage), [`admin.TransferOwnershipDialog`](admin.md#transferownershipdialog)
+
+### `readThemeSettingsForm`
+
+Reads the draft's settings as the form starts from: an object, or empty.
+
+```ts
+readThemeSettingsForm(settings: unknown): ThemeSettingsForm
+```
+
+- **File:** `apps/admin/src/theme-editor-form.ts:118`
+- **Param `settings`:** The draft's settings (JSON from the API).
+- **Returns:** The form.
+- **Calls:** —
+- **Called by:** [`admin.writeSettingsValue`](admin.md#writesettingsvalue)
 
 ### `readTotpSecret`
 
@@ -2785,6 +2964,21 @@ removeTeamMemberAccess(accountId: string, userId: string): Promise<void>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** [`admin.RemoveMemberDialog`](admin.md#removememberdialog)
 
+### `removeThemeValue`
+
+Removes a promise.
+
+```ts
+removeThemeValue(form: ThemeSettingsForm, index: number): ThemeSettingsForm
+```
+
+- **File:** `apps/admin/src/theme-editor-form.ts:253`
+- **Param `form`:** The settings.
+- **Param `index`:** Its position.
+- **Returns:** The new settings.
+- **Calls:** [`admin.listThemeValues`](admin.md#listthemevalues), [`admin.writeSettingsValue`](admin.md#writesettingsvalue)
+- **Called by:** —
+
 ### `removeWarehouseFromStore`
 
 Unlinks a location from a store.
@@ -2829,7 +3023,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage)
 - **See:** `parseGraphql` — typed documents.
 
 ### `requestPasswordReset`
@@ -2846,6 +3040,34 @@ requestPasswordReset(email: string): Promise<void>
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
 - **Calls:** —
 - **Called by:** [`admin.ForgotPasswordPage`](admin.md#forgotpasswordpage)
+
+### `requestThemeDraft`
+
+Reads the theme draft (93, 19).
+
+```ts
+requestThemeDraft(storeId: string): Promise<ThemeDraftRecord>
+```
+
+- **File:** `apps/admin/src/online-store-api.ts:92`
+- **Param `storeId`:** The store.
+- **Returns:** The draft.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `requestThemeVersions`
+
+Reads the published versions, newest first (the editor's history).
+
+```ts
+requestThemeVersions(storeId: string): Promise<readonly ThemeVersionRecord[]>
+```
+
+- **File:** `apps/admin/src/online-store-api.ts:102`
+- **Param `storeId`:** The store.
+- **Returns:** The versions.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `resendTeamInvitation`
 
@@ -3108,6 +3330,39 @@ saveTeamMemberAccess(accountId: string, userId: string, stores: readonly StoreRo
 - **Throws:** GraphqlRequestError `OWNER_LOCKED`, `SELF`, `GRANT_EXCEEDS_OWN`, `FORBIDDEN`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** [`admin.MemberAccessDialog`](admin.md#memberaccessdialog)
+
+### `saveThemeDraftSettings`
+
+Saves the theme draft; the store changes only when it is published.
+
+```ts
+saveThemeDraftSettings(storeId: string, settings: unknown): Promise<ThemeDraftRecord>
+```
+
+- **File:** `apps/admin/src/online-store-api.ts:116`
+- **Param `storeId`:** The store.
+- **Param `settings`:** The settings, as the API's schema takes them.
+- **Returns:** The saved draft.
+- **Throws:** GraphqlRequestError naming the field the API refused.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `SectionNav`
+
+The section links.
+
+```ts
+SectionNav({ label, storeId, items, }: { readonly label: string; readonly storeId: string; readonly items: readonly SectionNavItem[]; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/section-nav.tsx:30`
+- **Param `props`:** The navigation's name, the store, and the links.
+- **Param `props.label`:** The navigation's accessible name.
+- **Param `props.storeId`:** The store.
+- **Param `props.items`:** The links.
+- **Returns:** The navigation.
+- **Calls:** —
+- **Called by:** —
 
 ### `sendFileToStorage`
 
@@ -3650,6 +3905,32 @@ TeamPage(): React.JSX.Element
 - **Calls:** [`admin.createRolesQueryKey`](admin.md#createrolesquerykey), [`admin.createTeamQueryKey`](admin.md#createteamquerykey), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.readTeamErrorKey`](admin.md#readteamerrorkey), [`admin.useCurrentAccount`](admin.md#usecurrentaccount), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —
 
+### `ThemeEditorPage`
+
+The editor's page.
+
+```ts
+ThemeEditorPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/theme-editor-page.tsx:80`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
+### `ThemesPage`
+
+The themes screen (Figma 93).
+
+```ts
+ThemesPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/online-store-pages.tsx:113`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
 ### `transferOwnership`
 
 Makes another member the owner (screen 09b).
@@ -4028,6 +4309,20 @@ useInventoryAccount(): InventoryAccount
 - **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —
 
+### `useOnlineStoreAccess`
+
+Reads the store for the online store's screens, and the person's access to change it.
+
+```ts
+useOnlineStoreAccess(storeId: string): OnlineStoreAccess
+```
+
+- **File:** `apps/admin/src/online-store-pages.tsx:53`
+- **Param `storeId`:** The store.
+- **Returns:** The store (undefined while loading) and whether they may edit.
+- **Calls:** [`admin.buildOnlineStoreQueryKey`](admin.md#buildonlinestorequerykey), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`permissions.hasAccess`](permissions.md#hasaccess)
+- **Called by:** —
+
 ### `usePasskeys`
 
 Reads the passkey list through the cache (shared by the card's count and the dialog).
@@ -4199,3 +4494,36 @@ WarehousesPage(): React.JSX.Element
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
+
+### `writeLocalizedText`
+
+Writes a text in one language, keeping the other languages'.
+
+```ts
+writeLocalizedText(form: ThemeSettingsForm, path: readonly SettingsPathStep[], locale: string, text: string): ThemeSettingsForm
+```
+
+- **File:** `apps/admin/src/theme-editor-form.ts:212`
+- **Param `form`:** The settings.
+- **Param `path`:** The text's path.
+- **Param `locale`:** The language.
+- **Param `text`:** The text (`''` removes it).
+- **Returns:** The new settings.
+- **Calls:** [`admin.writeSettingsValue`](admin.md#writesettingsvalue)
+- **Called by:** —
+
+### `writeSettingsValue`
+
+Writes a value at a path, returning new settings (the old are not changed). An empty value removes the key, and objects left empty go too, so the draft keeps only what was set.
+
+```ts
+writeSettingsValue(form: ThemeSettingsForm, path: readonly SettingsPathStep[], value: unknown): ThemeSettingsForm
+```
+
+- **File:** `apps/admin/src/theme-editor-form.ts:163`
+- **Param `form`:** The settings.
+- **Param `path`:** The path.
+- **Param `value`:** The value, or undefined to remove it.
+- **Returns:** The new settings.
+- **Calls:** [`admin.readThemeSettingsForm`](admin.md#readthemesettingsform)
+- **Called by:** [`admin.addThemeValue`](admin.md#addthemevalue), [`admin.removeThemeValue`](admin.md#removethemevalue), [`admin.writeLocalizedText`](admin.md#writelocalizedtext)

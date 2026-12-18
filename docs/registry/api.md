@@ -2,7 +2,7 @@
 
 # Module `api`
 
-17 functions · calls into: audit, config, core, db, i18n, identity, inventory, jobs, mail, media, online-store, permissions, team
+18 functions · calls into: audit, config, core, db, i18n, identity, inventory, jobs, mail, media, online-store, permissions, team
 
 ### `buildServer`
 
@@ -86,6 +86,21 @@ consumeRateLimit(client: Valkey, key: string, rule: RateLimitRule): Promise<Rate
 - **Called by:** [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.startApiServer`](api.md#startapiserver)
 - **See:** `createValkeyRateLimitStorage` — the same counter for Better Auth.
 
+### `createStorefrontUrlBuilder`
+
+Builds a store's storefront address from the configured template.
+
+```ts
+createStorefrontUrlBuilder(template: string, domain: string): (subdomain: string) => string
+```
+
+- **File:** `apps/api/src/config.ts:98`
+- **Param `template`:** `STOREFRONT_URL_TEMPLATE`.
+- **Param `domain`:** `STOREFRONT_DOMAIN`.
+- **Returns:** The address of a store, from its subdomain (no trailing slash).
+- **Calls:** —
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
 ### `createValkeyClient`
 
 Creates a Valkey client that connects on first use and fails fast instead of queueing commands while disconnected (so health checks see outages immediately).
@@ -155,7 +170,7 @@ Reads and validates the API configuration.
 readApiConfig(environment: Readonly<Record<string, string | undefined>>): ApiConfig
 ```
 
-- **File:** `apps/api/src/config.ts:77`
+- **File:** `apps/api/src/config.ts:85`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The configuration with defaults applied.
 - **Throws:** ConfigError naming every missing or invalid variable, without values.
@@ -185,10 +200,10 @@ registerAuthRoutes(app: FastifyInstance, { auth, appUrl, consumeRateLimit }: Aut
 Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.
 
 ```ts
-registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, }: GraphqlRouteDependencies): void
+registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, }: GraphqlRouteDependencies): void
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:103`
+- **File:** `apps/api/src/graphql-route.ts:107`
 - **Param `app`:** The Fastify instance.
 - **Param `dependencies`:** Session reader, database, domain, origins, rate-limit counter, mailer, media, and the job starter.
 - **Returns:** Nothing; the route is added to `app`.
@@ -271,10 +286,10 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:34`
+- **File:** `apps/api/src/main.ts:35`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`team.readInvitedEmail`](team.md#readinvitedemail)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createStorefrontUrlBuilder`](api.md#createstorefronturlbuilder), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`team.readInvitedEmail`](team.md#readinvitedemail)
 - **Called by:** —
 - **See:** `buildServer` — the server.

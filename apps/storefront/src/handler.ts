@@ -13,6 +13,7 @@ import {
 import { renderPlatformPage, type PlatformPage } from './platform-pages.ts';
 import { MARKET_PATH, readMarketChoice, readMarketCookie } from './market.ts';
 import { readPathLocale, readStorefrontRoute } from './routes.ts';
+import { buildThemePreviewCookie, readThemePreviewToken } from './theme-preview.ts';
 import { buildSearchSuggestions } from './suggestions.ts';
 import { buildStorefrontSecurityHeaders } from './security-headers.ts';
 import { renderStorefrontPage } from './storefront-pages.ts';
@@ -24,6 +25,8 @@ export interface StorefrontEnv extends PlatformApiEnv {
   readonly STORE_HOSTS: StoreHostTable;
   /** The image service's origin, allowed by the page policy (space-separated when several). */
   readonly IMAGE_ORIGINS?: string;
+  /** The admin's origin, the only one that may frame a theme preview (ADR-0022). */
+  readonly ADMIN_ORIGIN?: string;
 }
 
 /** Seconds a shopper is asked to wait before trying again when the API is down. */
@@ -48,6 +51,7 @@ function buildResponse(
     readonly secure: boolean;
     readonly imageOrigins: readonly string[];
     readonly styleHashes?: readonly string[];
+    readonly frameAncestors?: readonly string[];
   },
 ): Response {
   return new Response(body, {
@@ -161,9 +165,11 @@ export async function handleStorefrontRequest(
   try {
     const api = createPlatformApiClient(env, fetcher);
     const pathLocale = readPathLocale(url.pathname);
+    const preview = readThemePreviewToken(request, url);
     const found = await api.readStore(store.storeId, {
       ...readMarketCookie(request),
       ...(pathLocale ? { locale: pathLocale } : {}),
+      ...(preview ? { preview: preview.token } : {}),
     });
     if (!found) {
       return await buildPageResponse(request, 'not-found', readVisitorLocale(), 404, context);
@@ -184,13 +190,35 @@ export async function handleStorefrontRequest(
       );
     }
     const page = await renderStorefrontPage(api, DEFAULT_THEME, found, url);
+    // A draft the platform agreed to show: never indexed, framed by the admin alone, and kept
+    // in a cookie while the merchant moves around the frame (ADR-0022).
+    const previewing = found.theme.preview && preview !== null;
     return buildResponse(
       request.method === 'HEAD' ? null : page.html,
       {
         status: page.status,
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Language': page.locale },
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Language': page.locale,
+          // The admin isolates itself (COEP require-corp), so its frame must opt in; images
+          // then load without credentials, which they never need.
+          ...(previewing
+            ? {
+                'X-Robots-Tag': 'noindex',
+                'Cross-Origin-Embedder-Policy': 'credentialless',
+                'Cross-Origin-Resource-Policy': 'cross-origin',
+              }
+            : {}),
+          ...(previewing && preview.fromAddress
+            ? { 'Set-Cookie': buildThemePreviewCookie(preview.token, context.secure) }
+            : {}),
+        },
       },
-      { ...context, styleHashes: page.styleHashes },
+      {
+        ...context,
+        styleHashes: page.styleHashes,
+        ...(previewing && env.ADMIN_ORIGIN ? { frameAncestors: [env.ADMIN_ORIGIN] } : {}),
+      },
     );
   } catch (error) {
     if (!(error instanceof PlatformApiUnavailableError)) throw error;

@@ -1,4 +1,5 @@
 // The admin GraphQL schema against the real test database (docs/tasks/P1-04, ADR-0013).
+import { STOREFRONT_TEST_CONTEXT } from './store-harness.ts';
 import { randomUUID } from 'node:crypto';
 import {
   closeDatabaseClient,
@@ -50,7 +51,7 @@ function createContext(userId: string | null, allowed = true): GraphqlContext {
       : null,
     access: userId ? createAccessEvaluator(database, userId) : null,
     database,
-    storefrontDomain: 'zkzok.com',
+    ...STOREFRONT_TEST_CONTEXT,
     mailer: { sendMail: () => Promise.resolve(), close: () => undefined },
     appUrl: 'http://localhost:4320',
     media: { storage, urls: imgproxy },

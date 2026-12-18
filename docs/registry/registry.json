@@ -484,7 +484,7 @@
       "name": "AccountSwitcher",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 55,
+      "line": 59,
       "signature": "(): React.JSX.Element | null",
       "summary": "The account switcher (top of the sidebar): the current account and its store count; with several accounts, a menu to change it.",
       "params": [],
@@ -569,6 +569,29 @@
       "calledBy": []
     },
     {
+      "id": "admin.addThemeValue",
+      "name": "addThemeValue",
+      "module": "admin",
+      "file": "apps/admin/src/theme-editor-form.ts",
+      "line": 240,
+      "signature": "(form: ThemeSettingsForm): ThemeSettingsForm",
+      "summary": "Adds a promise with the first icon, up to the most a store shows.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The settings."
+        }
+      ],
+      "returns": "The new settings.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.listThemeValues",
+        "admin.writeSettingsValue"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.AdminApp",
       "name": "AdminApp",
       "module": "admin",
@@ -600,7 +623,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 386,
+      "line": 391,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page. Below 768px the sidebar and header give way to a top bar and a tab bar (Figma 213, 224b).",
       "params": [],
@@ -649,7 +672,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 189,
+      "line": 193,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -783,13 +806,17 @@
       "name": "buildAdminSecurityHeaders",
       "module": "admin",
       "file": "apps/admin/src/security-headers.ts",
-      "line": 79,
-      "signature": "(media: MediaOrigins): Readonly<Record<string, string>>",
+      "line": 109,
+      "signature": "(media: MediaOrigins, frames: readonly string[] = []): Readonly<Record<string, string>>",
       "summary": "Every security header of the admin document and its assets.",
       "params": [
         {
           "name": "media",
           "description": "The media origins to allow."
+        },
+        {
+          "name": "frames",
+          "description": "The storefront sources the theme editor may frame."
         }
       ],
       "returns": "The headers.",
@@ -835,13 +862,17 @@
       "name": "buildContentSecurityPolicy",
       "module": "admin",
       "file": "apps/admin/src/security-headers.ts",
-      "line": 46,
-      "signature": "(media: MediaOrigins): string",
+      "line": 53,
+      "signature": "(media: MediaOrigins, frames: readonly string[] = []): string",
       "summary": "Builds the Content-Security-Policy header value.",
       "params": [
         {
           "name": "media",
           "description": "The media origins to allow."
+        },
+        {
+          "name": "frames",
+          "description": "The storefront sources the theme editor may frame."
         }
       ],
       "returns": "The directives joined as the header expects.",
@@ -957,6 +988,32 @@
         "admin.buildCsv"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.buildOnlineStoreQueryKey",
+      "name": "buildOnlineStoreQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-api.ts",
+      "line": 72,
+      "signature": "(storeId: string, ...parts: readonly unknown[]): unknown[]",
+      "summary": "The query key of an online store read.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "parts",
+          "description": "What is read."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.useOnlineStoreAccess"
+      ]
     },
     {
       "id": "admin.buildProductListQuery",
@@ -1228,29 +1285,29 @@
       "name": "CatalogNav",
       "module": "admin",
       "file": "apps/admin/src/catalog-nav.tsx",
-      "line": 19,
-      "signature": "({ storeId, current, }: { readonly storeId: string; readonly current: 'products' | 'collections'; }): React.JSX.Element",
-      "summary": "The section links, the current one underlined (the router marks it as the current page).",
+      "line": 18,
+      "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
+      "summary": "The catalog's section links.",
       "params": [
         {
           "name": "props",
-          "description": "The store, and which section is open."
+          "description": "The store."
         },
         {
           "name": "props.storeId",
           "description": "The store."
-        },
-        {
-          "name": "props.current",
-          "description": "The open section."
         }
       ],
       "returns": "The navigation.",
       "throws": [],
-      "see": [],
+      "see": [
+        {
+          "target": "SectionNav",
+          "reason": "the shared links."
+        }
+      ],
       "calls": [
-        "i18n.useI18n",
-        "ui.mergeClassNames"
+        "i18n.useI18n"
       ],
       "calledBy": []
     },
@@ -1325,7 +1382,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 247,
+      "line": 260,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1924,7 +1981,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 523,
+      "line": 539,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2101,6 +2158,36 @@
         "admin.RemoveMemberDialog",
         "admin.TeamPage"
       ]
+    },
+    {
+      "id": "admin.createThemePreviewUrl",
+      "name": "createThemePreviewUrl",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-api.ts",
+      "line": 141,
+      "signature": "(storeId: string, storefrontUrl: string, path = '/'): Promise<string>",
+      "summary": "Builds the address of the store showing the draft (ADR-0022): a fresh 30-minute preview.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "storefrontUrl",
+          "description": "The store's address."
+        },
+        {
+          "name": "path",
+          "description": "The page shown, e.g. `/`."
+        }
+      ],
+      "returns": "The address for the editor's frame.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.CustomersPage",
@@ -2842,6 +2929,30 @@
         "admin.requestGraphql"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.fetchOnlineStoreContext",
+      "name": "fetchOnlineStoreContext",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-api.ts",
+      "line": 82,
+      "signature": "(storeId: string): Promise<OnlineStoreContext | null>",
+      "summary": "Reads the store as the online store screens need it.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store, or null when the person cannot see it.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.useOnlineStoreAccess"
+      ]
     },
     {
       "id": "admin.fetchProductList",
@@ -3681,6 +3792,31 @@
       "calledBy": []
     },
     {
+      "id": "admin.listThemeValues",
+      "name": "listThemeValues",
+      "module": "admin",
+      "file": "apps/admin/src/theme-editor-form.ts",
+      "line": 227,
+      "signature": "(form: ThemeSettingsForm): readonly Readonly<Record<string, unknown>>[]",
+      "summary": "Lists the store promises the settings hold.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The settings."
+        }
+      ],
+      "returns": "The promises (each has at least its icon).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readSettingsValue"
+      ],
+      "calledBy": [
+        "admin.addThemeValue",
+        "admin.removeThemeValue"
+      ]
+    },
+    {
       "id": "admin.listTransferActions",
       "name": "listTransferActions",
       "module": "admin",
@@ -3705,7 +3841,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 79,
+      "line": 100,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -3730,7 +3866,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 23,
+      "line": 24,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -3785,9 +3921,34 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 60,
+      "line": 61,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadProductCatalog",
+          "reason": "the products section's."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.loadOnlineStoreCatalog",
+      "name": "loadOnlineStoreCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 79,
+      "signature": "(locale: SupportedLocale): Promise<typeof onlineStoreEn>",
+      "summary": "Loads one language's online store messages, with its routes (not the first page).",
       "params": [
         {
           "name": "locale",
@@ -3810,7 +3971,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 42,
+      "line": 43,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -4133,6 +4294,35 @@
       "calls": [
         "i18n.useI18n"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.OnlineStoreMessages",
+      "name": "OnlineStoreMessages",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-pages.tsx",
+      "line": 33,
+      "signature": "({ children, }: { readonly children: ReactNode; }): React.JSX.Element",
+      "summary": "Gives the online store's screens their messages, loaded with their routes.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The screen."
+        },
+        {
+          "name": "props.children",
+          "description": "The screen."
+        }
+      ],
+      "returns": "The scoped screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadOnlineStoreCatalog",
+          "reason": "what it loads."
+        }
+      ],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -4512,6 +4702,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.publishThemeDraft",
+      "name": "publishThemeDraft",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-api.ts",
+      "line": 129,
+      "signature": "(storeId: string): Promise<ThemeDraftRecord>",
+      "summary": "Publishes the saved draft as the next version.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The draft after publishing (its new version).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.readAuthErrorMessageKey",
       "name": "readAuthErrorMessageKey",
       "module": "admin",
@@ -4716,6 +4928,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.readLocalizedText",
+      "name": "readLocalizedText",
+      "module": "admin",
+      "file": "apps/admin/src/theme-editor-form.ts",
+      "line": 194,
+      "signature": "(form: ThemeSettingsForm, path: readonly SettingsPathStep[], locale: string): string",
+      "summary": "Reads a text in one language.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The settings."
+        },
+        {
+          "name": "path",
+          "description": "The text's path."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The text, or `''`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readSettingsValue"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.readLocationParam",
       "name": "readLocationParam",
       "module": "admin",
@@ -4762,7 +5004,7 @@
       "name": "readMediaOrigins",
       "module": "admin",
       "file": "apps/admin/src/security-headers.ts",
-      "line": 57,
+      "line": 86,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): MediaOrigins",
       "summary": "Reads the media origins from the environment the build or preview runs in: the image service (`MEDIA_IMGPROXY_URL`) and the storage browsers upload to (`MEDIA_S3_PUBLIC_ENDPOINT`).",
       "params": [
@@ -4846,6 +5088,33 @@
       "calledBy": []
     },
     {
+      "id": "admin.readSettingsValue",
+      "name": "readSettingsValue",
+      "module": "admin",
+      "file": "apps/admin/src/theme-editor-form.ts",
+      "line": 129,
+      "signature": "(form: ThemeSettingsForm, path: readonly SettingsPathStep[]): unknown",
+      "summary": "Reads a value at a path.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The settings."
+        },
+        {
+          "name": "path",
+          "description": "The path."
+        }
+      ],
+      "returns": "The value, or undefined.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.listThemeValues",
+        "admin.readLocalizedText"
+      ]
+    },
+    {
       "id": "admin.readSignInSearch",
       "name": "readSignInSearch",
       "module": "admin",
@@ -4867,6 +5136,26 @@
         "admin.SignInPage",
         "admin.TwoFactorChallengePage"
       ]
+    },
+    {
+      "id": "admin.readStorefrontFrameSources",
+      "name": "readStorefrontFrameSources",
+      "module": "admin",
+      "file": "apps/admin/src/security-headers.ts",
+      "line": 68,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): readonly string[]",
+      "summary": "Reads the storefronts the theme editor frames, as a CSP source: the API's address template (`STOREFRONT_URL_TEMPLATE`) with any subdomain, on the platform's domain (`STOREFRONT_DOMAIN`). Previews always use that address, never a merchant's own domain.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The sources, e.g. `https://*.zkzok.com`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.readStoreIdParam",
@@ -4912,6 +5201,28 @@
         "admin.RemoveMemberDialog",
         "admin.TeamPage",
         "admin.TransferOwnershipDialog"
+      ]
+    },
+    {
+      "id": "admin.readThemeSettingsForm",
+      "name": "readThemeSettingsForm",
+      "module": "admin",
+      "file": "apps/admin/src/theme-editor-form.ts",
+      "line": 118,
+      "signature": "(settings: unknown): ThemeSettingsForm",
+      "summary": "Reads the draft's settings as the form starts from: an object, or empty.",
+      "params": [
+        {
+          "name": "settings",
+          "description": "The draft's settings (JSON from the API)."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.writeSettingsValue"
       ]
     },
     {
@@ -5080,6 +5391,33 @@
       ]
     },
     {
+      "id": "admin.removeThemeValue",
+      "name": "removeThemeValue",
+      "module": "admin",
+      "file": "apps/admin/src/theme-editor-form.ts",
+      "line": 253,
+      "signature": "(form: ThemeSettingsForm, index: number): ThemeSettingsForm",
+      "summary": "Removes a promise.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The settings."
+        },
+        {
+          "name": "index",
+          "description": "Its position."
+        }
+      ],
+      "returns": "The new settings.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.listThemeValues",
+        "admin.writeSettingsValue"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.removeWarehouseFromStore",
       "name": "removeWarehouseFromStore",
       "module": "admin",
@@ -5164,6 +5502,7 @@
         "admin.checkSubdomain",
         "admin.clearProductTranslation",
         "admin.createAccountRole",
+        "admin.createThemePreviewUrl",
         "admin.deleteAccountRole",
         "admin.deleteStoreCollections",
         "admin.deleteStoreProducts",
@@ -5182,6 +5521,7 @@
         "admin.fetchMovementList",
         "admin.fetchMyAccounts",
         "admin.fetchMyStores",
+        "admin.fetchOnlineStoreContext",
         "admin.fetchProductList",
         "admin.fetchProductRecord",
         "admin.fetchProductStockList",
@@ -5196,8 +5536,11 @@
         "admin.fetchTransferList",
         "admin.fetchTransferStockRows",
         "admin.linkWarehouseToStore",
+        "admin.publishThemeDraft",
         "admin.removeTeamMemberAccess",
         "admin.removeWarehouseFromStore",
+        "admin.requestThemeDraft",
+        "admin.requestThemeVersions",
         "admin.resendTeamInvitation",
         "admin.restoreAccountStore",
         "admin.revokeTeamInvitation",
@@ -5210,6 +5553,7 @@
         "admin.saveStoreMarkets",
         "admin.saveStorePlan",
         "admin.saveTeamMemberAccess",
+        "admin.saveThemeDraftSettings",
         "admin.sendTeamInvitation",
         "admin.sortStoreLocationLinks",
         "admin.startImportJob",
@@ -5252,6 +5596,50 @@
       "calledBy": [
         "admin.ForgotPasswordPage"
       ]
+    },
+    {
+      "id": "admin.requestThemeDraft",
+      "name": "requestThemeDraft",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-api.ts",
+      "line": 92,
+      "signature": "(storeId: string): Promise<ThemeDraftRecord>",
+      "summary": "Reads the theme draft (93, 19).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The draft.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestThemeVersions",
+      "name": "requestThemeVersions",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-api.ts",
+      "line": 102,
+      "signature": "(storeId: string): Promise<readonly ThemeVersionRecord[]>",
+      "summary": "Reads the published versions, newest first (the editor's history).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The versions.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.resendTeamInvitation",
@@ -5716,6 +6104,66 @@
       "calledBy": [
         "admin.MemberAccessDialog"
       ]
+    },
+    {
+      "id": "admin.saveThemeDraftSettings",
+      "name": "saveThemeDraftSettings",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-api.ts",
+      "line": 116,
+      "signature": "(storeId: string, settings: unknown): Promise<ThemeDraftRecord>",
+      "summary": "Saves the theme draft; the store changes only when it is published.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "settings",
+          "description": "The settings, as the API's schema takes them."
+        }
+      ],
+      "returns": "The saved draft.",
+      "throws": [
+        "GraphqlRequestError naming the field the API refused."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.SectionNav",
+      "name": "SectionNav",
+      "module": "admin",
+      "file": "apps/admin/src/section-nav.tsx",
+      "line": 30,
+      "signature": "({ label, storeId, items, }: { readonly label: string; readonly storeId: string; readonly items: readonly SectionNavItem[]; }): React.JSX.Element",
+      "summary": "The section links.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The navigation's name, the store, and the links."
+        },
+        {
+          "name": "props.label",
+          "description": "The navigation's accessible name."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.items",
+          "description": "The links."
+        }
+      ],
+      "returns": "The navigation.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.sendFileToStorage",
@@ -6623,6 +7071,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.ThemeEditorPage",
+      "name": "ThemeEditorPage",
+      "module": "admin",
+      "file": "apps/admin/src/theme-editor-page.tsx",
+      "line": 80,
+      "signature": "(): React.JSX.Element",
+      "summary": "The editor's page.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ThemesPage",
+      "name": "ThemesPage",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-pages.tsx",
+      "line": 113,
+      "signature": "(): React.JSX.Element",
+      "summary": "The themes screen (Figma 93).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.transferOwnership",
       "name": "transferOwnership",
       "module": "admin",
@@ -7312,6 +7790,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.useOnlineStoreAccess",
+      "name": "useOnlineStoreAccess",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-pages.tsx",
+      "line": 53,
+      "signature": "(storeId: string): OnlineStoreAccess",
+      "summary": "Reads the store for the online store's screens, and the person's access to change it.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The store (undefined while loading) and whether they may edit.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildOnlineStoreQueryKey",
+        "admin.fetchOnlineStoreContext",
+        "permissions.hasAccess"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.usePasskeys",
       "name": "usePasskeys",
       "module": "admin",
@@ -7584,6 +8086,74 @@
       "calledBy": []
     },
     {
+      "id": "admin.writeLocalizedText",
+      "name": "writeLocalizedText",
+      "module": "admin",
+      "file": "apps/admin/src/theme-editor-form.ts",
+      "line": 212,
+      "signature": "(form: ThemeSettingsForm, path: readonly SettingsPathStep[], locale: string, text: string): ThemeSettingsForm",
+      "summary": "Writes a text in one language, keeping the other languages'.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The settings."
+        },
+        {
+          "name": "path",
+          "description": "The text's path."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "text",
+          "description": "The text (`''` removes it)."
+        }
+      ],
+      "returns": "The new settings.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.writeSettingsValue"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.writeSettingsValue",
+      "name": "writeSettingsValue",
+      "module": "admin",
+      "file": "apps/admin/src/theme-editor-form.ts",
+      "line": 163,
+      "signature": "(form: ThemeSettingsForm, path: readonly SettingsPathStep[], value: unknown): ThemeSettingsForm",
+      "summary": "Writes a value at a path, returning new settings (the old are not changed). An empty value removes the key, and objects left empty go too, so the draft keeps only what was set.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The settings."
+        },
+        {
+          "name": "path",
+          "description": "The path."
+        },
+        {
+          "name": "value",
+          "description": "The value, or undefined to remove it."
+        }
+      ],
+      "returns": "The new settings.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readThemeSettingsForm"
+      ],
+      "calledBy": [
+        "admin.addThemeValue",
+        "admin.removeThemeValue",
+        "admin.writeLocalizedText"
+      ]
+    },
+    {
       "id": "api.buildServer",
       "name": "buildServer",
       "module": "api",
@@ -7752,6 +8322,32 @@
       ]
     },
     {
+      "id": "api.createStorefrontUrlBuilder",
+      "name": "createStorefrontUrlBuilder",
+      "module": "api",
+      "file": "apps/api/src/config.ts",
+      "line": 98,
+      "signature": "(template: string, domain: string): (subdomain: string) => string",
+      "summary": "Builds a store's storefront address from the configured template.",
+      "params": [
+        {
+          "name": "template",
+          "description": "`STOREFRONT_URL_TEMPLATE`."
+        },
+        {
+          "name": "domain",
+          "description": "`STOREFRONT_DOMAIN`."
+        }
+      ],
+      "returns": "The address of a store, from its subdomain (no trailing slash).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "api.createValkeyClient",
       "name": "createValkeyClient",
       "module": "api",
@@ -7868,7 +8464,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 77,
+      "line": 85,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -7934,8 +8530,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 103,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, }: GraphqlRouteDependencies): void",
+      "line": 107,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -8099,7 +8695,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 34,
+      "line": 35,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -8123,6 +8719,7 @@
         "api.checkValkeyConnection",
         "api.closeValkeyClient",
         "api.consumeRateLimit",
+        "api.createStorefrontUrlBuilder",
         "api.createValkeyClient",
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
@@ -8137,6 +8734,7 @@
         "media.createImgproxyUrlBuilder",
         "media.createS3MediaStorage",
         "media.readMediaConfig",
+        "online-store.createThemePreviewKey",
         "online-store.findOnlineStoreCollection",
         "online-store.findOnlineStoreProduct",
         "online-store.listOnlineStoreCollections",
@@ -10816,7 +11414,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 45,
+      "line": 46,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -10834,6 +11432,7 @@
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
+        "online-store.registerOnlineStoreGraphql",
         "permissions.registerPermissionGraphql",
         "stores.registerStoreGraphql",
         "team.registerTeamGraphql"
@@ -11029,7 +11628,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 318,
+      "line": 333,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -11095,7 +11694,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 226,
+      "line": 233,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -11137,7 +11736,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 296,
+      "line": 311,
       "signature": "(input: T): { [K in keyof T]: Exclude<T[K], null> }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults).",
       "params": [
@@ -11207,7 +11806,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 333,
+      "line": 348,
       "signature": "(area: 'settings' | 'products', access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: 'settings' | 'products'; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -11227,7 +11826,8 @@
       "calledBy": [
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
-        "jobs.registerJobGraphql"
+        "jobs.registerJobGraphql",
+        "online-store.registerOnlineStoreGraphql"
       ]
     },
     {
@@ -11235,7 +11835,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 211,
+      "line": 218,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -11258,7 +11858,8 @@
         "catalog.runCatalogDeletion",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
-        "jobs.registerJobGraphql"
+        "jobs.registerJobGraphql",
+        "online-store.registerOnlineStoreGraphql"
       ]
     },
     {
@@ -11266,7 +11867,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 189,
+      "line": 196,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -11899,8 +12500,10 @@
         "media.deleteMedia",
         "media.importMediaFromUrl",
         "media.requestMediaUpload",
+        "online-store.listThemeVersions",
         "online-store.publishTheme",
         "online-store.readThemeDraft",
+        "online-store.readThemePreview",
         "online-store.saveThemeDraft",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
@@ -14212,6 +14815,7 @@
       "calls": [],
       "calledBy": [
         "audit.recordUserSecurityEvent",
+        "online-store.registerOnlineStoreGraphql",
         "team.acceptInvitation",
         "team.describeInvitation",
         "team.isTwoFactorSetupRequired",
@@ -17843,6 +18447,7 @@
         "catalog.setProductMedia",
         "online-store.publishTheme",
         "online-store.readOnlineStore",
+        "online-store.readThemePreview",
         "online-store.saveThemeDraft"
       ]
     },
@@ -18152,6 +18757,106 @@
       ]
     },
     {
+      "id": "online-store.createThemePreview",
+      "name": "createThemePreview",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/themes.ts",
+      "line": 252,
+      "signature": "(client: DatabaseClient, key: Buffer, userId: string, storeId: string): Promise<{ readonly token: string; readonly expiresAt: Date }>",
+      "summary": "Issues a preview of the store's draft for the editor's frame (ADR-0022): a token signed for this store, good for 30 minutes.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "key",
+          "description": "The preview key."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The token and when it expires.",
+      "throws": [
+        "ThemeError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "verifyThemePreviewToken",
+          "reason": "its check, when the storefront shows it."
+        }
+      ],
+      "calls": [
+        "online-store.createThemePreviewToken"
+      ],
+      "calledBy": [
+        "online-store.registerOnlineStoreGraphql"
+      ]
+    },
+    {
+      "id": "online-store.createThemePreviewKey",
+      "name": "createThemePreviewKey",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/preview.ts",
+      "line": 25,
+      "signature": "(secret: string): Buffer",
+      "summary": "Derives the preview key from the server's secret, labelled so a token signed with it is good for nothing else.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "The server's secret (`AUTH_SECRET`)."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.createThemePreviewToken",
+      "name": "createThemePreviewToken",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/preview.ts",
+      "line": 49,
+      "signature": "(key: Buffer, storeId: string, now: Date = new Date()): { readonly token: string; readonly expiresAt: Date }",
+      "summary": "Creates a preview token for a store, valid for 30 minutes.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The preview key."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The token and when it expires.",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyThemePreviewToken",
+          "reason": "its check."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.createThemePreview"
+      ]
+    },
+    {
       "id": "online-store.describeProductFacets",
       "name": "describeProductFacets",
       "module": "online-store",
@@ -18190,7 +18895,7 @@
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 597,
+      "line": 616,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
       "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
@@ -18230,7 +18935,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 489,
+      "line": 508,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -18304,7 +19009,7 @@
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 572,
+      "line": 591,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -18338,7 +19043,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 460,
+      "line": 479,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
       "params": [
@@ -18394,7 +19099,42 @@
       "calledBy": [
         "online-store.publishTheme",
         "online-store.readOnlineStore",
+        "online-store.readThemePreview",
         "online-store.saveThemeDraft"
+      ]
+    },
+    {
+      "id": "online-store.listThemeVersions",
+      "name": "listThemeVersions",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/themes.ts",
+      "line": 221,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<ThemeVersionSummary[]>",
+      "summary": "Lists the store's published theme versions, newest first (the editor's history, 19).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The newest versions, at most 20.",
+      "throws": [
+        "ThemeError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "online-store.registerOnlineStoreGraphql"
       ]
     },
     {
@@ -18428,7 +19168,7 @@
       "name": "publishTheme",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/themes.ts",
-      "line": 147,
+      "line": 151,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<{ readonly version: number }>",
       "summary": "Publishes the draft as the next version: the store shows it from now on. Versions never change; the draft's lock and the (store, version) key keep two publications apart.",
       "params": [
@@ -18461,16 +19201,18 @@
         "online-store.listThemeSettingsMedia",
         "online-store.readStoredThemeSettings"
       ],
-      "calledBy": []
+      "calledBy": [
+        "online-store.registerOnlineStoreGraphql"
+      ]
     },
     {
       "id": "online-store.readOnlineStore",
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 417,
+      "line": 427,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
-      "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b).",
+      "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).",
       "params": [
         {
           "name": "dependencies",
@@ -18495,7 +19237,9 @@
         "online-store.buildImageSources",
         "online-store.listThemeSettingsMedia",
         "online-store.readPublishedTheme",
-        "online-store.translateThemeSettings"
+        "online-store.readThemePreview",
+        "online-store.translateThemeSettings",
+        "online-store.verifyThemePreviewToken"
       ],
       "calledBy": [
         "api.startApiServer"
@@ -18537,7 +19281,7 @@
       "name": "readPublishedTheme",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/themes.ts",
-      "line": 187,
+      "line": 191,
       "signature": "(tx: TenantTransaction): Promise<{ readonly version: number; readonly settings: ThemeSettings } | null>",
       "summary": "Reads the store's newest published theme version, in the public store context.",
       "params": [
@@ -18576,7 +19320,8 @@
       "calls": [],
       "calledBy": [
         "online-store.publishTheme",
-        "online-store.readPublishedTheme"
+        "online-store.readPublishedTheme",
+        "online-store.readThemePreview"
       ]
     },
     {
@@ -18584,7 +19329,7 @@
       "name": "readThemeDraft",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/themes.ts",
-      "line": 86,
+      "line": 90,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<ThemeDraft>",
       "summary": "Reads the store's theme draft (screen 93, P3-06).",
       "params": [
@@ -18609,14 +19354,83 @@
       "calls": [
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "online-store.registerOnlineStoreGraphql"
+      ]
+    },
+    {
+      "id": "online-store.readThemePreview",
+      "name": "readThemePreview",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/themes.ts",
+      "line": 271,
+      "signature": "(client: DatabaseClient, storeId: string): Promise<{ readonly settings: ThemeSettings; readonly images: MediaAsset[] }>",
+      "summary": "Reads the store's theme draft for a preview whose token was checked: its settings and the ready images they use. Read in the store's own context (the draft is never public).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The draft's settings and images.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readOnlineStore",
+          "reason": "its only caller, after `verifyThemePreviewToken`."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "media.listReadyMedia",
+        "online-store.listThemeSettingsMedia",
+        "online-store.readStoredThemeSettings"
+      ],
+      "calledBy": [
+        "online-store.readOnlineStore"
+      ]
+    },
+    {
+      "id": "online-store.registerOnlineStoreGraphql",
+      "name": "registerOnlineStoreGraphql",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/graphql.ts",
+      "line": 77,
+      "signature": "(): void",
+      "summary": "Registers the online store's types and fields on the shared builder.",
+      "params": [],
+      "returns": "Nothing; the schema is built once by `createGraphqlSchema`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createGraphqlSchema",
+          "reason": "where it is called."
+        }
+      ],
+      "calls": [
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "identity.listUserProfiles",
+        "online-store.createThemePreview",
+        "online-store.listThemeVersions",
+        "online-store.publishTheme",
+        "online-store.readThemeDraft",
+        "online-store.saveThemeDraft"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
     },
     {
       "id": "online-store.saveThemeDraft",
       "name": "saveThemeDraft",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/themes.ts",
-      "line": 108,
+      "line": 112,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: unknown): Promise<ThemeDraft>",
       "summary": "Saves the theme draft as sent (the store does not change until it is published). Every image must be one of the store's ready images.",
       "params": [
@@ -18653,7 +19467,9 @@
         "online-store.listThemeSettingsMedia",
         "online-store.parseThemeSettings"
       ],
-      "calledBy": []
+      "calledBy": [
+        "online-store.registerOnlineStoreGraphql"
+      ]
     },
     {
       "id": "online-store.translateProductTexts",
@@ -18718,6 +19534,45 @@
       "calls": [
         "online-store.chooseAccentForeground"
       ],
+      "calledBy": [
+        "online-store.readOnlineStore"
+      ]
+    },
+    {
+      "id": "online-store.verifyThemePreviewToken",
+      "name": "verifyThemePreviewToken",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/preview.ts",
+      "line": 73,
+      "signature": "(key: Buffer, token: string, storeId: string, now: Date = new Date()): boolean",
+      "summary": "Tells whether a preview token was signed for this store and has not expired. The signature is compared in constant time.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The preview key."
+        },
+        {
+          "name": "token",
+          "description": "The token, as received."
+        },
+        {
+          "name": "storeId",
+          "description": "The store being shown."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "Whether the draft may be shown.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createThemePreviewToken",
+          "reason": "the token."
+        }
+      ],
+      "calls": [],
       "calledBy": [
         "online-store.readOnlineStore"
       ]
@@ -19050,6 +19905,7 @@
         "admin.describeSharedWarehouseAccess",
         "admin.useCatalogStoreAccess",
         "admin.useInventoryAccount",
+        "admin.useOnlineStoreAccess",
         "permissions.checkRoleGrantable",
         "permissions.resolveStoreAreaReach",
         "permissions.resolveStoreAreaScope"
@@ -20655,12 +21511,12 @@
       "module": "storefront",
       "file": "apps/storefront/src/security-headers.ts",
       "line": 19,
-      "signature": "(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; }): Readonly<Record<string, string>>",
+      "signature": "(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; /** * Origins that may frame the page: the admin, for a theme preview only (ADR-0022). Without * them no one may. */ readonly frameAncestors?: readonly string[]; }): Readonly<Record<string, string>>",
       "summary": "Builds the security headers of a response.",
       "params": [
         {
           "name": "options",
-          "description": "Whether the request came over HTTPS, the image service's origins, and the fingerprints of inline stylesheets."
+          "description": "Whether the request came over HTTPS, the image service's origins, the fingerprints of inline stylesheets, and who may frame the page."
         }
       ],
       "returns": "The headers. HSTS only over HTTPS, and without `includeSubDomains`: a merchant's other subdomains are not the platform's to decide.",
@@ -20694,6 +21550,32 @@
       "calls": [],
       "calledBy": [
         "storefront.readStoreHost"
+      ]
+    },
+    {
+      "id": "storefront.buildThemePreviewCookie",
+      "name": "buildThemePreviewCookie",
+      "module": "storefront",
+      "file": "apps/storefront/src/theme-preview.ts",
+      "line": 52,
+      "signature": "(token: string, secure: boolean): string",
+      "summary": "Builds the cookie that keeps a preview inside the admin's frame: partitioned and cross-site over HTTPS (the frame is another site), plain `Lax` over local HTTP.",
+      "params": [
+        {
+          "name": "token",
+          "description": "The token."
+        },
+        {
+          "name": "secure",
+          "description": "Whether the request came over HTTPS."
+        }
+      ],
+      "returns": "The `Set-Cookie` value.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
       ]
     },
     {
@@ -20736,7 +21618,7 @@
       "name": "createPlatformApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/platform-api.ts",
-      "line": 169,
+      "line": 171,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient",
       "summary": "Creates the client.",
       "params": [
@@ -20882,7 +21764,7 @@
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 121,
+      "line": 125,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>",
       "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a).",
       "params": [
@@ -20935,6 +21817,7 @@
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale",
         "storefront.buildSearchSuggestions",
+        "storefront.buildThemePreviewCookie",
         "storefront.createPlatformApiClient",
         "storefront.normalizeRequestHost",
         "storefront.readMarketChoice",
@@ -20942,6 +21825,7 @@
         "storefront.readPathLocale",
         "storefront.readStoreHost",
         "storefront.readStorefrontRoute",
+        "storefront.readThemePreviewToken",
         "storefront.renderStorefrontPage"
       ],
       "calledBy": []
@@ -21192,6 +22076,32 @@
       "calls": [
         "storefront.buildStoreHostKey"
       ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readThemePreviewToken",
+      "name": "readThemePreviewToken",
+      "module": "storefront",
+      "file": "apps/storefront/src/theme-preview.ts",
+      "line": 27,
+      "signature": "(request: Request, url: URL): { readonly token: string; readonly fromAddress: boolean } | null",
+      "summary": "Reads a preview token: the address's first, else the cookie's.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request."
+        },
+        {
+          "name": "url",
+          "description": "Its URL."
+        }
+      ],
+      "returns": "The token and whether it came from the address, or null.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": [
         "storefront.handleStorefrontRequest"
       ]
@@ -22104,7 +23014,7 @@
       "name": "registerStoreGraphql",
       "module": "stores",
       "file": "packages/core/src/modules/stores/graphql.ts",
-      "line": 383,
+      "line": 387,
       "signature": "(): readonly string[]",
       "summary": "Marks the stores module's GraphQL types as registered; importing this file adds them to the shared builder, and `createGraphqlSchema` calls this to make that explicit.",
       "params": [],
@@ -23848,7 +24758,6 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.CatalogNav",
         "admin.CollectionRulesCard",
         "admin.InventoryCard",
         "admin.MediaCard",
@@ -24783,6 +25692,7 @@
       "inventory",
       "jobs",
       "media",
+      "online-store",
       "permissions",
       "stores",
       "team"
@@ -24836,6 +25746,7 @@
       "core",
       "db",
       "design-tokens",
+      "identity",
       "media",
       "stores"
     ],

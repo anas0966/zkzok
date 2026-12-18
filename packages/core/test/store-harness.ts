@@ -1,5 +1,6 @@
 // Store helpers shared by the catalog and media tests (P2-02, P2-03): the test database, a
 // store with markets set, members with a template role, and reading a list item safely.
+import { createThemePreviewKey } from '../src/modules/online-store/index.ts';
 import { randomUUID } from 'node:crypto';
 import {
   closeDatabaseClient,
@@ -62,3 +63,13 @@ export function readItem<T>(items: readonly T[], index: number): T {
   if (item === undefined) throw new Error(`missing item ${String(index)}`);
   return item;
 }
+
+/**
+ * The storefront fields of a test GraphQL context: its domain, its address, and the theme
+ * preview key (P3-06a).
+ */
+export const STOREFRONT_TEST_CONTEXT = {
+  storefrontDomain: 'zkzok.com',
+  buildStorefrontUrl: (subdomain: string): string => `https://${subdomain}.zkzok.com`,
+  themePreviewKey: createThemePreviewKey('test-only-secret-with-at-least-32-characters'),
+};

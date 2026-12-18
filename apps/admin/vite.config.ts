@@ -9,10 +9,14 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { compileMessageCatalog } from '@zkzok/i18n';
 import { defineConfig, type Plugin, type Rolldown } from 'vite';
-import { buildAdminSecurityHeaders, readMediaOrigins } from './src/security-headers.ts';
+import {
+  buildAdminSecurityHeaders,
+  readMediaOrigins,
+  readStorefrontFrameSources,
+} from './src/security-headers.ts';
 
-// The media origins the preview's policy allows come from the repository's .env (CI copies
-// it from .env.example); variables already set win.
+// The media origins and the framed storefronts (P3-06a) the preview's policy allows come from
+// the repository's .env (CI copies it from .env.example); variables already set win.
 const ENV_FILE = new URL('../../.env', import.meta.url);
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
@@ -146,7 +150,7 @@ function isEarlyCatalogModule(moduleId: string, ctx: Rolldown.ChunkingContext): 
  * Names the chunk of a module the page loads up front (and that no vendor group took): the
  * admin's own code goes into its entry chunk (`app`, which the bundler merges into the entry),
  * the libraries into `libs`. Without it, Vite 8.4.4 splits the shared parts of the first load
- * into about 20 small chunks, each gzipped on its own (P3-01b, ADR-0022).
+ * into about 20 small chunks, each gzipped on its own (P3-01b, ADR-0023).
  *
  * @param moduleId - A module of the first load.
  * @param ctx - The bundler's view of the module graph during chunking.
@@ -184,6 +188,9 @@ export default defineConfig({
     port: 4320,
     strictPort: true,
     proxy: API_PROXY,
-    headers: buildAdminSecurityHeaders(readMediaOrigins(process.env)),
+    headers: buildAdminSecurityHeaders(
+      readMediaOrigins(process.env),
+      readStorefrontFrameSources(process.env),
+    ),
   },
 });

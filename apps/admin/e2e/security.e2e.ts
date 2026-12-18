@@ -4,14 +4,21 @@
  */
 import { expect, test } from '@playwright/test';
 import { readTestMatrix, collectPolicyViolations } from '@zkzok/testing';
-import { buildAdminSecurityHeaders, readMediaOrigins } from '../src/security-headers.ts';
+import {
+  buildAdminSecurityHeaders,
+  readMediaOrigins,
+  readStorefrontFrameSources,
+} from '../src/security-headers.ts';
 import { ADMIN_URL, TEXT, signInAsNewUser } from './session.ts';
 
 test('serves the admin with its security headers', async ({ page }) => {
   const response = await page.goto(`${ADMIN_URL}/sign-in`);
   const headers = response?.headers() ?? {};
   for (const [name, value] of Object.entries(
-    buildAdminSecurityHeaders(readMediaOrigins(process.env)),
+    buildAdminSecurityHeaders(
+      readMediaOrigins(process.env),
+      readStorefrontFrameSources(process.env),
+    ),
   )) {
     expect(headers[name.toLowerCase()], name).toBe(value);
   }

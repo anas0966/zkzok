@@ -12,6 +12,9 @@
   </head>
   <body>
     <a class="skip-link" href="#main">{{ 'general.skip_to_content' | t }}</a>
+    {%- if theme_preview %}
+    <p class="preview-banner" role="status">{{ 'preview.banner' | t }}</p>
+    {%- endif %}
     {{ content_for_header | raw }}
     <main id="main">{{ content_for_layout | raw }}</main>
     {{ content_for_footer | raw }}

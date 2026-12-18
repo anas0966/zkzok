@@ -8,6 +8,7 @@ import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/medi
 import { recordUserSecurityEvent } from '@zkzok/core/audit';
 import { createTemporalJobStarter, readTemporalConfig } from '@zkzok/core/jobs';
 import {
+  createThemePreviewKey,
   findOnlineStoreCollection,
   findOnlineStoreProduct,
   listOnlineStoreCollections,
@@ -16,7 +17,7 @@ import {
 } from '@zkzok/core/online-store';
 import { readInvitedEmail } from '@zkzok/core/team';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
-import { readApiConfig } from './config.ts';
+import { createStorefrontUrlBuilder, readApiConfig } from './config.ts';
 import { readMediaConfig } from '@zkzok/core/media';
 import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
 import { buildServer } from './server.ts';
@@ -68,8 +69,11 @@ export async function startApiServer(
       },
     },
   });
-  // The storefront's reads run in the public store context, with signed image links (P3-03).
-  const onlineStore = { database, urls: media.urls };
+  // Theme previews (ADR-0022) are signed with a key derived from the auth secret.
+  const themePreviewKey = createThemePreviewKey(config.AUTH_SECRET);
+  // The storefront's reads run in the public store context, with signed image links (P3-03),
+  // and show a theme draft for a valid preview token (P3-06a).
+  const onlineStore = { database, urls: media.urls, previewKey: themePreviewKey };
   const app = buildServer({
     config,
     probes: {
@@ -85,6 +89,11 @@ export async function startApiServer(
       readSession: auth.readSession,
       database,
       storefrontDomain: config.STOREFRONT_DOMAIN,
+      buildStorefrontUrl: createStorefrontUrlBuilder(
+        config.STOREFRONT_URL_TEMPLATE,
+        config.STOREFRONT_DOMAIN,
+      ),
+      themePreviewKey,
       trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
       mailer,

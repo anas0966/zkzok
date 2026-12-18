@@ -69,6 +69,10 @@ export const StoreType = builder.objectRef<Store>('Store').implement({
       description: 'Full storefront host, e.g. urbanthreads.zkzok.com.',
       resolve: (store, _args, context) => `${store.subdomain}.${context.storefrontDomain}`,
     }),
+    storefrontUrl: t.string({
+      description: 'The storefront’s address, e.g. https://urbanthreads.zkzok.com (P3-06a).',
+      resolve: (store, _args, context) => context.buildStorefrontUrl(store.subdomain),
+    }),
     industry: t.field({ type: IndustryEnum, resolve: (store) => store.industry }),
     country: t.field({ type: CountryEnum, resolve: (store) => store.country }),
     sellingStage: t.field({ type: SellingStageEnum, resolve: (store) => store.sellingStage }),

@@ -6,8 +6,9 @@
  */
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { desc, sql } from 'drizzle-orm';
-import { listReadyMedia } from '../media/index.ts';
+import { listReadyMedia, type MediaAsset } from '../media/index.ts';
 import { resolveStoreAreaScope, type RequiredAccess } from '../permissions/index.ts';
+import { createThemePreviewToken } from './preview.ts';
 import { themeDrafts, themeVersionMedia, themeVersions } from './schema.ts';
 import {
   listThemeSettingsMedia,
@@ -26,6 +27,8 @@ export interface ThemeDraft {
   readonly publishedVersion: number | null;
   /** Whether the draft differs from what the store shows. */
   readonly unpublishedChanges: boolean;
+  /** The ready images the settings use, for the editor's thumbnails (P3-06a). */
+  readonly images: MediaAsset[];
 }
 
 /** The only theme in phase 3. */
@@ -66,6 +69,7 @@ async function readDraftState(tx: TenantTransaction): Promise<ThemeDraft> {
   const settings = readStoredThemeSettings(draft?.settings);
   return {
     settings,
+    images: await listReadyMedia(tx, listThemeSettingsMedia(settings)),
     updatedAt: draft?.updatedAt ?? null,
     publishedVersion: latest?.version ?? null,
     unpublishedChanges: draft
@@ -195,4 +199,82 @@ export async function readPublishedTheme(
   return latest
     ? { version: latest.version, settings: readStoredThemeSettings(latest.settings) }
     : null;
+}
+
+/** A published version, as the editor's history lists it. */
+export interface ThemeVersionSummary {
+  readonly version: number;
+  readonly publishedAt: Date;
+  /** Who published it; null when unknown (a removed person). */
+  readonly publishedBy: string | null;
+}
+
+/**
+ * Lists the store's published theme versions, newest first (the editor's history, 19).
+ *
+ * @param client - The database client.
+ * @param userId - Who asks (needs settings: view).
+ * @param storeId - The store.
+ * @returns The newest versions, at most 20.
+ * @throws ThemeError `NOT_FOUND`, `FORBIDDEN`.
+ */
+export async function listThemeVersions(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<ThemeVersionSummary[]> {
+  const context = await requireThemeAccess(client, userId, storeId, 'view');
+  return runInTenantContext(client, context, (tx) =>
+    tx
+      .select({
+        version: themeVersions.version,
+        publishedAt: themeVersions.publishedAt,
+        publishedBy: themeVersions.publishedBy,
+      })
+      .from(themeVersions)
+      .orderBy(desc(themeVersions.version))
+      .limit(20),
+  );
+}
+
+/**
+ * Issues a preview of the store's draft for the editor's frame (ADR-0022): a token signed
+ * for this store, good for 30 minutes.
+ *
+ * @param client - The database client.
+ * @param key - The preview key.
+ * @param userId - Who asks (needs settings: view).
+ * @param storeId - The store.
+ * @returns The token and when it expires.
+ * @throws ThemeError `NOT_FOUND`, `FORBIDDEN`.
+ * @see verifyThemePreviewToken - its check, when the storefront shows it.
+ */
+export async function createThemePreview(
+  client: DatabaseClient,
+  key: Buffer,
+  userId: string,
+  storeId: string,
+): Promise<{ readonly token: string; readonly expiresAt: Date }> {
+  await requireThemeAccess(client, userId, storeId, 'view');
+  return createThemePreviewToken(key, storeId);
+}
+
+/**
+ * Reads the store's theme draft for a preview whose token was checked: its settings and the
+ * ready images they use. Read in the store's own context (the draft is never public).
+ *
+ * @param client - The database client.
+ * @param storeId - The store.
+ * @returns The draft's settings and images.
+ * @see readOnlineStore - its only caller, after `verifyThemePreviewToken`.
+ */
+export async function readThemePreview(
+  client: DatabaseClient,
+  storeId: string,
+): Promise<{ readonly settings: ThemeSettings; readonly images: MediaAsset[] }> {
+  return runInTenantContext(client, { storeId }, async (tx) => {
+    const [draft] = await tx.select({ settings: themeDrafts.settings }).from(themeDrafts);
+    const settings = readStoredThemeSettings(draft?.settings);
+    return { settings, images: await listReadyMedia(tx, listThemeSettingsMedia(settings)) };
+  });
 }

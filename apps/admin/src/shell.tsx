@@ -35,6 +35,9 @@ import { AccountNotices } from './pages.tsx';
 import { useColorThemeChoice } from './preferences.ts';
 import { SESSION_QUERY_KEY, SESSION_STALE_MS, useSignOut } from './session.ts';
 
+/** Screens without the sidebar and top bar: the theme editor (19, P3-06a). */
+const FULL_SCREEN_PATH = /^\/s\/[^/]+\/online-store\/themes\/editor\/?$/u;
+
 /** The current store's sections: path under `/s/$storeId`, icon and label key. */
 const STORE_NAVIGATION = [
   { section: '', icon: 'home', label: 'admin.nav.home' },
@@ -42,6 +45,7 @@ const STORE_NAVIGATION = [
   { section: 'products', icon: 'tag', label: 'admin.nav.products' },
   { section: 'inventory', icon: 'box', label: 'admin.nav.inventory' },
   { section: 'customers', icon: 'users', label: 'admin.nav.customers' },
+  { section: 'online-store', icon: 'globe', label: 'admin.nav.onlineStore' },
   { section: 'settings', icon: 'settings', label: 'admin.nav.settings' },
 ] as const satisfies readonly { section: string; icon: IconName; label: keyof AdminCatalog }[];
 
@@ -248,11 +252,12 @@ function AccountMenu(): React.JSX.Element {
 }
 
 /**
- * The current store's tabs on a phone (Figma 213): its sections without "Settings", which
- * lives on the "More" page.
+ * The current store's tabs on a phone (Figma 213): its sections without "Settings",
+ * inventory and the online store, which live on the "More" page.
  */
 const PHONE_STORE_TABS = STORE_NAVIGATION.filter(
-  (item) => item.section !== 'settings' && item.section !== 'inventory',
+  (item) =>
+    item.section !== 'settings' && item.section !== 'inventory' && item.section !== 'online-store',
 );
 
 /** One tab of the phone's tab bar. */
@@ -398,6 +403,14 @@ export function AdminShell(): React.JSX.Element {
     account?.permissions.find((row) => row.area === 'warehouses'),
     'view',
   );
+  // The theme editor (19) takes the whole window: its preview needs the width (P3-06a).
+  if (FULL_SCREEN_PATH.test(pathname)) {
+    return (
+      <main className="min-h-svh bg-background text-foreground">
+        <Outlet />
+      </main>
+    );
+  }
   return (
     <div className="flex min-h-svh bg-background text-foreground">
       <aside className="hidden w-60 shrink-0 flex-col gap-4 border-e border-border bg-sidebar p-3 md:flex">

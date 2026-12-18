@@ -53,7 +53,8 @@ import {
   type ShopperFilters,
   type StorefrontFacets,
 } from './product-filters.ts';
-import { readPublishedTheme } from './themes.ts';
+import { verifyThemePreviewToken } from './preview.ts';
+import { readPublishedTheme, readThemePreview } from './themes.ts';
 import {
   listThemeSettingsMedia,
   translateThemeSettings,
@@ -66,6 +67,8 @@ export interface OnlineStoreDependencies {
   readonly database: DatabaseClient;
   /** Signed image links (imgproxy). */
   readonly urls: MediaUrlBuilder;
+  /** The key theme previews are signed with (ADR-0022); without it no preview is shown. */
+  readonly previewKey?: Buffer;
 }
 
 export { OnlineStoreError, type OnlineStoreErrorCode } from './errors.ts';
@@ -80,6 +83,8 @@ const DEFAULT_PAGE_SIZE = 24;
 const SHOPPER_CHOICE = z.object({
   locale: z.string().max(10).optional(),
   market: z.string().max(10).optional(),
+  /** A theme preview token (ADR-0022); checked, never trusted. */
+  preview: z.string().max(300).optional(),
 });
 
 /** What a product list request may ask. */
@@ -126,7 +131,12 @@ export interface StorefrontStore {
   readonly market: PublicStoreMarket;
   readonly markets: readonly PublicStoreMarket[];
   /** The published theme settings in the request's language (P3-04b); version null before any. */
-  readonly theme: { readonly version: number | null; readonly settings: PublicThemeSettings };
+  readonly theme: {
+    readonly version: number | null;
+    readonly settings: PublicThemeSettings;
+    /** Whether these are the draft's settings, for a valid preview (ADR-0022). */
+    readonly preview: boolean;
+  };
 }
 
 /** A product card (lists, search, collections). */
@@ -406,7 +416,7 @@ function describeCollection(
 
 /**
  * Reads the public store in the shopper's language and market, with its published theme
- * settings (P3-04b).
+ * settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).
  *
  * @param dependencies - Database and image links.
  * @param storeId - The store.
@@ -420,10 +430,18 @@ export async function readOnlineStore(
   choice: ShopperChoice = {},
 ): Promise<StorefrontStore | null> {
   const parsed = parseOnlineStoreInput(SHOPPER_CHOICE, choice);
+  // A valid preview shows the draft; anything else (no key, a bad or old token) the published.
+  const draft =
+    parsed.preview &&
+    dependencies.previewKey &&
+    verifyThemePreviewToken(dependencies.previewKey, parsed.preview, storeId)
+      ? await readThemePreview(dependencies.database, storeId)
+      : null;
   return runShopperRead(dependencies, storeId, parsed, async (context) => {
-    const published = await readPublishedTheme(context.tx);
-    const settings = published?.settings ?? {};
-    const images = await listReadyMedia(context.tx, listThemeSettingsMedia(settings));
+    const published = draft ? null : await readPublishedTheme(context.tx);
+    const settings = draft?.settings ?? published?.settings ?? {};
+    const images =
+      draft?.images ?? (await listReadyMedia(context.tx, listThemeSettingsMedia(settings)));
     return {
       id: context.store.id,
       name: context.store.name,
@@ -434,6 +452,7 @@ export async function readOnlineStore(
       markets: context.store.markets,
       theme: {
         version: published?.version ?? null,
+        preview: draft !== null,
         settings: translateThemeSettings(
           settings,
           context.locale,

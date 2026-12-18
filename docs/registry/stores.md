@@ -356,7 +356,7 @@ Marks the stores module's GraphQL types as registered; importing this file adds 
 registerStoreGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/stores/graphql.ts:383`
+- **File:** `packages/core/src/modules/stores/graphql.ts:387`
 - **Returns:** The names of the root fields this module adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

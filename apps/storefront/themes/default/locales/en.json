@@ -72,5 +72,6 @@
   "filters.clear": "Clear all",
   "filters.chosen": "Chosen filters",
   "filters.remove": "remove",
-  "filters.no_match": "No products match these filters."
+  "filters.no_match": "No products match these filters.",
+  "preview.banner": "Previewing the draft — not published yet"
 }

@@ -3,7 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import { closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { afterAll, describe, expect, it } from 'vitest';
-import { readApiConfig } from '../src/config.ts';
+import { createStorefrontUrlBuilder, readApiConfig } from '../src/config.ts';
+import { createThemePreviewKey } from '@zkzok/core/online-store';
 import { buildServer } from '../src/server.ts';
 import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/media';
 import { readMediaConfig } from '@zkzok/core/media';
@@ -26,6 +27,8 @@ const app = buildServer({
     },
     database,
     storefrontDomain: 'zkzok.com',
+    buildStorefrontUrl: createStorefrontUrlBuilder('https://{subdomain}.{domain}', 'zkzok.com'),
+    themePreviewKey: createThemePreviewKey(config.AUTH_SECRET),
     trustedOrigins: [config.APP_URL],
     consumeRateLimit: () => Promise.resolve({ allowed: true, retryAfter: null }),
     mailer: { sendMail: () => Promise.resolve(), close: () => undefined },

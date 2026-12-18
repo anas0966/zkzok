@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readApiConfig } from '../src/config.ts';
+import { createStorefrontUrlBuilder, readApiConfig } from '../src/config.ts';
 import { checkDependencyHealth } from '../src/health.ts';
 import { buildServer } from '../src/server.ts';
 
@@ -38,6 +38,19 @@ describe('readApiConfig', () => {
     });
     expect(behindProxy.TRUST_PROXY).toEqual(['127.0.0.1', '10.0.0.0/24']);
     expect(() => readApiConfig({ ...process.env, TRUST_PROXY: 'everyone' })).toThrow(/TRUST_PROXY/);
+  });
+
+  it('builds storefront addresses from the template (P3-06a)', () => {
+    expect(config.STOREFRONT_URL_TEMPLATE).toBe('https://{subdomain}.{domain}');
+    expect(createStorefrontUrlBuilder(config.STOREFRONT_URL_TEMPLATE, 'zkzok.com')('linen')).toBe(
+      'https://linen.zkzok.com',
+    );
+    expect(createStorefrontUrlBuilder('http://{subdomain}.localhost:4330/', 'x.com')('linen')).toBe(
+      'http://linen.localhost:4330',
+    );
+    expect(() =>
+      readApiConfig({ ...process.env, STOREFRONT_URL_TEMPLATE: 'https://store.example' }),
+    ).toThrow(/STOREFRONT_URL_TEMPLATE/);
   });
 
   it('rejects a CORS origin that is not a URL and a wildcard', () => {

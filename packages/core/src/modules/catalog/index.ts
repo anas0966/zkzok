@@ -56,7 +56,7 @@ export {
   type CollectionProduct,
   type ProductStockSource,
 } from './collections.ts';
-export { registerCatalogGraphql } from './graphql.ts';
+export { MediaImageType, registerCatalogGraphql } from './graphql.ts';
 export { saveVariantMarketPrices } from './market-prices.ts';
 export { setProductMedia, type ProductMediaInput } from './media.ts';
 export {

@@ -78,6 +78,8 @@ const QUERY_SCOPES: Record<string, string> = {
   // null for a store the person has no role in
   store: 'signedIn',
   storeInventorySettings: 'store:settings:view',
+  themeDraft: 'store:settings:view',
+  themeVersions: 'store:settings:view',
   storeLocations: 'store:settings:view',
   storeStock: 'store:products:view',
   storeStockLocations: 'store:products:view',
@@ -131,6 +133,9 @@ const MUTATION_SCOPES: Record<string, string> = {
   revokeInvitation: 'signedIn',
   saveProductTranslation: 'store:products:edit',
   saveStoreInventorySettings: 'store:settings:edit',
+  saveThemeDraft: 'store:settings:edit',
+  publishTheme: 'store:settings:edit',
+  createThemePreview: 'store:settings:view',
   saveVariantMarketPrices: 'store:products:edit',
   scanProductImport: 'store:products:edit',
   sendTransfer: 'account:warehouses:edit',
