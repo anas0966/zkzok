@@ -18,7 +18,7 @@
     "@zkzok/core": "workspace:*",
     "@zkzok/db": "workspace:*",
     "@zkzok/i18n": "workspace:*",
-    "fastify": "5.12.9",
+    "fastify": "5.12.10",
     "graphql": "17.1.0",
     "graphql-yoga": "6.2.0",
     "iovalkey": "0.4.0",
