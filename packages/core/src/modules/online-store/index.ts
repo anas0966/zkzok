@@ -46,3 +46,9 @@ export {
   saveThemeDraft,
   type ThemeDraft,
 } from './themes.ts';
+export {
+  readProductFilters,
+  type ShopperFilters,
+  type StorefrontFacetValue,
+  type StorefrontFacets,
+} from './product-filters.ts';

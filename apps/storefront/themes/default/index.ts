@@ -26,6 +26,7 @@ import relatedProducts from './sections/related-products.liquid';
 import story from './sections/story.liquid';
 import values from './sections/values.liquid';
 import breadcrumbs from './snippets/breadcrumbs.liquid';
+import filters from './snippets/filters.liquid';
 import icon from './snippets/icon.liquid';
 import image from './snippets/image.liquid';
 import listing from './snippets/listing.liquid';
@@ -81,6 +82,7 @@ export const DEFAULT_THEME: Theme = {
     'sections/main-404.liquid': main404,
     'sections/related-products.liquid': relatedProducts,
     'snippets/breadcrumbs.liquid': breadcrumbs,
+    'snippets/filters.liquid': filters,
     'snippets/icon.liquid': icon,
     'snippets/image.liquid': image,
     'snippets/listing.liquid': listing,

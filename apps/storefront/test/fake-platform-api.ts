@@ -7,6 +7,7 @@ import type {
   StorefrontProductCard,
   StorefrontStore,
 } from '@zkzok/core/online-store';
+import { describeProductFacets, readProductFilters } from '@zkzok/core/online-store/filters';
 
 export const TOKEN = 'test-only-storefront-token-of-32-characters';
 
@@ -202,8 +203,75 @@ export function createFakePlatformApi(
     }
     const found = storeData.collections.find((entry) => entry.collection.handle === handle);
     if (!found) return Response.json({}, { status: 404 });
-    const members = storeData.products.filter((product) => found.handles.includes(product.handle));
-    return Response.json({ collection: found.collection, products: buildPage(members, query) });
+    const all = storeData.products.filter((product) => found.handles.includes(product.handle));
+    // Types and option values filter, as the platform does (P3-05b); counts are simple.
+    const shopper = readProductFilters(
+      Object.fromEntries(
+        [...new Set(query.keys())].map((key) => {
+          const values = query.getAll(key);
+          return [key, values.length > 1 ? values : values[0]];
+        }),
+      ),
+    );
+    const members = all.filter(
+      (product) =>
+        (shopper.productTypes.length === 0 ||
+          shopper.productTypes.includes(product.productType ?? '')) &&
+        shopper.options.every((option) =>
+          product.options.some(
+            (own) =>
+              own.name === option.name &&
+              own.values.some((entry) => option.values.includes(entry.value)),
+          ),
+        ),
+    );
+    const prices = all.flatMap((product) => (product.price ? [product.price.min.amountMinor] : []));
+    const names = [...new Set(all.flatMap((product) => product.options.map((own) => own.name)))];
+    const facets = describeProductFacets(
+      {
+        availability: {
+          in: all.filter((product) => product.available).length,
+          out: all.filter((product) => !product.available).length,
+        },
+        price:
+          prices.length > 0
+            ? { minMinor: Math.min(...prices), maxMinor: Math.max(...prices) }
+            : null,
+        productTypes: [...new Set(all.map((product) => product.productType ?? ''))]
+          .filter(Boolean)
+          .map((value) => ({
+            value,
+            count: all.filter((product) => product.productType === value).length,
+          })),
+        options: names.map((name) => ({
+          name,
+          values: [
+            ...new Set(
+              all.flatMap((product) =>
+                product.options
+                  .filter((own) => own.name === name)
+                  .flatMap((own) => own.values.map((entry) => entry.value)),
+              ),
+            ),
+          ].map((value) => ({
+            value,
+            count: all.filter((product) =>
+              product.options.some(
+                (own) => own.name === name && own.values.some((entry) => entry.value === value),
+              ),
+            ).length,
+          })),
+        })),
+      },
+      shopper,
+      new Map(),
+      'JOD',
+    );
+    return Response.json({
+      collection: found.collection,
+      products: buildPage(members, query),
+      facets,
+    });
   };
   return {
     requested,

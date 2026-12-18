@@ -2,7 +2,7 @@
 
 # Module `api`
 
-17 functions · calls into: audit, config, core, db, i18n, identity, jobs, mail, media, online-store, permissions, team
+17 functions · calls into: audit, config, core, db, i18n, identity, inventory, jobs, mail, media, online-store, permissions, team
 
 ### `buildServer`
 
@@ -140,7 +140,7 @@ Tells whether a request's `Authorization` header carries the token. Both sides a
 isStorefrontTokenValid(header: string | undefined, token: string): boolean
 ```
 
-- **File:** `apps/api/src/storefront-routes.ts:54`
+- **File:** `apps/api/src/storefront-routes.ts:55`
 - **Param `header`:** The `Authorization` header, if any.
 - **Param `token`:** The expected token.
 - **Returns:** Whether it is `Bearer <token>`.
@@ -221,13 +221,14 @@ Registers the storefront's internal routes under `/storefront/v1`: the store, pr
 registerStorefrontRoutes(app: FastifyInstance, { token, reads }: StorefrontRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/storefront-routes.ts:89`
+- **File:** `apps/api/src/storefront-routes.ts:91`
 - **Param `app`:** The Fastify server.
 - **Param `dependencies`:** The token and the reads.
 - **Returns:** Nothing; the routes are registered in their own scope.
-- **Calls:** [`api.isStorefrontTokenValid`](api.md#isstorefronttokenvalid)
+- **Calls:** [`api.isStorefrontTokenValid`](api.md#isstorefronttokenvalid), [`inventory.connectInventoryToCatalog`](inventory.md#connectinventorytocatalog)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `isStorefrontTokenValid` — the token check.
+- **See:** `connectInventoryToCatalog` — stock for the availability filter.
 
 ### `sanitizeRequestForLog`
 

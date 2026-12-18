@@ -7842,7 +7842,7 @@
       "name": "isStorefrontTokenValid",
       "module": "api",
       "file": "apps/api/src/storefront-routes.ts",
-      "line": 54,
+      "line": 55,
       "signature": "(header: string | undefined, token: string): boolean",
       "summary": "Tells whether a request's `Authorization` header carries the token. Both sides are hashed first, so the comparison takes the same time whatever the header holds.",
       "params": [
@@ -8005,7 +8005,7 @@
       "name": "registerStorefrontRoutes",
       "module": "api",
       "file": "apps/api/src/storefront-routes.ts",
-      "line": 89,
+      "line": 91,
       "signature": "(app: FastifyInstance, { token, reads }: StorefrontRoutesDependencies): void",
       "summary": "Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection. Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.",
       "params": [
@@ -8024,10 +8024,15 @@
         {
           "target": "isStorefrontTokenValid",
           "reason": "the token check."
+        },
+        {
+          "target": "connectInventoryToCatalog",
+          "reason": "stock for the availability filter."
         }
       ],
       "calls": [
-        "api.isStorefrontTokenValid"
+        "api.isStorefrontTokenValid",
+        "inventory.connectInventoryToCatalog"
       ],
       "calledBy": [
         "api.buildServer"
@@ -8470,7 +8475,7 @@
       "name": "buildCollectionFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 196,
+      "line": 208,
       "signature": "(match: CollectionMatch, conditions: readonly CollectionCondition[]): SQL",
       "summary": "Joins a collection's conditions: every one, or any one.",
       "params": [
@@ -8494,6 +8499,7 @@
       "calls": [],
       "calledBy": [
         "catalog.buildCollectionMembershipFilter",
+        "catalog.buildMembershipCondition",
         "catalog.listCollections",
         "catalog.readCollectionProducts"
       ]
@@ -8503,7 +8509,7 @@
       "name": "buildCollectionMembershipFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 692,
+      "line": 720,
       "signature": "(tx: TenantTransaction, collectionId: string): Promise<SQL>",
       "summary": "Builds the SQL test on `products` for \"is in this collection\", for other modules' filters (the inventory screen's collection filter, P2-08). A collection not in the store holds none.",
       "params": [
@@ -8536,7 +8542,7 @@
       "name": "buildConditionFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 148,
+      "line": 161,
       "signature": "(condition: CollectionCondition): SQL",
       "summary": "Turns one condition into SQL on `products`, with its value bound (never spliced in). Text comparisons ignore case.",
       "params": [
@@ -8554,16 +8560,106 @@
         }
       ],
       "calls": [
+        "catalog.buildVariantStock",
         "catalog.matchSearchText"
       ],
       "calledBy": []
+    },
+    {
+      "id": "catalog.buildMembershipCondition",
+      "name": "buildMembershipCondition",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 254,
+      "signature": "(membership: CollectionMembership | null): SQL | undefined",
+      "summary": "Tells as SQL on `products` whether a product is in a collection: picked (manual), or meeting its conditions. For counts and filters, where the manual order's join is not needed.",
+      "params": [
+        {
+          "name": "membership",
+          "description": "The collection's membership, or null for every product."
+        }
+      ],
+      "returns": "The SQL test, or undefined for every product.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildCollectionFilter",
+          "reason": "an automated collection's conditions."
+        }
+      ],
+      "calls": [
+        "catalog.buildCollectionFilter"
+      ],
+      "calledBy": [
+        "catalog.listPublishedProductFacets"
+      ]
+    },
+    {
+      "id": "catalog.buildProductFilterCondition",
+      "name": "buildProductFilterCondition",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/filters.ts",
+      "line": 102,
+      "signature": "(filters: ProductFilters, market: ShownPriceMarket, skip?: FilterGroup): SQL | undefined",
+      "summary": "Turns filters into one SQL condition on `products`, leaving one group out when its own values are being counted.",
+      "params": [
+        {
+          "name": "filters",
+          "description": "The chosen filters."
+        },
+        {
+          "name": "market",
+          "description": "The market of the shown price."
+        },
+        {
+          "name": "skip",
+          "description": "The group not to apply."
+        }
+      ],
+      "returns": "The condition, or undefined when nothing filters.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.listPublishedProductFacets",
+        "catalog.listPublishedProducts"
+      ]
+    },
+    {
+      "id": "catalog.buildVariantStock",
+      "name": "buildVariantStock",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/collections.ts",
+      "line": 148,
+      "signature": "(variantIds: SQL): SQL",
+      "summary": "Builds the available stock of some variants from the registered source (inventory's).",
+      "params": [
+        {
+          "name": "variantIds",
+          "description": "SQL giving the variant ids (a subquery or a column)."
+        }
+      ],
+      "returns": "The SQL sum.",
+      "throws": [
+        "Error when no source is registered (inventory not connected)."
+      ],
+      "see": [
+        {
+          "target": "registerProductStockSource",
+          "reason": "the source."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "catalog.buildConditionFilter"
+      ]
     },
     {
       "id": "catalog.createCollection",
       "name": "createCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 441,
+      "line": 469,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Creates a collection; a taken handle gets a number appended.",
       "params": [
@@ -8713,7 +8809,7 @@
       "name": "deleteCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 629,
+      "line": 657,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[]): Promise<CatalogDeletion>",
       "summary": "Deletes collections (never their products), and tells which images they released, so the caller can have unused images cleaned up (P2-09).",
       "params": [
@@ -8973,7 +9069,7 @@
       "name": "findPublishedProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 98,
+      "line": 110,
       "signature": "(tx: TenantTransaction, handle: string): Promise<ProductDetails | null>",
       "summary": "Reads a published product by its address, with its options, variants, translations, market prices and ready images.",
       "params": [
@@ -9006,7 +9102,7 @@
       "name": "findStoreCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 520,
+      "line": 548,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string): Promise<CollectionDetails>",
       "summary": "Reads a collection with its image and products.",
       "params": [
@@ -9071,7 +9167,7 @@
       "name": "findVisibleCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 227,
+      "line": 239,
       "signature": "(tx: TenantTransaction, handle: string): Promise<VisibleCollection | null>",
       "summary": "Reads a visible collection by its address.",
       "params": [
@@ -9236,7 +9332,7 @@
       "name": "listCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 541,
+      "line": 569,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CollectionListItem[]>",
       "summary": "Lists a store's collections, newest first, each with its image and product count.",
       "params": [
@@ -9295,7 +9391,7 @@
       "name": "listMatchingProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 597,
+      "line": 625,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, rules: CollectionRulesInput, limit: number): Promise<CollectionPreview>",
       "summary": "Shows which products conditions would select, before the collection is saved.",
       "params": [
@@ -9334,6 +9430,34 @@
       "calledBy": [
         "catalog.registerCollectionGraphql"
       ]
+    },
+    {
+      "id": "catalog.listOptionNameTranslations",
+      "name": "listOptionNameTranslations",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/filters.ts",
+      "line": 227,
+      "signature": "(tx: TenantTransaction, locale: StorefrontLanguage, names: readonly string[]): Promise<OptionNameTranslations>",
+      "summary": "Reads how products name some options in a language (P2-05 translations, keyed there by option id), merged by option name: the first product to translate a name or value wins. Only published products, in the public context.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "names",
+          "description": "The options' names in the store's language."
+        }
+      ],
+      "returns": "The translations by name (missing names have none).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "catalog.listProducts",
@@ -9382,7 +9506,7 @@
       "name": "listProductTitleTranslations",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 178,
+      "line": 190,
       "signature": "(tx: TenantTransaction, productIds: readonly string[], locale: StorefrontLanguage): Promise<Map<string, string>>",
       "summary": "Reads the titles of some products in one language, for lists.",
       "params": [
@@ -9406,13 +9530,45 @@
       "calledBy": []
     },
     {
+      "id": "catalog.listPublishedProductFacets",
+      "name": "listPublishedProductFacets",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/filters.ts",
+      "line": 160,
+      "signature": "(tx: TenantTransaction, query: ProductFacetQuery): Promise<ProductFacets>",
+      "summary": "Counts the products of a list (a collection, or all) beside each filter value, and bounds their shown price. Each group is counted with every other group's filters applied. Only products the transaction may see are counted (published ones, in the public context).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "query",
+          "description": "Membership, chosen filters and market."
+        }
+      ],
+      "returns": "The counts.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildProductFilterCondition",
+          "reason": "the same filters as the list."
+        }
+      ],
+      "calls": [
+        "catalog.buildMembershipCondition",
+        "catalog.buildProductFilterCondition"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "catalog.listPublishedProducts",
       "name": "listPublishedProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 57,
+      "line": 66,
       "signature": "(tx: TenantTransaction, query: PublishedProductQuery): Promise<{ readonly total: number; readonly items: PublishedProductRow[] }>",
-      "summary": "Lists published products a page at a time: all of them, a search, or a collection's (its picked products, or those meeting its conditions), in the order asked.",
+      "summary": "Lists published products a page at a time: all of them, a search, or a collection's (its picked products, or those meeting its conditions), in the order asked, narrowed by the shopper's filters (P3-05b).",
       "params": [
         {
           "name": "tx",
@@ -9429,9 +9585,14 @@
         {
           "target": "readCollectionProducts",
           "reason": "the shared read (conditions, orders, covers)."
+        },
+        {
+          "target": "buildProductFilterCondition",
+          "reason": "the filters."
         }
       ],
       "calls": [
+        "catalog.buildProductFilterCondition",
         "catalog.matchSearchText",
         "catalog.readCollectionProducts"
       ],
@@ -9442,7 +9603,7 @@
       "name": "listPublishedVariants",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 126,
+      "line": 138,
       "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<PublishedVariantRow[]>",
       "summary": "Reads the variants of some published products, in their order.",
       "params": [
@@ -9553,7 +9714,7 @@
       "name": "listVariantMarketPrices",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 153,
+      "line": 165,
       "signature": "(tx: TenantTransaction, variantIds: readonly string[], market: MarketCountry): Promise<(typeof variantMarketPrices.$inferSelect)[]>",
       "summary": "Reads the fixed prices of some variants in one market.",
       "params": [
@@ -9614,7 +9775,7 @@
       "name": "listVisibleCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 208,
+      "line": 220,
       "signature": "(tx: TenantTransaction): Promise<VisibleCollection[]>",
       "summary": "Lists the visible collections, by title.",
       "params": [
@@ -9754,7 +9915,7 @@
       "name": "readCollectionImages",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 322,
+      "line": 350,
       "signature": "(tx: TenantTransaction, rows: readonly Collection[]): Promise<Map<string, MediaAsset>>",
       "summary": "Reads collections' images that are still ready, by media id.",
       "params": [
@@ -9784,7 +9945,7 @@
       "name": "readCollectionProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 258,
+      "line": 286,
       "signature": "(tx: TenantTransaction, query: CollectionProductQuery): Promise<CollectionPreview>",
       "summary": "Reads products in order, with how many there are in all: a collection's (its picked ones or those meeting its conditions), or all, optionally narrowed. The admin's collection screens and the online store's lists (P3-03) share it.",
       "params": [
@@ -10276,7 +10437,7 @@
       "name": "setCollectionsPublished",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 664,
+      "line": 692,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>",
       "summary": "Shows or hides collections on the online store in one go.",
       "params": [
@@ -10411,7 +10572,7 @@
       "name": "updateCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 481,
+      "line": 509,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Saves a collection as sent (its picked products are replaced). The handle changes only when one is sent; a taken one is refused, since the merchant chose it.",
       "params": [
@@ -15381,6 +15542,7 @@
         "catalog.registerProductStockSource"
       ],
       "calledBy": [
+        "api.registerStorefrontRoutes",
         "inventory.registerInventoryGraphql"
       ]
     },
@@ -17953,13 +18115,84 @@
       ]
     },
     {
+      "id": "online-store.convertShopperFilters",
+      "name": "convertShopperFilters",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/product-filters.ts",
+      "line": 107,
+      "signature": "(filters: ShopperFilters, currency: StoreCurrency): ProductFilters",
+      "summary": "Turns a shopper's filters into the catalog's: one availability, or none when both or neither is chosen; the price in the market currency's minor units.",
+      "params": [
+        {
+          "name": "filters",
+          "description": "The shopper's filters."
+        },
+        {
+          "name": "currency",
+          "description": "The market's currency."
+        }
+      ],
+      "returns": "The catalog's filters.",
+      "throws": [
+        "OnlineStoreError `VALIDATION` naming a price that is not an amount of the currency, or a lowest price above the highest."
+      ],
+      "see": [
+        {
+          "target": "parseMinorUnits",
+          "reason": "the typed amount."
+        }
+      ],
+      "calls": [
+        "stores.parseMinorUnits"
+      ],
+      "calledBy": [
+        "online-store.findOnlineStoreCollection",
+        "online-store.listOnlineStoreProducts",
+        "storefront.readStorefrontFilters"
+      ]
+    },
+    {
+      "id": "online-store.describeProductFacets",
+      "name": "describeProductFacets",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/product-filters.ts",
+      "line": 210,
+      "signature": "(facets: ProductFacets, filters: ShopperFilters, translations: OptionNameTranslations, currency: StoreCurrency): StorefrontFacets",
+      "summary": "Describes the catalog's counts for the theme: labels in the shopper's language (from the products' translations, else the store's), chosen values, and the price bounds as money.",
+      "params": [
+        {
+          "name": "facets",
+          "description": "The catalog's counts."
+        },
+        {
+          "name": "filters",
+          "description": "The shopper's filters."
+        },
+        {
+          "name": "translations",
+          "description": "Option names and values in the shopper's language."
+        },
+        {
+          "name": "currency",
+          "description": "The market's currency."
+        }
+      ],
+      "returns": "The filters to show.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.formatMinorUnits"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "online-store.findOnlineStoreCollection",
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 530,
-      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{ collection: StorefrontCollection; products: StorefrontProductPage } | null>",
-      "summary": "Reads a collection page: the collection and a page of its published products, in its own order unless another is asked.",
+      "line": 597,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
+      "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
         {
           "name": "dependencies",
@@ -17984,7 +18217,9 @@
       ],
       "see": [],
       "calls": [
-        "catalog.findVisibleCollection"
+        "catalog.findVisibleCollection",
+        "online-store.convertShopperFilters",
+        "online-store.readProductFilters"
       ],
       "calledBy": [
         "api.startApiServer"
@@ -17995,7 +18230,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 423,
+      "line": 489,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -18069,7 +18304,7 @@
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 506,
+      "line": 572,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -18103,7 +18338,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 400,
+      "line": 460,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
       "params": [
@@ -18130,7 +18365,10 @@
           "reason": "the catalog's read."
         }
       ],
-      "calls": [],
+      "calls": [
+        "online-store.convertShopperFilters",
+        "online-store.readProductFilters"
+      ],
       "calledBy": [
         "api.startApiServer"
       ]
@@ -18230,7 +18468,7 @@
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 357,
+      "line": 417,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
       "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b).",
       "params": [
@@ -18261,6 +18499,37 @@
       ],
       "calledBy": [
         "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.readProductFilters",
+      "name": "readProductFilters",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/product-filters.ts",
+      "line": 61,
+      "signature": "(request: Readonly<Record<string, unknown>>): ShopperFilters",
+      "summary": "Reads the `filter.*` parameters of a request: availability (`in`, `out`), price bounds as typed, product types, and option values by option name. Other parameters are left alone.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request's parameters."
+        }
+      ],
+      "returns": "The filters.",
+      "throws": [
+        "OnlineStoreError `VALIDATION` naming an unknown or malformed filter parameter."
+      ],
+      "see": [
+        {
+          "target": "convertShopperFilters",
+          "reason": "the price in minor units."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.findOnlineStoreCollection",
+        "online-store.listOnlineStoreProducts",
+        "storefront.readStorefrontFilters"
       ]
     },
     {
@@ -20467,7 +20736,7 @@
       "name": "createPlatformApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/platform-api.ts",
-      "line": 147,
+      "line": 169,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient",
       "summary": "Creates the client.",
       "params": [
@@ -20516,6 +20785,40 @@
       ],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "storefront.describeCollectionFilters",
+      "name": "describeCollectionFilters",
+      "module": "storefront",
+      "file": "apps/storefront/src/collection-filters.ts",
+      "line": 108,
+      "signature": "(url: URL, facets: StorefrontFacets, sort: string, translate: (key: string, values?: Readonly<Record<string, string>>) => string): CollectionFilterView",
+      "summary": "Describes the chosen filters for the collection template: a chip for each, labelled in the shopper's language, with the address that removes it; the address that clears them all.",
+      "params": [
+        {
+          "name": "url",
+          "description": "The page's address (its kept filters only)."
+        },
+        {
+          "name": "facets",
+          "description": "The platform's filters, with their labels."
+        },
+        {
+          "name": "sort",
+          "description": "The order chosen ('' for the collection's own)."
+        },
+        {
+          "name": "translate",
+          "description": "The theme's texts in the page's language."
+        }
+      ],
+      "returns": "The view.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
     },
     {
       "id": "storefront.describeOptionChoices",
@@ -20794,6 +21097,44 @@
       "calledBy": []
     },
     {
+      "id": "storefront.readStorefrontFilters",
+      "name": "readStorefrontFilters",
+      "module": "storefront",
+      "file": "apps/storefront/src/collection-filters.ts",
+      "line": 44,
+      "signature": "(url: URL, currency: StoreCurrency): readonly (readonly [string, string])[]",
+      "summary": "Reads the shopper's filters from a collection address, keeping only those the platform accepts: a refused parameter (an unknown name, a price that is not an amount of the market's currency…) is dropped and the rest read again.",
+      "params": [
+        {
+          "name": "url",
+          "description": "The page's address."
+        },
+        {
+          "name": "currency",
+          "description": "The market's currency."
+        }
+      ],
+      "returns": "The kept parameters, as pairs in their order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readProductFilters",
+          "reason": "the platform's reading."
+        },
+        {
+          "target": "convertShopperFilters",
+          "reason": "the price."
+        }
+      ],
+      "calls": [
+        "online-store.convertShopperFilters",
+        "online-store.readProductFilters"
+      ],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
       "id": "storefront.readStorefrontRoute",
       "name": "readStorefrontRoute",
       "module": "storefront",
@@ -20920,7 +21261,7 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 293,
+      "line": 298,
       "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product or collection that is not public renders the not-found template (status 404).",
       "params": [
@@ -20966,7 +21307,9 @@
         "storefront.buildAccentStyle",
         "storefront.buildLocalePrefix",
         "storefront.buildMarketChoiceUrl",
+        "storefront.describeCollectionFilters",
         "storefront.hashInlineStyle",
+        "storefront.readStorefrontFilters",
         "storefront.readStorefrontRoute",
         "storefront.readThemeStyleHash",
         "storefront.renderThemePage",
@@ -21504,6 +21847,7 @@
         "admin.convertCollectionToForm",
         "admin.convertProductToForm",
         "admin.formatOptionalAmount",
+        "online-store.describeProductFacets",
         "stores.formatMinorAmount"
       ]
     },
@@ -21665,7 +22009,8 @@
         "admin.convertConditionsToRules",
         "admin.convertFormToInput",
         "admin.parseOptionalAmount",
-        "imports.readImportAmount"
+        "imports.readImportAmount",
+        "online-store.convertShopperFilters"
       ]
     },
     {
@@ -24405,6 +24750,7 @@
       "db",
       "i18n",
       "identity",
+      "inventory",
       "jobs",
       "mail",
       "media",
@@ -24490,7 +24836,8 @@
       "core",
       "db",
       "design-tokens",
-      "media"
+      "media",
+      "stores"
     ],
     "permissions": [
       "accounts",
@@ -24501,6 +24848,7 @@
     "registry": [],
     "storefront": [
       "i18n",
+      "online-store",
       "stores",
       "ui"
     ],

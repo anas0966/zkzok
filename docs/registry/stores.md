@@ -218,7 +218,7 @@ formatMinorUnits(minor: number, currency: StoreCurrency): string
 - **Param `currency`:** Its currency.
 - **Returns:** The decimal text.
 - **Calls:** [`stores.formatDecimalUnits`](stores.md#formatdecimalunits)
-- **Called by:** [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount), [`stores.formatMinorAmount`](stores.md#formatminoramount)
+- **Called by:** [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount), [`online-store.describeProductFacets`](online-store.md#describeproductfacets), [`stores.formatMinorAmount`](stores.md#formatminoramount)
 - **See:** `parseMinorUnits` — the way in.
 
 ### `listAccountStoreNames`
@@ -297,7 +297,7 @@ parseMinorUnits(text: string, currency: StoreCurrency): number | null
 - **Param `currency`:** Its currency.
 - **Returns:** The amount in minor units, or `null` when not a valid amount.
 - **Calls:** [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
-- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertConditionsToRules`](admin.md#convertconditionstorules), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`imports.readImportAmount`](imports.md#readimportamount)
+- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertConditionsToRules`](admin.md#convertconditionstorules), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`imports.readImportAmount`](imports.md#readimportamount), [`online-store.convertShopperFilters`](online-store.md#convertshopperfilters)
 - **See:** `formatMinorUnits` — the way back.
 
 ### `readPublicStore`

@@ -189,7 +189,7 @@ connectInventoryToCatalog(): void
 - **File:** `packages/core/src/modules/inventory/stock.ts:390`
 - **Returns:** Nothing.
 - **Calls:** [`catalog.registerProductStockSource`](catalog.md#registerproductstocksource)
-- **Called by:** [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
+- **Called by:** [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
 - **See:** `registerProductStockSource` — the catalog side.
 - **See:** `buildVariantStockSum` — the sum.
 

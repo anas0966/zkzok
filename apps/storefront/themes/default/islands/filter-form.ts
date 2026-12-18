@@ -1,0 +1,24 @@
+/**
+ * `<filter-form>` (P3-05b, ADR-0021): a collection's filters. Without JavaScript the form
+ * applies with its button; on wide screens, where the filters sit beside the grid, this
+ * island applies a change at once (a box ticked, a price confirmed). On phones the sheet
+ * keeps its button, so several filters are chosen before the page reloads.
+ * @module storefront
+ */
+
+/** The width from which the filters sit beside the grid (the theme's `64rem`). */
+const SIDEBAR_QUERY = '(min-width: 64rem)';
+
+/** A collection's filter form. */
+class FilterForm extends HTMLElement {
+  /** Applies changes at once beside the grid. */
+  connectedCallback(): void {
+    const form = this.querySelector('form');
+    if (!form) return;
+    form.addEventListener('change', () => {
+      if (window.matchMedia(SIDEBAR_QUERY).matches) form.requestSubmit();
+    });
+  }
+}
+
+customElements.define('filter-form', FilterForm);

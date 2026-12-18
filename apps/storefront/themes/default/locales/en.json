@@ -57,5 +57,20 @@
   "header.locale_label": "Language and currency",
   "header.market": "Country and currency",
   "search.all_results": "All results for “{query}”",
-  "search.suggest_status": "{count, plural, =0 {No products} one {# product} other {# products}}"
+  "search.suggest_status": "{count, plural, =0 {No products} one {# product} other {# products}}",
+  "filters.title": "Filters",
+  "filters.availability": "Availability",
+  "filters.in_stock": "In stock",
+  "filters.out_of_stock": "Out of stock",
+  "filters.price": "Price",
+  "filters.price_min": "Lowest price",
+  "filters.price_max": "Highest price",
+  "filters.price_from": "From {amount}",
+  "filters.price_to": "Up to {amount}",
+  "filters.type": "Product type",
+  "filters.apply": "Show results",
+  "filters.clear": "Clear all",
+  "filters.chosen": "Chosen filters",
+  "filters.remove": "remove",
+  "filters.no_match": "No products match these filters."
 }

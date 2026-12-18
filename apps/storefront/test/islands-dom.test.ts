@@ -8,6 +8,7 @@ beforeAll(async () => {
   await import('../themes/default/islands/variant-picker.ts');
   await import('../themes/default/islands/search-suggest.ts');
   await import('../themes/default/islands/details-dismiss.ts');
+  await import('../themes/default/islands/filter-form.ts');
 });
 
 afterEach(() => {
@@ -166,5 +167,22 @@ describe('details-dismiss', () => {
     second.open = true;
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(second.open).toBe(false);
+  });
+});
+
+describe('filter-form', () => {
+  it('applies a change at once beside the grid, and waits for the button on phones', () => {
+    placeMarkup(
+      '<filter-form><form><input type="checkbox" name="filter.type" value="x"></form></filter-form>',
+    );
+    const form = document.querySelector('form');
+    const box = document.querySelector('input');
+    if (!form || !box) throw new Error('markup');
+    const submit = vi.spyOn(form, 'requestSubmit').mockImplementation(() => undefined);
+    for (const wide of [true, false]) {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: wide, media: query }));
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    expect(submit).toHaveBeenCalledTimes(1);
   });
 });

@@ -84,6 +84,15 @@ describe('the storefront routes', () => {
     });
     expect(list.statusCode).toBe(200);
     expect(reads.listOnlineStoreProducts).toHaveBeenCalledWith(STORE, { q: 'قميص', page: '2' });
+    // Collection filters arrive as sent, a repeated parameter as a list (P3-05b).
+    await app.inject({
+      url: `/storefront/v1/stores/${STORE}/products?filter.type=a&filter.type=b&filter.option.${encodeURIComponent('المقاس')}=M`,
+      headers: authorized,
+    });
+    expect(reads.listOnlineStoreProducts).toHaveBeenLastCalledWith(STORE, {
+      'filter.type': ['a', 'b'],
+      'filter.option.المقاس': 'M',
+    });
     const collections = await app.inject({
       url: `/storefront/v1/stores/${STORE}/collections`,
       headers: authorized,

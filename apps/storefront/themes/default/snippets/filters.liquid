@@ -1,0 +1,75 @@
+{%- comment -%}
+  A collection's filters (27 sidebar, 229 phone sheet; P3-05b). One GET form: availability,
+  price (typed, in the market's currency), product type and option values, each with its
+  count. Desktop shows it beside the grid; phones open it from "Filters · n" as a sheet. The
+  `filter-form` island applies a change at once on desktop; without it, "Apply" does.
+  `facets` from the platform, `view` the chosen filters and addresses.
+{%- endcomment -%}
+<details-dismiss class="filters">
+  <details class="filters__panel">
+    <summary class="button filters__toggle">
+      {%- render 'snippets/icon', name: 'filter' -%}
+      <span>{{ 'filters.title' | t }}{% if facets.activeCount > 0 %} · {{ facets.activeCount }}{% endif %}</span>
+    </summary>
+    <filter-form>
+      <form class="filters__form" method="get" action="{{ view.action }}">
+        {%- if view.sort != blank -%}<input type="hidden" name="sort" value="{{ view.sort }}">{%- endif -%}
+        <fieldset class="filter">
+          <legend class="filter__title">{{ 'filters.availability' | t }}</legend>
+          {%- for entry in facets.availability -%}
+          {%- if entry.value == 'in' -%}{%- assign label = 'filters.in_stock' | t -%}{%- else -%}{%- assign label = 'filters.out_of_stock' | t -%}{%- endif -%}
+          <label class="check">
+            <input type="checkbox" name="filter.availability" value="{{ entry.value }}"{% if entry.selected %} checked{% endif %}>
+            <span>{{ label }} <span class="muted">({{ entry.count }})</span></span>
+          </label>
+          {%- endfor -%}
+        </fieldset>
+        {%- if facets.price -%}
+        <fieldset class="filter">
+          <legend class="filter__title">{{ 'filters.price' | t }} <span class="muted">({{ facets.price.currency }})</span></legend>
+          <div class="filter__price">
+            <label>
+              <span class="visually-hidden">{{ 'filters.price_min' | t }}</span>
+              <input class="input" type="text" inputmode="decimal" name="filter.price.min" value="{{ facets.price.chosenMin }}" placeholder="{{ facets.price.minText }}" autocomplete="off">
+            </label>
+            <span aria-hidden="true">–</span>
+            <label>
+              <span class="visually-hidden">{{ 'filters.price_max' | t }}</span>
+              <input class="input" type="text" inputmode="decimal" name="filter.price.max" value="{{ facets.price.chosenMax }}" placeholder="{{ facets.price.maxText }}" autocomplete="off">
+            </label>
+          </div>
+        </fieldset>
+        {%- endif -%}
+        {%- for option in facets.options -%}
+        <fieldset class="filter">
+          <legend class="filter__title">{{ option.label }}</legend>
+          <div class="filter__pills">
+            {%- for entry in option.values -%}
+            <label class="pill{% if entry.count == 0 %} is-empty{% endif %}">
+              <input class="visually-hidden" type="checkbox" name="filter.option.{{ option.name }}" value="{{ entry.value }}"{% if entry.selected %} checked{% endif %}>
+              <span>{{ entry.label }}<span class="visually-hidden"> ({{ entry.count }})</span></span>
+            </label>
+            {%- endfor -%}
+          </div>
+        </fieldset>
+        {%- endfor -%}
+        {%- if facets.productTypes.size > 0 -%}
+        <fieldset class="filter">
+          <legend class="filter__title">{{ 'filters.type' | t }}</legend>
+          {%- for entry in facets.productTypes -%}
+          <label class="check">
+            <input type="checkbox" name="filter.type" value="{{ entry.value }}"{% if entry.selected %} checked{% endif %}>
+            <span>{{ entry.label }} <span class="muted">({{ entry.count }})</span></span>
+          </label>
+          {%- endfor -%}
+        </fieldset>
+        {%- endif -%}
+        <div class="filters__actions">
+          <button class="button button--primary filters__apply" type="submit">{{ 'filters.apply' | t }}</button>
+          {%- if facets.activeCount > 0 -%}<a href="{{ view.clearUrl }}">{{ 'filters.clear' | t }}</a>{%- endif -%}
+        </div>
+      </form>
+    </filter-form>
+  </details>
+</details-dismiss>
+<script type="module" src="{{ 'filter-form' | island }}"></script>

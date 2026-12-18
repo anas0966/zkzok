@@ -20,6 +20,7 @@ import type {
   ProductListOptions,
   ShopperChoice,
 } from './platform-api.ts';
+import { describeCollectionFilters, readStorefrontFilters } from './collection-filters.ts';
 import { buildMarketChoiceUrl } from './market.ts';
 import { buildLocalePrefix, readStorefrontRoute, type ThemePageName } from './routes.ts';
 import { chooseInitialVariant, describeOptionChoices } from './variant-selection.ts';
@@ -163,6 +164,10 @@ function describeListing(
     progress: products.total === 0 ? 0 : Math.round((shown / products.total) * 10) * 10,
     next_url: nextUrl,
     query: query ?? '',
+    // What the order's form keeps: the search and the filters (P3-05b).
+    kept_params: [...url.searchParams]
+      .filter(([key]) => key === 'q' || key.startsWith('filter.'))
+      .map(([name, value]) => ({ name, value })),
   };
 }
 
@@ -335,11 +340,19 @@ export async function renderStorefrontPage(
       case 'collection': {
         const sorts = [FEATURED_SORT, ...SEARCH_SORTS];
         const { sort, page } = readListingQuery(url, sorts);
+        // Only the filters the platform accepts (P3-05b); the page's links keep just those.
+        const filters = readStorefrontFilters(url, store.market.currency);
+        const kept = new URL(url);
+        for (const key of [...kept.searchParams.keys()]) {
+          if (key.startsWith('filter.')) kept.searchParams.delete(key);
+        }
+        for (const [key, value] of filters) kept.searchParams.append(key, value);
         const options: ProductListOptions = {
           ...choice,
           page,
           pageSize: LISTING_PAGE_SIZE,
           ...(sort && sort !== FEATURED_SORT ? { sort } : {}),
+          filters,
         };
         const found = await api.findCollection(store.id, route.handle ?? '', options);
         if (!found) return buildNotFoundPage();
@@ -350,7 +363,14 @@ export async function renderStorefrontPage(
           description: found.collection.seo.description,
           objects: {
             collection: addCollectionUrl(links, found.collection),
-            listing: describeListing(links, url, found.products, sort ?? FEATURED_SORT, sorts),
+            listing: describeListing(links, kept, found.products, sort ?? FEATURED_SORT, sorts),
+            facets: found.facets,
+            filter_view: describeCollectionFilters(
+              kept,
+              found.facets,
+              sort && sort !== FEATURED_SORT ? sort : '',
+              translateTitle,
+            ),
           },
         };
       }

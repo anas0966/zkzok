@@ -8,17 +8,21 @@
  */
 import { runInPublicStoreContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { z } from 'zod';
-import { parseServiceInput, ServiceError } from '../../errors.ts';
+import { parseServiceInput } from '../../errors.ts';
+import { OnlineStoreError } from './errors.ts';
 import {
   COLLECTION_SORT_ORDERS,
   findPublishedProduct,
   findVisibleCollection,
+  listOptionNameTranslations,
   listProductTitleTranslations,
+  listPublishedProductFacets,
   listPublishedProducts,
   listPublishedVariants,
   listVariantMarketPrices,
   listVisibleCollections,
   type CollectionSortOrder,
+  type ProductFilters,
   type PublishedProductRow,
   type VisibleCollection,
 } from '../catalog/index.ts';
@@ -42,6 +46,13 @@ import {
   type StorefrontPrice,
   type StorefrontPriceRange,
 } from './rules.ts';
+import {
+  convertShopperFilters,
+  describeProductFacets,
+  readProductFilters,
+  type ShopperFilters,
+  type StorefrontFacets,
+} from './product-filters.ts';
 import { readPublishedTheme } from './themes.ts';
 import {
   listThemeSettingsMedia,
@@ -57,11 +68,7 @@ export interface OnlineStoreDependencies {
   readonly urls: MediaUrlBuilder;
 }
 
-/** Why the online store refused a request (always a malformed input). */
-export type OnlineStoreErrorCode = 'VALIDATION';
-
-/** A refused online store request, naming the field. */
-export class OnlineStoreError extends ServiceError<OnlineStoreErrorCode> {}
+export { OnlineStoreError, type OnlineStoreErrorCode } from './errors.ts';
 
 /** The most products a page may hold. */
 const MAX_PAGE_SIZE = 48;
@@ -89,8 +96,12 @@ const HANDLE = z.string().min(1).max(255);
 /** The language and market a shopper asked for. */
 export type ShopperChoice = z.input<typeof SHOPPER_CHOICE>;
 
-/** A product list request: search, order and page, in a language and market. */
-export type ProductListRequest = z.input<typeof PRODUCT_LIST_REQUEST>;
+/**
+ * A product list request: search, order and page, in a language and market, and the
+ * shopper's `filter.*` parameters (P3-05b, read by `readProductFilters`).
+ */
+export type ProductListRequest = z.input<typeof PRODUCT_LIST_REQUEST> &
+  Readonly<Record<`filter.${string}`, string | readonly string[] | undefined>>;
 
 /**
  * Validates a request, naming the first field at fault.
@@ -289,23 +300,72 @@ async function buildProductCards(
 }
 
 /**
+ * The market whose shown price filters use: the shopper's, and the store's own currency for
+ * products without a price there.
+ *
+ * @param context - The shopper's context.
+ * @returns The market.
+ */
+function describeShownPriceMarket(context: ShopperContext) {
+  return {
+    market: context.market.country,
+    currency: context.market.currency,
+    storeCurrency: context.store.defaultCurrency,
+  };
+}
+
+/**
+ * Counts a collection's products beside each filter value, described in the shopper's
+ * language (option names translated where products translate them).
+ *
+ * @param context - The shopper's context.
+ * @param visible - The collection.
+ * @param shopper - The shopper's filters, as sent.
+ * @param filters - The same, for the catalog.
+ * @returns The filters to show.
+ * @see listPublishedProductFacets - the counts.
+ */
+async function readCollectionFacets(
+  context: ShopperContext,
+  visible: VisibleCollection,
+  shopper: ShopperFilters,
+  filters: ProductFilters,
+): Promise<StorefrontFacets> {
+  const { collection } = visible;
+  const facets = await listPublishedProductFacets(context.tx, {
+    membership: { ...collection, collectionId: collection.id },
+    filters,
+    market: describeShownPriceMarket(context),
+  });
+  const names = [...facets.options, ...shopper.options].map((option) => option.name);
+  const translations =
+    context.locale === context.store.defaultLanguage
+      ? new Map()
+      : await listOptionNameTranslations(context.tx, context.locale, names);
+  return describeProductFacets(facets, shopper, translations, context.market.currency);
+}
+
+/**
  * Reads a page of published products as cards.
  *
  * @param context - The shopper's context.
  * @param request - Search, order and page.
  * @param collection - Only this collection's products (its order by default).
+ * @param filters - The shopper's filters (P3-05b).
  * @returns The page.
  */
 async function readProductPage(
   context: ShopperContext,
   request: z.output<typeof PRODUCT_LIST_REQUEST>,
   collection?: VisibleCollection,
+  filters: ProductFilters = {},
 ): Promise<StorefrontProductPage> {
   const sortOrder: CollectionSortOrder =
     request.sort ?? collection?.collection.sortOrder ?? 'created_desc';
   const { total, items } = await listPublishedProducts(context.tx, {
     ...(request.q ? { search: request.q } : {}),
     ...(collection ? { collection: collection.collection } : {}),
+    filters: { chosen: filters, market: describeShownPriceMarket(context) },
     sortOrder,
     offset: (request.page - 1) * request.pageSize,
     limit: request.pageSize,
@@ -403,8 +463,14 @@ export async function listOnlineStoreProducts(
   request: ProductListRequest = {},
 ): Promise<StorefrontProductPage | null> {
   const parsed = parseOnlineStoreInput(PRODUCT_LIST_REQUEST, request);
+  const shopper = readProductFilters(request);
   return runShopperRead(dependencies, storeId, parsed, (context) =>
-    readProductPage(context, parsed),
+    readProductPage(
+      context,
+      parsed,
+      undefined,
+      convertShopperFilters(shopper, context.market.currency),
+    ),
   );
 }
 
@@ -517,8 +583,9 @@ export async function listOnlineStoreCollections(
 }
 
 /**
- * Reads a collection page: the collection and a page of its published products, in its own
- * order unless another is asked.
+ * Reads a collection page: the collection, a page of its published products (in its own order
+ * unless another is asked) narrowed by the shopper's filters, and the counts beside each
+ * filter value (P3-05b).
  *
  * @param dependencies - Database and image links.
  * @param storeId - The store.
@@ -532,16 +599,23 @@ export async function findOnlineStoreCollection(
   storeId: string,
   handle: string,
   request: ProductListRequest = {},
-): Promise<{ collection: StorefrontCollection; products: StorefrontProductPage } | null> {
+): Promise<{
+  collection: StorefrontCollection;
+  products: StorefrontProductPage;
+  facets: StorefrontFacets;
+} | null> {
   const parsedHandle = parseOnlineStoreInput(HANDLE, handle);
   const parsed = parseOnlineStoreInput(PRODUCT_LIST_REQUEST, request);
+  const shopper = readProductFilters(request);
   const found = await runShopperRead(dependencies, storeId, parsed, async (context) => {
     const visible = await findVisibleCollection(context.tx, parsedHandle);
     if (!visible) return null;
-    return {
-      collection: describeCollection(context, visible),
-      products: await readProductPage(context, parsed, visible),
-    };
+    const filters = convertShopperFilters(shopper, context.market.currency);
+    const [products, facets] = await Promise.all([
+      readProductPage(context, parsed, visible, filters),
+      readCollectionFacets(context, visible, shopper, filters),
+    ]);
+    return { collection: describeCollection(context, visible), products, facets };
   });
   return found ?? null;
 }

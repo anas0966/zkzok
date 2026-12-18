@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-25 functions · calls into: i18n, stores, ui
+27 functions · calls into: i18n, online-store, stores, ui
 
 ### `buildAccentStyle`
 
@@ -124,7 +124,7 @@ Creates the client.
 createPlatformApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient
 ```
 
-- **File:** `apps/storefront/src/platform-api.ts:147`
+- **File:** `apps/storefront/src/platform-api.ts:169`
 - **Param `env`:** The API's origin and token.
 - **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
 - **Returns:** The client.
@@ -146,6 +146,23 @@ createThemeEngine(options: ThemeEngineOptions): Liquid
 - **Calls:** —
 - **Called by:** —
 - **See:** `renderPlatformPage` — renders the platform's own pages with it.
+
+### `describeCollectionFilters`
+
+Describes the chosen filters for the collection template: a chip for each, labelled in the shopper's language, with the address that removes it; the address that clears them all.
+
+```ts
+describeCollectionFilters(url: URL, facets: StorefrontFacets, sort: string, translate: (key: string, values?: Readonly<Record<string, string>>) => string): CollectionFilterView
+```
+
+- **File:** `apps/storefront/src/collection-filters.ts:108`
+- **Param `url`:** The page's address (its kept filters only).
+- **Param `facets`:** The platform's filters, with their labels.
+- **Param `sort`:** The order chosen ('' for the collection's own).
+- **Param `translate`:** The theme's texts in the page's language.
+- **Returns:** The view.
+- **Calls:** —
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 
 ### `describeOptionChoices`
 
@@ -291,6 +308,23 @@ readStorefrontCatalog(locale: SupportedLocale): StorefrontCatalog
 - **Calls:** —
 - **Called by:** —
 
+### `readStorefrontFilters`
+
+Reads the shopper's filters from a collection address, keeping only those the platform accepts: a refused parameter (an unknown name, a price that is not an amount of the market's currency…) is dropped and the rest read again.
+
+```ts
+readStorefrontFilters(url: URL, currency: StoreCurrency): readonly (readonly [string, string])[]
+```
+
+- **File:** `apps/storefront/src/collection-filters.ts:44`
+- **Param `url`:** The page's address.
+- **Param `currency`:** The market's currency.
+- **Returns:** The kept parameters, as pairs in their order.
+- **Calls:** [`online-store.convertShopperFilters`](online-store.md#convertshopperfilters), [`online-store.readProductFilters`](online-store.md#readproductfilters)
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **See:** `readProductFilters` — the platform's reading.
+- **See:** `convertShopperFilters` — the price.
+
 ### `readStorefrontRoute`
 
 Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.
@@ -361,14 +395,14 @@ Reads a store's page: the page's data and its template. A product or collection 
 renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:293`
+- **File:** `apps/storefront/src/storefront-pages.ts:298`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.
 - **Param `url`:** The request URL.
 - **Returns:** The page.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
-- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
+- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `readStorefrontRoute` — which page a path asks for.
 - **See:** `renderThemePage` — the rendering.

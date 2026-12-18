@@ -3,6 +3,10 @@
     "file": "details-dismiss.503939be29.js",
     "gzipBytes": 298
   },
+  "filter-form": {
+    "file": "filter-form.c6b2473d35.js",
+    "gzipBytes": 208
+  },
   "product-gallery": {
     "file": "product-gallery.e666ff361b.js",
     "gzipBytes": 507

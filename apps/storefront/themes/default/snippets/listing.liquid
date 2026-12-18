@@ -1,13 +1,14 @@
 {%- comment -%}
   A list of products with its toolbar (27, 71): the count, the order (a GET form, so it works
   without script), the grid, and "show more" as a link to the next page. `listing` holds
-  `products` (a page), `sort`, `sort_options`, `next_url`, `shown`, and `query` for search.
+  `products` (a page), `sort`, `sort_options`, `next_url`, `shown`, `query` for search, and
+  `kept_params` (the search and filters the order keeps, P3-05b).
 {%- endcomment -%}
 <div class="listing__toolbar">
   <p class="muted">{{ 'collection.count' | t: count: listing.products.total }}</p>
   {%- if listing.products.total > 1 -%}
   <form class="sort-form" method="get">
-    {%- if listing.query -%}<input type="hidden" name="q" value="{{ listing.query }}">{%- endif -%}
+    {%- for param in listing.kept_params -%}<input type="hidden" name="{{ param.name }}" value="{{ param.value }}">{%- endfor -%}
     <label for="sort">{{ 'sort.label' | t }}</label>
     <select class="input" id="sort" name="sort">
       {%- for option in listing.sort_options -%}
