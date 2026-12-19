@@ -862,7 +862,7 @@ useMediaQueryMatch(query: string): boolean | undefined
 - **Param `query`:** A CSS media query, e.g. `WIDE_SCREEN_QUERY`.
 - **Returns:** Whether it matches; `undefined` where there is no `matchMedia` (tests, servers), so callers can fall back to rendering both layouts behind CSS.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.useSelectableListScreen`](admin.md#useselectablelistscreen)
 
 ### `useToast`
 

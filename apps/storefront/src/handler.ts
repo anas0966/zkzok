@@ -189,7 +189,7 @@ export async function handleStorefrontRequest(
         context,
       );
     }
-    const page = await renderStorefrontPage(api, DEFAULT_THEME, found, url);
+    const page = await renderStorefrontPage(api, DEFAULT_THEME, found, url, preview?.token);
     // A draft the platform agreed to show: never indexed, framed by the admin alone, and kept
     // in a cookie while the merchant moves around the frame (ADR-0022).
     const previewing = found.theme.preview && preview !== null;

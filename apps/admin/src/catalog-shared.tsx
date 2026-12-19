@@ -1,7 +1,8 @@
 /**
- * Pieces the catalog screens share (products and collections, P2-04 and P2-06): the store with
- * the person's `products` access, query keys, a retry rule for records that are not there, selection of
- * list rows, and the alert a list shows when it cannot load.
+ * Pieces the catalog screens share (products and collections, P2-04 and P2-06; content pages
+ * reuse some, P3-06b): the store with the person's `products` access, query keys, a retry rule
+ * for records that are not there, selection of list rows, the alert a list shows when it
+ * cannot load, and the field a refused save names.
  * @module admin
  */
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import { Alert, Button } from '@zkzok/ui';
 import { useState } from 'react';
 import { GraphqlRequestError } from './graphql-client.ts';
 import type { ProductCatalog } from './messages.ts';
+import type { ProductFormErrors } from './product-editor/form.ts';
 import { buildProductStoreQuery, type ProductStore } from './catalog-reads.ts';
 
 // The key builder lives with the reads the router starts early (P2-13).
@@ -55,7 +57,18 @@ export function useCatalogStoreAccess(storeId: string): CatalogStoreAccess {
  * @returns True to try again.
  */
 export function shouldRetryUnlessMissing(count: number, error: unknown): boolean {
-  return !(error instanceof GraphqlRequestError && error.code === 'NOT_FOUND') && count < 3;
+  return !isRecordMissing(error) && count < 3;
+}
+
+/**
+ * Tells whether a read failed because the record is not there (or not the person's): the
+ * editors then show the not-found page.
+ *
+ * @param error - What the read threw, if anything.
+ * @returns True for `NOT_FOUND`.
+ */
+export function isRecordMissing(error: unknown): boolean {
+  return error instanceof GraphqlRequestError && error.code === 'NOT_FOUND';
 }
 
 /** The rows chosen in a list, with ways to change them. */
@@ -118,4 +131,19 @@ export function LoadErrorAlert({
       </Button>
     </Alert>
   );
+}
+
+/**
+ * Turns a save refusal into the field it concerns, when the server named one (collections,
+ * content pages).
+ *
+ * @param error - What the save threw.
+ * @returns The problems by field, or `null` for a refusal not tied to a field.
+ * @see readSaveError - the product editor's, which also maps variant fields.
+ */
+export function readFieldSaveError(error: unknown): ProductFormErrors | null {
+  if (!(error instanceof GraphqlRequestError)) return null;
+  if (error.code === 'HANDLE_TAKEN') return { handle: 'handleTaken' };
+  if (error.code === 'VALIDATION' && error.field) return { [error.field]: 'invalid' };
+  return null;
 }

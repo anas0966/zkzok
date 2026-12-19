@@ -1,8 +1,9 @@
 // A stand-in for the platform's internal storefront routes (P3-03), for the Worker's tests:
-// stores with products and collections, answered like the real API (token, 404, pages).
+// stores with products, collections and content pages, answered like the real API (token, 404, pages).
 import type {
   PublicThemeSettings,
   StorefrontCollection,
+  StorefrontContentPage,
   StorefrontProduct,
   StorefrontProductCard,
   StorefrontStore,
@@ -22,6 +23,8 @@ export interface FakeStoreData {
     readonly collection: StorefrontCollection;
     readonly handles: readonly string[];
   }[];
+  /** Content pages (P3-06b); a hidden one shows with the preview token only. */
+  readonly pages?: readonly { readonly page: StorefrontContentPage; readonly hidden?: boolean }[];
 }
 
 /**
@@ -200,6 +203,15 @@ export function createFakePlatformApi(
             }
           : {}),
       });
+    }
+    if (kind === 'pages') {
+      const preview = query.get('preview') === PREVIEW_TOKEN;
+      const found = (storeData.pages ?? []).find(
+        (entry) => entry.page.handle === handle && (!entry.hidden || preview),
+      );
+      return found
+        ? Response.json({ page: found.page, preview })
+        : Response.json({ error: { code: 'not_found' } }, { status: 404 });
     }
     if (kind === 'products' && handle === undefined) {
       const q = query.get('q');

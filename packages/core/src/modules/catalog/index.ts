@@ -5,6 +5,7 @@
  * @module catalog
  */
 export { sanitizeRichText } from './rich-text.ts';
+export { findFreeHandle, type HandleTable } from './service.ts';
 export * from './rules.ts';
 export {
   productOptions,

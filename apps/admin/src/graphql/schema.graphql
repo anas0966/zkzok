@@ -68,6 +68,7 @@ input AreaPermissionInput {
 
 enum AuditCategory {
   inventory
+  onlineStore
   product
   role
   security
@@ -266,6 +267,54 @@ enum CollectionSortOrder {
   price_desc
   title_asc
   title_desc
+}
+
+"""A content page of the online store (screen 94): texts by language."""
+type ContentPage {
+  """Sanitized contents by language."""
+  bodyHtml: JSON!
+  createdAt: DateTime!
+
+  """Its address: `/pages/<handle>`."""
+  handle: String!
+  id: ID!
+
+  """When it shows, if scheduled."""
+  publishAt: DateTime
+  published: Boolean!
+
+  """Search listing descriptions by language."""
+  seoDescription: JSON!
+
+  """Search listing titles by language."""
+  seoTitle: JSON!
+
+  """Its layout (only `page` for now)."""
+  template: String!
+
+  """
+  Titles by language (`{ ar, en }`); the store’s language always has one.
+  """
+  title: JSON!
+  updatedAt: DateTime!
+
+  """Whether shoppers see it now (shown, and its time has come)."""
+  visible: Boolean!
+}
+
+input ContentPageInput {
+  """Contents by language (sanitized)."""
+  bodyHtml: JSON
+
+  """The address; built from the title when absent."""
+  handle: String
+  publishAt: DateTime
+  published: Boolean
+  seoDescription: JSON
+  seoTitle: JSON
+
+  """Titles by language."""
+  title: JSON!
 }
 
 enum Country {
@@ -713,6 +762,9 @@ type Mutation {
   """Checks an uploaded file (its real type and size) and makes it usable."""
   confirmMediaUpload(mediaId: ID!, storeId: ID!): MediaImage!
   createCollection(input: CollectionInput!, storeId: ID!): Collection!
+
+  """Creates a page; a taken address gets a number appended."""
+  createContentPage(input: ContentPageInput!, storeId: ID!): ContentPage!
   createLocation(accountId: ID!, input: LocationInput!): Location!
   createProduct(input: ProductInput!, storeId: ID!): Product!
 
@@ -737,6 +789,9 @@ type Mutation {
 
   """Deletes collections (not their products); returns how many."""
   deleteCollections(ids: [ID!]!, storeId: ID!): Int!
+
+  """Deletes pages; returns how many. Recorded in the activity log."""
+  deleteContentPages(ids: [ID!]!, storeId: ID!): Int!
 
   """Deletes an image and takes it off every product."""
   deleteMedia(mediaId: ID!, storeId: ID!): Boolean!
@@ -793,6 +848,9 @@ type Mutation {
   Shows or hides collections on the online store; returns how many changed.
   """
   setCollectionsPublished(ids: [ID!]!, published: Boolean!, storeId: ID!): Int!
+
+  """Shows or hides pages on the online store; returns how many changed."""
+  setContentPagesPublished(ids: [ID!]!, published: Boolean!, storeId: ID!): Int!
   setLocationArchived(accountId: ID!, archived: Boolean!, id: ID!): Location!
 
   """Sets a product’s images in order, with their alternative text."""
@@ -806,6 +864,9 @@ type Mutation {
   transferAccountOwnership(accountId: ID!, confirmation: String!, newOwnerUserId: ID!): Boolean!
   unlinkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
   updateCollection(id: ID!, input: CollectionInput!, storeId: ID!): Collection!
+
+  """Saves a page as sent; a taken address is refused (`HANDLE_TAKEN`)."""
+  updateContentPage(id: ID!, input: ContentPageInput!, storeId: ID!): ContentPage!
   updateLocation(accountId: ID!, id: ID!, input: LocationInput!): Location!
   updateProduct(id: ID!, input: ProductInput!, storeId: ID!): Product!
 
@@ -1119,6 +1180,12 @@ type Query {
 
   """Screen 64: the store’s collections, newest first."""
   collections(storeId: ID!): [Collection!]!
+
+  """One page, for the editor."""
+  contentPage(id: ID!, storeId: ID!): ContentPage!
+
+  """The store’s content pages, newest change first (screen 94)."""
+  contentPages(storeId: ID!): [ContentPage!]!
 
   """A store’s stock history, newest first."""
   inventoryMovements(limit: Int, locationId: ID, storeId: ID!, variantId: ID): [InventoryMovement!]!

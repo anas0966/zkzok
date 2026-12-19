@@ -6,7 +6,7 @@
  * @module admin
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useBlocker, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
@@ -18,7 +18,6 @@ import {
   DropdownMenuTrigger,
   Icon,
   IconButton,
-  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
@@ -28,12 +27,12 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import {
   buildProductQueryKey,
+  isRecordMissing,
   shouldRetryUnlessMissing,
   useCatalogStoreAccess,
 } from '../catalog-shared.tsx';
 import { GraphqlRequestError } from '../graphql-client.ts';
 import type { ProductCatalog } from '../messages.ts';
-import { NotFoundPage } from '../pages.tsx';
 import { ProductMessages } from '../product-messages.tsx';
 import {
   updateProductsStatus,
@@ -63,7 +62,14 @@ import {
   type ProductFormError,
   type ProductFormErrors,
 } from './form.ts';
-import { ConfirmDialog, LeaveGuardDialog, UnsavedChangesBar } from './editor-chrome.tsx';
+import {
+  ConfirmDialog,
+  EditorLoadState,
+  LeaveGuardDialog,
+  submitCheckedForm,
+  UnsavedChangesBar,
+  useLeaveGuard,
+} from './editor-chrome.tsx';
 import { MarketPricesPanel } from './market-prices-panel.tsx';
 import {
   calculateTranslationPercent,
@@ -274,14 +280,16 @@ function ProductEditor(): React.JSX.Element {
   });
 
   const submit = (): void => {
-    const result = convertFormToInput(form, currency);
-    if ('errors' in result) {
-      setErrors(result.errors);
-      showToast({ variant: 'error', title: t('admin.productEditor.error.fixFields') });
-      return;
-    }
-    setErrors({});
-    save.mutate(result.input);
+    submitCheckedForm(
+      convertFormToInput(form, currency),
+      setErrors,
+      () => {
+        showToast({ variant: 'error', title: t('admin.productEditor.error.fixFields') });
+      },
+      (input) => {
+        save.mutate(input);
+      },
+    );
   };
 
   const resetForm = (): void => {
@@ -356,26 +364,16 @@ function ProductEditor(): React.JSX.Element {
 
   // Unsaved changes in any tab keep the person on the page.
   const unsaved = dirty || translationStatus.dirty || marketsDirty;
-  const blocker = useBlocker({
-    shouldBlockFn: () => unsaved && !save.isPending && !remove.isPending,
-    enableBeforeUnload: () => unsaved,
-    withResolver: true,
-  });
+  const blocker = useLeaveGuard(unsaved, save.isPending || remove.isPending);
 
-  if (product.error instanceof GraphqlRequestError && product.error.code === 'NOT_FOUND') {
-    return <NotFoundPage />;
-  }
-  if (store.error ?? product.error) {
-    return <Alert variant="destructive" title={t('admin.productEditor.error.load')} role="alert" />;
-  }
-  if (!saved || !store.data) {
+  if (!saved || !store.data || store.error || product.error) {
     return (
-      <div className="flex flex-col gap-4" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-48 w-full" />
-      </div>
+      <EditorLoadState
+        missing={isRecordMissing(product.error)}
+        failed={Boolean(store.error ?? product.error)}
+        errorTitle={t('admin.productEditor.error.load')}
+        cards={2}
+      />
     );
   }
 

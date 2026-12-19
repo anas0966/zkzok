@@ -68,6 +68,7 @@ const CATEGORY_ICONS: Readonly<Record<AuditCategory, IconName>> = {
   security: 'lock',
   product: 'box',
   inventory: 'truck',
+  onlineStore: 'globe',
 };
 
 /**

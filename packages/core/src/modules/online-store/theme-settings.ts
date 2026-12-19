@@ -17,6 +17,28 @@ export type ThemeErrorCode = 'VALIDATION' | 'NOT_FOUND' | 'FORBIDDEN' | 'ARCHIVE
 export class ThemeError extends ServiceError<ThemeErrorCode> {}
 
 /**
+ * Picks a text in the shopper's language, or the store's when that one is missing. An empty
+ * text counts as missing, so it falls back like an absent one.
+ *
+ * @param text - The text by language.
+ * @param locale - The shopper's language.
+ * @param defaultLocale - The store's language.
+ * @returns The text, or null when neither language has one.
+ * @see translateThemeSettings - the theme's texts.
+ * @see translateContentPage - a content page's texts (P3-06b).
+ */
+export function chooseLocalizedText(
+  text: Partial<Record<string, string | undefined>> | undefined,
+  locale: string,
+  defaultLocale: string,
+): string | null {
+  return (
+    [text?.[locale], text?.[defaultLocale]].find((entry) => entry !== undefined && entry !== '') ??
+    null
+  );
+}
+
+/**
  * A text in any of the store's languages, each optional and limited in length.
  *
  * @param max - The longest text.
@@ -188,10 +210,8 @@ export function translateThemeSettings(
   defaultLocale: StorefrontLanguage,
   images: ReadonlyMap<string, StorefrontImage>,
 ): PublicThemeSettings {
-  // An empty text counts as missing, so it falls back like an absent one.
-  const readText = (text: Partial<Record<StorefrontLanguage, string | undefined>> | undefined) =>
-    [text?.[locale], text?.[defaultLocale]].find((entry) => entry !== undefined && entry !== '') ??
-    null;
+  const readText = (text: Partial<Record<string, string | undefined>> | undefined) =>
+    chooseLocalizedText(text, locale, defaultLocale);
   const readImage = (id: string | undefined) => (id ? (images.get(id) ?? null) : null);
   const { hero = {}, story, featured = {}, footer = {} } = settings;
   return {

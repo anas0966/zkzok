@@ -17,32 +17,17 @@ import { useI18n } from '@zkzok/i18n/react';
 import {
   Badge,
   Button,
-  Checkbox,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  EmptyState,
   Icon,
   IconButton,
-  Skeleton,
-  Table,
-  TableBody,
   TableCell,
   TableHead,
-  TableHeader,
-  TableRow,
-  useMediaQueryMatch,
   useToast,
-  WIDE_SCREEN_QUERY,
 } from '@zkzok/ui';
-import { useState } from 'react';
-import {
-  LoadErrorAlert,
-  buildProductQueryKey,
-  useCatalogStoreAccess,
-  useRowSelection,
-} from './catalog-shared.tsx';
+import { buildProductQueryKey, useCatalogStoreAccess } from './catalog-shared.tsx';
 import { CatalogNav } from './catalog-nav.tsx';
 import {
   deleteStoreCollections,
@@ -50,9 +35,16 @@ import {
   updateCollectionsPublished,
   type CollectionRecord,
 } from './collections-api.ts';
+import {
+  BulkVisibilityBar,
+  DeleteRowsDialog,
+  ListStates,
+  SelectableListTable,
+  StackedRows,
+  useSelectableListScreen,
+} from './list-screen.tsx';
 import type { ProductCatalog } from './messages.ts';
 import { formatMinorAmount } from '@zkzok/core/stores/money';
-import { ConfirmDialog } from './product-editor/editor-chrome.tsx';
 import { ProductMessages } from './product-messages.tsx';
 
 import { readStoreIdParam } from './products-page.tsx';
@@ -220,14 +212,12 @@ export function CollectionsPage(): React.JSX.Element {
  */
 function CollectionListPage(): React.JSX.Element {
   const { t, locale } = useI18n<ProductCatalog>();
-  // One layout for the screen; both (one hidden by CSS) only where it cannot be told.
-  const wide = useMediaQueryMatch(WIDE_SCREEN_QUERY);
   const storeId = readStoreIdParam(useParams({ strict: false }) as unknown);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const { selected, toggle, toggleAll, clear: clearSelection } = useRowSelection();
-  const [deleting, setDeleting] = useState<readonly string[] | null>(null);
+  const screen = useSelectableListScreen();
+  const { selection } = screen;
 
   const { currency, canEdit } = useCatalogStoreAccess(storeId);
   const list = useQuery(buildCollectionListQuery(storeId));
@@ -237,10 +227,10 @@ function CollectionListPage(): React.JSX.Element {
     queryClient.invalidateQueries({ queryKey: buildProductQueryKey(storeId, 'collections') });
   const publish = useMutation({
     mutationFn: (published: boolean) =>
-      updateCollectionsPublished(storeId, [...selected], published),
+      updateCollectionsPublished(storeId, [...selection.selected], published),
     onSuccess: async (count) => {
       showToast({ variant: 'success', title: t('admin.collections.bulk.changed', { count }) });
-      clearSelection();
+      selection.clear();
       await refresh();
     },
     onError: () => {
@@ -251,16 +241,14 @@ function CollectionListPage(): React.JSX.Element {
     mutationFn: (ids: readonly string[]) => deleteStoreCollections(storeId, ids),
     onSuccess: async (count) => {
       showToast({ variant: 'success', title: t('admin.collections.bulk.deleted', { count }) });
-      clearSelection();
-      setDeleting(null);
+      selection.clear();
+      screen.setDeleting(null);
       await refresh();
     },
     onError: () => {
       showToast({ variant: 'error', title: t('admin.products.error.save') });
     },
   });
-
-  const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.id));
 
   /**
    * The actions menu of one row.
@@ -294,7 +282,7 @@ function CollectionListPage(): React.JSX.Element {
             icon="trash"
             destructive
             onSelect={() => {
-              setDeleting([row.id]);
+              screen.setDeleting([row.id]);
             }}
           >
             {t('admin.collections.delete')}
@@ -343,171 +331,89 @@ function CollectionListPage(): React.JSX.Element {
       </header>
       <CatalogNav storeId={storeId} />
 
-      {canEdit && selected.size > 0 && (
-        <div
-          role="region"
-          aria-label={t('admin.collections.bulk.label')}
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted p-2"
-        >
-          <span className="px-2 text-label-default">
-            {t('admin.collections.bulk.selected', { count: selected.size })}
-          </span>
-          <Button
-            variant="outline"
-            disabled={publish.isPending}
-            onClick={() => {
-              publish.mutate(true);
-            }}
-          >
-            {t('admin.collections.bulk.show')}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={publish.isPending}
-            onClick={() => {
-              publish.mutate(false);
-            }}
-          >
-            {t('admin.collections.bulk.hide')}
-          </Button>
-          <Button
-            variant="destructive"
-            icon="trash"
-            onClick={() => {
-              setDeleting([...selected]);
-            }}
-          >
-            {t('admin.collections.delete')}
-          </Button>
-        </div>
-      )}
-
-      {list.error ? (
-        <LoadErrorAlert
-          title={t('admin.collections.error.load')}
-          onRetry={() => {
-            void list.refetch();
+      {canEdit && (
+        <BulkVisibilityBar
+          screen={screen}
+          messages="admin.collections"
+          pending={publish.isPending}
+          onPublish={(published) => {
+            publish.mutate(published);
           }}
         />
-      ) : !list.data ? (
-        <div className="flex flex-col gap-2" aria-busy="true">
-          <span className="sr-only">{t('common.loading')}</span>
-          {[0, 1, 2].map((row) => (
-            <Skeleton key={row} className="h-14 w-full" />
-          ))}
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="rounded-lg border border-border py-16">
-          <EmptyState
-            icon="blocks"
-            title={t('admin.collections.empty.title')}
-            description={t('admin.collections.empty.body')}
-            actions={
-              canEdit ? (
-                <Button icon="plus" asChild>
-                  <Link to="/s/$storeId/products/collections/new" params={{ storeId }}>
-                    {t('admin.collections.create')}
-                  </Link>
-                </Button>
-              ) : undefined
-            }
-          />
-        </div>
-      ) : (
-        <>
-          {wide !== true && (
-            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border md:hidden">
-              {rows.map((row) => (
-                <li key={row.id} className="flex items-start gap-3 p-3">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    {renderTitle(row)}
-                    <div className="flex flex-wrap items-center gap-2 ps-13 text-body-small text-muted-foreground">
-                      <KindBadge collection={row} />
-                      <span>
-                        {t('admin.collections.productCount', { count: row.productCount })}
-                      </span>
-                    </div>
-                  </div>
-                  {renderRowMenu(row)}
-                </li>
-              ))}
-            </ul>
-          )}
-          {wide !== false && (
-            <div className="hidden md:block">
-              <Table label={t('admin.collections.title')}>
-                <TableHeader>
-                  <TableRow>
-                    {canEdit && (
-                      <TableHead className="w-10">
-                        <Checkbox
-                          aria-label={t('admin.collections.selectAll')}
-                          checked={allSelected ? true : selected.size > 0 ? 'indeterminate' : false}
-                          onCheckedChange={() => {
-                            toggleAll(rows.map((row) => row.id));
-                          }}
-                        />
-                      </TableHead>
-                    )}
-                    <TableHead>{t('admin.collections.column.collection')}</TableHead>
-                    <TableHead className="text-end">
-                      {t('admin.collections.column.products')}
-                    </TableHead>
-                    <TableHead>{t('admin.collections.column.type')}</TableHead>
-                    <TableHead>{t('admin.collections.column.conditions')}</TableHead>
-                    <TableHead className="w-12">
-                      <span className="sr-only">{t('admin.collections.edit')}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      data-state={selected.has(row.id) ? 'selected' : undefined}
-                    >
-                      {canEdit && (
-                        <TableCell>
-                          <Checkbox
-                            aria-label={t('admin.collections.selectRow', { name: row.title })}
-                            checked={selected.has(row.id)}
-                            onCheckedChange={() => {
-                              toggle(row.id);
-                            }}
-                          />
-                        </TableCell>
-                      )}
-                      <TableCell>{renderTitle(row)}</TableCell>
-                      <TableCell className="text-end tabular-nums">
-                        {formatNumber(locale, row.productCount)}
-                      </TableCell>
-                      <TableCell>
-                        <KindBadge collection={row} />
-                      </TableCell>
-                      <TableCell className="text-body-small text-muted-foreground">
-                        {describeCollectionRules(t, row, currency, locale) ?? '—'}
-                      </TableCell>
-                      <TableCell>{renderRowMenu(row)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </>
       )}
 
-      <ConfirmDialog
-        open={deleting !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeleting(null);
+      <ListStates
+        messages="admin.collections"
+        failed={Boolean(list.error)}
+        loaded={list.data !== undefined}
+        empty={rows.length === 0}
+        onRetry={() => {
+          void list.refetch();
         }}
-        title={t('admin.collections.deleteDialog.title', { count: deleting?.length ?? 1 })}
-        description={t('admin.collections.deleteDialog.body')}
-        confirmLabel={t('admin.collections.deleteDialog.confirm', { count: deleting?.length ?? 1 })}
+        emptyIcon="blocks"
+        emptyAction={
+          canEdit ? (
+            <Button icon="plus" asChild>
+              <Link to="/s/$storeId/products/collections/new" params={{ storeId }}>
+                {t('admin.collections.create')}
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      >
+        <StackedRows
+          screen={screen}
+          rows={rows}
+          renderMenu={renderRowMenu}
+          renderBody={(row) => (
+            <>
+              {renderTitle(row)}
+              <div className="flex flex-wrap items-center gap-2 ps-13 text-body-small text-muted-foreground">
+                <KindBadge collection={row} />
+                <span>{t('admin.collections.productCount', { count: row.productCount })}</span>
+              </div>
+            </>
+          )}
+        />
+        <SelectableListTable
+          screen={screen}
+          messages="admin.collections"
+          label={t('admin.collections.title')}
+          selectable={canEdit}
+          rows={rows}
+          readName={(row) => row.title}
+          headers={
+            <>
+              <TableHead>{t('admin.collections.column.collection')}</TableHead>
+              <TableHead className="text-end">{t('admin.collections.column.products')}</TableHead>
+              <TableHead>{t('admin.collections.column.type')}</TableHead>
+              <TableHead>{t('admin.collections.column.conditions')}</TableHead>
+            </>
+          }
+          renderCells={(row) => (
+            <>
+              <TableCell>{renderTitle(row)}</TableCell>
+              <TableCell className="text-end tabular-nums">
+                {formatNumber(locale, row.productCount)}
+              </TableCell>
+              <TableCell>
+                <KindBadge collection={row} />
+              </TableCell>
+              <TableCell className="text-body-small text-muted-foreground">
+                {describeCollectionRules(t, row, currency, locale) ?? '—'}
+              </TableCell>
+              <TableCell>{renderRowMenu(row)}</TableCell>
+            </>
+          )}
+        />
+      </ListStates>
+
+      <DeleteRowsDialog
+        screen={screen}
+        messages="admin.collections"
         pending={remove.isPending}
-        onConfirm={() => {
-          if (deleting) remove.mutate(deleting);
+        onConfirm={(ids) => {
+          remove.mutate(ids);
         }}
       />
     </section>

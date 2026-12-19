@@ -1,11 +1,12 @@
 // The theme editor's GraphQL fields (docs/tasks/P3-06a-themes-editor.md): the draft with its
 // images, saving with the strict schema, publishing, the history with names, previews, the
-// storefront address, and who may do what.
+// storefront address, and who may do what; content pages (P3-06b) with their activity log.
 import { describe, expect, it } from 'vitest';
+import { listAuditEvents } from '../src/modules/audit/index.ts';
 import { readData, runAs } from './graphql-harness.ts';
 import { createPerson } from './identity-harness.ts';
 import { addReadyImage } from './media-harness.ts';
-import { addMemberWithRole, createCatalogStore } from './store-harness.ts';
+import { addMemberWithRole, client, createCatalogStore } from './store-harness.ts';
 
 const DRAFT_FIELDS = `settings publishedVersion unpublishedChanges updatedAt images { id alt }`;
 
@@ -110,5 +111,137 @@ describe('the theme editor’s GraphQL fields', () => {
       const refused = await runAs(viewer, mutation, { storeId });
       expect(refused.errors?.[0]?.extensions['code']).toBe('FORBIDDEN');
     }
+  });
+});
+
+describe('the content pages’ GraphQL fields (P3-06b)', () => {
+  const PAGE_FIELDS = `id handle template title bodyHtml seoTitle published publishAt visible`;
+
+  it('creates, lists, saves, hides and deletes pages, recording the deletion and publishing', async () => {
+    const { userId: owner } = await createPerson({ name: 'Huda Saleh' });
+    const { storeId, accountId } = await createCatalogStore(owner);
+    const created = readData<{ createContentPage: { id: string; handle: string } }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $input: ContentPageInput!) { createContentPage(storeId: $storeId, input: $input) { ${PAGE_FIELDS} } }`,
+        {
+          storeId,
+          input: {
+            title: { ar: 'من نحن', en: 'About us' },
+            bodyHtml: { ar: '<p>نصنع الكتان</p>' },
+            handle: 'about',
+          },
+        },
+      ),
+    ).createContentPage;
+    expect(created).toMatchObject({
+      handle: 'about',
+      template: 'page',
+      title: { ar: 'من نحن', en: 'About us' },
+      bodyHtml: { ar: '<p>نصنع الكتان</p>' },
+      seoTitle: {},
+      published: true,
+      publishAt: null,
+      visible: true,
+    });
+    const scheduled = readData<{ updateContentPage: { visible: boolean; publishAt: string } }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $id: ID!, $input: ContentPageInput!) { updateContentPage(storeId: $storeId, id: $id, input: $input) { ${PAGE_FIELDS} } }`,
+        {
+          storeId,
+          id: created.id,
+          input: { title: { ar: 'من نحن' }, publishAt: '2030-01-01T00:00:00.000Z' },
+        },
+      ),
+    ).updateContentPage;
+    expect(scheduled).toMatchObject({ visible: false, publishAt: '2030-01-01T00:00:00.000Z' });
+    const taken = await runAs(
+      owner,
+      `mutation ($storeId: ID!, $input: ContentPageInput!) { createContentPage(storeId: $storeId, input: $input) { id } }`,
+      { storeId, input: { title: { ar: 'تواصل' }, handle: 'contact' } },
+    );
+    const other = readData<{ createContentPage: { id: string } }>(taken).createContentPage;
+    const refused = await runAs(
+      owner,
+      `mutation ($storeId: ID!, $id: ID!, $input: ContentPageInput!) { updateContentPage(storeId: $storeId, id: $id, input: $input) { id } }`,
+      { storeId, id: other.id, input: { title: { ar: 'تواصل' }, handle: 'about' } },
+    );
+    expect(refused.errors?.[0]?.extensions).toMatchObject({
+      code: 'HANDLE_TAKEN',
+      field: 'handle',
+    });
+    const hidden = readData<{ setContentPagesPublished: number }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $ids: [ID!]!) { setContentPagesPublished(storeId: $storeId, ids: $ids, published: false) }`,
+        { storeId, ids: [created.id, other.id] },
+      ),
+    );
+    expect(hidden.setContentPagesPublished).toBe(2);
+    const listed = readData<{ contentPages: { handle: string; published: boolean }[] }>(
+      await runAs(
+        owner,
+        `query ($storeId: ID!) { contentPages(storeId: $storeId) { handle published } }`,
+        {
+          storeId,
+        },
+      ),
+    );
+    expect(listed.contentPages).toEqual([
+      { handle: 'contact', published: false },
+      { handle: 'about', published: false },
+    ]);
+    const deleted = readData<{ deleteContentPages: number }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $ids: [ID!]!) { deleteContentPages(storeId: $storeId, ids: $ids) }`,
+        { storeId, ids: [created.id, other.id] },
+      ),
+    );
+    expect(deleted.deleteContentPages).toBe(2);
+    readData(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!) { publishTheme(storeId: $storeId) { publishedVersion } }`,
+        {
+          storeId,
+        },
+      ),
+    );
+    const { events } = await listAuditEvents(client, owner, accountId, {
+      visibleStoreIds: null,
+      limit: 5,
+    });
+    expect(events.slice(0, 2)).toEqual([
+      expect.objectContaining({
+        action: 'onlineStore.themePublished',
+        category: 'onlineStore',
+        details: expect.objectContaining({ version: 1 }) as unknown,
+      }),
+      expect.objectContaining({
+        action: 'onlineStore.pagesDeleted',
+        details: expect.objectContaining({ count: 2, names: ['من نحن', 'تواصل'] }) as unknown,
+      }),
+    ]);
+  });
+
+  it('lets a settings viewer read pages, never change them', async () => {
+    const { owner, accountId, storeId } = await createCatalogStore();
+    const viewer = await addMemberWithRole(owner, accountId, storeId, 'manager');
+    const read = await runAs(
+      viewer,
+      `query ($storeId: ID!) { contentPages(storeId: $storeId) { id } }`,
+      {
+        storeId,
+      },
+    );
+    expect(read.errors).toBeUndefined();
+    const refused = await runAs(
+      viewer,
+      `mutation ($storeId: ID!) { createContentPage(storeId: $storeId, input: { title: { ar: "x" } }) { id } }`,
+      { storeId },
+    );
+    expect(refused.errors?.[0]?.extensions['code']).toBe('FORBIDDEN');
   });
 });

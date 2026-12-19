@@ -1,17 +1,24 @@
 /**
  * The online store's themes across the matrix (P3-06a, screens 93 and 19): an owner opens the
  * themes screen, changes the announcement in the editor, sees it in the store's frame after
- * saving (the draft, ADR-0022), publishes it, and finds it in the live store. The store's
- * local host is registered for the Worker, as the domains task (P3-08) will do.
+ * saving (the draft, ADR-0022), publishes it, and finds it in the live store; and writes a
+ * content page (P3-06b, screen 94), previews it hidden, then shows it. The store's local host is
+ * registered for the Worker, as the domains task (P3-08) will do.
  */
 import { execFileSync } from 'node:child_process';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
 import { ADMIN_URL, TEXT, requestGraphqlAsPage, signInAsNewUser } from './session.ts';
 
-test('an owner edits, previews and publishes the theme', async ({ page, browser }, testInfo) => {
-  const { locale } = readTestMatrix(testInfo.project.name);
-  const text = TEXT[locale];
+/**
+ * Signs up a new owner with a store, and registers the store's local host for the Worker.
+ *
+ * @param page - The browser page.
+ * @returns The store's id and its storefront address.
+ */
+async function openStoreWithStorefront(
+  page: Page,
+): Promise<{ storeId: string; storefrontUrl: string }> {
   await signInAsNewUser(page);
   await page.goto(`${ADMIN_URL}/products`);
   await expect(page).toHaveURL(/\/s\/[0-9a-f-]{36}\//u);
@@ -26,6 +33,14 @@ test('an owner edits, previews and publishes the theme', async ({ page, browser 
     ['--filter', '@zkzok/storefront', 'host:add', `${store.subdomain}.localhost`, storeId],
     { stdio: 'ignore' },
   );
+  return { storeId, storefrontUrl: store.storefrontUrl };
+}
+
+test('an owner edits, previews and publishes the theme', async ({ page, browser }, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = TEXT[locale];
+  const { storeId, storefrontUrl } = await openStoreWithStorefront(page);
+  const store = { storefrontUrl };
 
   // The themes screen (93): the default theme, not published yet.
   await page.goto(`${ADMIN_URL}/s/${storeId}/online-store`);
@@ -68,6 +83,54 @@ test('an owner edits, previews and publishes the theme', async ({ page, browser 
   const shopper = await browser.newPage();
   await shopper.goto(`${store.storefrontUrl}${previewPath}`);
   await expect(shopper.locator('.announcement')).toHaveText(announcement);
+  await expect(shopper.locator('.preview-banner')).toHaveCount(0);
+  await shopper.close();
+});
+
+test('an owner writes a page, previews it hidden, then shows it', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = TEXT[locale];
+  const { storeId, storefrontUrl } = await openStoreWithStorefront(page);
+
+  // The pages list (94), empty, then a new page saved hidden.
+  await page.goto(`${ADMIN_URL}/s/${storeId}/online-store/pages`);
+  await expect(page.getByText(text['onlineStore.pages.empty.title'])).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('link', { name: text['onlineStore.pages.create'] }).first().click();
+  await expect(page).toHaveURL(/\/online-store\/pages\/new$/u);
+  // The store's own language (Arabic) needs the title, whatever the admin's language.
+  await page
+    .getByLabel(text['onlineStore.pageEditor.title'], { exact: true })
+    .fill('دليل المقاسات');
+  await page.getByLabel(text['admin.productEditor.seo.handle']).fill('size-guide');
+  await page.getByLabel(text['onlineStore.pageEditor.visibility.visible']).click();
+  await page.getByRole('button', { name: text['common.save'], exact: true }).click();
+  await expect(page.getByText(text['onlineStore.pageEditor.saved']).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/online-store\/pages\/[0-9a-f-]{36}$/u);
+  await expectNoAccessibilityViolations(page, testInfo);
+
+  // Hidden: not found for shoppers, shown in a preview.
+  const shopper = await browser.newPage();
+  const hidden = await shopper.goto(`${storefrontUrl}/pages/size-guide`);
+  expect(hidden?.status()).toBe(404);
+  const previewOpened = page.waitForEvent('popup');
+  await page.getByRole('button', { name: text['onlineStore.pageEditor.preview'] }).click();
+  const preview = await previewOpened;
+  await expect(preview.locator('h1')).toHaveText('دليل المقاسات');
+  await expect(preview.locator('.preview-banner')).toBeVisible();
+  await preview.close();
+
+  // Shown from the list, it is the store's for everyone.
+  await page.goto(`${ADMIN_URL}/s/${storeId}/online-store/pages`);
+  await page.getByRole('checkbox', { name: text['onlineStore.pages.selectAll'] }).click();
+  await page.getByRole('button', { name: text['onlineStore.pages.bulk.show'] }).click();
+  await expect(page.getByText(text['onlineStore.pages.state.visible'])).toBeVisible();
+  const shown = await shopper.goto(`${storefrontUrl}/pages/size-guide`);
+  expect(shown?.status()).toBe(200);
+  await expect(shopper.locator('h1')).toHaveText('دليل المقاسات');
   await expect(shopper.locator('.preview-banner')).toHaveCount(0);
   await shopper.close();
 });

@@ -140,7 +140,7 @@ Creates a product with its options and variants. The handle comes from the input
 createProduct(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:309`
+- **File:** `packages/core/src/modules/catalog/service.ts:318`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who creates it (needs products: edit).
 - **Param `storeId`:** The store.
@@ -163,7 +163,7 @@ createProductHandle(title: string): string
 - **Param `title`:** The product title.
 - **Returns:** The handle, at most `PRODUCT_LIMITS.handleLength` characters.
 - **Calls:** [`catalog.createHandleWithSuffix`](catalog.md#createhandlewithsuffix)
-- **Called by:** [`admin.SeoCard`](admin.md#seocard), [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct)
+- **Called by:** [`admin.SeoCard`](admin.md#seocard), [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`online-store.createContentPage`](online-store.md#createcontentpage)
 
 ### `deleteCollections`
 
@@ -192,7 +192,7 @@ Deletes products (their variants, options, translations and images' places go wi
 deleteProducts(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<CatalogDeletion>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:619`
+- **File:** `packages/core/src/modules/catalog/service.ts:628`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -230,7 +230,7 @@ Escapes a text for a literal match inside `ilike`.
 escapeLikePattern(text: string): string
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:94`
+- **File:** `packages/core/src/modules/catalog/service.ts:103`
 - **Param `text`:** The text.
 - **Returns:** It with `%`, `_` and `\` escaped.
 - **Calls:** —
@@ -244,7 +244,7 @@ Escapes a text for use inside a PostgreSQL regular expression.
 escapeRegex(text: string): string
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:136`
+- **File:** `packages/core/src/modules/catalog/service.ts:145`
 - **Param `text`:** The literal text.
 - **Returns:** The text with regex characters escaped.
 - **Calls:** —
@@ -252,21 +252,21 @@ escapeRegex(text: string): string
 
 ### `findFreeHandle`
 
-Finds a free handle in the store, among its products or its collections: the wanted one, or it with `-2`, `-3`… appended.
+Finds a free handle in the store, among the rows of one table: the wanted one, or it with `-2`, `-3`… appended.
 
 ```ts
-findFreeHandle(tx: TenantTransaction, table: typeof products | typeof collections, storeId: string, wanted: string, ownId?: string): Promise<string>
+findFreeHandle(tx: TenantTransaction, table: HandleTable, storeId: string, wanted: string, ownId?: string): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:65`
+- **File:** `packages/core/src/modules/catalog/service.ts:74`
 - **Param `tx`:** The store's transaction.
-- **Param `table`:** Where handles must be unique: `products` or `collections`.
+- **Param `table`:** Where handles must be unique: `products`, `collections` or the online store's content pages (P3-06b).
 - **Param `storeId`:** The store.
 - **Param `wanted`:** The handle asked for.
 - **Param `ownId`:** The row keeping its own handle (on save), if any.
 - **Returns:** A handle no other row of the store uses.
 - **Calls:** [`catalog.createHandleWithSuffix`](catalog.md#createhandlewithsuffix), [`catalog.escapeRegex`](catalog.md#escaperegex)
-- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct), [`online-store.createContentPage`](online-store.md#createcontentpage), [`online-store.updateContentPage`](online-store.md#updatecontentpage)
 
 ### `findProduct`
 
@@ -276,7 +276,7 @@ Reads a product with its options, variants, translations and market prices.
 findProduct(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:391`
+- **File:** `packages/core/src/modules/catalog/service.ts:400`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -363,7 +363,7 @@ isCollectionVisible(collection: { readonly published: boolean; readonly publishA
 - **Param `now`:** The moment to judge at.
 - **Returns:** True when shoppers may see it.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.readPageVisibility`](admin.md#readpagevisibility)
 - **See:** `isProductPublished` — the same for products.
 
 ### `isConditionValueNeeded`
@@ -403,7 +403,7 @@ Lists the product types, vendors and tags a store's products use, for the filter
 listCatalogFacets(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:697`
+- **File:** `packages/core/src/modules/catalog/service.ts:706`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -501,7 +501,7 @@ Lists a store's products, most recently changed first: by status tab, search (ti
 listProducts(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:487`
+- **File:** `packages/core/src/modules/catalog/service.ts:496`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -600,7 +600,7 @@ Tells which of some images a product or a collection of the store still uses, so
 listUsedMediaIds(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Set<string>>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:652`
+- **File:** `packages/core/src/modules/catalog/service.ts:661`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `mediaIds`:** The images.
 - **Returns:** The ones still in use.
@@ -675,7 +675,7 @@ Matches a text column against what a person typed (P2-12): case ignored, `%` and
 matchSearchText(column: SQLWrapper, text: string, place: SearchTextPlace = 'anywhere'): SQL
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:120`
+- **File:** `packages/core/src/modules/catalog/service.ts:129`
 - **Param `column`:** The column (a missing value reads as empty).
 - **Param `text`:** The text to find.
 - **Param `place`:** Where it must appear (anywhere by default).
@@ -755,7 +755,7 @@ Reads the first image of each listed product.
 readCoverImages(tx: TenantTransaction, productIds: readonly string[]): Promise<Map<string, MediaAsset>>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:451`
+- **File:** `packages/core/src/modules/catalog/service.ts:460`
 - **Param `tx`:** The store's transaction.
 - **Param `productIds`:** The listed products.
 - **Returns:** Each product's cover image, by product id (products without one are absent).
@@ -990,7 +990,7 @@ Moves products to a status (activate, archive, back to draft) in one go.
 setProductsStatus(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:578`
+- **File:** `packages/core/src/modules/catalog/service.ts:587`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -1029,7 +1029,7 @@ Saves a product: its fields, options and variants as sent. Variants sent with th
 updateProduct(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:351`
+- **File:** `packages/core/src/modules/catalog/service.ts:360`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves it (needs products: edit).
 - **Param `storeId`:** The store.

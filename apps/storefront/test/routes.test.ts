@@ -17,6 +17,13 @@ describe('readStorefrontRoute', () => {
       handle: 'قميص',
     });
     expect(readStorefrontRoute('/search', store)).toMatchObject({ page: 'search' });
+    // A content page (P3-06b).
+    expect(readStorefrontRoute('/en/pages/size-guide', store)).toEqual({
+      locale: 'en',
+      page: 'page',
+      handle: 'size-guide',
+      path: '/pages/size-guide',
+    });
   });
 
   it('reads another language from its prefix', () => {
@@ -35,6 +42,8 @@ describe('readStorefrontRoute', () => {
       '/ar/products/x',
       '/products',
       '/products/a/b',
+      '/pages',
+      '/pages/a/b',
       '/collections/%E0%A4%A',
       `/products/${'x'.repeat(300)}`,
       '/admin',

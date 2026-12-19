@@ -7,7 +7,7 @@
  * @module admin
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useBlocker, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { PRODUCT_LIMITS, isCollectionVisible } from '@zkzok/core/catalog/rules';
 import { useI18n } from '@zkzok/i18n/react';
 import {
@@ -25,12 +25,13 @@ import {
   Icon,
   IconButton,
   Input,
-  Skeleton,
   useToast,
 } from '@zkzok/ui';
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
   buildProductQueryKey,
+  isRecordMissing,
+  readFieldSaveError,
   shouldRetryUnlessMissing,
   useCatalogStoreAccess,
 } from '../catalog-shared.tsx';
@@ -40,14 +41,15 @@ import {
   saveCollection,
   type CollectionDetailsRecord,
 } from '../collections-api.ts';
-import { GraphqlRequestError } from '../graphql-client.ts';
 import type { ProductCatalog } from '../messages.ts';
-import { NotFoundPage } from '../pages.tsx';
 import { SeoCard } from '../product-editor/cards.tsx';
 import {
   ConfirmDialog,
+  EditorLoadState,
   LeaveGuardDialog,
+  submitCheckedForm,
   UnsavedChangesBar,
+  useLeaveGuard,
 } from '../product-editor/editor-chrome.tsx';
 import type { ProductFormErrors } from '../product-editor/form.ts';
 import { MediaCard } from '../product-editor/media-card.tsx';
@@ -78,19 +80,6 @@ export function readCollectionParams(params: unknown): {
     storeId: typeof record['storeId'] === 'string' ? record['storeId'] : '',
     collectionId: typeof record['collectionId'] === 'string' ? record['collectionId'] : null,
   };
-}
-
-/**
- * Turns a save refusal into the field it concerns, when the server named one.
- *
- * @param error - What the save threw.
- * @returns The problems by field, or `null` for a refusal not tied to a field.
- */
-function readCollectionSaveError(error: unknown): ProductFormErrors | null {
-  if (!(error instanceof GraphqlRequestError)) return null;
-  if (error.code === 'HANDLE_TAKEN') return { handle: 'handleTaken' };
-  if (error.code === 'VALIDATION' && error.field) return { [error.field]: 'invalid' };
-  return null;
 }
 
 /**
@@ -181,7 +170,7 @@ function CollectionEditor(): React.JSX.Element {
       }
     },
     onError: (error) => {
-      const refusal = readCollectionSaveError(error);
+      const refusal = readFieldSaveError(error);
       if (refusal) setErrors(refusal);
       showToast({
         variant: 'error',
@@ -206,37 +195,27 @@ function CollectionEditor(): React.JSX.Element {
   });
 
   const submit = (): void => {
-    const result = convertCollectionFormToInput(form, currency);
-    if ('errors' in result) {
-      setErrors(result.errors);
-      showToast({ variant: 'error', title: t('admin.productEditor.error.fixFields') });
-      return;
-    }
-    setErrors({});
-    save.mutate(result.input);
+    submitCheckedForm(
+      convertCollectionFormToInput(form, currency),
+      setErrors,
+      () => {
+        showToast({ variant: 'error', title: t('admin.productEditor.error.fixFields') });
+      },
+      (input) => {
+        save.mutate(input);
+      },
+    );
   };
 
-  const blocker = useBlocker({
-    shouldBlockFn: () => dirty && !save.isPending && !remove.isPending,
-    enableBeforeUnload: () => dirty,
-    withResolver: true,
-  });
+  const blocker = useLeaveGuard(dirty, save.isPending || remove.isPending);
 
-  if (record.error instanceof GraphqlRequestError && record.error.code === 'NOT_FOUND') {
-    return <NotFoundPage />;
-  }
-  if (store.error ?? record.error) {
+  if (!saved || !store.data || store.error || record.error) {
     return (
-      <Alert variant="destructive" title={t('admin.collectionEditor.error.load')} role="alert" />
-    );
-  }
-  if (!saved || !store.data) {
-    return (
-      <div className="flex flex-col gap-4" aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-48 w-full" />
-      </div>
+      <EditorLoadState
+        missing={isRecordMissing(record.error)}
+        failed={Boolean(store.error ?? record.error)}
+        errorTitle={t('admin.collectionEditor.error.load')}
+      />
     );
   }
 

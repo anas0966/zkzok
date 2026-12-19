@@ -6,7 +6,12 @@
  * location or who made a product.
  * @module online-store
  */
-import { runInPublicStoreContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
+import {
+  runInPublicStoreContext,
+  runInTenantContext,
+  type DatabaseClient,
+  type TenantTransaction,
+} from '@zkzok/db';
 import { z } from 'zod';
 import { parseServiceInput } from '../../errors.ts';
 import { OnlineStoreError } from './errors.ts';
@@ -53,6 +58,8 @@ import {
   type ShopperFilters,
   type StorefrontFacets,
 } from './product-filters.ts';
+import { findContentPageByHandle } from './content-pages.ts';
+import { translateContentPage, type StorefrontContentPage } from './page-rules.ts';
 import { verifyThemePreviewToken } from './preview.ts';
 import { readPublishedTheme, readThemePreview } from './themes.ts';
 import {
@@ -415,6 +422,28 @@ function describeCollection(
 }
 
 /**
+ * Tells whether a request carries a valid preview of this store (ADR-0022): the platform has
+ * a key, and the token is the store's and not expired. Anything else shows what is public.
+ *
+ * @param dependencies - The platform's preview key, if any.
+ * @param token - The token the request carries, if any.
+ * @param storeId - The store.
+ * @returns True for a valid preview.
+ * @see verifyThemePreviewToken - the check.
+ */
+function isThemePreviewAllowed(
+  dependencies: OnlineStoreDependencies,
+  token: string | undefined,
+  storeId: string,
+): boolean {
+  return Boolean(
+    token &&
+    dependencies.previewKey &&
+    verifyThemePreviewToken(dependencies.previewKey, token, storeId),
+  );
+}
+
+/**
  * Reads the public store in the shopper's language and market, with its published theme
  * settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).
  *
@@ -431,12 +460,9 @@ export async function readOnlineStore(
 ): Promise<StorefrontStore | null> {
   const parsed = parseOnlineStoreInput(SHOPPER_CHOICE, choice);
   // A valid preview shows the draft; anything else (no key, a bad or old token) the published.
-  const draft =
-    parsed.preview &&
-    dependencies.previewKey &&
-    verifyThemePreviewToken(dependencies.previewKey, parsed.preview, storeId)
-      ? await readThemePreview(dependencies.database, storeId)
-      : null;
+  const draft = isThemePreviewAllowed(dependencies, parsed.preview, storeId)
+    ? await readThemePreview(dependencies.database, storeId)
+    : null;
   return runShopperRead(dependencies, storeId, parsed, async (context) => {
     const published = draft ? null : await readPublishedTheme(context.tx);
     const settings = draft?.settings ?? published?.settings ?? {};
@@ -635,6 +661,45 @@ export async function findOnlineStoreCollection(
       readCollectionFacets(context, visible, shopper, filters),
     ]);
     return { collection: describeCollection(context, visible), products, facets };
+  });
+  return found ?? null;
+}
+
+/**
+ * Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or,
+ * with a valid preview of the store (ADR-0022), a hidden or scheduled one too.
+ *
+ * @param dependencies - Database, image links and the preview key.
+ * @param storeId - The store.
+ * @param handle - The page's address.
+ * @param choice - The language and market asked for, and a preview token.
+ * @returns The page and whether it is a preview, or null when the store is not public or the
+ *   page is not there (for the shopper).
+ * @throws OnlineStoreError naming a malformed field.
+ * @see translateContentPage - the texts in the shopper's language.
+ */
+export async function findOnlineStoreContentPage(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  handle: string,
+  choice: ShopperChoice = {},
+): Promise<{ page: StorefrontContentPage; preview: boolean } | null> {
+  const parsedHandle = parseOnlineStoreInput(HANDLE, handle);
+  const parsed = parseOnlineStoreInput(SHOPPER_CHOICE, choice);
+  const preview = isThemePreviewAllowed(dependencies, parsed.preview, storeId);
+  // A preview reads in the store's own context (hidden pages are never public).
+  const previewed = preview
+    ? await runInTenantContext(dependencies.database, { storeId }, (tx) =>
+        findContentPageByHandle(tx, parsedHandle),
+      )
+    : null;
+  const found = await runShopperRead(dependencies, storeId, parsed, async (context) => {
+    const page = previewed ?? (await findContentPageByHandle(context.tx, parsedHandle));
+    if (!page) return null;
+    return {
+      page: translateContentPage(page, context.locale, context.store.defaultLanguage),
+      preview,
+    };
   });
   return found ?? null;
 }

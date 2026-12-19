@@ -7,6 +7,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   OnlineStoreError,
   type findOnlineStoreCollection,
+  type findOnlineStoreContentPage,
   type findOnlineStoreProduct,
   type listOnlineStoreCollections,
   type listOnlineStoreProducts,
@@ -34,6 +35,7 @@ export interface OnlineStoreReads {
   readonly findOnlineStoreProduct: WithoutDependencies<typeof findOnlineStoreProduct>;
   readonly listOnlineStoreCollections: WithoutDependencies<typeof listOnlineStoreCollections>;
   readonly findOnlineStoreCollection: WithoutDependencies<typeof findOnlineStoreCollection>;
+  readonly findOnlineStoreContentPage: WithoutDependencies<typeof findOnlineStoreContentPage>;
 }
 
 /** What `registerStorefrontRoutes` needs. */
@@ -79,7 +81,7 @@ interface StorefrontRequest {
 
 /**
  * Registers the storefront's internal routes under `/storefront/v1`: the store, products, a
- * product, collections, a collection. Every request needs the token (401 otherwise, before
+ * product, collections, a collection, a content page (P3-06b). Every request needs the token (401 otherwise, before
  * any read); a malformed input answers 400 naming the field.
  *
  * @param app - The Fastify server.
@@ -141,6 +143,16 @@ export function registerStorefrontRoutes(
         sendFound(
           reply,
           await reads.findOnlineStoreCollection(
+            request.params.storeId,
+            request.params.handle ?? '',
+            request.query,
+          ),
+        ),
+      );
+      scope.get<StorefrontRequest>('/stores/:storeId/pages/:handle', async (request, reply) =>
+        sendFound(
+          reply,
+          await reads.findOnlineStoreContentPage(
             request.params.storeId,
             request.params.handle ?? '',
             request.query,

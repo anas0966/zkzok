@@ -775,6 +775,54 @@ p {
   margin-block-start: 0.75rem;
 }
 
+/* A content page (P3-06b): one column at a reading width, its own text in full colour. */
+.content-page {
+  max-inline-size: 45rem;
+  margin-inline: auto;
+  padding-block: 2rem 3rem;
+}
+
+.content-page .rte {
+  color: var(--foreground);
+  line-height: 1.7;
+}
+
+.content-page .rte :is(h2, h3) {
+  margin-block-start: 1.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.content-page .rte h2 {
+  font-size: 1.375rem;
+}
+
+.content-page .rte h3 {
+  font-size: 1.125rem;
+}
+
+.content-page .rte :is(ul, ol) {
+  padding-inline-start: 1.25rem;
+}
+
+.content-page .rte ul {
+  list-style: disc;
+}
+
+.content-page .rte ol {
+  list-style: decimal;
+}
+
+.content-page .rte a {
+  text-decoration: underline;
+}
+
+.content-page .rte blockquote {
+  border-inline-start: 3px solid var(--border);
+  padding-inline-start: 1rem;
+  color: var(--muted-foreground);
+}
+
 @media (min-width: 64rem) {
   .product {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);

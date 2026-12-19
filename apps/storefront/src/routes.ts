@@ -1,12 +1,13 @@
 /**
- * The storefront's addresses (P3-04a): the page a path asks for, and its language. The store's
+ * The storefront's addresses (P3-04a; content pages in P3-06b): the page a path asks for, and
+ * its language. The store's
  * default language has no prefix (`/products/x`); its others do (`/en/products/x`).
  * @module storefront
  */
 import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n/locales';
 
 /** The theme's page templates. */
-export type ThemePageName = 'index' | 'collection' | 'product' | 'search' | '404';
+export type ThemePageName = 'index' | 'collection' | 'product' | 'page' | 'search' | '404';
 
 /** What a path asks for. */
 export interface StorefrontRoute {
@@ -14,7 +15,7 @@ export interface StorefrontRoute {
   readonly locale: SupportedLocale;
   /** A theme page, or the search suggestions' JSON (P3-05a). */
   readonly page: ThemePageName | 'suggest';
-  /** The product's or collection's handle, decoded. */
+  /** The product's, collection's or content page's handle, decoded. */
   readonly handle?: string;
   /** The path without its language prefix, for links to the same page in another language. */
   readonly path: string;
@@ -25,6 +26,9 @@ export interface StoreLanguages {
   readonly locales: readonly SupportedLocale[];
   readonly defaultLocale: SupportedLocale;
 }
+
+/** The paths that name one item by its handle, and the page each opens. */
+const HANDLE_PAGES = { products: 'product', collections: 'collection', pages: 'page' } as const;
 
 /** The longest handle accepted (as the catalog stores them). */
 const MAX_HANDLE_LENGTH = 255;
@@ -85,14 +89,10 @@ export function readStorefrontRoute(pathname: string, store: StoreLanguages): St
   if (kind === 'search' && segment === 'suggest' && extra === undefined) {
     return { locale, page: 'suggest', path };
   }
-  if (
-    (kind === 'products' || kind === 'collections') &&
-    segment !== undefined &&
-    extra === undefined
-  ) {
+  if (Object.hasOwn(HANDLE_PAGES, kind) && segment !== undefined && extra === undefined) {
     const handle = readHandleSegment(segment);
     if (handle === null) return notFound;
-    return { locale, page: kind === 'products' ? 'product' : 'collection', handle, path };
+    return { locale, page: HANDLE_PAGES[kind as keyof typeof HANDLE_PAGES], handle, path };
   }
   return notFound;
 }

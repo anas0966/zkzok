@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-31 functions · calls into: catalog, core, db, design-tokens, identity, media, stores
+45 functions · calls into: audit, catalog, core, db, design-tokens, identity, media, stores
 
 ### `buildImageSources`
 
@@ -34,6 +34,23 @@ calculatePriceRange(prices: readonly StorefrontPrice[]): StorefrontPriceRange | 
 - **Calls:** —
 - **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
 
+### `checkContentPageLanguages`
+
+Checks a page's texts against the store's languages: none in a language it does not offer, and a title in its own.
+
+```ts
+checkContentPageLanguages(page: ParsedContentPage, store: { readonly languages: readonly string[]; readonly defaultLanguage: string }): void
+```
+
+- **File:** `packages/core/src/modules/online-store/page-rules.ts:109`
+- **Param `page`:** The checked input.
+- **Param `store`:** The store's languages.
+- **Param `store.languages`:** The languages it offers.
+- **Param `store.defaultLanguage`:** Its own language.
+- **Throws:** ContentPageError `VALIDATION` naming the text (`title.fr`, `title.ar`).
+- **Calls:** —
+- **Called by:** [`online-store.createContentPage`](online-store.md#createcontentpage), [`online-store.updateContentPage`](online-store.md#updatecontentpage)
+
 ### `chooseAccentForeground`
 
 Chooses the text colour on a button colour: whichever of white or black contrasts more.
@@ -42,12 +59,30 @@ Chooses the text colour on a button colour: whichever of white or black contrast
 chooseAccentForeground(hex: string): AccentForeground
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:143`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:165`
 - **Param `hex`:** The button colour, `#rrggbb`.
 - **Returns:** `light` for white text, `dark` for black.
 - **Calls:** [`design-tokens.calculateContrastRatio`](design-tokens.md#calculatecontrastratio)
 - **Called by:** [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
 - **See:** `calculateContrastRatio` — the WCAG ratio, shared with the design tokens' check.
+
+### `chooseLocalizedText`
+
+Picks a text in the shopper's language, or the store's when that one is missing. An empty text counts as missing, so it falls back like an absent one.
+
+```ts
+chooseLocalizedText(text: Partial<Record<string, string | undefined>> | undefined, locale: string, defaultLocale: string): string | null
+```
+
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:30`
+- **Param `text`:** The text by language.
+- **Param `locale`:** The shopper's language.
+- **Param `defaultLocale`:** The store's language.
+- **Returns:** The text, or null when neither language has one.
+- **Calls:** —
+- **Called by:** [`online-store.translateContentPage`](online-store.md#translatecontentpage), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
+- **See:** `translateThemeSettings` — the theme's texts.
+- **See:** `translateContentPage` — a content page's texts (P3-06b).
 
 ### `chooseStorefrontLocale`
 
@@ -113,6 +148,25 @@ convertShopperFilters(filters: ShopperFilters, currency: StoreCurrency): Product
 - **Called by:** [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters)
 - **See:** `parseMinorUnits` — the typed amount.
 
+### `createContentPage`
+
+Creates a page; a taken link gets a number appended.
+
+```ts
+createContentPage(client: DatabaseClient, userId: string, storeId: string, input: ContentPageInput): Promise<ContentPage>
+```
+
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:188`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who creates it (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `input`:** Its texts by language, link, visibility and listing.
+- **Returns:** The page.
+- **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `LIMIT_REACHED`.
+- **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.checkContentPageLanguages`](online-store.md#checkcontentpagelanguages), [`online-store.parseContentPageInput`](online-store.md#parsecontentpageinput)
+- **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+- **See:** `updateContentPage` — saving it again.
+
 ### `createThemePreview`
 
 Issues a preview of the store's draft for the editor's frame (ADR-0022): a token signed for this store, good for 30 minutes.
@@ -163,6 +217,24 @@ createThemePreviewToken(key: Buffer, storeId: string, now: Date = new Date()): {
 - **Called by:** [`online-store.createThemePreview`](online-store.md#createthemepreview)
 - **See:** `verifyThemePreviewToken` — its check.
 
+### `deleteContentPages`
+
+Deletes pages; ids not in the store are ignored.
+
+```ts
+deleteContentPages(client: DatabaseClient, userId: string, storeId: string, pageIds: readonly string[]): Promise<{ deleted: number; titles: string[] }>
+```
+
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:272`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who deletes them (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `pageIds`:** The pages (up to 250).
+- **Returns:** How many were deleted, and their titles in the store's language (for the audit log).
+- **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.parseContentPageIds`](online-store.md#parsecontentpageids)
+- **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+
 ### `describeProductFacets`
 
 Describes the catalog's counts for the theme: labels in the shopper's language (from the products' translations, else the store's), chosen values, and the price bounds as money.
@@ -180,6 +252,40 @@ describeProductFacets(facets: ProductFacets, filters: ShopperFilters, translatio
 - **Calls:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
 - **Called by:** —
 
+### `findContentPage`
+
+Reads a page for the editor.
+
+```ts
+findContentPage(client: DatabaseClient, userId: string, storeId: string, pageId: string): Promise<ContentPage>
+```
+
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:167`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs settings: view).
+- **Param `storeId`:** The store.
+- **Param `pageId`:** The page.
+- **Returns:** The page.
+- **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+
+### `findContentPageByHandle`
+
+Reads a page by its address, in whatever context the transaction is: the public one sees visible pages only (its read policy), the store's own every page (a preview).
+
+```ts
+findContentPageByHandle(tx: TenantTransaction, handle: string): Promise<ContentPage | null>
+```
+
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:331`
+- **Param `tx`:** A public store transaction, or the store's own.
+- **Param `handle`:** The page's address.
+- **Returns:** The page, or null when the context does not see one with it.
+- **Calls:** —
+- **Called by:** [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage)
+- **See:** `findOnlineStoreContentPage` — its caller.
+
 ### `findOnlineStoreCollection`
 
 Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).
@@ -192,7 +298,7 @@ findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string
 } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:616`
+- **File:** `packages/core/src/modules/online-store/service.ts:642`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The collection's address.
@@ -202,6 +308,25 @@ findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string
 - **Calls:** [`catalog.findVisibleCollection`](catalog.md#findvisiblecollection), [`online-store.convertShopperFilters`](online-store.md#convertshopperfilters), [`online-store.readProductFilters`](online-store.md#readproductfilters)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
+### `findOnlineStoreContentPage`
+
+Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or, with a valid preview of the store (ADR-0022), a hidden or scheduled one too.
+
+```ts
+findOnlineStoreContentPage(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>
+```
+
+- **File:** `packages/core/src/modules/online-store/service.ts:681`
+- **Param `dependencies`:** Database, image links and the preview key.
+- **Param `storeId`:** The store.
+- **Param `handle`:** The page's address.
+- **Param `choice`:** The language and market asked for, and a preview token.
+- **Returns:** The page and whether it is a preview, or null when the store is not public or the page is not there (for the shopper).
+- **Throws:** OnlineStoreError naming a malformed field.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.findContentPageByHandle`](online-store.md#findcontentpagebyhandle), [`online-store.translateContentPage`](online-store.md#translatecontentpage)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `translateContentPage` — the texts in the shopper's language.
+
 ### `findOnlineStoreProduct`
 
 Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.
@@ -210,7 +335,7 @@ Reads a product page: texts and options in the shopper's language (the store's w
 findOnlineStoreProduct(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:508`
+- **File:** `packages/core/src/modules/online-store/service.ts:534`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The product's address.
@@ -236,6 +361,23 @@ isVariantAvailable(variant: { readonly trackQuantity: boolean; readonly continue
 - **Calls:** —
 - **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
 
+### `listContentPages`
+
+Lists the store's pages, newest change first (screen 94).
+
+```ts
+listContentPages(client: DatabaseClient, userId: string, storeId: string): Promise<ContentPage[]>
+```
+
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:143`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The pages.
+- **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+
 ### `listOnlineStoreCollections`
 
 Lists the visible collections.
@@ -244,7 +386,7 @@ Lists the visible collections.
 listOnlineStoreCollections(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:591`
+- **File:** `packages/core/src/modules/online-store/service.ts:617`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** Language and market.
@@ -261,7 +403,7 @@ Lists published products as cards: a search (Arabic folded, P2-12), an order, a 
 listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:479`
+- **File:** `packages/core/src/modules/online-store/service.ts:505`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `request`:** Language, market, search, order and page.
@@ -279,7 +421,7 @@ Lists the images settings use, so they can be checked as the store's own and ope
 listThemeSettingsMedia(settings: ThemeSettings): string[]
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:125`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:147`
 - **Param `settings`:** The settings.
 - **Returns:** The image ids, each once.
 - **Calls:** —
@@ -302,6 +444,37 @@ listThemeVersions(client: DatabaseClient, userId: string, storeId: string): Prom
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 
+### `parseContentPageIds`
+
+Validates the ids of a bulk action.
+
+```ts
+parseContentPageIds(ids: readonly string[]): string[]
+```
+
+- **File:** `packages/core/src/modules/online-store/page-rules.ts:95`
+- **Param `ids`:** The pages.
+- **Returns:** The ids.
+- **Throws:** ContentPageError `VALIDATION` (`ids`).
+- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
+- **Called by:** [`online-store.deleteContentPages`](online-store.md#deletecontentpages), [`online-store.setContentPagesPublished`](online-store.md#setcontentpagespublished)
+
+### `parseContentPageInput`
+
+Validates a content page's input, naming the first field at fault.
+
+```ts
+parseContentPageInput(input: ContentPageInput): ParsedContentPage
+```
+
+- **File:** `packages/core/src/modules/online-store/page-rules.ts:80`
+- **Param `input`:** The input.
+- **Returns:** The checked input.
+- **Throws:** ContentPageError `VALIDATION` naming the field (`bodyHtml.ar`).
+- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
+- **Called by:** [`online-store.createContentPage`](online-store.md#createcontentpage), [`online-store.updateContentPage`](online-store.md#updatecontentpage)
+- **See:** `checkContentPageLanguages` — its languages, once the store is known.
+
 ### `parseThemeSettings`
 
 Validates settings a merchant saves.
@@ -310,7 +483,7 @@ Validates settings a merchant saves.
 parseThemeSettings(input: unknown): ThemeSettings
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:96`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:118`
 - **Param `input`:** What was sent.
 - **Returns:** The settings, trimmed and colours in lower case.
 - **Throws:** ThemeError `VALIDATION` naming the field (`hero.heading.ar`).
@@ -343,13 +516,13 @@ Reads the public store in the shopper's language and market, with its published 
 readOnlineStore(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:427`
+- **File:** `packages/core/src/modules/online-store/service.ts:456`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** The language and market asked for (the store's defaults otherwise).
 - **Returns:** The store, or null when it is not public.
 - **Throws:** OnlineStoreError `storeId`, `locale`, `market`.
-- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.readThemePreview`](online-store.md#readthemepreview), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings), [`online-store.verifyThemePreviewToken`](online-store.md#verifythemepreviewtoken)
+- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.readThemePreview`](online-store.md#readthemepreview), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `readProductFilters`
@@ -390,7 +563,7 @@ Reads settings stored earlier, key by key: a key that no longer fits the schema 
 readStoredThemeSettings(value: unknown): ThemeSettings
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:107`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:129`
 - **Param `value`:** The stored JSON.
 - **Returns:** The settings still valid.
 - **Calls:** —
@@ -429,6 +602,19 @@ readThemePreview(client: DatabaseClient, storeId: string): Promise<{ readonly se
 - **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
 - **See:** `readOnlineStore` — its only caller, after `verifyThemePreviewToken`.
 
+### `registerContentPageGraphql`
+
+Adds the content page queries and mutations to the schema.
+
+```ts
+registerContentPageGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/online-store/content-pages-graphql.ts:107`
+- **Calls:** [`audit.buildAuditNameList`](audit.md#buildauditnamelist), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`online-store.createContentPage`](online-store.md#createcontentpage), [`online-store.deleteContentPages`](online-store.md#deletecontentpages), [`online-store.findContentPage`](online-store.md#findcontentpage), [`online-store.listContentPages`](online-store.md#listcontentpages), [`online-store.setContentPagesPublished`](online-store.md#setcontentpagespublished), [`online-store.updateContentPage`](online-store.md#updatecontentpage), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
+- **See:** `registerOnlineStoreGraphql` — its caller.
+
 ### `registerOnlineStoreGraphql`
 
 Registers the online store's types and fields on the shared builder.
@@ -437,9 +623,9 @@ Registers the online store's types and fields on the shared builder.
 registerOnlineStoreGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/online-store/graphql.ts:77`
+- **File:** `packages/core/src/modules/online-store/graphql.ts:80`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`identity.listUserProfiles`](identity.md#listuserprofiles), [`online-store.createThemePreview`](online-store.md#createthemepreview), [`online-store.listThemeVersions`](online-store.md#listthemeversions), [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readThemeDraft`](online-store.md#readthemedraft), [`online-store.saveThemeDraft`](online-store.md#savethemedraft)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`identity.listUserProfiles`](identity.md#listuserprofiles), [`online-store.createThemePreview`](online-store.md#createthemepreview), [`online-store.listThemeVersions`](online-store.md#listthemeversions), [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readThemeDraft`](online-store.md#readthemedraft), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.saveThemeDraft`](online-store.md#savethemedraft), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
 
@@ -461,6 +647,47 @@ saveThemeDraft(client: DatabaseClient, userId: string, storeId: string, input: u
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.parseThemeSettings`](online-store.md#parsethemesettings)
 - **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 - **See:** `parseThemeSettings` — what may be saved.
+
+### `setContentPagesPublished`
+
+Shows or hides pages on the online store in one go.
+
+```ts
+setContentPagesPublished(client: DatabaseClient, userId: string, storeId: string, pageIds: readonly string[], published: boolean): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:303`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who changes them (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `pageIds`:** The pages (up to 250); ids not in the store are ignored.
+- **Param `published`:** Shown or hidden.
+- **Returns:** How many changed.
+- **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.parseContentPageIds`](online-store.md#parsecontentpageids)
+- **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+
+### `translateContentPage`
+
+Picks a page's texts in the shopper's language, each falling back to the store's; the listing's title falls back to the page's.
+
+```ts
+translateContentPage(page: { readonly handle: string; readonly title: LocalizedTexts; readonly bodyHtml: LocalizedTexts; readonly seoTitle: LocalizedTexts; readonly seoDescription: LocalizedTexts; }, locale: string, defaultLocale: string): StorefrontContentPage
+```
+
+- **File:** `packages/core/src/modules/online-store/page-rules.ts:147`
+- **Param `page`:** The page as saved.
+- **Param `page.handle`:** Its address.
+- **Param `page.title`:** Its titles.
+- **Param `page.bodyHtml`:** Its contents.
+- **Param `page.seoTitle`:** Its listing titles.
+- **Param `page.seoDescription`:** Its listing descriptions.
+- **Param `locale`:** The shopper's language.
+- **Param `defaultLocale`:** The store's language.
+- **Returns:** The page to render.
+- **Calls:** [`online-store.chooseLocalizedText`](online-store.md#chooselocalizedtext)
+- **Called by:** [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage)
+- **See:** `chooseLocalizedText` — each text.
 
 ### `translateProductTexts`
 
@@ -485,15 +712,35 @@ Shows settings in the shopper's language: each text in it, else in the store's l
 translateThemeSettings(settings: ThemeSettings, locale: StorefrontLanguage, defaultLocale: StorefrontLanguage, images: ReadonlyMap<string, StorefrontImage>): PublicThemeSettings
 ```
 
-- **File:** `packages/core/src/modules/online-store/theme-settings.ts:185`
+- **File:** `packages/core/src/modules/online-store/theme-settings.ts:207`
 - **Param `settings`:** The published settings.
 - **Param `locale`:** The shopper's language.
 - **Param `defaultLocale`:** The store's language.
 - **Param `images`:** The settings' images that are ready, by id.
 - **Returns:** The settings to render.
-- **Calls:** [`online-store.chooseAccentForeground`](online-store.md#chooseaccentforeground)
+- **Calls:** [`online-store.chooseAccentForeground`](online-store.md#chooseaccentforeground), [`online-store.chooseLocalizedText`](online-store.md#chooselocalizedtext)
 - **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
 - **See:** `chooseAccentForeground` — the text on the button colour.
+
+### `updateContentPage`
+
+Saves a page as sent. The link changes only when one is sent; a taken one is refused, since the merchant chose it.
+
+```ts
+updateContentPage(client: DatabaseClient, userId: string, storeId: string, pageId: string, input: ContentPageInput): Promise<ContentPage>
+```
+
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:233`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves it (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `pageId`:** The page.
+- **Param `input`:** Its texts by language, link, visibility and listing.
+- **Returns:** The page.
+- **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `HANDLE_TAKEN`.
+- **Calls:** [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.checkContentPageLanguages`](online-store.md#checkcontentpagelanguages), [`online-store.parseContentPageInput`](online-store.md#parsecontentpageinput)
+- **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+- **See:** `createContentPage` — the first save.
 
 ### `verifyThemePreviewToken`
 
@@ -510,5 +757,5 @@ verifyThemePreviewToken(key: Buffer, token: string, storeId: string, now: Date =
 - **Param `now`:** The current time.
 - **Returns:** Whether the draft may be shown.
 - **Calls:** —
-- **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
+- **Called by:** —
 - **See:** `createThemePreviewToken` — the token.

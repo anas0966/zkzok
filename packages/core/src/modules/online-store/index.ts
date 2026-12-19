@@ -7,6 +7,7 @@
 export * from './rules.ts';
 export {
   findOnlineStoreCollection,
+  findOnlineStoreContentPage,
   findOnlineStoreProduct,
   listOnlineStoreCollections,
   listOnlineStoreProducts,
@@ -26,6 +27,7 @@ export {
 } from './service.ts';
 export {
   chooseAccentForeground,
+  chooseLocalizedText,
   listThemeSettingsMedia,
   parseThemeSettings,
   readStoredThemeSettings,
@@ -38,7 +40,30 @@ export {
   type ThemeSettings,
   type ThemeSettingsInput,
 } from './theme-settings.ts';
-export { themeDrafts, themeVersionMedia, themeVersions } from './schema.ts';
+export {
+  storePages,
+  themeDrafts,
+  themeVersionMedia,
+  themeVersions,
+  type LocalizedTexts,
+} from './schema.ts';
+export {
+  createContentPage,
+  deleteContentPages,
+  findContentPage,
+  listContentPages,
+  setContentPagesPublished,
+  updateContentPage,
+  type ContentPage,
+} from './content-pages.ts';
+export {
+  ContentPageError,
+  PAGE_LIMITS,
+  translateContentPage,
+  type ContentPageErrorCode,
+  type ContentPageInput,
+  type StorefrontContentPage,
+} from './page-rules.ts';
 export {
   createThemePreview,
   listThemeVersions,

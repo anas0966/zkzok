@@ -60,19 +60,24 @@ export function useOnlineStoreAccess(storeId: string): OnlineStoreAccess {
 }
 
 /**
- * The online store's header: its title, its address, "View store", and its sections.
+ * The online store's header: its title, its address, "View store", and its sections (themes,
+ * and content pages since P3-06b).
  *
  * @param props - The store.
  * @param props.storeId - The store.
  * @param props.store - The store, once read.
+ * @param props.action - The section's own button, if any.
  * @returns The header.
  */
-function OnlineStoreHeader({
+export function OnlineStoreHeader({
   storeId,
   store,
+  action,
 }: {
   readonly storeId: string;
   readonly store: OnlineStoreContext | null | undefined;
+  /** The section's own button (e.g. "Add page"), beside "View store". */
+  readonly action?: ReactNode;
 }): React.JSX.Element {
   const { t } = useI18n<OnlineStoreCatalog>();
   return (
@@ -88,18 +93,24 @@ function OnlineStoreHeader({
             )}
           </p>
         </div>
-        {store && (
-          <Button variant="outline" icon="eye" asChild>
-            <a href={store.storefrontUrl} target="_blank" rel="noopener">
-              {t('onlineStore.viewStore')}
-            </a>
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {store && (
+            <Button variant="outline" icon="eye" asChild>
+              <a href={store.storefrontUrl} target="_blank" rel="noopener">
+                {t('onlineStore.viewStore')}
+              </a>
+            </Button>
+          )}
+          {action}
+        </div>
       </header>
       <SectionNav
         label={t('onlineStore.nav.label')}
         storeId={storeId}
-        items={[{ to: '/s/$storeId/online-store', label: t('onlineStore.nav.themes') }]}
+        items={[
+          { to: '/s/$storeId/online-store', label: t('onlineStore.nav.themes'), exact: true },
+          { to: '/s/$storeId/online-store/pages', label: t('onlineStore.nav.pages') },
+        ]}
       />
     </>
   );

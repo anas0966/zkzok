@@ -282,13 +282,15 @@ async function readFeaturedProducts(
 }
 
 /**
- * Reads a store's page: the page's data and its template. A product or collection that is not
- * public renders the not-found template (status 404).
+ * Reads a store's page: the page's data and its template. A product, collection or content
+ * page that is not public renders the not-found template (status 404).
  *
  * @param api - The platform API client.
  * @param theme - The store's theme.
  * @param store - The public store.
  * @param url - The request URL.
+ * @param previewToken - The theme preview token the request carries (ADR-0022): a hidden
+ *   content page shows when the platform accepts it.
  * @returns The page.
  * @throws PlatformApiUnavailableError when the platform cannot answer.
  * @see readStorefrontRoute - which page a path asks for.
@@ -300,6 +302,7 @@ export async function renderStorefrontPage(
   theme: Theme,
   store: PlatformStore,
   url: URL,
+  previewToken?: string,
 ): Promise<StorefrontPage> {
   const route = readStorefrontRoute(url.pathname, store);
   const { locale } = route;
@@ -390,6 +393,20 @@ export async function renderStorefrontPage(
             ...describeProductChoice(product, url.searchParams, locale, translateTitle),
             related_products: buildRelatedCards(related, product.handle),
           },
+        };
+      }
+      case 'page': {
+        const found = await api.findContentPage(store.id, route.handle ?? '', {
+          ...choice,
+          ...(previewToken ? { preview: previewToken } : {}),
+        });
+        if (!found) return buildNotFoundPage();
+        return {
+          page: 'page',
+          status: 200,
+          title: `${found.page.seo.title} – ${store.name}`,
+          description: found.page.seo.description,
+          objects: { page: found.page },
         };
       }
       case 'search': {

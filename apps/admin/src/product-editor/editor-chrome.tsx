@@ -1,11 +1,16 @@
 /**
- * Pieces every catalog editor shares (Figma 18 and 65): the unsaved-changes bar, the dialog
- * that asks before leaving with unsaved changes, and a confirmation for destructive actions.
+ * Pieces every editor shares (products and collections, Figma 18 and 65; content pages, P3-06b):
+ * what shows before the form (not found, cannot load, loading), the unsaved-changes bar, the
+ * guard and dialog that ask before leaving with unsaved changes, and a confirmation for
+ * destructive actions.
  * @module admin
  */
+import { useBlocker } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
-import { Button, Dialog, DialogContent, Icon } from '@zkzok/ui';
+import { Alert, Button, Dialog, DialogContent, Icon, Skeleton } from '@zkzok/ui';
 import type { ProductCatalog } from '../messages.ts';
+import { NotFoundPage } from '../pages.tsx';
+import type { ProductFormErrors } from './form.ts';
 
 /** Props of `UnsavedChangesBar`. */
 export interface UnsavedChangesBarProps {
@@ -54,6 +59,22 @@ export interface LeaveBlocker {
   readonly status: string;
   readonly reset?: (() => void) | undefined;
   readonly proceed?: (() => void) | undefined;
+}
+
+/**
+ * Holds the person on the editor while it has unsaved changes: in-app navigation asks first
+ * (`LeaveGuardDialog`), and the browser warns before the tab closes.
+ *
+ * @param unsaved - Whether the form differs from what is saved.
+ * @param busy - Whether a save or deletion is running (it navigates on its own).
+ * @returns The blocker for `LeaveGuardDialog`.
+ */
+export function useLeaveGuard(unsaved: boolean, busy: boolean): LeaveBlocker {
+  return useBlocker({
+    shouldBlockFn: () => unsaved && !busy,
+    enableBeforeUnload: () => unsaved,
+    withResolver: true,
+  });
 }
 
 /**
@@ -148,5 +169,66 @@ export function ConfirmDialog({
         }
       />
     </Dialog>
+  );
+}
+
+/**
+ * Saves a form once it has been checked: the problems by field show and nothing is sent, or
+ * the problems clear and the input is saved (products, collections, content pages).
+ *
+ * @param result - The checked form: its input, or its problems by field.
+ * @param setErrors - Shows the problems by field.
+ * @param onInvalid - What else to do for a refused form (e.g. a toast).
+ * @param save - Saves the input.
+ */
+export function submitCheckedForm<Input>(
+  result: { readonly input: Input } | { readonly errors: ProductFormErrors },
+  setErrors: (errors: ProductFormErrors) => void,
+  onInvalid: () => void,
+  save: (input: Input) => void,
+): void {
+  if ('errors' in result) {
+    setErrors(result.errors);
+    onInvalid();
+    return;
+  }
+  setErrors({});
+  save(result.input);
+}
+
+/**
+ * What an editor shows until its form can: the not-found page for a record that is not there
+ * (or not the person's), an alert when it cannot load, or placeholders while it loads.
+ *
+ * @param props - The editor's state and its alert.
+ * @param props.missing - Whether the record is not there.
+ * @param props.failed - Whether the record or its store could not load.
+ * @param props.errorTitle - The alert's text.
+ * @param props.cards - How many card placeholders to show while loading.
+ * @returns The state.
+ * @see isRecordMissing - `missing`.
+ */
+export function EditorLoadState({
+  missing,
+  failed,
+  errorTitle,
+  cards = 1,
+}: {
+  readonly missing: boolean;
+  readonly failed: boolean;
+  readonly errorTitle: string;
+  readonly cards?: number;
+}): React.JSX.Element {
+  const { t } = useI18n<ProductCatalog>();
+  if (missing) return <NotFoundPage />;
+  if (failed) return <Alert variant="destructive" title={errorTitle} role="alert" />;
+  return (
+    <div className="flex flex-col gap-4" aria-busy="true">
+      <span className="sr-only">{t('common.loading')}</span>
+      <Skeleton className="h-8 w-64" />
+      {Array.from({ length: cards }, (_, card) => (
+        <Skeleton key={card} className="h-48 w-full" />
+      ))}
+    </div>
   );
 }

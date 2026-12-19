@@ -1,7 +1,8 @@
 /**
  * The online store's part of the admin GraphQL API (P3-06a): the theme draft the editor
- * (19) edits, its published versions, saving and publishing, and a preview of the draft for
- * the editor's frame (ADR-0022). Theme settings belong to the `settings` area until P3-10.
+ * (19) edits, its published versions, saving and publishing (recorded in the activity log),
+ * and a preview of the draft for the editor's frame (ADR-0022); content pages are added by
+ * `registerContentPageGraphql` (P3-06b). Theme settings belong to the `settings` area until P3-10.
  * @module online-store
  */
 import {
@@ -12,6 +13,8 @@ import {
 } from '../../graphql/builder.ts';
 import { MediaImageType } from '../catalog/index.ts';
 import { listUserProfiles } from '../identity/index.ts';
+import { runStoreAudited } from '../stores/index.ts';
+import { registerContentPageGraphql } from './content-pages-graphql.ts';
 import {
   createThemePreview,
   listThemeVersions,
@@ -75,6 +78,7 @@ const ThemePreviewType = builder
  * @see createGraphqlSchema - where it is called.
  */
 export function registerOnlineStoreGraphql(): void {
+  registerContentPageGraphql();
   builder.queryFields((t) => ({
     themeDraft: t.field({
       type: ThemeDraftType,
@@ -134,8 +138,12 @@ export function registerOnlineStoreGraphql(): void {
       args: { storeId: t.arg.id({ required: true }) },
       resolve: async (_root, { storeId }, context) => {
         const signedIn = requireViewer(context);
-        await publishTheme(signedIn.database, signedIn.viewer.userId, storeId).catch(
-          rethrowAsGraphqlError,
+        // Publishing changes what every shopper sees: recorded in the activity log (P3-06b).
+        await runStoreAudited(
+          context,
+          storeId,
+          (client, userId) => publishTheme(client, userId, storeId),
+          ({ version }) => ({ action: 'onlineStore.themePublished', details: { version } }),
         );
         return readThemeDraft(signedIn.database, signedIn.viewer.userId, storeId).catch(
           rethrowAsGraphqlError,

@@ -510,7 +510,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 534,
+      "line": 535,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86 with the activity log's messages.",
       "params": [],
@@ -858,6 +858,37 @@
       ]
     },
     {
+      "id": "admin.buildContentPageQueryKey",
+      "name": "buildContentPageQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/content-pages-api.ts",
+      "line": 69,
+      "signature": "(storeId: string, pageId?: string): unknown[]",
+      "summary": "The query key of the store's pages, or of one page.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "pageId",
+          "description": "One page, if any."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildOnlineStoreQueryKey",
+          "reason": "the online store's keys."
+        }
+      ],
+      "calls": [
+        "admin.buildOnlineStoreQueryKey"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildContentSecurityPolicy",
       "name": "buildContentSecurityPolicy",
       "module": "admin",
@@ -1012,6 +1043,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.buildContentPageQueryKey",
         "admin.useOnlineStoreAccess"
       ]
     },
@@ -1150,6 +1182,42 @@
         "admin.buildCsv",
         "admin.formatVariantLabel"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.BulkVisibilityBar",
+      "name": "BulkVisibilityBar",
+      "module": "admin",
+      "file": "apps/admin/src/list-screen.tsx",
+      "line": 342,
+      "signature": "({ screen, messages, pending, onPublish, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onPublish: (published: boolean) => void; }): React.JSX.Element | null",
+      "summary": "The bar of bulk actions on the chosen rows: show, hide and delete (once confirmed).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The list's state, its messages and the actions."
+        },
+        {
+          "name": "props.screen",
+          "description": "The list's state (its chosen rows)."
+        },
+        {
+          "name": "props.messages",
+          "description": "The list's messages (`bulk.*`, `delete`)."
+        },
+        {
+          "name": "props.pending",
+          "description": "Whether showing or hiding runs."
+        },
+        {
+          "name": "props.onPublish",
+          "description": "Shows (true) or hides (false) the chosen rows."
+        }
+      ],
+      "returns": "The bar, or nothing when no row is chosen.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -1382,7 +1450,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 260,
+      "line": 268,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1458,7 +1526,7 @@
       "name": "CollectionEditorPage",
       "module": "admin",
       "file": "apps/admin/src/collection-editor/page.tsx",
-      "line": 101,
+      "line": 90,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 65 with the products section's messages.",
       "params": [],
@@ -1528,7 +1596,7 @@
       "name": "CollectionsPage",
       "module": "admin",
       "file": "apps/admin/src/collections-page.tsx",
-      "line": 208,
+      "line": 200,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 64 with the products section's messages.",
       "params": [],
@@ -1543,7 +1611,7 @@
       "name": "ConfirmDialog",
       "module": "admin",
       "file": "apps/admin/src/product-editor/editor-chrome.tsx",
-      "line": 117,
+      "line": 138,
       "signature": "({ open, onOpenChange, title, description, confirmLabel, pending, onConfirm, }: ConfirmDialogProps): React.JSX.Element",
       "summary": "Asks to confirm a destructive action (delete, remove), with Cancel beside it.",
       "params": [
@@ -1583,6 +1651,36 @@
       "calledBy": [
         "admin.TwoFactorSetupPage"
       ]
+    },
+    {
+      "id": "admin.ContentPageEditorPage",
+      "name": "ContentPageEditorPage",
+      "module": "admin",
+      "file": "apps/admin/src/content-page-editor.tsx",
+      "line": 92,
+      "signature": "(): React.JSX.Element",
+      "summary": "The editor with the online store's and the editors' shared messages (the unsaved bar, the rich text toolbar and the search listing come from the product editor).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ContentPagesPage",
+      "name": "ContentPagesPage",
+      "module": "admin",
+      "file": "apps/admin/src/content-pages-page.tsx",
+      "line": 116,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 94 with the online store's messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.convertCollectionFormToInput",
@@ -1678,6 +1776,54 @@
       "calledBy": [
         "admin.convertCollectionFormToInput"
       ]
+    },
+    {
+      "id": "admin.convertContentPageFormToInput",
+      "name": "convertContentPageFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/content-page-form.ts",
+      "line": 160,
+      "signature": "(form: ContentPageForm, defaultLanguage: string): { readonly input: ContentPageInput } | { readonly errors: ProductFormErrors }",
+      "summary": "Checks the form and turns it into what the API saves.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "defaultLanguage",
+          "description": "The store's language, whose title is needed."
+        }
+      ],
+      "returns": "The input, or the problems by field (`title.ar`), as the server names them.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.parseLocalDateTime"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.convertContentPageToForm",
+      "name": "convertContentPageToForm",
+      "module": "admin",
+      "file": "apps/admin/src/content-page-form.ts",
+      "line": 77,
+      "signature": "(page: SavedContentPage): ContentPageForm",
+      "summary": "Turns a saved page into the editor's form.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The page as the API sends it."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.formatLocalDateTime"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.convertFormToInput",
@@ -1981,7 +2127,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 539,
+      "line": 551,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2052,6 +2198,21 @@
       "calls": [
         "admin.createConditionForm"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.createEmptyContentPageForm",
+      "name": "createEmptyContentPageForm",
+      "module": "admin",
+      "file": "apps/admin/src/content-page-form.ts",
+      "line": 44,
+      "signature": "(): ContentPageForm",
+      "summary": "The form of a new page: shown, with no texts.",
+      "params": [],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -2229,6 +2390,42 @@
       "calledBy": []
     },
     {
+      "id": "admin.DeleteRowsDialog",
+      "name": "DeleteRowsDialog",
+      "module": "admin",
+      "file": "apps/admin/src/list-screen.tsx",
+      "line": 302,
+      "signature": "({ screen, messages, pending, onConfirm, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onConfirm: (ids: readonly string[]) => void; }): React.JSX.Element",
+      "summary": "The dialog that confirms deleting the rows waiting for it.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The waiting rows, the list's messages and the deletion."
+        },
+        {
+          "name": "props.screen",
+          "description": "The list's state (`deleting`)."
+        },
+        {
+          "name": "props.messages",
+          "description": "The list's messages (`deleteDialog.title|body|confirm`)."
+        },
+        {
+          "name": "props.pending",
+          "description": "Whether the deletion runs."
+        },
+        {
+          "name": "props.onConfirm",
+          "description": "Deletes the rows."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.deleteStoreCollections",
       "name": "deleteStoreCollections",
       "module": "admin",
@@ -2244,6 +2441,32 @@
         {
           "name": "ids",
           "description": "The collections."
+        }
+      ],
+      "returns": "How many were deleted.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.deleteStoreContentPages",
+      "name": "deleteStoreContentPages",
+      "module": "admin",
+      "file": "apps/admin/src/content-pages-api.ts",
+      "line": 141,
+      "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
+      "summary": "Deletes pages.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ids",
+          "description": "The pages."
         }
       ],
       "returns": "How many were deleted.",
@@ -2285,7 +2508,7 @@
       "name": "describeCollectionRules",
       "module": "admin",
       "file": "apps/admin/src/collections-page.tsx",
-      "line": 104,
+      "line": 96,
       "signature": "(t: Translate, collection: Pick<CollectionRecord, 'kind' | 'match' | 'conditions' | 'publishAt'>, currency: StoreCurrency, locale: SupportedLocale): string | null",
       "summary": "Describes a collection's conditions, or when it becomes visible (a manual collection).",
       "params": [
@@ -2461,6 +2684,49 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.EditorLoadState",
+      "name": "EditorLoadState",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/editor-chrome.tsx",
+      "line": 211,
+      "signature": "({ missing, failed, errorTitle, cards = 1, }: { readonly missing: boolean; readonly failed: boolean; readonly errorTitle: string; readonly cards?: number; }): React.JSX.Element",
+      "summary": "What an editor shows until its form can: the not-found page for a record that is not there (or not the person's), an alert when it cannot load, or placeholders while it loads.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The editor's state and its alert."
+        },
+        {
+          "name": "props.missing",
+          "description": "Whether the record is not there."
+        },
+        {
+          "name": "props.failed",
+          "description": "Whether the record or its store could not load."
+        },
+        {
+          "name": "props.errorTitle",
+          "description": "The alert's text."
+        },
+        {
+          "name": "props.cards",
+          "description": "How many card placeholders to show while loading."
+        }
+      ],
+      "returns": "The state.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isRecordMissing",
+          "reason": "`missing`."
+        }
+      ],
+      "calls": [
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -3393,6 +3659,7 @@
       "calls": [],
       "calledBy": [
         "admin.convertCollectionToForm",
+        "admin.convertContentPageToForm",
         "admin.convertProductToForm"
       ]
     },
@@ -3675,6 +3942,28 @@
       ]
     },
     {
+      "id": "admin.isRecordMissing",
+      "name": "isRecordMissing",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-shared.tsx",
+      "line": 70,
+      "signature": "(error: unknown): boolean",
+      "summary": "Tells whether a read failed because the record is not there (or not the person's): the editors then show the not-found page.",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the read threw, if anything."
+        }
+      ],
+      "returns": "True for `NOT_FOUND`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.shouldRetryUnlessMissing"
+      ]
+    },
+    {
       "id": "admin.isTransferRouteReady",
       "name": "isTransferRouteReady",
       "module": "admin",
@@ -3699,7 +3988,7 @@
       "name": "LeaveGuardDialog",
       "module": "admin",
       "file": "apps/admin/src/product-editor/editor-chrome.tsx",
-      "line": 66,
+      "line": 87,
       "signature": "({ blocker, }: { readonly blocker: LeaveBlocker; }): React.JSX.Element",
       "summary": "Asks before leaving an editor with unsaved changes; open while navigation is blocked.",
       "params": [
@@ -3789,6 +4078,28 @@
       ],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ListStates",
+      "name": "ListStates",
+      "module": "admin",
+      "file": "apps/admin/src/list-screen.tsx",
+      "line": 99,
+      "signature": "({ messages, failed, loaded, empty, onRetry, emptyIcon, emptyAction, children, }: ListStatesProps): React.JSX.Element",
+      "summary": "Shows a list's state: the alert when it cannot load, placeholders while it loads, the empty state, or its rows.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The state and the texts of each."
+        }
+      ],
+      "returns": "The list's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -3891,7 +4202,7 @@
       "name": "LoadErrorAlert",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 106,
+      "line": 119,
       "signature": "({ title, onRetry, }: { readonly title: string; readonly onRetry: () => void; }): React.JSX.Element",
       "summary": "The alert a list shows when it cannot load, with a button to try again.",
       "params": [
@@ -4297,6 +4608,40 @@
       "calledBy": []
     },
     {
+      "id": "admin.OnlineStoreHeader",
+      "name": "OnlineStoreHeader",
+      "module": "admin",
+      "file": "apps/admin/src/online-store-pages.tsx",
+      "line": 72,
+      "signature": "({ storeId, store, action, }: { readonly storeId: string; readonly store: OnlineStoreContext | null | undefined; /** The section's own button (e.g. \"Add page\"), beside \"View store\". */ readonly action?: ReactNode; }): React.JSX.Element",
+      "summary": "The online store's header: its title, its address, \"View store\", and its sections (themes, and content pages since P3-06b).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.store",
+          "description": "The store, once read."
+        },
+        {
+          "name": "props.action",
+          "description": "The section's own button, if any."
+        }
+      ],
+      "returns": "The header.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.OnlineStoreMessages",
       "name": "OnlineStoreMessages",
       "module": "admin",
@@ -4345,7 +4690,7 @@
       "name": "OrganizationCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/cards.tsx",
-      "line": 753,
+      "line": 757,
       "signature": "({ form, onChange, readOnly, suggestions, }: CardProps & { readonly suggestions: { readonly productTypes: readonly string[]; readonly vendors: readonly string[]; readonly tags: readonly string[]; }; }): React.JSX.Element",
       "summary": "Product organisation (Figma 18, side column): type, vendor and tags, with the values the store already uses as suggestions.",
       "params": [
@@ -4406,6 +4751,7 @@
       "calls": [],
       "calledBy": [
         "admin.convertCollectionFormToInput",
+        "admin.convertContentPageFormToInput",
         "admin.convertFormToInput"
       ]
     },
@@ -4615,7 +4961,7 @@
       "name": "ProductEditorPage",
       "module": "admin",
       "file": "apps/admin/src/product-editor/page.tsx",
-      "line": 165,
+      "line": 171,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 18 with the products section's messages.",
       "params": [],
@@ -4804,7 +5150,7 @@
       "name": "readCollectionParams",
       "module": "admin",
       "file": "apps/admin/src/collection-editor/page.tsx",
-      "line": 72,
+      "line": 74,
       "signature": "(params: unknown): {\n  storeId: string;\n  collectionId: string | null;\n}",
       "summary": "Reads the editor's address parameters: the store, and the collection (none for `/new`).",
       "params": [
@@ -4844,6 +5190,54 @@
       "calledBy": []
     },
     {
+      "id": "admin.readContentPageParams",
+      "name": "readContentPageParams",
+      "module": "admin",
+      "file": "apps/admin/src/content-page-editor.tsx",
+      "line": 76,
+      "signature": "(params: unknown): {\n  storeId: string;\n  pageId: string | null;\n}",
+      "summary": "Reads the editor's address parameters: the store, and the page (none for `/new`).",
+      "params": [
+        {
+          "name": "params",
+          "description": "The route's parameters."
+        }
+      ],
+      "returns": "The store id and the page id, or `null` for a new page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readContentPageText",
+      "name": "readContentPageText",
+      "module": "admin",
+      "file": "apps/admin/src/content-page-form.ts",
+      "line": 97,
+      "signature": "(form: ContentPageForm, field: ContentPageTextField, locale: string): string",
+      "summary": "Reads a text in one language.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "field",
+          "description": "The text."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The text, or `''`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readCurrentStoreChoice",
       "name": "readCurrentStoreChoice",
       "module": "admin",
@@ -4868,7 +5262,7 @@
       "name": "readEditorParams",
       "module": "admin",
       "file": "apps/admin/src/product-editor/page.tsx",
-      "line": 153,
+      "line": 159,
       "signature": "(params: unknown): { storeId: string; productId: string | null }",
       "summary": "Reads the editor's address parameters: the store, and the product (none for `/new`).",
       "params": [
@@ -4880,6 +5274,31 @@
       "returns": "The store id and the product id, or `null` for a new product.",
       "throws": [],
       "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readFieldSaveError",
+      "name": "readFieldSaveError",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-shared.tsx",
+      "line": 144,
+      "signature": "(error: unknown): ProductFormErrors | null",
+      "summary": "Turns a save refusal into the field it concerns, when the server named one (collections, content pages).",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the save threw."
+        }
+      ],
+      "returns": "The problems by field, or `null` for a refusal not tied to a field.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readSaveError",
+          "reason": "the product editor's, which also maps variant fields."
+        }
+      ],
       "calls": [],
       "calledBy": []
     },
@@ -5020,6 +5439,61 @@
       "calledBy": []
     },
     {
+      "id": "admin.readPageTitle",
+      "name": "readPageTitle",
+      "module": "admin",
+      "file": "apps/admin/src/content-pages-page.tsx",
+      "line": 77,
+      "signature": "(page: Pick<ContentPageRecord, 'title'>, locale: string, defaultLanguage: string): string",
+      "summary": "Reads a page's title in a language, or in the store's.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The page."
+        },
+        {
+          "name": "locale",
+          "description": "The language wanted."
+        },
+        {
+          "name": "defaultLanguage",
+          "description": "The store's language."
+        }
+      ],
+      "returns": "The title, or `''`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readPageVisibility",
+      "name": "readPageVisibility",
+      "module": "admin",
+      "file": "apps/admin/src/content-pages-page.tsx",
+      "line": 57,
+      "signature": "(page: Pick<ContentPageRecord, 'published' | 'publishAt'>): PageVisibility",
+      "summary": "Tells where a page stands for shoppers now.",
+      "params": [
+        {
+          "name": "page",
+          "description": "Whether it is shown and from when."
+        }
+      ],
+      "returns": "Visible, scheduled (shown later) or hidden.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isCollectionVisible",
+          "reason": "the same rule as collections."
+        }
+      ],
+      "calls": [
+        "catalog.isCollectionVisible"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.readProductListSearch",
       "name": "readProductListSearch",
       "module": "admin",
@@ -5066,7 +5540,7 @@
       "name": "readSaveError",
       "module": "admin",
       "file": "apps/admin/src/product-editor/page.tsx",
-      "line": 103,
+      "line": 109,
       "signature": "(error: unknown, hasOptions: boolean): { readonly field: string; readonly problem: ProductFormError } | null",
       "summary": "Turns a save refusal into the field it concerns, when the server named one.",
       "params": [
@@ -5297,7 +5771,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 547,
+      "line": 548,
       "signature": "(): React.JSX.Element",
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
@@ -5466,6 +5940,56 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestContentPage",
+      "name": "requestContentPage",
+      "module": "admin",
+      "file": "apps/admin/src/content-pages-api.ts",
+      "line": 91,
+      "signature": "(storeId: string, pageId: string): Promise<ContentPageRecord>",
+      "summary": "Reads one page for the editor.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "pageId",
+          "description": "The page."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "GraphqlRequestError `NOT_FOUND` when the store has no such page."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestContentPages",
+      "name": "requestContentPages",
+      "module": "admin",
+      "file": "apps/admin/src/content-pages-api.ts",
+      "line": 79,
+      "signature": "(storeId: string): Promise<readonly ContentPageRecord[]>",
+      "summary": "Reads the store's pages, newest change first (94).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The pages.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestGraphql",
       "name": "requestGraphql",
       "module": "admin",
@@ -5505,6 +6029,7 @@
         "admin.createThemePreviewUrl",
         "admin.deleteAccountRole",
         "admin.deleteStoreCollections",
+        "admin.deleteStoreContentPages",
         "admin.deleteStoreProducts",
         "admin.fetchAccountRoles",
         "admin.fetchActivityPage",
@@ -5539,12 +6064,15 @@
         "admin.publishThemeDraft",
         "admin.removeTeamMemberAccess",
         "admin.removeWarehouseFromStore",
+        "admin.requestContentPage",
+        "admin.requestContentPages",
         "admin.requestThemeDraft",
         "admin.requestThemeVersions",
         "admin.resendTeamInvitation",
         "admin.restoreAccountStore",
         "admin.revokeTeamInvitation",
         "admin.saveCollection",
+        "admin.saveContentPage",
         "admin.saveLocationRecord",
         "admin.saveProduct",
         "admin.saveProductImages",
@@ -5565,6 +6093,7 @@
         "admin.transferOwnership",
         "admin.updateAccountRole",
         "admin.updateCollectionsPublished",
+        "admin.updateContentPagesPublished",
         "admin.updateLocationArchived",
         "admin.updateProductsStatus",
         "admin.updateStoreLocationLink",
@@ -5858,6 +6387,38 @@
       "calledBy": []
     },
     {
+      "id": "admin.saveContentPage",
+      "name": "saveContentPage",
+      "module": "admin",
+      "file": "apps/admin/src/content-pages-api.ts",
+      "line": 107,
+      "signature": "(storeId: string, pageId: string | null, input: ContentPageInput): Promise<ContentPageRecord>",
+      "summary": "Creates a page, or saves an existing one.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "pageId",
+          "description": "The page, or null for a new one."
+        },
+        {
+          "name": "input",
+          "description": "Its texts by language, address, visibility and listing."
+        }
+      ],
+      "returns": "The saved page.",
+      "throws": [
+        "GraphqlRequestError naming the field the API refused, or `HANDLE_TAKEN`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.saveLocationRecord",
       "name": "saveLocationRecord",
       "module": "admin",
@@ -6138,7 +6699,7 @@
       "name": "SectionNav",
       "module": "admin",
       "file": "apps/admin/src/section-nav.tsx",
-      "line": 30,
+      "line": 33,
       "signature": "({ label, storeId, items, }: { readonly label: string; readonly storeId: string; readonly items: readonly SectionNavItem[]; }): React.JSX.Element",
       "summary": "The section links.",
       "params": [
@@ -6160,6 +6721,58 @@
         }
       ],
       "returns": "The navigation.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.SelectableListTable",
+      "name": "SelectableListTable",
+      "module": "admin",
+      "file": "apps/admin/src/list-screen.tsx",
+      "line": 187,
+      "signature": "({ screen, messages, label, selectable, rows, readName, headers, renderCells, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly label: string; readonly selectable: boolean; readonly rows: readonly Row[]; readonly readName: (row: Row) => string; readonly headers: ReactNode; readonly renderCells: (row: Row) => ReactNode; }): React.JSX.Element | null",
+      "summary": "The wide screens' table: a box per row to choose it (and one for all) for those who may act on them, the list's own columns, and the actions column (not drawn on a phone).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The list's state, its rows and how to draw their cells."
+        },
+        {
+          "name": "props.screen",
+          "description": "The list's state (its layout and chosen rows)."
+        },
+        {
+          "name": "props.messages",
+          "description": "The list's messages (`selectAll`, `selectRow`, `edit`)."
+        },
+        {
+          "name": "props.label",
+          "description": "The table's accessible name."
+        },
+        {
+          "name": "props.selectable",
+          "description": "Whether the person may choose rows."
+        },
+        {
+          "name": "props.rows",
+          "description": "The rows."
+        },
+        {
+          "name": "props.readName",
+          "description": "A row's name, for its box (\"Select About us\")."
+        },
+        {
+          "name": "props.headers",
+          "description": "The list's own column headers."
+        },
+        {
+          "name": "props.renderCells",
+          "description": "A row's own cells, its actions last."
+        }
+      ],
+      "returns": "The table, or nothing on a phone.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -6257,9 +6870,9 @@
       "name": "SeoCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/cards.tsx",
-      "line": 583,
-      "signature": "({ form, onChange, errors, readOnly, storeAddress, section = 'products', }: SeoCardProps): React.JSX.Element",
-      "summary": "Search engine listing (Figma 18 and 65): title, description and address, with a preview of how the result reads.",
+      "line": 585,
+      "signature": "({ form, onChange, errors, readOnly, storeAddress, section = 'products', untitledLabel, }: SeoCardProps): React.JSX.Element",
+      "summary": "Search engine listing (Figma 18 and 65; content pages, P3-06b): title, description and address, with a preview of how the result reads.",
       "params": [
         {
           "name": "props",
@@ -6297,7 +6910,7 @@
       "name": "shouldRetryUnlessMissing",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 57,
+      "line": 59,
       "signature": "(count: number, error: unknown): boolean",
       "summary": "Whether to ask again for a record: up to three times, never when it is not there (or not the person's), since asking again will not make it appear.",
       "params": [
@@ -6313,7 +6926,9 @@
       "returns": "True to try again.",
       "throws": [],
       "see": [],
-      "calls": [],
+      "calls": [
+        "admin.isRecordMissing"
+      ],
       "calledBy": []
     },
     {
@@ -6492,6 +7107,42 @@
       "calledBy": []
     },
     {
+      "id": "admin.StackedRows",
+      "name": "StackedRows",
+      "module": "admin",
+      "file": "apps/admin/src/list-screen.tsx",
+      "line": 148,
+      "signature": "({ screen, rows, renderBody, renderMenu, }: { readonly screen: SelectableListScreen; readonly rows: readonly Row[]; readonly renderBody: (row: Row) => ReactNode; readonly renderMenu: (row: Row) => ReactNode; }): React.JSX.Element | null",
+      "summary": "The phones' list: each row stacked as a card, its menu at the end (not drawn on a wide screen).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The list's state, the rows and how to draw each."
+        },
+        {
+          "name": "props.screen",
+          "description": "The list's state (its layout)."
+        },
+        {
+          "name": "props.rows",
+          "description": "The rows."
+        },
+        {
+          "name": "props.renderBody",
+          "description": "A row's title and details."
+        },
+        {
+          "name": "props.renderMenu",
+          "description": "A row's actions menu."
+        }
+      ],
+      "returns": "The list, or nothing on a wide screen.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.startCollectionsPageReads",
       "name": "startCollectionsPageReads",
       "module": "admin",
@@ -6630,7 +7281,7 @@
       "name": "StatusCard",
       "module": "admin",
       "file": "apps/admin/src/product-editor/cards.tsx",
-      "line": 683,
+      "line": 687,
       "signature": "({ form, onChange, readOnly }: CardProps): React.JSX.Element",
       "summary": "Status, scheduling and sales channels (Figma 18, side column).",
       "params": [
@@ -6800,6 +7451,38 @@
       "calls": [
         "i18n.useI18n"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitCheckedForm",
+      "name": "submitCheckedForm",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/editor-chrome.tsx",
+      "line": 184,
+      "signature": "(result: { readonly input: Input } | { readonly errors: ProductFormErrors }, setErrors: (errors: ProductFormErrors) => void, onInvalid: () => void, save: (input: Input) => void): void",
+      "summary": "Saves a form once it has been checked: the problems by field show and nothing is sent, or the problems clear and the input is saved (products, collections, content pages).",
+      "params": [
+        {
+          "name": "result",
+          "description": "The checked form: its input, or its problems by field."
+        },
+        {
+          "name": "setErrors",
+          "description": "Shows the problems by field."
+        },
+        {
+          "name": "onInvalid",
+          "description": "What else to do for a refused form (e.g. a toast)."
+        },
+        {
+          "name": "save",
+          "description": "Saves the input."
+        }
+      ],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -7090,7 +7773,7 @@
       "name": "ThemesPage",
       "module": "admin",
       "file": "apps/admin/src/online-store-pages.tsx",
-      "line": 113,
+      "line": 124,
       "signature": "(): React.JSX.Element",
       "summary": "The themes screen (Figma 93).",
       "params": [],
@@ -7279,7 +7962,7 @@
       "name": "UnsavedChangesBar",
       "module": "admin",
       "file": "apps/admin/src/product-editor/editor-chrome.tsx",
-      "line": 25,
+      "line": 30,
       "signature": "({ saving, onDiscard, }: UnsavedChangesBarProps): React.JSX.Element",
       "summary": "The bar that saves the editor's form (its submit button) or discards the changes: at the bottom on phones (above the tab bar), floating at the end on wider screens.",
       "params": [
@@ -7381,6 +8064,36 @@
       "calledBy": [
         "admin.CollectionRulesCard"
       ]
+    },
+    {
+      "id": "admin.updateContentPagesPublished",
+      "name": "updateContentPagesPublished",
+      "module": "admin",
+      "file": "apps/admin/src/content-pages-api.ts",
+      "line": 125,
+      "signature": "(storeId: string, ids: readonly string[], published: boolean): Promise<number>",
+      "summary": "Shows or hides pages in one go.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ids",
+          "description": "The pages."
+        },
+        {
+          "name": "published",
+          "description": "Shown or hidden."
+        }
+      ],
+      "returns": "How many changed.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.updateLocationArchived",
@@ -7652,7 +8365,7 @@
       "name": "useCatalogStoreAccess",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 38,
+      "line": 40,
       "signature": "(storeId: string): CatalogStoreAccess",
       "summary": "Reads the store with the person's `products` access, cached for every catalog screen.",
       "params": [
@@ -7790,6 +8503,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.useLeaveGuard",
+      "name": "useLeaveGuard",
+      "module": "admin",
+      "file": "apps/admin/src/product-editor/editor-chrome.tsx",
+      "line": 72,
+      "signature": "(unsaved: boolean, busy: boolean): LeaveBlocker",
+      "summary": "Holds the person on the editor while it has unsaved changes: in-app navigation asks first (`LeaveGuardDialog`), and the browser warns before the tab closes.",
+      "params": [
+        {
+          "name": "unsaved",
+          "description": "Whether the form differs from what is saved."
+        },
+        {
+          "name": "busy",
+          "description": "Whether a save or deletion is running (it navigates on its own)."
+        }
+      ],
+      "returns": "The blocker for `LeaveGuardDialog`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.useOnlineStoreAccess",
       "name": "useOnlineStoreAccess",
       "module": "admin",
@@ -7840,7 +8577,7 @@
       "name": "useRowSelection",
       "module": "admin",
       "file": "apps/admin/src/catalog-shared.tsx",
-      "line": 77,
+      "line": 90,
       "signature": "(): RowSelection",
       "summary": "Keeps the rows chosen in a list for bulk actions.",
       "params": [],
@@ -7848,6 +8585,31 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": [
+        "admin.useSelectableListScreen"
+      ]
+    },
+    {
+      "id": "admin.useSelectableListScreen",
+      "name": "useSelectableListScreen",
+      "module": "admin",
+      "file": "apps/admin/src/list-screen.tsx",
+      "line": 66,
+      "signature": "(): SelectableListScreen",
+      "summary": "Holds a list screen's layout and selection: which rows are chosen, and which wait for their deletion to be confirmed.",
+      "params": [],
+      "returns": "The state.",
+      "throws": [],
+      "see": [
+        {
+          "target": "useRowSelection",
+          "reason": "the chosen rows."
+        }
+      ],
+      "calls": [
+        "admin.useRowSelection",
+        "ui.useMediaQueryMatch"
+      ],
       "calledBy": []
     },
     {
@@ -8080,6 +8842,38 @@
       "summary": "Screen 11 with the inventory messages.",
       "params": [],
       "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.writeContentPageText",
+      "name": "writeContentPageText",
+      "module": "admin",
+      "file": "apps/admin/src/content-page-form.ts",
+      "line": 114,
+      "signature": "(form: ContentPageForm, field: ContentPageTextField, locale: string, value: string): ContentPageForm",
+      "summary": "Writes a text in one language, keeping the others; the form itself is not changed.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "field",
+          "description": "The text."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "value",
+          "description": "The new text."
+        }
+      ],
+      "returns": "The new form.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -8438,7 +9232,7 @@
       "name": "isStorefrontTokenValid",
       "module": "api",
       "file": "apps/api/src/storefront-routes.ts",
-      "line": 55,
+      "line": 57,
       "signature": "(header: string | undefined, token: string): boolean",
       "summary": "Tells whether a request's `Authorization` header carries the token. Both sides are hashed first, so the comparison takes the same time whatever the header holds.",
       "params": [
@@ -8601,9 +9395,9 @@
       "name": "registerStorefrontRoutes",
       "module": "api",
       "file": "apps/api/src/storefront-routes.ts",
-      "line": 91,
+      "line": 93,
       "signature": "(app: FastifyInstance, { token, reads }: StorefrontRoutesDependencies): void",
-      "summary": "Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection. Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.",
+      "summary": "Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection, a content page (P3-06b). Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.",
       "params": [
         {
           "name": "app",
@@ -8695,7 +9489,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 35,
+      "line": 36,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -8736,6 +9530,7 @@
         "media.readMediaConfig",
         "online-store.createThemePreviewKey",
         "online-store.findOnlineStoreCollection",
+        "online-store.findOnlineStoreContentPage",
         "online-store.findOnlineStoreProduct",
         "online-store.listOnlineStoreCollections",
         "online-store.listOnlineStoreProducts",
@@ -8763,7 +9558,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "catalog.runCatalogDeletion"
+        "catalog.runCatalogDeletion",
+        "online-store.registerContentPageGraphql"
       ]
     },
     {
@@ -8834,7 +9630,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 92,
+      "line": 95,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -9332,7 +10128,7 @@
       "name": "createProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 309,
+      "line": 318,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Creates a product with its options and variants. The handle comes from the input or the title, with a number added when taken.",
       "params": [
@@ -9399,7 +10195,8 @@
       "calledBy": [
         "admin.SeoCard",
         "catalog.createCollection",
-        "catalog.createProduct"
+        "catalog.createProduct",
+        "online-store.createContentPage"
       ]
     },
     {
@@ -9450,7 +10247,7 @@
       "name": "deleteProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 619,
+      "line": 628,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<CatalogDeletion>",
       "summary": "Deletes products (their variants, options, translations and images' places go with them), and tells which images they released, so the caller can have unused images cleaned up.",
       "params": [
@@ -9538,7 +10335,7 @@
       "name": "escapeLikePattern",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 94,
+      "line": 103,
       "signature": "(text: string): string",
       "summary": "Escapes a text for a literal match inside `ilike`.",
       "params": [
@@ -9560,7 +10357,7 @@
       "name": "escapeRegex",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 136,
+      "line": 145,
       "signature": "(text: string): string",
       "summary": "Escapes a text for use inside a PostgreSQL regular expression.",
       "params": [
@@ -9582,9 +10379,9 @@
       "name": "findFreeHandle",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 65,
-      "signature": "(tx: TenantTransaction, table: typeof products | typeof collections, storeId: string, wanted: string, ownId?: string): Promise<string>",
-      "summary": "Finds a free handle in the store, among its products or its collections: the wanted one, or it with `-2`, `-3`… appended.",
+      "line": 74,
+      "signature": "(tx: TenantTransaction, table: HandleTable, storeId: string, wanted: string, ownId?: string): Promise<string>",
+      "summary": "Finds a free handle in the store, among the rows of one table: the wanted one, or it with `-2`, `-3`… appended.",
       "params": [
         {
           "name": "tx",
@@ -9592,7 +10389,7 @@
         },
         {
           "name": "table",
-          "description": "Where handles must be unique: `products` or `collections`."
+          "description": "Where handles must be unique: `products`, `collections` or the online store's content pages (P3-06b)."
         },
         {
           "name": "storeId",
@@ -9618,7 +10415,9 @@
         "catalog.createCollection",
         "catalog.createProduct",
         "catalog.updateCollection",
-        "catalog.updateProduct"
+        "catalog.updateProduct",
+        "online-store.createContentPage",
+        "online-store.updateContentPage"
       ]
     },
     {
@@ -9626,7 +10425,7 @@
       "name": "findProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 391,
+      "line": 400,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>",
       "summary": "Reads a product with its options, variants, translations and market prices.",
       "params": [
@@ -9815,7 +10614,9 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.readPageVisibility"
+      ]
     },
     {
       "id": "catalog.isConditionValueNeeded",
@@ -9869,7 +10670,7 @@
       "name": "listCatalogFacets",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 697,
+      "line": 706,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>",
       "summary": "Lists the product types, vendors and tags a store's products use, for the filters and the editor's suggestions.",
       "params": [
@@ -10062,7 +10863,7 @@
       "name": "listProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 487,
+      "line": 496,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>",
       "summary": "Lists a store's products, most recently changed first: by status tab, search (title or SKU) and filters (type, vendor, tag), a page at a time.",
       "params": [
@@ -10264,7 +11065,7 @@
       "name": "listUsedMediaIds",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 652,
+      "line": 661,
       "signature": "(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Set<string>>",
       "summary": "Tells which of some images a product or a collection of the store still uses, so a cleanup deletes only the others (P2-09).",
       "params": [
@@ -10397,7 +11198,7 @@
       "name": "matchSearchText",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 120,
+      "line": 129,
       "signature": "(column: SQLWrapper, text: string, place: SearchTextPlace = 'anywhere'): SQL",
       "summary": "Matches a text column against what a person typed (P2-12): case ignored, `%` and `_` literal, and Arabic folded on both sides, so \"احمر\" finds \"أحمر\" and \"قهوه\" finds \"قهوة\".",
       "params": [
@@ -10578,7 +11379,7 @@
       "name": "readCoverImages",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 451,
+      "line": 460,
       "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<Map<string, MediaAsset>>",
       "summary": "Reads the first image of each listed product.",
       "params": [
@@ -11126,7 +11927,7 @@
       "name": "setProductsStatus",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 578,
+      "line": 587,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status (activate, archive, back to draft) in one go.",
       "params": [
@@ -11221,7 +12022,7 @@
       "name": "updateProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 351,
+      "line": 360,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Saves a product: its fields, options and variants as sent. Variants sent with their id keep it; those left out are deleted. The handle changes only when one is sent (a taken one is refused, not renumbered, since the merchant chose it).",
       "params": [
@@ -11682,6 +12483,8 @@
         "inventory.parseInventoryInput",
         "jobs.listBackgroundJobs",
         "media.requestMediaUpload",
+        "online-store.parseContentPageIds",
+        "online-store.parseContentPageInput",
         "online-store.parseThemeSettings",
         "stores.chooseStorePlan",
         "stores.createStore",
@@ -11827,6 +12630,7 @@
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
+        "online-store.registerContentPageGraphql",
         "online-store.registerOnlineStoreGraphql"
       ]
     },
@@ -11859,6 +12663,7 @@
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
+        "online-store.registerContentPageGraphql",
         "online-store.registerOnlineStoreGraphql"
       ]
     },
@@ -12500,11 +13305,18 @@
         "media.deleteMedia",
         "media.importMediaFromUrl",
         "media.requestMediaUpload",
+        "online-store.createContentPage",
+        "online-store.deleteContentPages",
+        "online-store.findContentPage",
+        "online-store.findOnlineStoreContentPage",
+        "online-store.listContentPages",
         "online-store.listThemeVersions",
         "online-store.publishTheme",
         "online-store.readThemeDraft",
         "online-store.readThemePreview",
         "online-store.saveThemeDraft",
+        "online-store.setContentPagesPublished",
+        "online-store.updateContentPage",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
         "permissions.deleteRole",
@@ -14513,11 +15325,13 @@
         "admin.CollectionRulesCard",
         "admin.ConfirmDialog",
         "admin.DetailsCard",
+        "admin.EditorLoadState",
         "admin.ForgotPasswordPage",
         "admin.HomePage",
         "admin.InventoryCard",
         "admin.InviteMemberDialog",
         "admin.LeaveGuardDialog",
+        "admin.ListStates",
         "admin.LoadErrorAlert",
         "admin.LocationDialog",
         "admin.LocationKindBadge",
@@ -14526,6 +15340,7 @@
         "admin.MemberAccessDialog",
         "admin.MorePage",
         "admin.NotFoundPage",
+        "admin.OnlineStoreHeader",
         "admin.OrganizationCard",
         "admin.PasskeysDialog",
         "admin.PasswordInput",
@@ -18611,11 +19426,48 @@
       ]
     },
     {
+      "id": "online-store.checkContentPageLanguages",
+      "name": "checkContentPageLanguages",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/page-rules.ts",
+      "line": 109,
+      "signature": "(page: ParsedContentPage, store: { readonly languages: readonly string[]; readonly defaultLanguage: string }): void",
+      "summary": "Checks a page's texts against the store's languages: none in a language it does not offer, and a title in its own.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The checked input."
+        },
+        {
+          "name": "store",
+          "description": "The store's languages."
+        },
+        {
+          "name": "store.languages",
+          "description": "The languages it offers."
+        },
+        {
+          "name": "store.defaultLanguage",
+          "description": "Its own language."
+        }
+      ],
+      "returns": "",
+      "throws": [
+        "ContentPageError `VALIDATION` naming the text (`title.fr`, `title.ar`)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.createContentPage",
+        "online-store.updateContentPage"
+      ]
+    },
+    {
       "id": "online-store.chooseAccentForeground",
       "name": "chooseAccentForeground",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 143,
+      "line": 165,
       "signature": "(hex: string): AccentForeground",
       "summary": "Chooses the text colour on a button colour: whichever of white or black contrasts more.",
       "params": [
@@ -18636,6 +19488,46 @@
         "design-tokens.calculateContrastRatio"
       ],
       "calledBy": [
+        "online-store.translateThemeSettings"
+      ]
+    },
+    {
+      "id": "online-store.chooseLocalizedText",
+      "name": "chooseLocalizedText",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/theme-settings.ts",
+      "line": 30,
+      "signature": "(text: Partial<Record<string, string | undefined>> | undefined, locale: string, defaultLocale: string): string | null",
+      "summary": "Picks a text in the shopper's language, or the store's when that one is missing. An empty text counts as missing, so it falls back like an absent one.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The text by language."
+        },
+        {
+          "name": "locale",
+          "description": "The shopper's language."
+        },
+        {
+          "name": "defaultLocale",
+          "description": "The store's language."
+        }
+      ],
+      "returns": "The text, or null when neither language has one.",
+      "throws": [],
+      "see": [
+        {
+          "target": "translateThemeSettings",
+          "reason": "the theme's texts."
+        },
+        {
+          "target": "translateContentPage",
+          "reason": "a content page's texts (P3-06b)."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.translateContentPage",
         "online-store.translateThemeSettings"
       ]
     },
@@ -18757,6 +19649,53 @@
       ]
     },
     {
+      "id": "online-store.createContentPage",
+      "name": "createContentPage",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/content-pages.ts",
+      "line": 188,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ContentPageInput): Promise<ContentPage>",
+      "summary": "Creates a page; a taken link gets a number appended.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who creates it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "Its texts by language, link, visibility and listing."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `LIMIT_REACHED`."
+      ],
+      "see": [
+        {
+          "target": "updateContentPage",
+          "reason": "saving it again."
+        }
+      ],
+      "calls": [
+        "catalog.createProductHandle",
+        "catalog.findFreeHandle",
+        "db.runInTenantContext",
+        "online-store.checkContentPageLanguages",
+        "online-store.parseContentPageInput"
+      ],
+      "calledBy": [
+        "online-store.registerContentPageGraphql"
+      ]
+    },
+    {
       "id": "online-store.createThemePreview",
       "name": "createThemePreview",
       "module": "online-store",
@@ -18857,6 +19796,45 @@
       ]
     },
     {
+      "id": "online-store.deleteContentPages",
+      "name": "deleteContentPages",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/content-pages.ts",
+      "line": 272,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, pageIds: readonly string[]): Promise<{ deleted: number; titles: string[] }>",
+      "summary": "Deletes pages; ids not in the store are ignored.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes them (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "pageIds",
+          "description": "The pages (up to 250)."
+        }
+      ],
+      "returns": "How many were deleted, and their titles in the store's language (for the audit log).",
+      "throws": [
+        "ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "online-store.parseContentPageIds"
+      ],
+      "calledBy": [
+        "online-store.registerContentPageGraphql"
+      ]
+    },
+    {
       "id": "online-store.describeProductFacets",
       "name": "describeProductFacets",
       "module": "online-store",
@@ -18891,11 +19869,80 @@
       "calledBy": []
     },
     {
+      "id": "online-store.findContentPage",
+      "name": "findContentPage",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/content-pages.ts",
+      "line": 167,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, pageId: string): Promise<ContentPage>",
+      "summary": "Reads a page for the editor.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "pageId",
+          "description": "The page."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "ContentPageError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "online-store.registerContentPageGraphql"
+      ]
+    },
+    {
+      "id": "online-store.findContentPageByHandle",
+      "name": "findContentPageByHandle",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/content-pages.ts",
+      "line": 331,
+      "signature": "(tx: TenantTransaction, handle: string): Promise<ContentPage | null>",
+      "summary": "Reads a page by its address, in whatever context the transaction is: the public one sees visible pages only (its read policy), the store's own every page (a preview).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction, or the store's own."
+        },
+        {
+          "name": "handle",
+          "description": "The page's address."
+        }
+      ],
+      "returns": "The page, or null when the context does not see one with it.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findOnlineStoreContentPage",
+          "reason": "its caller."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.findOnlineStoreContentPage"
+      ]
+    },
+    {
       "id": "online-store.findOnlineStoreCollection",
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 616,
+      "line": 642,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
       "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
@@ -18931,11 +19978,56 @@
       ]
     },
     {
+      "id": "online-store.findOnlineStoreContentPage",
+      "name": "findOnlineStoreContentPage",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 681,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>",
+      "summary": "Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or, with a valid preview of the store (ADR-0022), a hidden or scheduled one too.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database, image links and the preview key."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "handle",
+          "description": "The page's address."
+        },
+        {
+          "name": "choice",
+          "description": "The language and market asked for, and a preview token."
+        }
+      ],
+      "returns": "The page and whether it is a preview, or null when the store is not public or the page is not there (for the shopper).",
+      "throws": [
+        "OnlineStoreError naming a malformed field."
+      ],
+      "see": [
+        {
+          "target": "translateContentPage",
+          "reason": "the texts in the shopper's language."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "online-store.findContentPageByHandle",
+        "online-store.translateContentPage"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "online-store.findOnlineStoreProduct",
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 508,
+      "line": 534,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -19005,11 +20097,45 @@
       ]
     },
     {
+      "id": "online-store.listContentPages",
+      "name": "listContentPages",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/content-pages.ts",
+      "line": 143,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<ContentPage[]>",
+      "summary": "Lists the store's pages, newest change first (screen 94).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The pages.",
+      "throws": [
+        "ContentPageError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "online-store.registerContentPageGraphql"
+      ]
+    },
+    {
       "id": "online-store.listOnlineStoreCollections",
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 591,
+      "line": 617,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -19043,7 +20169,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 479,
+      "line": 505,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
       "params": [
@@ -19083,7 +20209,7 @@
       "name": "listThemeSettingsMedia",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 125,
+      "line": 147,
       "signature": "(settings: ThemeSettings): string[]",
       "summary": "Lists the images settings use, so they can be checked as the store's own and opened to the public with the published version.",
       "params": [
@@ -19138,11 +20264,70 @@
       ]
     },
     {
+      "id": "online-store.parseContentPageIds",
+      "name": "parseContentPageIds",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/page-rules.ts",
+      "line": 95,
+      "signature": "(ids: readonly string[]): string[]",
+      "summary": "Validates the ids of a bulk action.",
+      "params": [
+        {
+          "name": "ids",
+          "description": "The pages."
+        }
+      ],
+      "returns": "The ids.",
+      "throws": [
+        "ContentPageError `VALIDATION` (`ids`)."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "online-store.deleteContentPages",
+        "online-store.setContentPagesPublished"
+      ]
+    },
+    {
+      "id": "online-store.parseContentPageInput",
+      "name": "parseContentPageInput",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/page-rules.ts",
+      "line": 80,
+      "signature": "(input: ContentPageInput): ParsedContentPage",
+      "summary": "Validates a content page's input, naming the first field at fault.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The input."
+        }
+      ],
+      "returns": "The checked input.",
+      "throws": [
+        "ContentPageError `VALIDATION` naming the field (`bodyHtml.ar`)."
+      ],
+      "see": [
+        {
+          "target": "checkContentPageLanguages",
+          "reason": "its languages, once the store is known."
+        }
+      ],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "online-store.createContentPage",
+        "online-store.updateContentPage"
+      ]
+    },
+    {
       "id": "online-store.parseThemeSettings",
       "name": "parseThemeSettings",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 96,
+      "line": 118,
       "signature": "(input: unknown): ThemeSettings",
       "summary": "Validates settings a merchant saves.",
       "params": [
@@ -19210,7 +20395,7 @@
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 427,
+      "line": 456,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
       "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).",
       "params": [
@@ -19238,8 +20423,7 @@
         "online-store.listThemeSettingsMedia",
         "online-store.readPublishedTheme",
         "online-store.readThemePreview",
-        "online-store.translateThemeSettings",
-        "online-store.verifyThemePreviewToken"
+        "online-store.translateThemeSettings"
       ],
       "calledBy": [
         "api.startApiServer"
@@ -19305,7 +20489,7 @@
       "name": "readStoredThemeSettings",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 107,
+      "line": 129,
       "signature": "(value: unknown): ThemeSettings",
       "summary": "Reads settings stored earlier, key by key: a key that no longer fits the schema (it changed since) is dropped, so a store never breaks over an old value.",
       "params": [
@@ -19395,11 +20579,44 @@
       ]
     },
     {
+      "id": "online-store.registerContentPageGraphql",
+      "name": "registerContentPageGraphql",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/content-pages-graphql.ts",
+      "line": 107,
+      "signature": "(): void",
+      "summary": "Adds the content page queries and mutations to the schema.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerOnlineStoreGraphql",
+          "reason": "its caller."
+        }
+      ],
+      "calls": [
+        "audit.buildAuditNameList",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "online-store.createContentPage",
+        "online-store.deleteContentPages",
+        "online-store.findContentPage",
+        "online-store.listContentPages",
+        "online-store.setContentPagesPublished",
+        "online-store.updateContentPage",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "online-store.registerOnlineStoreGraphql"
+      ]
+    },
+    {
       "id": "online-store.registerOnlineStoreGraphql",
       "name": "registerOnlineStoreGraphql",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/graphql.ts",
-      "line": 77,
+      "line": 80,
       "signature": "(): void",
       "summary": "Registers the online store's types and fields on the shared builder.",
       "params": [],
@@ -19419,7 +20636,9 @@
         "online-store.listThemeVersions",
         "online-store.publishTheme",
         "online-store.readThemeDraft",
-        "online-store.saveThemeDraft"
+        "online-store.registerContentPageGraphql",
+        "online-store.saveThemeDraft",
+        "stores.runStoreAudited"
       ],
       "calledBy": [
         "core.createGraphqlSchema"
@@ -19472,6 +20691,106 @@
       ]
     },
     {
+      "id": "online-store.setContentPagesPublished",
+      "name": "setContentPagesPublished",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/content-pages.ts",
+      "line": 303,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, pageIds: readonly string[], published: boolean): Promise<number>",
+      "summary": "Shows or hides pages on the online store in one go.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who changes them (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "pageIds",
+          "description": "The pages (up to 250); ids not in the store are ignored."
+        },
+        {
+          "name": "published",
+          "description": "Shown or hidden."
+        }
+      ],
+      "returns": "How many changed.",
+      "throws": [
+        "ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "online-store.parseContentPageIds"
+      ],
+      "calledBy": [
+        "online-store.registerContentPageGraphql"
+      ]
+    },
+    {
+      "id": "online-store.translateContentPage",
+      "name": "translateContentPage",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/page-rules.ts",
+      "line": 147,
+      "signature": "(page: { readonly handle: string; readonly title: LocalizedTexts; readonly bodyHtml: LocalizedTexts; readonly seoTitle: LocalizedTexts; readonly seoDescription: LocalizedTexts; }, locale: string, defaultLocale: string): StorefrontContentPage",
+      "summary": "Picks a page's texts in the shopper's language, each falling back to the store's; the listing's title falls back to the page's.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The page as saved."
+        },
+        {
+          "name": "page.handle",
+          "description": "Its address."
+        },
+        {
+          "name": "page.title",
+          "description": "Its titles."
+        },
+        {
+          "name": "page.bodyHtml",
+          "description": "Its contents."
+        },
+        {
+          "name": "page.seoTitle",
+          "description": "Its listing titles."
+        },
+        {
+          "name": "page.seoDescription",
+          "description": "Its listing descriptions."
+        },
+        {
+          "name": "locale",
+          "description": "The shopper's language."
+        },
+        {
+          "name": "defaultLocale",
+          "description": "The store's language."
+        }
+      ],
+      "returns": "The page to render.",
+      "throws": [],
+      "see": [
+        {
+          "target": "chooseLocalizedText",
+          "reason": "each text."
+        }
+      ],
+      "calls": [
+        "online-store.chooseLocalizedText"
+      ],
+      "calledBy": [
+        "online-store.findOnlineStoreContentPage"
+      ]
+    },
+    {
       "id": "online-store.translateProductTexts",
       "name": "translateProductTexts",
       "module": "online-store",
@@ -19502,7 +20821,7 @@
       "name": "translateThemeSettings",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/theme-settings.ts",
-      "line": 185,
+      "line": 207,
       "signature": "(settings: ThemeSettings, locale: StorefrontLanguage, defaultLocale: StorefrontLanguage, images: ReadonlyMap<string, StorefrontImage>): PublicThemeSettings",
       "summary": "Shows settings in the shopper's language: each text in it, else in the store's language, else nothing (the theme then uses its own text); images as their sources.",
       "params": [
@@ -19532,10 +20851,61 @@
         }
       ],
       "calls": [
-        "online-store.chooseAccentForeground"
+        "online-store.chooseAccentForeground",
+        "online-store.chooseLocalizedText"
       ],
       "calledBy": [
         "online-store.readOnlineStore"
+      ]
+    },
+    {
+      "id": "online-store.updateContentPage",
+      "name": "updateContentPage",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/content-pages.ts",
+      "line": 233,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, pageId: string, input: ContentPageInput): Promise<ContentPage>",
+      "summary": "Saves a page as sent. The link changes only when one is sent; a taken one is refused, since the merchant chose it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "pageId",
+          "description": "The page."
+        },
+        {
+          "name": "input",
+          "description": "Its texts by language, link, visibility and listing."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `HANDLE_TAKEN`."
+      ],
+      "see": [
+        {
+          "target": "createContentPage",
+          "reason": "the first save."
+        }
+      ],
+      "calls": [
+        "catalog.findFreeHandle",
+        "db.runInTenantContext",
+        "online-store.checkContentPageLanguages",
+        "online-store.parseContentPageInput"
+      ],
+      "calledBy": [
+        "online-store.registerContentPageGraphql"
       ]
     },
     {
@@ -19573,9 +20943,7 @@
         }
       ],
       "calls": [],
-      "calledBy": [
-        "online-store.readOnlineStore"
-      ]
+      "calledBy": []
     },
     {
       "id": "permissions.assignStoreRole",
@@ -21618,7 +22986,7 @@
       "name": "createPlatformApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/platform-api.ts",
-      "line": 171,
+      "line": 191,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient",
       "summary": "Creates the client.",
       "params": [
@@ -21936,7 +23304,7 @@
       "name": "readPathLocale",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 56,
+      "line": 60,
       "signature": "(pathname: string): SupportedLocale | undefined",
       "summary": "Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.",
       "params": [
@@ -22023,7 +23391,7 @@
       "name": "readStorefrontRoute",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 70,
+      "line": 74,
       "signature": "(pathname: string, store: StoreLanguages): StorefrontRoute",
       "summary": "Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.",
       "params": [
@@ -22171,9 +23539,9 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 298,
-      "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>",
-      "summary": "Reads a store's page: the page's data and its template. A product or collection that is not public renders the not-found template (status 404).",
+      "line": 300,
+      "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, previewToken?: string): Promise<StorefrontPage>",
+      "summary": "Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).",
       "params": [
         {
           "name": "api",
@@ -22190,6 +23558,10 @@
         {
           "name": "url",
           "description": "The request URL."
+        },
+        {
+          "name": "previewToken",
+          "description": "The theme preview token the request carries (ADR-0022): a hidden content page shows when the platform accepts it."
         }
       ],
       "returns": "The page.",
@@ -23110,7 +24482,9 @@
         "catalog.registerProductLocalizationGraphql",
         "catalog.runCatalogDeletion",
         "imports.registerImportGraphql",
-        "inventory.registerInventoryGraphql"
+        "inventory.registerInventoryGraphql",
+        "online-store.registerContentPageGraphql",
+        "online-store.registerOnlineStoreGraphql"
       ]
     },
     {
@@ -25572,7 +26946,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.useSelectableListScreen"
+      ]
     },
     {
       "id": "ui.useToast",
@@ -25742,6 +27118,7 @@
       "db"
     ],
     "online-store": [
+      "audit",
       "catalog",
       "core",
       "db",

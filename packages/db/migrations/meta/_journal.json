@@ -232,6 +232,20 @@
       "when": 1797517276176,
       "tag": "0032_online_store_themes_force_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797638535559,
+      "tag": "0033_online_store_pages",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797638540214,
+      "tag": "0034_online_store_pages_force_rls",
+      "breakpoints": true
     }
   ]
 }

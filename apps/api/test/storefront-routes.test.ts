@@ -37,6 +37,9 @@ function buildStorefrontServer() {
     findOnlineStoreCollection: vi.fn(() =>
       Promise.reject(new OnlineStoreError('VALIDATION', 'pageSize')),
     ),
+    findOnlineStoreContentPage: vi.fn((_storeId: string, handle: string) =>
+      Promise.resolve(handle === 'about' ? { page: { handle }, preview: false } : null),
+    ),
   };
   const app = buildServer({
     config,
@@ -77,6 +80,22 @@ describe('the storefront routes', () => {
     });
     expect(product.json()).toEqual({ handle: 'shirt' });
     expect(reads.findOnlineStoreProduct).toHaveBeenCalledWith(STORE, 'shirt', { locale: 'ar' });
+
+    // A content page (P3-06b), with the preview token passed on for the read to check.
+    const page = await app.inject({
+      url: `/storefront/v1/stores/${STORE}/pages/about?locale=en&preview=v1.x`,
+      headers: authorized,
+    });
+    expect(page.json()).toEqual({ page: { handle: 'about' }, preview: false });
+    expect(reads.findOnlineStoreContentPage).toHaveBeenCalledWith(STORE, 'about', {
+      locale: 'en',
+      preview: 'v1.x',
+    });
+    const missing = await app.inject({
+      url: `/storefront/v1/stores/${STORE}/pages/hidden`,
+      headers: authorized,
+    });
+    expect(missing.statusCode).toBe(404);
 
     const list = await app.inject({
       url: `/storefront/v1/stores/${STORE}/products?q=قميص&page=2`,

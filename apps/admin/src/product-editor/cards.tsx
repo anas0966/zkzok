@@ -569,13 +569,15 @@ export interface SeoCardProps {
   readonly errors: ProductFormErrors;
   readonly readOnly: boolean;
   readonly storeAddress: string;
-  /** The storefront path the handle lives under (P2-06: collections too). */
-  readonly section?: 'products' | 'collections';
+  /** The storefront path the handle lives under (P2-06: collections; P3-06b: content pages). */
+  readonly section?: 'products' | 'collections' | 'pages';
+  /** What the preview shows without a title (content pages bring their own words). */
+  readonly untitledLabel?: string;
 }
 
 /**
- * Search engine listing (Figma 18 and 65): title, description and address, with a preview of
- * how the result reads.
+ * Search engine listing (Figma 18 and 65; content pages, P3-06b): title, description and
+ * address, with a preview of how the result reads.
  *
  * @param props - The fields, the store's address and section, and handlers.
  * @returns The card.
@@ -587,6 +589,7 @@ export function SeoCard({
   readOnly,
   storeAddress,
   section = 'products',
+  untitledLabel,
 }: SeoCardProps): React.JSX.Element {
   const { t } = useI18n<ProductCatalog>();
   const handle = form.handle || createProductHandle(form.title);
@@ -610,11 +613,12 @@ export function SeoCard({
           <span className="text-body-large text-info">
             {form.seoTitle ||
               form.title ||
-              t(
-                section === 'products'
-                  ? 'admin.productEditor.untitled'
-                  : 'admin.collectionEditor.untitled',
-              )}
+              (untitledLabel ??
+                t(
+                  section === 'products'
+                    ? 'admin.productEditor.untitled'
+                    : 'admin.collectionEditor.untitled',
+                ))}
           </span>
           <span className="line-clamp-2 text-body-small text-muted-foreground">{description}</span>
         </div>

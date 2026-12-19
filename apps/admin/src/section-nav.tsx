@@ -7,7 +7,10 @@ import { Link } from '@tanstack/react-router';
 
 /** The store sections that have links of their own. */
 type StoreSectionPath =
-  '/s/$storeId/products' | '/s/$storeId/products/collections' | '/s/$storeId/online-store';
+  | '/s/$storeId/products'
+  | '/s/$storeId/products/collections'
+  | '/s/$storeId/online-store'
+  | '/s/$storeId/online-store/pages';
 
 /** A section link. */
 export interface SectionNavItem {

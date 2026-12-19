@@ -10,6 +10,7 @@ import { createTemporalJobStarter, readTemporalConfig } from '@zkzok/core/jobs';
 import {
   createThemePreviewKey,
   findOnlineStoreCollection,
+  findOnlineStoreContentPage,
   findOnlineStoreProduct,
   listOnlineStoreCollections,
   listOnlineStoreProducts,
@@ -113,6 +114,8 @@ export async function startApiServer(
                 listOnlineStoreCollections(onlineStore, ...args),
               findOnlineStoreCollection: (...args) =>
                 findOnlineStoreCollection(onlineStore, ...args),
+              findOnlineStoreContentPage: (...args) =>
+                findOnlineStoreContentPage(onlineStore, ...args),
             },
           },
         }

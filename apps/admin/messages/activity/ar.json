@@ -14,6 +14,7 @@
   "admin.activity.type.security": "الأمان",
   "admin.activity.type.product": "المنتجات",
   "admin.activity.type.inventory": "المخزون",
+  "admin.activity.type.onlineStore": "المتجر الإلكتروني",
   "admin.activity.period.1": "اليوم",
   "admin.activity.period.7": "آخر 7 أيام",
   "admin.activity.period.30": "آخر 30 يومًا",
@@ -79,5 +80,7 @@
   "admin.activity.action.inventory.locationRestored": "استعاد الموقع {location}",
   "admin.activity.action.inventory.locationLinked": "ربط {location} بالمتجر",
   "admin.activity.action.inventory.locationUnlinked": "فصل {location} عن المتجر",
-  "admin.activity.action.inventory.settingsChanged": "غيّر إعدادات المخزون"
+  "admin.activity.action.inventory.settingsChanged": "غيّر إعدادات المخزون",
+  "admin.activity.action.onlineStore.themePublished": "نشر الإصدار {version} من القالب",
+  "admin.activity.action.onlineStore.pagesDeleted": "حذف {count, plural, zero {# صفحة} one {صفحة واحدة} two {صفحتين} few {# صفحات} many {# صفحة} other {# صفحة}}: {names}"
 }

@@ -139,7 +139,7 @@ Creates the client.
 createPlatformApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient
 ```
 
-- **File:** `apps/storefront/src/platform-api.ts:171`
+- **File:** `apps/storefront/src/platform-api.ts:191`
 - **Param `env`:** The API's origin and token.
 - **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
 - **Returns:** The client.
@@ -302,7 +302,7 @@ Reads the language a path's prefix names, before the store's languages are known
 readPathLocale(pathname: string): SupportedLocale | undefined
 ```
 
-- **File:** `apps/storefront/src/routes.ts:56`
+- **File:** `apps/storefront/src/routes.ts:60`
 - **Param `pathname`:** The request path.
 - **Returns:** The prefix's language, or undefined without one.
 - **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale)
@@ -348,7 +348,7 @@ Reads the page and language of a storefront path. Anything else (an unknown path
 readStorefrontRoute(pathname: string, store: StoreLanguages): StorefrontRoute
 ```
 
-- **File:** `apps/storefront/src/routes.ts:70`
+- **File:** `apps/storefront/src/routes.ts:74`
 - **Param `pathname`:** The request path.
 - **Param `store`:** The store's languages.
 - **Returns:** The route.
@@ -419,17 +419,18 @@ renderPlatformPage(page: PlatformPage, locale: SupportedLocale): Promise<string>
 
 ### `renderStorefrontPage`
 
-Reads a store's page: the page's data and its template. A product or collection that is not public renders the not-found template (status 404).
+Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).
 
 ```ts
-renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL): Promise<StorefrontPage>
+renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, previewToken?: string): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:298`
+- **File:** `apps/storefront/src/storefront-pages.ts:300`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.
 - **Param `url`:** The request URL.
+- **Param `previewToken`:** The theme preview token the request carries (ADR-0022): a hidden content page shows when the platform accepts it.
 - **Returns:** The page.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
 - **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)

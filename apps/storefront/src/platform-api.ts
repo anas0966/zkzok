@@ -6,6 +6,7 @@
  */
 import type {
   StorefrontCollection,
+  StorefrontContentPage,
   StorefrontProduct,
   StorefrontProductPage,
   StorefrontFacets,
@@ -26,6 +27,12 @@ interface PlatformCollectionPage {
   readonly collection: StorefrontCollection;
   readonly products: StorefrontProductPage;
   readonly facets: StorefrontFacets;
+}
+
+/** A content page as the API answers it (P3-06b): the page, and whether it is a preview. */
+interface PlatformContentPage {
+  readonly page: StorefrontContentPage;
+  readonly preview: boolean;
 }
 
 /** The store as the pages need it (the API's `StorefrontStore`). */
@@ -116,6 +123,19 @@ export interface PlatformApiClient {
     handle: string,
     options: ProductListOptions,
   ): Promise<PlatformCollectionPage | null>;
+  /**
+   * Reads a content page (P3-06b).
+   *
+   * @param storeId - The store.
+   * @param handle - The page's handle.
+   * @param choice - Language, market and a preview token (a hidden page shows in a preview).
+   * @returns The page and whether it is a preview, or null when the shopper may not see it.
+   */
+  findContentPage(
+    storeId: string,
+    handle: string,
+    choice: ShopperChoice,
+  ): Promise<PlatformContentPage | null>;
 }
 
 /**
@@ -234,6 +254,13 @@ export function createPlatformApiClient(
           `${buildStorePath(storeId)}/collections/${encodeURIComponent(handle)}${buildQueryString({ ...options })}`,
         ),
       ) as PlatformCollectionPage | null;
+    },
+    async findContentPage(storeId, handle, choice) {
+      return readJsonAnswer(
+        await getJson(
+          `${buildStorePath(storeId)}/pages/${encodeURIComponent(handle)}${buildQueryString({ ...choice })}`,
+        ),
+      ) as PlatformContentPage | null;
     },
   };
 }

@@ -20,6 +20,7 @@ import {
   type SQL,
   type SQLWrapper,
 } from 'drizzle-orm';
+import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { listReadyMedia, type MediaAsset } from '../media/index.ts';
 import type { StoreCurrency } from '../stores/index.ts';
@@ -51,12 +52,20 @@ import {
 } from './rules.ts';
 import { collections, productMedia, productOptions, products, productVariants } from './schema.ts';
 
+/** A table whose rows have a handle unique in their store (products, collections, pages). */
+export type HandleTable = PgTable & {
+  readonly id: AnyPgColumn;
+  readonly storeId: AnyPgColumn;
+  readonly handle: AnyPgColumn;
+};
+
 /**
- * Finds a free handle in the store, among its products or its collections: the wanted one,
- * or it with `-2`, `-3`… appended.
+ * Finds a free handle in the store, among the rows of one table: the wanted one, or it with
+ * `-2`, `-3`… appended.
  *
  * @param tx - The store's transaction.
- * @param table - Where handles must be unique: `products` or `collections`.
+ * @param table - Where handles must be unique: `products`, `collections` or the online
+ *   store's content pages (P3-06b).
  * @param storeId - The store.
  * @param wanted - The handle asked for.
  * @param ownId - The row keeping its own handle (on save), if any.
@@ -64,7 +73,7 @@ import { collections, productMedia, productOptions, products, productVariants } 
  */
 export async function findFreeHandle(
   tx: TenantTransaction,
-  table: typeof products | typeof collections,
+  table: HandleTable,
   storeId: string,
   wanted: string,
   ownId?: string,

@@ -1,5 +1,6 @@
 // The online store's theme in memory for the admin's jsdom tests (P3-06a): the store as the
-// online store screens read it, the theme draft, published versions and preview tokens.
+// online store screens read it, the theme draft, published versions, preview tokens and
+// content pages (P3-06b).
 import { buildGraphqlRefusal, buildGraphqlReply, createFakeImage } from './fake-catalog.ts';
 
 /** The fake theme of the store the screens open. */
@@ -20,6 +21,10 @@ export const fakeOnlineStore: {
   saves: unknown[];
   /** The previews made so far. */
   previews: number;
+  /** Content pages (P3-06b), as the API answers them. */
+  pages: Record<string, unknown>[];
+  /** The page inputs saved, as sent. */
+  pageSaves: unknown[];
 } = {
   level: 'edit',
   settings: {},
@@ -32,6 +37,8 @@ export const fakeOnlineStore: {
   refusePublish: false,
   saves: [],
   previews: 0,
+  pages: [],
+  pageSaves: [],
 };
 
 /**
@@ -50,7 +57,94 @@ export function resetFakeOnlineStore(): void {
     refusePublish: false,
     saves: [],
     previews: 0,
+    pages: [],
+    pageSaves: [],
   });
+}
+
+let nextPage = 0;
+
+/**
+ * A content page as the API answers it, with defaults for what a test does not care about.
+ *
+ * @param fields - The fields to set.
+ * @returns The page.
+ */
+export function createFakeContentPage(fields: Record<string, unknown>): Record<string, unknown> {
+  nextPage += 1;
+  return {
+    id: `page-${String(nextPage)}`,
+    handle: `page-${String(nextPage)}`,
+    template: 'page',
+    title: {},
+    bodyHtml: {},
+    seoTitle: {},
+    seoDescription: {},
+    published: true,
+    publishAt: null,
+    visible: true,
+    createdAt: '2026-12-10T10:00:00.000Z',
+    updatedAt: '2026-12-10T10:00:00.000Z',
+    ...fields,
+  };
+}
+
+/**
+ * Answers the content page operations (P3-06b) against the fake pages.
+ *
+ * @param query - The operation.
+ * @param variables - Its variables.
+ * @returns The response, or `null` for another operation.
+ */
+function answerContentPageGraphql(
+  query: string,
+  variables: Record<string, unknown>,
+): Response | null {
+  const reply = buildGraphqlReply;
+  const ids = (variables['ids'] ?? []) as string[];
+  if (query.includes('query ContentPages')) return reply({ contentPages: fakeOnlineStore.pages });
+  if (query.includes('query ContentPage(')) {
+    const found = fakeOnlineStore.pages.find((page) => page['id'] === variables['id']);
+    return found ? reply({ contentPage: found }) : buildGraphqlRefusal('NOT_FOUND');
+  }
+  if (
+    query.includes('mutation CreateContentPage') ||
+    query.includes('mutation UpdateContentPage')
+  ) {
+    const input = variables['input'] as Record<string, unknown>;
+    fakeOnlineStore.pageSaves.push(input);
+    if (input['handle'] === 'taken') return buildGraphqlRefusal('HANDLE_TAKEN', 'handle');
+    const existing = fakeOnlineStore.pages.find((page) => page['id'] === variables['id']);
+    const title = input['title'] as Record<string, string>;
+    const saved = createFakeContentPage({
+      ...existing,
+      ...input,
+      handle: input['handle'] ?? existing?.['handle'] ?? title['ar'] ?? 'page',
+      updatedAt: '2026-12-18T10:00:00.000Z',
+    });
+    fakeOnlineStore.pages = existing
+      ? fakeOnlineStore.pages.map((page) => (page === existing ? saved : page))
+      : [saved, ...fakeOnlineStore.pages];
+    return reply({ [existing ? 'updateContentPage' : 'createContentPage']: saved });
+  }
+  if (query.includes('mutation SetContentPagesPublished')) {
+    const published = variables['published'] as boolean;
+    let changed = 0;
+    fakeOnlineStore.pages = fakeOnlineStore.pages.map((page) => {
+      if (!ids.includes(String(page['id'])) || page['published'] === published) return page;
+      changed += 1;
+      return { ...page, published, visible: published };
+    });
+    return reply({ setContentPagesPublished: changed });
+  }
+  if (query.includes('mutation DeleteContentPages')) {
+    const before = fakeOnlineStore.pages.length;
+    fakeOnlineStore.pages = fakeOnlineStore.pages.filter(
+      (page) => !ids.includes(String(page['id'])),
+    );
+    return reply({ deleteContentPages: before - fakeOnlineStore.pages.length });
+  }
+  return null;
 }
 
 /**
@@ -89,6 +183,8 @@ export function answerOnlineStoreGraphql(
         : null,
     });
   }
+  const page = answerContentPageGraphql(query, variables);
+  if (page) return page;
   if (query.includes('query ThemeDraft')) return reply({ themeDraft: readFakeDraft() });
   if (query.includes('query ThemeVersions')) {
     return reply({ themeVersions: fakeOnlineStore.versions });

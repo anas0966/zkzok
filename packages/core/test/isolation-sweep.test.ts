@@ -17,7 +17,11 @@ import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.t
 import { recordAuditEvent } from '../src/modules/audit/index.ts';
 import { requestProductImportUpload } from '../src/modules/imports/index.ts';
 import { startStoreJob } from '../src/modules/jobs/index.ts';
-import { publishTheme, saveThemeDraft } from '../src/modules/online-store/index.ts';
+import {
+  createContentPage,
+  publishTheme,
+  saveThemeDraft,
+} from '../src/modules/online-store/index.ts';
 import {
   createProduct,
   saveProductTranslation,
@@ -146,6 +150,7 @@ const target = {
   otherLocationId: '',
   variantId: '',
   transferId: '',
+  pageId: '',
 };
 
 beforeAll(async () => {
@@ -269,6 +274,11 @@ beforeAll(async () => {
     story: { imageId: upload.media.id },
   });
   await publishTheme(client, tenantA.person.userId, storeId);
+  // A content page (P3-06b): store_pages.
+  const page = await createContentPage(client, tenantA.person.userId, storeId, {
+    title: { ar: 'من نحن' },
+  });
+  target.pageId = page.id;
   const job = await startStoreJob(client, fakeJobs, tenantA.person.userId, storeId, {
     kind: 'media_cleanup',
     mediaIds: [randomUUID()],
@@ -457,6 +467,16 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { saveThemeDraft(storeId: "${a.storeId}", settings: {}) { settings } }`,
   publishTheme: () => `mutation { publishTheme(storeId: "${a.storeId}") { publishedVersion } }`,
   createThemePreview: () => `mutation { createThemePreview(storeId: "${a.storeId}") { token } }`,
+  contentPages: () => `{ contentPages(storeId: "${a.storeId}") { id } }`,
+  contentPage: () => `{ contentPage(storeId: "${a.storeId}", id: "${target.pageId}") { id } }`,
+  createContentPage: () =>
+    `mutation { createContentPage(storeId: "${a.storeId}", input: { title: { ar: "x" } }) { id } }`,
+  updateContentPage: () =>
+    `mutation { updateContentPage(storeId: "${a.storeId}", id: "${target.pageId}", input: { title: { ar: "x" } }) { id } }`,
+  setContentPagesPublished: () =>
+    `mutation { setContentPagesPublished(storeId: "${a.storeId}", ids: ["${target.pageId}"], published: false) }`,
+  deleteContentPages: () =>
+    `mutation { deleteContentPages(storeId: "${a.storeId}", ids: ["${target.pageId}"]) }`,
   cancelBackgroundJob: () =>
     `mutation { cancelBackgroundJob(storeId: "${a.storeId}", id: "${target.jobId}") { id } }`,
   storeStockLocations: () => `{ storeStockLocations(storeId: "${a.storeId}") { onHand } }`,

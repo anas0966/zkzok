@@ -34,7 +34,7 @@ import {
   useToast,
 } from '@zkzok/ui';
 import { useState } from 'react';
-import { shouldRetryUnlessMissing } from './catalog-shared.tsx';
+import { isRecordMissing, shouldRetryUnlessMissing } from './catalog-shared.tsx';
 import { GraphqlRequestError } from './graphql-client.ts';
 import {
   fetchLocationRecord,
@@ -174,7 +174,7 @@ function WarehouseDetails(): React.JSX.Element {
     onError: reportError,
   });
 
-  if (record.error instanceof GraphqlRequestError && record.error.code === 'NOT_FOUND') {
+  if (isRecordMissing(record.error)) {
     return <NotFoundPage />;
   }
   if (record.error) {

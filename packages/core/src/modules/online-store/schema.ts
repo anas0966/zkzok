@@ -1,8 +1,9 @@
 /**
- * Tables of the online-store module (P3-04b): each store's theme settings, as a draft the
- * merchant edits and as numbered published versions the storefront shows. Every table belongs
- * to a store (`store_id`, ADR-0014); published versions and their images are readable in the
- * public store context (P3-03), the draft never is.
+ * Tables of the online-store module: each store's theme settings, as a draft the merchant edits
+ * and as numbered published versions the storefront shows (P3-04b), and its content pages
+ * (P3-06b). Every table belongs to a store (`store_id`, ADR-0014); published versions, their
+ * images and visible pages are readable in the public store context (P3-03), the draft and
+ * hidden pages never are.
  * @module online-store
  */
 import {
@@ -12,6 +13,7 @@ import {
 } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   foreignKey,
   index,
   integer,
@@ -20,6 +22,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { mediaAssets } from '../media/index.ts';
@@ -94,6 +97,47 @@ export const themeVersionMedia = pgTable(
     }).onDelete('cascade'),
     ...createStoreScopedPolicies(table.storeId),
     ...createPublicReadPolicies(table.storeId, sql`true`),
+  ],
+).enableRLS();
+
+/** A text in each of the store's languages, as saved (`{ ar: '…', en: '…' }`). */
+export type LocalizedTexts = Partial<Record<string, string>>;
+
+/**
+ * A store's content page (P3-06b): "About us", "Size guide"… Its texts are kept per language;
+ * the store's own language always has a title. Shoppers see it once shown and its time (if
+ * any) has come, as collections (`isCollectionVisible`).
+ */
+export const storePages = pgTable(
+  'store_pages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    storeId: createStoreColumn(),
+    /** The page's address, `/pages/<handle>`, unique in the store. */
+    handle: text('handle').notNull(),
+    /** The layout it uses (only `page` in phase 3; contact and store locator come later). */
+    template: text('template').notNull().default('page'),
+    title: jsonb('title').$type<LocalizedTexts>().notNull(),
+    /** Sanitized when saved (ADR-0016). */
+    bodyHtml: jsonb('body_html').$type<LocalizedTexts>().notNull().default({}),
+    seoTitle: jsonb('seo_title').$type<LocalizedTexts>().notNull().default({}),
+    seoDescription: jsonb('seo_description').$type<LocalizedTexts>().notNull().default({}),
+    published: boolean('published').notNull().default(true),
+    publishAt: timestamp('publish_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Who saved last; a user of the identity module (no cross-module foreign key). */
+    updatedBy: uuid('updated_by'),
+  },
+  (table) => [
+    uniqueIndex('store_pages_store_handle_idx').on(table.storeId, table.handle),
+    index('store_pages_store_updated_idx').on(table.storeId, table.updatedAt),
+    ...createStoreScopedPolicies(table.storeId),
+    // The storefront reads a page once shown and its time has come (as `isCollectionVisible`).
+    ...createPublicReadPolicies(
+      table.storeId,
+      sql`${table.published} and (${table.publishAt} is null or ${table.publishAt} <= now())`,
+    ),
   ],
 ).enableRLS();
 

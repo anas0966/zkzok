@@ -1,0 +1,11 @@
+{%- comment -%}
+  A content page (P3-06b): the trail, its title, and its contents (sanitized when saved,
+  ADR-0016) at a comfortable reading width.
+{%- endcomment -%}
+<div class="page-width">
+  <article class="content-page">
+    {%- render 'snippets/breadcrumbs', title: page.title -%}
+    <h1 class="heading-2">{{ page.title }}</h1>
+    {%- if page.bodyHtml != blank -%}<div class="rte">{{ page.bodyHtml | raw }}</div>{%- endif -%}
+  </article>
+</div>

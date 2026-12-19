@@ -136,6 +136,14 @@ const ThemeEditorPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./theme-editor-page.tsx')),
   'ThemeEditorPage',
 );
+const ContentPagesPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./content-pages-page.tsx')),
+  'ContentPagesPage',
+);
+const ContentPageEditorPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./content-page-editor.tsx')),
+  'ContentPageEditorPage',
+);
 const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
 const MorePage = lazyRouteComponent(() => import('./more-page.tsx'), 'MorePage');
 const RolesPage = lazyRouteComponent(() => import('./roles-page.tsx'), 'RolesPage');
@@ -481,6 +489,10 @@ const routeTree = rootRoute.addChildren([
       // The online store (P3-06a): its themes (93), and the theme editor (19), full screen.
       createStoreSectionRoute('online-store', ThemesPage),
       createStoreSectionRoute('online-store/themes/editor', ThemeEditorPage),
+      // Its content pages (P3-06b): the list (94) and the editor.
+      createStoreSectionRoute('online-store/pages', ContentPagesPage),
+      createStoreSectionRoute('online-store/pages/new', ContentPageEditorPage),
+      createStoreSectionRoute('online-store/pages/$pageId', ContentPageEditorPage),
       // Locations are the store's only settings page so far (P2-07); Settings opens them.
       createRoute({
         getParentRoute: () => storeRoute,
