@@ -27,6 +27,6 @@
     "@zkzok/testing": "workspace:*",
     "esbuild": "0.28.2",
     "jsdom": "31.3.0",
-    "wrangler": "4.173.1"
+    "wrangler": "4.174.0"
   }
 }

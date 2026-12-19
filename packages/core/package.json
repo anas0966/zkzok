@@ -57,9 +57,9 @@
     "csv-parse": "7.0.3",
     "drizzle-orm": "0.45.4",
     "graphql": "17.1.0",
-    "image-size": "2.3.0",
+    "image-size": "2.4.0",
     "nodemailer": "10.6.7",
-    "read-excel-file": "9.3.28",
+    "read-excel-file": "9.3.29",
     "sanitize-html": "2.18.2",
     "zod": "4.6.7"
   },
