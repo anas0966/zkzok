@@ -897,7 +897,7 @@ type Mutation {
   saveStoreInventorySettings(input: StoreInventorySettingsInput!, storeId: ID!): StoreInventorySettings!
 
   """
-  Saves the preferences; a password change is recorded in the activity log.
+  Saves the preferences; a password or trackers change is recorded in the activity log.
   """
   saveStorePreferences(input: StorePreferencesInput!, storeId: ID!): StorePreferences!
 
@@ -1562,6 +1562,7 @@ type StorePreferences {
   """Whether a password was ever set."""
   passwordSet: Boolean!
   shareImage: MediaImage
+  trackers: [StoreTracker!]!
 }
 
 """What changes; a field left out keeps its value."""
@@ -1577,6 +1578,9 @@ input StorePreferencesInput {
 
   """An image of the store; null removes it."""
   shareImageId: ID
+
+  """The whole list of trackers, each once; left out, it stays."""
+  trackers: [StoreTrackerInput!]
 }
 
 type StoreRole {
@@ -1614,6 +1618,23 @@ type StoreStockLocation {
 type StoreStockPage {
   rows: [InventoryStockRow!]!
   total: Int!
+}
+
+"""
+A tracker of the store: it runs in the store only after the shopper agrees.
+"""
+type StoreTracker {
+  enabled: Boolean!
+  provider: TrackerProvider!
+
+  """The id in the tracker’s own format."""
+  trackerId: String!
+}
+
+input StoreTrackerInput {
+  enabled: Boolean!
+  provider: TrackerProvider!
+  trackerId: String!
 }
 
 enum StorefrontLanguage {
@@ -1699,6 +1720,14 @@ type ThemeVersion {
   """Who published it, by name; null when no longer known."""
   publishedBy: String
   version: Int!
+}
+
+"""A tracker a store may add (ADR-0024)."""
+enum TrackerProvider {
+  ga4
+  meta
+  snapchat
+  tiktok
 }
 
 type TransferLine {

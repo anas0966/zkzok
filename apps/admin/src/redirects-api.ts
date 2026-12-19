@@ -62,6 +62,7 @@ const PREFERENCE_FIELDS = parseGraphql(`
   fragment StorePreferenceFields on StorePreferences {
     homeTitle homeDescription passwordEnabled passwordSet passwordMessage autoRedirect
     shareImage { id fileName width height ready url(width: 512) }
+    trackers { provider trackerId enabled }
   }
 `);
 

@@ -285,5 +285,21 @@
   "onlineStore.preferences.readOnly": "يمكنك الاطلاع على التفضيلات فقط.",
   "onlineStore.preferences.error.load": "تعذّر تحميل التفضيلات.",
   "onlineStore.preferences.error.save": "تعذّر حفظ التفضيلات. حاول مرة أخرى.",
-  "onlineStore.preferences.error.fixFields": "صحّح الحقول المحددة ثم احفظ."
+  "onlineStore.preferences.error.fixFields": "صحّح الحقول المحددة ثم احفظ.",
+  "onlineStore.preferences.trackers.title": "التتبّع والبكسلات",
+  "onlineStore.preferences.trackers.help": "تعمل في المتجر فقط بعد موافقة الزائر على ملفات تعريف الارتباط.",
+  "onlineStore.preferences.trackers.add": "إضافة بكسل",
+  "onlineStore.preferences.trackers.empty": "لا أدوات تتبّع. أضف Google Analytics أو بكسل إعلانات لقياس الزيارات والحملات.",
+  "onlineStore.preferences.trackers.run": "تشغيل {name}",
+  "onlineStore.preferences.trackers.actions": "إجراءات {name}",
+  "onlineStore.preferences.trackers.edit": "تعديل المعرّف",
+  "onlineStore.preferences.trackers.remove": "إزالة",
+  "onlineStore.preferences.trackers.addTitle": "إضافة بكسل",
+  "onlineStore.preferences.trackers.editTitle": "تعديل البكسل",
+  "onlineStore.preferences.trackers.consentNote": "يطلب المتجر موافقة الزائر أولًا، ولا يحمّل البكسل إلا إن وافق.",
+  "onlineStore.preferences.trackers.provider": "الأداة",
+  "onlineStore.preferences.trackers.id": "المعرّف",
+  "onlineStore.preferences.trackers.idExample": "مثال: {example}",
+  "onlineStore.preferences.trackers.idError": "هذا المعرّف لا يطابق صيغة الأداة. انسخه من إعداداتها.",
+  "onlineStore.preferences.trackers.save": "تم"
 }

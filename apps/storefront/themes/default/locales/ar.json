@@ -78,5 +78,17 @@
   "password.label": "كلمة مرور المتجر",
   "password.enter": "دخول",
   "password.wrong": "كلمة المرور غير صحيحة. حاول مرة أخرى.",
-  "password.limited": "محاولات كثيرة. انتظر بضع دقائق وحاول مرة أخرى."
+  "password.limited": "محاولات كثيرة. انتظر بضع دقائق وحاول مرة أخرى.",
+  "consent.title": "نستخدم ملفات تعريف الارتباط",
+  "consent.body": "بموافقتك، يقيس هذا المتجر الزيارات ويعرض لك إعلانات تناسبك. يمكنك تغيير اختيارك في أي وقت من «تفضيلات الكوكيز» أسفل الصفحة.",
+  "consent.choices": "فئات ملفات تعريف الارتباط",
+  "consent.analytics": "التحليلات",
+  "consent.analytics_help": "— كيف يستخدم الزوار المتجر.",
+  "consent.marketing": "التسويق",
+  "consent.marketing_help": "— الإعلانات في المواقع والتطبيقات الأخرى.",
+  "consent.customize": "تخصيص",
+  "consent.reject": "رفض الكل",
+  "consent.accept": "قبول الكل",
+  "consent.save": "حفظ الاختيار",
+  "footer.cookies": "تفضيلات الكوكيز"
 }

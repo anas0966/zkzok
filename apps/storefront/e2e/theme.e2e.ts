@@ -32,11 +32,17 @@ test.beforeAll(async () => {
 async function openStore(page: Page): Promise<() => Promise<string[]>> {
   await page.route(`http://${store.host}/**`, async (route) => {
     const url = new URL(route.request().url());
-    const response = await route.fetch({
-      url: `${WORKER}${url.pathname}${url.search}`,
-      headers: { ...route.request().headers(), host: store.host },
-    });
-    await route.fulfill({ response });
+    try {
+      const response = await route.fetch({
+        url: `${WORKER}${url.pathname}${url.search}`,
+        headers: { ...route.request().headers(), host: store.host },
+      });
+      await route.fulfill({ response });
+    } catch (error) {
+      // The page moved on (a filter submitted, a link followed) while this request was in
+      // flight: its response is gone, and nothing waits for it.
+      if (!(error instanceof Error && /disposed|closed|cancel/iu.test(error.message))) throw error;
+    }
   });
   return collectPolicyViolations(page);
 }

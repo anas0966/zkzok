@@ -61,7 +61,7 @@ Reads an action's category.
 readAuditCategory(action: AuditAction): AuditCategory
 ```
 
-- **File:** `packages/core/src/modules/audit/catalog.ts:96`
+- **File:** `packages/core/src/modules/audit/catalog.ts:97`
 - **Param `action`:** The action.
 - **Returns:** Its category.
 - **Calls:** —
@@ -106,7 +106,7 @@ recordUserSecurityEvent(client: DatabaseClient, { userId, action, ip, details = 
 Runs an action for the signed-in person and records the event `describe` gives.
 
 ```ts
-runAccountAudited(context: GraphqlContext, work: (client: DatabaseClient, userId: string) => Promise<T>, describe: ( result: T, client: DatabaseClient, userId: string, ) => AuditEventInput | null | Promise<AuditEventInput | null>): Promise<T>
+runAccountAudited(context: GraphqlContext, work: (client: DatabaseClient, userId: string) => Promise<T>, describe: ( result: T, client: DatabaseClient, userId: string, ) => | AuditEventInput | readonly AuditEventInput[] | null | Promise<AuditEventInput | readonly AuditEventInput[] | null>): Promise<T>
 ```
 
 - **File:** `packages/core/src/modules/audit/graphql-audited.ts:27`

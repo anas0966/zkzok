@@ -107,10 +107,10 @@ buildStoreAccessCookie(token: string, secure: boolean): string
 Builds the security headers of a response.
 
 ```ts
-buildStorefrontSecurityHeaders(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; /** * Origins that may frame the page: the admin, for a theme preview only (ADR-0022). Without * them no one may. */ readonly frameAncestors?: readonly string[]; }): Readonly<Record<string, string>>
+buildStorefrontSecurityHeaders(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; /** * Origins that may frame the page: the admin, for a theme preview only (ADR-0022). Without * them no one may. */ readonly frameAncestors?: readonly string[]; /** * The hosts of the store's trackers (P3-06e, ADR-0024), from the platform's fixed table: * loaded only after consent. Without trackers the policy stays as strict as ever. */ readonly trackerSources?: TrackerSources; }): Readonly<Record<string, string>>
 ```
 
-- **File:** `apps/storefront/src/security-headers.ts:19`
+- **File:** `apps/storefront/src/security-headers.ts:21`
 - **Param `options`:** Whether the request came over HTTPS, the image service's origins, the fingerprints of inline stylesheets, and who may frame the page.
 - **Returns:** The headers. HSTS only over HTTPS, and without `includeSubDomains`: a merchant's other subdomains are not the platform's to decide.
 - **Calls:** —
@@ -250,12 +250,12 @@ Handles a storefront request. The store comes from the request URL's host alone;
 handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:161`
+- **File:** `apps/storefront/src/handler.ts:163`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`online-store.listTrackerSources`](online-store.md#listtrackersources), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
@@ -277,7 +277,7 @@ hashInlineStyle(text: string): Promise<string>
 - **Param `text`:** The `<style>` element's exact text.
 - **Returns:** `sha256-<base64>`.
 - **Calls:** —
-- **Called by:** [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Called by:** [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash)
 - **See:** `readThemeStyleHash` — the theme's stylesheet, fingerprinted once.
 
 ### `normalizeRequestHost`
@@ -460,7 +460,7 @@ readThemeStyleHash(theme: Theme): Promise<string>
 - **Param `theme`:** The theme.
 - **Returns:** `sha256-<base64>`.
 - **Calls:** [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle)
-- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Called by:** —
 - **See:** `hashInlineStyle` — the fingerprint.
 
 ### `renderPlatformPage`
@@ -487,7 +487,7 @@ Reads a store's page: the page's data and its template. A product, collection or
 renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:311`
+- **File:** `apps/storefront/src/storefront-pages.ts:340`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.
@@ -495,7 +495,7 @@ renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore,
 - **Param `options`:** A preview token (a hidden content page shows when the platform accepts it), and a failed password attempt. A locked store shows its password page (P3-06d).
 - **Returns:** The page.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
-- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.buildNavigation`](storefront.md#buildnavigation), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
+- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.buildNavigation`](storefront.md#buildnavigation), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `readStorefrontRoute` — which page a path asks for.
 - **See:** `renderThemePage` — the rendering.

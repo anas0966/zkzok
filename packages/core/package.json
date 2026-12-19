@@ -24,6 +24,7 @@
     "./media/rules": "./src/modules/media/rules.ts",
     "./online-store": "./src/modules/online-store/index.ts",
     "./online-store/filters": "./src/modules/online-store/product-filters.ts",
+    "./online-store/trackers": "./src/modules/online-store/tracker-rules.ts",
     "./permissions": "./src/modules/permissions/index.ts",
     "./permissions/catalog": "./src/modules/permissions/catalog.ts",
     "./stores": "./src/modules/stores/index.ts",

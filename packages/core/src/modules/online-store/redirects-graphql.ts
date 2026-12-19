@@ -1,7 +1,8 @@
 /**
  * Redirects and the online store's preferences in the admin GraphQL API (P3-06d, screens 97
- * and 98). A password change, or turning protection on or off, is recorded in the activity
- * log. Both belong to the `settings` area until P3-10.
+ * and 98). A password change, or turning protection on or off, and a change of the store's
+ * trackers (P3-06e) are recorded in the activity log. Both belong to the `settings` area until
+ * P3-10.
  * @module online-store
  */
 import {
@@ -10,14 +11,17 @@ import {
   requireViewer,
   rethrowAsGraphqlError,
 } from '../../graphql/builder.ts';
+import { buildAuditNameList } from '../audit/index.ts';
 import { MediaImageType } from '../catalog/index.ts';
-import { runStoreAudited } from '../stores/index.ts';
+import { runStoreAudited, type StoreAuditEntry } from '../stores/index.ts';
 import {
   readStorePreferences,
   saveStorePreferences,
   type StorePreferences,
 } from './preferences.ts';
 import { REDIRECT_SOURCES, type StorePreferencesInput } from './redirect-rules.ts';
+import type { StoreTracker } from './schema.ts';
+import { TRACKER_NAMES, TRACKER_PROVIDERS } from './tracker-rules.ts';
 import {
   createRedirect,
   deleteRedirects,
@@ -80,6 +84,28 @@ const RedirectInputType = builder.inputType('RedirectInput', {
   }),
 });
 
+const TrackerProviderType = builder.enumType('TrackerProvider', {
+  description: 'A tracker a store may add (ADR-0024).',
+  values: TRACKER_PROVIDERS,
+});
+
+const StoreTrackerType = builder.objectRef<StoreTracker>('StoreTracker').implement({
+  description: 'A tracker of the store: it runs in the store only after the shopper agrees.',
+  fields: (t) => ({
+    provider: t.field({ type: TrackerProviderType, resolve: (tracker) => tracker.provider }),
+    trackerId: t.exposeString('trackerId', { description: 'The id in the tracker’s own format.' }),
+    enabled: t.exposeBoolean('enabled'),
+  }),
+});
+
+const StoreTrackerInputType = builder.inputType('StoreTrackerInput', {
+  fields: (t) => ({
+    provider: t.field({ type: TrackerProviderType, required: true }),
+    trackerId: t.string({ required: true }),
+    enabled: t.boolean({ required: true }),
+  }),
+});
+
 const StorePreferencesType = builder.objectRef<StorePreferences>('StorePreferences').implement({
   description: 'The online store’s preferences (screen 98). The password itself is never read.',
   fields: (t) => ({
@@ -102,6 +128,10 @@ const StorePreferencesType = builder.objectRef<StorePreferences>('StorePreferenc
       resolve: (preferences) => preferences.passwordMessage,
     }),
     autoRedirect: t.exposeBoolean('autoRedirect'),
+    trackers: t.field({
+      type: [StoreTrackerType],
+      resolve: (preferences) => preferences.trackers,
+    }),
   }),
 });
 
@@ -115,6 +145,10 @@ const StorePreferencesInputType = builder.inputType('StorePreferencesInput', {
     password: t.string({ description: 'A new password (8 to 100 characters).' }),
     passwordMessage: t.field({ type: 'JSON' }),
     autoRedirect: t.boolean(),
+    trackers: t.field({
+      type: [StoreTrackerInputType],
+      description: 'The whole list of trackers, each once; left out, it stays.',
+    }),
   }),
 });
 
@@ -137,7 +171,42 @@ function convertPreferencesInput(
     ...(input.password == null ? {} : { password: input.password }),
     ...(input.passwordMessage == null ? {} : { passwordMessage: readTexts(input.passwordMessage) }),
     ...(input.autoRedirect == null ? {} : { autoRedirect: input.autoRedirect }),
+    ...(input.trackers == null ? {} : { trackers: input.trackers }),
   };
+}
+
+/**
+ * Describes what a preferences save records: the password (set, changed, turned on or off)
+ * and the trackers (which now run), each only when it changed.
+ *
+ * @param before - The preferences before the save.
+ * @param after - The preferences after it.
+ * @param passwordTyped - Whether a new password was sent.
+ * @returns The entries, possibly none.
+ */
+function describePreferencesChange(
+  before: StorePreferences,
+  after: StorePreferences,
+  passwordTyped: boolean,
+): StoreAuditEntry[] {
+  const listRunning = (preferences: StorePreferences) =>
+    preferences.trackers
+      .filter((tracker) => tracker.enabled)
+      .map((tracker) => `${TRACKER_NAMES[tracker.provider]} ${tracker.trackerId}`);
+  const running = listRunning(after);
+  return [
+    ...(passwordTyped || after.passwordEnabled !== before.passwordEnabled
+      ? [
+          {
+            action: 'onlineStore.passwordChanged' as const,
+            details: { enabled: after.passwordEnabled },
+          },
+        ]
+      : []),
+    ...(JSON.stringify(before.trackers) === JSON.stringify(after.trackers)
+      ? []
+      : [{ action: 'onlineStore.trackersChanged' as const, details: buildAuditNameList(running) }]),
+  ];
 }
 
 /**
@@ -239,7 +308,8 @@ export function registerStoreSettingsGraphql(): void {
     }),
     saveStorePreferences: t.field({
       type: StorePreferencesType,
-      description: 'Saves the preferences; a password change is recorded in the activity log.',
+      description:
+        'Saves the preferences; a password or trackers change is recorded in the activity log.',
       authScopes: writeScope,
       args: {
         storeId: t.arg.id({ required: true }),
@@ -257,13 +327,7 @@ export function registerStoreSettingsGraphql(): void {
           storeId,
           (client, userId) =>
             saveStorePreferences(client, userId, storeId, convertPreferencesInput(input)),
-          (after) =>
-            input.password != null || after.passwordEnabled !== before.passwordEnabled
-              ? {
-                  action: 'onlineStore.passwordChanged',
-                  details: { enabled: after.passwordEnabled },
-                }
-              : null,
+          (after) => describePreferencesChange(before, after, input.password != null),
         );
       },
     }),

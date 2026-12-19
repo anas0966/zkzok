@@ -302,6 +302,7 @@ beforeAll(async () => {
   await recordRedirectVisit(client, storeId, redirect.id);
   await saveStorePreferences(client, tenantA.person.userId, storeId, {
     password: 'sweep-password',
+    trackers: [{ provider: 'ga4', trackerId: 'G-SWEEP1234', enabled: true }],
   });
   const job = await startStoreJob(client, fakeJobs, tenantA.person.userId, storeId, {
     kind: 'media_cleanup',
@@ -506,7 +507,8 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   updateMenu: () =>
     `mutation { updateMenu(storeId: "${a.storeId}", id: "${target.menuId}", input: { title: { ar: "x" }, placement: none, items: [] }) { id } }`,
   redirects: () => `{ redirects(storeId: "${a.storeId}") { total } }`,
-  storePreferences: () => `{ storePreferences(storeId: "${a.storeId}") { passwordSet } }`,
+  storePreferences: () =>
+    `{ storePreferences(storeId: "${a.storeId}") { passwordSet trackers { trackerId } } }`,
   createRedirect: () =>
     `mutation { createRedirect(storeId: "${a.storeId}", input: { from: "/x", to: "/" }) { id } }`,
   updateRedirect: () =>

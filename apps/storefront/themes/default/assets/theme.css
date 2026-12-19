@@ -1011,6 +1011,68 @@ p {
   font-weight: 600;
 }
 
+/* The cookie banner (P3-06e): at the bottom, above the page, until the shopper chooses. */
+consent-banner[hidden] {
+  display: none;
+}
+
+.consent {
+  position: fixed;
+  inset-inline: 1rem;
+  inset-block-end: 1rem;
+  z-index: 50;
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  box-shadow: var(--shadow-lg);
+}
+
+.consent__title {
+  margin-block-end: 0.25rem;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.consent__choices {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.consent__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.consent__choices .button {
+  justify-self: start;
+}
+
+.consent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.footer__cookies {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .footer__bottom {
   display: flex;
   flex-wrap: wrap;

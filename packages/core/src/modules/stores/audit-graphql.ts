@@ -17,7 +17,8 @@ export interface StoreAuditEntry {
 
 /**
  * Runs a store action for the signed-in person and records it, or records nothing when
- * `describe` answers `null` (e.g. a save that changed no price).
+ * `describe` answers `null` (e.g. a save that changed no price). One action may record
+ * several entries (a save that changes the password and the trackers).
  *
  * @param context - The request context.
  * @param storeId - The store.
@@ -32,12 +33,17 @@ export async function runStoreAudited<T>(
   context: GraphqlContext,
   storeId: string,
   work: (client: DatabaseClient, userId: string) => Promise<T>,
-  describe: (result: T) => StoreAuditEntry | null,
+  describe: (result: T) => StoreAuditEntry | readonly StoreAuditEntry[] | null,
 ): Promise<T> {
   return runAccountAudited(context, work, async (result, client, userId) => {
-    const entry = describe(result);
-    if (!entry) return null;
+    const described = describe(result);
+    const entries = described === null ? [] : 'action' in described ? [described] : described;
+    if (entries.length === 0) return null;
     const target = await readStoreAuditTarget(client, userId, storeId);
-    return { ...target, action: entry.action, details: { ...target.details, ...entry.details } };
+    return entries.map((entry) => ({
+      ...target,
+      action: entry.action,
+      details: { ...target.details, ...entry.details },
+    }));
   });
 }

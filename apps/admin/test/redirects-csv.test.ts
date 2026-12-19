@@ -46,6 +46,7 @@ const saved: PreferencesForm = {
   passwordEnabled: false,
   password: '',
   shareImage: { id: 'img', url: 'http://images.test/img.webp' },
+  trackers: [],
 };
 
 describe('the preferences form', () => {

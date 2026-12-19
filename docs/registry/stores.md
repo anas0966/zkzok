@@ -381,13 +381,13 @@ restoreStore(client: DatabaseClient, userId: string, storeId: string): Promise<S
 
 ### `runStoreAudited`
 
-Runs a store action for the signed-in person and records it, or records nothing when `describe` answers `null` (e.g. a save that changed no price).
+Runs a store action for the signed-in person and records it, or records nothing when `describe` answers `null` (e.g. a save that changed no price). One action may record several entries (a save that changes the password and the trackers).
 
 ```ts
-runStoreAudited(context: GraphqlContext, storeId: string, work: (client: DatabaseClient, userId: string) => Promise<T>, describe: (result: T) => StoreAuditEntry | null): Promise<T>
+runStoreAudited(context: GraphqlContext, storeId: string, work: (client: DatabaseClient, userId: string) => Promise<T>, describe: (result: T) => StoreAuditEntry | readonly StoreAuditEntry[] | null): Promise<T>
 ```
 
-- **File:** `packages/core/src/modules/stores/audit-graphql.ts:31`
+- **File:** `packages/core/src/modules/stores/audit-graphql.ts:32`
 - **Param `context`:** The request context.
 - **Param `storeId`:** The store.
 - **Param `work`:** The action; receives the transaction's client and the person.

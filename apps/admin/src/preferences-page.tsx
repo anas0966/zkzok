@@ -55,6 +55,7 @@ import {
   writeStorePreferences,
 } from './redirects-api.ts';
 import { SegmentedChoice } from './segmented-choice.tsx';
+import { TrackersCard } from './trackers-card.tsx';
 
 /**
  * Screen 98 with the online store's messages and the editors' (the unsaved changes bar).
@@ -441,6 +442,14 @@ function PreferencesEditor(): React.JSX.Element {
           )}
         </CardContent>
       </Card>
+
+      <TrackersCard
+        trackers={form.trackers}
+        readOnly={readOnly}
+        onChange={(trackers) => {
+          setForm({ ...form, trackers });
+        }}
+      />
 
       {canEdit && dirty && (
         <UnsavedChangesBar

@@ -275,3 +275,52 @@ test('an owner adds a redirect and protects the store with a password', async ({
   await expect(visitor.locator('form.password-form')).toHaveCount(0);
   await visitor.close();
 });
+
+test('an owner adds a pixel; the store loads it only after the shopper accepts', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = TEXT[locale];
+  const { storeId, storefrontUrl } = await openStoreWithStorefront(page);
+
+  // The preferences screen (98): Google Analytics 4 with its ID, saved.
+  await page.goto(`${ADMIN_URL}/s/${storeId}/online-store/preferences`);
+  await page.getByRole('button', { name: text['onlineStore.preferences.trackers.add'] }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByLabel(text['onlineStore.preferences.trackers.id'], { exact: true })
+    .fill('G-8XK2PQ4LMN');
+  await dialog.getByRole('button', { name: text['onlineStore.preferences.trackers.save'] }).click();
+  await expect(page.getByText('Google Analytics 4')).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('button', { name: text['common.save'], exact: true }).click();
+  await expect(page.getByText(text['onlineStore.preferences.saved']).first()).toBeVisible();
+
+  // The store: the banner first, no request to Google until the shopper accepts.
+  // Its own context: the accessibility check needs one.
+  const shopperContext = await browser.newContext();
+  const shopper = await shopperContext.newPage();
+  const requested: string[] = [];
+  await shopper.route('https://*.googletagmanager.com/**', async (route) => {
+    requested.push(route.request().url());
+    await route.fulfill({ contentType: 'text/javascript', body: '' });
+  });
+  await shopper.goto(storefrontUrl);
+  const banner = shopper.locator('.consent');
+  await expect(banner).toBeVisible();
+  await expectNoAccessibilityViolations(shopper, testInfo);
+  await banner.locator('[data-consent="reject"]').click();
+  await expect(banner).toBeHidden();
+  await shopper.reload();
+  await expect(banner).toBeHidden();
+  expect(requested).toEqual([]);
+
+  await shopper.locator('[data-consent-open]').click();
+  await expect(banner).toBeVisible();
+  await banner.locator('[data-consent="accept"]').click();
+  await expect
+    .poll(() => requested)
+    .toEqual(['https://www.googletagmanager.com/gtag/js?id=G-8XK2PQ4LMN']);
+  await shopperContext.close();
+});

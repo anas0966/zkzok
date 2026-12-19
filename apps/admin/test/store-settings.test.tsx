@@ -193,6 +193,41 @@ describe('the preferences screen (98)', () => {
     expect(fakeOnlineStore.preferenceSaves).toEqual([{ shareImageId: null }]);
   });
 
+  it('adds a tracker only with an id of its format, and turns another off (P3-06e)', async () => {
+    fakeOnlineStore.preferences = {
+      ...fakeOnlineStore.preferences,
+      trackers: [{ provider: 'meta', trackerId: '441023567890123', enabled: true }],
+    };
+    renderAdmin(PREFERENCES);
+    const list = await screen.findByRole('list', { name: 'Tracking & pixels' });
+    expect(within(list).getByText('Meta Pixel')).toBeInTheDocument();
+    await userEvent.click(
+      within(list).getByRole('switch', { name: matchReading('Run Meta Pixel') }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add pixel' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add pixel' });
+    expect(within(dialog).getByText(matchReading('For example: G-8XK2PQ4LMN'))).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText('ID'), 'UA-1234-1');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+    expect(within(dialog).getByText(/doesn’t match the tool’s format/u)).toBeInTheDocument();
+    await userEvent.clear(within(dialog).getByLabelText('ID'));
+    await userEvent.type(within(dialog).getByLabelText('ID'), 'G-8XK2PQ4LMN');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+    expect(within(list).getByText('Google Analytics 4')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Preferences saved.')).toBeInTheDocument();
+    expect(fakeOnlineStore.preferenceSaves).toEqual([
+      {
+        trackers: [
+          { provider: 'meta', trackerId: '441023567890123', enabled: false },
+          { provider: 'ga4', trackerId: 'G-8XK2PQ4LMN', enabled: true },
+        ],
+      },
+    ]);
+  });
+
   it('lets a person who can only view read the preferences', async () => {
     fakeOnlineStore.level = 'view';
     renderAdmin(PREFERENCES);

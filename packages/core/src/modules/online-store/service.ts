@@ -60,6 +60,11 @@ import {
 } from './product-filters.ts';
 import { findContentPageByHandle } from './content-pages.ts';
 import { readStoreMenus, type StorefrontMenus } from './menus.ts';
+import {
+  readTrackerCategory,
+  type ConsentCategory,
+  type TrackerProvider,
+} from './tracker-rules.ts';
 import { createPasswordAccess, readPreferencesRow, readStorePasswordHash } from './preferences.ts';
 import { findRedirectForPaths, recordRedirectVisit } from './redirects.ts';
 import type { LocalizedTexts } from './schema.ts';
@@ -164,7 +169,16 @@ export interface StorefrontStore {
     readonly home: { readonly title: string | null; readonly description: string | null };
     readonly shareImage: StorefrontImage | null;
     readonly passwordMessage: string | null;
+    /** The trackers that run once the shopper agrees (P3-06e, ADR-0024). */
+    readonly trackers: readonly StorefrontTracker[];
   };
+}
+
+/** A turned-on tracker as the storefront loads it, after consent. */
+export interface StorefrontTracker {
+  readonly provider: TrackerProvider;
+  readonly id: string;
+  readonly category: ConsentCategory;
 }
 
 /** A product card (lists, search, collections). */
@@ -524,6 +538,13 @@ export async function readOnlineStore(
         },
         shareImage: shareImage ? buildImageSources(context.urls, shareImage, shareImage.alt) : null,
         passwordMessage: readText(preferences.passwordMessage),
+        trackers: preferences.trackers
+          .filter((tracker) => tracker.enabled)
+          .map((tracker) => ({
+            provider: tracker.provider,
+            id: tracker.trackerId,
+            category: readTrackerCategory(tracker.provider),
+          })),
       },
       theme: {
         version: published?.version ?? null,

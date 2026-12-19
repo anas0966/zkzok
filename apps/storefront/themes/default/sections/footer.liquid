@@ -22,6 +22,8 @@
     </div>
     <div class="footer__bottom">
       <span>{{ 'footer.copyright' | t: year: request.year, store: shop.name }}</span>
+      {%- comment -%} Reopens the cookie banner (P3-06e); the island answers it. {%- endcomment -%}
+      {%- if consent %}<button class="footer__cookies" type="button" data-consent-open>{{ 'footer.cookies' | t }}</button>{% endif %}
       <span>{{ 'footer.powered' | t }}</span>
     </div>
   </div>

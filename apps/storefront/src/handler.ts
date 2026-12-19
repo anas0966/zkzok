@@ -17,6 +17,7 @@ import { buildThemePreviewCookie, readThemePreviewToken } from './theme-preview.
 import { buildSearchSuggestions } from './suggestions.ts';
 import { buildStorefrontSecurityHeaders } from './security-headers.ts';
 import { renderStorefrontPage } from './storefront-pages.ts';
+import { listTrackerSources, type TrackerSources } from '@zkzok/core/online-store/trackers';
 import { buildStoreAccessCookie, readStoreAccessToken } from './store-access.ts';
 import { readSafeRedirectPath } from '@zkzok/ui/paths';
 import { DEFAULT_THEME } from '../themes/default/index.ts';
@@ -88,6 +89,7 @@ function buildResponse(
     readonly imageOrigins: readonly string[];
     readonly styleHashes?: readonly string[];
     readonly frameAncestors?: readonly string[];
+    readonly trackerSources?: TrackerSources;
   },
 ): Response {
   return new Response(body, {
@@ -298,6 +300,7 @@ export async function handleStorefrontRequest(
       {
         ...context,
         styleHashes: page.styleHashes,
+        trackerSources: listTrackerSources(page.trackers),
         ...(previewing && env.ADMIN_ORIGIN ? { frameAncestors: [env.ADMIN_ORIGIN] } : {}),
       },
     );

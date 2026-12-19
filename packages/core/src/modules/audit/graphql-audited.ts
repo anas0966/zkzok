@@ -31,7 +31,11 @@ export async function runAccountAudited<T>(
     result: T,
     client: DatabaseClient,
     userId: string,
-  ) => AuditEventInput | null | Promise<AuditEventInput | null>,
+  ) =>
+    | AuditEventInput
+    | readonly AuditEventInput[]
+    | null
+    | Promise<AuditEventInput | readonly AuditEventInput[] | null>,
 ): Promise<T> {
   const signedIn = requireViewer(context);
   const { userId } = signedIn.viewer;

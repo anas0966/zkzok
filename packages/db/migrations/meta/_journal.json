@@ -274,6 +274,13 @@
       "when": 1797693247964,
       "tag": "0038_online_store_redirects_preferences_force_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797721538363,
+      "tag": "0039_online_store_trackers",
+      "breakpoints": true
     }
   ]
 }

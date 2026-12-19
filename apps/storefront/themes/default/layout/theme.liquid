@@ -29,5 +29,6 @@
     {{ content_for_header | raw }}
     <main id="main">{{ content_for_layout | raw }}</main>
     {{ content_for_footer | raw }}
+    {%- if consent %}{% render 'snippets/consent-banner', consent: consent %}{% endif %}
   </body>
 </html>

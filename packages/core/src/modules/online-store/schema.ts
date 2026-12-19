@@ -6,6 +6,7 @@
  * context (P3-03); the draft, hidden pages, redirect visits and the password never are.
  * @module online-store
  */
+import type { TrackerProvider } from './tracker-rules.ts';
 import {
   createPublicReadPolicies,
   createPublicReadPolicy,
@@ -223,6 +224,13 @@ export const storeRedirectHits = pgTable(
  * the message they see, and whether a product's new address redirects its old one. No secret
  * here: the password's hash is in `store_access`, which shoppers never read.
  */
+/** A tracker the store added (P3-06e): its id, and whether it runs. */
+export interface StoreTracker {
+  readonly provider: TrackerProvider;
+  readonly trackerId: string;
+  readonly enabled: boolean;
+}
+
 export const storePreferences = pgTable(
   'store_preferences',
   {
@@ -234,6 +242,8 @@ export const storePreferences = pgTable(
     passwordEnabled: boolean('password_enabled').notNull().default(false),
     passwordMessage: jsonb('password_message').$type<LocalizedTexts>().notNull().default({}),
     autoRedirect: boolean('auto_redirect').notNull().default(true),
+    /** The store's trackers (P3-06e, ADR-0024): each once, with its checked id. */
+    trackers: jsonb('trackers').$type<StoreTracker[]>().notNull().default([]),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     updatedBy: uuid('updated_by'),
   },

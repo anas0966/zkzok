@@ -1,0 +1,1 @@
+ALTER TABLE "store_preferences" ADD COLUMN "trackers" jsonb DEFAULT '[]'::jsonb NOT NULL;

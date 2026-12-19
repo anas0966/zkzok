@@ -48,6 +48,7 @@ const DEFAULT_PREFERENCES = {
   passwordMessage: {},
   autoRedirect: true,
   shareImage: null,
+  trackers: [],
 };
 
 /**

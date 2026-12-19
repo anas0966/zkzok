@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-370 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+373 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -408,7 +408,7 @@ The query key of the store's preferences.
 buildPreferencesQueryKey(storeId: string): unknown[]
 ```
 
-- **File:** `apps/admin/src/redirects-api.ts:106`
+- **File:** `apps/admin/src/redirects-api.ts:107`
 - **Param `storeId`:** The store.
 - **Returns:** The key.
 - **Calls:** [`admin.buildOnlineStoreQueryKey`](admin.md#buildonlinestorequerykey)
@@ -476,7 +476,7 @@ The query key of the store's redirects (every search and page under it).
 buildRedirectQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[]
 ```
 
-- **File:** `apps/admin/src/redirects-api.ts:96`
+- **File:** `apps/admin/src/redirects-api.ts:97`
 - **Param `storeId`:** The store.
 - **Param `parts`:** A search and a page, if any.
 - **Returns:** The key.
@@ -1001,7 +1001,7 @@ Builds what a save sends: only the fields that changed since the last save.
 convertPreferencesFormToInput(saved: PreferencesForm, form: PreferencesForm): StorePreferencesInput
 ```
 
-- **File:** `apps/admin/src/preferences-form.ts:103`
+- **File:** `apps/admin/src/preferences-form.ts:119`
 - **Param `saved`:** The form as last saved.
 - **Param `form`:** The form now.
 - **Returns:** The changes (empty when nothing changed).
@@ -1016,7 +1016,7 @@ Turns the saved preferences into the form (no password: it is never read back).
 convertPreferencesToForm(saved: StorePreferencesRecord): PreferencesForm
 ```
 
-- **File:** `apps/admin/src/preferences-form.ts:45`
+- **File:** `apps/admin/src/preferences-form.ts:56`
 - **Param `saved`:** The preferences as the API sends them.
 - **Returns:** The form.
 - **Calls:** [`admin.readPageTexts`](admin.md#readpagetexts)
@@ -1382,7 +1382,7 @@ Deletes redirects.
 deleteStoreRedirects(storeId: string, ids: readonly string[]): Promise<number>
 ```
 
-- **File:** `apps/admin/src/redirects-api.ts:153`
+- **File:** `apps/admin/src/redirects-api.ts:154`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The redirects.
 - **Returns:** How many were deleted.
@@ -2059,7 +2059,7 @@ Checks the form before it is sent: a protection turned on needs a password (a ne
 findPreferencesProblem(form: PreferencesForm, passwordSet: boolean): 'password' | null
 ```
 
-- **File:** `apps/admin/src/preferences-form.ts:82`
+- **File:** `apps/admin/src/preferences-form.ts:98`
 - **Param `form`:** The form.
 - **Param `passwordSet`:** Whether the store has a password already.
 - **Returns:** The field at fault (`password`), or null.
@@ -2192,7 +2192,7 @@ Imports a file's rows: new paths are added, known ones get the new target.
 importStoreRedirects(storeId: string, rows: readonly RedirectInput[]): Promise<RedirectImportReport>
 ```
 
-- **File:** `apps/admin/src/redirects-api.ts:169`
+- **File:** `apps/admin/src/redirects-api.ts:170`
 - **Param `storeId`:** The store.
 - **Param `rows`:** The rows, in the file's order (at most 1,000).
 - **Returns:** What was added, updated and refused.
@@ -2937,7 +2937,7 @@ Screen 98 with the online store's messages and the editors' (the unsaved changes
 PreferencesPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/preferences-page.tsx:64`
+- **File:** `apps/admin/src/preferences-page.tsx:65`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -3639,6 +3639,21 @@ removeThemeValue(form: ThemeSettingsForm, index: number): ThemeSettingsForm
 - **Calls:** [`admin.listThemeValues`](admin.md#listthemevalues), [`admin.writeSettingsValue`](admin.md#writesettingsvalue)
 - **Called by:** —
 
+### `removeTracker`
+
+Removes a provider's tracker.
+
+```ts
+removeTracker(trackers: readonly TrackerForm[], provider: TrackerProvider): TrackerForm[]
+```
+
+- **File:** `apps/admin/src/preferences-form.ts:159`
+- **Param `trackers`:** The trackers.
+- **Param `provider`:** The tracker to remove.
+- **Returns:** The new list.
+- **Calls:** —
+- **Called by:** [`admin.TrackersCard`](admin.md#trackerscard)
+
 ### `removeWarehouseFromStore`
 
 Unlinks a location from a store.
@@ -3753,7 +3768,7 @@ Reads a page of the store's redirects, newest first (97).
 requestRedirects(storeId: string, search: string, page: number): Promise<RedirectPageRecord>
 ```
 
-- **File:** `apps/admin/src/redirects-api.ts:118`
+- **File:** `apps/admin/src/redirects-api.ts:119`
 - **Param `storeId`:** The store.
 - **Param `search`:** Text in the old path or the target, if any.
 - **Param `page`:** The page, from 1.
@@ -3769,7 +3784,7 @@ Reads the store's preferences (98); the password itself is never read back.
 requestStorePreferences(storeId: string): Promise<StorePreferencesRecord>
 ```
 
-- **File:** `apps/admin/src/redirects-api.ts:182`
+- **File:** `apps/admin/src/redirects-api.ts:183`
 - **Param `storeId`:** The store.
 - **Returns:** The preferences.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -4040,7 +4055,7 @@ Creates a redirect, or saves an existing one.
 saveRedirect(storeId: string, redirectId: string | null, input: RedirectInput): Promise<RedirectRecord>
 ```
 
-- **File:** `apps/admin/src/redirects-api.ts:136`
+- **File:** `apps/admin/src/redirects-api.ts:137`
 - **Param `storeId`:** The store.
 - **Param `redirectId`:** The redirect, or null for a new one.
 - **Param `input`:** The old path and its target.
@@ -4805,6 +4820,20 @@ ThemesPage(): React.JSX.Element
 - **Calls:** —
 - **Called by:** —
 
+### `TrackersCard`
+
+The trackers card: the list, each tracker's switch and menu, and the add dialog.
+
+```ts
+TrackersCard({ trackers, readOnly, onChange, }: TrackersCardProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/trackers-card.tsx:59`
+- **Param `props`:** The trackers, whether the person may change them, and the form's setter.
+- **Returns:** The card.
+- **Calls:** [`admin.removeTracker`](admin.md#removetracker), [`admin.writeTracker`](admin.md#writetracker), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
 ### `transferOwnership`
 
 Makes another member the owner (screen 09b).
@@ -5472,7 +5501,7 @@ Writes a text in one language, keeping the others; the form itself is not change
 writePreferenceText(form: PreferencesForm, field: PreferenceTextField, locale: string, value: string): PreferencesForm
 ```
 
-- **File:** `apps/admin/src/preferences-form.ts:65`
+- **File:** `apps/admin/src/preferences-form.ts:81`
 - **Param `form`:** The form.
 - **Param `field`:** The text.
 - **Param `locale`:** The language.
@@ -5505,10 +5534,25 @@ Saves the preferences that changed.
 writeStorePreferences(storeId: string, input: StorePreferencesInput): Promise<StorePreferencesRecord>
 ```
 
-- **File:** `apps/admin/src/redirects-api.ts:195`
+- **File:** `apps/admin/src/redirects-api.ts:196`
 - **Param `storeId`:** The store.
 - **Param `input`:** The changed fields (a new password only when one was typed).
 - **Returns:** The preferences after the save.
 - **Throws:** GraphqlRequestError `VALIDATION` naming the field (`password` when protection is turned on with no password).
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `writeTracker`
+
+Adds a tracker, or replaces the one of the same provider (keeping its place).
+
+```ts
+writeTracker(trackers: readonly TrackerForm[], tracker: TrackerForm): TrackerForm[]
+```
+
+- **File:** `apps/admin/src/preferences-form.ts:143`
+- **Param `trackers`:** The trackers.
+- **Param `tracker`:** The tracker to add or edit.
+- **Returns:** The new list.
+- **Calls:** —
+- **Called by:** [`admin.TrackersCard`](admin.md#trackerscard)

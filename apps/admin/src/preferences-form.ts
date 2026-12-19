@@ -1,9 +1,11 @@
 /**
  * The preferences screen's form (P3-06d, screen 98): the home page's listing and the visitors'
  * message by language, the share image, and the password protection; and what a save sends
- * (only what changed, and a new password only when one was typed).
+ * (only what changed, and a new password only when one was typed). And the trackers (P3-06e):
+ * added, edited, turned on or off, and removed, each provider once.
  * @module admin
  */
+import type { TrackerProvider } from '@zkzok/core/online-store/trackers';
 import { readPageTexts, type PageTexts } from './content-page-form.ts';
 import type { StorePreferencesInput, StorePreferencesRecord } from './redirects-api.ts';
 
@@ -25,6 +27,13 @@ export interface ShareImageForm {
   readonly url: string;
 }
 
+/** A tracker as the screen edits it. */
+export interface TrackerForm {
+  readonly provider: TrackerProvider;
+  readonly trackerId: string;
+  readonly enabled: boolean;
+}
+
 /** The screen's form. */
 export interface PreferencesForm {
   readonly homeTitle: PageTexts;
@@ -34,6 +43,8 @@ export interface PreferencesForm {
   /** A new password, or `''` to keep the one set. */
   readonly password: string;
   readonly shareImage: ShareImageForm | null;
+  /** The store's trackers, in the order added (P3-06e). */
+  readonly trackers: readonly TrackerForm[];
 }
 
 /**
@@ -50,6 +61,11 @@ export function convertPreferencesToForm(saved: StorePreferencesRecord): Prefere
     passwordEnabled: saved.passwordEnabled,
     password: '',
     shareImage: saved.shareImage ? { id: saved.shareImage.id, url: saved.shareImage.url } : null,
+    trackers: saved.trackers.map(({ provider, trackerId, enabled }) => ({
+      provider,
+      trackerId,
+      enabled,
+    })),
   };
 }
 
@@ -113,5 +129,36 @@ export function convertPreferencesFormToInput(
     ...(hasChanged('passwordEnabled') ? { passwordEnabled: form.passwordEnabled } : {}),
     ...(form.password ? { password: form.password } : {}),
     ...(hasChanged('shareImage') ? { shareImageId: form.shareImage?.id ?? null } : {}),
+    ...(hasChanged('trackers') ? { trackers: [...form.trackers] } : {}),
   };
+}
+
+/**
+ * Adds a tracker, or replaces the one of the same provider (keeping its place).
+ *
+ * @param trackers - The trackers.
+ * @param tracker - The tracker to add or edit.
+ * @returns The new list.
+ */
+export function writeTracker(
+  trackers: readonly TrackerForm[],
+  tracker: TrackerForm,
+): TrackerForm[] {
+  return trackers.some((entry) => entry.provider === tracker.provider)
+    ? trackers.map((entry) => (entry.provider === tracker.provider ? tracker : entry))
+    : [...trackers, tracker];
+}
+
+/**
+ * Removes a provider's tracker.
+ *
+ * @param trackers - The trackers.
+ * @param provider - The tracker to remove.
+ * @returns The new list.
+ */
+export function removeTracker(
+  trackers: readonly TrackerForm[],
+  provider: TrackerProvider,
+): TrackerForm[] {
+  return trackers.filter((entry) => entry.provider !== provider);
 }

@@ -4,7 +4,9 @@
  * template with links in the page's language.
  * @module storefront
  */
+import type { TrackerProvider } from '@zkzok/core/online-store/trackers';
 import type {
+  StorefrontTracker,
   StorefrontCollection,
   StorefrontPrice,
   StorefrontProduct,
@@ -41,6 +43,8 @@ export interface StorefrontPage {
   readonly html: string;
   /** The fingerprints of the page's inline stylesheets, for its policy. */
   readonly styleHashes: readonly string[];
+  /** The trackers the page may load after consent (P3-06e): their hosts join its policy. */
+  readonly trackers: readonly TrackerProvider[];
 }
 
 /** Products per page on collection and search pages. */
@@ -282,6 +286,31 @@ async function readFeaturedProducts(
   return { products: newest?.items ?? [], collection: null };
 }
 
+/** The cookie banner's data: the trackers, and which categories the store uses. */
+interface PageConsent {
+  readonly trackers: readonly StorefrontTracker[];
+  readonly analytics: boolean;
+  readonly marketing: boolean;
+}
+
+/**
+ * Describes the cookie banner a page shows (P3-06e, ADR-0024): none for a store without
+ * trackers, in the merchant's preview (their visits are not counted), or on the password page.
+ *
+ * @param store - The store.
+ * @param page - The page's template.
+ * @returns The banner's data, or null.
+ */
+function describeConsent(store: PlatformStore, page: ThemePageName): PageConsent | null {
+  const { trackers } = store.preferences;
+  if (trackers.length === 0 || store.theme.preview || page === 'password') return null;
+  return {
+    trackers,
+    analytics: trackers.some((tracker) => tracker.category === 'analytics'),
+    marketing: trackers.some((tracker) => tracker.category === 'marketing'),
+  };
+}
+
 /** What else a page needs: a preview token, and how a password attempt went (P3-06d). */
 export interface StorefrontPageOptions {
   /** The theme preview token the request carries (ADR-0022). */
@@ -490,6 +519,7 @@ export async function renderStorefrontPage(
     translateTitle('footer.shop'),
   );
   const accentStyle = buildAccentStyle(store.theme.settings.accent);
+  const consent = describeConsent(store, content.page);
   const html = await renderThemePage(
     theme,
     content.page,
@@ -531,14 +561,33 @@ export async function renderStorefrontPage(
       page_description: content.description ?? null,
       // How shared links read: the store's image on every page (P3-06d).
       share_image: store.preferences.shareImage,
+      // The cookie banner and its trackers (P3-06e), when the store has any.
+      consent,
       ...content.objects,
     },
     accentStyle,
     content.page !== 'password',
   );
-  const styleHashes = await Promise.all([
+  return {
+    status: content.status,
+    locale,
+    html,
+    styleHashes: await readPageStyleHashes(theme, accentStyle),
+    trackers: consent?.trackers.map((tracker) => tracker.provider) ?? [],
+  };
+}
+
+/**
+ * Lists the fingerprints of a page's inline stylesheets: the theme's, and the merchant's
+ * colour when set.
+ *
+ * @param theme - The theme.
+ * @param accentStyle - The merchant's colour stylesheet, if any.
+ * @returns The fingerprints.
+ */
+async function readPageStyleHashes(theme: Theme, accentStyle: string | null): Promise<string[]> {
+  return Promise.all([
     readThemeStyleHash(theme),
     ...(accentStyle ? [hashInlineStyle(accentStyle)] : []),
   ]);
-  return { status: content.status, locale, html, styleHashes };
 }

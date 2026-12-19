@@ -385,4 +385,43 @@ describe('the redirects’ and preferences’ GraphQL fields (P3-06d)', () => {
       expect.objectContaining({ details: expect.objectContaining({ enabled: true }) as unknown }),
     ]);
   });
+
+  it('saves the trackers (P3-06e), naming the running ones in the activity log', async () => {
+    const { userId: owner } = await createPerson({ name: 'Huda Saleh' });
+    const { storeId, accountId } = await createCatalogStore(owner);
+    const saved = await runAs(
+      owner,
+      `mutation ($storeId: ID!) { saveStorePreferences(storeId: $storeId, input: { trackers: [{ provider: ga4, trackerId: "G-8XK2PQ4LMN", enabled: true }, { provider: tiktok, trackerId: "C4ABCDEFGH1234567890", enabled: false }] }) { trackers { provider trackerId enabled } } }`,
+      { storeId },
+    );
+    expect(readData(saved)).toEqual({
+      saveStorePreferences: {
+        trackers: [
+          { provider: 'ga4', trackerId: 'G-8XK2PQ4LMN', enabled: true },
+          { provider: 'tiktok', trackerId: 'C4ABCDEFGH1234567890', enabled: false },
+        ],
+      },
+    });
+    const refused = await runAs(
+      owner,
+      `mutation ($storeId: ID!) { saveStorePreferences(storeId: $storeId, input: { trackers: [{ provider: meta, trackerId: "javascript:alert(1)", enabled: true }] }) { autoRedirect } }`,
+      { storeId },
+    );
+    expect(refused.errors?.[0]?.extensions).toMatchObject({
+      code: 'VALIDATION',
+      field: 'trackers.0.trackerId',
+    });
+    const { events } = await listAuditEvents(client, owner, accountId, {
+      visibleStoreIds: null,
+      limit: 5,
+    });
+    expect(events.filter((event) => event.action === 'onlineStore.trackersChanged')).toEqual([
+      expect.objectContaining({
+        details: expect.objectContaining({
+          count: 1,
+          names: ['Google Analytics 4 G-8XK2PQ4LMN'],
+        }) as unknown,
+      }),
+    ]);
+  });
 });

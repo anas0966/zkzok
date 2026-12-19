@@ -1,4 +1,8 @@
 {
+  "consent-banner": {
+    "file": "consent-banner.45eafe18c8.js",
+    "gzipBytes": 1913
+  },
   "details-dismiss": {
     "file": "details-dismiss.503939be29.js",
     "gzipBytes": 298

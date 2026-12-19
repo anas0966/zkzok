@@ -36,6 +36,7 @@ const api = createFakePlatformApi({
         home: { title: 'ملابس كتان في عمّان', description: 'قمصان وفساتين كتان' },
         shareImage,
         passwordMessage: null,
+        trackers: [],
       },
     },
     products: [],

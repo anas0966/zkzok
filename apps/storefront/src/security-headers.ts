@@ -5,6 +5,8 @@
  * @module storefront
  */
 
+import type { TrackerSources } from '@zkzok/core/online-store/trackers';
+
 /** Two years, the usual HSTS lifetime. */
 const HSTS_SECONDS = 63_072_000;
 
@@ -26,15 +28,21 @@ export function buildStorefrontSecurityHeaders(options: {
    * them no one may.
    */
   readonly frameAncestors?: readonly string[];
+  /**
+   * The hosts of the store's trackers (P3-06e, ADR-0024), from the platform's fixed table:
+   * loaded only after consent. Without trackers the policy stays as strict as ever.
+   */
+  readonly trackerSources?: TrackerSources;
 }): Readonly<Record<string, string>> {
   const framers = options.frameAncestors ?? [];
+  const trackers = options.trackerSources ?? { script: [], connect: [], img: [] };
   const policy = [
     "default-src 'self'",
-    "script-src 'self'",
+    ["script-src 'self'", ...trackers.script].join(' '),
     ["style-src 'self'", ...(options.styleHashes ?? []).map((hash) => `'${hash}'`)].join(' '),
-    ["img-src 'self' data:", ...options.imageOrigins].join(' '),
+    ["img-src 'self' data:", ...options.imageOrigins, ...trackers.img].join(' '),
     "font-src 'self'",
-    "connect-src 'self'",
+    ["connect-src 'self'", ...trackers.connect].join(' '),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

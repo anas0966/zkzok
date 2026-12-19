@@ -83,5 +83,6 @@
   "admin.activity.action.inventory.settingsChanged": "Changed the inventory settings",
   "admin.activity.action.onlineStore.themePublished": "Published theme version {version}",
   "admin.activity.action.onlineStore.pagesDeleted": "Deleted {count, plural, one {# page} other {# pages}}: {names}",
-  "admin.activity.action.onlineStore.passwordChanged": "{enabled, select, true {Turned on the store’s password, or changed it} other {Turned off the store’s password}}"
+  "admin.activity.action.onlineStore.passwordChanged": "{enabled, select, true {Turned on the store’s password, or changed it} other {Turned off the store’s password}}",
+  "admin.activity.action.onlineStore.trackersChanged": "{count, plural, =0 {Turned off the store’s trackers} other {Changed the store’s trackers; running: {names}}}"
 }

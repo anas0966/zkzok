@@ -70,6 +70,7 @@ export function buildFakeStore(
       home: { title: null, description: null },
       shareImage: null,
       passwordMessage: null,
+      trackers: [],
     },
     theme: {
       version: theme ? 1 : null,

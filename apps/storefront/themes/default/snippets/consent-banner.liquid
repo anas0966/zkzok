@@ -1,0 +1,35 @@
+{%- comment -%}
+  The cookie banner (P3-06e, ADR-0024): shown by its island only when the store has trackers
+  and the shopper has not chosen yet. Rejecting is as easy as accepting; "Customize" shows one
+  switch per category the store uses. Hidden without JavaScript, when nothing loads anyway.
+{%- endcomment -%}
+<consent-banner hidden data-trackers="{{ consent.trackers | json }}">
+  <section class="consent" aria-labelledby="consent-title">
+    <div class="consent__text">
+      <h2 class="consent__title" id="consent-title">{{ 'consent.title' | t }}</h2>
+      <p>{{ 'consent.body' | t }}</p>
+    </div>
+    <fieldset class="consent__choices" hidden>
+      <legend class="visually-hidden">{{ 'consent.choices' | t }}</legend>
+      {%- if consent.analytics -%}
+      <label class="consent__choice">
+        <input type="checkbox" name="consent" value="analytics">
+        <span><strong>{{ 'consent.analytics' | t }}</strong> {{ 'consent.analytics_help' | t }}</span>
+      </label>
+      {%- endif -%}
+      {%- if consent.marketing -%}
+      <label class="consent__choice">
+        <input type="checkbox" name="consent" value="marketing">
+        <span><strong>{{ 'consent.marketing' | t }}</strong> {{ 'consent.marketing_help' | t }}</span>
+      </label>
+      {%- endif -%}
+      <button class="button button--primary" type="button" data-consent="save">{{ 'consent.save' | t }}</button>
+    </fieldset>
+    <div class="consent__actions">
+      <button class="button" type="button" data-consent="customize">{{ 'consent.customize' | t }}</button>
+      <button class="button button--primary" type="button" data-consent="reject">{{ 'consent.reject' | t }}</button>
+      <button class="button button--primary" type="button" data-consent="accept">{{ 'consent.accept' | t }}</button>
+    </div>
+  </section>
+</consent-banner>
+<script type="module" src="{{ 'consent-banner' | island }}"></script>

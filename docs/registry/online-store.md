@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-88 functions · calls into: audit, catalog, core, db, design-tokens, identity, media, permissions, stores
+94 functions · calls into: audit, catalog, core, db, design-tokens, identity, media, permissions, stores
 
 ### `buildImageSources`
 
@@ -39,6 +39,22 @@ buildMenuLinks(menu: { readonly title: LocalizedTexts; readonly items: readonly 
 - **Calls:** [`online-store.chooseLocalizedText`](online-store.md#chooselocalizedtext)
 - **Called by:** [`online-store.readStoreMenus`](online-store.md#readstoremenus)
 - **See:** `chooseLocalizedText` — each title.
+
+### `buildTrackerScriptUrl`
+
+Builds a tracker's script address, or nothing for an id of the wrong shape.
+
+```ts
+buildTrackerScriptUrl(provider: TrackerProvider, id: string): string | null
+```
+
+- **File:** `packages/core/src/modules/online-store/tracker-rules.ts:147`
+- **Param `provider`:** The tracker.
+- **Param `id`:** Its id.
+- **Returns:** The address, or null.
+- **Calls:** [`online-store.isTrackerIdValid`](online-store.md#istrackeridvalid)
+- **Called by:** —
+- **See:** `isTrackerIdValid` — the check.
 
 ### `calculatePriceRange`
 
@@ -258,7 +274,7 @@ Lets a visitor into a password-protected store: the password checked against its
 createPasswordAccess(client: DatabaseClient, accessKey: Buffer, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/preferences.ts:192`
+- **File:** `packages/core/src/modules/online-store/preferences.ts:221`
 - **Param `client`:** The database client.
 - **Param `accessKey`:** The access key.
 - **Param `storeId`:** The store.
@@ -538,7 +554,7 @@ findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string
 } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:691`
+- **File:** `packages/core/src/modules/online-store/service.ts:712`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The collection's address.
@@ -556,7 +572,7 @@ Reads a content page by its address (P3-06b) in the shopper's language: a visibl
 findOnlineStoreContentPage(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:730`
+- **File:** `packages/core/src/modules/online-store/service.ts:751`
 - **Param `dependencies`:** Database, image links and the preview key.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The page's address.
@@ -575,7 +591,7 @@ Reads a product page: texts and options in the shopper's language (the store's w
 findOnlineStoreProduct(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:583`
+- **File:** `packages/core/src/modules/online-store/service.ts:604`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The product's address.
@@ -650,6 +666,35 @@ importRedirects(client: DatabaseClient, userId: string, storeId: string, rows: r
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.parseRedirectInput`](online-store.md#parseredirectinput), [`online-store.requireStoreSettingsAccess`](online-store.md#requirestoresettingsaccess)
 - **Called by:** [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
 
+### `isTrackerIdValid`
+
+Checks a tracker's id against its shape (when saved, and again before a script is loaded).
+
+```ts
+isTrackerIdValid(provider: TrackerProvider, id: string): boolean
+```
+
+- **File:** `packages/core/src/modules/online-store/tracker-rules.ts:115`
+- **Param `provider`:** The tracker.
+- **Param `id`:** The id the merchant typed.
+- **Returns:** Whether it has the tracker's shape.
+- **Calls:** —
+- **Called by:** [`online-store.buildTrackerScriptUrl`](online-store.md#buildtrackerscripturl)
+
+### `isTrackerProvider`
+
+Tells whether a value names one of the trackers.
+
+```ts
+isTrackerProvider(value: unknown): value is TrackerProvider
+```
+
+- **File:** `packages/core/src/modules/online-store/tracker-rules.ts:104`
+- **Param `value`:** Any value.
+- **Returns:** Whether it is a tracker's name.
+- **Calls:** —
+- **Called by:** —
+
 ### `isVariantAvailable`
 
 Tells whether a variant can be bought now: it does not track stock, sells when out, or has units available in the store.
@@ -721,7 +766,7 @@ Lists the visible collections.
 listOnlineStoreCollections(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:666`
+- **File:** `packages/core/src/modules/online-store/service.ts:687`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** Language and market.
@@ -738,7 +783,7 @@ Lists published products as cards: a search (Arabic folded, P2-12), an order, a 
 listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:554`
+- **File:** `packages/core/src/modules/online-store/service.ts:575`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `request`:** Language, market, search, order and page.
@@ -800,6 +845,20 @@ listThemeVersions(client: DatabaseClient, userId: string, storeId: string): Prom
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 
+### `listTrackerSources`
+
+Lists the hosts some trackers need, by directive, each once: what the page policy adds.
+
+```ts
+listTrackerSources(providers: readonly TrackerProvider[]): TrackerSources
+```
+
+- **File:** `packages/core/src/modules/online-store/tracker-rules.ts:157`
+- **Param `providers`:** The store's turned-on trackers.
+- **Returns:** The hosts for `script-src`, `connect-src` and `img-src`.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
 ### `normalizeRedirectPath`
 
 Normalizes an old path so it compares with the paths shoppers ask: trimmed, without its query or fragment, decoded (`/قميص`), and without a trailing `/` (except the home page).
@@ -808,7 +867,7 @@ Normalizes an old path so it compares with the paths shoppers ask: trimmed, with
 normalizeRedirectPath(path: string): string | null
 ```
 
-- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:45`
+- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:46`
 - **Param `path`:** The path as written or asked.
 - **Returns:** The path, or null when it is not a path of the store (`https://…`, `//…`, `x`).
 - **Calls:** —
@@ -869,7 +928,7 @@ Validates the ids of a deletion.
 parseRedirectIds(ids: readonly string[]): string[]
 ```
 
-- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:98`
+- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:99`
 - **Param `ids`:** The redirects.
 - **Returns:** The ids.
 - **Throws:** StoreSettingsError `VALIDATION` (`ids`).
@@ -887,7 +946,7 @@ parseRedirectInput(input: RedirectInput): {
 }
 ```
 
-- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:71`
+- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:72`
 - **Param `input`:** The old path and the target.
 - **Returns:** The normalized old path, and the target as written.
 - **Throws:** StoreSettingsError `VALIDATION` (`from`, `to`).
@@ -902,7 +961,7 @@ Validates the preferences' input, naming the first field at fault.
 parseStorePreferencesInput(input: StorePreferencesInput): ParsedStorePreferences
 ```
 
-- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:127`
+- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:139`
 - **Param `input`:** The input.
 - **Returns:** The checked input.
 - **Throws:** StoreSettingsError `VALIDATION` naming the field (`homeTitle.ar`, `password`).
@@ -950,13 +1009,13 @@ Reads the public store in the shopper's language and market, with its published 
 readOnlineStore(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:477`
+- **File:** `packages/core/src/modules/online-store/service.ts:491`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** The language and market asked for (the store's defaults otherwise).
 - **Returns:** The store, or null when it is not public.
 - **Throws:** OnlineStoreError `storeId`, `locale`, `market`.
-- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.chooseLocalizedText`](online-store.md#chooselocalizedtext), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPreferencesRow`](online-store.md#readpreferencesrow), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.readStoreMenus`](online-store.md#readstoremenus), [`online-store.readStorePasswordHash`](online-store.md#readstorepasswordhash), [`online-store.readThemePreview`](online-store.md#readthemepreview), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings), [`online-store.verifyStoreAccessToken`](online-store.md#verifystoreaccesstoken)
+- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.chooseLocalizedText`](online-store.md#chooselocalizedtext), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPreferencesRow`](online-store.md#readpreferencesrow), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.readStoreMenus`](online-store.md#readstoremenus), [`online-store.readStorePasswordHash`](online-store.md#readstorepasswordhash), [`online-store.readThemePreview`](online-store.md#readthemepreview), [`online-store.readTrackerCategory`](online-store.md#readtrackercategory), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings), [`online-store.verifyStoreAccessToken`](online-store.md#verifystoreaccesstoken)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `readPreferencesRow`
@@ -971,10 +1030,11 @@ readPreferencesRow(tx: TenantTransaction): Promise<{
   readonly passwordEnabled: boolean;
   readonly passwordMessage: LocalizedTexts;
   readonly autoRedirect: boolean;
+  readonly trackers: readonly StoreTracker[];
 }>
 ```
 
-- **File:** `packages/core/src/modules/online-store/preferences.ts:49`
+- **File:** `packages/core/src/modules/online-store/preferences.ts:53`
 - **Param `tx`:** The store's transaction, or a public store transaction.
 - **Returns:** The stored values.
 - **Calls:** —
@@ -1049,7 +1109,7 @@ Reads the store's password hash, in the store's own context (shoppers never read
 readStorePasswordHash(client: DatabaseClient, storeId: string): Promise<string | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/preferences.ts:171`
+- **File:** `packages/core/src/modules/online-store/preferences.ts:200`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Returns:** The hash, or null when no password was set.
@@ -1064,7 +1124,7 @@ Reads the store's preferences.
 readStorePreferences(client: DatabaseClient, userId: string, storeId: string): Promise<StorePreferences>
 ```
 
-- **File:** `packages/core/src/modules/online-store/preferences.ts:93`
+- **File:** `packages/core/src/modules/online-store/preferences.ts:120`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs settings: view).
 - **Param `storeId`:** The store.
@@ -1105,6 +1165,34 @@ readThemePreview(client: DatabaseClient, storeId: string): Promise<{ readonly se
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readStoredThemeSettings`](online-store.md#readstoredthemesettings)
 - **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
 - **See:** `readOnlineStore` — its only caller, after `verifyThemePreviewToken`.
+
+### `readTrackerCategory`
+
+Reads a tracker's consent category.
+
+```ts
+readTrackerCategory(provider: TrackerProvider): ConsentCategory
+```
+
+- **File:** `packages/core/src/modules/online-store/tracker-rules.ts:125`
+- **Param `provider`:** The tracker.
+- **Returns:** Analytics or marketing.
+- **Calls:** —
+- **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
+
+### `readTrackerIdExample`
+
+Reads an id of a tracker's shape, for the admin's hint.
+
+```ts
+readTrackerIdExample(provider: TrackerProvider): string
+```
+
+- **File:** `packages/core/src/modules/online-store/tracker-rules.ts:135`
+- **Param `provider`:** The tracker.
+- **Returns:** The example.
+- **Calls:** —
+- **Called by:** —
 
 ### `recordRedirectVisit`
 
@@ -1170,7 +1258,7 @@ Adds the redirect and preferences queries and mutations to the schema.
 registerStoreSettingsGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/online-store/redirects-graphql.ts:148`
+- **File:** `packages/core/src/modules/online-store/redirects-graphql.ts:217`
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`online-store.createRedirect`](online-store.md#createredirect), [`online-store.deleteRedirects`](online-store.md#deleteredirects), [`online-store.importRedirects`](online-store.md#importredirects), [`online-store.listRedirects`](online-store.md#listredirects), [`online-store.readStorePreferences`](online-store.md#readstorepreferences), [`online-store.saveStorePreferences`](online-store.md#savestorepreferences), [`online-store.updateRedirect`](online-store.md#updateredirect), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 - **See:** `registerOnlineStoreGraphql` — its caller.
@@ -1183,7 +1271,7 @@ Lets a visitor into a password-protected store (P3-06d): the password checked, a
 requestStoreAccess(dependencies: OnlineStoreDependencies, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:805`
+- **File:** `packages/core/src/modules/online-store/service.ts:826`
 - **Param `dependencies`:** The database and the access key.
 - **Param `storeId`:** The store.
 - **Param `password`:** The password typed.
@@ -1246,7 +1334,7 @@ Finds where a path no page answers redirects (P3-06d), and counts the visit. The
 resolveStoreRedirect(dependencies: OnlineStoreDependencies, storeId: string, path: string): Promise<{ readonly location: string } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:768`
+- **File:** `packages/core/src/modules/online-store/service.ts:789`
 - **Param `dependencies`:** The database.
 - **Param `storeId`:** The store.
 - **Param `path`:** The path asked (decoded or not).
@@ -1263,13 +1351,13 @@ Saves the store's preferences; a field left out keeps its value. A new password 
 saveStorePreferences(client: DatabaseClient, userId: string, storeId: string, input: StorePreferencesInput): Promise<StorePreferences>
 ```
 
-- **File:** `packages/core/src/modules/online-store/preferences.ts:114`
+- **File:** `packages/core/src/modules/online-store/preferences.ts:141`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.
 - **Param `input`:** What changes.
 - **Returns:** The preferences.
-- **Throws:** StoreSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`homeTitle.fr`, `shareImageId`, `password`).
+- **Throws:** StoreSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`homeTitle.fr`, `shareImageId`, `password`, `trackers.0.trackerId`).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.findTextLanguageProblem`](online-store.md#findtextlanguageproblem), [`online-store.hashStorePassword`](online-store.md#hashstorepassword), [`online-store.parseStorePreferencesInput`](online-store.md#parsestorepreferencesinput), [`online-store.readPreferencesRow`](online-store.md#readpreferencesrow), [`online-store.requireStoreSettingsAccess`](online-store.md#requirestoresettingsaccess)
 - **Called by:** [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
 

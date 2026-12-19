@@ -3,6 +3,7 @@
  * old path, checking a target (no open redirect, no loop), and the preferences' input.
  * @module online-store
  */
+import { TRACKER_PROVIDERS } from './tracker-rules.ts';
 import { z } from 'zod';
 import { parseServiceInput, ServiceError } from '../../errors.ts';
 import { createLocalizedTexts } from './localized-texts.ts';
@@ -109,6 +110,17 @@ const PREFERENCES_INPUT = z.object({
   password: z.string().min(8).max(100).optional(),
   passwordMessage: createLocalizedTexts(300).optional(),
   autoRedirect: z.boolean().optional(),
+  /** The whole list of trackers (P3-06e): each provider once, its id of the right shape. */
+  trackers: z
+    .array(
+      z.strictObject({
+        provider: z.enum(TRACKER_PROVIDERS),
+        trackerId: z.string().trim().max(64),
+        enabled: z.boolean(),
+      }),
+    )
+    .max(TRACKER_PROVIDERS.length)
+    .optional(),
 });
 
 /** The preferences as sent by the admin. */

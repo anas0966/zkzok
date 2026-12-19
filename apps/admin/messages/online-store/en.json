@@ -285,5 +285,21 @@
   "onlineStore.preferences.readOnly": "You can view the preferences only.",
   "onlineStore.preferences.error.load": "The preferences could not load.",
   "onlineStore.preferences.error.save": "The preferences could not be saved. Try again.",
-  "onlineStore.preferences.error.fixFields": "Fix the marked fields, then save."
+  "onlineStore.preferences.error.fixFields": "Fix the marked fields, then save.",
+  "onlineStore.preferences.trackers.title": "Tracking & pixels",
+  "onlineStore.preferences.trackers.help": "They run in the store only after a shopper accepts cookies.",
+  "onlineStore.preferences.trackers.add": "Add pixel",
+  "onlineStore.preferences.trackers.empty": "No trackers. Add Google Analytics or an ads pixel to measure visits and campaigns.",
+  "onlineStore.preferences.trackers.run": "Run {name}",
+  "onlineStore.preferences.trackers.actions": "Actions for {name}",
+  "onlineStore.preferences.trackers.edit": "Edit ID",
+  "onlineStore.preferences.trackers.remove": "Remove",
+  "onlineStore.preferences.trackers.addTitle": "Add pixel",
+  "onlineStore.preferences.trackers.editTitle": "Edit pixel",
+  "onlineStore.preferences.trackers.consentNote": "The store asks shoppers for consent first, and loads the pixel only if they accept.",
+  "onlineStore.preferences.trackers.provider": "Tool",
+  "onlineStore.preferences.trackers.id": "ID",
+  "onlineStore.preferences.trackers.idExample": "For example: {example}",
+  "onlineStore.preferences.trackers.idError": "This ID doesn’t match the tool’s format. Copy it from the tool’s settings.",
+  "onlineStore.preferences.trackers.save": "Done"
 }

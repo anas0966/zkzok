@@ -78,5 +78,17 @@
   "password.label": "Store password",
   "password.enter": "Enter",
   "password.wrong": "That password is not right. Try again.",
-  "password.limited": "Too many tries. Wait a few minutes and try again."
+  "password.limited": "Too many tries. Wait a few minutes and try again.",
+  "consent.title": "We use cookies",
+  "consent.body": "With your consent, this store measures visits and shows you relevant ads. You can change your choice at any time from “Cookie preferences” at the bottom of the page.",
+  "consent.choices": "Cookie categories",
+  "consent.analytics": "Analytics",
+  "consent.analytics_help": "— how visitors use the store.",
+  "consent.marketing": "Marketing",
+  "consent.marketing_help": "— ads on other sites and apps.",
+  "consent.customize": "Customize",
+  "consent.reject": "Reject all",
+  "consent.accept": "Accept all",
+  "consent.save": "Save choices",
+  "footer.cookies": "Cookie preferences"
 }

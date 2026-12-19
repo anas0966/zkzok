@@ -14,7 +14,8 @@ import {
   type StorePreferencesInput,
 } from './redirect-rules.ts';
 import { requireStoreSettingsAccess } from './redirects.ts';
-import { storeAccess, storePreferences, type LocalizedTexts } from './schema.ts';
+import { storeAccess, storePreferences, type LocalizedTexts, type StoreTracker } from './schema.ts';
+import { isTrackerIdValid } from './tracker-rules.ts';
 import { createStoreAccessToken, hashStorePassword, verifyStorePassword } from './store-access.ts';
 
 /** The preferences as screen 98 reads them. */
@@ -28,6 +29,8 @@ export interface StorePreferences {
   readonly passwordSet: boolean;
   readonly passwordMessage: LocalizedTexts;
   readonly autoRedirect: boolean;
+  /** The store's trackers (P3-06e), in the order added. */
+  readonly trackers: readonly StoreTracker[];
 }
 
 /** The preferences of a store that never saved any. */
@@ -38,6 +41,7 @@ const DEFAULT_PREFERENCES = {
   passwordEnabled: false,
   passwordMessage: {},
   autoRedirect: true,
+  trackers: [],
 } as const;
 
 /**
@@ -53,6 +57,7 @@ export async function readPreferencesRow(tx: TenantTransaction): Promise<{
   readonly passwordEnabled: boolean;
   readonly passwordMessage: LocalizedTexts;
   readonly autoRedirect: boolean;
+  readonly trackers: readonly StoreTracker[];
 }> {
   const [row] = await tx.select().from(storePreferences);
   return row ?? DEFAULT_PREFERENCES;
@@ -78,7 +83,29 @@ async function describePreferences(tx: TenantTransaction): Promise<StorePreferen
     passwordSet: access !== undefined,
     passwordMessage: row.passwordMessage,
     autoRedirect: row.autoRedirect,
+    trackers: row.trackers,
   };
+}
+
+/**
+ * Checks a store's trackers: each provider once, and each id of its provider's shape.
+ *
+ * @param trackers - The trackers as sent.
+ * @throws StoreSettingsError `VALIDATION` naming the tracker at fault (`trackers.1.trackerId`,
+ *   `trackers.2.provider` for a repeated one).
+ * @see isTrackerIdValid - the shapes.
+ */
+function checkStoreTrackers(trackers: readonly StoreTracker[]): void {
+  const seen = new Set<string>();
+  for (const [index, tracker] of trackers.entries()) {
+    if (seen.has(tracker.provider)) {
+      throw new StoreSettingsError('VALIDATION', `trackers.${String(index)}.provider`);
+    }
+    seen.add(tracker.provider);
+    if (!isTrackerIdValid(tracker.provider, tracker.trackerId)) {
+      throw new StoreSettingsError('VALIDATION', `trackers.${String(index)}.trackerId`);
+    }
+  }
 }
 
 /**
@@ -109,7 +136,7 @@ export async function readStorePreferences(
  * @param input - What changes.
  * @returns The preferences.
  * @throws StoreSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`homeTitle.fr`,
- *   `shareImageId`, `password`).
+ *   `shareImageId`, `password`, `trackers.0.trackerId`).
  */
 export async function saveStorePreferences(
   client: DatabaseClient,
@@ -124,6 +151,7 @@ export async function saveStorePreferences(
     const language = texts ? findTextLanguageProblem(texts, scope.store, false) : null;
     if (language !== null) throw new StoreSettingsError('VALIDATION', `${field}.${language}`);
   }
+  if (parsed.trackers) checkStoreTrackers(parsed.trackers);
   const passwordHash = parsed.password ? await hashStorePassword(parsed.password) : null;
   return runInTenantContext(client, scope.context, async (tx) => {
     if (parsed.shareImageId) {
@@ -150,6 +178,7 @@ export async function saveStorePreferences(
       passwordEnabled,
       passwordMessage: parsed.passwordMessage ?? current.passwordMessage,
       autoRedirect: parsed.autoRedirect ?? current.autoRedirect,
+      trackers: [...(parsed.trackers ?? current.trackers)],
       updatedAt: new Date(),
       updatedBy: userId,
     };

@@ -25,6 +25,7 @@ export {
   type StorefrontProductCard,
   type StorefrontProductPage,
   type StorefrontStore,
+  type StorefrontTracker,
   type StorefrontVariant,
 } from './service.ts';
 export {
@@ -137,3 +138,12 @@ export {
   type StoreSettingsErrorCode,
 } from './redirect-rules.ts';
 export { createStoreAccessKey } from './store-access.ts';
+export type { StoreTracker } from './schema.ts';
+export {
+  buildTrackerScriptUrl,
+  isTrackerIdValid,
+  listTrackerSources,
+  TRACKER_PROVIDERS,
+  type ConsentCategory,
+  type TrackerProvider,
+} from './tracker-rules.ts';
