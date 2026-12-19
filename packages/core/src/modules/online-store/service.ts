@@ -60,10 +60,16 @@ import {
 } from './product-filters.ts';
 import { findContentPageByHandle } from './content-pages.ts';
 import { readStoreMenus, type StorefrontMenus } from './menus.ts';
+import { createPasswordAccess, readPreferencesRow, readStorePasswordHash } from './preferences.ts';
+import { findRedirectForPaths, recordRedirectVisit } from './redirects.ts';
+import type { LocalizedTexts } from './schema.ts';
+import { verifyStoreAccessToken } from './store-access.ts';
 import { translateContentPage, type StorefrontContentPage } from './page-rules.ts';
 import { verifyThemePreviewToken } from './preview.ts';
+import { normalizeRedirectPath } from './redirect-rules.ts';
 import { readPublishedTheme, readThemePreview } from './themes.ts';
 import {
+  chooseLocalizedText,
   listThemeSettingsMedia,
   translateThemeSettings,
   type PublicThemeSettings,
@@ -77,6 +83,8 @@ export interface OnlineStoreDependencies {
   readonly urls: MediaUrlBuilder;
   /** The key theme previews are signed with (ADR-0022); without it no preview is shown. */
   readonly previewKey?: Buffer;
+  /** The key password access tokens are signed with (P3-06d); without it nobody gets in. */
+  readonly accessKey?: Buffer;
 }
 
 export { OnlineStoreError, type OnlineStoreErrorCode } from './errors.ts';
@@ -93,6 +101,8 @@ const SHOPPER_CHOICE = z.object({
   market: z.string().max(10).optional(),
   /** A theme preview token (ADR-0022); checked, never trusted. */
   preview: z.string().max(300).optional(),
+  /** A password access token (P3-06d); checked, never trusted. */
+  access: z.string().max(300).optional(),
 });
 
 /** What a product list request may ask. */
@@ -147,6 +157,14 @@ export interface StorefrontStore {
   };
   /** The header's and the footer's menus (P3-06c), with the links the shopper may follow. */
   readonly menus: StorefrontMenus;
+  /** Whether the store asks for its password before showing anything (P3-06d). */
+  readonly locked: boolean;
+  /** The home page's listing, the shared links' image and the password page's message. */
+  readonly preferences: {
+    readonly home: { readonly title: string | null; readonly description: string | null };
+    readonly shareImage: StorefrontImage | null;
+    readonly passwordMessage: string | null;
+  };
 }
 
 /** A product card (lists, search, collections). */
@@ -463,14 +481,32 @@ export async function readOnlineStore(
 ): Promise<StorefrontStore | null> {
   const parsed = parseOnlineStoreInput(SHOPPER_CHOICE, choice);
   // A valid preview shows the draft; anything else (no key, a bad or old token) the published.
-  const draft = isThemePreviewAllowed(dependencies, parsed.preview, storeId)
-    ? await readThemePreview(dependencies.database, storeId)
-    : null;
+  const previewing = isThemePreviewAllowed(dependencies, parsed.preview, storeId);
+  const draft = previewing ? await readThemePreview(dependencies.database, storeId) : null;
+  // A visitor's access token is checked against the password's hash (never public).
+  const passwordHash =
+    parsed.access && dependencies.accessKey
+      ? await readStorePasswordHash(dependencies.database, storeId)
+      : null;
+  const admitted =
+    previewing ||
+    Boolean(
+      parsed.access &&
+      dependencies.accessKey &&
+      passwordHash &&
+      verifyStoreAccessToken(dependencies.accessKey, parsed.access, storeId, passwordHash),
+    );
   return runShopperRead(dependencies, storeId, parsed, async (context) => {
     const published = draft ? null : await readPublishedTheme(context.tx);
     const settings = draft?.settings ?? published?.settings ?? {};
     const images =
       draft?.images ?? (await listReadyMedia(context.tx, listThemeSettingsMedia(settings)));
+    const preferences = await readPreferencesRow(context.tx);
+    const [shareImage] = preferences.shareImageId
+      ? await listReadyMedia(context.tx, [preferences.shareImageId])
+      : [];
+    const readText = (texts: LocalizedTexts) =>
+      chooseLocalizedText(texts, context.locale, context.store.defaultLanguage);
     return {
       id: context.store.id,
       name: context.store.name,
@@ -480,6 +516,15 @@ export async function readOnlineStore(
       market: context.market,
       markets: context.store.markets,
       menus: await readStoreMenus(context.tx, context.locale, context.store.defaultLanguage),
+      locked: preferences.passwordEnabled && !admitted,
+      preferences: {
+        home: {
+          title: readText(preferences.homeTitle),
+          description: readText(preferences.homeDescription),
+        },
+        shareImage: shareImage ? buildImageSources(context.urls, shareImage, shareImage.alt) : null,
+        passwordMessage: readText(preferences.passwordMessage),
+      },
       theme: {
         version: published?.version ?? null,
         preview: draft !== null,
@@ -706,4 +751,65 @@ export async function findOnlineStoreContentPage(
     };
   });
   return found ?? null;
+}
+
+/**
+ * Finds where a path no page answers redirects (P3-06d), and counts the visit. The path is
+ * tried as asked, then without a store language's prefix; a match without it keeps the prefix
+ * on a target of the store's own.
+ *
+ * @param dependencies - The database.
+ * @param storeId - The store.
+ * @param path - The path asked (decoded or not).
+ * @returns Where to send the shopper, or null when no redirect matches (or the store is not
+ *   public).
+ * @throws OnlineStoreError `storeId`.
+ */
+export async function resolveStoreRedirect(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  path: string,
+): Promise<{ readonly location: string } | null> {
+  const asked = normalizeRedirectPath(path.slice(0, 2048));
+  if (asked === null) return null;
+  const found = await runShopperRead(dependencies, storeId, {}, async (context) => {
+    const [, first = '', ...rest] = asked.split('/');
+    const prefixed =
+      first !== context.store.defaultLanguage &&
+      (context.store.languages as readonly string[]).includes(first);
+    const bare = prefixed ? `/${rest.join('/')}` : null;
+    const redirect = await findRedirectForPaths(context.tx, bare ? [asked, bare] : [asked]);
+    if (!redirect) return null;
+    const keepPrefix = redirect.fromPath === bare && redirect.toPath.startsWith('/');
+    return {
+      id: redirect.id,
+      location: keepPrefix ? `/${first}${redirect.toPath}` : redirect.toPath,
+    };
+  });
+  if (!found) return null;
+  await recordRedirectVisit(dependencies.database, storeId, found.id);
+  return { location: found.location };
+}
+
+/**
+ * Lets a visitor into a password-protected store (P3-06d): the password checked, and an
+ * access token for the Worker's cookie.
+ *
+ * @param dependencies - The database and the access key.
+ * @param storeId - The store.
+ * @param password - The password typed.
+ * @returns The token and when it expires, or null for a wrong password, a store that is not
+ *   public, or a platform without an access key.
+ * @throws OnlineStoreError `storeId`.
+ */
+export async function requestStoreAccess(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  password: string,
+): Promise<{ readonly token: string; readonly expiresAt: Date } | null> {
+  const { accessKey } = dependencies;
+  if (!accessKey) return null;
+  const open = await runShopperRead(dependencies, storeId, {}, () => Promise.resolve(true));
+  if (!open) return null;
+  return createPasswordAccess(dependencies.database, accessKey, storeId, password);
 }

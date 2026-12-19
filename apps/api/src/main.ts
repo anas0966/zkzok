@@ -11,6 +11,9 @@ import {
   createThemePreviewKey,
   findOnlineStoreCollection,
   findOnlineStoreContentPage,
+  requestStoreAccess,
+  resolveStoreRedirect,
+  createStoreAccessKey,
   findOnlineStoreProduct,
   listOnlineStoreCollections,
   listOnlineStoreProducts,
@@ -74,7 +77,13 @@ export async function startApiServer(
   const themePreviewKey = createThemePreviewKey(config.AUTH_SECRET);
   // The storefront's reads run in the public store context, with signed image links (P3-03),
   // and show a theme draft for a valid preview token (P3-06a).
-  const onlineStore = { database, urls: media.urls, previewKey: themePreviewKey };
+  // A protected store's visitors get access tokens signed with another derived key (P3-06d).
+  const onlineStore = {
+    database,
+    urls: media.urls,
+    previewKey: themePreviewKey,
+    accessKey: createStoreAccessKey(config.AUTH_SECRET),
+  };
   const app = buildServer({
     config,
     probes: {
@@ -116,7 +125,10 @@ export async function startApiServer(
                 findOnlineStoreCollection(onlineStore, ...args),
               findOnlineStoreContentPage: (...args) =>
                 findOnlineStoreContentPage(onlineStore, ...args),
+              resolveStoreRedirect: (...args) => resolveStoreRedirect(onlineStore, ...args),
+              requestStoreAccess: (...args) => requestStoreAccess(onlineStore, ...args),
             },
+            consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
           },
         }
       : {}),

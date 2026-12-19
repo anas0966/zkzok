@@ -148,6 +148,14 @@ const MenusPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./menus-page.tsx')),
   'MenusPage',
 );
+const RedirectsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./redirects-page.tsx')),
+  'RedirectsPage',
+);
+const PreferencesPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./preferences-page.tsx')),
+  'PreferencesPage',
+);
 const ProfilePage = lazyRouteComponent(() => import('./profile-page.tsx'), 'ProfilePage');
 const MorePage = lazyRouteComponent(() => import('./more-page.tsx'), 'MorePage');
 const RolesPage = lazyRouteComponent(() => import('./roles-page.tsx'), 'RolesPage');
@@ -499,6 +507,9 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('online-store/pages/$pageId', ContentPageEditorPage),
       // Its navigation menus (P3-06c, 96).
       createStoreSectionRoute('online-store/navigation', MenusPage),
+      // Its redirects (97) and preferences (98), P3-06d.
+      createStoreSectionRoute('online-store/redirects', RedirectsPage),
+      createStoreSectionRoute('online-store/preferences', PreferencesPage),
       // Locations are the store's only settings page so far (P2-07); Settings opens them.
       createRoute({
         getParentRoute: () => storeRoute,

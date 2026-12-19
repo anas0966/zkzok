@@ -1075,8 +1075,32 @@
       "calledBy": [
         "admin.buildContentPageQueryKey",
         "admin.buildMenuQueryKey",
+        "admin.buildPreferencesQueryKey",
+        "admin.buildRedirectQueryKey",
         "admin.useOnlineStoreAccess"
       ]
+    },
+    {
+      "id": "admin.buildPreferencesQueryKey",
+      "name": "buildPreferencesQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-api.ts",
+      "line": 106,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the store's preferences.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildOnlineStoreQueryKey"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.buildProductListQuery",
@@ -1176,6 +1200,37 @@
       ]
     },
     {
+      "id": "admin.buildRedirectQueryKey",
+      "name": "buildRedirectQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-api.ts",
+      "line": 96,
+      "signature": "(storeId: string, ...parts: readonly unknown[]): unknown[]",
+      "summary": "The query key of the store's redirects (every search and page under it).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "parts",
+          "description": "A search and a page, if any."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildOnlineStoreQueryKey",
+          "reason": "the online store's keys."
+        }
+      ],
+      "calls": [
+        "admin.buildOnlineStoreQueryKey"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildStockCsv",
       "name": "buildStockCsv",
       "module": "admin",
@@ -1220,9 +1275,9 @@
       "name": "BulkVisibilityBar",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 342,
-      "signature": "({ screen, messages, pending, onPublish, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onPublish: (published: boolean) => void; }): React.JSX.Element | null",
-      "summary": "The bar of bulk actions on the chosen rows: show, hide and delete (once confirmed).",
+      "line": 345,
+      "signature": "({ screen, messages, pending, onPublish, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onPublish?: (published: boolean) => void; }): React.JSX.Element | null",
+      "summary": "The bar of bulk actions on the chosen rows: show and hide (for a list whose rows have a visibility), and delete (once confirmed).",
       "params": [
         {
           "name": "props",
@@ -1242,7 +1297,7 @@
         },
         {
           "name": "props.onPublish",
-          "description": "Shows (true) or hides (false) the chosen rows."
+          "description": "Shows (true) or hides (false) the chosen rows; without it, the bar offers deleting only (redirects, P3-06d)."
         }
       ],
       "returns": "The bar, or nothing when no row is chosen.",
@@ -1481,7 +1536,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 272,
+      "line": 280,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2068,6 +2123,52 @@
       "calledBy": []
     },
     {
+      "id": "admin.convertPreferencesFormToInput",
+      "name": "convertPreferencesFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/preferences-form.ts",
+      "line": 103,
+      "signature": "(saved: PreferencesForm, form: PreferencesForm): StorePreferencesInput",
+      "summary": "Builds what a save sends: only the fields that changed since the last save.",
+      "params": [
+        {
+          "name": "saved",
+          "description": "The form as last saved."
+        },
+        {
+          "name": "form",
+          "description": "The form now."
+        }
+      ],
+      "returns": "The changes (empty when nothing changed).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.convertPreferencesToForm",
+      "name": "convertPreferencesToForm",
+      "module": "admin",
+      "file": "apps/admin/src/preferences-form.ts",
+      "line": 45,
+      "signature": "(saved: StorePreferencesRecord): PreferencesForm",
+      "summary": "Turns the saved preferences into the form (no password: it is never read back).",
+      "params": [
+        {
+          "name": "saved",
+          "description": "The preferences as the API sends them."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readPageTexts"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.convertProductToForm",
       "name": "convertProductToForm",
       "module": "admin",
@@ -2220,7 +2321,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 557,
+      "line": 568,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2519,7 +2620,7 @@
       "name": "DeleteRowsDialog",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 302,
+      "line": 303,
       "signature": "({ screen, messages, pending, onConfirm, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onConfirm: (ids: readonly string[]) => void; }): React.JSX.Element",
       "summary": "The dialog that confirms deleting the rows waiting for it.",
       "params": [
@@ -2644,6 +2745,32 @@
         {
           "name": "ids",
           "description": "The products."
+        }
+      ],
+      "returns": "How many were deleted.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.deleteStoreRedirects",
+      "name": "deleteStoreRedirects",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-api.ts",
+      "line": 153,
+      "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
+      "summary": "Deletes redirects.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ids",
+          "description": "The redirects."
         }
       ],
       "returns": "How many were deleted.",
@@ -3801,6 +3928,30 @@
       ]
     },
     {
+      "id": "admin.findPreferencesProblem",
+      "name": "findPreferencesProblem",
+      "module": "admin",
+      "file": "apps/admin/src/preferences-form.ts",
+      "line": 82,
+      "signature": "(form: PreferencesForm, passwordSet: boolean): 'password' | null",
+      "summary": "Checks the form before it is sent: a protection turned on needs a password (a new one, or one set before), and a new password has 8 to 100 characters.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "passwordSet",
+          "description": "Whether the store has a password already."
+        }
+      ],
+      "returns": "The field at fault (`password`), or null.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.ForgotPasswordPage",
       "name": "ForgotPasswordPage",
       "module": "admin",
@@ -4001,6 +4152,39 @@
       "see": [],
       "calls": [
         "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.importStoreRedirects",
+      "name": "importStoreRedirects",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-api.ts",
+      "line": 169,
+      "signature": "(storeId: string, rows: readonly RedirectInput[]): Promise<RedirectImportReport>",
+      "summary": "Imports a file's rows: new paths are added, known ones get the new target.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "rows",
+          "description": "The rows, in the file's order (at most 1,000)."
+        }
+      ],
+      "returns": "What was added, updated and refused.",
+      "throws": [
+        "GraphqlRequestError `LIMIT_REACHED` when the store would pass its limit."
+      ],
+      "see": [
+        {
+          "target": "readRedirectCsv",
+          "reason": "the rows from the file."
+        }
+      ],
+      "calls": [
+        "admin.requestGraphql"
       ],
       "calledBy": []
     },
@@ -4264,7 +4448,7 @@
       "name": "ListStates",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 99,
+      "line": 100,
       "signature": "({ messages, failed, loaded, empty, onRetry, emptyIcon, emptyAction, children, }: ListStatesProps): React.JSX.Element",
       "summary": "Shows a list's state: the alert when it cannot load, placeholders while it loads, the empty state, or its rows.",
       "params": [
@@ -5229,6 +5413,21 @@
       "calledBy": []
     },
     {
+      "id": "admin.PreferencesPage",
+      "name": "PreferencesPage",
+      "module": "admin",
+      "file": "apps/admin/src/preferences-page.tsx",
+      "line": 64,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 98 with the online store's messages and the editors' (the unsaved changes bar).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.PricingCard",
       "name": "PricingCard",
       "module": "admin",
@@ -5780,7 +5979,8 @@
       "calls": [],
       "calledBy": [
         "admin.convertContentPageToForm",
-        "admin.convertMenuToForm"
+        "admin.convertMenuToForm",
+        "admin.convertPreferencesToForm"
       ]
     },
     {
@@ -5855,6 +6055,57 @@
         }
       ],
       "returns": "Only the valid ones.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readRedirectCsv",
+      "name": "readRedirectCsv",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-csv.ts",
+      "line": 69,
+      "signature": "(text: string): RedirectCsvResult",
+      "summary": "Reads a redirects file: the first two cells of each row are the old path and the target; a first row whose first cell is not a path (`/…`) is a heading and is skipped.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The file's text."
+        }
+      ],
+      "returns": "The rows, or why not: no rows, or more than one file may import.",
+      "throws": [],
+      "see": [
+        {
+          "target": "splitCsvRows",
+          "reason": "the cells."
+        },
+        {
+          "target": "importStoreRedirects",
+          "reason": "where the rows go."
+        }
+      ],
+      "calls": [
+        "admin.splitCsvRows"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readRedirectSaveError",
+      "name": "readRedirectSaveError",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-page.tsx",
+      "line": 78,
+      "signature": "(error: unknown): RedirectSaveError",
+      "summary": "Reads why the platform refused a redirect: the field at fault, a path that has one already, or the store's limit.",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the save threw."
+        }
+      ],
+      "returns": "The message key, or null for any other failure.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -6123,6 +6374,21 @@
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
       "returns": "The card, or nothing for people who may not see the log.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.RedirectsPage",
+      "name": "RedirectsPage",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-page.tsx",
+      "line": 91,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 97 with the online store's messages.",
+      "params": [],
+      "returns": "The page.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -6405,6 +6671,7 @@
         "admin.deleteStoreContentPages",
         "admin.deleteStoreMenu",
         "admin.deleteStoreProducts",
+        "admin.deleteStoreRedirects",
         "admin.fetchAccountRoles",
         "admin.fetchActivityPage",
         "admin.fetchCatalogFacets",
@@ -6434,6 +6701,7 @@
         "admin.fetchTeamMembers",
         "admin.fetchTransferList",
         "admin.fetchTransferStockRows",
+        "admin.importStoreRedirects",
         "admin.linkWarehouseToStore",
         "admin.publishThemeDraft",
         "admin.removeTeamMemberAccess",
@@ -6441,6 +6709,8 @@
         "admin.requestContentPage",
         "admin.requestContentPages",
         "admin.requestMenus",
+        "admin.requestRedirects",
+        "admin.requestStorePreferences",
         "admin.requestThemeDraft",
         "admin.requestThemeVersions",
         "admin.resendTeamInvitation",
@@ -6453,6 +6723,7 @@
         "admin.saveProduct",
         "admin.saveProductImages",
         "admin.saveProductMarketPrices",
+        "admin.saveRedirect",
         "admin.saveStoreDetails",
         "admin.saveStoreMarkets",
         "admin.saveStorePlan",
@@ -6475,7 +6746,8 @@
         "admin.updateStoreLocationLink",
         "admin.updateTransferState",
         "admin.uploadImportFile",
-        "admin.uploadProductImage"
+        "admin.uploadProductImage",
+        "admin.writeStorePreferences"
       ]
     },
     {
@@ -6523,6 +6795,58 @@
       "calledBy": [
         "admin.ForgotPasswordPage"
       ]
+    },
+    {
+      "id": "admin.requestRedirects",
+      "name": "requestRedirects",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-api.ts",
+      "line": 118,
+      "signature": "(storeId: string, search: string, page: number): Promise<RedirectPageRecord>",
+      "summary": "Reads a page of the store's redirects, newest first (97).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "Text in the old path or the target, if any."
+        },
+        {
+          "name": "page",
+          "description": "The page, from 1."
+        }
+      ],
+      "returns": "The page and the total.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStorePreferences",
+      "name": "requestStorePreferences",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-api.ts",
+      "line": 182,
+      "signature": "(storeId: string): Promise<StorePreferencesRecord>",
+      "summary": "Reads the store's preferences (98); the password itself is never read back.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The preferences.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.requestThemeDraft",
@@ -6971,6 +7295,38 @@
       ]
     },
     {
+      "id": "admin.saveRedirect",
+      "name": "saveRedirect",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-api.ts",
+      "line": 136,
+      "signature": "(storeId: string, redirectId: string | null, input: RedirectInput): Promise<RedirectRecord>",
+      "summary": "Creates a redirect, or saves an existing one.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "redirectId",
+          "description": "The redirect, or null for a new one."
+        },
+        {
+          "name": "input",
+          "description": "The old path and its target."
+        }
+      ],
+      "returns": "The saved redirect.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming `from` or `to`, `PATH_TAKEN`, or `LIMIT_REACHED`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.saveStoreDetails",
       "name": "saveStoreDetails",
       "module": "admin",
@@ -7129,7 +7485,7 @@
       "name": "SectionNav",
       "module": "admin",
       "file": "apps/admin/src/section-nav.tsx",
-      "line": 34,
+      "line": 36,
       "signature": "({ label, storeId, items, }: { readonly label: string; readonly storeId: string; readonly items: readonly SectionNavItem[]; }): React.JSX.Element",
       "summary": "The section links.",
       "params": [
@@ -7199,7 +7555,7 @@
       "name": "SelectableListTable",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 187,
+      "line": 188,
       "signature": "({ screen, messages, label, selectable, rows, readName, headers, renderCells, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly label: string; readonly selectable: boolean; readonly rows: readonly Row[]; readonly readName: (row: Row) => string; readonly headers: ReactNode; readonly renderCells: (row: Row) => ReactNode; }): React.JSX.Element | null",
       "summary": "The wide screens' table: a box per row to choose it (and one for all) for those who may act on them, the list's own columns, and the actions column (not drawn on a phone).",
       "params": [
@@ -7575,11 +7931,37 @@
       "calledBy": []
     },
     {
+      "id": "admin.splitCsvRows",
+      "name": "splitCsvRows",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-csv.ts",
+      "line": 30,
+      "signature": "(text: string, delimiter: string): string[][]",
+      "summary": "Splits CSV text into rows of cells: a quoted cell may hold the delimiter, a line break and doubled quotes.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The file's text, without its BOM."
+        },
+        {
+          "name": "delimiter",
+          "description": "The cell separator."
+        }
+      ],
+      "returns": "The rows, empty lines dropped.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.readRedirectCsv"
+      ]
+    },
+    {
       "id": "admin.StackedRows",
       "name": "StackedRows",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 148,
+      "line": 149,
       "signature": "({ screen, rows, renderBody, renderMenu, }: { readonly screen: SelectableListScreen; readonly rows: readonly Row[]; readonly renderBody: (row: Row) => ReactNode; readonly renderMenu: (row: Row) => ReactNode; }): React.JSX.Element | null",
       "summary": "The phones' list: each row stacked as a card, its menu at the end (not drawn on a wide screen).",
       "params": [
@@ -8241,7 +8623,7 @@
       "name": "ThemesPage",
       "module": "admin",
       "file": "apps/admin/src/online-store-pages.tsx",
-      "line": 125,
+      "line": 127,
       "signature": "(): React.JSX.Element",
       "summary": "The themes screen (Figma 93).",
       "params": [],
@@ -9062,7 +9444,7 @@
       "name": "useSelectableListScreen",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 66,
+      "line": 67,
       "signature": "(): SelectableListScreen",
       "summary": "Holds a list screen's layout and selection: which rows are chosen, and which wait for their deletion to be confirmed.",
       "params": [],
@@ -9410,6 +9792,38 @@
       "calledBy": []
     },
     {
+      "id": "admin.writePreferenceText",
+      "name": "writePreferenceText",
+      "module": "admin",
+      "file": "apps/admin/src/preferences-form.ts",
+      "line": 65,
+      "signature": "(form: PreferencesForm, field: PreferenceTextField, locale: string, value: string): PreferencesForm",
+      "summary": "Writes a text in one language, keeping the others; the form itself is not changed.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "field",
+          "description": "The text."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "value",
+          "description": "The new text."
+        }
+      ],
+      "returns": "The new form.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.writeSettingsValue",
       "name": "writeSettingsValue",
       "module": "admin",
@@ -9442,6 +9856,34 @@
         "admin.removeThemeValue",
         "admin.writeLocalizedText"
       ]
+    },
+    {
+      "id": "admin.writeStorePreferences",
+      "name": "writeStorePreferences",
+      "module": "admin",
+      "file": "apps/admin/src/redirects-api.ts",
+      "line": 195,
+      "signature": "(storeId: string, input: StorePreferencesInput): Promise<StorePreferencesRecord>",
+      "summary": "Saves the preferences that changed.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The changed fields (a new password only when one was typed)."
+        }
+      ],
+      "returns": "The preferences after the save.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming the field (`password` when protection is turned on with no password)."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "api.buildServer",
@@ -9728,7 +10170,7 @@
       "name": "isStorefrontTokenValid",
       "module": "api",
       "file": "apps/api/src/storefront-routes.ts",
-      "line": 57,
+      "line": 77,
       "signature": "(header: string | undefined, token: string): boolean",
       "summary": "Tells whether a request's `Authorization` header carries the token. Both sides are hashed first, so the comparison takes the same time whatever the header holds.",
       "params": [
@@ -9891,9 +10333,9 @@
       "name": "registerStorefrontRoutes",
       "module": "api",
       "file": "apps/api/src/storefront-routes.ts",
-      "line": 93,
-      "signature": "(app: FastifyInstance, { token, reads }: StorefrontRoutesDependencies): void",
-      "summary": "Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection, a content page (P3-06b). Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.",
+      "line": 114,
+      "signature": "(app: FastifyInstance, { token, reads, consumeRateLimit }: StorefrontRoutesDependencies): void",
+      "summary": "Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection, a content page (P3-06b); and POST routes for a redirect and a password (P3-06d). Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.",
       "params": [
         {
           "name": "app",
@@ -9985,7 +10427,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 36,
+      "line": 39,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -10024,6 +10466,7 @@
         "media.createImgproxyUrlBuilder",
         "media.createS3MediaStorage",
         "media.readMediaConfig",
+        "online-store.createStoreAccessKey",
         "online-store.createThemePreviewKey",
         "online-store.findOnlineStoreCollection",
         "online-store.findOnlineStoreContentPage",
@@ -10031,6 +10474,8 @@
         "online-store.listOnlineStoreCollections",
         "online-store.listOnlineStoreProducts",
         "online-store.readOnlineStore",
+        "online-store.requestStoreAccess",
+        "online-store.resolveStoreRedirect",
         "team.readInvitedEmail"
       ],
       "calledBy": []
@@ -10126,7 +10571,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 95,
+      "line": 96,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -10624,7 +11069,7 @@
       "name": "createProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 318,
+      "line": 349,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Creates a product with its options and variants. The handle comes from the input or the title, with a number added when taken.",
       "params": [
@@ -10744,7 +11189,7 @@
       "name": "deleteProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 628,
+      "line": 664,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<CatalogDeletion>",
       "summary": "Deletes products (their variants, options, translations and images' places go with them), and tells which images they released, so the caller can have unused images cleaned up.",
       "params": [
@@ -10832,7 +11277,7 @@
       "name": "escapeLikePattern",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 103,
+      "line": 134,
       "signature": "(text: string): string",
       "summary": "Escapes a text for a literal match inside `ilike`.",
       "params": [
@@ -10846,7 +11291,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "catalog.matchSearchText"
+        "catalog.matchSearchText",
+        "online-store.listRedirects"
       ]
     },
     {
@@ -10854,7 +11300,7 @@
       "name": "escapeRegex",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 145,
+      "line": 176,
       "signature": "(text: string): string",
       "summary": "Escapes a text for use inside a PostgreSQL regular expression.",
       "params": [
@@ -10876,7 +11322,7 @@
       "name": "findFreeHandle",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 74,
+      "line": 105,
       "signature": "(tx: TenantTransaction, table: HandleTable, storeId: string, wanted: string, ownId?: string): Promise<string>",
       "summary": "Finds a free handle in the store, among the rows of one table: the wanted one, or it with `-2`, `-3`… appended.",
       "params": [
@@ -10923,7 +11369,7 @@
       "name": "findProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 400,
+      "line": 436,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>",
       "summary": "Reads a product with its options, variants, translations and market prices.",
       "params": [
@@ -11168,7 +11614,7 @@
       "name": "listCatalogFacets",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 706,
+      "line": 742,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>",
       "summary": "Lists the product types, vendors and tags a store's products use, for the filters and the editor's suggestions.",
       "params": [
@@ -11393,7 +11839,7 @@
       "name": "listProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 496,
+      "line": 532,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>",
       "summary": "Lists a store's products, most recently changed first: by status tab, search (title or SKU) and filters (type, vendor, tag), a page at a time.",
       "params": [
@@ -11595,7 +12041,7 @@
       "name": "listUsedMediaIds",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 661,
+      "line": 697,
       "signature": "(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Set<string>>",
       "summary": "Tells which of some images a product or a collection of the store still uses, so a cleanup deletes only the others (P2-09).",
       "params": [
@@ -11728,7 +12174,7 @@
       "name": "matchSearchText",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 129,
+      "line": 160,
       "signature": "(column: SQLWrapper, text: string, place: SearchTextPlace = 'anywhere'): SQL",
       "summary": "Matches a text column against what a person typed (P2-12): case ignored, `%` and `_` literal, and Arabic folded on both sides, so \"احمر\" finds \"أحمر\" and \"قهوه\" finds \"قهوة\".",
       "params": [
@@ -11909,7 +12355,7 @@
       "name": "readCoverImages",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 460,
+      "line": 496,
       "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<Map<string, MediaAsset>>",
       "summary": "Reads the first image of each listed product.",
       "params": [
@@ -12008,6 +12454,33 @@
       ],
       "calledBy": [
         "catalog.registerCatalogGraphql"
+      ]
+    },
+    {
+      "id": "catalog.registerHandleChangeListener",
+      "name": "registerHandleChangeListener",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/service.ts",
+      "line": 89,
+      "signature": "(listener: HandleChangeListener): void",
+      "summary": "Registers a listener for address changes; a module calls it once at start-up (dependency inversion: catalog does not import the module). Registering the same listener again does nothing.",
+      "params": [
+        {
+          "name": "listener",
+          "description": "Hears each change."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "connectOnlineStoreToCatalog",
+          "reason": "the online store's redirects."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.connectOnlineStoreToCatalog"
       ]
     },
     {
@@ -12457,7 +12930,7 @@
       "name": "setProductsStatus",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 587,
+      "line": 623,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status (activate, archive, back to draft) in one go.",
       "params": [
@@ -12552,7 +13025,7 @@
       "name": "updateProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 360,
+      "line": 391,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Saves a product: its fields, options and variants as sent. Variants sent with their id keep it; those left out are deleted. The handle changes only when one is sent (a taken one is refused, not renumbered, since the merchant chose it).",
       "params": [
@@ -13016,6 +13489,8 @@
         "online-store.parseContentPageIds",
         "online-store.parseContentPageInput",
         "online-store.parseMenuInput",
+        "online-store.parseRedirectIds",
+        "online-store.parseStorePreferencesInput",
         "online-store.parseThemeSettings",
         "stores.chooseStorePlan",
         "stores.createStore",
@@ -13163,7 +13638,8 @@
         "jobs.registerJobGraphql",
         "online-store.registerContentPageGraphql",
         "online-store.registerMenuGraphql",
-        "online-store.registerOnlineStoreGraphql"
+        "online-store.registerOnlineStoreGraphql",
+        "online-store.registerStoreSettingsGraphql"
       ]
     },
     {
@@ -13197,7 +13673,8 @@
         "jobs.registerJobGraphql",
         "online-store.registerContentPageGraphql",
         "online-store.registerMenuGraphql",
-        "online-store.registerOnlineStoreGraphql"
+        "online-store.registerOnlineStoreGraphql",
+        "online-store.registerStoreSettingsGraphql"
       ]
     },
     {
@@ -13840,21 +14317,30 @@
         "media.requestMediaUpload",
         "online-store.createContentPage",
         "online-store.createMenu",
+        "online-store.createRedirect",
         "online-store.deleteContentPages",
         "online-store.deleteMenu",
+        "online-store.deleteRedirects",
         "online-store.findContentPage",
         "online-store.findMenu",
         "online-store.findOnlineStoreContentPage",
+        "online-store.importRedirects",
         "online-store.listContentPages",
         "online-store.listMenus",
+        "online-store.listRedirects",
         "online-store.listThemeVersions",
         "online-store.publishTheme",
+        "online-store.readStorePasswordHash",
+        "online-store.readStorePreferences",
         "online-store.readThemeDraft",
         "online-store.readThemePreview",
+        "online-store.recordRedirectVisit",
+        "online-store.saveStorePreferences",
         "online-store.saveThemeDraft",
         "online-store.setContentPagesPublished",
         "online-store.updateContentPage",
         "online-store.updateMenu",
+        "online-store.updateRedirect",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
         "permissions.deleteRole",
@@ -19802,6 +20288,7 @@
         "online-store.publishTheme",
         "online-store.readOnlineStore",
         "online-store.readThemePreview",
+        "online-store.saveStorePreferences",
         "online-store.saveThemeDraft"
       ]
     },
@@ -20141,6 +20628,7 @@
       "calls": [],
       "calledBy": [
         "online-store.buildMenuLinks",
+        "online-store.readOnlineStore",
         "online-store.translateContentPage",
         "online-store.translateThemeSettings"
       ]
@@ -20223,6 +20711,30 @@
       "calls": [],
       "calledBy": [
         "online-store.findOnlineStoreProduct"
+      ]
+    },
+    {
+      "id": "online-store.connectOnlineStoreToCatalog",
+      "name": "connectOnlineStoreToCatalog",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects.ts",
+      "line": 424,
+      "signature": "(): void",
+      "summary": "Connects the online store to the catalog: a product's changed address redirects (P3-06d). Called once at start-up wherever products are saved; calling again changes nothing.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerHandleChangeListener",
+          "reason": "the catalog's side."
+        }
+      ],
+      "calls": [
+        "catalog.registerHandleChangeListener"
+      ],
+      "calledBy": [
+        "online-store.registerOnlineStoreGraphql"
       ]
     },
     {
@@ -20377,6 +20889,226 @@
       ]
     },
     {
+      "id": "online-store.createPasswordAccess",
+      "name": "createPasswordAccess",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/preferences.ts",
+      "line": 192,
+      "signature": "(client: DatabaseClient, accessKey: Buffer, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>",
+      "summary": "Lets a visitor into a password-protected store: the password checked against its hash, and an access token bound to it (30 days).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "accessKey",
+          "description": "The access key."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "password",
+          "description": "The password the visitor typed."
+        }
+      ],
+      "returns": "The token and when it expires, or null for a wrong password (or none set).",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyStoreAccessToken",
+          "reason": "the token's check."
+        }
+      ],
+      "calls": [
+        "online-store.createStoreAccessToken",
+        "online-store.readStorePasswordHash",
+        "online-store.verifyStorePassword"
+      ],
+      "calledBy": [
+        "online-store.requestStoreAccess"
+      ]
+    },
+    {
+      "id": "online-store.createRedirect",
+      "name": "createRedirect",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects.ts",
+      "line": 192,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: RedirectInput): Promise<Redirect>",
+      "summary": "Creates a redirect by hand.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who creates it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The old path and the target."
+        }
+      ],
+      "returns": "The redirect.",
+      "throws": [
+        "StoreSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `PATH_TAKEN`, `LIMIT_REACHED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "online-store.parseRedirectInput",
+        "online-store.requireStoreSettingsAccess"
+      ],
+      "calledBy": [
+        "online-store.registerStoreSettingsGraphql"
+      ]
+    },
+    {
+      "id": "online-store.createStoreAccessKey",
+      "name": "createStoreAccessKey",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/store-access.ts",
+      "line": 35,
+      "signature": "(secret: string): Buffer",
+      "summary": "Derives the access key from the server's secret.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "The server's secret (`AUTH_SECRET`)."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStoreTokenKey",
+          "reason": "the derivation."
+        }
+      ],
+      "calls": [
+        "online-store.createStoreTokenKey"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.createStoreAccessToken",
+      "name": "createStoreAccessToken",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/store-access.ts",
+      "line": 84,
+      "signature": "(key: Buffer, storeId: string, passwordHash: string): { readonly token: string; readonly expiresAt: Date }",
+      "summary": "Creates a visitor's access token for a store, bound to its password's hash.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The access key."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "passwordHash",
+          "description": "The password's stored hash."
+        }
+      ],
+      "returns": "The token and when it expires (30 days).",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyStoreAccessToken",
+          "reason": "its check."
+        }
+      ],
+      "calls": [
+        "online-store.createStoreToken"
+      ],
+      "calledBy": [
+        "online-store.createPasswordAccess"
+      ]
+    },
+    {
+      "id": "online-store.createStoreToken",
+      "name": "createStoreToken",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/store-tokens.ts",
+      "line": 51,
+      "signature": "(key: Buffer, storeId: string, seconds: number, binding = '', now: Date = new Date()): { readonly token: string; readonly expiresAt: Date }",
+      "summary": "Creates a token for a store.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The purpose's key."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "seconds",
+          "description": "How long it lasts."
+        },
+        {
+          "name": "binding",
+          "description": "The value it is bound to (`''` for none)."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The token and when it expires.",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyStoreToken",
+          "reason": "its check."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.createStoreAccessToken",
+        "online-store.createThemePreviewToken"
+      ]
+    },
+    {
+      "id": "online-store.createStoreTokenKey",
+      "name": "createStoreTokenKey",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/store-tokens.ts",
+      "line": 24,
+      "signature": "(secret: string, purpose: string): Buffer",
+      "summary": "Derives a key from the server's secret for one purpose, so a token signed with it is good for nothing else.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "The server's secret (`AUTH_SECRET`)."
+        },
+        {
+          "name": "purpose",
+          "description": "What the key signs (`theme-preview`, `store-access`)."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.createStoreAccessKey",
+        "online-store.createThemePreviewKey"
+      ]
+    },
+    {
       "id": "online-store.createThemePreview",
       "name": "createThemePreview",
       "module": "online-store",
@@ -20424,7 +21156,7 @@
       "name": "createThemePreviewKey",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/preview.ts",
-      "line": 25,
+      "line": 20,
       "signature": "(secret: string): Buffer",
       "summary": "Derives the preview key from the server's secret, labelled so a token signed with it is good for nothing else.",
       "params": [
@@ -20435,8 +21167,15 @@
       ],
       "returns": "The key.",
       "throws": [],
-      "see": [],
-      "calls": [],
+      "see": [
+        {
+          "target": "createStoreTokenKey",
+          "reason": "the derivation."
+        }
+      ],
+      "calls": [
+        "online-store.createStoreTokenKey"
+      ],
       "calledBy": [
         "api.startApiServer"
       ]
@@ -20446,7 +21185,7 @@
       "name": "createThemePreviewToken",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/preview.ts",
-      "line": 49,
+      "line": 33,
       "signature": "(key: Buffer, storeId: string, now: Date = new Date()): { readonly token: string; readonly expiresAt: Date }",
       "summary": "Creates a preview token for a store, valid for 30 minutes.",
       "params": [
@@ -20471,7 +21210,9 @@
           "reason": "its check."
         }
       ],
-      "calls": [],
+      "calls": [
+        "online-store.createStoreToken"
+      ],
       "calledBy": [
         "online-store.createThemePreview"
       ]
@@ -20551,6 +21292,46 @@
       ],
       "calledBy": [
         "online-store.registerMenuGraphql"
+      ]
+    },
+    {
+      "id": "online-store.deleteRedirects",
+      "name": "deleteRedirects",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects.ts",
+      "line": 255,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, redirectIds: readonly string[]): Promise<number>",
+      "summary": "Deletes redirects; ids not in the store are ignored.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes them (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "redirectIds",
+          "description": "The redirects (up to 250)."
+        }
+      ],
+      "returns": "How many were deleted.",
+      "throws": [
+        "StoreSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "online-store.parseRedirectIds",
+        "online-store.requireStoreSettingsAccess"
+      ],
+      "calledBy": [
+        "online-store.registerStoreSettingsGraphql"
       ]
     },
     {
@@ -20699,7 +21480,7 @@
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 646,
+      "line": 691,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
       "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
@@ -20739,7 +21520,7 @@
       "name": "findOnlineStoreContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 685,
+      "line": 730,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>",
       "summary": "Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or, with a valid preview of the store (ADR-0022), a hidden or scheduled one too.",
       "params": [
@@ -20784,7 +21565,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 538,
+      "line": 583,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -20828,6 +21609,32 @@
       ]
     },
     {
+      "id": "online-store.findRedirectForPaths",
+      "name": "findRedirectForPaths",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects.ts",
+      "line": 336,
+      "signature": "(tx: TenantTransaction, paths: readonly string[]): Promise<{ readonly id: string; readonly fromPath: string; readonly toPath: string } | null>",
+      "summary": "Finds the redirect for one of some normalized paths, in the order given.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "paths",
+          "description": "The candidate paths."
+        }
+      ],
+      "returns": "The redirect found first and the path it matched, or null.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.resolveStoreRedirect"
+      ]
+    },
+    {
       "id": "online-store.findTextLanguageProblem",
       "name": "findTextLanguageProblem",
       "module": "online-store",
@@ -20855,7 +21662,75 @@
       "calls": [],
       "calledBy": [
         "online-store.checkContentPageLanguages",
-        "online-store.checkMenuLanguages"
+        "online-store.checkMenuLanguages",
+        "online-store.saveStorePreferences"
+      ]
+    },
+    {
+      "id": "online-store.hashStorePassword",
+      "name": "hashStorePassword",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/store-access.ts",
+      "line": 46,
+      "signature": "(password: string): Promise<string>",
+      "summary": "Hashes a store's password with a fresh salt.",
+      "params": [
+        {
+          "name": "password",
+          "description": "The password."
+        }
+      ],
+      "returns": "`scrypt$<N>$<r>$<p>$<salt>$<hash>` (base64url parts).",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyStorePassword",
+          "reason": "its check."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.saveStorePreferences"
+      ]
+    },
+    {
+      "id": "online-store.importRedirects",
+      "name": "importRedirects",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects.ts",
+      "line": 284,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, rows: readonly RedirectInput[]): Promise<RedirectImportReport>",
+      "summary": "Imports redirects (a CSV's rows, read by the admin): a new old path is added, a known one takes the row's target, and a row that is not a redirect is reported by its line (from 1).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who imports (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "rows",
+          "description": "The rows (up to 1,000)."
+        }
+      ],
+      "returns": "What was added, replaced and refused.",
+      "throws": [
+        "StoreSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`rows`), `LIMIT_REACHED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "online-store.parseRedirectInput",
+        "online-store.requireStoreSettingsAccess"
+      ],
+      "calledBy": [
+        "online-store.registerStoreSettingsGraphql"
       ]
     },
     {
@@ -20979,7 +21854,7 @@
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 621,
+      "line": 666,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -21013,7 +21888,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 509,
+      "line": 554,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
       "params": [
@@ -21046,6 +21921,58 @@
       ],
       "calledBy": [
         "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.listRedirects",
+      "name": "listRedirects",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects.ts",
+      "line": 147,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, query: { readonly search?: string; readonly page?: number; readonly pageSize?: number }): Promise<{ items: Redirect[]; total: number; page: number; pageSize: number }>",
+      "summary": "Lists the store's redirects, newest first, a page at a time, optionally those whose old or new path contains a text.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "query",
+          "description": "The search, page and page size (50 by default, 100 at most)."
+        },
+        {
+          "name": "query.search",
+          "description": "Text in either path."
+        },
+        {
+          "name": "query.page",
+          "description": "The page, from 1."
+        },
+        {
+          "name": "query.pageSize",
+          "description": "Rows per page."
+        }
+      ],
+      "returns": "The page and the total.",
+      "throws": [
+        "StoreSettingsError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.escapeLikePattern",
+        "db.runInTenantContext",
+        "online-store.requireStoreSettingsAccess"
+      ],
+      "calledBy": [
+        "online-store.registerStoreSettingsGraphql"
       ]
     },
     {
@@ -21105,6 +22032,29 @@
       ],
       "calledBy": [
         "online-store.registerOnlineStoreGraphql"
+      ]
+    },
+    {
+      "id": "online-store.normalizeRedirectPath",
+      "name": "normalizeRedirectPath",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirect-rules.ts",
+      "line": 45,
+      "signature": "(path: string): string | null",
+      "summary": "Normalizes an old path so it compares with the paths shoppers ask: trimmed, without its query or fragment, decoded (`/قميص`), and without a trailing `/` (except the home page).",
+      "params": [
+        {
+          "name": "path",
+          "description": "The path as written or asked."
+        }
+      ],
+      "returns": "The path, or null when it is not a path of the store (`https://…`, `//…`, `x`).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.parseRedirectInput",
+        "online-store.resolveStoreRedirect"
       ]
     },
     {
@@ -21199,6 +22149,86 @@
       ]
     },
     {
+      "id": "online-store.parseRedirectIds",
+      "name": "parseRedirectIds",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirect-rules.ts",
+      "line": 98,
+      "signature": "(ids: readonly string[]): string[]",
+      "summary": "Validates the ids of a deletion.",
+      "params": [
+        {
+          "name": "ids",
+          "description": "The redirects."
+        }
+      ],
+      "returns": "The ids.",
+      "throws": [
+        "StoreSettingsError `VALIDATION` (`ids`)."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "online-store.deleteRedirects"
+      ]
+    },
+    {
+      "id": "online-store.parseRedirectInput",
+      "name": "parseRedirectInput",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirect-rules.ts",
+      "line": 71,
+      "signature": "(input: RedirectInput): {\n  readonly fromPath: string;\n  readonly toPath: string;\n}",
+      "summary": "Checks a redirect: a path of the store from, a path or address to, and not to itself.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The old path and the target."
+        }
+      ],
+      "returns": "The normalized old path, and the target as written.",
+      "throws": [
+        "StoreSettingsError `VALIDATION` (`from`, `to`)."
+      ],
+      "see": [],
+      "calls": [
+        "online-store.normalizeRedirectPath"
+      ],
+      "calledBy": [
+        "online-store.createRedirect",
+        "online-store.importRedirects",
+        "online-store.updateRedirect"
+      ]
+    },
+    {
+      "id": "online-store.parseStorePreferencesInput",
+      "name": "parseStorePreferencesInput",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirect-rules.ts",
+      "line": 127,
+      "signature": "(input: StorePreferencesInput): ParsedStorePreferences",
+      "summary": "Validates the preferences' input, naming the first field at fault.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The input."
+        }
+      ],
+      "returns": "The checked input.",
+      "throws": [
+        "StoreSettingsError `VALIDATION` naming the field (`homeTitle.ar`, `password`)."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "online-store.saveStorePreferences"
+      ]
+    },
+    {
       "id": "online-store.parseThemeSettings",
       "name": "parseThemeSettings",
       "module": "online-store",
@@ -21271,7 +22301,7 @@
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 459,
+      "line": 477,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
       "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).",
       "params": [
@@ -21296,14 +22326,41 @@
       "calls": [
         "media.listReadyMedia",
         "online-store.buildImageSources",
+        "online-store.chooseLocalizedText",
         "online-store.listThemeSettingsMedia",
+        "online-store.readPreferencesRow",
         "online-store.readPublishedTheme",
         "online-store.readStoreMenus",
+        "online-store.readStorePasswordHash",
         "online-store.readThemePreview",
-        "online-store.translateThemeSettings"
+        "online-store.translateThemeSettings",
+        "online-store.verifyStoreAccessToken"
       ],
       "calledBy": [
         "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.readPreferencesRow",
+      "name": "readPreferencesRow",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/preferences.ts",
+      "line": 49,
+      "signature": "(tx: TenantTransaction): Promise<{\n  readonly homeTitle: LocalizedTexts;\n  readonly homeDescription: LocalizedTexts;\n  readonly shareImageId: string | null;\n  readonly passwordEnabled: boolean;\n  readonly passwordMessage: LocalizedTexts;\n  readonly autoRedirect: boolean;\n}>",
+      "summary": "Reads the preferences row (or the defaults) in a transaction.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction, or a public store transaction."
+        }
+      ],
+      "returns": "The stored values.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.readOnlineStore",
+        "online-store.saveStorePreferences"
       ]
     },
     {
@@ -21424,6 +22481,70 @@
       ]
     },
     {
+      "id": "online-store.readStorePasswordHash",
+      "name": "readStorePasswordHash",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/preferences.ts",
+      "line": 171,
+      "signature": "(client: DatabaseClient, storeId: string): Promise<string | null>",
+      "summary": "Reads the store's password hash, in the store's own context (shoppers never read it).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The hash, or null when no password was set.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "online-store.createPasswordAccess",
+        "online-store.readOnlineStore"
+      ]
+    },
+    {
+      "id": "online-store.readStorePreferences",
+      "name": "readStorePreferences",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/preferences.ts",
+      "line": 93,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StorePreferences>",
+      "summary": "Reads the store's preferences.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The preferences.",
+      "throws": [
+        "StoreSettingsError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "online-store.requireStoreSettingsAccess"
+      ],
+      "calledBy": [
+        "online-store.registerStoreSettingsGraphql"
+      ]
+    },
+    {
       "id": "online-store.readThemeDraft",
       "name": "readThemeDraft",
       "module": "online-store",
@@ -21494,6 +22615,38 @@
       ]
     },
     {
+      "id": "online-store.recordRedirectVisit",
+      "name": "recordRedirectVisit",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects.ts",
+      "line": 364,
+      "signature": "(client: DatabaseClient, storeId: string, redirectId: string): Promise<void>",
+      "summary": "Counts a redirect's visit for today.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "redirectId",
+          "description": "The redirect followed."
+        }
+      ],
+      "returns": "Resolves once counted.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "online-store.resolveStoreRedirect"
+      ]
+    },
+    {
       "id": "online-store.registerContentPageGraphql",
       "name": "registerContentPageGraphql",
       "module": "online-store",
@@ -21561,7 +22714,7 @@
       "name": "registerOnlineStoreGraphql",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/graphql.ts",
-      "line": 81,
+      "line": 84,
       "signature": "(): void",
       "summary": "Registers the online store's types and fields on the shared builder.",
       "params": [],
@@ -21577,17 +22730,130 @@
         "core.requireStoreArea",
         "core.requireViewer",
         "identity.listUserProfiles",
+        "online-store.connectOnlineStoreToCatalog",
         "online-store.createThemePreview",
         "online-store.listThemeVersions",
         "online-store.publishTheme",
         "online-store.readThemeDraft",
         "online-store.registerContentPageGraphql",
         "online-store.registerMenuGraphql",
+        "online-store.registerStoreSettingsGraphql",
         "online-store.saveThemeDraft",
         "stores.runStoreAudited"
       ],
       "calledBy": [
         "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "online-store.registerStoreSettingsGraphql",
+      "name": "registerStoreSettingsGraphql",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects-graphql.ts",
+      "line": 148,
+      "signature": "(): void",
+      "summary": "Adds the redirect and preferences queries and mutations to the schema.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerOnlineStoreGraphql",
+          "reason": "its caller."
+        }
+      ],
+      "calls": [
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "online-store.createRedirect",
+        "online-store.deleteRedirects",
+        "online-store.importRedirects",
+        "online-store.listRedirects",
+        "online-store.readStorePreferences",
+        "online-store.saveStorePreferences",
+        "online-store.updateRedirect",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "online-store.registerOnlineStoreGraphql"
+      ]
+    },
+    {
+      "id": "online-store.requestStoreAccess",
+      "name": "requestStoreAccess",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 805,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>",
+      "summary": "Lets a visitor into a password-protected store (P3-06d): the password checked, and an access token for the Worker's cookie.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "The database and the access key."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "password",
+          "description": "The password typed."
+        }
+      ],
+      "returns": "The token and when it expires, or null for a wrong password, a store that is not public, or a platform without an access key.",
+      "throws": [
+        "OnlineStoreError `storeId`."
+      ],
+      "see": [],
+      "calls": [
+        "online-store.createPasswordAccess"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.requireStoreSettingsAccess",
+      "name": "requireStoreSettingsAccess",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects.ts",
+      "line": 57,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<Exclude<Awaited<ReturnType<typeof resolveOnlineStoreScope>>, string>>",
+      "summary": "Checks the person's access to the store's redirects.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to write."
+        }
+      ],
+      "returns": "The store's tenant context.",
+      "throws": [
+        "StoreSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "online-store.resolveOnlineStoreScope"
+      ],
+      "calledBy": [
+        "online-store.createRedirect",
+        "online-store.deleteRedirects",
+        "online-store.importRedirects",
+        "online-store.listRedirects",
+        "online-store.readStorePreferences",
+        "online-store.saveStorePreferences",
+        "online-store.updateRedirect"
       ]
     },
     {
@@ -21627,7 +22893,89 @@
       "calls": [
         "permissions.resolveStoreAreaScope"
       ],
-      "calledBy": []
+      "calledBy": [
+        "online-store.requireStoreSettingsAccess"
+      ]
+    },
+    {
+      "id": "online-store.resolveStoreRedirect",
+      "name": "resolveStoreRedirect",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 768,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, path: string): Promise<{ readonly location: string } | null>",
+      "summary": "Finds where a path no page answers redirects (P3-06d), and counts the visit. The path is tried as asked, then without a store language's prefix; a match without it keeps the prefix on a target of the store's own.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "The database."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "path",
+          "description": "The path asked (decoded or not)."
+        }
+      ],
+      "returns": "Where to send the shopper, or null when no redirect matches (or the store is not public).",
+      "throws": [
+        "OnlineStoreError `storeId`."
+      ],
+      "see": [],
+      "calls": [
+        "online-store.findRedirectForPaths",
+        "online-store.normalizeRedirectPath",
+        "online-store.recordRedirectVisit"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "online-store.saveStorePreferences",
+      "name": "saveStorePreferences",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/preferences.ts",
+      "line": 114,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StorePreferencesInput): Promise<StorePreferences>",
+      "summary": "Saves the store's preferences; a field left out keeps its value. A new password replaces the old one's hash (ending every visitor's access); turning protection on needs one.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "What changes."
+        }
+      ],
+      "returns": "The preferences.",
+      "throws": [
+        "StoreSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`homeTitle.fr`, `shareImageId`, `password`)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "media.listReadyMedia",
+        "online-store.findTextLanguageProblem",
+        "online-store.hashStorePassword",
+        "online-store.parseStorePreferencesInput",
+        "online-store.readPreferencesRow",
+        "online-store.requireStoreSettingsAccess"
+      ],
+      "calledBy": [
+        "online-store.registerStoreSettingsGraphql"
+      ]
     },
     {
       "id": "online-store.saveThemeDraft",
@@ -21943,13 +23291,173 @@
       ]
     },
     {
+      "id": "online-store.updateRedirect",
+      "name": "updateRedirect",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/redirects.ts",
+      "line": 224,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, redirectId: string, input: RedirectInput): Promise<Redirect>",
+      "summary": "Saves a redirect's old path and target.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "redirectId",
+          "description": "The redirect."
+        },
+        {
+          "name": "input",
+          "description": "The old path and the target."
+        }
+      ],
+      "returns": "The redirect.",
+      "throws": [
+        "StoreSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `PATH_TAKEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "online-store.parseRedirectInput",
+        "online-store.requireStoreSettingsAccess"
+      ],
+      "calledBy": [
+        "online-store.registerStoreSettingsGraphql"
+      ]
+    },
+    {
+      "id": "online-store.verifyStoreAccessToken",
+      "name": "verifyStoreAccessToken",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/store-access.ts",
+      "line": 102,
+      "signature": "(key: Buffer, token: string, storeId: string, passwordHash: string): boolean",
+      "summary": "Tells whether an access token lets a visitor into the store with its current password.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The access key."
+        },
+        {
+          "name": "token",
+          "description": "The token, as received."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "passwordHash",
+          "description": "The password's stored hash now."
+        }
+      ],
+      "returns": "Whether the visitor may enter.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStoreAccessToken",
+          "reason": "the token."
+        }
+      ],
+      "calls": [
+        "online-store.verifyStoreToken"
+      ],
+      "calledBy": [
+        "online-store.readOnlineStore"
+      ]
+    },
+    {
+      "id": "online-store.verifyStorePassword",
+      "name": "verifyStorePassword",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/store-access.ts",
+      "line": 61,
+      "signature": "(password: string, stored: string): Promise<boolean>",
+      "summary": "Tells whether a password matches a stored hash, in constant time.",
+      "params": [
+        {
+          "name": "password",
+          "description": "The password tried."
+        },
+        {
+          "name": "stored",
+          "description": "The stored hash."
+        }
+      ],
+      "returns": "Whether it matches (false for a malformed hash).",
+      "throws": [],
+      "see": [
+        {
+          "target": "hashStorePassword",
+          "reason": "the hash."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.createPasswordAccess"
+      ]
+    },
+    {
+      "id": "online-store.verifyStoreToken",
+      "name": "verifyStoreToken",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/store-tokens.ts",
+      "line": 78,
+      "signature": "(key: Buffer, token: string, storeId: string, binding = '', now: Date = new Date()): boolean",
+      "summary": "Tells whether a token was signed for this store and this binding, and has not expired. The signature is compared in constant time.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The purpose's key."
+        },
+        {
+          "name": "token",
+          "description": "The token, as received."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "binding",
+          "description": "The value it must be bound to (`''` for none)."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "Whether it is good.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStoreToken",
+          "reason": "the token."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.verifyStoreAccessToken",
+        "online-store.verifyThemePreviewToken"
+      ]
+    },
+    {
       "id": "online-store.verifyThemePreviewToken",
       "name": "verifyThemePreviewToken",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/preview.ts",
-      "line": 73,
+      "line": 51,
       "signature": "(key: Buffer, token: string, storeId: string, now: Date = new Date()): boolean",
-      "summary": "Tells whether a preview token was signed for this store and has not expired. The signature is compared in constant time.",
+      "summary": "Tells whether a preview token was signed for this store and has not expired.",
       "params": [
         {
           "name": "key",
@@ -21976,7 +23484,9 @@
           "reason": "the token."
         }
       ],
-      "calls": [],
+      "calls": [
+        "online-store.verifyStoreToken"
+      ],
       "calledBy": []
     },
     {
@@ -23779,7 +25289,7 @@
       "name": "buildAccentStyle",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 265,
+      "line": 268,
       "signature": "(accent: ThemeAccent | null): string | null",
       "summary": "Builds the small stylesheet that colours the buttons with the merchant's colour, and their text light or dark for contrast. The colour is checked again here, so nothing else can reach CSS.",
       "params": [
@@ -23806,7 +25316,7 @@
       "name": "buildLocalePrefix",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 108,
+      "line": 109,
       "signature": "(locale: SupportedLocale, store: StoreLanguages): string",
       "summary": "The path prefix of a language: none for the store's default.",
       "params": [
@@ -23838,7 +25348,7 @@
       "name": "buildMarketChoiceUrl",
       "module": "storefront",
       "file": "apps/storefront/src/market.ts",
-      "line": 42,
+      "line": 39,
       "signature": "(country: string, returnPath: string): string",
       "summary": "Builds the link that chooses a market and comes back to a page.",
       "params": [
@@ -23943,6 +25453,32 @@
       ]
     },
     {
+      "id": "storefront.buildStoreAccessCookie",
+      "name": "buildStoreAccessCookie",
+      "module": "storefront",
+      "file": "apps/storefront/src/store-access.ts",
+      "line": 36,
+      "signature": "(token: string, secure: boolean): string",
+      "summary": "Builds the cookie the right password sets: this store's host only, never read by scripts, sent on links from elsewhere (`Lax`), and over HTTPS only where the store is.",
+      "params": [
+        {
+          "name": "token",
+          "description": "The access token."
+        },
+        {
+          "name": "secure",
+          "description": "Whether the request came over HTTPS."
+        }
+      ],
+      "returns": "The `Set-Cookie` value.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.buildStorefrontSecurityHeaders",
       "name": "buildStorefrontSecurityHeaders",
       "module": "storefront",
@@ -23994,7 +25530,7 @@
       "name": "buildThemePreviewCookie",
       "module": "storefront",
       "file": "apps/storefront/src/theme-preview.ts",
-      "line": 52,
+      "line": 48,
       "signature": "(token: string, secure: boolean): string",
       "summary": "Builds the cookie that keeps a preview inside the admin's frame: partitioned and cross-site over HTTPS (the frame is another site), plain `Lax` over local HTTP.",
       "params": [
@@ -24055,7 +25591,7 @@
       "name": "createPlatformApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/platform-api.ts",
-      "line": 191,
+      "line": 213,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient",
       "summary": "Creates the client.",
       "params": [
@@ -24201,7 +25737,7 @@
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 125,
+      "line": 161,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>",
       "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a).",
       "params": [
@@ -24254,12 +25790,14 @@
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale",
         "storefront.buildSearchSuggestions",
+        "storefront.buildStoreAccessCookie",
         "storefront.buildThemePreviewCookie",
         "storefront.createPlatformApiClient",
         "storefront.normalizeRequestHost",
         "storefront.readMarketChoice",
         "storefront.readMarketCookie",
         "storefront.readPathLocale",
+        "storefront.readStoreAccessToken",
         "storefront.readStoreHost",
         "storefront.readStorefrontRoute",
         "storefront.readThemePreviewToken",
@@ -24272,7 +25810,7 @@
       "name": "hashInlineStyle",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 226,
+      "line": 229,
       "signature": "(text: string): Promise<string>",
       "summary": "The fingerprint of an inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.",
       "params": [
@@ -24322,7 +25860,7 @@
       "name": "readMarketChoice",
       "module": "storefront",
       "file": "apps/storefront/src/market.ts",
-      "line": 55,
+      "line": 52,
       "signature": "(url: URL): {\n  readonly cookie: string | null;\n  readonly location: string;\n}",
       "summary": "Reads a market choice: the cookie to set (none for a code that is not a country's), and the page to go back to, on this site only (no open redirect).",
       "params": [
@@ -24351,7 +25889,7 @@
       "name": "readMarketCookie",
       "module": "storefront",
       "file": "apps/storefront/src/market.ts",
-      "line": 25,
+      "line": 26,
       "signature": "(request: Request): { market?: string }",
       "summary": "Reads the market the shopper chose (the `market` cookie). Only a country code is kept; the platform then accepts it only if the store sells there.",
       "params": [
@@ -24363,7 +25901,9 @@
       "returns": "The market, if any.",
       "throws": [],
       "see": [],
-      "calls": [],
+      "calls": [
+        "storefront.readRequestCookie"
+      ],
       "calledBy": [
         "storefront.handleStorefrontRequest"
       ]
@@ -24373,7 +25913,7 @@
       "name": "readPathLocale",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 60,
+      "line": 61,
       "signature": "(pathname: string): SupportedLocale | undefined",
       "summary": "Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.",
       "params": [
@@ -24392,6 +25932,62 @@
       ],
       "calls": [
         "i18n.isSupportedLocale"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readRequestCookie",
+      "name": "readRequestCookie",
+      "module": "storefront",
+      "file": "apps/storefront/src/cookies.ts",
+      "line": 15,
+      "signature": "(request: Request, name: string, shape: RegExp): string | undefined",
+      "summary": "Reads a cookie's value.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request."
+        },
+        {
+          "name": "name",
+          "description": "The cookie."
+        },
+        {
+          "name": "shape",
+          "description": "The values accepted; anything else counts as absent."
+        }
+      ],
+      "returns": "The value, or undefined.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.readMarketCookie",
+        "storefront.readStoreAccessToken",
+        "storefront.readThemePreviewToken"
+      ]
+    },
+    {
+      "id": "storefront.readStoreAccessToken",
+      "name": "readStoreAccessToken",
+      "module": "storefront",
+      "file": "apps/storefront/src/store-access.ts",
+      "line": 24,
+      "signature": "(request: Request): string | undefined",
+      "summary": "Reads the visitor's access token from its cookie.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request."
+        }
+      ],
+      "returns": "The token, or undefined.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "storefront.readRequestCookie"
       ],
       "calledBy": [
         "storefront.handleStorefrontRequest"
@@ -24460,7 +26056,7 @@
       "name": "readStorefrontRoute",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 74,
+      "line": 75,
       "signature": "(pathname: string, store: StoreLanguages): StorefrontRoute",
       "summary": "Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.",
       "params": [
@@ -24522,7 +26118,7 @@
       "name": "readThemePreviewToken",
       "module": "storefront",
       "file": "apps/storefront/src/theme-preview.ts",
-      "line": 27,
+      "line": 28,
       "signature": "(request: Request, url: URL): { readonly token: string; readonly fromAddress: boolean } | null",
       "summary": "Reads a preview token: the address's first, else the cookie's.",
       "params": [
@@ -24538,7 +26134,9 @@
       "returns": "The token and whether it came from the address, or null.",
       "throws": [],
       "see": [],
-      "calls": [],
+      "calls": [
+        "storefront.readRequestCookie"
+      ],
       "calledBy": [
         "storefront.handleStorefrontRequest"
       ]
@@ -24548,7 +26146,7 @@
       "name": "readThemeStyleHash",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 241,
+      "line": 244,
       "signature": "(theme: Theme): Promise<string>",
       "summary": "The fingerprint of a theme's inline stylesheet, computed once per theme.",
       "params": [
@@ -24608,8 +26206,8 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 301,
-      "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, previewToken?: string): Promise<StorefrontPage>",
+      "line": 311,
+      "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).",
       "params": [
         {
@@ -24629,8 +26227,8 @@
           "description": "The request URL."
         },
         {
-          "name": "previewToken",
-          "description": "The theme preview token the request carries (ADR-0022): a hidden content page shows when the platform accepts it."
+          "name": "options",
+          "description": "A preview token (a hidden content page shows when the platform accepts it), and a failed password attempt. A locked store shows its password page (P3-06d)."
         }
       ],
       "returns": "The page.",
@@ -24676,8 +26274,8 @@
       "name": "renderThemePage",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 190,
-      "signature": "(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null): Promise<string>",
+      "line": 191,
+      "signature": "(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null, framed = true): Promise<string>",
       "summary": "Renders one of the theme's pages: its template's sections inside the header and footer groups and the layout.",
       "params": [
         {
@@ -24695,6 +26293,10 @@
         {
           "name": "accentStyle",
           "description": "The button colour's stylesheet (P3-04b), placed after the theme's."
+        },
+        {
+          "name": "framed",
+          "description": "Whether the header and footer frame it (not the password page, P3-06d)."
         }
       ],
       "returns": "The HTML document.",
@@ -25554,7 +27156,8 @@
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "online-store.registerContentPageGraphql",
-        "online-store.registerOnlineStoreGraphql"
+        "online-store.registerOnlineStoreGraphql",
+        "online-store.registerStoreSettingsGraphql"
       ]
     },
     {

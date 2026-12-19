@@ -2,7 +2,8 @@
  * The online store's themes across the matrix (P3-06a, screens 93 and 19): an owner opens the
  * themes screen, changes the announcement in the editor, sees it in the store's frame after
  * saving (the draft, ADR-0022), publishes it, and finds it in the live store; and writes a
- * content page (P3-06b, screen 94), previews it hidden, then shows it. The store's local host is
+ * content page (P3-06b, screen 94), previews it hidden, then shows it; builds the header menu
+ * (P3-06c); and adds a redirect and a store password (P3-06d). The store's local host is
  * registered for the Worker, as the domains task (P3-08) will do.
  */
 import { execFileSync } from 'node:child_process';
@@ -213,4 +214,64 @@ test('an owner builds the header menu and finds it in the store', async ({
     '/pages/about',
   );
   await shopper.close();
+});
+
+test('an owner adds a redirect and protects the store with a password', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = TEXT[locale];
+  const { storeId, storefrontUrl } = await openStoreWithStorefront(page);
+
+  // The redirects screen (97): an old path sent to the search page, followed by a shopper.
+  await page.goto(`${ADMIN_URL}/s/${storeId}/online-store/redirects`);
+  await expect(page.getByText(text['onlineStore.redirects.empty.title'])).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('button', { name: text['onlineStore.redirects.create'] }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog
+    .getByLabel(text['onlineStore.redirects.dialog.from'], { exact: true })
+    .fill('/shop/summer-sale');
+  await dialog.getByLabel(text['onlineStore.redirects.dialog.to'], { exact: true }).fill('/search');
+  await dialog.getByRole('button', { name: text['onlineStore.redirects.dialog.save'] }).click();
+  await expect(page.getByText(text['onlineStore.redirects.created']).first()).toBeVisible();
+  await expect(page.getByText('/shop/summer-sale').first()).toBeVisible();
+
+  const shopper = await browser.newPage();
+  await shopper.goto(`${storefrontUrl}/shop/summer-sale?utm=x`);
+  await expect(shopper).toHaveURL(`${storefrontUrl}/search?utm=x`);
+  await shopper.close();
+  const { redirects } = (await requestGraphqlAsPage(
+    page,
+    'query ($storeId: ID!) { redirects(storeId: $storeId) { items { visits } } }',
+    { storeId },
+  )) as { redirects: { items: { visits: number }[] } };
+  expect(redirects.items).toEqual([{ visits: 1 }]);
+
+  // The preferences screen (98): the store behind a password, then let in with it.
+  await page.goto(`${ADMIN_URL}/s/${storeId}/online-store/preferences`);
+  await page
+    .getByRole('switch', { name: text['onlineStore.preferences.password.enabled'] })
+    .click();
+  await page
+    .getByLabel(text['onlineStore.preferences.password.label'], { exact: true })
+    .fill('opening-day');
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('button', { name: text['common.save'], exact: true }).click();
+  await expect(page.getByText(text['onlineStore.preferences.saved']).first()).toBeVisible();
+
+  const visitor = await browser.newPage();
+  await visitor.goto(`${storefrontUrl}/search`);
+  const form = visitor.locator('form.password-form');
+  await expect(form).toBeVisible();
+  await expect(visitor.locator('.header__nav')).toHaveCount(0);
+  await form.locator('input[name="password"]').fill('guess-again');
+  await form.locator('button[type="submit"]').click();
+  await expect(visitor.locator('.password-form__error')).toBeVisible();
+  await visitor.locator('input[name="password"]').fill('opening-day');
+  await visitor.locator('form.password-form button[type="submit"]').click();
+  await expect(visitor).toHaveURL(`${storefrontUrl}/search`);
+  await expect(visitor.locator('form.password-form')).toHaveCount(0);
+  await visitor.close();
 });

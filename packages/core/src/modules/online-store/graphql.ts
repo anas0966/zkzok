@@ -2,7 +2,8 @@
  * The online store's part of the admin GraphQL API (P3-06a): the theme draft the editor
  * (19) edits, its published versions, saving and publishing (recorded in the activity log),
  * and a preview of the draft for the editor's frame (ADR-0022); content pages are added by
- * `registerContentPageGraphql` (P3-06b), menus by `registerMenuGraphql` (P3-06c). Theme settings belong to the `settings` area until P3-10.
+ * `registerContentPageGraphql` (P3-06b), menus by `registerMenuGraphql` (P3-06c), redirects and preferences by
+ * `registerStoreSettingsGraphql` (P3-06d). Theme settings belong to the `settings` area until P3-10.
  * @module online-store
  */
 import {
@@ -16,6 +17,8 @@ import { listUserProfiles } from '../identity/index.ts';
 import { runStoreAudited } from '../stores/index.ts';
 import { registerContentPageGraphql } from './content-pages-graphql.ts';
 import { registerMenuGraphql } from './menus-graphql.ts';
+import { connectOnlineStoreToCatalog } from './redirects.ts';
+import { registerStoreSettingsGraphql } from './redirects-graphql.ts';
 import {
   createThemePreview,
   listThemeVersions,
@@ -81,6 +84,9 @@ const ThemePreviewType = builder
 export function registerOnlineStoreGraphql(): void {
   registerContentPageGraphql();
   registerMenuGraphql();
+  registerStoreSettingsGraphql();
+  // A product's changed address redirects (P3-06d).
+  connectOnlineStoreToCatalog();
   builder.queryFields((t) => ({
     themeDraft: t.field({
       type: ThemeDraftType,

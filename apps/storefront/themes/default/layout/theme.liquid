@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ page_title }}</title>
     {%- if page_description -%}<meta name="description" content="{{ page_description }}">{%- endif %}
+    {%- comment -%} How shared links read (P3-06d): the page's title and description, and the store's image. {%- endcomment -%}
+    <meta property="og:site_name" content="{{ shop.name }}">
+    <meta property="og:title" content="{{ page_title }}">
+    {%- if page_description -%}<meta property="og:description" content="{{ page_description }}">{%- endif %}
+    {%- if share_image %}
+    <meta property="og:image" content="{{ share_image.src }}">
+    <meta name="twitter:card" content="summary_large_image">
+    {%- endif %}
+    {%- if noindex %}
+    <meta name="robots" content="noindex">
+    {%- endif %}
     <style>{{ stylesheet | raw }}</style>
     {%- if accent_style %}
     <style>{{ accent_style | raw }}</style>

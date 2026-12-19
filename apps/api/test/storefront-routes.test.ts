@@ -40,13 +40,29 @@ function buildStorefrontServer() {
     findOnlineStoreContentPage: vi.fn((_storeId: string, handle: string) =>
       Promise.resolve(handle === 'about' ? { page: { handle }, preview: false } : null),
     ),
+    resolveStoreRedirect: vi.fn((_storeId: string, path: string) =>
+      Promise.resolve(path === '/old' ? { location: '/new' } : null),
+    ),
+    requestStoreAccess: vi.fn((_storeId: string, password: string) =>
+      Promise.resolve(
+        password === 'open-sesame' ? { token: 'v1.access', expiresAt: new Date(0) } : null,
+      ),
+    ),
   };
+  const attempts = new Map<string, number>();
+  const consumeRateLimit = vi.fn((key: string) => {
+    const count = (attempts.get(key) ?? 0) + 1;
+    attempts.set(key, count);
+    return Promise.resolve(
+      count > 2 ? { allowed: false, retryAfter: 60 } : { allowed: true, retryAfter: null },
+    );
+  });
   const app = buildServer({
     config,
     probes: {},
-    storefront: { token: TOKEN, reads: reads as unknown as OnlineStoreReads },
+    storefront: { token: TOKEN, reads: reads as unknown as OnlineStoreReads, consumeRateLimit },
   });
-  return { app, reads };
+  return { app, reads, consumeRateLimit };
 }
 
 const authorized = { authorization: `Bearer ${TOKEN}` };
@@ -159,5 +175,47 @@ describe('isStorefrontTokenValid', () => {
     expect(isStorefrontTokenValid(undefined, TOKEN)).toBe(false);
     expect(isStorefrontTokenValid(`Bearer ${TOKEN}x`, TOKEN)).toBe(false);
     expect(isStorefrontTokenValid(`bearer ${TOKEN}`, TOKEN)).toBe(false);
+  });
+
+  it('resolves redirects, and lets visitors in with the password, a few tries at a time', async () => {
+    const { app, reads } = buildStorefrontServer();
+    const resolved = await app.inject({
+      method: 'POST',
+      url: `/storefront/v1/stores/${STORE}/redirects/resolve`,
+      headers: authorized,
+      payload: { path: '/old' },
+    });
+    expect(resolved.json()).toEqual({ location: '/new' });
+    expect(reads.resolveStoreRedirect).toHaveBeenCalledWith(STORE, '/old');
+    const missing = await app.inject({
+      method: 'POST',
+      url: `/storefront/v1/stores/${STORE}/redirects/resolve`,
+      headers: authorized,
+      payload: { path: '/nothing' },
+    });
+    expect(missing.statusCode).toBe(404);
+
+    const enter = (password: string) =>
+      app.inject({
+        method: 'POST',
+        url: `/storefront/v1/stores/${STORE}/access`,
+        headers: authorized,
+        payload: { password, client: '94.249.1.1' },
+      });
+    const wrong = await enter('guess');
+    expect(wrong.statusCode).toBe(403);
+    expect(wrong.json()).toEqual({ error: { code: 'wrong_password' } });
+    expect((await enter('open-sesame')).json()).toMatchObject({ token: 'v1.access' });
+    const limited = await enter('open-sesame');
+    expect(limited.statusCode).toBe(429);
+    expect(limited.headers['retry-after']).toBe('60');
+    const malformed = await app.inject({
+      method: 'POST',
+      url: `/storefront/v1/stores/${STORE}/access`,
+      headers: authorized,
+      payload: { password: 7 },
+    });
+    expect(malformed.statusCode).toBe(400);
+    await app.close();
   });
 });

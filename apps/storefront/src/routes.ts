@@ -7,7 +7,8 @@
 import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n/locales';
 
 /** The theme's page templates. */
-export type ThemePageName = 'index' | 'collection' | 'product' | 'page' | 'search' | '404';
+export type ThemePageName =
+  'index' | 'collection' | 'product' | 'page' | 'search' | 'password' | '404';
 
 /** What a path asks for. */
 export interface StorefrontRoute {

@@ -82,5 +82,6 @@
   "admin.activity.action.inventory.locationUnlinked": "فصل {location} عن المتجر",
   "admin.activity.action.inventory.settingsChanged": "غيّر إعدادات المخزون",
   "admin.activity.action.onlineStore.themePublished": "نشر الإصدار {version} من القالب",
-  "admin.activity.action.onlineStore.pagesDeleted": "حذف {count, plural, zero {# صفحة} one {صفحة واحدة} two {صفحتين} few {# صفحات} many {# صفحة} other {# صفحة}}: {names}"
+  "admin.activity.action.onlineStore.pagesDeleted": "حذف {count, plural, zero {# صفحة} one {صفحة واحدة} two {صفحتين} few {# صفحات} many {# صفحة} other {# صفحة}}: {names}",
+  "admin.activity.action.onlineStore.passwordChanged": "{enabled, select, true {فعّل كلمة مرور المتجر أو غيّرها} other {أوقف كلمة مرور المتجر}}"
 }

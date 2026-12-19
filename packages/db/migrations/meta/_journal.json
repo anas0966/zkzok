@@ -260,6 +260,20 @@
       "when": 1797643336079,
       "tag": "0036_online_store_menus_force_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797693246031,
+      "tag": "0037_online_store_redirects_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797693247964,
+      "tag": "0038_online_store_redirects_preferences_force_rls",
+      "breakpoints": true
     }
   ]
 }

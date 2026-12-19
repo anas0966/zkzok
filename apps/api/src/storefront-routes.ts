@@ -8,6 +8,8 @@ import {
   OnlineStoreError,
   type findOnlineStoreCollection,
   type findOnlineStoreContentPage,
+  type requestStoreAccess,
+  type resolveStoreRedirect,
   type findOnlineStoreProduct,
   type listOnlineStoreCollections,
   type listOnlineStoreProducts,
@@ -16,6 +18,8 @@ import {
 } from '@zkzok/core/online-store';
 import { connectInventoryToCatalog } from '@zkzok/core/inventory';
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { z } from 'zod';
+import type { RateLimitDecision, RateLimitRule } from './rate-limit.ts';
 
 /** Where the routes live. */
 const STOREFRONT_PREFIX = '/storefront/v1';
@@ -36,6 +40,8 @@ export interface OnlineStoreReads {
   readonly listOnlineStoreCollections: WithoutDependencies<typeof listOnlineStoreCollections>;
   readonly findOnlineStoreCollection: WithoutDependencies<typeof findOnlineStoreCollection>;
   readonly findOnlineStoreContentPage: WithoutDependencies<typeof findOnlineStoreContentPage>;
+  readonly resolveStoreRedirect: WithoutDependencies<typeof resolveStoreRedirect>;
+  readonly requestStoreAccess: WithoutDependencies<typeof requestStoreAccess>;
 }
 
 /** What `registerStorefrontRoutes` needs. */
@@ -44,7 +50,21 @@ export interface StorefrontRoutesDependencies {
   readonly token: string;
   /** The reads. */
   readonly reads: OnlineStoreReads;
+  /** Counts a password attempt (P3-06d); without it every attempt is refused. */
+  readonly consumeRateLimit?: (key: string, rule: RateLimitRule) => Promise<RateLimitDecision>;
 }
+
+/** Password attempts per store and visitor address: 10 in 10 minutes. */
+const ACCESS_ATTEMPTS: RateLimitRule = { window: 600, max: 10 };
+
+/** A redirect lookup's body. */
+const RESOLVE_BODY = z.object({ path: z.string().min(1).max(2048) });
+
+/** A password attempt's body: the password, and the visitor's address for the limit. */
+const ACCESS_BODY = z.object({
+  password: z.string().min(1).max(100),
+  client: z.string().max(64).optional(),
+});
 
 /**
  * Tells whether a request's `Authorization` header carries the token. Both sides are hashed
@@ -81,7 +101,8 @@ interface StorefrontRequest {
 
 /**
  * Registers the storefront's internal routes under `/storefront/v1`: the store, products, a
- * product, collections, a collection, a content page (P3-06b). Every request needs the token (401 otherwise, before
+ * product, collections, a collection, a content page (P3-06b); and POST routes for a redirect and a password
+ * (P3-06d). Every request needs the token (401 otherwise, before
  * any read); a malformed input answers 400 naming the field.
  *
  * @param app - The Fastify server.
@@ -92,7 +113,7 @@ interface StorefrontRequest {
  */
 export function registerStorefrontRoutes(
   app: FastifyInstance,
-  { token, reads }: StorefrontRoutesDependencies,
+  { token, reads, consumeRateLimit }: StorefrontRoutesDependencies,
 ): void {
   // Collection filters count stock (P3-05b): inventory provides it to the catalog.
   connectInventoryToCatalog();
@@ -159,6 +180,43 @@ export function registerStorefrontRoutes(
           ),
         ),
       );
+      // A path no page answers (P3-06d): its redirect, if any; the visit is counted.
+      scope.post<StorefrontRequest>(
+        '/stores/:storeId/redirects/resolve',
+        async (request, reply) => {
+          const body = RESOLVE_BODY.safeParse(request.body);
+          if (!body.success) {
+            return reply.code(400).send({ error: { code: 'validation', field: 'path' } });
+          }
+          return sendFound(
+            reply,
+            await reads.resolveStoreRedirect(request.params.storeId, body.data.path),
+          );
+        },
+      );
+      // A visitor's password for a protected store (P3-06d), a few tries at a time.
+      scope.post<StorefrontRequest>('/stores/:storeId/access', async (request, reply) => {
+        const body = ACCESS_BODY.safeParse(request.body);
+        if (!body.success) {
+          return reply.code(400).send({ error: { code: 'validation', field: 'password' } });
+        }
+        const decision = consumeRateLimit
+          ? await consumeRateLimit(
+              `storefront-access:${request.params.storeId}:${body.data.client ?? 'unknown'}`,
+              ACCESS_ATTEMPTS,
+            )
+          : { allowed: false, retryAfter: ACCESS_ATTEMPTS.window };
+        if (!decision.allowed) {
+          return reply
+            .code(429)
+            .header('retry-after', String(decision.retryAfter ?? ACCESS_ATTEMPTS.window))
+            .send({ error: { code: 'rate_limited' } });
+        }
+        const access = await reads.requestStoreAccess(request.params.storeId, body.data.password);
+        return access
+          ? reply.send(access)
+          : reply.code(403).send({ error: { code: 'wrong_password' } });
+      });
       done();
     },
     { prefix: STOREFRONT_PREFIX },

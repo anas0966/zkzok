@@ -4,6 +4,7 @@
  * so the header's picker works without JavaScript; the Worker answers GET only.
  * @module storefront
  */
+import { readRequestCookie } from './cookies.ts';
 import { readSafeRedirectPath } from '@zkzok/ui/paths';
 
 /** A market cookie's value: a country code. */
@@ -23,12 +24,8 @@ const MARKET_COOKIE_SECONDS = 365 * 24 * 60 * 60;
  * @returns The market, if any.
  */
 export function readMarketCookie(request: Request): { market?: string } {
-  for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
-    const [name, value] = part.trim().split('=');
-    if (name === 'market' && value !== undefined && MARKET_CODE.test(value))
-      return { market: value };
-  }
-  return {};
+  const market = readRequestCookie(request, 'market', MARKET_CODE);
+  return market === undefined ? {} : { market };
 }
 
 /**

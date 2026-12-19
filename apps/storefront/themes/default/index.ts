@@ -21,6 +21,7 @@ import hero from './sections/hero.liquid';
 import main404 from './sections/main-404.liquid';
 import mainCollection from './sections/main-collection.liquid';
 import mainPage from './sections/main-page.liquid';
+import mainPassword from './sections/main-password.liquid';
 import mainProduct from './sections/main-product.liquid';
 import mainSearch from './sections/main-search.liquid';
 import relatedProducts from './sections/related-products.liquid';
@@ -40,6 +41,7 @@ import notFoundTemplate from './templates/404.json' with { type: 'json' };
 import collectionTemplate from './templates/collection.json' with { type: 'json' };
 import indexTemplate from './templates/index.json' with { type: 'json' };
 import pageTemplate from './templates/page.json' with { type: 'json' };
+import passwordTemplate from './templates/password.json' with { type: 'json' };
 import productTemplate from './templates/product.json' with { type: 'json' };
 import searchTemplate from './templates/search.json' with { type: 'json' };
 
@@ -81,6 +83,7 @@ export const DEFAULT_THEME: Theme = {
     'sections/featured-products.liquid': featuredProducts,
     'sections/main-collection.liquid': mainCollection,
     'sections/main-page.liquid': mainPage,
+    'sections/main-password.liquid': mainPassword,
     'sections/main-product.liquid': mainProduct,
     'sections/main-search.liquid': mainSearch,
     'sections/main-404.liquid': main404,
@@ -101,6 +104,7 @@ export const DEFAULT_THEME: Theme = {
     collection: collectionTemplate,
     product: productTemplate,
     page: pageTemplate,
+    password: passwordTemplate,
     search: searchTemplate,
     '404': notFoundTemplate,
   },

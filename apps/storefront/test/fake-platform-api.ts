@@ -1,5 +1,5 @@
 // A stand-in for the platform's internal storefront routes (P3-03), for the Worker's tests:
-// stores with products, collections and content pages, answered like the real API (token, 404, pages).
+// stores with products, collections, content pages, redirects and passwords, answered like the real API (token, 404, pages).
 import type {
   PublicThemeSettings,
   StorefrontMenus,
@@ -16,6 +16,9 @@ export const TOKEN = 'test-only-storefront-token-of-32-characters';
 /** The preview token the stand-in accepts (the platform signs real ones). */
 export const PREVIEW_TOKEN = 'v1.preview.1.token';
 
+/** The access token the stand-in gives for the right password (P3-06d). */
+export const ACCESS_TOKEN = 'v1.access.1.token';
+
 /** A store the fake API serves. */
 export interface FakeStoreData {
   readonly store: StorefrontStore;
@@ -26,6 +29,10 @@ export interface FakeStoreData {
   }[];
   /** Content pages (P3-06b); a hidden one shows with the preview token only. */
   readonly pages?: readonly { readonly page: StorefrontContentPage; readonly hidden?: boolean }[];
+  /** Redirects by asked path (P3-06d). */
+  readonly redirects?: Readonly<Record<string, string>>;
+  /** The store's password, when it is protected (P3-06d). */
+  readonly password?: string;
 }
 
 /**
@@ -58,6 +65,12 @@ export function buildFakeStore(
     market: markets[0],
     markets,
     menus,
+    locked: false,
+    preferences: {
+      home: { title: null, description: null },
+      shareImage: null,
+      passwordMessage: null,
+    },
     theme: {
       version: theme ? 1 : null,
       preview: false,
@@ -194,8 +207,12 @@ export function createFakePlatformApi(
       const market = storeData.store.markets.find((entry) => entry.country === query.get('market'));
       // The platform checks preview tokens; here one known token shows a draft (ADR-0022).
       const preview = query.get('preview') === PREVIEW_TOKEN;
+      // A protected store stays locked without the access token or a preview (P3-06d).
+      const locked =
+        storeData.password !== undefined && !preview && query.get('access') !== ACCESS_TOKEN;
       return Response.json({
         ...storeData.store,
+        locked,
         ...(market ? { market } : {}),
         ...(preview
           ? {
@@ -207,6 +224,22 @@ export function createFakePlatformApi(
             }
           : {}),
       });
+    }
+    const body =
+      typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, string>) : {};
+    if (kind === 'redirects' && handle === 'resolve') {
+      const location = storeData.redirects?.[body['path'] ?? ''];
+      return location
+        ? Response.json({ location })
+        : Response.json({ error: { code: 'not_found' } }, { status: 404 });
+    }
+    if (kind === 'access') {
+      if (body['password'] === 'too-many') {
+        return Response.json({ error: { code: 'rate_limited' } }, { status: 429 });
+      }
+      return body['password'] === storeData.password
+        ? Response.json({ token: ACCESS_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z' })
+        : Response.json({ error: { code: 'wrong_password' } }, { status: 403 });
     }
     if (kind === 'pages') {
       const preview = query.get('preview') === PREVIEW_TOKEN;

@@ -1,10 +1,10 @@
 // The online store's theme in memory for the admin's jsdom tests (P3-06a): the store as the
 // online store screens read it, the theme draft, published versions, preview tokens, content
-// pages (P3-06b) and navigation menus (P3-06c).
+// pages (P3-06b), navigation menus (P3-06c), redirects and preferences (P3-06d).
 import { buildGraphqlRefusal, buildGraphqlReply, createFakeImage } from './fake-catalog.ts';
 
-/** The fake theme of the store the screens open. */
-export const fakeOnlineStore: {
+/** The fake store's online store state. */
+interface FakeOnlineStore {
   /** The person's level on the store's settings. */
   level: 'view' | 'edit';
   settings: Record<string, unknown>;
@@ -29,29 +29,34 @@ export const fakeOnlineStore: {
   menus: Record<string, unknown>[];
   /** The menu inputs saved, as sent. */
   menuSaves: unknown[];
-} = {
-  level: 'edit',
-  settings: {},
-  images: [],
-  updatedAt: null,
-  publishedVersion: null,
-  unpublishedChanges: false,
-  versions: [],
-  refuseSave: null,
-  refusePublish: false,
-  saves: [],
-  previews: 0,
-  pages: [],
-  pageSaves: [],
-  menus: [],
-  menuSaves: [],
+  /** Redirects (P3-06d), as the API answers them, newest first. */
+  redirects: Record<string, unknown>[];
+  /** The rows imported, as sent. */
+  redirectImports: unknown[];
+  /** The store's preferences (P3-06d), as the API answers them. */
+  preferences: Record<string, unknown>;
+  /** The preference inputs saved, as sent. */
+  preferenceSaves: Record<string, unknown>[];
+}
+
+/** A store's preferences before any change. */
+const DEFAULT_PREFERENCES = {
+  homeTitle: {},
+  homeDescription: {},
+  passwordEnabled: false,
+  passwordSet: false,
+  passwordMessage: {},
+  autoRedirect: true,
+  shareImage: null,
 };
 
 /**
- * Puts the fake theme back to a store never customized.
+ * Builds the state of a store never customized: no theme changes, pages, menus or redirects.
+ *
+ * @returns The state.
  */
-export function resetFakeOnlineStore(): void {
-  Object.assign(fakeOnlineStore, {
+function createFreshOnlineStore(): FakeOnlineStore {
+  return {
     level: 'edit',
     settings: {},
     images: [createFakeImage('img-hero')],
@@ -67,7 +72,120 @@ export function resetFakeOnlineStore(): void {
     pageSaves: [],
     menus: [],
     menuSaves: [],
-  });
+    redirects: [],
+    redirectImports: [],
+    preferences: { ...DEFAULT_PREFERENCES },
+    preferenceSaves: [],
+  };
+}
+
+/** The fake theme of the store the screens open. */
+export const fakeOnlineStore: FakeOnlineStore = createFreshOnlineStore();
+
+/**
+ * Puts the fake theme back to a store never customized.
+ */
+export function resetFakeOnlineStore(): void {
+  Object.assign(fakeOnlineStore, createFreshOnlineStore());
+}
+
+/**
+ * A redirect as the API answers it, with defaults for what a test does not care about.
+ *
+ * @param fields - The fields to set.
+ * @returns The redirect.
+ */
+export function createFakeRedirect(fields: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: `redirect-${String(fakeOnlineStore.redirects.length + 1)}`,
+    fromPath: '/old',
+    toPath: '/new',
+    source: 'manual',
+    visits: 0,
+    createdAt: '2026-12-19T10:00:00.000Z',
+    ...fields,
+  };
+}
+
+/**
+ * Answers the redirect and preference operations (P3-06d): a path that has a redirect is
+ * refused, as is a path that does not start with `/`.
+ *
+ * @param query - The operation.
+ * @param variables - Its variables.
+ * @returns The response, or `null` for another operation.
+ */
+function answerStoreSettingsGraphql(
+  query: string,
+  variables: Record<string, unknown>,
+): Response | null {
+  const reply = buildGraphqlReply;
+  if (query.includes('query Redirects')) {
+    const search = typeof variables['search'] === 'string' ? variables['search'] : '';
+    const items = fakeOnlineStore.redirects.filter((row) =>
+      `${String(row['fromPath'])} ${String(row['toPath'])}`.includes(search),
+    );
+    return reply({ redirects: { items, total: items.length, page: 1, pageSize: 50 } });
+  }
+  if (query.includes('mutation CreateRedirect') || query.includes('mutation UpdateRedirect')) {
+    const input = variables['input'] as { from: string; to: string };
+    if (!input.from.startsWith('/')) return buildGraphqlRefusal('VALIDATION', 'from');
+    const taken = fakeOnlineStore.redirects.some(
+      (row) => row['fromPath'] === input.from && row['id'] !== variables['id'],
+    );
+    if (taken) return buildGraphqlRefusal('PATH_TAKEN');
+    const existing = fakeOnlineStore.redirects.find((row) => row['id'] === variables['id']);
+    const saved = {
+      ...(existing ?? createFakeRedirect({})),
+      fromPath: input.from,
+      toPath: input.to,
+    };
+    fakeOnlineStore.redirects = existing
+      ? fakeOnlineStore.redirects.map((row) => (row === existing ? saved : row))
+      : [saved, ...fakeOnlineStore.redirects];
+    return reply({ [existing ? 'updateRedirect' : 'createRedirect']: saved });
+  }
+  if (query.includes('mutation DeleteRedirects')) {
+    const ids = variables['ids'] as string[];
+    const before = fakeOnlineStore.redirects.length;
+    fakeOnlineStore.redirects = fakeOnlineStore.redirects.filter(
+      (row) => !ids.includes(String(row['id'])),
+    );
+    return reply({ deleteRedirects: before - fakeOnlineStore.redirects.length });
+  }
+  if (query.includes('mutation ImportRedirects')) {
+    const rows = variables['rows'] as { from: string; to: string }[];
+    fakeOnlineStore.redirectImports.push(rows);
+    const refused = rows.flatMap((row, index) =>
+      row.from.startsWith('/') ? [] : [{ line: index + 1, field: 'from' }],
+    );
+    return reply({
+      importRedirects: { created: rows.length - refused.length, updated: 0, refused },
+    });
+  }
+  if (query.includes('query StorePreferences')) {
+    return reply({ storePreferences: fakeOnlineStore.preferences });
+  }
+  if (query.includes('mutation SaveStorePreferences')) {
+    const input = { ...(variables['input'] as Record<string, unknown>) };
+    fakeOnlineStore.preferenceSaves.push(input);
+    const { password, shareImageId, ...rest } = input;
+    fakeOnlineStore.preferences = {
+      ...fakeOnlineStore.preferences,
+      ...rest,
+      ...(password ? { passwordSet: true } : {}),
+      ...(shareImageId === undefined
+        ? {}
+        : {
+            shareImage:
+              typeof shareImageId === 'string'
+                ? { ...createFakeImage(shareImageId), url: 'http://images.test/share.webp' }
+                : null,
+          }),
+    };
+    return reply({ saveStorePreferences: fakeOnlineStore.preferences });
+  }
+  return null;
 }
 
 let nextPage = 0;
@@ -228,6 +346,8 @@ export function answerOnlineStoreGraphql(
   if (page) return page;
   const menu = answerMenuGraphql(query, variables);
   if (menu) return menu;
+  const settings = answerStoreSettingsGraphql(query, variables);
+  if (settings) return settings;
   if (query.includes('query ThemeDraft')) return reply({ themeDraft: readFakeDraft() });
   if (query.includes('query ThemeVersions')) {
     return reply({ themeVersions: fakeOnlineStore.versions });

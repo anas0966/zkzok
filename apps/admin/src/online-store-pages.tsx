@@ -111,6 +111,8 @@ export function OnlineStoreHeader({
           { to: '/s/$storeId/online-store', label: t('onlineStore.nav.themes'), exact: true },
           { to: '/s/$storeId/online-store/pages', label: t('onlineStore.nav.pages') },
           { to: '/s/$storeId/online-store/navigation', label: t('onlineStore.nav.navigation') },
+          { to: '/s/$storeId/online-store/redirects', label: t('onlineStore.nav.redirects') },
+          { to: '/s/$storeId/online-store/preferences', label: t('onlineStore.nav.preferences') },
         ]}
       />
     </>

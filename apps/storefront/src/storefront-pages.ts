@@ -282,6 +282,16 @@ async function readFeaturedProducts(
   return { products: newest?.items ?? [], collection: null };
 }
 
+/** What else a page needs: a preview token, and how a password attempt went (P3-06d). */
+export interface StorefrontPageOptions {
+  /** The theme preview token the request carries (ADR-0022). */
+  readonly previewToken?: string | undefined;
+  /** A password attempt that failed: a wrong password, or too many tries. */
+  readonly passwordError?: 'wrong' | 'limited' | undefined;
+  /** Where the password page returns to, when it is shown again after a failed attempt. */
+  readonly passwordReturn?: string | undefined;
+}
+
 /**
  * Reads a store's page: the page's data and its template. A product, collection or content
  * page that is not public renders the not-found template (status 404).
@@ -290,8 +300,8 @@ async function readFeaturedProducts(
  * @param theme - The store's theme.
  * @param store - The public store.
  * @param url - The request URL.
- * @param previewToken - The theme preview token the request carries (ADR-0022): a hidden
- *   content page shows when the platform accepts it.
+ * @param options - A preview token (a hidden content page shows when the platform accepts it),
+ *   and a failed password attempt. A locked store shows its password page (P3-06d).
  * @returns The page.
  * @throws PlatformApiUnavailableError when the platform cannot answer.
  * @see readStorefrontRoute - which page a path asks for.
@@ -303,14 +313,16 @@ export async function renderStorefrontPage(
   theme: Theme,
   store: PlatformStore,
   url: URL,
-  previewToken?: string,
+  options: StorefrontPageOptions = {},
 ): Promise<StorefrontPage> {
+  const { previewToken, passwordError } = options;
   const route = readStorefrontRoute(url.pathname, store);
   const { locale } = route;
   const links: PageLinks = { prefix: buildLocalePrefix(locale, store) };
   const choice = { locale, market: store.market.country };
   const listRelated = () => api.listProducts(store.id, { ...choice, pageSize: RELATED_COUNT + 1 });
-  const collections = api.listCollections(store.id, choice);
+  // A locked store reads nothing but itself: its password page (P3-06d).
+  const collections = store.locked ? Promise.resolve(null) : api.listCollections(store.id, choice);
   const translateTitle = (key: string, values: Readonly<Record<string, string | number>> = {}) =>
     translateThemeText(theme, locale, key, values);
   const buildRelatedCards = (page: StorefrontProductPage | null, skip?: string) =>
@@ -326,13 +338,28 @@ export async function renderStorefrontPage(
   });
 
   const readPage = async (): Promise<PageContent> => {
+    if (store.locked) {
+      return {
+        page: 'password',
+        status: passwordError ? (passwordError === 'limited' ? 429 : 403) : 200,
+        title: store.name,
+        objects: {
+          password_message: store.preferences.passwordMessage,
+          password_return: options.passwordReturn ?? `${url.pathname}${url.search}`,
+          password_error: passwordError ?? null,
+          noindex: true,
+        },
+      };
+    }
     switch (route.page) {
       case 'index': {
         const featured = await readFeaturedProducts(api, store, choice);
         return {
           page: 'index',
           status: 200,
-          title: store.name,
+          // The merchant's listing (P3-06d), or the store's name.
+          title: store.preferences.home.title ?? store.name,
+          description: store.preferences.home.description,
           objects: {
             featured_products: featured.products.map((card) => addProductUrl(links, card)),
             featured_url: featured.collection
@@ -446,6 +473,7 @@ export async function renderStorefrontPage(
       }
       // Suggestions are JSON, answered by the handler before any page; never a page here.
       case 'suggest':
+      case 'password':
       case '404':
         return buildNotFoundPage();
     }
@@ -501,9 +529,12 @@ export async function renderStorefrontPage(
       theme_preview: store.theme.preview,
       page_title: content.title,
       page_description: content.description ?? null,
+      // How shared links read: the store's image on every page (P3-06d).
+      share_image: store.preferences.shareImage,
       ...content.objects,
     },
     accentStyle,
+    content.page !== 'password',
   );
   const styleHashes = await Promise.all([
     readThemeStyleHash(theme),

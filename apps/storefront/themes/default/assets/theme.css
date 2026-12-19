@@ -925,6 +925,44 @@ p {
 
 /* 404 (75) */
 
+/* A password-protected store (P3-06d): its name, the message and the form, centred alone. */
+.password-page {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  min-block-size: 70vh;
+  align-content: center;
+  padding-block: 4rem;
+  text-align: center;
+}
+
+.password-page__store {
+  font-weight: 700;
+  font-size: var(--font-size-lg);
+}
+
+.password-page__message {
+  max-inline-size: 32rem;
+  color: var(--muted-foreground);
+}
+
+.password-form {
+  display: grid;
+  gap: 0.5rem;
+  inline-size: min(100%, 22rem);
+  text-align: start;
+}
+
+.password-form__label {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+.password-form__error {
+  color: var(--destructive);
+  font-size: var(--font-size-sm);
+}
+
 .not-found {
   display: grid;
   justify-items: center;

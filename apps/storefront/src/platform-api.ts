@@ -45,7 +45,12 @@ export interface ShopperChoice {
   readonly market?: string;
   /** A theme preview token, passed on for the platform to check (ADR-0022). */
   readonly preview?: string;
+  /** A password-protected store's access token (P3-06d), passed on for the platform to check. */
+  readonly access?: string;
 }
+
+/** A password attempt's answer (P3-06d): the access token, or why not. */
+export type AccessAnswer = { readonly token: string } | 'wrong' | 'limited';
 
 /** A product list's search, order and page. */
 export interface ProductListOptions extends ShopperChoice {
@@ -136,6 +141,23 @@ export interface PlatformApiClient {
     handle: string,
     choice: ShopperChoice,
   ): Promise<PlatformContentPage | null>;
+  /**
+   * Finds where a path no page answers redirects (P3-06d); the platform counts the visit.
+   *
+   * @param storeId - The store.
+   * @param path - The path asked.
+   * @returns Where to send the shopper, or null.
+   */
+  resolveRedirect(storeId: string, path: string): Promise<{ location: string } | null>;
+  /**
+   * Tries a protected store's password (P3-06d).
+   *
+   * @param storeId - The store.
+   * @param password - The password typed.
+   * @param client - The visitor's address, for the platform's limit on tries.
+   * @returns The access token, or why not: a wrong password, or too many tries.
+   */
+  requestAccess(storeId: string, password: string, client: string | null): Promise<AccessAnswer>;
 }
 
 /**
@@ -198,22 +220,34 @@ export function createPlatformApiClient(
    * @param path - Under `/storefront/v1`.
    * @returns The parsed body, or null for 404.
    */
-  const getJson = async (path: string): Promise<unknown> => {
+  /**
+   * Sends a request to the API: a GET, or a POST with a JSON body.
+   *
+   * @param path - The path under `/storefront/v1`.
+   * @param body - The POST's body, if any.
+   * @returns The response.
+   * @throws PlatformApiUnavailableError when the API is not configured or cannot answer.
+   */
+  const sendRequest = async (path: string, body?: unknown): Promise<Response> => {
     if (!env.API_ORIGIN || !env.STOREFRONT_API_TOKEN) {
       throw new PlatformApiUnavailableError('not configured');
     }
-    let response: Response;
     try {
-      response = await fetcher(`${env.API_ORIGIN.replace(/\/+$/u, '')}/storefront/v1${path}`, {
+      return await fetcher(`${env.API_ORIGIN.replace(/\/+$/u, '')}/storefront/v1${path}`, {
+        ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
         headers: {
           Authorization: `Bearer ${env.STOREFRONT_API_TOKEN}`,
           Accept: 'application/json',
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
         signal: AbortSignal.timeout(API_TIMEOUT_MS),
       });
     } catch (cause) {
       throw new PlatformApiUnavailableError(cause instanceof Error ? cause.name : 'fetch failed');
     }
+  };
+  const getJson = async (path: string, body?: unknown): Promise<unknown> => {
+    const response = await sendRequest(path, body);
     if (response.status === 404) return null;
     if (!response.ok) throw new PlatformApiUnavailableError(`status ${String(response.status)}`);
     return response.json();
@@ -223,7 +257,7 @@ export function createPlatformApiClient(
     async readStore(storeId, choice = {}) {
       const store = readJsonAnswer(
         await getJson(
-          `${buildStorePath(storeId)}${buildQueryString({ locale: choice.locale, market: choice.market, preview: choice.preview })}`,
+          `${buildStorePath(storeId)}${buildQueryString({ locale: choice.locale, market: choice.market, preview: choice.preview, access: choice.access })}`,
         ),
       ) as PlatformStore | null;
       if (store && (typeof store.name !== 'string' || !isSupportedLocale(store.locale))) {
@@ -254,6 +288,21 @@ export function createPlatformApiClient(
           `${buildStorePath(storeId)}/collections/${encodeURIComponent(handle)}${buildQueryString({ ...options })}`,
         ),
       ) as PlatformCollectionPage | null;
+    },
+    async resolveRedirect(storeId, path) {
+      return readJsonAnswer(
+        await getJson(`${buildStorePath(storeId)}/redirects/resolve`, { path }),
+      ) as { location: string } | null;
+    },
+    async requestAccess(storeId, password, client) {
+      const response = await sendRequest(`${buildStorePath(storeId)}/access`, {
+        password,
+        ...(client ? { client } : {}),
+      });
+      if (response.status === 403) return 'wrong';
+      if (response.status === 429) return 'limited';
+      if (!response.ok) throw new PlatformApiUnavailableError(`status ${String(response.status)}`);
+      return { token: ((await response.json()) as { token: string }).token };
     },
     async findContentPage(storeId, handle, choice) {
       return readJsonAnswer(

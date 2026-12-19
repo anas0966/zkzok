@@ -49,6 +49,7 @@ export const AUDIT_ACTIONS = [
   'inventory.settingsChanged',
   'onlineStore.themePublished',
   'onlineStore.pagesDeleted',
+  'onlineStore.passwordChanged',
 ] as const;
 
 /** One recorded action. */

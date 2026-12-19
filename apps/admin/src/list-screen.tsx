@@ -31,7 +31,8 @@ import { ConfirmDialog } from './product-editor/editor-chrome.tsx';
  * (`bulk.label`, `bulk.selected`, `bulk.show`, `bulk.hide`, `edit`, `delete`, `selectAll`,
  * `selectRow`, `error.load`, `empty.title`, `empty.body`, `deleteDialog.title|body|confirm`).
  */
-export type ListMessages = 'admin.collections' | 'onlineStore.pages' | 'onlineStore.menus';
+export type ListMessages =
+  'admin.collections' | 'onlineStore.pages' | 'onlineStore.menus' | 'onlineStore.redirects';
 
 /**
  * Translates one of a list's own messages.
@@ -330,13 +331,15 @@ export function DeleteRowsDialog({
 }
 
 /**
- * The bar of bulk actions on the chosen rows: show, hide and delete (once confirmed).
+ * The bar of bulk actions on the chosen rows: show and hide (for a list whose rows have a
+ * visibility), and delete (once confirmed).
  *
  * @param props - The list's state, its messages and the actions.
  * @param props.screen - The list's state (its chosen rows).
  * @param props.messages - The list's messages (`bulk.*`, `delete`).
  * @param props.pending - Whether showing or hiding runs.
- * @param props.onPublish - Shows (true) or hides (false) the chosen rows.
+ * @param props.onPublish - Shows (true) or hides (false) the chosen rows; without it, the bar
+ *   offers deleting only (redirects, P3-06d).
  * @returns The bar, or nothing when no row is chosen.
  */
 export function BulkVisibilityBar({
@@ -348,7 +351,7 @@ export function BulkVisibilityBar({
   readonly screen: SelectableListScreen;
   readonly messages: ListMessages;
   readonly pending: boolean;
-  readonly onPublish: (published: boolean) => void;
+  readonly onPublish?: (published: boolean) => void;
 }): React.JSX.Element | null {
   const translateList = useListText(messages);
   const { selected } = screen.selection;
@@ -362,24 +365,19 @@ export function BulkVisibilityBar({
       <span className="px-2 text-label-default">
         {translateList('bulk.selected', { count: selected.size })}
       </span>
-      <Button
-        variant="outline"
-        disabled={pending}
-        onClick={() => {
-          onPublish(true);
-        }}
-      >
-        {translateList('bulk.show')}
-      </Button>
-      <Button
-        variant="outline"
-        disabled={pending}
-        onClick={() => {
-          onPublish(false);
-        }}
-      >
-        {translateList('bulk.hide')}
-      </Button>
+      {onPublish &&
+        [true, false].map((published) => (
+          <Button
+            key={String(published)}
+            variant="outline"
+            disabled={pending}
+            onClick={() => {
+              onPublish(published);
+            }}
+          >
+            {translateList(published ? 'bulk.show' : 'bulk.hide')}
+          </Button>
+        ))}
       <Button
         variant="destructive"
         icon="trash"

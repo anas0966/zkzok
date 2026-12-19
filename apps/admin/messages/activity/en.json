@@ -82,5 +82,6 @@
   "admin.activity.action.inventory.locationUnlinked": "Unlinked {location} from the store",
   "admin.activity.action.inventory.settingsChanged": "Changed the inventory settings",
   "admin.activity.action.onlineStore.themePublished": "Published theme version {version}",
-  "admin.activity.action.onlineStore.pagesDeleted": "Deleted {count, plural, one {# page} other {# pages}}: {names}"
+  "admin.activity.action.onlineStore.pagesDeleted": "Deleted {count, plural, one {# page} other {# pages}}: {names}",
+  "admin.activity.action.onlineStore.passwordChanged": "{enabled, select, true {Turned on the store’s password, or changed it} other {Turned off the store’s password}}"
 }

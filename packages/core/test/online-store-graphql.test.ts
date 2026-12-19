@@ -308,3 +308,81 @@ describe('the menus’ GraphQL fields (P3-06c)', () => {
     expect(deleted.deleteMenu).toBe(true);
   });
 });
+
+describe('the redirects’ and preferences’ GraphQL fields (P3-06d)', () => {
+  it('manages redirects and imports rows with a report', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    const created = readData<{ createRedirect: { id: string; fromPath: string; source: string } }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!) { createRedirect(storeId: $storeId, input: { from: "/shop/sale/", to: "/collections/sale" }) { id fromPath source visits } }`,
+        { storeId },
+      ),
+    ).createRedirect;
+    expect(created).toMatchObject({ fromPath: '/shop/sale', source: 'manual' });
+    const taken = await runAs(
+      owner,
+      `mutation ($storeId: ID!) { createRedirect(storeId: $storeId, input: { from: "/shop/sale", to: "/" }) { id } }`,
+      { storeId },
+    );
+    expect(taken.errors?.[0]?.extensions).toMatchObject({ code: 'PATH_TAKEN', field: 'from' });
+    const report = readData<{ importRedirects: unknown }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $rows: [RedirectInput!]!) { importRedirects(storeId: $storeId, rows: $rows) { created updated refused { line field } } }`,
+        {
+          storeId,
+          rows: [
+            { from: '/a', to: '/' },
+            { from: '/shop/sale', to: '/collections/new' },
+            { from: 'bad', to: '/' },
+          ],
+        },
+      ),
+    ).importRedirects;
+    expect(report).toEqual({ created: 1, updated: 1, refused: [{ line: 3, field: 'from' }] });
+    const page = readData<{ redirects: { total: number } }>(
+      await runAs(
+        owner,
+        `query ($storeId: ID!) { redirects(storeId: $storeId, search: "shop") { total } }`,
+        {
+          storeId,
+        },
+      ),
+    );
+    expect(page.redirects.total).toBe(1);
+  });
+
+  it('saves preferences without ever reading the password back, recording its change', async () => {
+    const { userId: owner } = await createPerson({ name: 'Huda Saleh' });
+    const { storeId, accountId } = await createCatalogStore(owner);
+    const saved = await runAs(
+      owner,
+      `mutation ($storeId: ID!) { saveStorePreferences(storeId: $storeId, input: { passwordEnabled: true, password: "open-sesame", homeTitle: { ar: "ملابس" } }) { passwordEnabled passwordSet homeTitle } }`,
+      { storeId },
+    );
+    expect(readData(saved)).toEqual({
+      saveStorePreferences: {
+        passwordEnabled: true,
+        passwordSet: true,
+        homeTitle: { ar: 'ملابس' },
+      },
+    });
+    expect(JSON.stringify(saved)).not.toContain('open-sesame');
+    // Saving the listing alone records nothing.
+    readData(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!) { saveStorePreferences(storeId: $storeId, input: { homeTitle: { ar: "كتان" } }) { passwordSet } }`,
+        { storeId },
+      ),
+    );
+    const { events } = await listAuditEvents(client, owner, accountId, {
+      visibleStoreIds: null,
+      limit: 5,
+    });
+    expect(events.filter((event) => event.action === 'onlineStore.passwordChanged')).toEqual([
+      expect.objectContaining({ details: expect.objectContaining({ enabled: true }) as unknown }),
+    ]);
+  });
+});

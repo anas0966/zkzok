@@ -17,6 +17,8 @@ import { buildThemePreviewCookie, readThemePreviewToken } from './theme-preview.
 import { buildSearchSuggestions } from './suggestions.ts';
 import { buildStorefrontSecurityHeaders } from './security-headers.ts';
 import { renderStorefrontPage } from './storefront-pages.ts';
+import { buildStoreAccessCookie, readStoreAccessToken } from './store-access.ts';
+import { readSafeRedirectPath } from '@zkzok/ui/paths';
 import { DEFAULT_THEME } from '../themes/default/index.ts';
 
 /** The Worker's bindings and variables (`wrangler.jsonc`), and the API's (`PlatformApiEnv`). */
@@ -34,6 +36,40 @@ const RETRY_AFTER_SECONDS = 30;
 
 /** Answers load balancers and the test runner, on any host. */
 const HEALTH_PATH = '/health/live';
+
+/** Where a password-protected store's form posts (P3-06d): the only path that takes a POST. */
+const PASSWORD_PATH = '/password';
+
+/** The longest form body read: a password and a path, never more. */
+const PASSWORD_FORM_LIMIT = 4096;
+
+/** A password attempt read from its form: the password, and the store path to go back to. */
+interface PasswordAttempt {
+  readonly password: string;
+  readonly returnTo: string;
+}
+
+/**
+ * Reads a password form; a body that is too long or not a form reads as empty, and the path
+ * to go back to is kept only when it is this store's own (no open redirect).
+ *
+ * @param request - The POST request.
+ * @returns The attempt.
+ * @see readSafeRedirectPath - the path rule.
+ */
+async function readPasswordAttempt(request: Request): Promise<PasswordAttempt> {
+  // A form, and a short one: a declared length past the limit is never read.
+  const isForm = request.headers
+    .get('Content-Type')
+    ?.startsWith('application/x-www-form-urlencoded');
+  const declared = Number(request.headers.get('Content-Length') ?? 0);
+  const text = isForm && declared <= PASSWORD_FORM_LIMIT ? await request.text() : '';
+  const form = new URLSearchParams(text.length <= PASSWORD_FORM_LIMIT ? text : '');
+  return {
+    password: form.get('password') ?? '',
+    returnTo: readSafeRedirectPath(form.get('return_to')),
+  };
+}
 
 /**
  * Builds a response with the security headers, never cached until the cache task (P3-07)
@@ -132,7 +168,8 @@ export async function handleStorefrontRequest(
     secure: url.protocol === 'https:',
     imageOrigins: (env.IMAGE_ORIGINS ?? '').split(' ').filter(Boolean),
   };
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
+  const posting = request.method === 'POST' && url.pathname === PASSWORD_PATH;
+  if (request.method !== 'GET' && request.method !== 'HEAD' && !posting) {
     return buildResponse(null, { status: 405, headers: { Allow: 'GET, HEAD' } }, context);
   }
   if (url.pathname === HEALTH_PATH) {
@@ -148,7 +185,7 @@ export async function handleStorefrontRequest(
     const target = `${url.protocol}//${store.primaryHost}${url.port ? `:${url.port}` : ''}${url.pathname}${url.search}`;
     return buildResponse(null, { status: 301, headers: { Location: target } }, context);
   }
-  if (url.pathname === MARKET_PATH) {
+  if (url.pathname === MARKET_PATH && !posting) {
     const choice = readMarketChoice(url);
     return buildResponse(
       null,
@@ -166,16 +203,44 @@ export async function handleStorefrontRequest(
     const api = createPlatformApiClient(env, fetcher);
     const pathLocale = readPathLocale(url.pathname);
     const preview = readThemePreviewToken(request, url);
+    const access = readStoreAccessToken(request);
     const found = await api.readStore(store.storeId, {
       ...readMarketCookie(request),
       ...(pathLocale ? { locale: pathLocale } : {}),
       ...(preview ? { preview: preview.token } : {}),
+      ...(access ? { access } : {}),
     });
     if (!found) {
       return await buildPageResponse(request, 'not-found', readVisitorLocale(), 404, context);
     }
+    // A password attempt (P3-06d): the right one sets the cookie and goes back; a wrong or
+    // limited one shows the page again, saying why. A store that is open has nothing to ask.
+    let attempt: { readonly error: 'wrong' | 'limited'; readonly returnTo: string } | null = null;
+    if (posting) {
+      const { password, returnTo } = await readPasswordAttempt(request);
+      const answer = found.locked
+        ? await api.requestAccess(store.storeId, password, request.headers.get('CF-Connecting-IP'))
+        : null;
+      if (answer === 'wrong' || answer === 'limited') {
+        attempt = { error: answer, returnTo };
+      } else {
+        return buildResponse(
+          null,
+          {
+            status: 303,
+            headers: {
+              Location: answer === null ? '/' : returnTo,
+              ...(answer === null
+                ? {}
+                : { 'Set-Cookie': buildStoreAccessCookie(answer.token, context.secure) }),
+            },
+          },
+          context,
+        );
+      }
+    }
     const route = readStorefrontRoute(url.pathname, found);
-    if (route.page === 'suggest') {
+    if (route.page === 'suggest' && !found.locked) {
       const suggestions = await buildSearchSuggestions(
         api,
         DEFAULT_THEME,
@@ -189,7 +254,21 @@ export async function handleStorefrontRequest(
         context,
       );
     }
-    const page = await renderStorefrontPage(api, DEFAULT_THEME, found, url, preview?.token);
+    const page = await renderStorefrontPage(api, DEFAULT_THEME, found, url, {
+      previewToken: preview?.token,
+      passwordError: attempt?.error,
+      passwordReturn: attempt?.returnTo,
+    });
+    // A path no page answers follows the merchant's redirect, keeping the query (P3-06d).
+    if (page.status === 404 && request.method !== 'POST') {
+      const redirect = await api.resolveRedirect(store.storeId, url.pathname);
+      if (redirect) {
+        const location = redirect.location.includes('?')
+          ? redirect.location
+          : `${redirect.location}${url.search}`;
+        return buildResponse(null, { status: 301, headers: { Location: location } }, context);
+      }
+    }
     // A draft the platform agreed to show: never indexed, framed by the admin alone, and kept
     // in a cookie while the merchant moves around the frame (ADR-0022).
     const previewing = found.theme.preview && preview !== null;
@@ -202,6 +281,8 @@ export async function handleStorefrontRequest(
           'Content-Language': page.locale,
           // The admin isolates itself (COEP require-corp), so its frame must opt in; images
           // then load without credentials, which they never need.
+          // A locked store's password page is never indexed nor kept (P3-06d).
+          ...(found.locked ? { 'X-Robots-Tag': 'noindex' } : {}),
           ...(previewing
             ? {
                 'X-Robots-Tag': 'noindex',

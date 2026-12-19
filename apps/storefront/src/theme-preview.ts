@@ -4,6 +4,7 @@
  * The Worker never checks it: the platform does, and answers whether the draft is shown.
  * @module storefront
  */
+import { readRequestCookie } from './cookies.ts';
 
 /** The address parameter that opens a preview. */
 const PREVIEW_PARAM = 'preview_theme';
@@ -32,13 +33,8 @@ export function readThemePreviewToken(
   if (fromAddress !== null) {
     return TOKEN_SHAPE.test(fromAddress) ? { token: fromAddress, fromAddress: true } : null;
   }
-  for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
-    const [name, value] = part.trim().split('=');
-    if (name === PREVIEW_COOKIE && value !== undefined && TOKEN_SHAPE.test(value)) {
-      return { token: value, fromAddress: false };
-    }
-  }
-  return null;
+  const fromCookie = readRequestCookie(request, PREVIEW_COOKIE, TOKEN_SHAPE);
+  return fromCookie === undefined ? null : { token: fromCookie, fromAddress: false };
 }
 
 /**

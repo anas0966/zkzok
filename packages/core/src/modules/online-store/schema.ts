@@ -1,9 +1,9 @@
 /**
  * Tables of the online-store module: each store's theme settings, as a draft the merchant edits
  * and as numbered published versions the storefront shows (P3-04b), its content pages
- * (P3-06b) and its navigation menus (P3-06c). Every table belongs to a store (`store_id`, ADR-0014); published versions, their
- * images, visible pages and menus are readable in the public store context (P3-03), the draft
- * and hidden pages never are.
+ * (P3-06b), its navigation menus (P3-06c), and its redirects and preferences (P3-06d). Every table belongs to a store (`store_id`, ADR-0014); published versions, their
+ * images, visible pages, menus, redirects and preferences are readable in the public store
+ * context (P3-03); the draft, hidden pages, redirect visits and the password never are.
  * @module online-store
  */
 import {
@@ -14,6 +14,7 @@ import {
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  date,
   foreignKey,
   index,
   integer,
@@ -170,6 +171,98 @@ export const storeMenus = pgTable(
     ...createPublicReadPolicies(table.storeId, sql`true`),
   ],
 ).enableRLS();
+
+/**
+ * A redirect of the store (P3-06d): an old path of the store sent on to a new path or an
+ * address, followed only when no page answers the old one. Written by the merchant, a CSV
+ * import, or automatically when a product's address changes.
+ */
+export const storeRedirects = pgTable(
+  'store_redirects',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    storeId: createStoreColumn(),
+    /** The old path, normalized (`normalizeRedirectPath`): unique in the store. */
+    fromPath: text('from_path').notNull(),
+    /** A path of the store or an address (`https://…`). */
+    toPath: text('to_path').notNull(),
+    /** `manual`, `import` or `automatic` (`REDIRECT_SOURCES`). */
+    source: text('source').notNull().default('manual'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('store_redirects_store_from_idx').on(table.storeId, table.fromPath),
+    index('store_redirects_store_to_idx').on(table.storeId, table.toPath),
+    ...createStoreScopedPolicies(table.storeId),
+    // The storefront looks redirects up for paths no page answers.
+    ...createPublicReadPolicies(table.storeId, sql`true`),
+  ],
+).enableRLS();
+
+/** How many times a redirect was followed each day (screen 97's "visits, 30 days"). */
+export const storeRedirectHits = pgTable(
+  'store_redirect_hits',
+  {
+    storeId: createStoreColumn(),
+    redirectId: uuid('redirect_id')
+      .notNull()
+      .references(() => storeRedirects.id, { onDelete: 'cascade' }),
+    day: date('day').notNull(),
+    hits: integer('hits').notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.redirectId, table.day] }),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/**
+ * The store's online store preferences (P3-06d, screen 98): the home page's title and
+ * description by language, the image shared links show, whether visitors need a password and
+ * the message they see, and whether a product's new address redirects its old one. No secret
+ * here: the password's hash is in `store_access`, which shoppers never read.
+ */
+export const storePreferences = pgTable(
+  'store_preferences',
+  {
+    storeId: createStoreColumn().primaryKey(),
+    homeTitle: jsonb('home_title').$type<LocalizedTexts>().notNull().default({}),
+    homeDescription: jsonb('home_description').$type<LocalizedTexts>().notNull().default({}),
+    /** A ready image of the store (checked when saved and when read). */
+    shareImageId: uuid('share_image_id'),
+    passwordEnabled: boolean('password_enabled').notNull().default(false),
+    passwordMessage: jsonb('password_message').$type<LocalizedTexts>().notNull().default({}),
+    autoRedirect: boolean('auto_redirect').notNull().default(true),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: uuid('updated_by'),
+  },
+  (table) => [
+    ...createStoreScopedPolicies(table.storeId),
+    ...createPublicReadPolicies(table.storeId, sql`true`),
+  ],
+).enableRLS();
+
+/** The store's password, as a salted hash (scrypt); read in the store's own context only. */
+export const storeAccess = pgTable(
+  'store_access',
+  {
+    storeId: createStoreColumn().primaryKey(),
+    passwordHash: text('password_hash').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [...createStoreScopedPolicies(table.storeId)],
+).enableRLS();
+
+/**
+ * The online store's third read policy on media's table: the image its links share
+ * (P3-06d). Defined here with `.link`, as the theme's.
+ */
+export const mediaAssetsShareRead = createPublicReadPolicy(
+  mediaAssets.storeId,
+  sql`${mediaAssets.status} = 'ready' and exists (select 1 from ${storePreferences} where ${storePreferences.shareImageId} = ${mediaAssets.id})`,
+  'public_share_media_read',
+).link(mediaAssets);
 
 /**
  * The online store's second read policy on media's table: a ready image a published theme

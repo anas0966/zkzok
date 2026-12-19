@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-353 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+370 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -398,7 +398,21 @@ buildOnlineStoreQueryKey(storeId: string, ...parts: readonly unknown[]): unknown
 - **Param `parts`:** What is read.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** [`admin.buildContentPageQueryKey`](admin.md#buildcontentpagequerykey), [`admin.buildMenuQueryKey`](admin.md#buildmenuquerykey), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess)
+- **Called by:** [`admin.buildContentPageQueryKey`](admin.md#buildcontentpagequerykey), [`admin.buildMenuQueryKey`](admin.md#buildmenuquerykey), [`admin.buildPreferencesQueryKey`](admin.md#buildpreferencesquerykey), [`admin.buildRedirectQueryKey`](admin.md#buildredirectquerykey), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess)
+
+### `buildPreferencesQueryKey`
+
+The query key of the store's preferences.
+
+```ts
+buildPreferencesQueryKey(storeId: string): unknown[]
+```
+
+- **File:** `apps/admin/src/redirects-api.ts:106`
+- **Param `storeId`:** The store.
+- **Returns:** The key.
+- **Calls:** [`admin.buildOnlineStoreQueryKey`](admin.md#buildonlinestorequerykey)
+- **Called by:** —
 
 ### `buildProductListQuery`
 
@@ -454,6 +468,22 @@ buildProductStoreQuery(storeId: string): {
 - **Called by:** [`admin.startCollectionsPageReads`](admin.md#startcollectionspagereads), [`admin.startProductsPageReads`](admin.md#startproductspagereads), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess)
 - **See:** `fetchProductStore` — the request.
 
+### `buildRedirectQueryKey`
+
+The query key of the store's redirects (every search and page under it).
+
+```ts
+buildRedirectQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[]
+```
+
+- **File:** `apps/admin/src/redirects-api.ts:96`
+- **Param `storeId`:** The store.
+- **Param `parts`:** A search and a page, if any.
+- **Returns:** The key.
+- **Calls:** [`admin.buildOnlineStoreQueryKey`](admin.md#buildonlinestorequerykey)
+- **Called by:** —
+- **See:** `buildOnlineStoreQueryKey` — the online store's keys.
+
 ### `buildStockCsv`
 
 Builds screen 16's export: one row per variant with its quantities and status, with formulas neutralised.
@@ -474,18 +504,18 @@ buildStockCsv(headings: readonly [string, string, string, string, string, string
 
 ### `BulkVisibilityBar`
 
-The bar of bulk actions on the chosen rows: show, hide and delete (once confirmed).
+The bar of bulk actions on the chosen rows: show and hide (for a list whose rows have a visibility), and delete (once confirmed).
 
 ```ts
-BulkVisibilityBar({ screen, messages, pending, onPublish, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onPublish: (published: boolean) => void; }): React.JSX.Element | null
+BulkVisibilityBar({ screen, messages, pending, onPublish, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onPublish?: (published: boolean) => void; }): React.JSX.Element | null
 ```
 
-- **File:** `apps/admin/src/list-screen.tsx:342`
+- **File:** `apps/admin/src/list-screen.tsx:345`
 - **Param `props`:** The list's state, its messages and the actions.
 - **Param `props.screen`:** The list's state (its chosen rows).
 - **Param `props.messages`:** The list's messages (`bulk.*`, `delete`).
 - **Param `props.pending`:** Whether showing or hiding runs.
-- **Param `props.onPublish`:** Shows (true) or hides (false) the chosen rows.
+- **Param `props.onPublish`:** Shows (true) or hides (false) the chosen rows; without it, the bar offers deleting only (redirects, P3-06d).
 - **Returns:** The bar, or nothing when no row is chosen.
 - **Calls:** —
 - **Called by:** —
@@ -631,7 +661,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:272`
+- **File:** `apps/admin/src/router.tsx:280`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -963,6 +993,35 @@ convertMenuToForm(menu: { readonly title: unknown; readonly placement: MenuPlace
 - **Calls:** [`admin.readPageTexts`](admin.md#readpagetexts)
 - **Called by:** —
 
+### `convertPreferencesFormToInput`
+
+Builds what a save sends: only the fields that changed since the last save.
+
+```ts
+convertPreferencesFormToInput(saved: PreferencesForm, form: PreferencesForm): StorePreferencesInput
+```
+
+- **File:** `apps/admin/src/preferences-form.ts:103`
+- **Param `saved`:** The form as last saved.
+- **Param `form`:** The form now.
+- **Returns:** The changes (empty when nothing changed).
+- **Calls:** —
+- **Called by:** —
+
+### `convertPreferencesToForm`
+
+Turns the saved preferences into the form (no password: it is never read back).
+
+```ts
+convertPreferencesToForm(saved: StorePreferencesRecord): PreferencesForm
+```
+
+- **File:** `apps/admin/src/preferences-form.ts:45`
+- **Param `saved`:** The preferences as the API sends them.
+- **Returns:** The form.
+- **Calls:** [`admin.readPageTexts`](admin.md#readpagetexts)
+- **Called by:** —
+
 ### `convertProductToForm`
 
 Turns a saved product into the editor's form.
@@ -1050,7 +1109,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:557`
+- **File:** `apps/admin/src/router.tsx:568`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -1245,7 +1304,7 @@ The dialog that confirms deleting the rows waiting for it.
 DeleteRowsDialog({ screen, messages, pending, onConfirm, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onConfirm: (ids: readonly string[]) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/list-screen.tsx:302`
+- **File:** `apps/admin/src/list-screen.tsx:303`
 - **Param `props`:** The waiting rows, the list's messages and the deletion.
 - **Param `props.screen`:** The list's state (`deleting`).
 - **Param `props.messages`:** The list's messages (`deleteDialog.title|body|confirm`).
@@ -1311,6 +1370,21 @@ deleteStoreProducts(storeId: string, ids: readonly string[]): Promise<number>
 - **File:** `apps/admin/src/products-api.ts:227`
 - **Param `storeId`:** The store.
 - **Param `ids`:** The products.
+- **Returns:** How many were deleted.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `deleteStoreRedirects`
+
+Deletes redirects.
+
+```ts
+deleteStoreRedirects(storeId: string, ids: readonly string[]): Promise<number>
+```
+
+- **File:** `apps/admin/src/redirects-api.ts:153`
+- **Param `storeId`:** The store.
+- **Param `ids`:** The redirects.
 - **Returns:** How many were deleted.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
@@ -1977,6 +2051,21 @@ findFormField(field: string, hasOptions: boolean): string
 - **Calls:** —
 - **Called by:** [`admin.readSaveError`](admin.md#readsaveerror)
 
+### `findPreferencesProblem`
+
+Checks the form before it is sent: a protection turned on needs a password (a new one, or one set before), and a new password has 8 to 100 characters.
+
+```ts
+findPreferencesProblem(form: PreferencesForm, passwordSet: boolean): 'password' | null
+```
+
+- **File:** `apps/admin/src/preferences-form.ts:82`
+- **Param `form`:** The form.
+- **Param `passwordSet`:** Whether the store has a password already.
+- **Returns:** The field at fault (`password`), or null.
+- **Calls:** —
+- **Called by:** —
+
 ### `ForgotPasswordPage`
 
 Screen 51: ask for a reset link. The same confirmation shows whether or not the address has an account.
@@ -2094,6 +2183,23 @@ HomePage(): React.JSX.Element
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
+
+### `importStoreRedirects`
+
+Imports a file's rows: new paths are added, known ones get the new target.
+
+```ts
+importStoreRedirects(storeId: string, rows: readonly RedirectInput[]): Promise<RedirectImportReport>
+```
+
+- **File:** `apps/admin/src/redirects-api.ts:169`
+- **Param `storeId`:** The store.
+- **Param `rows`:** The rows, in the file's order (at most 1,000).
+- **Returns:** What was added, updated and refused.
+- **Throws:** GraphqlRequestError `LIMIT_REACHED` when the store would pass its limit.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+- **See:** `readRedirectCsv` — the rows from the file.
 
 ### `InventoryCard`
 
@@ -2262,7 +2368,7 @@ Shows a list's state: the alert when it cannot load, placeholders while it loads
 ListStates({ messages, failed, loaded, empty, onRetry, emptyIcon, emptyAction, children, }: ListStatesProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/list-screen.tsx:99`
+- **File:** `apps/admin/src/list-screen.tsx:100`
 - **Param `props`:** The state and the texts of each.
 - **Returns:** The list's content.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -2823,6 +2929,19 @@ PickOneDialog(props: PickOneDialogProps): ReactNode
 - **Called by:** —
 - **See:** `FilterSelect` — the select inside.
 
+### `PreferencesPage`
+
+Screen 98 with the online store's messages and the editors' (the unsaved changes bar).
+
+```ts
+PreferencesPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/preferences-page.tsx:64`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
 ### `PricingCard`
 
 Pricing (Figma 18): price (for a product without options; new variants start from it), compare-at price, cost, profit and margin, and tax.
@@ -3185,7 +3304,7 @@ readPageTexts(value: unknown): PageTexts
 - **Param `value`:** The JSON value.
 - **Returns:** The texts.
 - **Calls:** —
-- **Called by:** [`admin.convertContentPageToForm`](admin.md#convertcontentpagetoform), [`admin.convertMenuToForm`](admin.md#convertmenutoform)
+- **Called by:** [`admin.convertContentPageToForm`](admin.md#convertcontentpagetoform), [`admin.convertMenuToForm`](admin.md#convertmenutoform), [`admin.convertPreferencesToForm`](admin.md#convertpreferencestoform)
 
 ### `readPageTitle`
 
@@ -3229,6 +3348,36 @@ readProductListSearch(search: Record<string, unknown>): ProductListSearch
 - **File:** `apps/admin/src/search.ts:94`
 - **Param `search`:** Raw search parameters.
 - **Returns:** Only the valid ones.
+- **Calls:** —
+- **Called by:** —
+
+### `readRedirectCsv`
+
+Reads a redirects file: the first two cells of each row are the old path and the target; a first row whose first cell is not a path (`/…`) is a heading and is skipped.
+
+```ts
+readRedirectCsv(text: string): RedirectCsvResult
+```
+
+- **File:** `apps/admin/src/redirects-csv.ts:69`
+- **Param `text`:** The file's text.
+- **Returns:** The rows, or why not: no rows, or more than one file may import.
+- **Calls:** [`admin.splitCsvRows`](admin.md#splitcsvrows)
+- **Called by:** —
+- **See:** `splitCsvRows` — the cells.
+- **See:** `importStoreRedirects` — where the rows go.
+
+### `readRedirectSaveError`
+
+Reads why the platform refused a redirect: the field at fault, a path that has one already, or the store's limit.
+
+```ts
+readRedirectSaveError(error: unknown): RedirectSaveError
+```
+
+- **File:** `apps/admin/src/redirects-page.tsx:78`
+- **Param `error`:** What the save threw.
+- **Returns:** The message key, or null for any other failure.
 - **Calls:** —
 - **Called by:** —
 
@@ -3401,6 +3550,19 @@ RecentActivityCard(): React.JSX.Element
 - **Calls:** —
 - **Called by:** —
 
+### `RedirectsPage`
+
+Screen 97 with the online store's messages.
+
+```ts
+RedirectsPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/redirects-page.tsx:91`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
 ### `RemoveMemberDialog`
 
 "Remove from team": confirms, then removes the member at once.
@@ -3551,7 +3713,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
 - **See:** `parseGraphql` — typed documents.
 
 ### `requestMenus`
@@ -3582,6 +3744,36 @@ requestPasswordReset(email: string): Promise<void>
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
 - **Calls:** —
 - **Called by:** [`admin.ForgotPasswordPage`](admin.md#forgotpasswordpage)
+
+### `requestRedirects`
+
+Reads a page of the store's redirects, newest first (97).
+
+```ts
+requestRedirects(storeId: string, search: string, page: number): Promise<RedirectPageRecord>
+```
+
+- **File:** `apps/admin/src/redirects-api.ts:118`
+- **Param `storeId`:** The store.
+- **Param `search`:** Text in the old path or the target, if any.
+- **Param `page`:** The page, from 1.
+- **Returns:** The page and the total.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `requestStorePreferences`
+
+Reads the store's preferences (98); the password itself is never read back.
+
+```ts
+requestStorePreferences(storeId: string): Promise<StorePreferencesRecord>
+```
+
+- **File:** `apps/admin/src/redirects-api.ts:182`
+- **Param `storeId`:** The store.
+- **Returns:** The preferences.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `requestThemeDraft`
 
@@ -3840,6 +4032,23 @@ saveProductMarketPrices(storeId: string, productId: string, prices: readonly Mar
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel)
 
+### `saveRedirect`
+
+Creates a redirect, or saves an existing one.
+
+```ts
+saveRedirect(storeId: string, redirectId: string | null, input: RedirectInput): Promise<RedirectRecord>
+```
+
+- **File:** `apps/admin/src/redirects-api.ts:136`
+- **Param `storeId`:** The store.
+- **Param `redirectId`:** The redirect, or null for a new one.
+- **Param `input`:** The old path and its target.
+- **Returns:** The saved redirect.
+- **Throws:** GraphqlRequestError `VALIDATION` naming `from` or `to`, `PATH_TAKEN`, or `LIMIT_REACHED`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `saveStoreDetails`
 
 Screen 03: creates the store, or saves its details when it exists.
@@ -3931,7 +4140,7 @@ The section links.
 SectionNav({ label, storeId, items, }: { readonly label: string; readonly storeId: string; readonly items: readonly SectionNavItem[]; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/section-nav.tsx:34`
+- **File:** `apps/admin/src/section-nav.tsx:36`
 - **Param `props`:** The navigation's name, the store, and the links.
 - **Param `props.label`:** The navigation's accessible name.
 - **Param `props.storeId`:** The store.
@@ -3966,7 +4175,7 @@ The wide screens' table: a box per row to choose it (and one for all) for those 
 SelectableListTable({ screen, messages, label, selectable, rows, readName, headers, renderCells, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly label: string; readonly selectable: boolean; readonly rows: readonly Row[]; readonly readName: (row: Row) => string; readonly headers: ReactNode; readonly renderCells: (row: Row) => ReactNode; }): React.JSX.Element | null
 ```
 
-- **File:** `apps/admin/src/list-screen.tsx:187`
+- **File:** `apps/admin/src/list-screen.tsx:188`
 - **Param `props`:** The list's state, its rows and how to draw their cells.
 - **Param `props.screen`:** The list's state (its layout and chosen rows).
 - **Param `props.messages`:** The list's messages (`selectAll`, `selectRow`, `edit`).
@@ -4185,6 +4394,21 @@ sortStoreLocationLinks(storeId: string, locationIds: readonly string[]): Promise
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `splitCsvRows`
+
+Splits CSV text into rows of cells: a quoted cell may hold the delimiter, a line break and doubled quotes.
+
+```ts
+splitCsvRows(text: string, delimiter: string): string[][]
+```
+
+- **File:** `apps/admin/src/redirects-csv.ts:30`
+- **Param `text`:** The file's text, without its BOM.
+- **Param `delimiter`:** The cell separator.
+- **Returns:** The rows, empty lines dropped.
+- **Calls:** —
+- **Called by:** [`admin.readRedirectCsv`](admin.md#readredirectcsv)
+
 ### `StackedRows`
 
 The phones' list: each row stacked as a card, its menu at the end (not drawn on a wide screen).
@@ -4193,7 +4417,7 @@ The phones' list: each row stacked as a card, its menu at the end (not drawn on 
 StackedRows({ screen, rows, renderBody, renderMenu, }: { readonly screen: SelectableListScreen; readonly rows: readonly Row[]; readonly renderBody: (row: Row) => ReactNode; readonly renderMenu: (row: Row) => ReactNode; }): React.JSX.Element | null
 ```
 
-- **File:** `apps/admin/src/list-screen.tsx:148`
+- **File:** `apps/admin/src/list-screen.tsx:149`
 - **Param `props`:** The list's state, the rows and how to draw each.
 - **Param `props.screen`:** The list's state (its layout).
 - **Param `props.rows`:** The rows.
@@ -4576,7 +4800,7 @@ The themes screen (Figma 93).
 ThemesPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/online-store-pages.tsx:125`
+- **File:** `apps/admin/src/online-store-pages.tsx:127`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -5039,7 +5263,7 @@ Holds a list screen's layout and selection: which rows are chosen, and which wai
 useSelectableListScreen(): SelectableListScreen
 ```
 
-- **File:** `apps/admin/src/list-screen.tsx:66`
+- **File:** `apps/admin/src/list-screen.tsx:67`
 - **Returns:** The state.
 - **Calls:** [`admin.useRowSelection`](admin.md#userowselection), [`ui.useMediaQueryMatch`](ui.md#usemediaquerymatch)
 - **Called by:** —
@@ -5240,6 +5464,23 @@ writeMenuItem(form: MenuForm, path: MenuItemPath | null, item: MenuItemForm): Me
 - **Calls:** —
 - **Called by:** —
 
+### `writePreferenceText`
+
+Writes a text in one language, keeping the others; the form itself is not changed.
+
+```ts
+writePreferenceText(form: PreferencesForm, field: PreferenceTextField, locale: string, value: string): PreferencesForm
+```
+
+- **File:** `apps/admin/src/preferences-form.ts:65`
+- **Param `form`:** The form.
+- **Param `field`:** The text.
+- **Param `locale`:** The language.
+- **Param `value`:** The new text.
+- **Returns:** The new form.
+- **Calls:** —
+- **Called by:** —
+
 ### `writeSettingsValue`
 
 Writes a value at a path, returning new settings (the old are not changed). An empty value removes the key, and objects left empty go too, so the draft keeps only what was set.
@@ -5255,3 +5496,19 @@ writeSettingsValue(form: ThemeSettingsForm, path: readonly SettingsPathStep[], v
 - **Returns:** The new settings.
 - **Calls:** [`admin.readThemeSettingsForm`](admin.md#readthemesettingsform)
 - **Called by:** [`admin.addThemeValue`](admin.md#addthemevalue), [`admin.removeThemeValue`](admin.md#removethemevalue), [`admin.writeLocalizedText`](admin.md#writelocalizedtext)
+
+### `writeStorePreferences`
+
+Saves the preferences that changed.
+
+```ts
+writeStorePreferences(storeId: string, input: StorePreferencesInput): Promise<StorePreferencesRecord>
+```
+
+- **File:** `apps/admin/src/redirects-api.ts:195`
+- **Param `storeId`:** The store.
+- **Param `input`:** The changed fields (a new password only when one was typed).
+- **Returns:** The preferences after the save.
+- **Throws:** GraphqlRequestError `VALIDATION` naming the field (`password` when protection is turned on with no password).
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —

@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-30 functions · calls into: i18n, online-store, stores, ui
+33 functions · calls into: i18n, online-store, stores, ui
 
 ### `buildAccentStyle`
 
@@ -12,7 +12,7 @@ Builds the small stylesheet that colours the buttons with the merchant's colour,
 buildAccentStyle(accent: ThemeAccent | null): string | null
 ```
 
-- **File:** `apps/storefront/src/theme.ts:265`
+- **File:** `apps/storefront/src/theme.ts:268`
 - **Param `accent`:** The published colour, or none.
 - **Returns:** The stylesheet, or null when there is no (valid) colour.
 - **Calls:** —
@@ -27,7 +27,7 @@ The path prefix of a language: none for the store's default.
 buildLocalePrefix(locale: SupportedLocale, store: StoreLanguages): string
 ```
 
-- **File:** `apps/storefront/src/routes.ts:108`
+- **File:** `apps/storefront/src/routes.ts:109`
 - **Param `locale`:** The language.
 - **Param `store`:** The store's languages.
 - **Returns:** `''` or `/<locale>`.
@@ -43,7 +43,7 @@ Builds the link that chooses a market and comes back to a page.
 buildMarketChoiceUrl(country: string, returnPath: string): string
 ```
 
-- **File:** `apps/storefront/src/market.ts:42`
+- **File:** `apps/storefront/src/market.ts:39`
 - **Param `country`:** The market's country code.
 - **Param `returnPath`:** The page to come back to (path and query).
 - **Returns:** `/market?country=…&return=…`.
@@ -87,6 +87,21 @@ buildSearchSuggestions(api: PlatformApiClient, theme: Theme, store: PlatformStor
 - **Calls:** [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.translateThemeText`](storefront.md#translatethemetext), [`stores.formatMinorRange`](stores.md#formatminorrange)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
+### `buildStoreAccessCookie`
+
+Builds the cookie the right password sets: this store's host only, never read by scripts, sent on links from elsewhere (`Lax`), and over HTTPS only where the store is.
+
+```ts
+buildStoreAccessCookie(token: string, secure: boolean): string
+```
+
+- **File:** `apps/storefront/src/store-access.ts:36`
+- **Param `token`:** The access token.
+- **Param `secure`:** Whether the request came over HTTPS.
+- **Returns:** The `Set-Cookie` value.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
 ### `buildStorefrontSecurityHeaders`
 
 Builds the security headers of a response.
@@ -124,7 +139,7 @@ Builds the cookie that keeps a preview inside the admin's frame: partitioned and
 buildThemePreviewCookie(token: string, secure: boolean): string
 ```
 
-- **File:** `apps/storefront/src/theme-preview.ts:52`
+- **File:** `apps/storefront/src/theme-preview.ts:48`
 - **Param `token`:** The token.
 - **Param `secure`:** Whether the request came over HTTPS.
 - **Returns:** The `Set-Cookie` value.
@@ -156,7 +171,7 @@ Creates the client.
 createPlatformApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient
 ```
 
-- **File:** `apps/storefront/src/platform-api.ts:191`
+- **File:** `apps/storefront/src/platform-api.ts:213`
 - **Param `env`:** The API's origin and token.
 - **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
 - **Returns:** The client.
@@ -235,12 +250,12 @@ Handles a storefront request. The store comes from the request URL's host alone;
 handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:125`
+- **File:** `apps/storefront/src/handler.ts:161`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
@@ -258,7 +273,7 @@ The fingerprint of an inline stylesheet, for the page's Content-Security-Policy 
 hashInlineStyle(text: string): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:226`
+- **File:** `apps/storefront/src/theme.ts:229`
 - **Param `text`:** The `<style>` element's exact text.
 - **Returns:** `sha256-<base64>`.
 - **Calls:** —
@@ -290,7 +305,7 @@ readMarketChoice(url: URL): {
 }
 ```
 
-- **File:** `apps/storefront/src/market.ts:55`
+- **File:** `apps/storefront/src/market.ts:52`
 - **Param `url`:** The `/market` request's URL.
 - **Returns:** The `Set-Cookie` value or null, and the path to return to.
 - **Calls:** [`ui.readSafeRedirectPath`](ui.md#readsaferedirectpath)
@@ -305,10 +320,10 @@ Reads the market the shopper chose (the `market` cookie). Only a country code is
 readMarketCookie(request: Request): { market?: string }
 ```
 
-- **File:** `apps/storefront/src/market.ts:25`
+- **File:** `apps/storefront/src/market.ts:26`
 - **Param `request`:** The request.
 - **Returns:** The market, if any.
-- **Calls:** —
+- **Calls:** [`storefront.readRequestCookie`](storefront.md#readrequestcookie)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `readPathLocale`
@@ -319,12 +334,42 @@ Reads the language a path's prefix names, before the store's languages are known
 readPathLocale(pathname: string): SupportedLocale | undefined
 ```
 
-- **File:** `apps/storefront/src/routes.ts:60`
+- **File:** `apps/storefront/src/routes.ts:61`
 - **Param `pathname`:** The request path.
 - **Returns:** The prefix's language, or undefined without one.
 - **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `readStorefrontRoute` — the page and its language, once the store is known.
+
+### `readRequestCookie`
+
+Reads a cookie's value.
+
+```ts
+readRequestCookie(request: Request, name: string, shape: RegExp): string | undefined
+```
+
+- **File:** `apps/storefront/src/cookies.ts:15`
+- **Param `request`:** The request.
+- **Param `name`:** The cookie.
+- **Param `shape`:** The values accepted; anything else counts as absent.
+- **Returns:** The value, or undefined.
+- **Calls:** —
+- **Called by:** [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken)
+
+### `readStoreAccessToken`
+
+Reads the visitor's access token from its cookie.
+
+```ts
+readStoreAccessToken(request: Request): string | undefined
+```
+
+- **File:** `apps/storefront/src/store-access.ts:24`
+- **Param `request`:** The request.
+- **Returns:** The token, or undefined.
+- **Calls:** [`storefront.readRequestCookie`](storefront.md#readrequestcookie)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `readStorefrontCatalog`
 
@@ -365,7 +410,7 @@ Reads the page and language of a storefront path. Anything else (an unknown path
 readStorefrontRoute(pathname: string, store: StoreLanguages): StorefrontRoute
 ```
 
-- **File:** `apps/storefront/src/routes.ts:74`
+- **File:** `apps/storefront/src/routes.ts:75`
 - **Param `pathname`:** The request path.
 - **Param `store`:** The store's languages.
 - **Returns:** The route.
@@ -396,11 +441,11 @@ Reads a preview token: the address's first, else the cookie's.
 readThemePreviewToken(request: Request, url: URL): { readonly token: string; readonly fromAddress: boolean } | null
 ```
 
-- **File:** `apps/storefront/src/theme-preview.ts:27`
+- **File:** `apps/storefront/src/theme-preview.ts:28`
 - **Param `request`:** The request.
 - **Param `url`:** Its URL.
 - **Returns:** The token and whether it came from the address, or null.
-- **Calls:** —
+- **Calls:** [`storefront.readRequestCookie`](storefront.md#readrequestcookie)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `readThemeStyleHash`
@@ -411,7 +456,7 @@ The fingerprint of a theme's inline stylesheet, computed once per theme.
 readThemeStyleHash(theme: Theme): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:241`
+- **File:** `apps/storefront/src/theme.ts:244`
 - **Param `theme`:** The theme.
 - **Returns:** `sha256-<base64>`.
 - **Calls:** [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle)
@@ -439,15 +484,15 @@ renderPlatformPage(page: PlatformPage, locale: SupportedLocale): Promise<string>
 Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).
 
 ```ts
-renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, previewToken?: string): Promise<StorefrontPage>
+renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:301`
+- **File:** `apps/storefront/src/storefront-pages.ts:311`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.
 - **Param `url`:** The request URL.
-- **Param `previewToken`:** The theme preview token the request carries (ADR-0022): a hidden content page shows when the platform accepts it.
+- **Param `options`:** A preview token (a hidden content page shows when the platform accepts it), and a failed password attempt. A locked store shows its password page (P3-06d).
 - **Returns:** The page.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
 - **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.buildNavigation`](storefront.md#buildnavigation), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
@@ -461,14 +506,15 @@ renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore,
 Renders one of the theme's pages: its template's sections inside the header and footer groups and the layout.
 
 ```ts
-renderThemePage(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null): Promise<string>
+renderThemePage(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null, framed = true): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:190`
+- **File:** `apps/storefront/src/theme.ts:191`
 - **Param `theme`:** The theme.
 - **Param `page`:** Which page template.
 - **Param `context`:** The page's objects (`shop`, `request`, `routes`, and the page's own).
 - **Param `accentStyle`:** The button colour's stylesheet (P3-04b), placed after the theme's.
+- **Param `framed`:** Whether the header and footer frame it (not the password page, P3-06d).
 - **Returns:** The HTML document.
 - **Calls:** —
 - **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)

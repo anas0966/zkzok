@@ -818,6 +818,9 @@ type Mutation {
   createMenu(input: MenuInput!, storeId: ID!): Menu!
   createProduct(input: ProductInput!, storeId: ID!): Product!
 
+  """Creates a redirect; a taken old path is refused (`PATH_TAKEN`)."""
+  createRedirect(input: RedirectInput!, storeId: ID!): Redirect!
+
   """A custom role ("New role", "Duplicate")."""
   createRole(accountId: ID!, input: RoleInput!): Role!
 
@@ -855,8 +858,16 @@ type Mutation {
   """Deletes products; returns how many were deleted."""
   deleteProducts(ids: [ID!]!, storeId: ID!): Int!
 
+  """Deletes redirects; returns how many."""
+  deleteRedirects(ids: [ID!]!, storeId: ID!): Int!
+
   """Deletes a custom role nobody holds."""
   deleteRole(roleId: ID!): Boolean!
+
+  """
+  Imports a CSV’s rows (up to 1,000): new paths added, known ones updated.
+  """
+  importRedirects(rows: [RedirectInput!]!, storeId: ID!): RedirectImportReport!
   inviteTeamMember(accountId: ID!, input: InviteTeamMemberInput!): TeamInvitation!
   linkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
 
@@ -884,6 +895,11 @@ type Mutation {
   """
   saveProductTranslation(input: ProductTranslationInput!, productId: ID!, storeId: ID!): ProductTranslation!
   saveStoreInventorySettings(input: StoreInventorySettingsInput!, storeId: ID!): StoreInventorySettings!
+
+  """
+  Saves the preferences; a password change is recorded in the activity log.
+  """
+  saveStorePreferences(input: StorePreferencesInput!, storeId: ID!): StorePreferences!
 
   """Saves the draft; the storefront changes only when it is published."""
   saveThemeDraft(settings: JSON!, storeId: ID!): ThemeDraft!
@@ -925,6 +941,9 @@ type Mutation {
   """Saves a menu as sent; the store shows it at once."""
   updateMenu(id: ID!, input: MenuInput!, storeId: ID!): Menu!
   updateProduct(id: ID!, input: ProductInput!, storeId: ID!): Product!
+
+  """Saves a redirect’s old path and target."""
+  updateRedirect(id: ID!, input: RedirectInput!, storeId: ID!): Redirect!
 
   """"Save role": applies to everyone holding it from their next request."""
   updateRole(input: RoleInput!, roleId: ID!): Role!
@@ -1277,12 +1296,18 @@ type Query {
 
   """Screen 15: a page of the store’s products, by tab, search and filters."""
   products(query: ProductListQuery, storeId: ID!): ProductListPage!
+
+  """The store’s redirects, newest first, 50 a page (screen 97)."""
+  redirects(page: Int, search: String, storeId: ID!): RedirectPage!
   setupOptions: SetupOptions!
   store(id: ID!): Store
   storeInventorySettings(storeId: ID!): StoreInventorySettings!
 
   """Screen 44: a store’s locations in priority order."""
   storeLocations(storeId: ID!): [StoreLocation!]!
+
+  """The online store’s preferences (screen 98)."""
+  storePreferences(storeId: ID!): StorePreferences!
 
   """Screen 16: tracked variants and their quantities at one location."""
   storeStock(filter: StoreStockFilterInput!, limit: Int, offset: Int, storeId: ID!): StoreStockPage!
@@ -1308,6 +1333,62 @@ type Query {
   """The account’s transfers, newest first."""
   transfers(accountId: ID!, status: TransferStatus): [InventoryTransfer!]!
   viewer: Viewer!
+}
+
+"""
+A redirect of the store (screen 97), followed when no page answers its path.
+"""
+type Redirect {
+  createdAt: DateTime!
+
+  """The old path, normalized."""
+  fromPath: String!
+  id: ID!
+  source: RedirectSource!
+
+  """A path of the store or an address."""
+  toPath: String!
+
+  """Times followed in the last 30 days."""
+  visits: Int!
+}
+
+type RedirectImportReport {
+  created: Int!
+  refused: [RedirectRefusal!]!
+
+  """Known paths given a new target."""
+  updated: Int!
+}
+
+input RedirectInput {
+  """The old path (`/shop/summer-sale`)."""
+  from: String!
+
+  """A path of the store or an address."""
+  to: String!
+}
+
+type RedirectPage {
+  items: [Redirect!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+"""A row an import refused: its line (from 1) and the field at fault."""
+type RedirectRefusal {
+  field: String!
+  line: Int!
+}
+
+"""
+Where a redirect came from: by hand, a CSV import, or a changed address.
+"""
+enum RedirectSource {
+  automatic
+  import
+  manual
 }
 
 """A role in an account: a template (editable) or a custom role."""
@@ -1466,6 +1547,36 @@ input StoreMarketsInput {
 input StorePlanInput {
   billingInterval: BillingInterval!
   plan: Plan!
+}
+
+"""
+The online store’s preferences (screen 98). The password itself is never read.
+"""
+type StorePreferences {
+  autoRedirect: Boolean!
+  homeDescription: JSON!
+  homeTitle: JSON!
+  passwordEnabled: Boolean!
+  passwordMessage: JSON!
+
+  """Whether a password was ever set."""
+  passwordSet: Boolean!
+  shareImage: MediaImage
+}
+
+"""What changes; a field left out keeps its value."""
+input StorePreferencesInput {
+  autoRedirect: Boolean
+  homeDescription: JSON
+  homeTitle: JSON
+
+  """A new password (8 to 100 characters)."""
+  password: String
+  passwordEnabled: Boolean
+  passwordMessage: JSON
+
+  """An image of the store; null removes it."""
+  shareImageId: ID
 }
 
 type StoreRole {

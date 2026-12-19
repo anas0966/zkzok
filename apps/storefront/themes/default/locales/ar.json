@@ -73,5 +73,10 @@
   "filters.chosen": "الفلاتر المختارة",
   "filters.remove": "إزالة",
   "filters.no_match": "لا منتجات تطابق هذه الفلاتر.",
-  "preview.banner": "معاينة المسودة — لم تُنشر بعد"
+  "preview.banner": "معاينة المسودة — لم تُنشر بعد",
+  "password.title": "نفتح قريبًا",
+  "password.label": "كلمة مرور المتجر",
+  "password.enter": "دخول",
+  "password.wrong": "كلمة المرور غير صحيحة. حاول مرة أخرى.",
+  "password.limited": "محاولات كثيرة. انتظر بضع دقائق وحاول مرة أخرى."
 }

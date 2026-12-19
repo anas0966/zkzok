@@ -17,9 +17,12 @@ import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.t
 import { recordAuditEvent } from '../src/modules/audit/index.ts';
 import { requestProductImportUpload } from '../src/modules/imports/index.ts';
 import { startStoreJob } from '../src/modules/jobs/index.ts';
+import { recordRedirectVisit } from '../src/modules/online-store/redirects.ts';
 import {
   createContentPage,
   createMenu,
+  createRedirect,
+  saveStorePreferences,
   publishTheme,
   saveThemeDraft,
 } from '../src/modules/online-store/index.ts';
@@ -153,6 +156,7 @@ const target = {
   transferId: '',
   pageId: '',
   menuId: '',
+  redirectId: '',
 };
 
 beforeAll(async () => {
@@ -288,6 +292,17 @@ beforeAll(async () => {
     items: [{ title: { ar: 'من نحن' }, link: { type: 'page', id: page.id } }],
   });
   target.menuId = menu.id;
+  // A redirect with a visit, preferences and a password (P3-06d): store_redirects,
+  // store_redirect_hits, store_preferences and store_access.
+  const redirect = await createRedirect(client, tenantA.person.userId, storeId, {
+    from: '/old',
+    to: '/',
+  });
+  target.redirectId = redirect.id;
+  await recordRedirectVisit(client, storeId, redirect.id);
+  await saveStorePreferences(client, tenantA.person.userId, storeId, {
+    password: 'sweep-password',
+  });
   const job = await startStoreJob(client, fakeJobs, tenantA.person.userId, storeId, {
     kind: 'media_cleanup',
     mediaIds: [randomUUID()],
@@ -490,6 +505,18 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { createMenu(storeId: "${a.storeId}", input: { title: { ar: "x" }, placement: none, items: [] }) { id } }`,
   updateMenu: () =>
     `mutation { updateMenu(storeId: "${a.storeId}", id: "${target.menuId}", input: { title: { ar: "x" }, placement: none, items: [] }) { id } }`,
+  redirects: () => `{ redirects(storeId: "${a.storeId}") { total } }`,
+  storePreferences: () => `{ storePreferences(storeId: "${a.storeId}") { passwordSet } }`,
+  createRedirect: () =>
+    `mutation { createRedirect(storeId: "${a.storeId}", input: { from: "/x", to: "/" }) { id } }`,
+  updateRedirect: () =>
+    `mutation { updateRedirect(storeId: "${a.storeId}", id: "${target.redirectId}", input: { from: "/x", to: "/" }) { id } }`,
+  deleteRedirects: () =>
+    `mutation { deleteRedirects(storeId: "${a.storeId}", ids: ["${target.redirectId}"]) }`,
+  importRedirects: () =>
+    `mutation { importRedirects(storeId: "${a.storeId}", rows: [{ from: "/x", to: "/" }]) { created } }`,
+  saveStorePreferences: () =>
+    `mutation { saveStorePreferences(storeId: "${a.storeId}", input: { passwordEnabled: false }) { passwordSet } }`,
   deleteMenu: () => `mutation { deleteMenu(storeId: "${a.storeId}", id: "${target.menuId}") }`,
   deleteContentPages: () =>
     `mutation { deleteContentPages(storeId: "${a.storeId}", ids: ["${target.pageId}"]) }`,

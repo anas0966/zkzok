@@ -11,7 +11,9 @@ type StoreSectionPath =
   | '/s/$storeId/products/collections'
   | '/s/$storeId/online-store'
   | '/s/$storeId/online-store/pages'
-  | '/s/$storeId/online-store/navigation';
+  | '/s/$storeId/online-store/navigation'
+  | '/s/$storeId/online-store/redirects'
+  | '/s/$storeId/online-store/preferences';
 
 /** A section link. */
 export interface SectionNavItem {

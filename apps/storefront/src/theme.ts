@@ -183,6 +183,7 @@ async function renderSections(
  * @param page - Which page template.
  * @param context - The page's objects (`shop`, `request`, `routes`, and the page's own).
  * @param accentStyle - The button colour's stylesheet (P3-04b), placed after the theme's.
+ * @param framed - Whether the header and footer frame it (not the password page, P3-06d).
  * @returns The HTML document.
  * @see buildAccentStyle - the colour's stylesheet.
  * @see readThemeStyleHash - the stylesheet's fingerprint for the page's policy.
@@ -192,12 +193,14 @@ export async function renderThemePage(
   page: ThemePageName,
   context: ThemeContext,
   accentStyle: string | null = null,
+  framed = true,
 ): Promise<string> {
   const engine = readThemeEngine(theme, context.request.locale);
+  const empty = Promise.resolve('');
   const [header, main, footer] = await Promise.all([
-    renderSections(engine, theme.groups.header, context),
+    framed ? renderSections(engine, theme.groups.header, context) : empty,
     renderSections(engine, theme.templates[page], context),
-    renderSections(engine, theme.groups.footer, context),
+    framed ? renderSections(engine, theme.groups.footer, context) : empty,
   ]);
   return String(
     await engine.renderFile(

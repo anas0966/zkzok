@@ -59,6 +59,37 @@ export type HandleTable = PgTable & {
   readonly handle: AnyPgColumn;
 };
 
+/** A product's address that changed in a save (P3-06d). */
+export interface HandleChange {
+  readonly storeId: string;
+  readonly kind: 'product';
+  readonly from: string;
+  readonly to: string;
+}
+
+/**
+ * Hears an address change inside the save's transaction, so what it writes stands or falls
+ * with the save. The online store registers one to keep old links working (catalog does not
+ * import it).
+ */
+export type HandleChangeListener = (tx: TenantTransaction, change: HandleChange) => Promise<void>;
+
+/** The registered listeners (see {@link registerHandleChangeListener}). */
+const handleChangeListeners = new Set<HandleChangeListener>();
+
+/**
+ * Registers a listener for address changes; a module calls it once at start-up (dependency
+ * inversion: catalog does not import the module). Registering the same listener again does
+ * nothing.
+ *
+ * @param listener - Hears each change.
+ * @returns Nothing.
+ * @see connectOnlineStoreToCatalog - the online store's redirects.
+ */
+export function registerHandleChangeListener(listener: HandleChangeListener): void {
+  handleChangeListeners.add(listener);
+}
+
 /**
  * Finds a free handle in the store, among the rows of one table: the wanted one, or it with
  * `-2`, `-3`… appended.
@@ -381,6 +412,11 @@ export async function updateProduct(
         .update(products)
         .set({ ...readProductColumns(parsed), handle, updatedAt: new Date() })
         .where(eq(products.id, productId));
+      if (handle !== product.handle) {
+        for (const notifyChange of handleChangeListeners) {
+          await notifyChange(tx, { storeId, kind: 'product', from: product.handle, to: handle });
+        }
+      }
       await syncOptionsAndVariants(tx, storeId, productId, parsed);
       return requireProductDetails(tx, productId);
     }),

@@ -155,7 +155,7 @@ Tells whether a request's `Authorization` header carries the token. Both sides a
 isStorefrontTokenValid(header: string | undefined, token: string): boolean
 ```
 
-- **File:** `apps/api/src/storefront-routes.ts:57`
+- **File:** `apps/api/src/storefront-routes.ts:77`
 - **Param `header`:** The `Authorization` header, if any.
 - **Param `token`:** The expected token.
 - **Returns:** Whether it is `Bearer <token>`.
@@ -230,13 +230,13 @@ registerHealthRoutes(app: FastifyInstance, probes: Readonly<Record<string, Depen
 
 ### `registerStorefrontRoutes`
 
-Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection, a content page (P3-06b). Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.
+Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection, a content page (P3-06b); and POST routes for a redirect and a password (P3-06d). Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.
 
 ```ts
-registerStorefrontRoutes(app: FastifyInstance, { token, reads }: StorefrontRoutesDependencies): void
+registerStorefrontRoutes(app: FastifyInstance, { token, reads, consumeRateLimit }: StorefrontRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/storefront-routes.ts:93`
+- **File:** `apps/api/src/storefront-routes.ts:114`
 - **Param `app`:** The Fastify server.
 - **Param `dependencies`:** The token and the reads.
 - **Returns:** Nothing; the routes are registered in their own scope.
@@ -286,10 +286,10 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:36`
+- **File:** `apps/api/src/main.ts:39`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createStorefrontUrlBuilder`](api.md#createstorefronturlbuilder), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`team.readInvitedEmail`](team.md#readinvitedemail)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createStorefrontUrlBuilder`](api.md#createstorefronturlbuilder), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`team.readInvitedEmail`](team.md#readinvitedemail)
 - **Called by:** —
 - **See:** `buildServer` — the server.

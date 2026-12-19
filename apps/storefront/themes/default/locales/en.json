@@ -73,5 +73,10 @@
   "filters.chosen": "Chosen filters",
   "filters.remove": "remove",
   "filters.no_match": "No products match these filters.",
-  "preview.banner": "Previewing the draft — not published yet"
+  "preview.banner": "Previewing the draft — not published yet",
+  "password.title": "Opening soon",
+  "password.label": "Store password",
+  "password.enter": "Enter",
+  "password.wrong": "That password is not right. Try again.",
+  "password.limited": "Too many tries. Wait a few minutes and try again."
 }

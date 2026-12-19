@@ -8,6 +8,8 @@ export * from './rules.ts';
 export {
   findOnlineStoreCollection,
   findOnlineStoreContentPage,
+  resolveStoreRedirect,
+  requestStoreAccess,
   findOnlineStoreProduct,
   listOnlineStoreCollections,
   listOnlineStoreProducts,
@@ -41,7 +43,11 @@ export {
   type ThemeSettingsInput,
 } from './theme-settings.ts';
 export {
+  storeAccess,
   storeMenus,
+  storePreferences,
+  storeRedirectHits,
+  storeRedirects,
   storePages,
   themeDrafts,
   themeVersionMedia,
@@ -105,3 +111,29 @@ export {
   type StorefrontMenu,
   type StorefrontMenuItem,
 } from './menu-rules.ts';
+export {
+  connectOnlineStoreToCatalog,
+  createRedirect,
+  deleteRedirects,
+  importRedirects,
+  listRedirects,
+  updateRedirect,
+  type Redirect,
+  type RedirectImportReport,
+} from './redirects.ts';
+export {
+  readStorePreferences,
+  saveStorePreferences,
+  type StorePreferences,
+} from './preferences.ts';
+export {
+  normalizeRedirectPath,
+  REDIRECT_LIMITS,
+  REDIRECT_SOURCES,
+  StoreSettingsError,
+  type RedirectInput,
+  type RedirectSource,
+  type StorePreferencesInput,
+  type StoreSettingsErrorCode,
+} from './redirect-rules.ts';
+export { createStoreAccessKey } from './store-access.ts';

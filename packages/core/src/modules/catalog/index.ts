@@ -6,7 +6,14 @@
  */
 export { sanitizeRichText } from './rich-text.ts';
 export { listLinkTargets, type LinkTarget, type LinkTargets } from './link-targets.ts';
-export { findFreeHandle, type HandleTable } from './service.ts';
+export {
+  escapeLikePattern,
+  findFreeHandle,
+  registerHandleChangeListener,
+  type HandleChange,
+  type HandleChangeListener,
+  type HandleTable,
+} from './service.ts';
 export * from './rules.ts';
 export {
   productOptions,
