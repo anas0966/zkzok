@@ -716,6 +716,53 @@ input MediaUploadInput {
   fileName: String!
 }
 
+"""A navigation menu of the online store (screen 96)."""
+type Menu {
+  createdAt: DateTime!
+  handle: String!
+  id: ID!
+
+  """
+  Its items: `{ title: { ar, en }, link: { type, id | url }, children: [...] }`, one level of children.
+  """
+  items: JSON!
+  placement: MenuPlacement!
+
+  """What its links point at; a link whose target is gone has none."""
+  targets: [MenuTarget!]!
+
+  """Its name by language; the footer shows it above its column."""
+  title: JSON!
+  updatedAt: DateTime!
+}
+
+input MenuInput {
+  """Its items, as `Menu.items`."""
+  items: JSON!
+  placement: MenuPlacement!
+
+  """Its name by language."""
+  title: JSON!
+}
+
+"""
+Where a menu shows in the theme: the header, a footer column, or nowhere.
+"""
+enum MenuPlacement {
+  footer
+  header
+  none
+}
+
+"""What a link points at, named for the editor."""
+type MenuTarget {
+  id: ID!
+  title: String!
+
+  """`collection`, `product` or `page`."""
+  type: String!
+}
+
 """
 An amount in a currency’s minor unit (ADR-0016): a non-negative integer up to 10^12, beyond GraphQL’s 32-bit Int.
 """
@@ -766,6 +813,9 @@ type Mutation {
   """Creates a page; a taken address gets a number appended."""
   createContentPage(input: ContentPageInput!, storeId: ID!): ContentPage!
   createLocation(accountId: ID!, input: LocationInput!): Location!
+
+  """Creates a menu; a header menu takes the header from any other."""
+  createMenu(input: MenuInput!, storeId: ID!): Menu!
   createProduct(input: ProductInput!, storeId: ID!): Product!
 
   """A custom role ("New role", "Duplicate")."""
@@ -795,6 +845,9 @@ type Mutation {
 
   """Deletes an image and takes it off every product."""
   deleteMedia(mediaId: ID!, storeId: ID!): Boolean!
+
+  """Deletes a menu."""
+  deleteMenu(id: ID!, storeId: ID!): Boolean!
 
   """Removes a product’s translation; true when there was one."""
   deleteProductTranslation(locale: StorefrontLanguage!, productId: ID!, storeId: ID!): Boolean!
@@ -868,6 +921,9 @@ type Mutation {
   """Saves a page as sent; a taken address is refused (`HANDLE_TAKEN`)."""
   updateContentPage(id: ID!, input: ContentPageInput!, storeId: ID!): ContentPage!
   updateLocation(accountId: ID!, id: ID!, input: LocationInput!): Location!
+
+  """Saves a menu as sent; the store shows it at once."""
+  updateMenu(id: ID!, input: MenuInput!, storeId: ID!): Menu!
   updateProduct(id: ID!, input: ProductInput!, storeId: ID!): Product!
 
   """"Save role": applies to everyone holding it from their next request."""
@@ -1199,6 +1255,12 @@ type Query {
 
   """Screen 11: the account’s locations with their totals."""
   locations(accountId: ID!): [Location!]!
+
+  """One menu, for the editor."""
+  menu(id: ID!, storeId: ID!): Menu!
+
+  """The store’s menus, oldest first (screen 96)."""
+  menus(storeId: ID!): [Menu!]!
 
   """Accounts the signed-in person belongs to, oldest membership first."""
   myAccounts: [Account!]!

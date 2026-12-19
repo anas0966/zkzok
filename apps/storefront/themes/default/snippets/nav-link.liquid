@@ -1,0 +1,2 @@
+{%- comment -%} A navigation link (P3-06c): `link` {title, url, external}; one that leaves the store gets rel="noopener". {%- endcomment -%}
+<a href="{{ link.url }}"{% if link.external %} rel="noopener"{% endif %}>{{ link.title }}</a>

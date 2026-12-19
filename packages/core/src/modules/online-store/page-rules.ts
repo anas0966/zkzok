@@ -6,6 +6,11 @@
 import { z } from 'zod';
 import { parseServiceInput, ServiceError } from '../../errors.ts';
 import { createProductHandle, PRODUCT_LIMITS } from '../catalog/index.ts';
+import {
+  createLocalizedTexts,
+  findTextLanguageProblem,
+  type StoreLanguages,
+} from './localized-texts.ts';
 import type { LocalizedTexts } from './schema.ts';
 import { chooseLocalizedText } from './theme-settings.ts';
 
@@ -29,26 +34,10 @@ export const PAGE_LIMITS = {
   seoDescriptionLength: PRODUCT_LIMITS.seoDescriptionLength,
 } as const;
 
-/**
- * Texts by language, each limited in length; empty ones are dropped. Which languages are
- * allowed depends on the store, so `checkContentPageLanguages` checks them after.
- *
- * @param max - The longest text.
- * @returns The schema.
- */
-function createPageTexts(max: number) {
-  return z
-    .record(z.string().max(10), z.string().trim().max(max))
-    .default({})
-    .transform((texts) =>
-      Object.fromEntries(Object.entries(texts).filter(([, text]) => text !== '')),
-    );
-}
-
 /** What saving a content page takes. */
 const CONTENT_PAGE_INPUT = z.object({
-  title: createPageTexts(PAGE_LIMITS.titleLength),
-  bodyHtml: createPageTexts(PAGE_LIMITS.bodyLength),
+  title: createLocalizedTexts(PAGE_LIMITS.titleLength),
+  bodyHtml: createLocalizedTexts(PAGE_LIMITS.bodyLength),
   /** The address; built from the title when absent. */
   handle: z.string().max(PAGE_LIMITS.handleLength).transform(createProductHandle).optional(),
   published: z.boolean().default(true),
@@ -56,8 +45,8 @@ const CONTENT_PAGE_INPUT = z.object({
     .date()
     .nullish()
     .transform((value) => value ?? null),
-  seoTitle: createPageTexts(PAGE_LIMITS.seoTitleLength),
-  seoDescription: createPageTexts(PAGE_LIMITS.seoDescriptionLength),
+  seoTitle: createLocalizedTexts(PAGE_LIMITS.seoTitleLength),
+  seoDescription: createLocalizedTexts(PAGE_LIMITS.seoDescriptionLength),
 });
 
 /** A content page as sent by the admin. */
@@ -102,21 +91,13 @@ export function parseContentPageIds(ids: readonly string[]): string[] {
  *
  * @param page - The checked input.
  * @param store - The store's languages.
- * @param store.languages - The languages it offers.
- * @param store.defaultLanguage - Its own language.
  * @throws ContentPageError `VALIDATION` naming the text (`title.fr`, `title.ar`).
  */
-export function checkContentPageLanguages(
-  page: ParsedContentPage,
-  store: { readonly languages: readonly string[]; readonly defaultLanguage: string },
-): void {
+export function checkContentPageLanguages(page: ParsedContentPage, store: StoreLanguages): void {
   const fields = ['title', 'bodyHtml', 'seoTitle', 'seoDescription'] as const;
   for (const field of fields) {
-    const stray = Object.keys(page[field]).find((language) => !store.languages.includes(language));
-    if (stray !== undefined) throw new ContentPageError('VALIDATION', `${field}.${stray}`);
-  }
-  if (!page.title[store.defaultLanguage]) {
-    throw new ContentPageError('VALIDATION', `title.${store.defaultLanguage}`);
+    const language = findTextLanguageProblem(page[field], store, field === 'title');
+    if (language !== null) throw new ContentPageError('VALIDATION', `${field}.${language}`);
   }
 }
 

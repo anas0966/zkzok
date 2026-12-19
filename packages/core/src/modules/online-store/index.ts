@@ -41,6 +41,7 @@ export {
   type ThemeSettingsInput,
 } from './theme-settings.ts';
 export {
+  storeMenus,
   storePages,
   themeDrafts,
   themeVersionMedia,
@@ -82,3 +83,25 @@ export {
   type StorefrontFacets,
 } from './product-filters.ts';
 export { registerOnlineStoreGraphql } from './graphql.ts';
+export {
+  createMenu,
+  deleteMenu,
+  findMenu,
+  listMenus,
+  updateMenu,
+  type Menu,
+  type MenuTarget,
+  type StorefrontMenus,
+} from './menus.ts';
+export {
+  MENU_LIMITS,
+  MENU_PLACEMENTS,
+  MenuError,
+  type MenuErrorCode,
+  type MenuInput,
+  type MenuItem,
+  type MenuLink,
+  type MenuPlacement,
+  type StorefrontMenu,
+  type StorefrontMenuItem,
+} from './menu-rules.ts';

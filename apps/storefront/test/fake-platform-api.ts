@@ -2,6 +2,7 @@
 // stores with products, collections and content pages, answered like the real API (token, 404, pages).
 import type {
   PublicThemeSettings,
+  StorefrontMenus,
   StorefrontCollection,
   StorefrontContentPage,
   StorefrontProduct,
@@ -34,6 +35,7 @@ export interface FakeStoreData {
  * @param name - Its name.
  * @param defaultLocale - Its default language.
  * @param theme - Its published theme settings (none by default).
+ * @param menus - Its header and footer menus (none by default, P3-06c).
  * @returns The store.
  */
 export function buildFakeStore(
@@ -41,6 +43,7 @@ export function buildFakeStore(
   name: string,
   defaultLocale: 'ar' | 'en' = 'ar',
   theme: Partial<PublicThemeSettings> | null = null,
+  menus: StorefrontMenus = { header: null, footer: [] },
 ): StorefrontStore {
   const markets = [
     { country: 'JO', currency: 'JOD' },
@@ -54,6 +57,7 @@ export function buildFakeStore(
     defaultLocale,
     market: markets[0],
     markets,
+    menus,
     theme: {
       version: theme ? 1 : null,
       preview: false,

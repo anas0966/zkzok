@@ -5,12 +5,12 @@
  * written in an archived store.
  * @module online-store
  */
-import { DEFAULT_LOCALE } from '@zkzok/i18n/locales';
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { isUniqueViolation } from '../../errors.ts';
 import { createProductHandle, findFreeHandle, sanitizeRichText } from '../catalog/index.ts';
-import { resolveStoreAreaScope, type RequiredAccess } from '../permissions/index.ts';
+import type { RequiredAccess } from '../permissions/index.ts';
+import { resolveOnlineStoreScope } from './localized-texts.ts';
 import {
   checkContentPageLanguages,
   ContentPageError,
@@ -68,12 +68,9 @@ async function requirePageAccess(
   storeId: string,
   required: RequiredAccess,
 ) {
-  const scope = await resolveStoreAreaScope(client, userId, storeId, 'settings', required);
+  const scope = await resolveOnlineStoreScope(client, userId, storeId, required);
   if (typeof scope === 'string') throw new ContentPageError(scope);
-  // A store still in setup may not have chosen its languages yet: the platform's then.
-  const defaultLanguage = scope.store.defaultLanguage ?? DEFAULT_LOCALE;
-  const languages = scope.store.languages.length > 0 ? scope.store.languages : [defaultLanguage];
-  return { context: scope.context, store: { languages, defaultLanguage } };
+  return scope;
 }
 
 /**

@@ -10,7 +10,8 @@ type StoreSectionPath =
   | '/s/$storeId/products'
   | '/s/$storeId/products/collections'
   | '/s/$storeId/online-store'
-  | '/s/$storeId/online-store/pages';
+  | '/s/$storeId/online-store/pages'
+  | '/s/$storeId/online-store/navigation';
 
 /** A section link. */
 export interface SectionNavItem {

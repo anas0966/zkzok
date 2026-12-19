@@ -22,6 +22,7 @@ import type {
 } from './platform-api.ts';
 import { describeCollectionFilters, readStorefrontFilters } from './collection-filters.ts';
 import { buildMarketChoiceUrl } from './market.ts';
+import { buildNavigation } from './navigation.ts';
 import { buildLocalePrefix, readStorefrontRoute, type ThemePageName } from './routes.ts';
 import { chooseInitialVariant, describeOptionChoices } from './variant-selection.ts';
 import {
@@ -451,6 +452,15 @@ export async function renderStorefrontPage(
   };
 
   const [content, navigation] = await Promise.all([readPage(), collections]);
+  const navCollections = (navigation ?? []).map((collection) =>
+    addCollectionUrl(links, collection),
+  );
+  const siteNavigation = buildNavigation(
+    store,
+    links.prefix,
+    navCollections,
+    translateTitle('footer.shop'),
+  );
   const accentStyle = buildAccentStyle(store.theme.settings.accent);
   const html = await renderThemePage(
     theme,
@@ -482,7 +492,10 @@ export async function renderStorefrontPage(
           current: market.country === store.market.country,
         })),
       },
-      nav_collections: (navigation ?? []).map((collection) => addCollectionUrl(links, collection)),
+      nav_collections: navCollections,
+      // The header's and footer's menus (P3-06c), or the collections without them.
+      nav_links: siteNavigation.navLinks,
+      footer_columns: siteNavigation.footerColumns,
       theme_settings: store.theme.settings,
       // The draft, shown in the editor's frame (ADR-0022).
       theme_preview: store.theme.preview,

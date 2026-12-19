@@ -265,6 +265,67 @@ p {
   }
 }
 
+/* Header menu dropdown (P3-06c): an item's children in a native disclosure */
+
+.nav-dropdown {
+  position: relative;
+  display: block;
+}
+
+.nav-dropdown summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.nav-dropdown summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-dropdown summary .icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+  transition: transform 150ms ease;
+}
+
+.nav-dropdown details[open] summary .icon {
+  transform: rotate(180deg);
+}
+
+.header__nav .nav-dropdown__panel {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 12rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  box-shadow: var(--shadow-md);
+}
+
+.nav-dropdown__panel a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-md);
+}
+
+.nav-dropdown__panel a:hover {
+  background: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-dropdown summary .icon {
+    transition: none;
+  }
+}
+
 /* Phone menu (227): a native disclosure, no script needed */
 
 .drawer summary {
@@ -291,6 +352,20 @@ p {
 
 .drawer__panel li {
   border-block-end: 1px solid var(--border);
+}
+
+.drawer__panel .drawer__children {
+  padding-inline-start: 1rem;
+}
+
+.drawer__panel .drawer__children li {
+  border-block-end: 0;
+}
+
+.drawer__panel .drawer__children a {
+  padding-block: 0.5rem;
+  font-size: var(--font-size-base);
+  font-weight: 400;
 }
 
 .drawer__panel a {

@@ -11,6 +11,16 @@ import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing'
 import { ADMIN_URL, TEXT, requestGraphqlAsPage, signInAsNewUser } from './session.ts';
 
 /**
+ * Escapes a text for a literal match inside a regular expression.
+ *
+ * @param text - The text.
+ * @returns It with the expression's special characters escaped.
+ */
+function escapeRegexText(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
+/**
  * Signs up a new owner with a store, and registers the store's local host for the Worker.
  *
  * @param page - The browser page.
@@ -132,5 +142,75 @@ test('an owner writes a page, previews it hidden, then shows it', async ({
   expect(shown?.status()).toBe(200);
   await expect(shopper.locator('h1')).toHaveText('دليل المقاسات');
   await expect(shopper.locator('.preview-banner')).toHaveCount(0);
+  await shopper.close();
+});
+
+test('an owner builds the header menu and finds it in the store', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = TEXT[locale];
+  const { storeId, storefrontUrl } = await openStoreWithStorefront(page);
+  await requestGraphqlAsPage(
+    page,
+    'mutation ($storeId: ID!) { createContentPage(storeId: $storeId, input: { title: { ar: "من نحن" }, handle: "about" }) { id } }',
+    { storeId },
+  );
+
+  // The navigation screen (96), empty, then a header menu with a page and a child address.
+  await page.goto(`${ADMIN_URL}/s/${storeId}/online-store/navigation`);
+  await expect(page.getByText(text['onlineStore.menus.empty.title'])).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('button', { name: text['onlineStore.menus.create'] }).first().click();
+  await page.getByLabel(text['onlineStore.menus.name'], { exact: true }).fill('القائمة الرئيسية');
+  await page.getByRole('combobox', { name: text['onlineStore.menus.placement.label'] }).click();
+  await page
+    .getByRole('option', { name: text['onlineStore.menus.placement.header'], exact: true })
+    .click();
+
+  await page.getByRole('button', { name: text['onlineStore.menus.addItem'] }).click();
+  const first = page.getByRole('dialog');
+  await first.getByLabel(text['onlineStore.menus.dialog.title'], { exact: true }).fill('عن المتجر');
+  await first.getByRole('combobox', { name: text['onlineStore.menus.dialog.linkType'] }).click();
+  await page
+    .getByRole('option', { name: text['onlineStore.menus.link.page'], exact: true })
+    .click();
+  await first.getByRole('combobox', { name: text['onlineStore.menus.link.page'] }).click();
+  await page.getByRole('option', { name: 'من نحن', exact: true }).click();
+  await first.getByRole('button', { name: text['onlineStore.menus.dialog.done'] }).click();
+
+  await page.getByRole('button', { name: text['onlineStore.menus.addItem'] }).click();
+  const second = page.getByRole('dialog');
+  await second.getByLabel(text['onlineStore.menus.dialog.title'], { exact: true }).fill('بحث');
+  await second.getByRole('combobox', { name: text['onlineStore.menus.dialog.linkType'] }).click();
+  await page.getByRole('option', { name: text['onlineStore.menus.link.url'], exact: true }).click();
+  await second.getByLabel(text['onlineStore.menus.dialog.url']).fill('/search?q=linen');
+  await second.getByRole('button', { name: text['onlineStore.menus.dialog.done'] }).click();
+  // The name sits in bidirectional isolation marks inside the label.
+  const [nestBefore = '', nestAfter = ''] = text['onlineStore.menus.item.nest'].split('{name}');
+  await page
+    .getByRole('button', {
+      name: new RegExp(
+        `^${escapeRegexText(nestBefore)}\\p{Cf}?بحث\\p{Cf}?${escapeRegexText(nestAfter)}$`,
+        'u',
+      ),
+    })
+    .click();
+  await page.getByRole('button', { name: text['onlineStore.menus.save'], exact: true }).click();
+  await expect(page.getByText(text['onlineStore.menus.saved']).first()).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+
+  // The store's header shows it at once, the child in its dropdown.
+  const shopper = await browser.newPage();
+  await shopper.goto(storefrontUrl);
+  const nav = shopper.locator('.header__nav');
+  await expect(nav.locator('summary')).toHaveText('عن المتجر');
+  await nav.locator('summary').click();
+  await expect(nav.getByRole('link', { name: 'بحث' })).toHaveAttribute('href', '/search?q=linen');
+  await expect(nav.getByRole('link', { name: 'عن المتجر' })).toHaveAttribute(
+    'href',
+    '/pages/about',
+  );
   await shopper.close();
 });

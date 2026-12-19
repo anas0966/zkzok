@@ -173,7 +173,7 @@ parseServiceInput(schema: S, input: unknown, refuse: (field: string | undefined)
 - **Returns:** The parsed value.
 - **Throws:** What `refuse` builds.
 - **Calls:** —
-- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`jobs.listBackgroundJobs`](jobs.md#listbackgroundjobs), [`media.requestMediaUpload`](media.md#requestmediaupload), [`online-store.parseContentPageIds`](online-store.md#parsecontentpageids), [`online-store.parseContentPageInput`](online-store.md#parsecontentpageinput), [`online-store.parseThemeSettings`](online-store.md#parsethemesettings), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
+- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`jobs.listBackgroundJobs`](jobs.md#listbackgroundjobs), [`media.requestMediaUpload`](media.md#requestmediaupload), [`online-store.parseContentPageIds`](online-store.md#parsecontentpageids), [`online-store.parseContentPageInput`](online-store.md#parsecontentpageinput), [`online-store.parseMenuInput`](online-store.md#parsemenuinput), [`online-store.parseThemeSettings`](online-store.md#parsethemesettings), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
 
 ### `readAuditOrigin`
 
@@ -266,7 +266,7 @@ requireStoreArea(area: 'settings' | 'products', access: 'view' | 'edit'): (
 - **Param `access`:** View to read, edit to change.
 - **Returns:** The scope builder for `authScopes`.
 - **Calls:** —
-- **Called by:** [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
+- **Called by:** [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 
 ### `requireViewer`
 
@@ -281,7 +281,7 @@ requireViewer(context: GraphqlContext): SignedInGraphqlContext
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
 - **Calls:** —
-- **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
+- **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 
 ### `rethrowAsGraphqlError`
 

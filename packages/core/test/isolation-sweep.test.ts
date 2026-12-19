@@ -19,6 +19,7 @@ import { requestProductImportUpload } from '../src/modules/imports/index.ts';
 import { startStoreJob } from '../src/modules/jobs/index.ts';
 import {
   createContentPage,
+  createMenu,
   publishTheme,
   saveThemeDraft,
 } from '../src/modules/online-store/index.ts';
@@ -151,6 +152,7 @@ const target = {
   variantId: '',
   transferId: '',
   pageId: '',
+  menuId: '',
 };
 
 beforeAll(async () => {
@@ -279,6 +281,13 @@ beforeAll(async () => {
     title: { ar: 'من نحن' },
   });
   target.pageId = page.id;
+  // A menu (P3-06c): store_menus.
+  const menu = await createMenu(client, tenantA.person.userId, storeId, {
+    title: { ar: 'القائمة' },
+    placement: 'header',
+    items: [{ title: { ar: 'من نحن' }, link: { type: 'page', id: page.id } }],
+  });
+  target.menuId = menu.id;
   const job = await startStoreJob(client, fakeJobs, tenantA.person.userId, storeId, {
     kind: 'media_cleanup',
     mediaIds: [randomUUID()],
@@ -475,6 +484,13 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { updateContentPage(storeId: "${a.storeId}", id: "${target.pageId}", input: { title: { ar: "x" } }) { id } }`,
   setContentPagesPublished: () =>
     `mutation { setContentPagesPublished(storeId: "${a.storeId}", ids: ["${target.pageId}"], published: false) }`,
+  menus: () => `{ menus(storeId: "${a.storeId}") { id } }`,
+  menu: () => `{ menu(storeId: "${a.storeId}", id: "${target.menuId}") { id } }`,
+  createMenu: () =>
+    `mutation { createMenu(storeId: "${a.storeId}", input: { title: { ar: "x" }, placement: none, items: [] }) { id } }`,
+  updateMenu: () =>
+    `mutation { updateMenu(storeId: "${a.storeId}", id: "${target.menuId}", input: { title: { ar: "x" }, placement: none, items: [] }) { id } }`,
+  deleteMenu: () => `mutation { deleteMenu(storeId: "${a.storeId}", id: "${target.menuId}") }`,
   deleteContentPages: () =>
     `mutation { deleteContentPages(storeId: "${a.storeId}", ids: ["${target.pageId}"]) }`,
   cancelBackgroundJob: () =>

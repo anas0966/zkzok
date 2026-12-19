@@ -31,6 +31,7 @@ import filters from './snippets/filters.liquid';
 import icon from './snippets/icon.liquid';
 import image from './snippets/image.liquid';
 import listing from './snippets/listing.liquid';
+import navLink from './snippets/nav-link.liquid';
 import price from './snippets/price.liquid';
 import productCard from './snippets/product-card.liquid';
 import productGrid from './snippets/product-grid.liquid';
@@ -89,6 +90,7 @@ export const DEFAULT_THEME: Theme = {
     'snippets/icon.liquid': icon,
     'snippets/image.liquid': image,
     'snippets/listing.liquid': listing,
+    'snippets/nav-link.liquid': navLink,
     'snippets/price.liquid': price,
     'snippets/product-card.liquid': productCard,
     'snippets/product-grid.liquid': productGrid,

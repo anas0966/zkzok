@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-45 functions · calls into: audit, catalog, core, db, design-tokens, identity, media, stores
+59 functions · calls into: audit, catalog, core, db, design-tokens, identity, media, permissions, stores
 
 ### `buildImageSources`
 
@@ -19,6 +19,26 @@ buildImageSources(urls: MediaUrlBuilder, asset: MediaAsset, alt: string): Storef
 - **Returns:** The image.
 - **Calls:** —
 - **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.readOnlineStore`](online-store.md#readonlinestore)
+
+### `buildMenuLinks`
+
+Builds a menu's links for a shopper: titles in their language (or the store's), and only links they may follow; an item whose target is gone or hidden drops with its children.
+
+```ts
+buildMenuLinks(menu: { readonly title: LocalizedTexts; readonly items: readonly MenuItem[] }, paths: MenuTargetPaths, locale: string, defaultLocale: string): StorefrontMenu
+```
+
+- **File:** `packages/core/src/modules/online-store/menu-rules.ts:211`
+- **Param `menu`:** The menu as saved.
+- **Param `menu.title`:** Its name by language.
+- **Param `menu.items`:** Its items.
+- **Param `paths`:** The handles the shopper may see, by kind and id.
+- **Param `locale`:** The shopper's language.
+- **Param `defaultLocale`:** The store's language.
+- **Returns:** The menu to render.
+- **Calls:** [`online-store.chooseLocalizedText`](online-store.md#chooselocalizedtext)
+- **Called by:** [`online-store.readStoreMenus`](online-store.md#readstoremenus)
+- **See:** `chooseLocalizedText` — each title.
 
 ### `calculatePriceRange`
 
@@ -39,17 +59,30 @@ calculatePriceRange(prices: readonly StorefrontPrice[]): StorefrontPriceRange | 
 Checks a page's texts against the store's languages: none in a language it does not offer, and a title in its own.
 
 ```ts
-checkContentPageLanguages(page: ParsedContentPage, store: { readonly languages: readonly string[]; readonly defaultLanguage: string }): void
+checkContentPageLanguages(page: ParsedContentPage, store: StoreLanguages): void
 ```
 
-- **File:** `packages/core/src/modules/online-store/page-rules.ts:109`
+- **File:** `packages/core/src/modules/online-store/page-rules.ts:96`
 - **Param `page`:** The checked input.
 - **Param `store`:** The store's languages.
-- **Param `store.languages`:** The languages it offers.
-- **Param `store.defaultLanguage`:** Its own language.
 - **Throws:** ContentPageError `VALIDATION` naming the text (`title.fr`, `title.ar`).
-- **Calls:** —
+- **Calls:** [`online-store.findTextLanguageProblem`](online-store.md#findtextlanguageproblem)
 - **Called by:** [`online-store.createContentPage`](online-store.md#createcontentpage), [`online-store.updateContentPage`](online-store.md#updatecontentpage)
+
+### `checkMenuLanguages`
+
+Checks a menu's titles against the store's languages: none in a language it does not offer, and each in its own.
+
+```ts
+checkMenuLanguages(menu: ParsedMenu, store: StoreLanguages): void
+```
+
+- **File:** `packages/core/src/modules/online-store/menu-rules.ts:134`
+- **Param `menu`:** The checked input.
+- **Param `store`:** The store's languages.
+- **Throws:** MenuError `VALIDATION` naming the title (`items.0.title.ar`).
+- **Calls:** [`online-store.findTextLanguageProblem`](online-store.md#findtextlanguageproblem)
+- **Called by:** [`online-store.createMenu`](online-store.md#createmenu), [`online-store.updateMenu`](online-store.md#updatemenu)
 
 ### `chooseAccentForeground`
 
@@ -80,7 +113,7 @@ chooseLocalizedText(text: Partial<Record<string, string | undefined>> | undefine
 - **Param `defaultLocale`:** The store's language.
 - **Returns:** The text, or null when neither language has one.
 - **Calls:** —
-- **Called by:** [`online-store.translateContentPage`](online-store.md#translatecontentpage), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
+- **Called by:** [`online-store.buildMenuLinks`](online-store.md#buildmenulinks), [`online-store.translateContentPage`](online-store.md#translatecontentpage), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
 - **See:** `translateThemeSettings` — the theme's texts.
 - **See:** `translateContentPage` — a content page's texts (P3-06b).
 
@@ -156,7 +189,7 @@ Creates a page; a taken link gets a number appended.
 createContentPage(client: DatabaseClient, userId: string, storeId: string, input: ContentPageInput): Promise<ContentPage>
 ```
 
-- **File:** `packages/core/src/modules/online-store/content-pages.ts:188`
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:185`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who creates it (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -166,6 +199,42 @@ createContentPage(client: DatabaseClient, userId: string, storeId: string, input
 - **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.checkContentPageLanguages`](online-store.md#checkcontentpagelanguages), [`online-store.parseContentPageInput`](online-store.md#parsecontentpageinput)
 - **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
 - **See:** `updateContentPage` — saving it again.
+
+### `createLocalizedTexts`
+
+Texts by language, each limited in length; empty ones are dropped. Which languages are allowed depends on the store, so `findTextLanguageProblem` checks them after.
+
+```ts
+createLocalizedTexts(max: number): z.ZodPipe<
+  z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>,
+  z.ZodTransform<Record<string, string>, Record<string, string>>
+>
+```
+
+- **File:** `packages/core/src/modules/online-store/localized-texts.ts:29`
+- **Param `max`:** The longest text.
+- **Returns:** The schema.
+- **Calls:** —
+- **Called by:** —
+
+### `createMenu`
+
+Creates a menu.
+
+```ts
+createMenu(client: DatabaseClient, userId: string, storeId: string, input: MenuInput): Promise<Menu>
+```
+
+- **File:** `packages/core/src/modules/online-store/menus.ts:273`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who creates it (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `input`:** Its name, place and items.
+- **Returns:** The menu.
+- **Throws:** MenuError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `LIMIT_REACHED`.
+- **Calls:** [`catalog.createProductHandle`](catalog.md#createproducthandle), [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.checkMenuLanguages`](online-store.md#checkmenulanguages), [`online-store.parseMenuInput`](online-store.md#parsemenuinput)
+- **Called by:** [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql)
+- **See:** `updateMenu` — saving it again.
 
 ### `createThemePreview`
 
@@ -225,7 +294,7 @@ Deletes pages; ids not in the store are ignored.
 deleteContentPages(client: DatabaseClient, userId: string, storeId: string, pageIds: readonly string[]): Promise<{ deleted: number; titles: string[] }>
 ```
 
-- **File:** `packages/core/src/modules/online-store/content-pages.ts:272`
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:269`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes them (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -234,6 +303,24 @@ deleteContentPages(client: DatabaseClient, userId: string, storeId: string, page
 - **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.parseContentPageIds`](online-store.md#parsecontentpageids)
 - **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+
+### `deleteMenu`
+
+Deletes a menu.
+
+```ts
+deleteMenu(client: DatabaseClient, userId: string, storeId: string, menuId: string): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/online-store/menus.ts:357`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who deletes it (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `menuId`:** The menu.
+- **Returns:** True once deleted.
+- **Throws:** MenuError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql)
 
 ### `describeProductFacets`
 
@@ -260,7 +347,7 @@ Reads a page for the editor.
 findContentPage(client: DatabaseClient, userId: string, storeId: string, pageId: string): Promise<ContentPage>
 ```
 
-- **File:** `packages/core/src/modules/online-store/content-pages.ts:167`
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:164`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs settings: view).
 - **Param `storeId`:** The store.
@@ -278,13 +365,31 @@ Reads a page by its address, in whatever context the transaction is: the public 
 findContentPageByHandle(tx: TenantTransaction, handle: string): Promise<ContentPage | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/content-pages.ts:331`
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:328`
 - **Param `tx`:** A public store transaction, or the store's own.
 - **Param `handle`:** The page's address.
 - **Returns:** The page, or null when the context does not see one with it.
 - **Calls:** —
 - **Called by:** [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage)
 - **See:** `findOnlineStoreContentPage` — its caller.
+
+### `findMenu`
+
+Reads a menu for the editor.
+
+```ts
+findMenu(client: DatabaseClient, userId: string, storeId: string, menuId: string): Promise<Menu>
+```
+
+- **File:** `packages/core/src/modules/online-store/menus.ts:250`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs settings: view).
+- **Param `storeId`:** The store.
+- **Param `menuId`:** The menu.
+- **Returns:** The menu.
+- **Throws:** MenuError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql)
 
 ### `findOnlineStoreCollection`
 
@@ -298,7 +403,7 @@ findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string
 } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:642`
+- **File:** `packages/core/src/modules/online-store/service.ts:646`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The collection's address.
@@ -316,7 +421,7 @@ Reads a content page by its address (P3-06b) in the shopper's language: a visibl
 findOnlineStoreContentPage(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:681`
+- **File:** `packages/core/src/modules/online-store/service.ts:685`
 - **Param `dependencies`:** Database, image links and the preview key.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The page's address.
@@ -335,7 +440,7 @@ Reads a product page: texts and options in the shopper's language (the store's w
 findOnlineStoreProduct(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:534`
+- **File:** `packages/core/src/modules/online-store/service.ts:538`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The product's address.
@@ -345,6 +450,22 @@ findOnlineStoreProduct(dependencies: OnlineStoreDependencies, storeId: string, h
 - **Calls:** [`catalog.findPublishedProduct`](catalog.md#findpublishedproduct), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.calculatePriceRange`](online-store.md#calculatepricerange), [`online-store.chooseVariantPrices`](online-store.md#choosevariantprices), [`online-store.isVariantAvailable`](online-store.md#isvariantavailable), [`online-store.translateProductTexts`](online-store.md#translateproducttexts)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `findPublishedProduct` — the catalog's read.
+
+### `findTextLanguageProblem`
+
+Finds the language at fault in some texts: one the store does not offer, or, when the text is required, the store's own when it is missing.
+
+```ts
+findTextLanguageProblem(texts: Readonly<Partial<Record<string, string>>>, store: StoreLanguages, required: boolean): string | null
+```
+
+- **File:** `packages/core/src/modules/online-store/localized-texts.ts:52`
+- **Param `texts`:** The texts by language.
+- **Param `store`:** The store's languages.
+- **Param `required`:** Whether the store's own language needs a text.
+- **Returns:** The language at fault, or null.
+- **Calls:** —
+- **Called by:** [`online-store.checkContentPageLanguages`](online-store.md#checkcontentpagelanguages), [`online-store.checkMenuLanguages`](online-store.md#checkmenulanguages)
 
 ### `isVariantAvailable`
 
@@ -369,7 +490,7 @@ Lists the store's pages, newest change first (screen 94).
 listContentPages(client: DatabaseClient, userId: string, storeId: string): Promise<ContentPage[]>
 ```
 
-- **File:** `packages/core/src/modules/online-store/content-pages.ts:143`
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:140`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs settings: view).
 - **Param `storeId`:** The store.
@@ -377,6 +498,37 @@ listContentPages(client: DatabaseClient, userId: string, storeId: string): Promi
 - **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+
+### `listMenus`
+
+Lists the store's menus, oldest first (the footer's columns in this order).
+
+```ts
+listMenus(client: DatabaseClient, userId: string, storeId: string): Promise<Menu[]>
+```
+
+- **File:** `packages/core/src/modules/online-store/menus.ts:225`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The menus.
+- **Throws:** MenuError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql)
+
+### `listMenuTargetIds`
+
+Lists the collections, products and pages menus link to.
+
+```ts
+listMenuTargetIds(menus: readonly (readonly MenuItem[])[]): MenuTargetIds
+```
+
+- **File:** `packages/core/src/modules/online-store/menu-rules.ts:161`
+- **Param `menus`:** The menus' items.
+- **Returns:** The ids by kind, with each one's first link's field path (`items.1.link.id`).
+- **Calls:** —
+- **Called by:** [`online-store.readStoreMenus`](online-store.md#readstoremenus)
 
 ### `listOnlineStoreCollections`
 
@@ -386,7 +538,7 @@ Lists the visible collections.
 listOnlineStoreCollections(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:617`
+- **File:** `packages/core/src/modules/online-store/service.ts:621`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** Language and market.
@@ -403,7 +555,7 @@ Lists published products as cards: a search (Arabic folded, P2-12), an order, a 
 listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:505`
+- **File:** `packages/core/src/modules/online-store/service.ts:509`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `request`:** Language, market, search, order and page.
@@ -452,7 +604,7 @@ Validates the ids of a bulk action.
 parseContentPageIds(ids: readonly string[]): string[]
 ```
 
-- **File:** `packages/core/src/modules/online-store/page-rules.ts:95`
+- **File:** `packages/core/src/modules/online-store/page-rules.ts:84`
 - **Param `ids`:** The pages.
 - **Returns:** The ids.
 - **Throws:** ContentPageError `VALIDATION` (`ids`).
@@ -467,13 +619,29 @@ Validates a content page's input, naming the first field at fault.
 parseContentPageInput(input: ContentPageInput): ParsedContentPage
 ```
 
-- **File:** `packages/core/src/modules/online-store/page-rules.ts:80`
+- **File:** `packages/core/src/modules/online-store/page-rules.ts:69`
 - **Param `input`:** The input.
 - **Returns:** The checked input.
 - **Throws:** ContentPageError `VALIDATION` naming the field (`bodyHtml.ar`).
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
 - **Called by:** [`online-store.createContentPage`](online-store.md#createcontentpage), [`online-store.updateContentPage`](online-store.md#updatecontentpage)
 - **See:** `checkContentPageLanguages` — its languages, once the store is known.
+
+### `parseMenuInput`
+
+Validates a menu's input, naming the first field at fault.
+
+```ts
+parseMenuInput(input: MenuInput): ParsedMenu
+```
+
+- **File:** `packages/core/src/modules/online-store/menu-rules.ts:103`
+- **Param `input`:** The input.
+- **Returns:** The checked input.
+- **Throws:** MenuError `VALIDATION` naming the field (`items.2.link.url`).
+- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
+- **Called by:** [`online-store.createMenu`](online-store.md#createmenu), [`online-store.updateMenu`](online-store.md#updatemenu)
+- **See:** `checkMenuLanguages` — its titles, once the store is known.
 
 ### `parseThemeSettings`
 
@@ -516,13 +684,13 @@ Reads the public store in the shopper's language and market, with its published 
 readOnlineStore(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:456`
+- **File:** `packages/core/src/modules/online-store/service.ts:459`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** The language and market asked for (the store's defaults otherwise).
 - **Returns:** The store, or null when it is not public.
 - **Throws:** OnlineStoreError `storeId`, `locale`, `market`.
-- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.readThemePreview`](online-store.md#readthemepreview), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
+- **Calls:** [`media.listReadyMedia`](media.md#listreadymedia), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.listThemeSettingsMedia`](online-store.md#listthemesettingsmedia), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.readStoreMenus`](online-store.md#readstoremenus), [`online-store.readThemePreview`](online-store.md#readthemepreview), [`online-store.translateThemeSettings`](online-store.md#translatethemesettings)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `readProductFilters`
@@ -568,6 +736,23 @@ readStoredThemeSettings(value: unknown): ThemeSettings
 - **Returns:** The settings still valid.
 - **Calls:** —
 - **Called by:** [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readPublishedTheme`](online-store.md#readpublishedtheme), [`online-store.readThemePreview`](online-store.md#readthemepreview)
+
+### `readStoreMenus`
+
+Reads the store's menus for a shopper: the header's and the footer's columns, with titles in their language and only the links they may follow.
+
+```ts
+readStoreMenus(tx: TenantTransaction, locale: string, defaultLocale: string): Promise<StorefrontMenus>
+```
+
+- **File:** `packages/core/src/modules/online-store/menus.ts:384`
+- **Param `tx`:** A public store transaction.
+- **Param `locale`:** The shopper's language.
+- **Param `defaultLocale`:** The store's language.
+- **Returns:** The menus.
+- **Calls:** [`online-store.buildMenuLinks`](online-store.md#buildmenulinks), [`online-store.listMenuTargetIds`](online-store.md#listmenutargetids)
+- **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
+- **See:** `buildMenuLinks` — each menu's links.
 
 ### `readThemeDraft`
 
@@ -615,6 +800,19 @@ registerContentPageGraphql(): void
 - **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 - **See:** `registerOnlineStoreGraphql` — its caller.
 
+### `registerMenuGraphql`
+
+Adds the menu queries and mutations to the schema.
+
+```ts
+registerMenuGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/online-store/menus-graphql.ts:92`
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`online-store.createMenu`](online-store.md#createmenu), [`online-store.deleteMenu`](online-store.md#deletemenu), [`online-store.findMenu`](online-store.md#findmenu), [`online-store.listMenus`](online-store.md#listmenus), [`online-store.updateMenu`](online-store.md#updatemenu)
+- **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
+- **See:** `registerOnlineStoreGraphql` — its caller.
+
 ### `registerOnlineStoreGraphql`
 
 Registers the online store's types and fields on the shared builder.
@@ -623,11 +821,39 @@ Registers the online store's types and fields on the shared builder.
 registerOnlineStoreGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/online-store/graphql.ts:80`
+- **File:** `packages/core/src/modules/online-store/graphql.ts:81`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`identity.listUserProfiles`](identity.md#listuserprofiles), [`online-store.createThemePreview`](online-store.md#createthemepreview), [`online-store.listThemeVersions`](online-store.md#listthemeversions), [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readThemeDraft`](online-store.md#readthemedraft), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.saveThemeDraft`](online-store.md#savethemedraft), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`identity.listUserProfiles`](identity.md#listuserprofiles), [`online-store.createThemePreview`](online-store.md#createthemepreview), [`online-store.listThemeVersions`](online-store.md#listthemeversions), [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readThemeDraft`](online-store.md#readthemedraft), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.saveThemeDraft`](online-store.md#savethemedraft), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
+
+### `resolveOnlineStoreScope`
+
+Checks the person's access to the store's online store content (pages, menus: the `settings` area until P3-10) and reads the store's languages.
+
+```ts
+resolveOnlineStoreScope(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<
+  | {
+      readonly context: {
+        readonly userId: string;
+        readonly accountId: string;
+        readonly storeId: string;
+      };
+      readonly store: StoreLanguages;
+    }
+  | StoreAreaRefusal
+>
+```
+
+- **File:** `packages/core/src/modules/online-store/localized-texts.ts:73`
+- **Param `client`:** The database client.
+- **Param `userId`:** The person.
+- **Param `storeId`:** The store.
+- **Param `required`:** View to read, edit to write.
+- **Returns:** The store's tenant context and languages, or why it was refused.
+- **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** —
+- **See:** `resolveStoreAreaScope` — the access check.
 
 ### `saveThemeDraft`
 
@@ -656,7 +882,7 @@ Shows or hides pages on the online store in one go.
 setContentPagesPublished(client: DatabaseClient, userId: string, storeId: string, pageIds: readonly string[], published: boolean): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/online-store/content-pages.ts:303`
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:300`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -675,7 +901,7 @@ Picks a page's texts in the shopper's language, each falling back to the store's
 translateContentPage(page: { readonly handle: string; readonly title: LocalizedTexts; readonly bodyHtml: LocalizedTexts; readonly seoTitle: LocalizedTexts; readonly seoDescription: LocalizedTexts; }, locale: string, defaultLocale: string): StorefrontContentPage
 ```
 
-- **File:** `packages/core/src/modules/online-store/page-rules.ts:147`
+- **File:** `packages/core/src/modules/online-store/page-rules.ts:128`
 - **Param `page`:** The page as saved.
 - **Param `page.handle`:** Its address.
 - **Param `page.title`:** Its titles.
@@ -730,7 +956,7 @@ Saves a page as sent. The link changes only when one is sent; a taken one is ref
 updateContentPage(client: DatabaseClient, userId: string, storeId: string, pageId: string, input: ContentPageInput): Promise<ContentPage>
 ```
 
-- **File:** `packages/core/src/modules/online-store/content-pages.ts:233`
+- **File:** `packages/core/src/modules/online-store/content-pages.ts:230`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves it (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -741,6 +967,26 @@ updateContentPage(client: DatabaseClient, userId: string, storeId: string, pageI
 - **Calls:** [`catalog.findFreeHandle`](catalog.md#findfreehandle), [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.checkContentPageLanguages`](online-store.md#checkcontentpagelanguages), [`online-store.parseContentPageInput`](online-store.md#parsecontentpageinput)
 - **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
 - **See:** `createContentPage` — the first save.
+
+### `updateMenu`
+
+Saves a menu as sent (its items are replaced).
+
+```ts
+updateMenu(client: DatabaseClient, userId: string, storeId: string, menuId: string, input: MenuInput): Promise<Menu>
+```
+
+- **File:** `packages/core/src/modules/online-store/menus.ts:320`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves it (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `menuId`:** The menu.
+- **Param `input`:** Its name, place and items.
+- **Returns:** The menu.
+- **Throws:** MenuError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.checkMenuLanguages`](online-store.md#checkmenulanguages), [`online-store.parseMenuInput`](online-store.md#parsemenuinput)
+- **Called by:** [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql)
+- **See:** `createMenu` — the first save.
 
 ### `verifyThemePreviewToken`
 

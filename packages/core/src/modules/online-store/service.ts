@@ -59,6 +59,7 @@ import {
   type StorefrontFacets,
 } from './product-filters.ts';
 import { findContentPageByHandle } from './content-pages.ts';
+import { readStoreMenus, type StorefrontMenus } from './menus.ts';
 import { translateContentPage, type StorefrontContentPage } from './page-rules.ts';
 import { verifyThemePreviewToken } from './preview.ts';
 import { readPublishedTheme, readThemePreview } from './themes.ts';
@@ -144,6 +145,8 @@ export interface StorefrontStore {
     /** Whether these are the draft's settings, for a valid preview (ADR-0022). */
     readonly preview: boolean;
   };
+  /** The header's and the footer's menus (P3-06c), with the links the shopper may follow. */
+  readonly menus: StorefrontMenus;
 }
 
 /** A product card (lists, search, collections). */
@@ -476,6 +479,7 @@ export async function readOnlineStore(
       defaultLocale: context.store.defaultLanguage,
       market: context.market,
       markets: context.store.markets,
+      menus: await readStoreMenus(context.tx, context.locale, context.store.defaultLanguage),
       theme: {
         version: published?.version ?? null,
         preview: draft !== null,

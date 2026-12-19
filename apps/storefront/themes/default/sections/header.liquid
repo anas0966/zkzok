@@ -1,7 +1,7 @@
 {%- comment -%}
-  The header (26–28, 71, 75; phone 226/227): the store's name, its collections as navigation
-  (menus come with P3-06), search, and the other language. On phones the navigation opens in
-  a drawer (a native disclosure). Islands (P3-05a): search suggestions, and menus that close
+  The header (26–28, 71, 75; phone 226/227): the store's name, its header menu (P3-06c; its
+  collections without one), search, and the other language. An item's children open in a
+  dropdown (a native disclosure); on phones the navigation opens in a drawer, children nested. Islands (P3-05a): search suggestions, and menus that close
   with Escape or a click outside. The language and market picker is links (no script needed).
 {%- endcomment -%}
 <header class="header">
@@ -13,8 +13,17 @@
         {%- render 'snippets/search-form', id: 'drawer-search', class: 'search-form' -%}
         <nav aria-label="{{ 'header.navigation' | t }}">
           <ul>
-            {%- for collection in nav_collections limit: 8 -%}
-            <li><a href="{{ collection.url }}">{{ collection.title }}</a></li>
+            {%- for link in nav_links -%}
+            <li>
+              {%- render 'snippets/nav-link', link: link -%}
+              {%- if link.children.size > 0 -%}
+              <ul class="drawer__children">
+                {%- for child in link.children -%}
+                <li>{%- render 'snippets/nav-link', link: child -%}</li>
+                {%- endfor -%}
+              </ul>
+              {%- endif -%}
+            </li>
             {%- endfor -%}
           </ul>
         </nav>
@@ -24,8 +33,24 @@
     <a class="header__logo" href="{{ routes.root }}">{{ shop.name }}</a>
     <nav class="header__nav" aria-label="{{ 'header.navigation' | t }}">
       <ul>
-        {%- for collection in nav_collections limit: 6 -%}
-        <li><a href="{{ collection.url }}">{{ collection.title }}</a></li>
+        {%- for link in nav_links -%}
+        {%- if link.children.size > 0 -%}
+        <li>
+          <details-dismiss class="nav-dropdown">
+          <details>
+            <summary>{{ link.title }}{% render 'snippets/icon', name: 'chevron' %}</summary>
+            <ul class="nav-dropdown__panel" role="list">
+              <li>{%- render 'snippets/nav-link', link: link -%}</li>
+              {%- for child in link.children -%}
+              <li>{%- render 'snippets/nav-link', link: child -%}</li>
+              {%- endfor -%}
+            </ul>
+          </details>
+          </details-dismiss>
+        </li>
+        {%- else -%}
+        <li>{%- render 'snippets/nav-link', link: link -%}</li>
+        {%- endif -%}
         {%- endfor -%}
       </ul>
     </nav>

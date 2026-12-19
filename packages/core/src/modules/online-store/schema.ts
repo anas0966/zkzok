@@ -1,9 +1,9 @@
 /**
  * Tables of the online-store module: each store's theme settings, as a draft the merchant edits
- * and as numbered published versions the storefront shows (P3-04b), and its content pages
- * (P3-06b). Every table belongs to a store (`store_id`, ADR-0014); published versions, their
- * images and visible pages are readable in the public store context (P3-03), the draft and
- * hidden pages never are.
+ * and as numbered published versions the storefront shows (P3-04b), its content pages
+ * (P3-06b) and its navigation menus (P3-06c). Every table belongs to a store (`store_id`, ADR-0014); published versions, their
+ * images, visible pages and menus are readable in the public store context (P3-03), the draft
+ * and hidden pages never are.
  * @module online-store
  */
 import {
@@ -138,6 +138,36 @@ export const storePages = pgTable(
       table.storeId,
       sql`${table.published} and (${table.publishAt} is null or ${table.publishAt} <= now())`,
     ),
+  ],
+).enableRLS();
+
+/**
+ * A store's navigation menu (P3-06c): its name and items by language, with links by id, and
+ * where the theme shows it (the header, a footer column, or nowhere). The items are checked
+ * by `parseMenuInput` when saved; shoppers read every menu, and its links to items they may
+ * not see drop when it is read (`buildMenuLinks`).
+ */
+export const storeMenus = pgTable(
+  'store_menus',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    storeId: createStoreColumn(),
+    /** Its internal name, unique in the store (built from its title). */
+    handle: text('handle').notNull(),
+    title: jsonb('title').$type<LocalizedTexts>().notNull(),
+    /** `header`, `footer` or `none` (`MENU_PLACEMENTS`). */
+    placement: text('placement').notNull().default('none'),
+    items: jsonb('items').notNull().default([]),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Who saved last; a user of the identity module (no cross-module foreign key). */
+    updatedBy: uuid('updated_by'),
+  },
+  (table) => [
+    uniqueIndex('store_menus_store_handle_idx').on(table.storeId, table.handle),
+    ...createStoreScopedPolicies(table.storeId),
+    // The storefront reads every menu; its links are filtered by what the shopper may see.
+    ...createPublicReadPolicies(table.storeId, sql`true`),
   ],
 ).enableRLS();
 

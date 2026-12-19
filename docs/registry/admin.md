@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-334 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+353 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -276,7 +276,7 @@ buildCollectionListQuery(storeId: string): {
 - **Param `storeId`:** The store.
 - **Returns:** The query's key, function and freshness.
 - **Calls:** [`admin.buildProductQueryKey`](admin.md#buildproductquerykey), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist)
-- **Called by:** [`admin.startCollectionsPageReads`](admin.md#startcollectionspagereads)
+- **Called by:** [`admin.MenuItemDialog`](admin.md#menuitemdialog), [`admin.startCollectionsPageReads`](admin.md#startcollectionspagereads)
 - **See:** `fetchCollectionList` — the request.
 
 ### `buildContentPageQueryKey`
@@ -292,7 +292,7 @@ buildContentPageQueryKey(storeId: string, pageId?: string): unknown[]
 - **Param `pageId`:** One page, if any.
 - **Returns:** The key.
 - **Calls:** [`admin.buildOnlineStoreQueryKey`](admin.md#buildonlinestorequerykey)
-- **Called by:** —
+- **Called by:** [`admin.MenuItemDialog`](admin.md#menuitemdialog)
 - **See:** `buildOnlineStoreQueryKey` — the online store's keys.
 
 ### `buildContentSecurityPolicy`
@@ -370,6 +370,21 @@ buildIssuesCsv(headings: readonly [string, string, string], issues: readonly { r
 - **Calls:** [`admin.buildCsv`](admin.md#buildcsv)
 - **Called by:** —
 
+### `buildMenuQueryKey`
+
+The query key of the store's menus.
+
+```ts
+buildMenuQueryKey(storeId: string): unknown[]
+```
+
+- **File:** `apps/admin/src/menus-api.ts:56`
+- **Param `storeId`:** The store.
+- **Returns:** The key.
+- **Calls:** [`admin.buildOnlineStoreQueryKey`](admin.md#buildonlinestorequerykey)
+- **Called by:** —
+- **See:** `buildOnlineStoreQueryKey` — the online store's keys.
+
 ### `buildOnlineStoreQueryKey`
 
 The query key of an online store read.
@@ -383,7 +398,7 @@ buildOnlineStoreQueryKey(storeId: string, ...parts: readonly unknown[]): unknown
 - **Param `parts`:** What is read.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** [`admin.buildContentPageQueryKey`](admin.md#buildcontentpagequerykey), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess)
+- **Called by:** [`admin.buildContentPageQueryKey`](admin.md#buildcontentpagequerykey), [`admin.buildMenuQueryKey`](admin.md#buildmenuquerykey), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess)
 
 ### `buildProductListQuery`
 
@@ -616,7 +631,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:268`
+- **File:** `apps/admin/src/router.tsx:272`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -744,7 +759,7 @@ The editor with the online store's and the editors' shared messages (the unsaved
 ContentPageEditorPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/content-page-editor.tsx:92`
+- **File:** `apps/admin/src/content-page-editor.tsx:93`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -821,7 +836,7 @@ convertContentPageFormToInput(form: ContentPageForm, defaultLanguage: string): {
 - **Param `form`:** The form.
 - **Param `defaultLanguage`:** The store's language, whose title is needed.
 - **Returns:** The input, or the problems by field (`title.ar`), as the server names them.
-- **Calls:** [`admin.parseLocalDateTime`](admin.md#parselocaldatetime)
+- **Calls:** [`admin.filterFilledTexts`](admin.md#filterfilledtexts), [`admin.parseLocalDateTime`](admin.md#parselocaldatetime)
 - **Called by:** —
 
 ### `convertContentPageToForm`
@@ -835,7 +850,7 @@ convertContentPageToForm(page: SavedContentPage): ContentPageForm
 - **File:** `apps/admin/src/content-page-form.ts:77`
 - **Param `page`:** The page as the API sends it.
 - **Returns:** The form.
-- **Calls:** [`admin.formatLocalDateTime`](admin.md#formatlocaldatetime)
+- **Calls:** [`admin.formatLocalDateTime`](admin.md#formatlocaldatetime), [`admin.readPageTexts`](admin.md#readpagetexts)
 - **Called by:** —
 
 ### `convertFormToInput`
@@ -915,6 +930,38 @@ convertMarketPricesToForm(product: Pick<ProductRecord, 'variants'> & { readonly 
 - **Calls:** [`admin.formatOptionalAmount`](admin.md#formatoptionalamount)
 - **Called by:** [`admin.MarketPricesPanel`](admin.md#marketpricespanel)
 - **See:** `convertMarketPricesFormToInput` — the way back.
+
+### `convertMenuFormToInput`
+
+Checks the form and turns it into what the API saves: the menu and each item need a title in the store's language.
+
+```ts
+convertMenuFormToInput(form: MenuForm, defaultLanguage: string): { readonly input: MenuSaveInput } | { readonly errors: ProductFormErrors }
+```
+
+- **File:** `apps/admin/src/menu-form.ts:274`
+- **Param `form`:** The form.
+- **Param `defaultLanguage`:** The store's language.
+- **Returns:** The input, or the problems by field (`items.0.title.ar`), as the server names them.
+- **Calls:** [`admin.filterFilledTexts`](admin.md#filterfilledtexts)
+- **Called by:** —
+
+### `convertMenuToForm`
+
+Turns a saved menu into the editor's form.
+
+```ts
+convertMenuToForm(menu: { readonly title: unknown; readonly placement: MenuPlacementValue; readonly items: unknown; }): MenuForm
+```
+
+- **File:** `apps/admin/src/menu-form.ts:88`
+- **Param `menu`:** The menu as the API sends it.
+- **Param `menu.title`:** Its name by language.
+- **Param `menu.placement`:** Where it shows.
+- **Param `menu.items`:** Its items (JSON).
+- **Returns:** The form.
+- **Calls:** [`admin.readPageTexts`](admin.md#readpagetexts)
+- **Called by:** —
 
 ### `convertProductToForm`
 
@@ -1003,7 +1050,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:551`
+- **File:** `apps/admin/src/router.tsx:557`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -1066,6 +1113,19 @@ createEmptyLocationForm(country: MarketCountry): LocationForm
 - **Calls:** —
 - **Called by:** [`admin.LocationDialog`](admin.md#locationdialog)
 
+### `createEmptyMenuForm`
+
+The form of a new menu: no name, no place, no items.
+
+```ts
+createEmptyMenuForm(): MenuForm
+```
+
+- **File:** `apps/admin/src/menu-form.ts:53`
+- **Returns:** The form.
+- **Calls:** —
+- **Called by:** —
+
 ### `createEmptyProductForm`
 
 The form of a new product: a draft with one variant and nothing typed.
@@ -1091,6 +1151,19 @@ createFormKey(): string
 - **Returns:** A key unique in this page.
 - **Calls:** —
 - **Called by:** [`admin.VariantsCard`](admin.md#variantscard), [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.createConditionForm`](admin.md#createconditionform), [`admin.syncVariantsWithOptions`](admin.md#syncvariantswithoptions)
+
+### `createMenuItemKey`
+
+A key for a new item's row.
+
+```ts
+createMenuItemKey(): string
+```
+
+- **File:** `apps/admin/src/menu-form.ts:43`
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`admin.MenuItemDialog`](admin.md#menuitemdialog)
 
 ### `createRolesQueryKey`
 
@@ -1209,6 +1282,21 @@ deleteStoreContentPages(storeId: string, ids: readonly string[]): Promise<number
 - **Param `storeId`:** The store.
 - **Param `ids`:** The pages.
 - **Returns:** How many were deleted.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `deleteStoreMenu`
+
+Deletes a menu.
+
+```ts
+deleteStoreMenu(storeId: string, menuId: string): Promise<boolean>
+```
+
+- **File:** `apps/admin/src/menus-api.ts:96`
+- **Param `storeId`:** The store.
+- **Param `menuId`:** The menu.
+- **Returns:** True once deleted.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
@@ -1651,7 +1739,7 @@ fetchProductList(storeId: string, query: ProductListQuery): Promise<ProductListP
 - **Param `query`:** Tab, search, filters and page.
 - **Returns:** The page with its counts.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard), [`admin.buildProductListQuery`](admin.md#buildproductlistquery)
+- **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard), [`admin.MenuItemDialog`](admin.md#menuitemdialog), [`admin.buildProductListQuery`](admin.md#buildproductlistquery)
 
 ### `fetchProductRecord`
 
@@ -1844,6 +1932,21 @@ fetchTransferStockRows(accountId: string, route: TransferRoute): Promise<readonl
 - **Returns:** The rows.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `filterFilledTexts`
+
+Keeps the texts that say something, trimmed (rich text is sent as written).
+
+```ts
+filterFilledTexts(texts: PageTexts, rich = false): Record<string, string>
+```
+
+- **File:** `apps/admin/src/content-page-form.ts:145`
+- **Param `texts`:** The texts by language.
+- **Param `rich`:** Whether they are rich text.
+- **Returns:** The texts to save.
+- **Calls:** —
+- **Called by:** [`admin.convertContentPageFormToInput`](admin.md#convertcontentpageformtoinput), [`admin.convertMenuFormToInput`](admin.md#convertmenuformtoinput)
 
 ### `FilterSelect`
 
@@ -2373,6 +2476,33 @@ MemberAccessDialog({ accountId, member, stores, roles, onDone, }: MemberDialogPr
 - **Called by:** —
 - **See:** `saveTeamMemberAccess` — "Save access".
 
+### `MenuItemDialog`
+
+The item dialog.
+
+```ts
+MenuItemDialog({ open, onOpenChange, storeId, locale, defaultLanguage, item, targetTitle, onSave, }: MenuItemDialogProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/menu-item-dialog.tsx:75`
+- **Param `props`:** Whether it is open, the store, the language, the item and what to do.
+- **Returns:** The dialog.
+- **Calls:** [`admin.buildCollectionListQuery`](admin.md#buildcollectionlistquery), [`admin.buildContentPageQueryKey`](admin.md#buildcontentpagequerykey), [`admin.createMenuItemKey`](admin.md#createmenuitemkey), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.readPageTitle`](admin.md#readpagetitle), [`admin.requestContentPages`](admin.md#requestcontentpages), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `MenusPage`
+
+Screen 96 with the online store's messages.
+
+```ts
+MenusPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/menus-page.tsx:100`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
 ### `MorePage`
 
 Screen 224b: everything the phone's tab bar has no room for.
@@ -2402,6 +2532,52 @@ moveListItem(items: readonly T[], from: number, to: number): T[]
 - **Returns:** A new list.
 - **Calls:** —
 - **Called by:** [`admin.CollectionProductsCard`](admin.md#collectionproductscard), [`admin.MediaCard`](admin.md#mediacard)
+
+### `moveMenuItem`
+
+Moves an item one place up or down among its siblings.
+
+```ts
+moveMenuItem(form: MenuForm, path: MenuItemPath, offset: -1 | 1): MenuForm
+```
+
+- **File:** `apps/admin/src/menu-form.ts:181`
+- **Param `form`:** The form.
+- **Param `path`:** Where it sits.
+- **Param `offset`:** -1 up, 1 down.
+- **Returns:** The new form, or the same form when it cannot move that way.
+- **Calls:** —
+- **Called by:** —
+
+### `moveMenuItemOut`
+
+Takes a child out of its parent, right after it at the top.
+
+```ts
+moveMenuItemOut(form: MenuForm, path: MenuItemPath): MenuForm
+```
+
+- **File:** `apps/admin/src/menu-form.ts:225`
+- **Param `form`:** The form.
+- **Param `path`:** Where it sits.
+- **Returns:** The new form, or the same form for a top item.
+- **Calls:** —
+- **Called by:** —
+
+### `moveMenuItemUnder`
+
+Puts a top item under the one before it, as its last child. An item with children of its own, or the first item, stays where it is (one level only).
+
+```ts
+moveMenuItemUnder(form: MenuForm, path: MenuItemPath): MenuForm
+```
+
+- **File:** `apps/admin/src/menu-form.ts:203`
+- **Param `form`:** The form.
+- **Param `path`:** Where it sits.
+- **Returns:** The new form, or the same form when it cannot nest.
+- **Calls:** —
+- **Called by:** —
 
 ### `NewStoreDetailsPage`
 
@@ -2459,7 +2635,7 @@ NotFoundPage(): React.JSX.Element
 
 ### `OnlineStoreHeader`
 
-The online store's header: its title, its address, "View store", and its sections (themes, and content pages since P3-06b).
+The online store's header: its title, its address, "View store", and its sections (themes; content pages since P3-06b; navigation menus since P3-06c).
 
 ```ts
 OnlineStoreHeader({ storeId, store, action, }: { readonly storeId: string; readonly store: OnlineStoreContext | null | undefined; /** The section's own button (e.g. "Add page"), beside "View store". */ readonly action?: ReactNode; }): React.JSX.Element
@@ -2830,7 +3006,7 @@ readContentPageParams(params: unknown): {
 }
 ```
 
-- **File:** `apps/admin/src/content-page-editor.tsx:76`
+- **File:** `apps/admin/src/content-page-editor.tsx:77`
 - **Param `params`:** The route's parameters.
 - **Returns:** The store id and the page id, or `null` for a new page.
 - **Calls:** —
@@ -2982,6 +3158,35 @@ readMediaOrigins(environment: Readonly<Record<string, string | undefined>>): Med
 - **Calls:** —
 - **Called by:** —
 
+### `readMenuItem`
+
+Reads an item.
+
+```ts
+readMenuItem(form: MenuForm, path: MenuItemPath): MenuItemForm | undefined
+```
+
+- **File:** `apps/admin/src/menu-form.ts:107`
+- **Param `form`:** The form.
+- **Param `path`:** Where it sits.
+- **Returns:** The item, or undefined when there is none.
+- **Calls:** —
+- **Called by:** —
+
+### `readPageTexts`
+
+Reads texts by language from the API's JSON, keeping strings only.
+
+```ts
+readPageTexts(value: unknown): PageTexts
+```
+
+- **File:** `apps/admin/src/content-page-form.ts:62`
+- **Param `value`:** The JSON value.
+- **Returns:** The texts.
+- **Calls:** —
+- **Called by:** [`admin.convertContentPageToForm`](admin.md#convertcontentpagetoform), [`admin.convertMenuToForm`](admin.md#convertmenutoform)
+
 ### `readPageTitle`
 
 Reads a page's title in a language, or in the store's.
@@ -2996,7 +3201,7 @@ readPageTitle(page: Pick<ContentPageRecord, 'title'>, locale: string, defaultLan
 - **Param `defaultLanguage`:** The store's language.
 - **Returns:** The title, or `''`.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.MenuItemDialog`](admin.md#menuitemdialog)
 
 ### `readPageVisibility`
 
@@ -3211,6 +3416,21 @@ RemoveMemberDialog({ accountId, member, onDone, }: MemberDialogProps): React.JSX
 - **Called by:** —
 - **See:** `removeTeamMemberAccess` — the request.
 
+### `removeMenuItem`
+
+Removes an item (a top item's children go with it).
+
+```ts
+removeMenuItem(form: MenuForm, path: MenuItemPath): MenuForm
+```
+
+- **File:** `apps/admin/src/menu-form.ts:165`
+- **Param `form`:** The form.
+- **Param `path`:** Where it sits.
+- **Returns:** The new form.
+- **Calls:** —
+- **Called by:** —
+
 ### `removePasskey`
 
 Removes a passkey; that device can no longer sign in with it.
@@ -3315,7 +3535,7 @@ requestContentPages(storeId: string): Promise<readonly ContentPageRecord[]>
 - **Param `storeId`:** The store.
 - **Returns:** The pages.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** —
+- **Called by:** [`admin.MenuItemDialog`](admin.md#menuitemdialog)
 
 ### `requestGraphql`
 
@@ -3331,8 +3551,22 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage)
 - **See:** `parseGraphql` — typed documents.
+
+### `requestMenus`
+
+Reads the store's menus, oldest first (96).
+
+```ts
+requestMenus(storeId: string): Promise<readonly MenuRecord[]>
+```
+
+- **File:** `apps/admin/src/menus-api.ts:66`
+- **Param `storeId`:** The store.
+- **Returns:** The menus.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `requestPasswordReset`
 
@@ -3541,6 +3775,23 @@ saveLocationRecord(accountId: string, id: string | null, input: LocationInput): 
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `saveMenu`
+
+Creates a menu, or saves an existing one.
+
+```ts
+saveMenu(storeId: string, menuId: string | null, input: MenuSaveInput): Promise<MenuRecord>
+```
+
+- **File:** `apps/admin/src/menus-api.ts:79`
+- **Param `storeId`:** The store.
+- **Param `menuId`:** The menu, or null for a new one.
+- **Param `input`:** Its name, place and items.
+- **Returns:** The saved menu.
+- **Throws:** GraphqlRequestError naming the field the API refused.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `saveProduct`
 
 Saves a product: creates it without an id, else saves it.
@@ -3680,13 +3931,31 @@ The section links.
 SectionNav({ label, storeId, items, }: { readonly label: string; readonly storeId: string; readonly items: readonly SectionNavItem[]; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/section-nav.tsx:33`
+- **File:** `apps/admin/src/section-nav.tsx:34`
 - **Param `props`:** The navigation's name, the store, and the links.
 - **Param `props.label`:** The navigation's accessible name.
 - **Param `props.storeId`:** The store.
 - **Param `props.items`:** The links.
 - **Returns:** The navigation.
 - **Calls:** —
+- **Called by:** —
+
+### `SegmentedChoice`
+
+A choice among a few buttons, one pressed: the editing language (theme, pages, menus) or the preview size.
+
+```ts
+SegmentedChoice({ label, options, value, onChange, }: { readonly label: string; readonly options: readonly { readonly value: V; readonly label: string }[]; readonly value: V; readonly onChange: (value: V) => void; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/segmented-choice.tsx:19`
+- **Param `props`:** Its name, the options and the chosen one.
+- **Param `props.label`:** Its accessible name.
+- **Param `props.options`:** Values and their labels.
+- **Param `props.value`:** The chosen value.
+- **Param `props.onChange`:** Called with the new value.
+- **Returns:** The choice.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
 - **Called by:** —
 
 ### `SelectableListTable`
@@ -4294,7 +4563,7 @@ The editor's page.
 ThemeEditorPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/theme-editor-page.tsx:80`
+- **File:** `apps/admin/src/theme-editor-page.tsx:81`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -4307,7 +4576,7 @@ The themes screen (Figma 93).
 ThemesPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/online-store-pages.tsx:124`
+- **File:** `apps/admin/src/online-store-pages.tsx:125`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -4953,6 +5222,22 @@ writeLocalizedText(form: ThemeSettingsForm, path: readonly SettingsPathStep[], l
 - **Param `text`:** The text (`''` removes it).
 - **Returns:** The new settings.
 - **Calls:** [`admin.writeSettingsValue`](admin.md#writesettingsvalue)
+- **Called by:** —
+
+### `writeMenuItem`
+
+Saves an item: a new one at the end of the top, or an edited one where it sits (its children kept).
+
+```ts
+writeMenuItem(form: MenuForm, path: MenuItemPath | null, item: MenuItemForm): MenuForm
+```
+
+- **File:** `apps/admin/src/menu-form.ts:143`
+- **Param `form`:** The form.
+- **Param `path`:** Where the edited item sits, or null for a new one.
+- **Param `item`:** The item.
+- **Returns:** The new form.
+- **Calls:** —
 - **Called by:** —
 
 ### `writeSettingsValue`

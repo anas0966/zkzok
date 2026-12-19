@@ -1,6 +1,6 @@
 {%- comment -%}
-  The footer: the store's name with the merchant's line about it (P3-04b), its collections, and
-  the copyright.
+  The footer: the store's name with the merchant's line about it (P3-04b), its footer menus as
+  columns (P3-06c; its collections without them), and the copyright.
 {%- endcomment -%}
 <footer class="footer">
   <div class="page-width">
@@ -9,14 +9,16 @@
         <p class="footer__heading">{{ shop.name }}</p>
         {%- if theme_settings.footer.about %}<p class="footer__about">{{ theme_settings.footer.about }}</p>{% endif %}
       </div>
-      <nav aria-label="{{ 'footer.shop' | t }}">
-        <p class="footer__heading">{{ 'footer.shop' | t }}</p>
+      {%- for column in footer_columns -%}
+      <nav aria-label="{{ column.title }}">
+        <p class="footer__heading">{{ column.title }}</p>
         <ul>
-          {%- for collection in nav_collections limit: 6 -%}
-          <li><a href="{{ collection.url }}">{{ collection.title }}</a></li>
+          {%- for link in column.links -%}
+          <li>{%- render 'snippets/nav-link', link: link -%}</li>
           {%- endfor -%}
         </ul>
       </nav>
+      {%- endfor -%}
     </div>
     <div class="footer__bottom">
       <span>{{ 'footer.copyright' | t: year: request.year, store: shop.name }}</span>

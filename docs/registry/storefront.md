@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-29 functions · calls into: i18n, online-store, stores, ui
+30 functions · calls into: i18n, online-store, stores, ui
 
 ### `buildAccentStyle`
 
@@ -50,6 +50,23 @@ buildMarketChoiceUrl(country: string, returnPath: string): string
 - **Calls:** —
 - **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **See:** `readMarketChoice` — its answer.
+
+### `buildNavigation`
+
+Builds the page's navigation from the store's menus.
+
+```ts
+buildNavigation(store: Pick<PlatformStore, 'menus'>, prefix: string, collections: readonly { readonly title: string; readonly url: string }[], shopTitle: string): Navigation
+```
+
+- **File:** `apps/storefront/src/navigation.ts:65`
+- **Param `store`:** The store, with its menus.
+- **Param `prefix`:** The page's language prefix (`''` or `/en`).
+- **Param `collections`:** The visible collections with their addresses, for a missing menu.
+- **Param `shopTitle`:** The fallback footer column's heading ("Shop").
+- **Returns:** The header's links and the footer's columns.
+- **Calls:** —
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 
 ### `buildSearchSuggestions`
 
@@ -425,7 +442,7 @@ Reads a store's page: the page's data and its template. A product, collection or
 renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, previewToken?: string): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:300`
+- **File:** `apps/storefront/src/storefront-pages.ts:301`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.
@@ -433,7 +450,7 @@ renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore,
 - **Param `previewToken`:** The theme preview token the request carries (ADR-0022): a hidden content page shows when the platform accepts it.
 - **Returns:** The page.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
-- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
+- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.buildNavigation`](storefront.md#buildnavigation), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `readStorefrontRoute` — which page a path asks for.
 - **See:** `renderThemePage` — the rendering.

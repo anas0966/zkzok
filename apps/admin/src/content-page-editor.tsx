@@ -63,6 +63,7 @@ import {
 import type { ProductFormErrors } from './product-editor/form.ts';
 import { RichTextEditor } from './product-editor/rich-text-editor.tsx';
 import { ProductMessages } from './product-messages.tsx';
+import { SegmentedChoice } from './segmented-choice.tsx';
 
 /** The longest page title, as the platform takes it (`PAGE_LIMITS.titleLength`). */
 const TITLE_LENGTH = 255;
@@ -337,29 +338,16 @@ function ContentPageEditor(): React.JSX.Element {
             <CardContent className="flex flex-col gap-4 pt-6">
               {languages.length > 1 && (
                 <div className="flex flex-col gap-2">
-                  <div
-                    role="radiogroup"
-                    aria-label={t('onlineStore.pageEditor.language')}
-                    className="flex self-start rounded-md bg-muted p-0.5"
-                  >
-                    {languages.map((language) => (
-                      <button
-                        key={language}
-                        type="button"
-                        role="radio"
-                        aria-checked={language === locale}
-                        onClick={() => {
-                          setEditLocale(language);
-                        }}
-                        className={
-                          language === locale
-                            ? 'rounded bg-background px-3 py-1 text-label-small text-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                            : 'rounded px-3 py-1 text-label-small text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
-                        }
-                      >
-                        {formatLanguage(language)}
-                      </button>
-                    ))}
+                  <div className="self-start">
+                    <SegmentedChoice
+                      label={t('onlineStore.pageEditor.language')}
+                      options={languages.map((language) => ({
+                        value: language,
+                        label: formatLanguage(language),
+                      }))}
+                      value={locale}
+                      onChange={setEditLocale}
+                    />
                   </div>
                   <span className="text-body-small text-muted-foreground">
                     {t('onlineStore.pageEditor.languageHint')}

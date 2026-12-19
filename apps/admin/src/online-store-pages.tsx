@@ -60,8 +60,8 @@ export function useOnlineStoreAccess(storeId: string): OnlineStoreAccess {
 }
 
 /**
- * The online store's header: its title, its address, "View store", and its sections (themes,
- * and content pages since P3-06b).
+ * The online store's header: its title, its address, "View store", and its sections (themes;
+ * content pages since P3-06b; navigation menus since P3-06c).
  *
  * @param props - The store.
  * @param props.storeId - The store.
@@ -110,6 +110,7 @@ export function OnlineStoreHeader({
         items={[
           { to: '/s/$storeId/online-store', label: t('onlineStore.nav.themes'), exact: true },
           { to: '/s/$storeId/online-store/pages', label: t('onlineStore.nav.pages') },
+          { to: '/s/$storeId/online-store/navigation', label: t('onlineStore.nav.navigation') },
         ]}
       />
     </>

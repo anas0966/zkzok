@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-64 functions · calls into: audit, core, db, jobs, media, permissions, stores
+65 functions · calls into: audit, core, db, jobs, media, permissions, stores
 
 ### `buildCollectionFilter`
 
@@ -163,7 +163,7 @@ createProductHandle(title: string): string
 - **Param `title`:** The product title.
 - **Returns:** The handle, at most `PRODUCT_LIMITS.handleLength` characters.
 - **Calls:** [`catalog.createHandleWithSuffix`](catalog.md#createhandlewithsuffix)
-- **Called by:** [`admin.SeoCard`](admin.md#seocard), [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`online-store.createContentPage`](online-store.md#createcontentpage)
+- **Called by:** [`admin.SeoCard`](admin.md#seocard), [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`online-store.createContentPage`](online-store.md#createcontentpage), [`online-store.createMenu`](online-store.md#createmenu)
 
 ### `deleteCollections`
 
@@ -266,7 +266,7 @@ findFreeHandle(tx: TenantTransaction, table: HandleTable, storeId: string, wante
 - **Param `ownId`:** The row keeping its own handle (on save), if any.
 - **Returns:** A handle no other row of the store uses.
 - **Calls:** [`catalog.createHandleWithSuffix`](catalog.md#createhandlewithsuffix), [`catalog.escapeRegex`](catalog.md#escaperegex)
-- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct), [`online-store.createContentPage`](online-store.md#createcontentpage), [`online-store.updateContentPage`](online-store.md#updatecontentpage)
+- **Called by:** [`catalog.createCollection`](catalog.md#createcollection), [`catalog.createProduct`](catalog.md#createproduct), [`catalog.updateCollection`](catalog.md#updatecollection), [`catalog.updateProduct`](catalog.md#updateproduct), [`online-store.createContentPage`](online-store.md#createcontentpage), [`online-store.createMenu`](online-store.md#createmenu), [`online-store.updateContentPage`](online-store.md#updatecontentpage)
 
 ### `findProduct`
 
@@ -457,6 +457,23 @@ listConditionOperators(field: CollectionConditionField): readonly CollectionCond
 - **Returns:** Its operators.
 - **Calls:** —
 - **Called by:** [`admin.CollectionRulesCard`](admin.md#collectionrulescard)
+
+### `listLinkTargets`
+
+Reads the collections and products some links point at.
+
+```ts
+listLinkTargets(tx: TenantTransaction, ids: { readonly collectionIds: readonly string[]; readonly productIds: readonly string[] }): Promise<LinkTargets>
+```
+
+- **File:** `packages/core/src/modules/catalog/link-targets.ts:33`
+- **Param `tx`:** The store's transaction, or a public store transaction.
+- **Param `ids`:** The collections' and products' ids.
+- **Param `ids.collectionIds`:** The collections.
+- **Param `ids.productIds`:** The products.
+- **Returns:** Their addresses and titles, by id.
+- **Calls:** —
+- **Called by:** —
 
 ### `listMatchingProducts`
 

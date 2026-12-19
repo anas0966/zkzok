@@ -854,6 +854,7 @@
         "admin.fetchCollectionList"
       ],
       "calledBy": [
+        "admin.MenuItemDialog",
         "admin.startCollectionsPageReads"
       ]
     },
@@ -886,7 +887,9 @@
       "calls": [
         "admin.buildOnlineStoreQueryKey"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.MenuItemDialog"
+      ]
     },
     {
       "id": "admin.buildContentSecurityPolicy",
@@ -1021,6 +1024,33 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildMenuQueryKey",
+      "name": "buildMenuQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/menus-api.ts",
+      "line": 56,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the store's menus.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildOnlineStoreQueryKey",
+          "reason": "the online store's keys."
+        }
+      ],
+      "calls": [
+        "admin.buildOnlineStoreQueryKey"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildOnlineStoreQueryKey",
       "name": "buildOnlineStoreQueryKey",
       "module": "admin",
@@ -1044,6 +1074,7 @@
       "calls": [],
       "calledBy": [
         "admin.buildContentPageQueryKey",
+        "admin.buildMenuQueryKey",
         "admin.useOnlineStoreAccess"
       ]
     },
@@ -1450,7 +1481,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 268,
+      "line": 272,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1657,7 +1688,7 @@
       "name": "ContentPageEditorPage",
       "module": "admin",
       "file": "apps/admin/src/content-page-editor.tsx",
-      "line": 92,
+      "line": 93,
       "signature": "(): React.JSX.Element",
       "summary": "The editor with the online store's and the editors' shared messages (the unsaved bar, the rich text toolbar and the search listing come from the product editor).",
       "params": [],
@@ -1799,6 +1830,7 @@
       "throws": [],
       "see": [],
       "calls": [
+        "admin.filterFilledTexts",
         "admin.parseLocalDateTime"
       ],
       "calledBy": []
@@ -1821,7 +1853,8 @@
       "throws": [],
       "see": [],
       "calls": [
-        "admin.formatLocalDateTime"
+        "admin.formatLocalDateTime",
+        "admin.readPageTexts"
       ],
       "calledBy": []
     },
@@ -1973,6 +2006,66 @@
       "calledBy": [
         "admin.MarketPricesPanel"
       ]
+    },
+    {
+      "id": "admin.convertMenuFormToInput",
+      "name": "convertMenuFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 274,
+      "signature": "(form: MenuForm, defaultLanguage: string): { readonly input: MenuSaveInput } | { readonly errors: ProductFormErrors }",
+      "summary": "Checks the form and turns it into what the API saves: the menu and each item need a title in the store's language.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "defaultLanguage",
+          "description": "The store's language."
+        }
+      ],
+      "returns": "The input, or the problems by field (`items.0.title.ar`), as the server names them.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.filterFilledTexts"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.convertMenuToForm",
+      "name": "convertMenuToForm",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 88,
+      "signature": "(menu: { readonly title: unknown; readonly placement: MenuPlacementValue; readonly items: unknown; }): MenuForm",
+      "summary": "Turns a saved menu into the editor's form.",
+      "params": [
+        {
+          "name": "menu",
+          "description": "The menu as the API sends it."
+        },
+        {
+          "name": "menu.title",
+          "description": "Its name by language."
+        },
+        {
+          "name": "menu.placement",
+          "description": "Where it shows."
+        },
+        {
+          "name": "menu.items",
+          "description": "Its items (JSON)."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readPageTexts"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.convertProductToForm",
@@ -2127,7 +2220,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 551,
+      "line": 557,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2238,6 +2331,21 @@
       ]
     },
     {
+      "id": "admin.createEmptyMenuForm",
+      "name": "createEmptyMenuForm",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 53,
+      "signature": "(): MenuForm",
+      "summary": "The form of a new menu: no name, no place, no items.",
+      "params": [],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.createEmptyProductForm",
       "name": "createEmptyProductForm",
       "module": "admin",
@@ -2270,6 +2378,23 @@
         "admin.convertCollectionToForm",
         "admin.createConditionForm",
         "admin.syncVariantsWithOptions"
+      ]
+    },
+    {
+      "id": "admin.createMenuItemKey",
+      "name": "createMenuItemKey",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 43,
+      "signature": "(): string",
+      "summary": "A key for a new item's row.",
+      "params": [],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.MenuItemDialog"
       ]
     },
     {
@@ -2470,6 +2595,32 @@
         }
       ],
       "returns": "How many were deleted.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.deleteStoreMenu",
+      "name": "deleteStoreMenu",
+      "module": "admin",
+      "file": "apps/admin/src/menus-api.ts",
+      "line": 96,
+      "signature": "(storeId: string, menuId: string): Promise<boolean>",
+      "summary": "Deletes a menu.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "menuId",
+          "description": "The menu."
+        }
+      ],
+      "returns": "True once deleted.",
       "throws": [],
       "see": [],
       "calls": [
@@ -3246,6 +3397,7 @@
       ],
       "calledBy": [
         "admin.CollectionProductsCard",
+        "admin.MenuItemDialog",
         "admin.buildProductListQuery"
       ]
     },
@@ -3574,6 +3726,33 @@
         "admin.requestGraphql"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.filterFilledTexts",
+      "name": "filterFilledTexts",
+      "module": "admin",
+      "file": "apps/admin/src/content-page-form.ts",
+      "line": 145,
+      "signature": "(texts: PageTexts, rich = false): Record<string, string>",
+      "summary": "Keeps the texts that say something, trimmed (rich text is sent as written).",
+      "params": [
+        {
+          "name": "texts",
+          "description": "The texts by language."
+        },
+        {
+          "name": "rich",
+          "description": "Whether they are rich text."
+        }
+      ],
+      "returns": "The texts to save.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.convertContentPageFormToInput",
+        "admin.convertMenuFormToInput"
+      ]
     },
     {
       "id": "admin.FilterSelect",
@@ -4476,6 +4655,49 @@
       "calledBy": []
     },
     {
+      "id": "admin.MenuItemDialog",
+      "name": "MenuItemDialog",
+      "module": "admin",
+      "file": "apps/admin/src/menu-item-dialog.tsx",
+      "line": 75,
+      "signature": "({ open, onOpenChange, storeId, locale, defaultLanguage, item, targetTitle, onSave, }: MenuItemDialogProps): React.JSX.Element",
+      "summary": "The item dialog.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Whether it is open, the store, the language, the item and what to do."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildCollectionListQuery",
+        "admin.buildContentPageQueryKey",
+        "admin.createMenuItemKey",
+        "admin.fetchProductList",
+        "admin.readPageTitle",
+        "admin.requestContentPages",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.MenusPage",
+      "name": "MenusPage",
+      "module": "admin",
+      "file": "apps/admin/src/menus-page.tsx",
+      "line": 100,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 96 with the online store's messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.MorePage",
       "name": "MorePage",
       "module": "admin",
@@ -4533,6 +4755,82 @@
         "admin.CollectionProductsCard",
         "admin.MediaCard"
       ]
+    },
+    {
+      "id": "admin.moveMenuItem",
+      "name": "moveMenuItem",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 181,
+      "signature": "(form: MenuForm, path: MenuItemPath, offset: -1 | 1): MenuForm",
+      "summary": "Moves an item one place up or down among its siblings.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "path",
+          "description": "Where it sits."
+        },
+        {
+          "name": "offset",
+          "description": "-1 up, 1 down."
+        }
+      ],
+      "returns": "The new form, or the same form when it cannot move that way.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.moveMenuItemOut",
+      "name": "moveMenuItemOut",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 225,
+      "signature": "(form: MenuForm, path: MenuItemPath): MenuForm",
+      "summary": "Takes a child out of its parent, right after it at the top.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "path",
+          "description": "Where it sits."
+        }
+      ],
+      "returns": "The new form, or the same form for a top item.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.moveMenuItemUnder",
+      "name": "moveMenuItemUnder",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 203,
+      "signature": "(form: MenuForm, path: MenuItemPath): MenuForm",
+      "summary": "Puts a top item under the one before it, as its last child. An item with children of its own, or the first item, stays where it is (one level only).",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "path",
+          "description": "Where it sits."
+        }
+      ],
+      "returns": "The new form, or the same form when it cannot nest.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.NewStoreDetailsPage",
@@ -4614,7 +4912,7 @@
       "file": "apps/admin/src/online-store-pages.tsx",
       "line": 72,
       "signature": "({ storeId, store, action, }: { readonly storeId: string; readonly store: OnlineStoreContext | null | undefined; /** The section's own button (e.g. \"Add page\"), beside \"View store\". */ readonly action?: ReactNode; }): React.JSX.Element",
-      "summary": "The online store's header: its title, its address, \"View store\", and its sections (themes, and content pages since P3-06b).",
+      "summary": "The online store's header: its title, its address, \"View store\", and its sections (themes; content pages since P3-06b; navigation menus since P3-06c).",
       "params": [
         {
           "name": "props",
@@ -5194,7 +5492,7 @@
       "name": "readContentPageParams",
       "module": "admin",
       "file": "apps/admin/src/content-page-editor.tsx",
-      "line": 76,
+      "line": 77,
       "signature": "(params: unknown): {\n  storeId: string;\n  pageId: string | null;\n}",
       "summary": "Reads the editor's address parameters: the store, and the page (none for `/new`).",
       "params": [
@@ -5439,6 +5737,53 @@
       "calledBy": []
     },
     {
+      "id": "admin.readMenuItem",
+      "name": "readMenuItem",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 107,
+      "signature": "(form: MenuForm, path: MenuItemPath): MenuItemForm | undefined",
+      "summary": "Reads an item.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "path",
+          "description": "Where it sits."
+        }
+      ],
+      "returns": "The item, or undefined when there is none.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readPageTexts",
+      "name": "readPageTexts",
+      "module": "admin",
+      "file": "apps/admin/src/content-page-form.ts",
+      "line": 62,
+      "signature": "(value: unknown): PageTexts",
+      "summary": "Reads texts by language from the API's JSON, keeping strings only.",
+      "params": [
+        {
+          "name": "value",
+          "description": "The JSON value."
+        }
+      ],
+      "returns": "The texts.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.convertContentPageToForm",
+        "admin.convertMenuToForm"
+      ]
+    },
+    {
       "id": "admin.readPageTitle",
       "name": "readPageTitle",
       "module": "admin",
@@ -5464,7 +5809,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.MenuItemDialog"
+      ]
     },
     {
       "id": "admin.readPageVisibility",
@@ -5813,6 +6160,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.removeMenuItem",
+      "name": "removeMenuItem",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 165,
+      "signature": "(form: MenuForm, path: MenuItemPath): MenuForm",
+      "summary": "Removes an item (a top item's children go with it).",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "path",
+          "description": "Where it sits."
+        }
+      ],
+      "returns": "The new form.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.removePasskey",
       "name": "removePasskey",
       "module": "admin",
@@ -5987,7 +6358,9 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.MenuItemDialog"
+      ]
     },
     {
       "id": "admin.requestGraphql",
@@ -6030,6 +6403,7 @@
         "admin.deleteAccountRole",
         "admin.deleteStoreCollections",
         "admin.deleteStoreContentPages",
+        "admin.deleteStoreMenu",
         "admin.deleteStoreProducts",
         "admin.fetchAccountRoles",
         "admin.fetchActivityPage",
@@ -6066,6 +6440,7 @@
         "admin.removeWarehouseFromStore",
         "admin.requestContentPage",
         "admin.requestContentPages",
+        "admin.requestMenus",
         "admin.requestThemeDraft",
         "admin.requestThemeVersions",
         "admin.resendTeamInvitation",
@@ -6074,6 +6449,7 @@
         "admin.saveCollection",
         "admin.saveContentPage",
         "admin.saveLocationRecord",
+        "admin.saveMenu",
         "admin.saveProduct",
         "admin.saveProductImages",
         "admin.saveProductMarketPrices",
@@ -6101,6 +6477,28 @@
         "admin.uploadImportFile",
         "admin.uploadProductImage"
       ]
+    },
+    {
+      "id": "admin.requestMenus",
+      "name": "requestMenus",
+      "module": "admin",
+      "file": "apps/admin/src/menus-api.ts",
+      "line": 66,
+      "signature": "(storeId: string): Promise<readonly MenuRecord[]>",
+      "summary": "Reads the store's menus, oldest first (96).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The menus.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.requestPasswordReset",
@@ -6449,6 +6847,38 @@
       "calledBy": []
     },
     {
+      "id": "admin.saveMenu",
+      "name": "saveMenu",
+      "module": "admin",
+      "file": "apps/admin/src/menus-api.ts",
+      "line": 79,
+      "signature": "(storeId: string, menuId: string | null, input: MenuSaveInput): Promise<MenuRecord>",
+      "summary": "Creates a menu, or saves an existing one.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "menuId",
+          "description": "The menu, or null for a new one."
+        },
+        {
+          "name": "input",
+          "description": "Its name, place and items."
+        }
+      ],
+      "returns": "The saved menu.",
+      "throws": [
+        "GraphqlRequestError naming the field the API refused."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.saveProduct",
       "name": "saveProduct",
       "module": "admin",
@@ -6699,7 +7129,7 @@
       "name": "SectionNav",
       "module": "admin",
       "file": "apps/admin/src/section-nav.tsx",
-      "line": 33,
+      "line": 34,
       "signature": "({ label, storeId, items, }: { readonly label: string; readonly storeId: string; readonly items: readonly SectionNavItem[]; }): React.JSX.Element",
       "summary": "The section links.",
       "params": [
@@ -6724,6 +7154,44 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.SegmentedChoice",
+      "name": "SegmentedChoice",
+      "module": "admin",
+      "file": "apps/admin/src/segmented-choice.tsx",
+      "line": 19,
+      "signature": "({ label, options, value, onChange, }: { readonly label: string; readonly options: readonly { readonly value: V; readonly label: string }[]; readonly value: V; readonly onChange: (value: V) => void; }): React.JSX.Element",
+      "summary": "A choice among a few buttons, one pressed: the editing language (theme, pages, menus) or the preview size.",
+      "params": [
+        {
+          "name": "props",
+          "description": "Its name, the options and the chosen one."
+        },
+        {
+          "name": "props.label",
+          "description": "Its accessible name."
+        },
+        {
+          "name": "props.options",
+          "description": "Values and their labels."
+        },
+        {
+          "name": "props.value",
+          "description": "The chosen value."
+        },
+        {
+          "name": "props.onChange",
+          "description": "Called with the new value."
+        }
+      ],
+      "returns": "The choice.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
       "calledBy": []
     },
     {
@@ -7758,7 +8226,7 @@
       "name": "ThemeEditorPage",
       "module": "admin",
       "file": "apps/admin/src/theme-editor-page.tsx",
-      "line": 80,
+      "line": 81,
       "signature": "(): React.JSX.Element",
       "summary": "The editor's page.",
       "params": [],
@@ -7773,7 +8241,7 @@
       "name": "ThemesPage",
       "module": "admin",
       "file": "apps/admin/src/online-store-pages.tsx",
-      "line": 124,
+      "line": 125,
       "signature": "(): React.JSX.Element",
       "summary": "The themes screen (Figma 93).",
       "params": [],
@@ -8911,6 +9379,34 @@
       "calls": [
         "admin.writeSettingsValue"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.writeMenuItem",
+      "name": "writeMenuItem",
+      "module": "admin",
+      "file": "apps/admin/src/menu-form.ts",
+      "line": 143,
+      "signature": "(form: MenuForm, path: MenuItemPath | null, item: MenuItemForm): MenuForm",
+      "summary": "Saves an item: a new one at the end of the top, or an edited one where it sits (its children kept).",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "path",
+          "description": "Where the edited item sits, or null for a new one."
+        },
+        {
+          "name": "item",
+          "description": "The item."
+        }
+      ],
+      "returns": "The new form.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -10196,7 +10692,8 @@
         "admin.SeoCard",
         "catalog.createCollection",
         "catalog.createProduct",
-        "online-store.createContentPage"
+        "online-store.createContentPage",
+        "online-store.createMenu"
       ]
     },
     {
@@ -10417,6 +10914,7 @@
         "catalog.updateCollection",
         "catalog.updateProduct",
         "online-store.createContentPage",
+        "online-store.createMenu",
         "online-store.updateContentPage"
       ]
     },
@@ -10784,6 +11282,38 @@
       "calledBy": [
         "admin.CollectionRulesCard"
       ]
+    },
+    {
+      "id": "catalog.listLinkTargets",
+      "name": "listLinkTargets",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/link-targets.ts",
+      "line": 33,
+      "signature": "(tx: TenantTransaction, ids: { readonly collectionIds: readonly string[]; readonly productIds: readonly string[] }): Promise<LinkTargets>",
+      "summary": "Reads the collections and products some links point at.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction, or a public store transaction."
+        },
+        {
+          "name": "ids",
+          "description": "The collections' and products' ids."
+        },
+        {
+          "name": "ids.collectionIds",
+          "description": "The collections."
+        },
+        {
+          "name": "ids.productIds",
+          "description": "The products."
+        }
+      ],
+      "returns": "Their addresses and titles, by id.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "catalog.listMatchingProducts",
@@ -12485,6 +13015,7 @@
         "media.requestMediaUpload",
         "online-store.parseContentPageIds",
         "online-store.parseContentPageInput",
+        "online-store.parseMenuInput",
         "online-store.parseThemeSettings",
         "stores.chooseStorePlan",
         "stores.createStore",
@@ -12631,6 +13162,7 @@
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
         "online-store.registerContentPageGraphql",
+        "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql"
       ]
     },
@@ -12664,6 +13196,7 @@
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
         "online-store.registerContentPageGraphql",
+        "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql"
       ]
     },
@@ -13306,10 +13839,14 @@
         "media.importMediaFromUrl",
         "media.requestMediaUpload",
         "online-store.createContentPage",
+        "online-store.createMenu",
         "online-store.deleteContentPages",
+        "online-store.deleteMenu",
         "online-store.findContentPage",
+        "online-store.findMenu",
         "online-store.findOnlineStoreContentPage",
         "online-store.listContentPages",
+        "online-store.listMenus",
         "online-store.listThemeVersions",
         "online-store.publishTheme",
         "online-store.readThemeDraft",
@@ -13317,6 +13854,7 @@
         "online-store.saveThemeDraft",
         "online-store.setContentPagesPublished",
         "online-store.updateContentPage",
+        "online-store.updateMenu",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
         "permissions.deleteRole",
@@ -15338,6 +15876,7 @@
         "admin.MarketPricesPanel",
         "admin.MediaCard",
         "admin.MemberAccessDialog",
+        "admin.MenuItemDialog",
         "admin.MorePage",
         "admin.NotFoundPage",
         "admin.OnlineStoreHeader",
@@ -19404,6 +19943,55 @@
       ]
     },
     {
+      "id": "online-store.buildMenuLinks",
+      "name": "buildMenuLinks",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menu-rules.ts",
+      "line": 211,
+      "signature": "(menu: { readonly title: LocalizedTexts; readonly items: readonly MenuItem[] }, paths: MenuTargetPaths, locale: string, defaultLocale: string): StorefrontMenu",
+      "summary": "Builds a menu's links for a shopper: titles in their language (or the store's), and only links they may follow; an item whose target is gone or hidden drops with its children.",
+      "params": [
+        {
+          "name": "menu",
+          "description": "The menu as saved."
+        },
+        {
+          "name": "menu.title",
+          "description": "Its name by language."
+        },
+        {
+          "name": "menu.items",
+          "description": "Its items."
+        },
+        {
+          "name": "paths",
+          "description": "The handles the shopper may see, by kind and id."
+        },
+        {
+          "name": "locale",
+          "description": "The shopper's language."
+        },
+        {
+          "name": "defaultLocale",
+          "description": "The store's language."
+        }
+      ],
+      "returns": "The menu to render.",
+      "throws": [],
+      "see": [
+        {
+          "target": "chooseLocalizedText",
+          "reason": "each title."
+        }
+      ],
+      "calls": [
+        "online-store.chooseLocalizedText"
+      ],
+      "calledBy": [
+        "online-store.readStoreMenus"
+      ]
+    },
+    {
       "id": "online-store.calculatePriceRange",
       "name": "calculatePriceRange",
       "module": "online-store",
@@ -19430,8 +20018,8 @@
       "name": "checkContentPageLanguages",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/page-rules.ts",
-      "line": 109,
-      "signature": "(page: ParsedContentPage, store: { readonly languages: readonly string[]; readonly defaultLanguage: string }): void",
+      "line": 96,
+      "signature": "(page: ParsedContentPage, store: StoreLanguages): void",
       "summary": "Checks a page's texts against the store's languages: none in a language it does not offer, and a title in its own.",
       "params": [
         {
@@ -19441,14 +20029,6 @@
         {
           "name": "store",
           "description": "The store's languages."
-        },
-        {
-          "name": "store.languages",
-          "description": "The languages it offers."
-        },
-        {
-          "name": "store.defaultLanguage",
-          "description": "Its own language."
         }
       ],
       "returns": "",
@@ -19456,10 +20036,43 @@
         "ContentPageError `VALIDATION` naming the text (`title.fr`, `title.ar`)."
       ],
       "see": [],
-      "calls": [],
+      "calls": [
+        "online-store.findTextLanguageProblem"
+      ],
       "calledBy": [
         "online-store.createContentPage",
         "online-store.updateContentPage"
+      ]
+    },
+    {
+      "id": "online-store.checkMenuLanguages",
+      "name": "checkMenuLanguages",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menu-rules.ts",
+      "line": 134,
+      "signature": "(menu: ParsedMenu, store: StoreLanguages): void",
+      "summary": "Checks a menu's titles against the store's languages: none in a language it does not offer, and each in its own.",
+      "params": [
+        {
+          "name": "menu",
+          "description": "The checked input."
+        },
+        {
+          "name": "store",
+          "description": "The store's languages."
+        }
+      ],
+      "returns": "",
+      "throws": [
+        "MenuError `VALIDATION` naming the title (`items.0.title.ar`)."
+      ],
+      "see": [],
+      "calls": [
+        "online-store.findTextLanguageProblem"
+      ],
+      "calledBy": [
+        "online-store.createMenu",
+        "online-store.updateMenu"
       ]
     },
     {
@@ -19527,6 +20140,7 @@
       ],
       "calls": [],
       "calledBy": [
+        "online-store.buildMenuLinks",
         "online-store.translateContentPage",
         "online-store.translateThemeSettings"
       ]
@@ -19653,7 +20267,7 @@
       "name": "createContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/content-pages.ts",
-      "line": 188,
+      "line": 185,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ContentPageInput): Promise<ContentPage>",
       "summary": "Creates a page; a taken link gets a number appended.",
       "params": [
@@ -19693,6 +20307,73 @@
       ],
       "calledBy": [
         "online-store.registerContentPageGraphql"
+      ]
+    },
+    {
+      "id": "online-store.createLocalizedTexts",
+      "name": "createLocalizedTexts",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/localized-texts.ts",
+      "line": 29,
+      "signature": "(max: number): z.ZodPipe<\n  z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>,\n  z.ZodTransform<Record<string, string>, Record<string, string>>\n>",
+      "summary": "Texts by language, each limited in length; empty ones are dropped. Which languages are allowed depends on the store, so `findTextLanguageProblem` checks them after.",
+      "params": [
+        {
+          "name": "max",
+          "description": "The longest text."
+        }
+      ],
+      "returns": "The schema.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "online-store.createMenu",
+      "name": "createMenu",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menus.ts",
+      "line": 273,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: MenuInput): Promise<Menu>",
+      "summary": "Creates a menu.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who creates it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "Its name, place and items."
+        }
+      ],
+      "returns": "The menu.",
+      "throws": [
+        "MenuError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `LIMIT_REACHED`."
+      ],
+      "see": [
+        {
+          "target": "updateMenu",
+          "reason": "saving it again."
+        }
+      ],
+      "calls": [
+        "catalog.createProductHandle",
+        "catalog.findFreeHandle",
+        "db.runInTenantContext",
+        "online-store.checkMenuLanguages",
+        "online-store.parseMenuInput"
+      ],
+      "calledBy": [
+        "online-store.registerMenuGraphql"
       ]
     },
     {
@@ -19800,7 +20481,7 @@
       "name": "deleteContentPages",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/content-pages.ts",
-      "line": 272,
+      "line": 269,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, pageIds: readonly string[]): Promise<{ deleted: number; titles: string[] }>",
       "summary": "Deletes pages; ids not in the store are ignored.",
       "params": [
@@ -19832,6 +20513,44 @@
       ],
       "calledBy": [
         "online-store.registerContentPageGraphql"
+      ]
+    },
+    {
+      "id": "online-store.deleteMenu",
+      "name": "deleteMenu",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menus.ts",
+      "line": 357,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, menuId: string): Promise<boolean>",
+      "summary": "Deletes a menu.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "menuId",
+          "description": "The menu."
+        }
+      ],
+      "returns": "True once deleted.",
+      "throws": [
+        "MenuError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "online-store.registerMenuGraphql"
       ]
     },
     {
@@ -19873,7 +20592,7 @@
       "name": "findContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/content-pages.ts",
-      "line": 167,
+      "line": 164,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, pageId: string): Promise<ContentPage>",
       "summary": "Reads a page for the editor.",
       "params": [
@@ -19911,7 +20630,7 @@
       "name": "findContentPageByHandle",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/content-pages.ts",
-      "line": 331,
+      "line": 328,
       "signature": "(tx: TenantTransaction, handle: string): Promise<ContentPage | null>",
       "summary": "Reads a page by its address, in whatever context the transaction is: the public one sees visible pages only (its read policy), the store's own every page (a preview).",
       "params": [
@@ -19938,11 +20657,49 @@
       ]
     },
     {
+      "id": "online-store.findMenu",
+      "name": "findMenu",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menus.ts",
+      "line": 250,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, menuId: string): Promise<Menu>",
+      "summary": "Reads a menu for the editor.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "menuId",
+          "description": "The menu."
+        }
+      ],
+      "returns": "The menu.",
+      "throws": [
+        "MenuError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "online-store.registerMenuGraphql"
+      ]
+    },
+    {
       "id": "online-store.findOnlineStoreCollection",
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 642,
+      "line": 646,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
       "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
@@ -19982,7 +20739,7 @@
       "name": "findOnlineStoreContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 681,
+      "line": 685,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>",
       "summary": "Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or, with a valid preview of the store (ADR-0022), a hidden or scheduled one too.",
       "params": [
@@ -20027,7 +20784,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 534,
+      "line": 538,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -20071,6 +20828,37 @@
       ]
     },
     {
+      "id": "online-store.findTextLanguageProblem",
+      "name": "findTextLanguageProblem",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/localized-texts.ts",
+      "line": 52,
+      "signature": "(texts: Readonly<Partial<Record<string, string>>>, store: StoreLanguages, required: boolean): string | null",
+      "summary": "Finds the language at fault in some texts: one the store does not offer, or, when the text is required, the store's own when it is missing.",
+      "params": [
+        {
+          "name": "texts",
+          "description": "The texts by language."
+        },
+        {
+          "name": "store",
+          "description": "The store's languages."
+        },
+        {
+          "name": "required",
+          "description": "Whether the store's own language needs a text."
+        }
+      ],
+      "returns": "The language at fault, or null.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.checkContentPageLanguages",
+        "online-store.checkMenuLanguages"
+      ]
+    },
+    {
       "id": "online-store.isVariantAvailable",
       "name": "isVariantAvailable",
       "module": "online-store",
@@ -20101,7 +20889,7 @@
       "name": "listContentPages",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/content-pages.ts",
-      "line": 143,
+      "line": 140,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<ContentPage[]>",
       "summary": "Lists the store's pages, newest change first (screen 94).",
       "params": [
@@ -20131,11 +20919,67 @@
       ]
     },
     {
+      "id": "online-store.listMenus",
+      "name": "listMenus",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menus.ts",
+      "line": 225,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Menu[]>",
+      "summary": "Lists the store's menus, oldest first (the footer's columns in this order).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The menus.",
+      "throws": [
+        "MenuError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "online-store.registerMenuGraphql"
+      ]
+    },
+    {
+      "id": "online-store.listMenuTargetIds",
+      "name": "listMenuTargetIds",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menu-rules.ts",
+      "line": 161,
+      "signature": "(menus: readonly (readonly MenuItem[])[]): MenuTargetIds",
+      "summary": "Lists the collections, products and pages menus link to.",
+      "params": [
+        {
+          "name": "menus",
+          "description": "The menus' items."
+        }
+      ],
+      "returns": "The ids by kind, with each one's first link's field path (`items.1.link.id`).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.readStoreMenus"
+      ]
+    },
+    {
       "id": "online-store.listOnlineStoreCollections",
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 617,
+      "line": 621,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -20169,7 +21013,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 505,
+      "line": 509,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
       "params": [
@@ -20268,7 +21112,7 @@
       "name": "parseContentPageIds",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/page-rules.ts",
-      "line": 95,
+      "line": 84,
       "signature": "(ids: readonly string[]): string[]",
       "summary": "Validates the ids of a bulk action.",
       "params": [
@@ -20295,7 +21139,7 @@
       "name": "parseContentPageInput",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/page-rules.ts",
-      "line": 80,
+      "line": 69,
       "signature": "(input: ContentPageInput): ParsedContentPage",
       "summary": "Validates a content page's input, naming the first field at fault.",
       "params": [
@@ -20320,6 +21164,38 @@
       "calledBy": [
         "online-store.createContentPage",
         "online-store.updateContentPage"
+      ]
+    },
+    {
+      "id": "online-store.parseMenuInput",
+      "name": "parseMenuInput",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menu-rules.ts",
+      "line": 103,
+      "signature": "(input: MenuInput): ParsedMenu",
+      "summary": "Validates a menu's input, naming the first field at fault.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The input."
+        }
+      ],
+      "returns": "The checked input.",
+      "throws": [
+        "MenuError `VALIDATION` naming the field (`items.2.link.url`)."
+      ],
+      "see": [
+        {
+          "target": "checkMenuLanguages",
+          "reason": "its titles, once the store is known."
+        }
+      ],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "online-store.createMenu",
+        "online-store.updateMenu"
       ]
     },
     {
@@ -20395,7 +21271,7 @@
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 456,
+      "line": 459,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
       "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).",
       "params": [
@@ -20422,6 +21298,7 @@
         "online-store.buildImageSources",
         "online-store.listThemeSettingsMedia",
         "online-store.readPublishedTheme",
+        "online-store.readStoreMenus",
         "online-store.readThemePreview",
         "online-store.translateThemeSettings"
       ],
@@ -20506,6 +21383,44 @@
         "online-store.publishTheme",
         "online-store.readPublishedTheme",
         "online-store.readThemePreview"
+      ]
+    },
+    {
+      "id": "online-store.readStoreMenus",
+      "name": "readStoreMenus",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menus.ts",
+      "line": 384,
+      "signature": "(tx: TenantTransaction, locale: string, defaultLocale: string): Promise<StorefrontMenus>",
+      "summary": "Reads the store's menus for a shopper: the header's and the footer's columns, with titles in their language and only the links they may follow.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "locale",
+          "description": "The shopper's language."
+        },
+        {
+          "name": "defaultLocale",
+          "description": "The store's language."
+        }
+      ],
+      "returns": "The menus.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildMenuLinks",
+          "reason": "each menu's links."
+        }
+      ],
+      "calls": [
+        "online-store.buildMenuLinks",
+        "online-store.listMenuTargetIds"
+      ],
+      "calledBy": [
+        "online-store.readOnlineStore"
       ]
     },
     {
@@ -20612,11 +21527,41 @@
       ]
     },
     {
+      "id": "online-store.registerMenuGraphql",
+      "name": "registerMenuGraphql",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menus-graphql.ts",
+      "line": 92,
+      "signature": "(): void",
+      "summary": "Adds the menu queries and mutations to the schema.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerOnlineStoreGraphql",
+          "reason": "its caller."
+        }
+      ],
+      "calls": [
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "online-store.createMenu",
+        "online-store.deleteMenu",
+        "online-store.findMenu",
+        "online-store.listMenus",
+        "online-store.updateMenu"
+      ],
+      "calledBy": [
+        "online-store.registerOnlineStoreGraphql"
+      ]
+    },
+    {
       "id": "online-store.registerOnlineStoreGraphql",
       "name": "registerOnlineStoreGraphql",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/graphql.ts",
-      "line": 80,
+      "line": 81,
       "signature": "(): void",
       "summary": "Registers the online store's types and fields on the shared builder.",
       "params": [],
@@ -20637,12 +21582,52 @@
         "online-store.publishTheme",
         "online-store.readThemeDraft",
         "online-store.registerContentPageGraphql",
+        "online-store.registerMenuGraphql",
         "online-store.saveThemeDraft",
         "stores.runStoreAudited"
       ],
       "calledBy": [
         "core.createGraphqlSchema"
       ]
+    },
+    {
+      "id": "online-store.resolveOnlineStoreScope",
+      "name": "resolveOnlineStoreScope",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/localized-texts.ts",
+      "line": 73,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<\n  | {\n      readonly context: {\n        readonly userId: string;\n        readonly accountId: string;\n        readonly storeId: string;\n      };\n      readonly store: StoreLanguages;\n    }\n  | StoreAreaRefusal\n>",
+      "summary": "Checks the person's access to the store's online store content (pages, menus: the `settings` area until P3-10) and reads the store's languages.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to write."
+        }
+      ],
+      "returns": "The store's tenant context and languages, or why it was refused.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveStoreAreaScope",
+          "reason": "the access check."
+        }
+      ],
+      "calls": [
+        "permissions.resolveStoreAreaScope"
+      ],
+      "calledBy": []
     },
     {
       "id": "online-store.saveThemeDraft",
@@ -20695,7 +21680,7 @@
       "name": "setContentPagesPublished",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/content-pages.ts",
-      "line": 303,
+      "line": 300,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, pageIds: readonly string[], published: boolean): Promise<number>",
       "summary": "Shows or hides pages on the online store in one go.",
       "params": [
@@ -20738,7 +21723,7 @@
       "name": "translateContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/page-rules.ts",
-      "line": 147,
+      "line": 128,
       "signature": "(page: { readonly handle: string; readonly title: LocalizedTexts; readonly bodyHtml: LocalizedTexts; readonly seoTitle: LocalizedTexts; readonly seoDescription: LocalizedTexts; }, locale: string, defaultLocale: string): StorefrontContentPage",
       "summary": "Picks a page's texts in the shopper's language, each falling back to the store's; the listing's title falls back to the page's.",
       "params": [
@@ -20863,7 +21848,7 @@
       "name": "updateContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/content-pages.ts",
-      "line": 233,
+      "line": 230,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, pageId: string, input: ContentPageInput): Promise<ContentPage>",
       "summary": "Saves a page as sent. The link changes only when one is sent; a taken one is refused, since the merchant chose it.",
       "params": [
@@ -20906,6 +21891,55 @@
       ],
       "calledBy": [
         "online-store.registerContentPageGraphql"
+      ]
+    },
+    {
+      "id": "online-store.updateMenu",
+      "name": "updateMenu",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/menus.ts",
+      "line": 320,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, menuId: string, input: MenuInput): Promise<Menu>",
+      "summary": "Saves a menu as sent (its items are replaced).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "menuId",
+          "description": "The menu."
+        },
+        {
+          "name": "input",
+          "description": "Its name, place and items."
+        }
+      ],
+      "returns": "The menu.",
+      "throws": [
+        "MenuError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [
+        {
+          "target": "createMenu",
+          "reason": "the first save."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "online-store.checkMenuLanguages",
+        "online-store.parseMenuInput"
+      ],
+      "calledBy": [
+        "online-store.registerMenuGraphql"
       ]
     },
     {
@@ -21723,7 +22757,8 @@
         "catalog.requireCatalogAccess",
         "imports.requireImportAccess",
         "inventory.requireStoreInventoryAccess",
-        "jobs.scheduleMediaExpiry"
+        "jobs.scheduleMediaExpiry",
+        "online-store.resolveOnlineStoreScope"
       ]
     },
     {
@@ -22830,6 +23865,40 @@
       ]
     },
     {
+      "id": "storefront.buildNavigation",
+      "name": "buildNavigation",
+      "module": "storefront",
+      "file": "apps/storefront/src/navigation.ts",
+      "line": 65,
+      "signature": "(store: Pick<PlatformStore, 'menus'>, prefix: string, collections: readonly { readonly title: string; readonly url: string }[], shopTitle: string): Navigation",
+      "summary": "Builds the page's navigation from the store's menus.",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store, with its menus."
+        },
+        {
+          "name": "prefix",
+          "description": "The page's language prefix (`''` or `/en`)."
+        },
+        {
+          "name": "collections",
+          "description": "The visible collections with their addresses, for a missing menu."
+        },
+        {
+          "name": "shopTitle",
+          "description": "The fallback footer column's heading (\"Shop\")."
+        }
+      ],
+      "returns": "The header's links and the footer's columns.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
       "id": "storefront.buildSearchSuggestions",
       "name": "buildSearchSuggestions",
       "module": "storefront",
@@ -23539,7 +24608,7 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 300,
+      "line": 301,
       "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, previewToken?: string): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).",
       "params": [
@@ -23589,6 +24658,7 @@
         "storefront.buildAccentStyle",
         "storefront.buildLocalePrefix",
         "storefront.buildMarketChoiceUrl",
+        "storefront.buildNavigation",
         "storefront.describeCollectionFilters",
         "storefront.hashInlineStyle",
         "storefront.readStorefrontFilters",
@@ -26136,6 +27206,7 @@
         "admin.InventoryCard",
         "admin.MediaCard",
         "admin.RichTextEditor",
+        "admin.SegmentedChoice",
         "admin.VariantsCard",
         "ui.Alert",
         "ui.Avatar",
@@ -27125,6 +28196,7 @@
       "design-tokens",
       "identity",
       "media",
+      "permissions",
       "stores"
     ],
     "permissions": [

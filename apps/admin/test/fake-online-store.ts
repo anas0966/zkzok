@@ -1,6 +1,6 @@
 // The online store's theme in memory for the admin's jsdom tests (P3-06a): the store as the
-// online store screens read it, the theme draft, published versions, preview tokens and
-// content pages (P3-06b).
+// online store screens read it, the theme draft, published versions, preview tokens, content
+// pages (P3-06b) and navigation menus (P3-06c).
 import { buildGraphqlRefusal, buildGraphqlReply, createFakeImage } from './fake-catalog.ts';
 
 /** The fake theme of the store the screens open. */
@@ -25,6 +25,10 @@ export const fakeOnlineStore: {
   pages: Record<string, unknown>[];
   /** The page inputs saved, as sent. */
   pageSaves: unknown[];
+  /** Navigation menus (P3-06c), as the API answers them. */
+  menus: Record<string, unknown>[];
+  /** The menu inputs saved, as sent. */
+  menuSaves: unknown[];
 } = {
   level: 'edit',
   settings: {},
@@ -39,6 +43,8 @@ export const fakeOnlineStore: {
   previews: 0,
   pages: [],
   pageSaves: [],
+  menus: [],
+  menuSaves: [],
 };
 
 /**
@@ -59,6 +65,8 @@ export function resetFakeOnlineStore(): void {
     previews: 0,
     pages: [],
     pageSaves: [],
+    menus: [],
+    menuSaves: [],
   });
 }
 
@@ -158,6 +166,39 @@ function readFakeDraft(): Record<string, unknown> {
 }
 
 /**
+ * Answers the menu operations (P3-06c) against the fake menus.
+ *
+ * @param query - The operation.
+ * @param variables - Its variables.
+ * @returns The response, or `null` for another operation.
+ */
+function answerMenuGraphql(query: string, variables: Record<string, unknown>): Response | null {
+  const reply = buildGraphqlReply;
+  if (query.includes('query Menus')) return reply({ menus: fakeOnlineStore.menus });
+  if (query.includes('mutation CreateMenu') || query.includes('mutation UpdateMenu')) {
+    const input = variables['input'] as Record<string, unknown>;
+    fakeOnlineStore.menuSaves.push(input);
+    const existing = fakeOnlineStore.menus.find((menu) => menu['id'] === variables['id']);
+    const saved = {
+      id: existing?.['id'] ?? `menu-${String(fakeOnlineStore.menus.length + 1)}`,
+      handle: 'menu',
+      targets: existing?.['targets'] ?? [],
+      updatedAt: '2026-12-19T10:00:00.000Z',
+      ...input,
+    };
+    fakeOnlineStore.menus = existing
+      ? fakeOnlineStore.menus.map((menu) => (menu === existing ? saved : menu))
+      : [...fakeOnlineStore.menus, saved];
+    return reply({ [existing ? 'updateMenu' : 'createMenu']: saved });
+  }
+  if (query.includes('mutation DeleteMenu')) {
+    fakeOnlineStore.menus = fakeOnlineStore.menus.filter((menu) => menu['id'] !== variables['id']);
+    return reply({ deleteMenu: true });
+  }
+  return null;
+}
+
+/**
  * Answers the online store operations (P3-06a) against the fake theme.
  *
  * @param query - The operation.
@@ -185,6 +226,8 @@ export function answerOnlineStoreGraphql(
   }
   const page = answerContentPageGraphql(query, variables);
   if (page) return page;
+  const menu = answerMenuGraphql(query, variables);
+  if (menu) return menu;
   if (query.includes('query ThemeDraft')) return reply({ themeDraft: readFakeDraft() });
   if (query.includes('query ThemeVersions')) {
     return reply({ themeVersions: fakeOnlineStore.versions });

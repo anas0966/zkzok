@@ -245,3 +245,66 @@ describe('the content pages’ GraphQL fields (P3-06b)', () => {
     expect(refused.errors?.[0]?.extensions['code']).toBe('FORBIDDEN');
   });
 });
+
+describe('the menus’ GraphQL fields (P3-06c)', () => {
+  it('creates, reads, saves and deletes a menu, naming its links’ targets', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    const page = readData<{ createContentPage: { id: string } }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!) { createContentPage(storeId: $storeId, input: { title: { ar: "من نحن" } }) { id } }`,
+        { storeId },
+      ),
+    ).createContentPage;
+    const created = readData<{ createMenu: { id: string; targets: unknown[]; placement: string } }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $input: MenuInput!) { createMenu(storeId: $storeId, input: $input) { id placement items targets { type id title } } }`,
+        {
+          storeId,
+          input: {
+            title: { ar: 'الرئيسية' },
+            placement: 'header',
+            items: [{ title: { ar: 'من نحن' }, link: { type: 'page', id: page.id } }],
+          },
+        },
+      ),
+    ).createMenu;
+    expect(created).toMatchObject({
+      placement: 'header',
+      targets: [{ type: 'page', id: page.id, title: 'من نحن' }],
+    });
+    const refused = await runAs(
+      owner,
+      `mutation ($storeId: ID!, $id: ID!, $input: MenuInput!) { updateMenu(storeId: $storeId, id: $id, input: $input) { id } }`,
+      {
+        storeId,
+        id: created.id,
+        input: {
+          title: { ar: 'الرئيسية' },
+          placement: 'header',
+          items: [{ title: { ar: 'x' }, link: { type: 'url', url: 'javascript:alert(1)' } }],
+        },
+      },
+    );
+    expect(refused.errors?.[0]?.extensions).toMatchObject({
+      code: 'VALIDATION',
+      field: 'items.0.link.url',
+    });
+    const listed = readData<{ menus: { id: string }[] }>(
+      await runAs(owner, `query ($storeId: ID!) { menus(storeId: $storeId) { id } }`, { storeId }),
+    );
+    expect(listed.menus).toEqual([{ id: created.id }]);
+    const deleted = readData<{ deleteMenu: boolean }>(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $id: ID!) { deleteMenu(storeId: $storeId, id: $id) }`,
+        {
+          storeId,
+          id: created.id,
+        },
+      ),
+    );
+    expect(deleted.deleteMenu).toBe(true);
+  });
+});

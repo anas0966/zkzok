@@ -12,7 +12,7 @@ import {
 } from './product-editor/form.ts';
 
 /** Texts by language, as the editor holds them. */
-type PageTexts = Readonly<Partial<Record<string, string>>>;
+export type PageTexts = Readonly<Partial<Record<string, string>>>;
 
 /** The texts a page keeps per language. */
 export type ContentPageTextField = 'title' | 'bodyHtml' | 'seoTitle' | 'seoDescription';
@@ -59,7 +59,7 @@ export function createEmptyContentPageForm(): ContentPageForm {
  * @param value - The JSON value.
  * @returns The texts.
  */
-function readPageTexts(value: unknown): PageTexts {
+export function readPageTexts(value: unknown): PageTexts {
   if (typeof value !== 'object' || value === null) return {};
   return Object.fromEntries(
     Object.entries(value).filter(
@@ -142,7 +142,7 @@ function isPageTextEmpty(text: string): boolean {
  * @param rich - Whether they are rich text.
  * @returns The texts to save.
  */
-function filterFilledTexts(texts: PageTexts, rich = false): Record<string, string> {
+export function filterFilledTexts(texts: PageTexts, rich = false): Record<string, string> {
   return Object.fromEntries(
     Object.entries(texts).flatMap(([locale, text]) =>
       text === undefined || isPageTextEmpty(text) ? [] : [[locale, rich ? text : text.trim()]],
