@@ -5,7 +5,13 @@
  * pages are never read again and expire within the hour.
  * @module storefront
  */
-import type { StoreHostTable } from './hosts.ts';
+import { isSupportedLocale } from '@zkzok/i18n/locales';
+import {
+  normalizeRequestHost,
+  writeStoreHosts,
+  type StoreHostList,
+  type StoreHostTable,
+} from './hosts.ts';
 
 /** The edge cache: Cloudflare's `caches.default`, or a map in tests. */
 export interface PageCache {
@@ -34,6 +40,12 @@ export interface StoreVersionTable extends StoreHostTable {
    * @param value - The value, as JSON text.
    */
   put(key: string, value: string): Promise<void>;
+  /**
+   * Removes a key; removing one that is not there succeeds.
+   *
+   * @param key - The key.
+   */
+  delete(key: string): Promise<void>;
 }
 
 /** The longest a page is kept, should a version never come (ADR-0025): one hour. */
@@ -48,14 +60,17 @@ const VERSION_SHAPE = /^[0-9a-f]{16}$/u;
 /** Store ids are UUIDs. */
 const STORE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
-/** The address the platform posts versions to. */
-export const CACHE_VERSIONS_PATH = '/_platform/cache-versions';
+/** The address the platform posts store updates to. */
+export const STORE_UPDATES_PATH = '/_platform/store-updates';
 
-/** The most versions one request may carry (`list_storefront_changes` sends 500 at most). */
-const MAX_VERSIONS = 500;
+/** The most stores one request may carry (`list_storefront_changes` sends 500 at most). */
+const MAX_UPDATES = 500;
 
-/** The largest request body read: 500 versions fit well within it. */
-const MAX_BODY_BYTES = 65_536;
+/** The most hosts of one store: its free address and 10 own domains. */
+const MAX_STORE_HOSTS = 11;
+
+/** The largest request body read: 500 stores with all their hosts fit within it. */
+const MAX_BODY_BYTES = 1_048_576;
 
 /**
  * The table key of a store's version.
@@ -176,39 +191,72 @@ function isSameSecret(given: string, expected: string): boolean {
   return difference === 0;
 }
 
-/**
- * Reads the versions a request carries, or nothing when any of them is malformed.
- *
- * @param body - The parsed JSON.
- * @returns The versions, or null.
- */
-function readVersionList(body: unknown): { storeId: string; version: string }[] | null {
-  const versions = (body as { versions?: unknown } | null)?.versions;
-  if (!Array.isArray(versions) || versions.length > MAX_VERSIONS) return null;
-  const valid = versions.flatMap((entry: unknown) => {
-    const { storeId, version } = (entry ?? {}) as Record<string, unknown>;
-    return typeof storeId === 'string' &&
-      STORE_ID.test(storeId) &&
-      typeof version === 'string' &&
-      VERSION_SHAPE.test(version)
-      ? [{ storeId, version }]
-      : [];
-  });
-  return valid.length === versions.length ? valid : null;
+/** A store's update as a request carries it. */
+interface StoreUpdate {
+  readonly storeId: string;
+  readonly version: string;
+  readonly hosts?: StoreHostList;
 }
 
 /**
- * Takes new store versions from the platform's worker (`publishStorefrontVersions`): POST
- * with the shared `CACHE_TOKEN`, a small JSON body, store ids and versions of the right
+ * Reads a store's host list from an update, or nothing when it is malformed: every host a
+ * normalized name, the primary one among them, and a supported language (an empty list for a
+ * store not public).
+ *
+ * @param value - The update's `hosts`.
+ * @returns The list, or null.
+ */
+function readHostList(value: unknown): StoreHostList | null {
+  const { primaryHost, defaultLocale, hosts } = (value ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(hosts) || hosts.length > MAX_STORE_HOSTS) return null;
+  const valid = hosts.filter(
+    (host: unknown): host is string =>
+      typeof host === 'string' && normalizeRequestHost(host) === host,
+  );
+  if (valid.length !== hosts.length) return null;
+  if (valid.length === 0) return { primaryHost: '', defaultLocale: '', hosts: [] };
+  return typeof primaryHost === 'string' &&
+    valid.includes(primaryHost) &&
+    typeof defaultLocale === 'string' &&
+    isSupportedLocale(defaultLocale)
+    ? { primaryHost, defaultLocale, hosts: valid }
+    : null;
+}
+
+/**
+ * Reads the updates a request carries, or nothing when any of them is malformed.
+ *
+ * @param body - The parsed JSON.
+ * @returns The updates, or null.
+ */
+function readStoreUpdates(body: unknown): StoreUpdate[] | null {
+  const stores = (body as { stores?: unknown } | null)?.stores;
+  if (!Array.isArray(stores) || stores.length > MAX_UPDATES) return null;
+  const valid = stores.flatMap((entry: unknown): StoreUpdate[] => {
+    const { storeId, version, hosts } = (entry ?? {}) as Record<string, unknown>;
+    if (typeof storeId !== 'string' || !STORE_ID.test(storeId)) return [];
+    if (typeof version !== 'string' || !VERSION_SHAPE.test(version)) return [];
+    if (hosts === undefined) return [{ storeId, version }];
+    const list = readHostList(hosts);
+    return list ? [{ storeId, version, hosts: list }] : [];
+  });
+  return valid.length === stores.length ? valid : null;
+}
+
+/**
+ * Takes store updates from the platform's worker (`publishStorefrontVersions`): each store's
+ * new page-cache version (P3-07), and its hosts when they changed (P3-08a, ADR-0026). POST
+ * with the shared `CACHE_TOKEN`, a bounded JSON body, ids, versions and hosts of the right
  * shape. Without a token configured the address does not exist.
  *
  * @param request - The request.
  * @param table - The `STORE_HOSTS` namespace.
  * @param token - `CACHE_TOKEN`, if configured.
  * @returns 204 once written; 404, 405, 401, 413 or 400 otherwise.
- * @see readStoreVersion - the reader.
+ * @see readStoreVersion - the version's reader.
+ * @see writeStoreHosts - the hosts' writer.
  */
-export async function handleCacheVersionsRequest(
+export async function handleStoreUpdatesRequest(
   request: Request,
   table: StoreVersionTable,
   token: string | undefined,
@@ -224,17 +272,16 @@ export async function handleCacheVersionsRequest(
   }
   const text = await request.text();
   if (text.length > MAX_BODY_BYTES) return new Response(null, { status: 413 });
-  let versions: { storeId: string; version: string }[] | null;
+  let updates: StoreUpdate[] | null;
   try {
-    versions = readVersionList(JSON.parse(text));
+    updates = readStoreUpdates(JSON.parse(text));
   } catch {
-    versions = null;
+    updates = null;
   }
-  if (!versions) return new Response(null, { status: 400 });
-  await Promise.all(
-    versions.map((entry) =>
-      table.put(buildStoreVersionKey(entry.storeId), JSON.stringify(entry.version)),
-    ),
-  );
+  if (!updates) return new Response(null, { status: 400 });
+  for (const update of updates) {
+    if (update.hosts) await writeStoreHosts(table, update.storeId, update.hosts);
+    await table.put(buildStoreVersionKey(update.storeId), JSON.stringify(update.version));
+  }
   return new Response(null, { status: 204 });
 }

@@ -3,7 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import { closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createStorefrontUrlBuilder, readApiConfig } from '../src/config.ts';
+import { readApiConfig } from '../src/config.ts';
+import { readDomainsConfig } from '@zkzok/core/domains';
 import { createThemePreviewKey } from '@zkzok/core/online-store';
 import { buildServer } from '../src/server.ts';
 import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/media';
@@ -12,6 +13,10 @@ import { readMediaConfig } from '@zkzok/core/media';
 const mediaConfig = readMediaConfig(process.env);
 
 const config = readApiConfig({ ...process.env, LOG_LEVEL: 'silent' });
+const domains = readDomainsConfig({
+  STOREFRONT_DOMAIN: 'zkzok.com',
+  DOMAIN_DNS: 'local',
+});
 const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'api-graphql-test' });
 const app = buildServer({
   config,
@@ -27,7 +32,8 @@ const app = buildServer({
     },
     database,
     storefrontDomain: 'zkzok.com',
-    buildStorefrontUrl: createStorefrontUrlBuilder('https://{subdomain}.{domain}', 'zkzok.com'),
+    buildStorefrontUrl: domains.buildStorefrontUrl,
+    domains,
     themePreviewKey: createThemePreviewKey(config.AUTH_SECRET),
     trustedOrigins: [config.APP_URL],
     consumeRateLimit: () => Promise.resolve({ allowed: true, retryAfter: null }),

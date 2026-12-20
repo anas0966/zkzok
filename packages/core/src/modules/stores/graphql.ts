@@ -70,8 +70,16 @@ export const StoreType = builder.objectRef<Store>('Store').implement({
       resolve: (store, _args, context) => `${store.subdomain}.${context.storefrontDomain}`,
     }),
     storefrontUrl: t.string({
-      description: 'The storefront’s address, e.g. https://urbanthreads.zkzok.com (P3-06a).',
-      resolve: (store, _args, context) => context.buildStorefrontUrl(store.subdomain),
+      description:
+        'The storefront’s address: its primary domain (P3-08a), else https://urbanthreads.zkzok.com.',
+      resolve: (store, _args, context) => {
+        const free = context.buildStorefrontUrl(store.subdomain);
+        if (!store.primaryHost) return free;
+        // The primary domain, served as the free address is (its scheme and, locally, its port).
+        const url = new URL(free);
+        url.hostname = store.primaryHost;
+        return url.origin;
+      },
     }),
     industry: t.field({ type: IndustryEnum, resolve: (store) => store.industry }),
     country: t.field({ type: CountryEnum, resolve: (store) => store.country }),

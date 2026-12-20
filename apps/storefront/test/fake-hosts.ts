@@ -26,5 +26,9 @@ export function createFakeHostTable(rows: Record<string, unknown>): StoreVersion
       values.set(key, JSON.parse(value) as unknown);
       return Promise.resolve();
     },
+    delete: (key) => {
+      values.delete(key);
+      return Promise.resolve();
+    },
   };
 }

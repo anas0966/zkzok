@@ -7,8 +7,8 @@ import { parseAcceptLanguage, resolveLocale, type SupportedLocale } from '@zkzok
 import { normalizeRequestHost, readStoreHost } from './hosts.ts';
 import {
   buildPageCacheKey,
-  CACHE_VERSIONS_PATH,
-  handleCacheVersionsRequest,
+  handleStoreUpdatesRequest,
+  STORE_UPDATES_PATH,
   isPageCacheable,
   readCachedPage,
   readStoreVersion,
@@ -193,9 +193,9 @@ export async function handleStorefrontRequest(
     secure: url.protocol === 'https:',
     imageOrigins: (env.IMAGE_ORIGINS ?? '').split(' ').filter(Boolean),
   };
-  // New store versions from the platform's worker (P3-07), on any host.
-  if (url.pathname === CACHE_VERSIONS_PATH) {
-    return handleCacheVersionsRequest(request, env.STORE_HOSTS, env.CACHE_TOKEN);
+  // Store updates from the platform's worker: versions (P3-07) and hosts (P3-08a), any host.
+  if (url.pathname === STORE_UPDATES_PATH) {
+    return handleStoreUpdatesRequest(request, env.STORE_HOSTS, env.CACHE_TOKEN);
   }
   const posting = request.method === 'POST' && url.pathname === PASSWORD_PATH;
   if (request.method !== 'GET' && request.method !== 'HEAD' && !posting) {

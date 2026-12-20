@@ -6,7 +6,6 @@
  * (P3-06c); and adds a redirect and a store password (P3-06d). The store's local host is
  * registered for the Worker, as the domains task (P3-08) will do.
  */
-import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
 import { ADMIN_URL, TEXT, requestGraphqlAsPage, signInAsNewUser } from './session.ts';
@@ -22,7 +21,30 @@ function escapeRegexText(text: string): string {
 }
 
 /**
- * Signs up a new owner with a store, and registers the store's local host for the Worker.
+ * Waits until the Worker serves an address, from a page of the browser (which, unlike Node,
+ * sends `*.localhost` to this machine).
+ *
+ * @param page - Any page of the test's browser.
+ * @param url - The address.
+ * @returns The final address after any redirect.
+ */
+async function expectStorefrontServing(page: Page, url: string): Promise<string> {
+  const probe = await page.context().newPage();
+  let finalUrl = '';
+  await expect
+    .poll(async () => {
+      const response = await probe.goto(url);
+      finalUrl = probe.url();
+      return response?.status();
+    })
+    .toBe(200);
+  await probe.close();
+  return finalUrl;
+}
+
+/**
+ * Signs up a new owner with a store, and waits for the platform to give the Worker its host
+ * (P3-08a: the worker sends a store's hosts once it is set up; no manual registration).
  *
  * @param page - The browser page.
  * @returns The store's id and its storefront address.
@@ -36,14 +58,10 @@ async function openStoreWithStorefront(
   const storeId = /\/s\/([0-9a-f-]{36})\//u.exec(page.url())?.[1] ?? '';
   const { store } = (await requestGraphqlAsPage(
     page,
-    'query ($id: ID!) { store(id: $id) { subdomain storefrontUrl } }',
+    'query ($id: ID!) { store(id: $id) { storefrontUrl } }',
     { id: storeId },
-  )) as { store: { subdomain: string; storefrontUrl: string } };
-  execFileSync(
-    'pnpm',
-    ['--filter', '@zkzok/storefront', 'host:add', `${store.subdomain}.localhost`, storeId],
-    { stdio: 'ignore' },
-  );
+  )) as { store: { storefrontUrl: string } };
+  await expectStorefrontServing(page, store.storefrontUrl);
   return { storeId, storefrontUrl: store.storefrontUrl };
 }
 
@@ -348,4 +366,33 @@ test('a store page comes from the edge cache until the merchant changes somethin
     })
     .toMatch(/^(عنوان جديد|A new title)$/u);
   await shopper.close();
+});
+
+test('a store connects its own domain, which becomes its address', async ({ page }) => {
+  const { storeId, storefrontUrl } = await openStoreWithStorefront(page);
+  // Local DNS answers *.localhost (DOMAIN_DNS=local), so the domain connects at once.
+  const hostname = `www.own-${storeId.slice(-8)}.localhost`;
+  const { addStoreDomain } = (await requestGraphqlAsPage(
+    page,
+    'mutation ($storeId: ID!, $hostname: String!) { addStoreDomain(storeId: $storeId, hostname: $hostname) { id status } }',
+    { storeId, hostname },
+  )) as { addStoreDomain: { id: string; status: string } };
+  expect(addStoreDomain.status).toBe('active');
+  await requestGraphqlAsPage(
+    page,
+    'mutation ($storeId: ID!, $id: ID) { setPrimaryStoreDomain(storeId: $storeId, id: $id) { primaryHost } }',
+    { storeId, id: addStoreDomain.id },
+  );
+  const { store } = (await requestGraphqlAsPage(
+    page,
+    'query ($id: ID!) { store(id: $id) { storefrontUrl } }',
+    { id: storeId },
+  )) as { store: { storefrontUrl: string } };
+  expect(new URL(store.storefrontUrl).hostname).toBe(hostname);
+
+  // The domain serves the store, and the free address leads to it.
+  await expectStorefrontServing(page, store.storefrontUrl);
+  expect(await expectStorefrontServing(page, `${storefrontUrl}/search`)).toBe(
+    `${store.storefrontUrl}/search`,
+  );
 });

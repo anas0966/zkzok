@@ -18,4 +18,4 @@ loadConfig(schema: S, environment: Readonly<Record<string, string | undefined>>)
 - **Returns:** The typed configuration.
 - **Throws:** ConfigError listing each invalid or missing variable by name, without values.
 - **Calls:** —
-- **Called by:** [`api.readApiConfig`](api.md#readapiconfig), [`db.readDatabaseConfig`](db.md#readdatabaseconfig), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`media.readMediaConfig`](media.md#readmediaconfig), [`worker.startJobWorker`](worker.md#startjobworker)
+- **Called by:** [`api.readApiConfig`](api.md#readapiconfig), [`db.readDatabaseConfig`](db.md#readdatabaseconfig), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`media.readMediaConfig`](media.md#readmediaconfig), [`worker.startJobWorker`](worker.md#startjobworker)

@@ -104,3 +104,64 @@ export async function readStoreHost(
   });
   return readStoreHostRecord(value);
 }
+
+/** A store's hosts as the platform sends them (P3-08a, ADR-0026). */
+export interface StoreHostList {
+  /** The host every other one leads to; empty for a store not public. */
+  readonly primaryHost: string;
+  readonly defaultLocale: string;
+  /** All of its hosts: its free address and its active own domains; none when not public. */
+  readonly hosts: readonly string[];
+}
+
+/** The part of the table that hosts are written to. */
+interface WritableHostTable extends StoreHostTable {
+  put(key: string, value: string): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
+/**
+ * The table key of a store's last host list, to find hosts it no longer has.
+ *
+ * @param storeId - The store.
+ * @returns The key, e.g. `hosts:0190…`.
+ */
+function buildStoreHostListKey(storeId: string): string {
+  return `hosts:${storeId}`;
+}
+
+/**
+ * Writes a store's hosts (ADR-0026): each one's row, all leading to the primary host, and
+ * removes the rows of hosts it no longer has, unless another store holds them by now.
+ *
+ * @param table - The `STORE_HOSTS` namespace.
+ * @param storeId - The store.
+ * @param list - Its hosts (none for a store not public).
+ * @returns Resolves once written.
+ * @see readStoreHost - the reader.
+ */
+export async function writeStoreHosts(
+  table: WritableHostTable,
+  storeId: string,
+  list: StoreHostList,
+): Promise<void> {
+  const previous = await table.get(buildStoreHostListKey(storeId), { type: 'json' });
+  const before = Array.isArray(previous)
+    ? previous.filter((host): host is string => typeof host === 'string')
+    : [];
+  for (const host of before.filter((entry) => !list.hosts.includes(entry))) {
+    const row = readStoreHostRecord(await table.get(buildStoreHostKey(host), { type: 'json' }));
+    if (row?.storeId === storeId) await table.delete(buildStoreHostKey(host));
+  }
+  for (const host of list.hosts) {
+    await table.put(
+      buildStoreHostKey(host),
+      JSON.stringify({
+        storeId,
+        primaryHost: list.primaryHost,
+        defaultLocale: list.defaultLocale,
+      }),
+    );
+  }
+  await table.put(buildStoreHostListKey(storeId), JSON.stringify(list.hosts));
+}

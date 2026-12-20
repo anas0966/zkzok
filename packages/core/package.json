@@ -10,6 +10,7 @@
     "./audit/catalog": "./src/modules/audit/catalog.ts",
     "./catalog": "./src/modules/catalog/index.ts",
     "./catalog/rules": "./src/modules/catalog/rules.ts",
+    "./domains": "./src/modules/domains/index.ts",
     "./graphql": "./src/graphql/index.ts",
     "./identity": "./src/modules/identity/index.ts",
     "./identity/password-policy": "./src/modules/identity/password-policy.ts",
@@ -62,6 +63,7 @@
     "nodemailer": "10.6.7",
     "read-excel-file": "9.3.29",
     "sanitize-html": "2.19.0",
+    "tldts": "7.6.9",
     "zod": "4.6.7"
   },
   "devDependencies": {

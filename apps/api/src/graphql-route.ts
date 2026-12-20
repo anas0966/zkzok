@@ -34,6 +34,8 @@ export interface GraphqlRouteDependencies {
   readonly buildStorefrontUrl: (subdomain: string) => string;
   /** The key theme previews are signed with (ADR-0022). */
   readonly themePreviewKey: Buffer;
+  /** Stores' own domains: DNS, the SSL provider and the routing targets (P3-08a). */
+  readonly domains: GraphqlContext['domains'];
   /** Origins allowed to call (the admin). */
   readonly trustedOrigins: readonly string[];
   /** The shared rate-limit counter. */
@@ -112,6 +114,7 @@ export function registerGraphqlRoute(
     storefrontDomain,
     buildStorefrontUrl,
     themePreviewKey,
+    domains,
     trustedOrigins,
     consumeRateLimit,
     mailer,
@@ -143,6 +146,7 @@ export function registerGraphqlRoute(
         storefrontDomain,
         buildStorefrontUrl,
         themePreviewKey,
+        domains,
         mailer,
         appUrl,
         media,

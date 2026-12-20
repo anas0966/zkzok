@@ -3,6 +3,7 @@
  * `signedIn` scope, and the shared scalars. Modules add their types to this builder.
  * @module graphql
  */
+import type { DomainServices } from '../modules/domains/checks.ts';
 import SchemaBuilder from '@pothos/core';
 import ScopeAuthPlugin from '@pothos/plugin-scope-auth';
 import type { DatabaseClient } from '@zkzok/db';
@@ -92,6 +93,8 @@ export interface GraphqlContext {
   readonly buildStorefrontUrl: (subdomain: string) => string;
   /** The key theme previews are signed with (ADR-0022). */
   readonly themePreviewKey: Buffer;
+  /** DNS, the SSL provider and the routing targets of stores' own domains (P3-08a). */
+  readonly domains: DomainServices;
   /** Sends emails the API triggers (team invitations). */
   readonly mailer: Mailer;
   /** Public origin of the admin, for links in emails. */

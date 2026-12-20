@@ -54,6 +54,11 @@ export const stores = pgTable(
       .default(sql`'{}'`),
     defaultCurrency: text('default_currency').$type<StoreCurrency>(),
     primaryMarket: text('primary_market').$type<MarketCountry>(),
+    /**
+     * The store's own domain its addresses lead to (P3-08a, ADR-0026), or null for its free
+     * address. Written by the domains module; read for the storefront's address.
+     */
+    primaryHost: text('primary_host'),
     otherMarkets: text('other_markets')
       .array()
       .$type<MarketCountry[]>()

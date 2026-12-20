@@ -8,6 +8,7 @@ import { registerCatalogGraphql } from '../modules/catalog/index.ts';
 import { registerInventoryGraphql } from '../modules/inventory/index.ts';
 import { registerImportGraphql } from '../modules/imports/index.ts';
 import { registerJobGraphql } from '../modules/jobs/index.ts';
+import { registerDomainGraphql } from '../modules/domains/index.ts';
 import { registerOnlineStoreGraphql } from '../modules/online-store/index.ts';
 import { registerPermissionGraphql } from '../modules/permissions/index.ts';
 import { registerStoreGraphql } from '../modules/stores/index.ts';
@@ -53,6 +54,7 @@ export function createGraphqlSchema(): GraphQLSchema {
     registerInventoryGraphql();
     registerJobGraphql();
     registerOnlineStoreGraphql();
+    registerDomainGraphql();
     registerImportGraphql();
     schema = builder.toSchema();
   }

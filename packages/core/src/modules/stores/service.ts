@@ -10,7 +10,7 @@ import {
   findAccountMemberRole,
   listUserAccountIds,
 } from '../accounts/index.ts';
-import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
+import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { ServiceError, isUniqueViolation, parseServiceInput } from '../../errors.ts';
 import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
@@ -511,4 +511,21 @@ async function setStoreArchived(
   );
   if (!store) throw new StoreSetupError('NOT_FOUND');
   return store;
+}
+
+/**
+ * Sets the domain a store's addresses lead to (P3-08a, ADR-0026): one of its active own
+ * domains, or null for its free address. The domains module checks the domain first.
+ *
+ * @param tx - The store's account transaction.
+ * @param storeId - The store.
+ * @param hostname - The domain, or null.
+ * @returns Nothing.
+ */
+export async function writeStorePrimaryHost(
+  tx: TenantTransaction,
+  storeId: string,
+  hostname: string | null,
+): Promise<void> {
+  await tx.update(stores).set({ primaryHost: hostname }).where(eq(stores.id, storeId));
 }

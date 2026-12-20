@@ -355,6 +355,33 @@ enum Currency {
 """A moment in time, as an ISO 8601 string in UTC."""
 scalar DateTime
 
+"""
+A DNS record that connects a domain, and whether the last check found it.
+"""
+type DomainRecord {
+  """The name as DNS panels ask for it (`@`, `www`)."""
+  label: String!
+
+  """The full name."""
+  name: String!
+
+  """`ownership` (the TXT proof) or `routing`."""
+  purpose: String!
+
+  """`found`, `missing`, or `unchecked` before the first check."""
+  state: String!
+
+  """`TXT`, `A` or `CNAME`."""
+  type: String!
+  value: String!
+}
+
+"""Connecting (records or certificate pending), or serving the store."""
+enum DomainStatus {
+  active
+  pending
+}
+
 enum FulfilmentRule {
   closest
   priority
@@ -785,6 +812,11 @@ type Mutation {
   acceptInvitation(token: String!): AcceptedInvitation!
 
   """
+  Adds a domain and checks it at once; refused when another store has it (`DOMAIN_TAKEN`).
+  """
+  addStoreDomain(hostname: String!, storeId: ID!): StoreDomain!
+
+  """
   Changes a store’s quantity by difference, with a reason kept in the history.
   """
   adjustInventory(input: InventoryAdjustmentInput!, storeId: ID!): InventoryLevel!
@@ -874,6 +906,9 @@ type Mutation {
   """Publishes the draft as the next version; returns the draft after it."""
   publishTheme(storeId: ID!): ThemeDraft!
   receiveTransfer(accountId: ID!, id: ID!): InventoryTransfer!
+
+  """Removes a domain from the store, the platform and the SSL provider."""
+  removeStoreDomain(id: ID!, storeId: ID!): Boolean!
   removeTeamMember(accountId: ID!, userId: ID!): Boolean!
   reorderStoreLocations(locationIds: [ID!]!, storeId: ID!): [StoreLocation!]!
 
@@ -922,6 +957,11 @@ type Mutation {
   setContentPagesPublished(ids: [ID!]!, published: Boolean!, storeId: ID!): Int!
   setLocationArchived(accountId: ID!, archived: Boolean!, id: ID!): Location!
 
+  """
+  Makes an active domain the primary address, or the free address (no id).
+  """
+  setPrimaryStoreDomain(id: ID, storeId: ID!): StoreDomainList!
+
   """Sets a product’s images in order, with their alternative text."""
   setProductMedia(media: [ProductMediaInput!]!, productId: ID!, storeId: ID!): [MediaImage!]!
 
@@ -953,6 +993,9 @@ type Mutation {
   """Screen 04: languages, currencies and markets."""
   updateStoreMarkets(input: StoreMarketsInput!, storeId: ID!): Store!
   updateTeamMember(accountId: ID!, stores: [StoreRoleInput!]!, userId: ID!): Boolean!
+
+  """"Verify now": checks the domain’s records and certificate."""
+  verifyStoreDomain(id: ID!, storeId: ID!): StoreDomain!
 }
 
 type OptionTranslation {
@@ -1301,6 +1344,9 @@ type Query {
   redirects(page: Int, search: String, storeId: ID!): RedirectPage!
   setupOptions: SetupOptions!
   store(id: ID!): Store
+
+  """The store’s addresses and own domains (screen 46)."""
+  storeDomains(storeId: ID!): StoreDomainList!
   storeInventorySettings(storeId: ID!): StoreInventorySettings!
 
   """Screen 44: a store’s locations in priority order."""
@@ -1454,6 +1500,14 @@ type SkuStoreStock {
   storeId: ID!
 }
 
+"""The certificate: not requested yet, being issued, issued, or refused."""
+enum SslStatus {
+  active
+  failed
+  none
+  pending
+}
+
 enum StockStatus {
   in
   low
@@ -1493,7 +1547,7 @@ type Store {
   status: StoreStatus!
 
   """
-  The storefront’s address, e.g. https://urbanthreads.zkzok.com (P3-06a).
+  The storefront’s address: its primary domain (P3-08a), else https://urbanthreads.zkzok.com.
   """
   storefrontUrl: String!
   subdomain: String!
@@ -1506,6 +1560,27 @@ input StoreDetailsInput {
   name: String!
   sellingStage: SellingStage!
   subdomain: String!
+}
+
+"""A store’s own domain (screen 46)."""
+type StoreDomain {
+  checkedAt: DateTime
+  createdAt: DateTime!
+  hostname: String!
+  id: ID!
+  primary: Boolean!
+  records: [DomainRecord!]!
+  sslStatus: SslStatus!
+  status: DomainStatus!
+}
+
+"""
+A store’s addresses: its free one, the primary one, and its own domains.
+"""
+type StoreDomainList {
+  domains: [StoreDomain!]!
+  freeHost: String!
+  primaryHost: String!
 }
 
 type StoreInventorySettings {

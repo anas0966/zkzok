@@ -1,13 +1,15 @@
 /**
  * The storefront's outbox and its publisher (P3-07, ADR-0025): the database's triggers note
  * each store whose pages changed; the worker gives each such store a new page-cache version
- * on the storefront Worker, then clears what it sent. A failed send leaves the outbox as it
+ * on the storefront Worker, with its hosts when they changed (P3-08a, ADR-0026), then clears
+ * what it sent. A failed send leaves the outbox as it
  * was, so the next pass sends it again; pages also expire after an hour either way.
  * @module online-store
  */
 import { randomBytes } from 'node:crypto';
 import type { DatabaseClient } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
+import { listStoreHosts, type StoreHostList } from '../domains/index.ts';
 
 /** The channel the triggers notify on (migration 0041). */
 export const STOREFRONT_CHANGE_CHANNEL = 'storefront_changes';
@@ -36,6 +38,7 @@ export const STOREFRONT_CHANGE_TABLES = [
   'store_redirects',
   'store_preferences',
   'stores',
+  'store_domains',
 ] as const;
 
 /** A store whose pages changed, up to which outbox row. */
@@ -43,12 +46,16 @@ export interface StorefrontChange {
   readonly storeId: string;
   /** The last outbox row seen for it: clearing stops there, so later rows stay. */
   readonly lastChange: number;
+  /** Whether its hosts changed too (its domains, or the store itself). */
+  readonly hosts: boolean;
 }
 
-/** A store's new page-cache version, as the Worker receives it. */
+/** A store's update, as the Worker receives it: a new page-cache version, and its hosts. */
 export interface StoreCacheVersion {
   readonly storeId: string;
   readonly version: string;
+  /** Every host of the store, when they changed; an empty list for a store not public. */
+  readonly hosts?: StoreHostList;
 }
 
 /**
@@ -58,10 +65,14 @@ export interface StoreCacheVersion {
  * @returns The stores, oldest change first.
  */
 export async function listStorefrontChanges(client: DatabaseClient): Promise<StorefrontChange[]> {
-  const rows = await client.db.execute<{ store_id: string; last_change: string }>(
-    sql`select store_id, last_change from list_storefront_changes()`,
+  const rows = await client.db.execute<{ store_id: string; last_change: string; hosts: boolean }>(
+    sql`select store_id, last_change, hosts from list_storefront_changes()`,
   );
-  return rows.map((row) => ({ storeId: row.store_id, lastChange: Number(row.last_change) }));
+  return rows.map((row) => ({
+    storeId: row.store_id,
+    lastChange: Number(row.last_change),
+    hosts: row.hosts,
+  }));
 }
 
 /**
@@ -100,14 +111,17 @@ export interface StorefrontCacheTarget {
   readonly token: string;
   /** The fetch to use (the runtime's; tests pass a fake). */
   readonly fetcher?: typeof fetch;
+  /** A store's free address host, from its subdomain (`STOREFRONT_URL_TEMPLATE`). */
+  readonly buildFreeHost: (subdomain: string) => string;
 }
 
-/** The path the Worker takes versions on (`page-cache.ts` in the storefront). */
-const VERSIONS_PATH = '/_platform/cache-versions';
+/** The path the Worker takes store updates on (`page-cache.ts` in the storefront). */
+const UPDATES_PATH = '/_platform/store-updates';
 
 /**
- * Sends the changed stores' new versions to the Worker in one request, then clears what was
- * sent. Nothing is cleared when the Worker does not accept them.
+ * Sends the changed stores' new versions to the Worker in one request, with the hosts of
+ * those whose hosts changed, then clears what was sent. Nothing is cleared when the Worker
+ * does not accept them.
  *
  * @param client - The database client.
  * @param target - The Worker and its token.
@@ -121,14 +135,19 @@ export async function publishStorefrontVersions(
 ): Promise<number> {
   const changes = await listStorefrontChanges(client);
   if (changes.length === 0) return 0;
-  const versions: StoreCacheVersion[] = changes.map((change) => ({
-    storeId: change.storeId,
-    version: createStoreCacheVersion(),
-  }));
-  const response = await (target.fetcher ?? fetch)(`${target.origin}${VERSIONS_PATH}`, {
+  const updates: StoreCacheVersion[] = await Promise.all(
+    changes.map(async (change) => ({
+      storeId: change.storeId,
+      version: createStoreCacheVersion(),
+      ...(change.hosts
+        ? { hosts: await listStoreHosts(client, change.storeId, target.buildFreeHost) }
+        : {}),
+    })),
+  );
+  const response = await (target.fetcher ?? fetch)(`${target.origin}${UPDATES_PATH}`, {
     method: 'POST',
     headers: { authorization: `Bearer ${target.token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ versions }),
+    body: JSON.stringify({ stores: updates }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error(`storefront refused versions: ${String(response.status)}`);

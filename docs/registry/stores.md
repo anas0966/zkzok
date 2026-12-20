@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-28 functions · calls into: accounts, audit, core, db, i18n
+29 functions · calls into: accounts, audit, core, db, i18n
 
 ### `archiveStore`
 
@@ -356,7 +356,7 @@ Marks the stores module's GraphQL types as registered; importing this file adds 
 registerStoreGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/stores/graphql.ts:387`
+- **File:** `packages/core/src/modules/stores/graphql.ts:395`
 - **Returns:** The names of the root fields this module adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
@@ -462,3 +462,19 @@ updateStoreMarkets(client: DatabaseClient, userId: string, storeId: string, inpu
 - **Throws:** StoreSetupError `NOT_FOUND`, `ARCHIVED` or `VALIDATION`.
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`core.createSetUpStore`](core.md#createsetupstore)
+
+### `writeStorePrimaryHost`
+
+Sets the domain a store's addresses lead to (P3-08a, ADR-0026): one of its active own domains, or null for its free address. The domains module checks the domain first.
+
+```ts
+writeStorePrimaryHost(tx: TenantTransaction, storeId: string, hostname: string | null): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/stores/service.ts:525`
+- **Param `tx`:** The store's account transaction.
+- **Param `storeId`:** The store.
+- **Param `hostname`:** The domain, or null.
+- **Returns:** Nothing.
+- **Calls:** —
+- **Called by:** [`domains.removeStoreDomain`](domains.md#removestoredomain), [`domains.setPrimaryStoreDomain`](domains.md#setprimarystoredomain)

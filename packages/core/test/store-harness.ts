@@ -1,5 +1,9 @@
 // Store helpers shared by the catalog and media tests (P2-02, P2-03): the test database, a
 // store with markets set, members with a template role, and reading a list item safely.
+import {
+  createLocalDnsResolver,
+  createLocalHostnameProvider,
+} from '../src/modules/domains/index.ts';
 import { createThemePreviewKey } from '../src/modules/online-store/index.ts';
 import { randomUUID } from 'node:crypto';
 import {
@@ -72,4 +76,12 @@ export const STOREFRONT_TEST_CONTEXT = {
   storefrontDomain: 'zkzok.com',
   buildStorefrontUrl: (subdomain: string): string => `https://${subdomain}.zkzok.com`,
   themePreviewKey: createThemePreviewKey('test-only-secret-with-at-least-32-characters'),
+  domains: {
+    dns: createLocalDnsResolver(),
+    ssl: createLocalHostnameProvider(),
+    routing: { cnameTarget: 'shops.zkzok.com', aRecords: ['203.0.113.10'] },
+    platformDomains: ['zkzok.com'],
+    allowLocal: true,
+    buildFreeHost: (subdomain: string): string => `${subdomain}.zkzok.com`,
+  },
 };

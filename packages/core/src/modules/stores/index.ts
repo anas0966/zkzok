@@ -37,6 +37,7 @@ export {
   restoreStore,
   updateStoreDetails,
   updateStoreMarkets,
+  writeStorePrimaryHost,
   type Store,
   type StoreName,
   type StoreDetailsInput,

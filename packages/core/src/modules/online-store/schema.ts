@@ -299,6 +299,8 @@ export const storefrontChanges = pgTable(
     id: bigserial('id', { mode: 'number' }).primaryKey(),
     storeId: uuid('store_id').notNull(),
     changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Whether the store's hosts changed too (P3-08a): its domains, or the store itself. */
+    hosts: boolean('hosts').notNull().default(false),
   },
   (table) => [index('storefront_changes_store_idx').on(table.storeId, table.id)],
 ).enableRLS();

@@ -109,10 +109,10 @@ describe('the page cache', () => {
     const { send } = createWorker();
     await send('https://shop.example/');
     expect((await send('https://shop.example/')).state).toBe('hit');
-    const posted = await send('https://shop.example/_platform/cache-versions', {
+    const posted = await send('https://shop.example/_platform/store-updates', {
       method: 'POST',
       headers: { authorization: 'Bearer cache-secret', 'content-type': 'application/json' },
-      body: JSON.stringify({ versions: [{ storeId: STORE_ID, version: VERSION }] }),
+      body: JSON.stringify({ stores: [{ storeId: STORE_ID, version: VERSION }] }),
     });
     expect(posted.response.status).toBe(204);
     const after = await send('https://shop.example/');
@@ -139,32 +139,97 @@ describe('the page cache', () => {
   });
 });
 
-describe('new store versions', () => {
+describe('store updates', () => {
   it('come only by POST with the token, and only well formed', async () => {
     const { send, table } = createWorker();
     const post = (body: unknown, token = 'cache-secret') =>
-      send('https://any.host/_platform/cache-versions', {
+      send('https://any.host/_platform/store-updates', {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         body: JSON.stringify(body),
       });
-    expect((await send('https://any.host/_platform/cache-versions')).response.status).toBe(405);
-    expect((await post({ versions: [] }, 'wrong')).response.status).toBe(401);
+    expect((await send('https://any.host/_platform/store-updates')).response.status).toBe(405);
+    expect((await post({ stores: [] }, 'wrong')).response.status).toBe(401);
     expect(
-      (await post({ versions: [{ storeId: 'not-a-store', version: VERSION }] })).response.status,
+      (await post({ stores: [{ storeId: 'not-a-store', version: VERSION }] })).response.status,
     ).toBe(400);
+    expect((await post({ stores: [{ storeId: STORE_ID, version: '../x' }] })).response.status).toBe(
+      400,
+    );
     expect(
-      (await post({ versions: [{ storeId: STORE_ID, version: '../x' }] })).response.status,
-    ).toBe(400);
-    expect(
-      (await post({ versions: [{ storeId: STORE_ID, version: VERSION }] })).response.status,
+      (await post({ stores: [{ storeId: STORE_ID, version: VERSION }] })).response.status,
     ).toBe(204);
     expect(await table.get(`version:${STORE_ID}`, { type: 'json' })).toBe(VERSION);
   });
 
+  it('write a store’s hosts, all leading to its primary one, and drop the ones it lost', async () => {
+    const { send, table } = createWorker();
+    const OTHER_STORE = 'f0000000-0000-4000-8000-000000000009';
+    const post = (stores: unknown) =>
+      send('https://any.host/_platform/store-updates', {
+        method: 'POST',
+        headers: { authorization: 'Bearer cache-secret', 'content-type': 'application/json' },
+        body: JSON.stringify({ stores }),
+      });
+    const hosts = {
+      primaryHost: 'urbanthreads.jo',
+      defaultLocale: 'ar',
+      hosts: ['urban.zkzok.com', 'urbanthreads.jo', 'www.urbanthreads.jo'],
+    };
+    expect((await post([{ storeId: STORE_ID, version: VERSION, hosts }])).response.status).toBe(
+      204,
+    );
+    expect(await table.get('host:www.urbanthreads.jo', { type: 'json' })).toEqual({
+      storeId: STORE_ID,
+      primaryHost: 'urbanthreads.jo',
+      defaultLocale: 'ar',
+    });
+    // www moved to another store meanwhile; urban.zkzok.com is just dropped.
+    await post([
+      {
+        storeId: OTHER_STORE,
+        version: VERSION,
+        hosts: {
+          primaryHost: 'www.urbanthreads.jo',
+          defaultLocale: 'en',
+          hosts: ['www.urbanthreads.jo'],
+        },
+      },
+    ]);
+    expect(
+      (
+        await post([
+          { storeId: STORE_ID, version: VERSION, hosts: { ...hosts, hosts: ['urbanthreads.jo'] } },
+        ])
+      ).response.status,
+    ).toBe(204);
+    expect(await table.get('host:urban.zkzok.com', { type: 'json' })).toBe(null);
+    expect(await table.get('host:www.urbanthreads.jo', { type: 'json' })).toMatchObject({
+      storeId: OTHER_STORE,
+    });
+    // A store no longer public keeps no host; malformed hosts are refused.
+    await post([
+      {
+        storeId: STORE_ID,
+        version: VERSION,
+        hosts: { primaryHost: '', defaultLocale: '', hosts: [] },
+      },
+    ]);
+    expect(await table.get('host:urbanthreads.jo', { type: 'json' })).toBe(null);
+    for (const bad of [
+      { ...hosts, hosts: ['Evil.Host'] },
+      { ...hosts, primaryHost: 'elsewhere.jo' },
+      { ...hosts, defaultLocale: 'xx' },
+    ]) {
+      expect(
+        (await post([{ storeId: STORE_ID, version: VERSION, hosts: bad }])).response.status,
+      ).toBe(400);
+    }
+  });
+
   it('do not exist where no token is configured', async () => {
     const response = await handleStorefrontRequest(
-      new Request('https://any.host/_platform/cache-versions', { method: 'POST' }),
+      new Request('https://any.host/_platform/store-updates', { method: 'POST' }),
       { STORE_HOSTS: createFakeHostTable({}), API_ORIGIN: 'https://api.test' },
     );
     expect(response.status).toBe(404);

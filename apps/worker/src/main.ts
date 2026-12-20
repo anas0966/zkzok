@@ -7,6 +7,7 @@
 import { loadConfig } from '@zkzok/config';
 import { readTemporalConfig } from '@zkzok/core/jobs';
 import { createS3MediaStorage, readMediaConfig } from '@zkzok/core/media';
+import { readDomainsConfig, startDomainChecker } from '@zkzok/core/domains';
 import { startStorefrontCachePublisher } from '@zkzok/core/online-store';
 import { createJobWorker } from '@zkzok/core/worker';
 import { POSTGRES_URL, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
@@ -14,13 +15,15 @@ import { z } from 'zod';
 
 /**
  * Starts the worker: reads the configuration, opens the database, connects to Temporal, starts
- * the storefront cache publisher (P3-07) and runs until a stop signal.
+ * the storefront cache publisher (P3-07) and the domain checks (P3-08a), and runs until a
+ * stop signal.
  *
  * @param environment - Usually `process.env`.
  * @returns Resolves once the worker has stopped and its clients are closed.
  * @throws ConfigError when the configuration is invalid.
  * @see createJobWorker - the worker.
- * @see startStorefrontCachePublisher - the page-cache versions.
+ * @see startStorefrontCachePublisher - the page-cache versions and hosts.
+ * @see startDomainChecker - the pending domains.
  */
 export async function startJobWorker(
   environment: Readonly<Record<string, string | undefined>>,
@@ -34,6 +37,7 @@ export async function startJobWorker(
     environment,
   );
   const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'worker' });
+  const domains = readDomainsConfig(environment);
   const storage = createS3MediaStorage(readMediaConfig(environment).storage);
   const { worker, connection } = await createJobWorker(readTemporalConfig(environment), {
     database,
@@ -45,12 +49,15 @@ export async function startJobWorker(
       ? await startStorefrontCachePublisher(database, {
           origin: config.STOREFRONT_ORIGIN,
           token: config.STOREFRONT_CACHE_TOKEN,
+          buildFreeHost: domains.buildFreeHost,
         })
       : null;
   if (!publisher)
     console.warn(
       'STOREFRONT_ORIGIN or STOREFRONT_CACHE_TOKEN is not set: store pages are not refreshed when they change.',
     );
+  // Pending domains are checked every few minutes (P3-08a, ADR-0026).
+  const stopDomainChecks = startDomainChecker({ database, ...domains });
   const stop = (): void => {
     worker.shutdown();
   };
@@ -60,6 +67,7 @@ export async function startJobWorker(
     await worker.run();
   } finally {
     await publisher?.stop();
+    await stopDomainChecks();
     await Promise.allSettled([connection.close(), closeDatabaseClient(database)]);
   }
 }

@@ -93,28 +93,36 @@ describe('the storefront outbox', () => {
     const refused = await publishStorefrontVersions(client, {
       origin: 'http://storefront.test',
       token: 'secret',
+      buildFreeHost: (subdomain) => `${subdomain}.shops.test`,
       fetcher: () => Promise.resolve(new Response(null, { status: 503 })),
     }).catch((error: unknown) => error);
     expect(refused).toBeInstanceOf(Error);
     expect(await readLastChange(storeId)).toBeGreaterThan(0);
 
-    const sent: { url: string; auth: string | null; versions: StoreCacheVersion[] }[] = [];
+    const sent: { url: string; auth: string | null; stores: StoreCacheVersion[] }[] = [];
     await publishStorefrontVersions(client, {
       origin: 'http://storefront.test',
       token: 'secret',
+      buildFreeHost: (subdomain) => `${subdomain}.shops.test`,
       fetcher: (input, init) => {
         sent.push({
           url: input instanceof Request ? input.url : input.toString(),
           auth: new Headers(init?.headers).get('authorization'),
-          ...(JSON.parse(init?.body as string) as { versions: StoreCacheVersion[] }),
+          ...(JSON.parse(init?.body as string) as { stores: StoreCacheVersion[] }),
         });
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });
-    expect(sent[0]?.url).toBe('http://storefront.test/_platform/cache-versions');
+    expect(sent[0]?.url).toBe('http://storefront.test/_platform/store-updates');
     expect(sent[0]?.auth).toBe('Bearer secret');
-    const mine = sent[0]?.versions.find((entry) => entry.storeId === storeId);
+    const mine = sent[0]?.stores.find((entry) => entry.storeId === storeId);
     expect(mine?.version).toMatch(/^[0-9a-f]{16}$/u);
+    // The store itself changed when it was set up: its hosts go along, all to its free address.
+    expect(mine?.hosts).toEqual({
+      primaryHost: expect.stringMatching(/\.shops\.test$/u) as unknown,
+      defaultLocale: 'ar',
+      hosts: [expect.stringMatching(/\.shops\.test$/u) as unknown],
+    });
     expect(await readLastChange(storeId)).toBe(0);
   });
 
@@ -123,9 +131,10 @@ describe('the storefront outbox', () => {
     const publisher = await startStorefrontCachePublisher(client, {
       origin: 'http://storefront.test',
       token: 'secret',
+      buildFreeHost: (subdomain) => `${subdomain}.shops.test`,
       fetcher: (_input, init) => {
-        const body = JSON.parse(init?.body as string) as { versions: StoreCacheVersion[] };
-        for (const entry of body.versions) versions.set(entry.storeId, entry.version);
+        const body = JSON.parse(init?.body as string) as { stores: StoreCacheVersion[] };
+        for (const entry of body.stores) versions.set(entry.storeId, entry.version);
         return Promise.resolve(new Response(null, { status: 204 }));
       },
     });

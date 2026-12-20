@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-99 functions · calls into: audit, catalog, core, db, design-tokens, identity, media, permissions, stores
+99 functions · calls into: audit, catalog, core, db, design-tokens, domains, identity, media, permissions, stores
 
 ### `buildImageSources`
 
@@ -188,7 +188,7 @@ Clears a store's outbox rows up to the one its version was sent for; rows writte
 clearStorefrontChange(client: DatabaseClient, change: StorefrontChange): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:75`
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:86`
 - **Param `client`:** The database client.
 - **Param `change`:** The store and its last sent row.
 - **Returns:** How many rows were cleared.
@@ -357,7 +357,7 @@ Makes a new page-cache version: random, so a version never repeats, even when an
 createStoreCacheVersion(): string
 ```
 
-- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:91`
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:102`
 - **Returns:** 16 hexadecimal characters.
 - **Calls:** —
 - **Called by:** [`online-store.publishStorefrontVersions`](online-store.md#publishstorefrontversions)
@@ -850,7 +850,7 @@ Lists the stores whose pages changed since their last version (at most 500 per p
 listStorefrontChanges(client: DatabaseClient): Promise<StorefrontChange[]>
 ```
 
-- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:60`
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:67`
 - **Param `client`:** The database client (the app's role: the function reads as the owner).
 - **Returns:** The stores, oldest change first.
 - **Calls:** —
@@ -1027,18 +1027,18 @@ parseThemeSettings(input: unknown): ThemeSettings
 
 ### `publishStorefrontVersions`
 
-Sends the changed stores' new versions to the Worker in one request, then clears what was sent. Nothing is cleared when the Worker does not accept them.
+Sends the changed stores' new versions to the Worker in one request, with the hosts of those whose hosts changed, then clears what was sent. Nothing is cleared when the Worker does not accept them.
 
 ```ts
 publishStorefrontVersions(client: DatabaseClient, target: StorefrontCacheTarget): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:118`
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:132`
 - **Param `client`:** The database client.
 - **Param `target`:** The Worker and its token.
 - **Returns:** How many stores got a new version.
 - **Throws:** Error when the Worker cannot be reached or refuses (the outbox stays).
-- **Calls:** [`online-store.clearStorefrontChange`](online-store.md#clearstorefrontchange), [`online-store.createStoreCacheVersion`](online-store.md#createstorecacheversion), [`online-store.listStorefrontChanges`](online-store.md#liststorefrontchanges)
+- **Calls:** [`domains.listStoreHosts`](domains.md#liststorehosts), [`online-store.clearStorefrontChange`](online-store.md#clearstorefrontchange), [`online-store.createStoreCacheVersion`](online-store.md#createstorecacheversion), [`online-store.listStorefrontChanges`](online-store.md#liststorefrontchanges)
 - **Called by:** [`online-store.startStorefrontCachePublisher`](online-store.md#startstorefrontcachepublisher)
 - **See:** `listStorefrontChanges` — what changed.
 
@@ -1466,7 +1466,7 @@ Starts publishing versions: a pass on each trigger notification and every 30 sec
 startStorefrontCachePublisher(client: DatabaseClient, target: StorefrontCacheTarget, log: (message: string) => void = console.error): Promise<StorefrontCachePublisher>
 ```
 
-- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:159`
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:178`
 - **Param `client`:** The database client.
 - **Param `target`:** The Worker and its token.
 - **Param `log`:** Where failures go (the worker's logger).

@@ -1,6 +1,7 @@
 // Isolation sweep over every tenant table (docs/tasks/P1-10-security.md): account A is seeded
 // through the real services, then account B's full context must neither read, change nor
 // delete any of A's rows. A new tenant table that the seed does not reach fails the sweep.
+import { addStoreDomain } from '../src/modules/domains/index.ts';
 import { STOREFRONT_TEST_CONTEXT } from './store-harness.ts';
 import { randomUUID } from 'node:crypto';
 import {
@@ -161,6 +162,7 @@ const target = {
   pageId: '',
   menuId: '',
   redirectId: '',
+  domainId: '',
 };
 
 beforeAll(async () => {
@@ -308,6 +310,14 @@ beforeAll(async () => {
     password: 'sweep-password',
     trackers: [{ provider: 'ga4', trackerId: 'G-SWEEP1234', enabled: true }],
   });
+  // A domain (P3-08a): store_domains and the platform's domain_hostnames.
+  const domain = await addStoreDomain(
+    { database: client, ...STOREFRONT_TEST_CONTEXT.domains },
+    tenantA.person.userId,
+    storeId,
+    `sweep-${randomUUID().slice(0, 8)}.example.com`,
+  );
+  target.domainId = domain.id;
   const job = await startStoreJob(client, fakeJobs, tenantA.person.userId, storeId, {
     kind: 'media_cleanup',
     mediaIds: [randomUUID()],
@@ -525,6 +535,15 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   saveStorePreferences: () =>
     `mutation { saveStorePreferences(storeId: "${a.storeId}", input: { passwordEnabled: false }) { passwordSet } }`,
   deleteMenu: () => `mutation { deleteMenu(storeId: "${a.storeId}", id: "${target.menuId}") }`,
+  storeDomains: () => `{ storeDomains(storeId: "${a.storeId}") { domains { id } } }`,
+  addStoreDomain: () =>
+    `mutation { addStoreDomain(storeId: "${a.storeId}", hostname: "other.example.org") { id } }`,
+  verifyStoreDomain: () =>
+    `mutation { verifyStoreDomain(storeId: "${a.storeId}", id: "${target.domainId}") { id } }`,
+  setPrimaryStoreDomain: () =>
+    `mutation { setPrimaryStoreDomain(storeId: "${a.storeId}", id: "${target.domainId}") { primaryHost } }`,
+  removeStoreDomain: () =>
+    `mutation { removeStoreDomain(storeId: "${a.storeId}", id: "${target.domainId}") }`,
   deleteContentPages: () =>
     `mutation { deleteContentPages(storeId: "${a.storeId}", ids: ["${target.pageId}"]) }`,
   cancelBackgroundJob: () =>

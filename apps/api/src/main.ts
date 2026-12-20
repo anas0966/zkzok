@@ -21,7 +21,8 @@ import {
 } from '@zkzok/core/online-store';
 import { readInvitedEmail } from '@zkzok/core/team';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
-import { createStorefrontUrlBuilder, readApiConfig } from './config.ts';
+import { readApiConfig } from './config.ts';
+import { readDomainsConfig } from '@zkzok/core/domains';
 import { readMediaConfig } from '@zkzok/core/media';
 import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
 import { buildServer } from './server.ts';
@@ -40,6 +41,8 @@ export async function startApiServer(
   environment: Readonly<Record<string, string | undefined>>,
 ): Promise<void> {
   const config = readApiConfig(environment);
+  // Stores' own domains (P3-08a): DNS, the SSL provider, routing targets, free addresses.
+  const domains = readDomainsConfig(environment);
   const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'api' });
   const valkey = createValkeyClient(config.REDIS_URL);
   const mailer = createSmtpMailer({ url: config.SMTP_URL, from: config.MAIL_FROM });
@@ -99,10 +102,8 @@ export async function startApiServer(
       readSession: auth.readSession,
       database,
       storefrontDomain: config.STOREFRONT_DOMAIN,
-      buildStorefrontUrl: createStorefrontUrlBuilder(
-        config.STOREFRONT_URL_TEMPLATE,
-        config.STOREFRONT_DOMAIN,
-      ),
+      buildStorefrontUrl: domains.buildStorefrontUrl,
+      domains,
       themePreviewKey,
       trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),

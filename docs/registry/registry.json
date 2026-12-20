@@ -10130,32 +10130,6 @@
       ]
     },
     {
-      "id": "api.createStorefrontUrlBuilder",
-      "name": "createStorefrontUrlBuilder",
-      "module": "api",
-      "file": "apps/api/src/config.ts",
-      "line": 98,
-      "signature": "(template: string, domain: string): (subdomain: string) => string",
-      "summary": "Builds a store's storefront address from the configured template.",
-      "params": [
-        {
-          "name": "template",
-          "description": "`STOREFRONT_URL_TEMPLATE`."
-        },
-        {
-          "name": "domain",
-          "description": "`STOREFRONT_DOMAIN`."
-        }
-      ],
-      "returns": "The address of a store, from its subdomain (no trailing slash).",
-      "throws": [],
-      "see": [],
-      "calls": [],
-      "calledBy": [
-        "api.startApiServer"
-      ]
-    },
-    {
       "id": "api.createValkeyClient",
       "name": "createValkeyClient",
       "module": "api",
@@ -10272,7 +10246,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 85,
+      "line": 77,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -10338,8 +10312,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 107,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, }: GraphqlRouteDependencies): void",
+      "line": 109,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -10503,7 +10477,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 39,
+      "line": 40,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -10527,7 +10501,6 @@
         "api.checkValkeyConnection",
         "api.closeValkeyClient",
         "api.consumeRateLimit",
-        "api.createStorefrontUrlBuilder",
         "api.createValkeyClient",
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
@@ -10535,6 +10508,7 @@
         "db.checkDatabaseConnection",
         "db.closeDatabaseClient",
         "db.createDatabaseClient",
+        "domains.readDomainsConfig",
         "identity.createIdentityAuth",
         "jobs.createTemporalJobStarter",
         "jobs.readTemporalConfig",
@@ -13213,6 +13187,7 @@
       "calledBy": [
         "api.readApiConfig",
         "db.readDatabaseConfig",
+        "domains.readDomainsConfig",
         "jobs.readTemporalConfig",
         "media.readMediaConfig",
         "worker.startJobWorker"
@@ -13294,7 +13269,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 46,
+      "line": 47,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -13309,6 +13284,7 @@
       "calls": [
         "accounts.registerAccountGraphql",
         "catalog.registerCatalogGraphql",
+        "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
@@ -13508,7 +13484,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 333,
+      "line": 336,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -13579,7 +13555,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 233,
+      "line": 236,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -13621,7 +13597,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 311,
+      "line": 314,
       "signature": "(input: T): { [K in keyof T]: Exclude<T[K], null> }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults).",
       "params": [
@@ -13691,7 +13667,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 348,
+      "line": 351,
       "signature": "(area: 'settings' | 'products', access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: 'settings' | 'products'; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -13709,6 +13685,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
@@ -13723,7 +13700,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 218,
+      "line": 221,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -13744,6 +13721,7 @@
         "catalog.registerCollectionGraphql",
         "catalog.registerProductLocalizationGraphql",
         "catalog.runCatalogDeletion",
+        "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
@@ -13758,7 +13736,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 196,
+      "line": 199,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -14279,7 +14257,9 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "domains.listStoreHosts"
+      ]
     },
     {
       "id": "db.runInTenantContext",
@@ -14352,6 +14332,12 @@
         "catalog.updateVariantPrices",
         "core.createJobActivities",
         "db.assertTenantIsolation",
+        "domains.addStoreDomain",
+        "domains.checkPendingDomains",
+        "domains.listStoreDomains",
+        "domains.removeStoreDomain",
+        "domains.setPrimaryStoreDomain",
+        "domains.verifyStoreDomain",
         "imports.checkProductImport",
         "imports.findProductImport",
         "imports.markProductImportFinished",
@@ -15672,6 +15658,492 @@
         "design-tokens.renderTokensCss"
       ],
       "calledBy": []
+    },
+    {
+      "id": "domains.addStoreDomain",
+      "name": "addStoreDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 231,
+      "signature": "(deps: DomainsDependencies, userId: string, storeId: string, input: string): Promise<StoreDomain>",
+      "summary": "Adds a domain to the store: normalized and checked, kept to this store across the platform, with a new verification token; then checked at once (the merchant may have added the records already).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The domains service's dependencies."
+        },
+        {
+          "name": "userId",
+          "description": "Who adds it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The domain as typed."
+        }
+      ],
+      "returns": "The domain with its records.",
+      "throws": [
+        "DomainError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`hostname.invalid`, `hostname.suffix`, `hostname.platform`), `DOMAIN_TAKEN`, `LIMIT_REACHED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "domains.normalizeDomainHost"
+      ],
+      "calledBy": [
+        "domains.registerDomainGraphql"
+      ]
+    },
+    {
+      "id": "domains.checkPendingDomains",
+      "name": "checkPendingDomains",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 362,
+      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>, log: (message: string) => void = console.error): Promise<number>",
+      "summary": "Checks every pending domain the worker still watches, across stores (P3-08a): the list comes from `list_pending_domains` (ids only), and each check runs in its store's context. A failed check is logged and tried again on the next pass.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The domains service's dependencies."
+        },
+        {
+          "name": "log",
+          "description": "Where failures go."
+        }
+      ],
+      "returns": "How many domains became active.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "domains.startDomainChecker"
+      ]
+    },
+    {
+      "id": "domains.createLocalDnsResolver",
+      "name": "createLocalDnsResolver",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/checks.ts",
+      "line": 83,
+      "signature": "(): DnsResolver",
+      "summary": "Builds the resolver of development and tests: records under `.localhost` are there, others are not. Refused in production by the API's configuration.",
+      "params": [],
+      "returns": "The resolver.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.readDomainsConfig"
+      ]
+    },
+    {
+      "id": "domains.createLocalHostnameProvider",
+      "name": "createLocalHostnameProvider",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/checks.ts",
+      "line": 123,
+      "signature": "(): CustomHostnameProvider",
+      "summary": "Builds the local provider: a certificate is issued at once (the local storefront speaks plain HTTP). The Cloudflare for SaaS provider takes its place when the account is linked.",
+      "params": [],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.readDomainsConfig"
+      ]
+    },
+    {
+      "id": "domains.createSystemDnsResolver",
+      "name": "createSystemDnsResolver",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/checks.ts",
+      "line": 43,
+      "signature": "(servers: readonly string[] = []): DnsResolver",
+      "summary": "Builds the resolver that asks DNS: each lookup has a short timeout; a missing name or an error counts as missing (checked again later). A CNAME is compared without following it, and A records must all be the storefront's.",
+      "params": [
+        {
+          "name": "servers",
+          "description": "DNS servers to ask (`DOMAIN_DNS_SERVERS`), or the system's."
+        }
+      ],
+      "returns": "The resolver.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.readDomainsConfig"
+      ]
+    },
+    {
+      "id": "domains.describeDomainRecords",
+      "name": "describeDomainRecords",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/rules.ts",
+      "line": 141,
+      "signature": "(hostname: string, token: string, routing: DomainRouting): DomainRecord[]",
+      "summary": "Describes the records that connect a domain: a TXT record proving it is the merchant's, then A records (apex) or a CNAME (a name under a domain) sending its visitors to the storefront.",
+      "params": [
+        {
+          "name": "hostname",
+          "description": "The domain."
+        },
+        {
+          "name": "token",
+          "description": "Its verification token."
+        },
+        {
+          "name": "routing",
+          "description": "The storefront's targets."
+        }
+      ],
+      "returns": "The records, ownership first.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "domains.isApexDomain"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "domains.isApexDomain",
+      "name": "isApexDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/rules.ts",
+      "line": 105,
+      "signature": "(hostname: string): boolean",
+      "summary": "Tells whether a domain is registered itself (`example.com.jo`) rather than a name under one (`shop.example.com.jo`): the first needs A records, the second a CNAME.",
+      "params": [
+        {
+          "name": "hostname",
+          "description": "A normalized domain."
+        }
+      ],
+      "returns": "Whether it is an apex domain.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.describeDomainRecords"
+      ]
+    },
+    {
+      "id": "domains.listStoreDomains",
+      "name": "listStoreDomains",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 200,
+      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost'>, userId: string, storeId: string): Promise<StoreDomainList>",
+      "summary": "Lists the store's addresses: its free address, the primary one, and its own domains, oldest first.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, the routing targets and the free address."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The addresses.",
+      "throws": [
+        "DomainError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "domains.registerDomainGraphql",
+        "domains.setPrimaryStoreDomain"
+      ]
+    },
+    {
+      "id": "domains.listStoreHosts",
+      "name": "listStoreHosts",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 393,
+      "signature": "(client: DatabaseClient, storeId: string, buildFreeHost: (subdomain: string) => string): Promise<StoreHostList>",
+      "summary": "Lists the hosts the storefront serves for a store (ADR-0026): its free address and its active domains, with the primary one and the store's language. A store shoppers cannot see (still in setup, or archived) has none.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "buildFreeHost",
+          "description": "The store's free address host, from its subdomain."
+        }
+      ],
+      "returns": "The hosts, empty for a store not public.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInPublicStoreContext"
+      ],
+      "calledBy": [
+        "online-store.publishStorefrontVersions"
+      ]
+    },
+    {
+      "id": "domains.normalizeDomainHost",
+      "name": "normalizeDomainHost",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/rules.ts",
+      "line": 68,
+      "signature": "(input: string, options: { readonly platformDomains: readonly string[]; readonly allowLocal: boolean }): { readonly hostname: string } | { readonly problem: DomainHostProblem }",
+      "summary": "Normalizes a domain as a merchant types it: no scheme, path or trailing dot, lower case, international names as punycode. Then checks it may be a store's: a real name with at least one label under a public suffix, not an address, not the platform's own domains.",
+      "params": [
+        {
+          "name": "input",
+          "description": "What the merchant typed (`https://Shop.Example.jo/`)."
+        },
+        {
+          "name": "options",
+          "description": "The platform's domains (`STOREFRONT_DOMAIN`…), and whether local names (`*.localhost`) are accepted, in development and tests only."
+        },
+        {
+          "name": "options.platformDomains",
+          "description": "Domains no store may claim, nor anything under them."
+        },
+        {
+          "name": "options.allowLocal",
+          "description": "Whether `*.localhost` and such are accepted."
+        }
+      ],
+      "returns": "The domain, or why not.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.addStoreDomain"
+      ]
+    },
+    {
+      "id": "domains.readDomainsConfig",
+      "name": "readDomainsConfig",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/config.ts",
+      "line": 76,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): DomainsConfig",
+      "summary": "Reads the domains configuration and builds its services: DNS (the system's, or local in development), the SSL provider (local until Cloudflare is linked), the routing targets, the platform's own domains and a store's free address.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The configuration.",
+      "throws": [
+        "ConfigError naming every invalid variable, without values."
+      ],
+      "see": [
+        {
+          "target": "loadConfig",
+          "reason": "validation and error format."
+        }
+      ],
+      "calls": [
+        "config.loadConfig",
+        "domains.createLocalDnsResolver",
+        "domains.createLocalHostnameProvider",
+        "domains.createSystemDnsResolver"
+      ],
+      "calledBy": [
+        "api.startApiServer",
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "domains.registerDomainGraphql",
+      "name": "registerDomainGraphql",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/graphql.ts",
+      "line": 103,
+      "signature": "(): void",
+      "summary": "Adds the domains queries and mutations to the schema.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "domains.addStoreDomain",
+        "domains.listStoreDomains",
+        "domains.removeStoreDomain",
+        "domains.setPrimaryStoreDomain",
+        "domains.verifyStoreDomain"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "domains.removeStoreDomain",
+      "name": "removeStoreDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 335,
+      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'ssl'>, userId: string, storeId: string, domainId: string): Promise<string>",
+      "summary": "Removes a domain from the store, the platform's registry and the SSL provider; when it was the primary address, the free address takes its place.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the SSL provider."
+        },
+        {
+          "name": "userId",
+          "description": "Who removes it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "domainId",
+          "description": "The domain."
+        }
+      ],
+      "returns": "The removed domain's name.",
+      "throws": [
+        "DomainError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "stores.writeStorePrimaryHost"
+      ],
+      "calledBy": [
+        "domains.registerDomainGraphql"
+      ]
+    },
+    {
+      "id": "domains.setPrimaryStoreDomain",
+      "name": "setPrimaryStoreDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 309,
+      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost'>, userId: string, storeId: string, domainId: string | null): Promise<StoreDomainList>",
+      "summary": "Makes an active domain the store's primary address, or the free address again (null). Every other host of the store then leads to it.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, the routing targets and the free address."
+        },
+        {
+          "name": "userId",
+          "description": "Who changes it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "domainId",
+          "description": "The domain, or null for the free address."
+        }
+      ],
+      "returns": "The store's addresses after the change.",
+      "throws": [
+        "DomainError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `NOT_ACTIVE`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "domains.listStoreDomains",
+        "stores.writeStorePrimaryHost"
+      ],
+      "calledBy": [
+        "domains.registerDomainGraphql"
+      ]
+    },
+    {
+      "id": "domains.startDomainChecker",
+      "name": "startDomainChecker",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 436,
+      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>, log: (message: string) => void = console.error): () => Promise<void>",
+      "summary": "Starts the worker's domain checks: one pass now, then one every 3 minutes; passes never overlap.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The domains service's dependencies."
+        },
+        {
+          "name": "log",
+          "description": "Where failures go."
+        }
+      ],
+      "returns": "Stops the checks, waiting for the pass in progress.",
+      "throws": [],
+      "see": [
+        {
+          "target": "checkPendingDomains",
+          "reason": "one pass."
+        }
+      ],
+      "calls": [
+        "domains.checkPendingDomains"
+      ],
+      "calledBy": [
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "domains.verifyStoreDomain",
+      "name": "verifyStoreDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 282,
+      "signature": "(deps: DomainsDependencies, userId: string, storeId: string, domainId: string): Promise<StoreDomain>",
+      "summary": "Checks a domain now (\"Verify now\"), and keeps the worker checking it for 7 more days.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The domains service's dependencies."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "domainId",
+          "description": "The domain."
+        }
+      ],
+      "returns": "The domain after the check.",
+      "throws": [
+        "DomainError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "domains.registerDomainGraphql"
+      ]
     },
     {
       "id": "i18n.applyDocumentLocale",
@@ -20826,7 +21298,7 @@
       "name": "clearStorefrontChange",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/storefront-changes.ts",
-      "line": 75,
+      "line": 86,
       "signature": "(client: DatabaseClient, change: StorefrontChange): Promise<number>",
       "summary": "Clears a store's outbox rows up to the one its version was sent for; rows written since stay for the next pass.",
       "params": [
@@ -21176,7 +21648,7 @@
       "name": "createStoreCacheVersion",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/storefront-changes.ts",
-      "line": 91,
+      "line": 102,
       "signature": "(): string",
       "summary": "Makes a new page-cache version: random, so a version never repeats, even when an older transaction commits after a newer one (ADR-0025).",
       "params": [],
@@ -22177,7 +22649,7 @@
       "name": "listStorefrontChanges",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/storefront-changes.ts",
-      "line": 60,
+      "line": 67,
       "signature": "(client: DatabaseClient): Promise<StorefrontChange[]>",
       "summary": "Lists the stores whose pages changed since their last version (at most 500 per pass).",
       "params": [
@@ -22500,9 +22972,9 @@
       "name": "publishStorefrontVersions",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/storefront-changes.ts",
-      "line": 118,
+      "line": 132,
       "signature": "(client: DatabaseClient, target: StorefrontCacheTarget): Promise<number>",
-      "summary": "Sends the changed stores' new versions to the Worker in one request, then clears what was sent. Nothing is cleared when the Worker does not accept them.",
+      "summary": "Sends the changed stores' new versions to the Worker in one request, with the hosts of those whose hosts changed, then clears what was sent. Nothing is cleared when the Worker does not accept them.",
       "params": [
         {
           "name": "client",
@@ -22524,6 +22996,7 @@
         }
       ],
       "calls": [
+        "domains.listStoreHosts",
         "online-store.clearStorefrontChange",
         "online-store.createStoreCacheVersion",
         "online-store.listStorefrontChanges"
@@ -23392,7 +23865,7 @@
       "name": "startStorefrontCachePublisher",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/storefront-changes.ts",
-      "line": 159,
+      "line": 178,
       "signature": "(client: DatabaseClient, target: StorefrontCacheTarget, log: (message: string) => void = console.error): Promise<StorefrontCachePublisher>",
       "summary": "Starts publishing versions: a pass on each trigger notification and every 30 seconds. Passes never overlap; a notification during a pass asks for one more after it. A failed pass is logged and retried by the next one.",
       "params": [
@@ -25771,7 +26244,7 @@
       "name": "buildPageCacheKey",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 98,
+      "line": 113,
       "signature": "(parts: { readonly storeId: string; readonly version: string; readonly market: string | undefined; readonly url: URL; }): string",
       "summary": "Builds a page's cache key from all that changes the page: the store and its version, the shopper's market, the path (with its language) and the query, sorted. Nothing else of the request is used, so nothing else may change the page (ADR-0025).",
       "params": [
@@ -25918,7 +26391,8 @@
       ],
       "calls": [],
       "calledBy": [
-        "storefront.readStoreHost"
+        "storefront.readStoreHost",
+        "storefront.writeStoreHosts"
       ]
     },
     {
@@ -25926,7 +26400,7 @@
       "name": "buildStoreVersionKey",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 67,
+      "line": 82,
       "signature": "(storeId: string): string",
       "summary": "The table key of a store's version.",
       "params": [
@@ -25945,7 +26419,7 @@
       ],
       "calls": [],
       "calledBy": [
-        "storefront.handleCacheVersionsRequest",
+        "storefront.handleStoreUpdatesRequest",
         "storefront.readStoreVersion"
       ]
     },
@@ -26157,43 +26631,6 @@
       ]
     },
     {
-      "id": "storefront.handleCacheVersionsRequest",
-      "name": "handleCacheVersionsRequest",
-      "module": "storefront",
-      "file": "apps/storefront/src/page-cache.ts",
-      "line": 211,
-      "signature": "(request: Request, table: StoreVersionTable, token: string | undefined): Promise<Response>",
-      "summary": "Takes new store versions from the platform's worker (`publishStorefrontVersions`): POST with the shared `CACHE_TOKEN`, a small JSON body, store ids and versions of the right shape. Without a token configured the address does not exist.",
-      "params": [
-        {
-          "name": "request",
-          "description": "The request."
-        },
-        {
-          "name": "table",
-          "description": "The `STORE_HOSTS` namespace."
-        },
-        {
-          "name": "token",
-          "description": "`CACHE_TOKEN`, if configured."
-        }
-      ],
-      "returns": "204 once written; 404, 405, 401, 413 or 400 otherwise.",
-      "throws": [],
-      "see": [
-        {
-          "target": "readStoreVersion",
-          "reason": "the reader."
-        }
-      ],
-      "calls": [
-        "storefront.buildStoreVersionKey"
-      ],
-      "calledBy": [
-        "storefront.handleStorefrontRequest"
-      ]
-    },
-    {
       "id": "storefront.handleStorefrontRequest",
       "name": "handleStorefrontRequest",
       "module": "storefront",
@@ -26260,7 +26697,7 @@
         "storefront.buildStoreAccessCookie",
         "storefront.buildThemePreviewCookie",
         "storefront.createPlatformApiClient",
-        "storefront.handleCacheVersionsRequest",
+        "storefront.handleStoreUpdatesRequest",
         "storefront.isPageCacheable",
         "storefront.normalizeRequestHost",
         "storefront.readCachedPage",
@@ -26276,6 +26713,48 @@
         "storefront.savePageInCache"
       ],
       "calledBy": []
+    },
+    {
+      "id": "storefront.handleStoreUpdatesRequest",
+      "name": "handleStoreUpdatesRequest",
+      "module": "storefront",
+      "file": "apps/storefront/src/page-cache.ts",
+      "line": 259,
+      "signature": "(request: Request, table: StoreVersionTable, token: string | undefined): Promise<Response>",
+      "summary": "Takes store updates from the platform's worker (`publishStorefrontVersions`): each store's new page-cache version (P3-07), and its hosts when they changed (P3-08a, ADR-0026). POST with the shared `CACHE_TOKEN`, a bounded JSON body, ids, versions and hosts of the right shape. Without a token configured the address does not exist.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request."
+        },
+        {
+          "name": "table",
+          "description": "The `STORE_HOSTS` namespace."
+        },
+        {
+          "name": "token",
+          "description": "`CACHE_TOKEN`, if configured."
+        }
+      ],
+      "returns": "204 once written; 404, 405, 401, 413 or 400 otherwise.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreVersion",
+          "reason": "the version's reader."
+        },
+        {
+          "target": "writeStoreHosts",
+          "reason": "the hosts' writer."
+        }
+      ],
+      "calls": [
+        "storefront.buildStoreVersionKey",
+        "storefront.writeStoreHosts"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
     },
     {
       "id": "storefront.hashInlineStyle",
@@ -26309,7 +26788,7 @@
       "name": "isPageCacheable",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 117,
+      "line": 132,
       "signature": "(response: Response): boolean",
       "summary": "Tells whether a rendered response may be kept: a page or suggestions (200 or 404) that sets no cookie. The caller also leaves out locked stores, previews and visitors let in.",
       "params": [
@@ -26353,7 +26832,7 @@
       "name": "readCachedPage",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 150,
+      "line": 165,
       "signature": "(cache: PageCache, key: string, method: string): Promise<Response | undefined>",
       "summary": "Reads a kept page for a shopper: the browser must not keep it (the version decides freshness), a HEAD request gets the headers alone, and it says it came from the cache.",
       "params": [
@@ -26641,7 +27120,7 @@
       "name": "readStoreVersion",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 78,
+      "line": 93,
       "signature": "(table: StoreHostTable, storeId: string): Promise<string>",
       "summary": "Reads a store's version; a store that never changed since the cache began has `0`.",
       "params": [
@@ -26868,7 +27347,7 @@
       "name": "savePageInCache",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 131,
+      "line": 146,
       "signature": "(cache: PageCache, key: string, response: Response): Promise<void>",
       "summary": "Keeps a copy of a response for an hour; the shopper's copy keeps its own headers.",
       "params": [
@@ -26928,6 +27407,43 @@
       "calledBy": [
         "storefront.buildSearchSuggestions",
         "storefront.renderStorefrontPage"
+      ]
+    },
+    {
+      "id": "storefront.writeStoreHosts",
+      "name": "writeStoreHosts",
+      "module": "storefront",
+      "file": "apps/storefront/src/hosts.ts",
+      "line": 143,
+      "signature": "(table: WritableHostTable, storeId: string, list: StoreHostList): Promise<void>",
+      "summary": "Writes a store's hosts (ADR-0026): each one's row, all leading to the primary host, and removes the rows of hosts it no longer has, unless another store holds them by now.",
+      "params": [
+        {
+          "name": "table",
+          "description": "The `STORE_HOSTS` namespace."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "list",
+          "description": "Its hosts (none for a store not public)."
+        }
+      ],
+      "returns": "Resolves once written.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreHost",
+          "reason": "the reader."
+        }
+      ],
+      "calls": [
+        "storefront.buildStoreHostKey"
+      ],
+      "calledBy": [
+        "storefront.handleStoreUpdatesRequest"
       ]
     },
     {
@@ -27635,7 +28151,7 @@
       "name": "registerStoreGraphql",
       "module": "stores",
       "file": "packages/core/src/modules/stores/graphql.ts",
-      "line": 387,
+      "line": 395,
       "signature": "(): readonly string[]",
       "summary": "Marks the stores module's GraphQL types as registered; importing this file adds them to the shared builder, and `createGraphqlSchema` calls this to make that explicit.",
       "params": [],
@@ -27854,6 +28370,37 @@
       ],
       "calledBy": [
         "core.createSetUpStore"
+      ]
+    },
+    {
+      "id": "stores.writeStorePrimaryHost",
+      "name": "writeStorePrimaryHost",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 525,
+      "signature": "(tx: TenantTransaction, storeId: string, hostname: string | null): Promise<void>",
+      "summary": "Sets the domain a store's addresses lead to (P3-08a, ADR-0026): one of its active own domains, or null for its free address. The domains module checks the domain first.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's account transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "hostname",
+          "description": "The domain, or null."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.removeStoreDomain",
+        "domains.setPrimaryStoreDomain"
       ]
     },
     {
@@ -30236,9 +30783,9 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 25,
+      "line": 28,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
-      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07) and runs until a stop signal.",
+      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07) and the domain checks (P3-08a), and runs until a stop signal.",
       "params": [
         {
           "name": "environment",
@@ -30256,7 +30803,11 @@
         },
         {
           "target": "startStorefrontCachePublisher",
-          "reason": "the page-cache versions."
+          "reason": "the page-cache versions and hosts."
+        },
+        {
+          "target": "startDomainChecker",
+          "reason": "the pending domains."
         }
       ],
       "calls": [
@@ -30264,6 +30815,8 @@
         "core.createJobWorker",
         "db.closeDatabaseClient",
         "db.createDatabaseClient",
+        "domains.readDomainsConfig",
+        "domains.startDomainChecker",
         "jobs.readTemporalConfig",
         "media.createS3MediaStorage",
         "media.readMediaConfig",
@@ -30289,6 +30842,7 @@
       "config",
       "core",
       "db",
+      "domains",
       "i18n",
       "identity",
       "inventory",
@@ -30320,6 +30874,7 @@
       "accounts",
       "catalog",
       "db",
+      "domains",
       "imports",
       "inventory",
       "jobs",
@@ -30336,6 +30891,12 @@
       "registry"
     ],
     "design-tokens": [],
+    "domains": [
+      "config",
+      "core",
+      "db",
+      "stores"
+    ],
     "i18n": [],
     "identity": [
       "i18n",
@@ -30379,6 +30940,7 @@
       "core",
       "db",
       "design-tokens",
+      "domains",
       "identity",
       "media",
       "permissions",
@@ -30419,6 +30981,7 @@
       "config",
       "core",
       "db",
+      "domains",
       "jobs",
       "media",
       "online-store"
