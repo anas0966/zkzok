@@ -10513,7 +10513,7 @@
       "name": "isStorefrontTokenValid",
       "module": "api",
       "file": "apps/api/src/storefront-routes.ts",
-      "line": 77,
+      "line": 86,
       "signature": "(header: string | undefined, token: string): boolean",
       "summary": "Tells whether a request's `Authorization` header carries the token. Both sides are hashed first, so the comparison takes the same time whatever the header holds.",
       "params": [
@@ -10676,7 +10676,7 @@
       "name": "registerStorefrontRoutes",
       "module": "api",
       "file": "apps/api/src/storefront-routes.ts",
-      "line": 114,
+      "line": 123,
       "signature": "(app: FastifyInstance, { token, reads, consumeRateLimit }: StorefrontRoutesDependencies): void",
       "summary": "Registers the storefront's internal routes under `/storefront/v1`: the store, products, a product, collections, a collection, a content page (P3-06b); and POST routes for a redirect and a password (P3-06d). Every request needs the token (401 otherwise, before any read); a malformed input answers 400 naming the field.",
       "params": [
@@ -10770,7 +10770,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 40,
+      "line": 41,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -10816,6 +10816,7 @@
         "online-store.findOnlineStoreProduct",
         "online-store.listOnlineStoreCollections",
         "online-store.listOnlineStoreProducts",
+        "online-store.listSitemapEntries",
         "online-store.readOnlineStore",
         "online-store.requestStoreAccess",
         "online-store.resolveStoreRedirect",
@@ -12280,6 +12281,45 @@
       "calledBy": []
     },
     {
+      "id": "catalog.listPublishedProductPaths",
+      "name": "listPublishedProductPaths",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 270,
+      "signature": "(tx: TenantTransaction, page: { readonly offset: number; readonly limit: number }): Promise<{ readonly total: number; readonly items: PublishedPath[] }>",
+      "summary": "Lists published products' addresses a page at a time, oldest first, for the sitemap (P3-09): only the handle and the last change, far lighter than a list's cards.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction (row-level security shows published products only)."
+        },
+        {
+          "name": "page",
+          "description": "The page."
+        },
+        {
+          "name": "page.offset",
+          "description": "Products to skip."
+        },
+        {
+          "name": "page.limit",
+          "description": "Products to read."
+        }
+      ],
+      "returns": "The page and how many products there are.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listPublishedProducts",
+          "reason": "the shoppers' lists."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "online-store.listSitemapEntries"
+      ]
+    },
+    {
       "id": "catalog.listPublishedProducts",
       "name": "listPublishedProducts",
       "module": "catalog",
@@ -12486,6 +12526,28 @@
         "inventory.createTransfer",
         "inventory.listInventoryMovements",
         "inventory.readStoreStock"
+      ]
+    },
+    {
+      "id": "catalog.listVisibleCollectionPaths",
+      "name": "listVisibleCollectionPaths",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 290,
+      "signature": "(tx: TenantTransaction): Promise<PublishedPath[]>",
+      "summary": "Lists the visible collections' addresses, by handle, for the sitemap (P3-09).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction (row-level security shows visible ones only)."
+        }
+      ],
+      "returns": "The addresses.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.listSitemapEntries"
       ]
     },
     {
@@ -22398,7 +22460,7 @@
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 712,
+      "line": 714,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
       "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
@@ -22438,7 +22500,7 @@
       "name": "findOnlineStoreContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 751,
+      "line": 753,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>",
       "summary": "Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or, with a valid preview of the store (ADR-0022), a hidden or scheduled one too.",
       "params": [
@@ -22483,7 +22545,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 604,
+      "line": 606,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -22818,7 +22880,7 @@
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 687,
+      "line": 689,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -22852,7 +22914,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 575,
+      "line": 577,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
       "params": [
@@ -22937,6 +22999,46 @@
       ],
       "calledBy": [
         "online-store.registerStoreSettingsGraphql"
+      ]
+    },
+    {
+      "id": "online-store.listSitemapEntries",
+      "name": "listSitemapEntries",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 806,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, kind: SitemapKind, page = 1): Promise<{ readonly entries: SitemapEntry[]; readonly productPages: number } | null>",
+      "summary": "Lists one sitemap file's addresses (P3-09): the home page and the visible content pages, the visible collections, or a page of the published products. A store shoppers cannot see, or one behind its password, has none.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "The database."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "kind",
+          "description": "The file's kind."
+        },
+        {
+          "name": "page",
+          "description": "The products' page, from 1."
+        }
+      ],
+      "returns": "The addresses and how many pages of products there are, or null.",
+      "throws": [
+        "OnlineStoreError `storeId`."
+      ],
+      "see": [],
+      "calls": [
+        "catalog.listPublishedProductPaths",
+        "catalog.listVisibleCollectionPaths",
+        "online-store.readPreferencesRow"
+      ],
+      "calledBy": [
+        "api.startApiServer"
       ]
     },
     {
@@ -23347,7 +23449,7 @@
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 491,
+      "line": 493,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
       "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).",
       "params": [
@@ -23406,6 +23508,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "online-store.listSitemapEntries",
         "online-store.readOnlineStore",
         "online-store.saveStorePreferences"
       ]
@@ -23872,7 +23975,7 @@
       "name": "requestStoreAccess",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 826,
+      "line": 903,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>",
       "summary": "Lets a visitor into a password-protected store (P3-06d): the password checked, and an access token for the Worker's cookie.",
       "params": [
@@ -23991,7 +24094,7 @@
       "name": "resolveStoreRedirect",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 789,
+      "line": 866,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, path: string): Promise<{ readonly location: string } | null>",
       "summary": "Finds where a path no page answers redirects (P3-06d), and counts the visit. The path is tried as asked, then without a store language's prefix; a match without it keeps the prefix on a target of the store's own.",
       "params": [
@@ -26438,6 +26541,28 @@
       ]
     },
     {
+      "id": "storefront.buildBreadcrumbData",
+      "name": "buildBreadcrumbData",
+      "module": "storefront",
+      "file": "apps/storefront/src/seo.ts",
+      "line": 127,
+      "signature": "(items: readonly { readonly name: string; readonly url: string }[]): unknown",
+      "summary": "Builds a page's breadcrumbs (schema.org `BreadcrumbList`): the home page, then the page.",
+      "params": [
+        {
+          "name": "items",
+          "description": "Each step's name and address, from the home page."
+        }
+      ],
+      "returns": "The data.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
       "id": "storefront.buildLocalePrefix",
       "name": "buildLocalePrefix",
       "module": "storefront",
@@ -26465,7 +26590,9 @@
       ],
       "calls": [],
       "calledBy": [
+        "storefront.buildPageLinks",
         "storefront.buildSearchSuggestions",
+        "storefront.renderSitemapFile",
         "storefront.renderStorefrontPage"
       ]
     },
@@ -26570,6 +26697,70 @@
       "calls": [],
       "calledBy": [
         "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.buildPageLinks",
+      "name": "buildPageLinks",
+      "module": "storefront",
+      "file": "apps/storefront/src/seo.ts",
+      "line": 31,
+      "signature": "(url: URL, path: string, locale: SupportedLocale, store: StoreLanguages): SearchEngineLinks",
+      "summary": "Builds a page's canonical address and its other languages' addresses, on the request's host (the store's primary one: other hosts are redirected before any page). The query is dropped, but for a list's page after the first: filters and orders show the same content.",
+      "params": [
+        {
+          "name": "url",
+          "description": "The page's address."
+        },
+        {
+          "name": "path",
+          "description": "The path without its language prefix (`StorefrontRoute.path`)."
+        },
+        {
+          "name": "locale",
+          "description": "The page's language."
+        },
+        {
+          "name": "store",
+          "description": "The store's languages."
+        }
+      ],
+      "returns": "The addresses.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "storefront.buildLocalePrefix"
+      ],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
+      "id": "storefront.buildProductStructuredData",
+      "name": "buildProductStructuredData",
+      "module": "storefront",
+      "file": "apps/storefront/src/seo.ts",
+      "line": 96,
+      "signature": "(product: StorefrontProduct, pageUrl: string): unknown",
+      "summary": "Builds a product's structured data (schema.org `Product`): its name, description, images, brand, and an `Offer` per variant with its price, currency, availability and address.",
+      "params": [
+        {
+          "name": "product",
+          "description": "The product."
+        },
+        {
+          "name": "pageUrl",
+          "description": "The product page's canonical address."
+        }
+      ],
+      "returns": "The data.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.formatMinorUnits"
+      ],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
       ]
     },
     {
@@ -26691,6 +26882,36 @@
       ]
     },
     {
+      "id": "storefront.buildStoreStructuredData",
+      "name": "buildStoreStructuredData",
+      "module": "storefront",
+      "file": "apps/storefront/src/seo.ts",
+      "line": 151,
+      "signature": "(store: { readonly name: string; readonly url: string; }): readonly unknown[]",
+      "summary": "Builds the home page's structured data: the store as a website its search can be reached from, and as an organization.",
+      "params": [
+        {
+          "name": "store",
+          "description": "The store's name and home address (in the page's language)."
+        },
+        {
+          "name": "store.name",
+          "description": "The store's name."
+        },
+        {
+          "name": "store.url",
+          "description": "Its home page."
+        }
+      ],
+      "returns": "The data.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
       "id": "storefront.buildStoreVersionKey",
       "name": "buildStoreVersionKey",
       "module": "storefront",
@@ -26784,7 +27005,7 @@
       "name": "createPlatformApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/platform-api.ts",
-      "line": 213,
+      "line": 234,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient",
       "summary": "Creates the client.",
       "params": [
@@ -26899,6 +27120,28 @@
       "calledBy": []
     },
     {
+      "id": "storefront.encodeStructuredData",
+      "name": "encodeStructuredData",
+      "module": "storefront",
+      "file": "apps/storefront/src/seo.ts",
+      "line": 60,
+      "signature": "(value: unknown): string",
+      "summary": "Writes structured data for a `<script type=\"application/ld+json\">`: JSON whose `<`, `>` and `&` and line separators are escaped, so nothing in it can end the element.",
+      "params": [
+        {
+          "name": "value",
+          "description": "The structured data."
+        }
+      ],
+      "returns": "The element's text.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.renderStorefrontPage"
+      ]
+    },
+    {
       "id": "storefront.findSelectedVariant",
       "name": "findSelectedVariant",
       "module": "storefront",
@@ -26930,7 +27173,7 @@
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 185,
+      "line": 186,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>",
       "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a). Pages everyone sees come from the edge cache when kept (P3-07).",
       "params": [
@@ -26999,6 +27242,7 @@
         "storefront.readMarketChoice",
         "storefront.readMarketCookie",
         "storefront.readPathLocale",
+        "storefront.readSearchEngineFile",
         "storefront.readStoreAccessToken",
         "storefront.readStoreHost",
         "storefront.readStoreVersion",
@@ -27267,6 +27511,78 @@
       ]
     },
     {
+      "id": "storefront.readSearchEngineFile",
+      "name": "readSearchEngineFile",
+      "module": "storefront",
+      "file": "apps/storefront/src/sitemap.ts",
+      "line": 166,
+      "signature": "(api: PlatformApiClient, store: PlatformStore, url: URL): Promise<SearchEngineFile | null>",
+      "summary": "Reads the file for search engines a path asks for, if any: robots.txt, or a sitemap (empty-handed for a store behind its password, or a file past the last).",
+      "params": [
+        {
+          "name": "api",
+          "description": "The platform API client."
+        },
+        {
+          "name": "store",
+          "description": "The public store, as read."
+        },
+        {
+          "name": "url",
+          "description": "The request's address (on the store's primary host)."
+        }
+      ],
+      "returns": "The file, or null when the path is not one of them.",
+      "throws": [
+        "PlatformApiUnavailableError when the platform cannot answer."
+      ],
+      "see": [
+        {
+          "target": "renderRobotsTxt",
+          "reason": "the robots file."
+        },
+        {
+          "target": "renderSitemapIndex",
+          "reason": "the index."
+        },
+        {
+          "target": "renderSitemapFile",
+          "reason": "one file."
+        }
+      ],
+      "calls": [
+        "storefront.readSitemapFile",
+        "storefront.renderRobotsTxt",
+        "storefront.renderSitemapFile",
+        "storefront.renderSitemapIndex"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readSitemapFile",
+      "name": "readSitemapFile",
+      "module": "storefront",
+      "file": "apps/storefront/src/sitemap.ts",
+      "line": 38,
+      "signature": "(pathname: string): SitemapFile | null",
+      "summary": "Reads which sitemap file a path asks for: `/sitemap.xml`, `/sitemaps/pages.xml`, `/sitemaps/collections.xml` or `/sitemaps/products-<n>.xml`.",
+      "params": [
+        {
+          "name": "pathname",
+          "description": "The request path."
+        }
+      ],
+      "returns": "The file, or null for any other path.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.readSearchEngineFile"
+      ]
+    },
+    {
       "id": "storefront.readStoreAccessToken",
       "name": "readStoreAccessToken",
       "module": "storefront",
@@ -27525,11 +27841,95 @@
       "calledBy": []
     },
     {
+      "id": "storefront.renderRobotsTxt",
+      "name": "renderRobotsTxt",
+      "module": "storefront",
+      "file": "apps/storefront/src/sitemap.ts",
+      "line": 69,
+      "signature": "(origin: string, locked: boolean): string",
+      "summary": "Writes the store's robots.txt: crawl everything but the search and the platform's own addresses, with the sitemap's address; or nothing at all for a store behind its password.",
+      "params": [
+        {
+          "name": "origin",
+          "description": "The store's address (its primary host)."
+        },
+        {
+          "name": "locked",
+          "description": "Whether the store asks for its password."
+        }
+      ],
+      "returns": "The file.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.readSearchEngineFile"
+      ]
+    },
+    {
+      "id": "storefront.renderSitemapFile",
+      "name": "renderSitemapFile",
+      "module": "storefront",
+      "file": "apps/storefront/src/sitemap.ts",
+      "line": 117,
+      "signature": "(origin: string, addresses: readonly SitemapAddress[], store: StoreLanguages): string",
+      "summary": "Writes one sitemap file: each address in each store language, with the others as alternates and its last change when known. Paths are percent-encoded.",
+      "params": [
+        {
+          "name": "origin",
+          "description": "The store's address."
+        },
+        {
+          "name": "addresses",
+          "description": "The file's addresses."
+        },
+        {
+          "name": "store",
+          "description": "The store's languages."
+        }
+      ],
+      "returns": "The XML.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "storefront.buildLocalePrefix"
+      ],
+      "calledBy": [
+        "storefront.readSearchEngineFile"
+      ]
+    },
+    {
+      "id": "storefront.renderSitemapIndex",
+      "name": "renderSitemapIndex",
+      "module": "storefront",
+      "file": "apps/storefront/src/sitemap.ts",
+      "line": 91,
+      "signature": "(origin: string, productPages: number): string",
+      "summary": "Writes the sitemap index: the pages, the collections, and each file of products.",
+      "params": [
+        {
+          "name": "origin",
+          "description": "The store's address."
+        },
+        {
+          "name": "productPages",
+          "description": "How many files of products there are."
+        }
+      ],
+      "returns": "The XML.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.readSearchEngineFile"
+      ]
+    },
+    {
       "id": "storefront.renderStorefrontPage",
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 340,
+      "line": 351,
       "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).",
       "params": [
@@ -27577,10 +27977,15 @@
         "i18n.formatRegionName",
         "i18n.getTextDirection",
         "storefront.buildAccentStyle",
+        "storefront.buildBreadcrumbData",
         "storefront.buildLocalePrefix",
         "storefront.buildMarketChoiceUrl",
         "storefront.buildNavigation",
+        "storefront.buildPageLinks",
+        "storefront.buildProductStructuredData",
+        "storefront.buildStoreStructuredData",
         "storefront.describeCollectionFilters",
+        "storefront.encodeStructuredData",
         "storefront.readStorefrontFilters",
         "storefront.readStorefrontRoute",
         "storefront.renderThemePage",
@@ -28190,6 +28595,7 @@
         "admin.convertProductToForm",
         "admin.formatOptionalAmount",
         "online-store.describeProductFacets",
+        "storefront.buildProductStructuredData",
         "stores.formatMinorAmount"
       ]
     },

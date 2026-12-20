@@ -43,6 +43,13 @@ function buildStorefrontServer() {
     resolveStoreRedirect: vi.fn((_storeId: string, path: string) =>
       Promise.resolve(path === '/old' ? { location: '/new' } : null),
     ),
+    listSitemapEntries: vi.fn((_storeId: string, kind: string) =>
+      Promise.resolve(
+        kind === 'products'
+          ? { entries: [{ path: '/products/shirt', updatedAt: new Date(0) }], productPages: 1 }
+          : null,
+      ),
+    ),
     requestStoreAccess: vi.fn((_storeId: string, password: string) =>
       Promise.resolve(
         password === 'open-sesame' ? { token: 'v1.access', expiresAt: new Date(0) } : null,
@@ -175,6 +182,29 @@ describe('isStorefrontTokenValid', () => {
     expect(isStorefrontTokenValid(undefined, TOKEN)).toBe(false);
     expect(isStorefrontTokenValid(`Bearer ${TOKEN}x`, TOKEN)).toBe(false);
     expect(isStorefrontTokenValid(`bearer ${TOKEN}`, TOKEN)).toBe(false);
+  });
+
+  it('lists a sitemap file’s addresses, refusing an unknown kind (P3-09)', async () => {
+    const { app, reads } = buildStorefrontServer();
+    const products = await app.inject({
+      url: `/storefront/v1/stores/${STORE}/sitemap?kind=products&page=2`,
+      headers: authorized,
+    });
+    expect(products.json()).toEqual({
+      entries: [{ path: '/products/shirt', updatedAt: '1970-01-01T00:00:00.000Z' }],
+      productPages: 1,
+    });
+    expect(reads.listSitemapEntries).toHaveBeenCalledWith(STORE, 'products', 2);
+    const locked = await app.inject({
+      url: `/storefront/v1/stores/${STORE}/sitemap?kind=pages`,
+      headers: authorized,
+    });
+    expect(locked.statusCode).toBe(404);
+    const unknown = await app.inject({
+      url: `/storefront/v1/stores/${STORE}/sitemap?kind=secrets`,
+      headers: authorized,
+    });
+    expect(unknown.statusCode).toBe(400);
   });
 
   it('resolves redirects, and lets visitors in with the password, a few tries at a time', async () => {

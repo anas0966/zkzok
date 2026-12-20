@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-99 functions · calls into: audit, catalog, core, db, design-tokens, domains, identity, media, permissions, stores
+100 functions · calls into: audit, catalog, core, db, design-tokens, domains, identity, media, permissions, stores
 
 ### `buildImageSources`
 
@@ -582,7 +582,7 @@ findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string
 } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:712`
+- **File:** `packages/core/src/modules/online-store/service.ts:714`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The collection's address.
@@ -600,7 +600,7 @@ Reads a content page by its address (P3-06b) in the shopper's language: a visibl
 findOnlineStoreContentPage(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:751`
+- **File:** `packages/core/src/modules/online-store/service.ts:753`
 - **Param `dependencies`:** Database, image links and the preview key.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The page's address.
@@ -619,7 +619,7 @@ Reads a product page: texts and options in the shopper's language (the store's w
 findOnlineStoreProduct(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:604`
+- **File:** `packages/core/src/modules/online-store/service.ts:606`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The product's address.
@@ -794,7 +794,7 @@ Lists the visible collections.
 listOnlineStoreCollections(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:687`
+- **File:** `packages/core/src/modules/online-store/service.ts:689`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** Language and market.
@@ -811,7 +811,7 @@ Lists published products as cards: a search (Arabic folded, P2-12), an order, a 
 listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:575`
+- **File:** `packages/core/src/modules/online-store/service.ts:577`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `request`:** Language, market, search, order and page.
@@ -841,6 +841,24 @@ listRedirects(client: DatabaseClient, userId: string, storeId: string, query: { 
 - **Throws:** StoreSettingsError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`catalog.escapeLikePattern`](catalog.md#escapelikepattern), [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.requireStoreSettingsAccess`](online-store.md#requirestoresettingsaccess)
 - **Called by:** [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
+
+### `listSitemapEntries`
+
+Lists one sitemap file's addresses (P3-09): the home page and the visible content pages, the visible collections, or a page of the published products. A store shoppers cannot see, or one behind its password, has none.
+
+```ts
+listSitemapEntries(dependencies: OnlineStoreDependencies, storeId: string, kind: SitemapKind, page = 1): Promise<{ readonly entries: SitemapEntry[]; readonly productPages: number } | null>
+```
+
+- **File:** `packages/core/src/modules/online-store/service.ts:806`
+- **Param `dependencies`:** The database.
+- **Param `storeId`:** The store.
+- **Param `kind`:** The file's kind.
+- **Param `page`:** The products' page, from 1.
+- **Returns:** The addresses and how many pages of products there are, or null.
+- **Throws:** OnlineStoreError `storeId`.
+- **Calls:** [`catalog.listPublishedProductPaths`](catalog.md#listpublishedproductpaths), [`catalog.listVisibleCollectionPaths`](catalog.md#listvisiblecollectionpaths), [`online-store.readPreferencesRow`](online-store.md#readpreferencesrow)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `listStorefrontChanges`
 
@@ -1068,7 +1086,7 @@ Reads the public store in the shopper's language and market, with its published 
 readOnlineStore(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:491`
+- **File:** `packages/core/src/modules/online-store/service.ts:493`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** The language and market asked for (the store's defaults otherwise).
@@ -1097,7 +1115,7 @@ readPreferencesRow(tx: TenantTransaction): Promise<{
 - **Param `tx`:** The store's transaction, or a public store transaction.
 - **Returns:** The stored values.
 - **Calls:** —
-- **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.saveStorePreferences`](online-store.md#savestorepreferences)
+- **Called by:** [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.saveStorePreferences`](online-store.md#savestorepreferences)
 
 ### `readProductFilters`
 
@@ -1330,7 +1348,7 @@ Lets a visitor into a password-protected store (P3-06d): the password checked, a
 requestStoreAccess(dependencies: OnlineStoreDependencies, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:826`
+- **File:** `packages/core/src/modules/online-store/service.ts:903`
 - **Param `dependencies`:** The database and the access key.
 - **Param `storeId`:** The store.
 - **Param `password`:** The password typed.
@@ -1393,7 +1411,7 @@ Finds where a path no page answers redirects (P3-06d), and counts the visit. The
 resolveStoreRedirect(dependencies: OnlineStoreDependencies, storeId: string, path: string): Promise<{ readonly location: string } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:789`
+- **File:** `packages/core/src/modules/online-store/service.ts:866`
 - **Param `dependencies`:** The database.
 - **Param `storeId`:** The store.
 - **Param `path`:** The path asked (decoded or not).

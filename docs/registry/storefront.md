@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-41 functions · calls into: i18n, online-store, stores, ui
+51 functions · calls into: i18n, online-store, stores, ui
 
 ### `buildAccentStyle`
 
@@ -19,6 +19,20 @@ buildAccentStyle(accent: ThemeAccent | null): string | null
 - **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **See:** `hashInlineStyle` — its fingerprint for the page's policy.
 
+### `buildBreadcrumbData`
+
+Builds a page's breadcrumbs (schema.org `BreadcrumbList`): the home page, then the page.
+
+```ts
+buildBreadcrumbData(items: readonly { readonly name: string; readonly url: string }[]): unknown
+```
+
+- **File:** `apps/storefront/src/seo.ts:127`
+- **Param `items`:** Each step's name and address, from the home page.
+- **Returns:** The data.
+- **Calls:** —
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+
 ### `buildLocalePrefix`
 
 The path prefix of a language: none for the store's default.
@@ -32,7 +46,7 @@ buildLocalePrefix(locale: SupportedLocale, store: StoreLanguages): string
 - **Param `store`:** The store's languages.
 - **Returns:** `''` or `/<locale>`.
 - **Calls:** —
-- **Called by:** [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Called by:** [`storefront.buildPageLinks`](storefront.md#buildpagelinks), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.renderSitemapFile`](storefront.md#rendersitemapfile), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **See:** `readStorefrontRoute` — reads it back.
 
 ### `buildMarketChoiceUrl`
@@ -85,6 +99,38 @@ buildPageCacheKey(parts: { readonly storeId: string; readonly version: string; r
 - **Returns:** The key, an address only this cache uses.
 - **Calls:** —
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
+### `buildPageLinks`
+
+Builds a page's canonical address and its other languages' addresses, on the request's host (the store's primary one: other hosts are redirected before any page). The query is dropped, but for a list's page after the first: filters and orders show the same content.
+
+```ts
+buildPageLinks(url: URL, path: string, locale: SupportedLocale, store: StoreLanguages): SearchEngineLinks
+```
+
+- **File:** `apps/storefront/src/seo.ts:31`
+- **Param `url`:** The page's address.
+- **Param `path`:** The path without its language prefix (`StorefrontRoute.path`).
+- **Param `locale`:** The page's language.
+- **Param `store`:** The store's languages.
+- **Returns:** The addresses.
+- **Calls:** [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix)
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+
+### `buildProductStructuredData`
+
+Builds a product's structured data (schema.org `Product`): its name, description, images, brand, and an `Offer` per variant with its price, currency, availability and address.
+
+```ts
+buildProductStructuredData(product: StorefrontProduct, pageUrl: string): unknown
+```
+
+- **File:** `apps/storefront/src/seo.ts:96`
+- **Param `product`:** The product.
+- **Param `pageUrl`:** The product page's canonical address.
+- **Returns:** The data.
+- **Calls:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 
 ### `buildSearchSuggestions`
 
@@ -149,6 +195,22 @@ buildStoreHostKey(host: string): string
 - **Called by:** [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.writeStoreHosts`](storefront.md#writestorehosts)
 - **See:** `readStoreHost` — reads it.
 
+### `buildStoreStructuredData`
+
+Builds the home page's structured data: the store as a website its search can be reached from, and as an organization.
+
+```ts
+buildStoreStructuredData(store: { readonly name: string; readonly url: string; }): readonly unknown[]
+```
+
+- **File:** `apps/storefront/src/seo.ts:151`
+- **Param `store`:** The store's name and home address (in the page's language).
+- **Param `store.name`:** The store's name.
+- **Param `store.url`:** Its home page.
+- **Returns:** The data.
+- **Calls:** —
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+
 ### `buildStoreVersionKey`
 
 The table key of a store's version.
@@ -204,7 +266,7 @@ Creates the client.
 createPlatformApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient
 ```
 
-- **File:** `apps/storefront/src/platform-api.ts:213`
+- **File:** `apps/storefront/src/platform-api.ts:234`
 - **Param `env`:** The API's origin and token.
 - **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
 - **Returns:** The client.
@@ -260,6 +322,20 @@ describeOptionChoices(options: readonly SelectableOption[], variants: readonly S
 - **Calls:** [`storefront.findSelectedVariant`](storefront.md#findselectedvariant)
 - **Called by:** —
 
+### `encodeStructuredData`
+
+Writes structured data for a `<script type="application/ld+json">`: JSON whose `<`, `>` and `&` and line separators are escaped, so nothing in it can end the element.
+
+```ts
+encodeStructuredData(value: unknown): string
+```
+
+- **File:** `apps/storefront/src/seo.ts:60`
+- **Param `value`:** The structured data.
+- **Returns:** The element's text.
+- **Calls:** —
+- **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+
 ### `findSelectedVariant`
 
 Finds the variant with exactly the chosen value of every option.
@@ -283,13 +359,13 @@ Handles a storefront request. The store comes from the request URL's host alone;
 handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:185`
+- **File:** `apps/storefront/src/handler.ts:186`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Param `edge`:** The edge cache (P3-07, ADR-0025): pages everyone sees are kept there under the store's version. Without it every page is rendered.
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`online-store.listTrackerSources`](online-store.md#listtrackersources), [`storefront.buildPageCacheKey`](storefront.md#buildpagecachekey), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.handleStoreUpdatesRequest`](storefront.md#handlestoreupdatesrequest), [`storefront.isPageCacheable`](storefront.md#ispagecacheable), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readCachedPage`](storefront.md#readcachedpage), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStoreVersion`](storefront.md#readstoreversion), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage), [`storefront.savePageInCache`](storefront.md#savepageincache)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`online-store.listTrackerSources`](online-store.md#listtrackersources), [`storefront.buildPageCacheKey`](storefront.md#buildpagecachekey), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.handleStoreUpdatesRequest`](storefront.md#handlestoreupdatesrequest), [`storefront.isPageCacheable`](storefront.md#ispagecacheable), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readCachedPage`](storefront.md#readcachedpage), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStoreVersion`](storefront.md#readstoreversion), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage), [`storefront.savePageInCache`](storefront.md#savepageincache)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
@@ -439,6 +515,40 @@ readRequestCookie(request: Request, name: string, shape: RegExp): string | undef
 - **Calls:** —
 - **Called by:** [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken)
 
+### `readSearchEngineFile`
+
+Reads the file for search engines a path asks for, if any: robots.txt, or a sitemap (empty-handed for a store behind its password, or a file past the last).
+
+```ts
+readSearchEngineFile(api: PlatformApiClient, store: PlatformStore, url: URL): Promise<SearchEngineFile | null>
+```
+
+- **File:** `apps/storefront/src/sitemap.ts:166`
+- **Param `api`:** The platform API client.
+- **Param `store`:** The public store, as read.
+- **Param `url`:** The request's address (on the store's primary host).
+- **Returns:** The file, or null when the path is not one of them.
+- **Throws:** PlatformApiUnavailableError when the platform cannot answer.
+- **Calls:** [`storefront.readSitemapFile`](storefront.md#readsitemapfile), [`storefront.renderRobotsTxt`](storefront.md#renderrobotstxt), [`storefront.renderSitemapFile`](storefront.md#rendersitemapfile), [`storefront.renderSitemapIndex`](storefront.md#rendersitemapindex)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+- **See:** `renderRobotsTxt` — the robots file.
+- **See:** `renderSitemapIndex` — the index.
+- **See:** `renderSitemapFile` — one file.
+
+### `readSitemapFile`
+
+Reads which sitemap file a path asks for: `/sitemap.xml`, `/sitemaps/pages.xml`, `/sitemaps/collections.xml` or `/sitemaps/products-<n>.xml`.
+
+```ts
+readSitemapFile(pathname: string): SitemapFile | null
+```
+
+- **File:** `apps/storefront/src/sitemap.ts:38`
+- **Param `pathname`:** The request path.
+- **Returns:** The file, or null for any other path.
+- **Calls:** —
+- **Called by:** [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile)
+
 ### `readStoreAccessToken`
 
 Reads the visitor's access token from its cookie.
@@ -576,6 +686,52 @@ renderPlatformPage(page: PlatformPage, locale: SupportedLocale): Promise<string>
 - **Called by:** —
 - **See:** `createThemeEngine` — the engine.
 
+### `renderRobotsTxt`
+
+Writes the store's robots.txt: crawl everything but the search and the platform's own addresses, with the sitemap's address; or nothing at all for a store behind its password.
+
+```ts
+renderRobotsTxt(origin: string, locked: boolean): string
+```
+
+- **File:** `apps/storefront/src/sitemap.ts:69`
+- **Param `origin`:** The store's address (its primary host).
+- **Param `locked`:** Whether the store asks for its password.
+- **Returns:** The file.
+- **Calls:** —
+- **Called by:** [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile)
+
+### `renderSitemapFile`
+
+Writes one sitemap file: each address in each store language, with the others as alternates and its last change when known. Paths are percent-encoded.
+
+```ts
+renderSitemapFile(origin: string, addresses: readonly SitemapAddress[], store: StoreLanguages): string
+```
+
+- **File:** `apps/storefront/src/sitemap.ts:117`
+- **Param `origin`:** The store's address.
+- **Param `addresses`:** The file's addresses.
+- **Param `store`:** The store's languages.
+- **Returns:** The XML.
+- **Calls:** [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix)
+- **Called by:** [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile)
+
+### `renderSitemapIndex`
+
+Writes the sitemap index: the pages, the collections, and each file of products.
+
+```ts
+renderSitemapIndex(origin: string, productPages: number): string
+```
+
+- **File:** `apps/storefront/src/sitemap.ts:91`
+- **Param `origin`:** The store's address.
+- **Param `productPages`:** How many files of products there are.
+- **Returns:** The XML.
+- **Calls:** —
+- **Called by:** [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile)
+
 ### `renderStorefrontPage`
 
 Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).
@@ -584,7 +740,7 @@ Reads a store's page: the page's data and its template. A product, collection or
 renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:340`
+- **File:** `apps/storefront/src/storefront-pages.ts:351`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.
@@ -592,7 +748,7 @@ renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore,
 - **Param `options`:** A preview token (a hidden content page shows when the platform accepts it), and a failed password attempt. A locked store shows its password page (P3-06d).
 - **Returns:** The page.
 - **Throws:** PlatformApiUnavailableError when the platform cannot answer.
-- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.buildNavigation`](storefront.md#buildnavigation), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
+- **Calls:** [`i18n.formatLanguageName`](i18n.md#formatlanguagename), [`i18n.formatRegionName`](i18n.md#formatregionname), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildAccentStyle`](storefront.md#buildaccentstyle), [`storefront.buildBreadcrumbData`](storefront.md#buildbreadcrumbdata), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildMarketChoiceUrl`](storefront.md#buildmarketchoiceurl), [`storefront.buildNavigation`](storefront.md#buildnavigation), [`storefront.buildPageLinks`](storefront.md#buildpagelinks), [`storefront.buildProductStructuredData`](storefront.md#buildproductstructureddata), [`storefront.buildStoreStructuredData`](storefront.md#buildstorestructureddata), [`storefront.describeCollectionFilters`](storefront.md#describecollectionfilters), [`storefront.encodeStructuredData`](storefront.md#encodestructureddata), [`storefront.readStorefrontFilters`](storefront.md#readstorefrontfilters), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.renderThemePage`](storefront.md#renderthemepage), [`storefront.translateThemeText`](storefront.md#translatethemetext)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `readStorefrontRoute` — which page a path asks for.
 - **See:** `renderThemePage` — the rendering.

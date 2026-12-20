@@ -25,6 +25,13 @@ import type {
 import { describeCollectionFilters, readStorefrontFilters } from './collection-filters.ts';
 import { buildMarketChoiceUrl } from './market.ts';
 import { buildNavigation } from './navigation.ts';
+import {
+  buildBreadcrumbData,
+  buildPageLinks,
+  buildProductStructuredData,
+  buildStoreStructuredData,
+  encodeStructuredData,
+} from './seo.ts';
 import { buildLocalePrefix, readStorefrontRoute, type ThemePageName } from './routes.ts';
 import { chooseInitialVariant, describeOptionChoices } from './variant-selection.ts';
 import {
@@ -72,6 +79,10 @@ interface PageContent {
   readonly title: string;
   readonly description?: string | null;
   readonly objects: Readonly<Record<string, unknown>>;
+  /** What search engines read of it (P3-09): the structured data, by page's canonical address. */
+  readonly structuredData?: (canonical: string, home: string) => readonly unknown[];
+  /** Whether search engines should leave it out of their results (search, P3-09). */
+  readonly noindex?: boolean;
 }
 
 /** How a page's links are built in its language. */
@@ -376,7 +387,6 @@ export async function renderStorefrontPage(
           password_message: store.preferences.passwordMessage,
           password_return: options.passwordReturn ?? `${url.pathname}${url.search}`,
           password_error: passwordError ?? null,
-          noindex: true,
         },
       };
     }
@@ -395,6 +405,8 @@ export async function renderStorefrontPage(
               ? addCollectionUrl(links, featured.collection).url
               : `${links.prefix}/search`,
           },
+          structuredData: (_canonical, home) =>
+            buildStoreStructuredData({ name: store.name, url: home }),
         };
       }
       case 'collection': {
@@ -432,6 +444,12 @@ export async function renderStorefrontPage(
               translateTitle,
             ),
           },
+          structuredData: (canonical, home) => [
+            buildBreadcrumbData([
+              { name: store.name, url: home },
+              { name: found.collection.title, url: canonical },
+            ]),
+          ],
         };
       }
       case 'product': {
@@ -450,6 +468,13 @@ export async function renderStorefrontPage(
             ...describeProductChoice(product, url.searchParams, locale, translateTitle),
             related_products: buildRelatedCards(related, product.handle),
           },
+          structuredData: (canonical, home) => [
+            buildProductStructuredData(product, canonical),
+            buildBreadcrumbData([
+              { name: store.name, url: home },
+              { name: product.title, url: canonical },
+            ]),
+          ],
         };
       }
       case 'page': {
@@ -479,6 +504,7 @@ export async function renderStorefrontPage(
         return {
           page: 'search',
           status: 200,
+          noindex: true,
           title: query
             ? translateTitle('search.title', { query })
             : translateTitle('search.title_empty'),
@@ -519,6 +545,14 @@ export async function renderStorefrontPage(
     translateTitle('footer.shop'),
   );
   const accentStyle = buildAccentStyle(store.theme.settings.accent);
+  // What search engines read (P3-09): only a public page of the published theme is indexed.
+  const indexed =
+    content.status === 200 && content.noindex !== true && !store.theme.preview && !store.locked;
+  const seoLinks = buildPageLinks(url, route.path, locale, store);
+  const homeUrl = buildPageLinks(new URL('/', url), '/', locale, store).canonical;
+  const structuredData = indexed
+    ? (content.structuredData?.(seoLinks.canonical, homeUrl) ?? [])
+    : [];
   const consent = describeConsent(store, content.page);
   const html = await renderThemePage(
     theme,
@@ -563,6 +597,11 @@ export async function renderStorefrontPage(
       share_image: store.preferences.shareImage,
       // The cookie banner and its trackers (P3-06e), when the store has any.
       consent,
+      noindex: !indexed,
+      canonical_url: indexed ? seoLinks.canonical : null,
+      alternate_links: indexed && store.locales.length > 1 ? seoLinks.alternates : [],
+      // JSON written for a script element: nothing in it can close the element (P3-09).
+      structured_data: structuredData.map((item) => encodeStructuredData(item)),
       ...content.objects,
     },
     accentStyle,

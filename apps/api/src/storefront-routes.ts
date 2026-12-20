@@ -6,6 +6,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   OnlineStoreError,
+  SITEMAP_KINDS,
+  type listSitemapEntries,
   type findOnlineStoreCollection,
   type findOnlineStoreContentPage,
   type requestStoreAccess,
@@ -42,7 +44,14 @@ export interface OnlineStoreReads {
   readonly findOnlineStoreContentPage: WithoutDependencies<typeof findOnlineStoreContentPage>;
   readonly resolveStoreRedirect: WithoutDependencies<typeof resolveStoreRedirect>;
   readonly requestStoreAccess: WithoutDependencies<typeof requestStoreAccess>;
+  readonly listSitemapEntries: WithoutDependencies<typeof listSitemapEntries>;
 }
+
+/** A sitemap file asked for: its kind, and the products' page. */
+const SITEMAP_QUERY = z.object({
+  kind: z.enum(SITEMAP_KINDS),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
 
 /** What `registerStorefrontRoutes` needs. */
 export interface StorefrontRoutesDependencies {
@@ -180,6 +189,17 @@ export function registerStorefrontRoutes(
           ),
         ),
       );
+      // A sitemap file's addresses (P3-09): pages, collections, or a page of products.
+      scope.get<StorefrontRequest>('/stores/:storeId/sitemap', async (request, reply) => {
+        const query = SITEMAP_QUERY.safeParse(request.query);
+        if (!query.success) {
+          return reply.code(400).send({ error: { code: 'validation', field: 'kind' } });
+        }
+        return sendFound(
+          reply,
+          await reads.listSitemapEntries(request.params.storeId, query.data.kind, query.data.page),
+        );
+      });
       // A path no page answers (P3-06d): its redirect, if any; the visit is counted.
       scope.post<StorefrontRequest>(
         '/stores/:storeId/redirects/resolve',

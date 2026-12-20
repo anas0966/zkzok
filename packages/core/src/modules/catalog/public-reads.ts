@@ -249,3 +249,47 @@ export async function findVisibleCollection(
     image: collection.imageMediaId ? (images.get(collection.imageMediaId) ?? null) : null,
   };
 }
+
+/** A published product or visible collection's address for a sitemap, and when it changed. */
+export interface PublishedPath {
+  readonly handle: string;
+  readonly updatedAt: Date;
+}
+
+/**
+ * Lists published products' addresses a page at a time, oldest first, for the sitemap
+ * (P3-09): only the handle and the last change, far lighter than a list's cards.
+ *
+ * @param tx - A public store transaction (row-level security shows published products only).
+ * @param page - The page.
+ * @param page.offset - Products to skip.
+ * @param page.limit - Products to read.
+ * @returns The page and how many products there are.
+ * @see listPublishedProducts - the shoppers' lists.
+ */
+export async function listPublishedProductPaths(
+  tx: TenantTransaction,
+  page: { readonly offset: number; readonly limit: number },
+): Promise<{ readonly total: number; readonly items: PublishedPath[] }> {
+  const [count] = await tx.select({ total: sql<number>`count(*)::int` }).from(products);
+  const items = await tx
+    .select({ handle: products.handle, updatedAt: products.updatedAt })
+    .from(products)
+    .orderBy(asc(products.createdAt), asc(products.id))
+    .offset(page.offset)
+    .limit(page.limit);
+  return { total: count?.total ?? 0, items };
+}
+
+/**
+ * Lists the visible collections' addresses, by handle, for the sitemap (P3-09).
+ *
+ * @param tx - A public store transaction (row-level security shows visible ones only).
+ * @returns The addresses.
+ */
+export async function listVisibleCollectionPaths(tx: TenantTransaction): Promise<PublishedPath[]> {
+  return tx
+    .select({ handle: collections.handle, updatedAt: collections.updatedAt })
+    .from(collections)
+    .orderBy(asc(collections.handle));
+}

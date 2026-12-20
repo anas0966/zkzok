@@ -30,6 +30,8 @@ import {
   type ProductFilters,
   type PublishedProductRow,
   type VisibleCollection,
+  listPublishedProductPaths,
+  listVisibleCollectionPaths,
 } from '../catalog/index.ts';
 import { calculateAvailable, readStoreStock } from '../inventory/index.ts';
 import { listReadyMedia, type MediaUrlBuilder } from '../media/index.ts';
@@ -67,7 +69,7 @@ import {
 } from './tracker-rules.ts';
 import { createPasswordAccess, readPreferencesRow, readStorePasswordHash } from './preferences.ts';
 import { findRedirectForPaths, recordRedirectVisit } from './redirects.ts';
-import type { LocalizedTexts } from './schema.ts';
+import { storePages, type LocalizedTexts } from './schema.ts';
 import { verifyStoreAccessToken } from './store-access.ts';
 import { translateContentPage, type StorefrontContentPage } from './page-rules.ts';
 import { verifyThemePreviewToken } from './preview.ts';
@@ -772,6 +774,81 @@ export async function findOnlineStoreContentPage(
     };
   });
   return found ?? null;
+}
+
+/** What a sitemap file lists (P3-09). */
+export const SITEMAP_KINDS = ['pages', 'collections', 'products'] as const;
+
+/** One sitemap file's kind. */
+export type SitemapKind = (typeof SITEMAP_KINDS)[number];
+
+/** Products in one sitemap file (Google allows 50,000; smaller files stay quick to read). */
+export const SITEMAP_PAGE_SIZE = 2000;
+
+/** An address of a sitemap, without a language prefix, and when it changed if known. */
+export interface SitemapEntry {
+  readonly path: string;
+  readonly updatedAt: Date | null;
+}
+
+/**
+ * Lists one sitemap file's addresses (P3-09): the home page and the visible content pages,
+ * the visible collections, or a page of the published products. A store shoppers cannot see,
+ * or one behind its password, has none.
+ *
+ * @param dependencies - The database.
+ * @param storeId - The store.
+ * @param kind - The file's kind.
+ * @param page - The products' page, from 1.
+ * @returns The addresses and how many pages of products there are, or null.
+ * @throws OnlineStoreError `storeId`.
+ */
+export async function listSitemapEntries(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  kind: SitemapKind,
+  page = 1,
+): Promise<{ readonly entries: SitemapEntry[]; readonly productPages: number } | null> {
+  return (
+    (await runShopperRead(dependencies, storeId, {}, async (context) => {
+      if ((await readPreferencesRow(context.tx)).passwordEnabled) return null;
+      const products = await listPublishedProductPaths(context.tx, {
+        offset: (Math.max(1, page) - 1) * SITEMAP_PAGE_SIZE,
+        limit: kind === 'products' ? SITEMAP_PAGE_SIZE : 0,
+      });
+      const productPages = Math.max(1, Math.ceil(products.total / SITEMAP_PAGE_SIZE));
+      if (kind === 'products') {
+        return {
+          productPages,
+          entries: products.items.map((item) => ({
+            path: `/products/${item.handle}`,
+            updatedAt: item.updatedAt,
+          })),
+        };
+      }
+      if (kind === 'collections') {
+        const rows = await listVisibleCollectionPaths(context.tx);
+        return {
+          productPages,
+          entries: rows.map((row) => ({
+            path: `/collections/${row.handle}`,
+            updatedAt: row.updatedAt,
+          })),
+        };
+      }
+      const pages = await context.tx
+        .select({ handle: storePages.handle, updatedAt: storePages.updatedAt })
+        .from(storePages)
+        .orderBy(storePages.handle);
+      return {
+        productPages,
+        entries: [
+          { path: '/', updatedAt: null },
+          ...pages.map((row) => ({ path: `/pages/${row.handle}`, updatedAt: row.updatedAt })),
+        ],
+      };
+    })) ?? null
+  );
 }
 
 /**

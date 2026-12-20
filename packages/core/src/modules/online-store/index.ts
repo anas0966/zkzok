@@ -26,6 +26,11 @@ export {
   type StorefrontProductPage,
   type StorefrontStore,
   type StorefrontTracker,
+  listSitemapEntries,
+  SITEMAP_KINDS,
+  SITEMAP_PAGE_SIZE,
+  type SitemapEntry,
+  type SitemapKind,
   type StorefrontVariant,
 } from './service.ts';
 export {

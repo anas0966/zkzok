@@ -26,6 +26,7 @@ import { renderPlatformPage, type PlatformPage } from './platform-pages.ts';
 import { MARKET_PATH, readMarketChoice, readMarketCookie } from './market.ts';
 import { readPathLocale, readStorefrontRoute } from './routes.ts';
 import { buildThemePreviewCookie, readThemePreviewToken } from './theme-preview.ts';
+import { readSearchEngineFile } from './sitemap.ts';
 import { buildSearchSuggestions } from './suggestions.ts';
 import { buildStorefrontSecurityHeaders } from './security-headers.ts';
 import { renderStorefrontPage } from './storefront-pages.ts';
@@ -276,6 +277,18 @@ export async function handleStorefrontRequest(
     });
     if (!found) {
       return await buildPageResponse(request, 'not-found', readVisitorLocale(), 404, context);
+    }
+    // robots.txt and the sitemaps (P3-09), kept like pages.
+    const searchFile = posting ? null : await readSearchEngineFile(api, found, url);
+    if (searchFile) {
+      return saveForShoppers(
+        buildResponse(
+          request.method === 'HEAD' ? null : searchFile.body,
+          { status: searchFile.status, headers: { 'Content-Type': searchFile.contentType } },
+          context,
+        ),
+        found,
+      );
     }
     // A password attempt (P3-06d): the right one sets the cookie and goes back; a wrong or
     // limited one shows the page again, saying why. A store that is open has nothing to ask.

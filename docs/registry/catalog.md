@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-66 functions · calls into: audit, core, db, jobs, media, permissions, stores
+68 functions · calls into: audit, core, db, jobs, media, permissions, stores
 
 ### `buildCollectionFilter`
 
@@ -560,6 +560,24 @@ listPublishedProductFacets(tx: TenantTransaction, query: ProductFacetQuery): Pro
 - **Called by:** —
 - **See:** `buildProductFilterCondition` — the same filters as the list.
 
+### `listPublishedProductPaths`
+
+Lists published products' addresses a page at a time, oldest first, for the sitemap (P3-09): only the handle and the last change, far lighter than a list's cards.
+
+```ts
+listPublishedProductPaths(tx: TenantTransaction, page: { readonly offset: number; readonly limit: number }): Promise<{ readonly total: number; readonly items: PublishedPath[] }>
+```
+
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:270`
+- **Param `tx`:** A public store transaction (row-level security shows published products only).
+- **Param `page`:** The page.
+- **Param `page.offset`:** Products to skip.
+- **Param `page.limit`:** Products to read.
+- **Returns:** The page and how many products there are.
+- **Calls:** —
+- **Called by:** [`online-store.listSitemapEntries`](online-store.md#listsitemapentries)
+- **See:** `listPublishedProducts` — the shoppers' lists.
+
 ### `listPublishedProducts`
 
 Lists published products a page at a time: all of them, a search, or a collection's (its picked products, or those meeting its conditions), in the order asked, narrowed by the shopper's filters (P3-05b).
@@ -669,6 +687,20 @@ listVariantSummaries(tx: TenantTransaction, variantIds: readonly string[]): Prom
 - **Calls:** —
 - **Called by:** [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.readStoreStock`](inventory.md#readstorestock)
 - **See:** `findVariantsBySku` — the same store's variants by SKU.
+
+### `listVisibleCollectionPaths`
+
+Lists the visible collections' addresses, by handle, for the sitemap (P3-09).
+
+```ts
+listVisibleCollectionPaths(tx: TenantTransaction): Promise<PublishedPath[]>
+```
+
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:290`
+- **Param `tx`:** A public store transaction (row-level security shows visible ones only).
+- **Returns:** The addresses.
+- **Calls:** —
+- **Called by:** [`online-store.listSitemapEntries`](online-store.md#listsitemapentries)
 
 ### `listVisibleCollections`
 

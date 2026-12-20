@@ -112,8 +112,11 @@ describe('the store’s pages', () => {
     // The inline stylesheet is the only inline CSS allowed, by its fingerprint.
     expect(policy).toMatch(/style-src 'self' 'sha256-[^']+'/u);
     expect(html).not.toContain('style="');
-    // Scripts are the theme's islands only, from the store's own origin, never inline.
-    const scripts = html.match(/<script[^>]*>[^<]*<\/script>/gu) ?? [];
+    // Scripts are the theme's islands only, from the store's own origin, never inline; the
+    // structured data (P3-09) is data the browser never runs.
+    const scripts = (html.match(/<script[^>]*>[^<]*<\/script>/gu) ?? []).filter(
+      (script) => !script.startsWith('<script type="application/ld+json">'),
+    );
     expect(scripts.length).toBeGreaterThan(0);
     for (const script of scripts) {
       expect(script).toMatch(

@@ -5,6 +5,7 @@
  * @module storefront
  */
 import type {
+  SitemapKind,
   StorefrontCollection,
   StorefrontContentPage,
   StorefrontProduct,
@@ -33,6 +34,13 @@ interface PlatformCollectionPage {
 interface PlatformContentPage {
   readonly page: StorefrontContentPage;
   readonly preview: boolean;
+}
+
+/** A sitemap file's addresses as the API answers them (P3-09). */
+export interface PlatformSitemap {
+  readonly entries: readonly { readonly path: string; readonly updatedAt: string | null }[];
+  /** How many files of products the store's sitemap has. */
+  readonly productPages: number;
 }
 
 /** The store as the pages need it (the API's `StorefrontStore`). */
@@ -158,6 +166,19 @@ export interface PlatformApiClient {
    * @returns The access token, or why not: a wrong password, or too many tries.
    */
   requestAccess(storeId: string, password: string, client: string | null): Promise<AccessAnswer>;
+  /**
+   * Lists one file of the store's sitemap (P3-09).
+   *
+   * @param storeId - The store.
+   * @param kind - Its pages, collections or products.
+   * @param page - Which file of products, from 1.
+   * @returns The addresses, or null when the store is not public or behind its password.
+   */
+  listSitemapEntries(
+    storeId: string,
+    kind: SitemapKind,
+    page: number,
+  ): Promise<PlatformSitemap | null>;
 }
 
 /**
@@ -303,6 +324,11 @@ export function createPlatformApiClient(
       if (response.status === 429) return 'limited';
       if (!response.ok) throw new PlatformApiUnavailableError(`status ${String(response.status)}`);
       return { token: ((await response.json()) as { token: string }).token };
+    },
+    async listSitemapEntries(storeId, kind, page) {
+      return readJsonAnswer(
+        await getJson(`${buildStorePath(storeId)}/sitemap${buildQueryString({ kind, page })}`),
+      ) as PlatformSitemap | null;
     },
     async findContentPage(storeId, handle, choice) {
       return readJsonAnswer(

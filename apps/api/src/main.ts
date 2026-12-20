@@ -13,6 +13,7 @@ import {
   findOnlineStoreContentPage,
   requestStoreAccess,
   resolveStoreRedirect,
+  listSitemapEntries,
   createStoreAccessKey,
   findOnlineStoreProduct,
   listOnlineStoreCollections,
@@ -127,6 +128,7 @@ export async function startApiServer(
               findOnlineStoreContentPage: (...args) =>
                 findOnlineStoreContentPage(onlineStore, ...args),
               resolveStoreRedirect: (...args) => resolveStoreRedirect(onlineStore, ...args),
+              listSitemapEntries: (...args) => listSitemapEntries(onlineStore, ...args),
               requestStoreAccess: (...args) => requestStoreAccess(onlineStore, ...args),
             },
             consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),

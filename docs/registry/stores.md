@@ -218,7 +218,7 @@ formatMinorUnits(minor: number, currency: StoreCurrency): string
 - **Param `currency`:** Its currency.
 - **Returns:** The decimal text.
 - **Calls:** [`stores.formatDecimalUnits`](stores.md#formatdecimalunits)
-- **Called by:** [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount), [`online-store.describeProductFacets`](online-store.md#describeproductfacets), [`stores.formatMinorAmount`](stores.md#formatminoramount)
+- **Called by:** [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount), [`online-store.describeProductFacets`](online-store.md#describeproductfacets), [`storefront.buildProductStructuredData`](storefront.md#buildproductstructureddata), [`stores.formatMinorAmount`](stores.md#formatminoramount)
 - **See:** `parseMinorUnits` — the way in.
 
 ### `listAccountStoreNames`

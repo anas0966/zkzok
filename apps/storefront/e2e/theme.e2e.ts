@@ -286,3 +286,32 @@ test('filters a collection beside the grid, as a sheet on a phone, and without J
   await expect(plainPage.locator('.collection-layout__main .card')).toHaveCount(1);
   await plain.close();
 });
+
+test('tells search engines each page’s address, what it sells, and where every page is', async ({
+  page,
+}) => {
+  await openStore(page);
+  const productUrl = `http://${store.host}/products/${encodeURIComponent(store.products.shirt)}`;
+  await page.goto(`${productUrl}?variant=x`);
+  // One address per page, in each language (P3-09).
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', productUrl);
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    'href',
+    `http://${store.host}/en/products/${encodeURIComponent(store.products.shirt)}`,
+  );
+  const structured = await page
+    .locator('script[type="application/ld+json"]')
+    .evaluateAll((elements) =>
+      elements.map((element) => JSON.parse(element.textContent) as { '@type': string }),
+    );
+  expect(structured.map((item) => item['@type'])).toEqual(['Product', 'BreadcrumbList']);
+  expect(structured[0]).toMatchObject({
+    offers: expect.arrayContaining([expect.objectContaining({ priceCurrency: 'JOD' })]),
+  });
+  // The files crawlers read, on the store's own host.
+  const readText = (path: string) =>
+    page.evaluate(async (target) => (await fetch(target)).text(), path);
+  expect(await readText('/robots.txt')).toContain(`Sitemap: http://${store.host}/sitemap.xml`);
+  expect(await readText('/sitemap.xml')).toContain('/sitemaps/products-1.xml');
+  expect(await readText('/sitemaps/products-1.xml')).toContain(`<loc>${productUrl}</loc>`);
+});

@@ -16,6 +16,17 @@
     {%- if noindex %}
     <meta name="robots" content="noindex">
     {%- endif %}
+    {%- comment -%} Search engines (P3-09): the page's one address, its languages, and what it is. {%- endcomment -%}
+    {%- if canonical_url %}
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    {%- endif %}
+    {%- for alternate in alternate_links %}
+    <link rel="alternate" hreflang="{{ alternate.hreflang }}" href="{{ alternate.href }}">
+    {%- endfor %}
+    {%- for item in structured_data %}
+    <script type="application/ld+json">{{ item | raw }}</script>
+    {%- endfor %}
     <style>{{ stylesheet | raw }}</style>
     {%- if accent_style %}
     <style>{{ accent_style | raw }}</style>

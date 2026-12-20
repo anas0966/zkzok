@@ -242,6 +242,35 @@ export function createFakePlatformApi(
         ? Response.json({ token: ACCESS_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z' })
         : Response.json({ error: { code: 'wrong_password' } }, { status: 403 });
     }
+    if (kind === 'sitemap') {
+      // A store behind its password lists nothing (P3-09); products are 2,000 a file.
+      if (storeData.password !== undefined) {
+        return Response.json({ error: { code: 'not_found' } }, { status: 404 });
+      }
+      const page = Number(query.get('page') ?? '1');
+      const listed = query.get('kind');
+      const updatedAt = '2026-12-01T10:00:00.000Z';
+      const entries =
+        listed === 'products'
+          ? storeData.products
+              .slice((page - 1) * 2000, page * 2000)
+              .map((product) => ({ path: `/products/${product.handle}`, updatedAt }))
+          : listed === 'collections'
+            ? storeData.collections.map((entry) => ({
+                path: `/collections/${entry.collection.handle}`,
+                updatedAt,
+              }))
+            : [
+                { path: '/', updatedAt: null },
+                ...(storeData.pages ?? [])
+                  .filter((entry) => !entry.hidden)
+                  .map((entry) => ({ path: `/pages/${entry.page.handle}`, updatedAt })),
+              ];
+      return Response.json({
+        entries,
+        productPages: Math.max(1, Math.ceil(storeData.products.length / 2000)),
+      });
+    }
     if (kind === 'pages') {
       const preview = query.get('preview') === PREVIEW_TOKEN;
       const found = (storeData.pages ?? []).find(
