@@ -281,6 +281,20 @@
       "when": 1797721538363,
       "tag": "0039_online_store_trackers",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797726779571,
+      "tag": "0040_storefront_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797726781305,
+      "tag": "0041_storefront_changes_triggers",
+      "breakpoints": true
     }
   ]
 }

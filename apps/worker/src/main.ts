@@ -7,29 +7,50 @@
 import { loadConfig } from '@zkzok/config';
 import { readTemporalConfig } from '@zkzok/core/jobs';
 import { createS3MediaStorage, readMediaConfig } from '@zkzok/core/media';
+import { startStorefrontCachePublisher } from '@zkzok/core/online-store';
 import { createJobWorker } from '@zkzok/core/worker';
 import { POSTGRES_URL, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { z } from 'zod';
 
 /**
- * Starts the worker: reads the configuration, opens the database, connects to Temporal and
- * runs until a stop signal.
+ * Starts the worker: reads the configuration, opens the database, connects to Temporal, starts
+ * the storefront cache publisher (P3-07) and runs until a stop signal.
  *
  * @param environment - Usually `process.env`.
  * @returns Resolves once the worker has stopped and its clients are closed.
  * @throws ConfigError when the configuration is invalid.
  * @see createJobWorker - the worker.
+ * @see startStorefrontCachePublisher - the page-cache versions.
  */
 export async function startJobWorker(
   environment: Readonly<Record<string, string | undefined>>,
 ): Promise<void> {
-  const { DATABASE_URL } = loadConfig(z.object({ DATABASE_URL: POSTGRES_URL }), environment);
-  const database = createDatabaseClient(DATABASE_URL, { applicationName: 'worker' });
+  const config = loadConfig(
+    z.object({
+      DATABASE_URL: POSTGRES_URL,
+      STOREFRONT_ORIGIN: z.url().optional(),
+      STOREFRONT_CACHE_TOKEN: z.string().min(32).optional(),
+    }),
+    environment,
+  );
+  const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'worker' });
   const storage = createS3MediaStorage(readMediaConfig(environment).storage);
   const { worker, connection } = await createJobWorker(readTemporalConfig(environment), {
     database,
     storage,
   });
+  // New page-cache versions for the stores that changed (P3-07, ADR-0025).
+  const publisher =
+    config.STOREFRONT_ORIGIN && config.STOREFRONT_CACHE_TOKEN
+      ? await startStorefrontCachePublisher(database, {
+          origin: config.STOREFRONT_ORIGIN,
+          token: config.STOREFRONT_CACHE_TOKEN,
+        })
+      : null;
+  if (!publisher)
+    console.warn(
+      'STOREFRONT_ORIGIN or STOREFRONT_CACHE_TOKEN is not set: store pages are not refreshed when they change.',
+    );
   const stop = (): void => {
     worker.shutdown();
   };
@@ -38,6 +59,7 @@ export async function startJobWorker(
   try {
     await worker.run();
   } finally {
+    await publisher?.stop();
     await Promise.allSettled([connection.close(), closeDatabaseClient(database)]);
   }
 }

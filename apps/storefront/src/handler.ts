@@ -4,11 +4,23 @@
  * @module storefront
  */
 import { parseAcceptLanguage, resolveLocale, type SupportedLocale } from '@zkzok/i18n/locales';
-import { normalizeRequestHost, readStoreHost, type StoreHostTable } from './hosts.ts';
+import { normalizeRequestHost, readStoreHost } from './hosts.ts';
+import {
+  buildPageCacheKey,
+  CACHE_VERSIONS_PATH,
+  handleCacheVersionsRequest,
+  isPageCacheable,
+  readCachedPage,
+  readStoreVersion,
+  savePageInCache,
+  type PageCache,
+  type StoreVersionTable,
+} from './page-cache.ts';
 import {
   createPlatformApiClient,
   PlatformApiUnavailableError,
   type PlatformApiEnv,
+  type PlatformStore,
 } from './platform-api.ts';
 import { renderPlatformPage, type PlatformPage } from './platform-pages.ts';
 import { MARKET_PATH, readMarketChoice, readMarketCookie } from './market.ts';
@@ -24,12 +36,20 @@ import { DEFAULT_THEME } from '../themes/default/index.ts';
 
 /** The Worker's bindings and variables (`wrangler.jsonc`), and the API's (`PlatformApiEnv`). */
 export interface StorefrontEnv extends PlatformApiEnv {
-  /** Host name → store (Workers KV). */
-  readonly STORE_HOSTS: StoreHostTable;
+  /** Host name → store, and each store's page-cache version (Workers KV, ADR-0025). */
+  readonly STORE_HOSTS: StoreVersionTable;
+  /** The token the platform's worker sends new store versions with (P3-07). */
+  readonly CACHE_TOKEN?: string;
   /** The image service's origin, allowed by the page policy (space-separated when several). */
   readonly IMAGE_ORIGINS?: string;
   /** The admin's origin, the only one that may frame a theme preview (ADR-0022). */
   readonly ADMIN_ORIGIN?: string;
+}
+
+/** The edge cache and how to finish work after answering (the Worker's `ctx.waitUntil`). */
+export interface EdgeCache {
+  readonly pages: PageCache;
+  readonly waitUntil: (work: Promise<unknown>) => void;
 }
 
 /** Seconds a shopper is asked to wait before trying again when the API is down. */
@@ -146,11 +166,13 @@ async function buildPageResponse(
  * answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the
  * theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints.
  * `/market` chooses the shopper's market, and `/search/suggest` answers the search island
- * (P3-05a).
+ * (P3-05a). Pages everyone sees come from the edge cache when kept (P3-07).
  *
  * @param request - The request.
  * @param env - The Worker's bindings.
  * @param fetcher - The fetch the API client uses (the runtime's; tests pass a fake).
+ * @param edge - The edge cache (P3-07, ADR-0025): pages everyone sees are kept there under
+ *   the store's version. Without it every page is rendered.
  * @returns The response.
  * @see createPlatformApiClient - the store's read.
  * @see normalizeRequestHost - the host rules.
@@ -164,12 +186,17 @@ export async function handleStorefrontRequest(
   request: Request,
   env: StorefrontEnv,
   fetcher: typeof fetch = (input, init) => fetch(input, init),
+  edge?: EdgeCache,
 ): Promise<Response> {
   const url = new URL(request.url);
   const context = {
     secure: url.protocol === 'https:',
     imageOrigins: (env.IMAGE_ORIGINS ?? '').split(' ').filter(Boolean),
   };
+  // New store versions from the platform's worker (P3-07), on any host.
+  if (url.pathname === CACHE_VERSIONS_PATH) {
+    return handleCacheVersionsRequest(request, env.STORE_HOSTS, env.CACHE_TOKEN);
+  }
   const posting = request.method === 'POST' && url.pathname === PASSWORD_PATH;
   if (request.method !== 'GET' && request.method !== 'HEAD' && !posting) {
     return buildResponse(null, { status: 405, headers: { Allow: 'GET, HEAD' } }, context);
@@ -201,11 +228,46 @@ export async function handleStorefrontRequest(
       context,
     );
   }
+  const preview = readThemePreviewToken(request, url);
+  const access = readStoreAccessToken(request);
+  // The page cache (ADR-0025): never for a form, a preview or a visitor let in, whose pages
+  // differ from everyone's.
+  const cacheKey =
+    edge && !posting && !preview && !access
+      ? buildPageCacheKey({
+          storeId: store.storeId,
+          version: await readStoreVersion(env.STORE_HOSTS, store.storeId),
+          market: readMarketCookie(request).market,
+          url,
+        })
+      : null;
+  if (edge && cacheKey) {
+    const kept = await readCachedPage(edge.pages, cacheKey, request.method);
+    if (kept) return kept;
+  }
+  /**
+   * Keeps a rendered answer for the next shoppers when it is everyone's: an open store, no
+   * draft, nothing set in a cookie.
+   *
+   * @param response - The answer.
+   * @param shown - The store as read.
+   * @returns The answer, marked as missed or bypassed.
+   */
+  const saveForShoppers = (response: Response, shown: PlatformStore): Response => {
+    const kept =
+      edge !== undefined &&
+      cacheKey !== null &&
+      request.method === 'GET' &&
+      !shown.locked &&
+      !shown.theme.preview &&
+      isPageCacheable(response);
+    if (kept) edge.waitUntil(savePageInCache(edge.pages, cacheKey, response));
+    response.headers.set('X-Store-Cache', kept ? 'miss' : 'bypass');
+    return response;
+  };
   try {
     const api = createPlatformApiClient(env, fetcher);
     const pathLocale = readPathLocale(url.pathname);
-    const preview = readThemePreviewToken(request, url);
-    const access = readStoreAccessToken(request);
     const found = await api.readStore(store.storeId, {
       ...readMarketCookie(request),
       ...(pathLocale ? { locale: pathLocale } : {}),
@@ -250,10 +312,13 @@ export async function handleStorefrontRequest(
         route.locale,
         url,
       );
-      return buildResponse(
-        request.method === 'HEAD' ? null : JSON.stringify(suggestions),
-        { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
-        context,
+      return saveForShoppers(
+        buildResponse(
+          request.method === 'HEAD' ? null : JSON.stringify(suggestions),
+          { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
+          context,
+        ),
+        found,
       );
     }
     const page = await renderStorefrontPage(api, DEFAULT_THEME, found, url, {
@@ -274,7 +339,7 @@ export async function handleStorefrontRequest(
     // A draft the platform agreed to show: never indexed, framed by the admin alone, and kept
     // in a cookie while the merchant moves around the frame (ADR-0022).
     const previewing = found.theme.preview && preview !== null;
-    return buildResponse(
+    const pageResponse = buildResponse(
       request.method === 'HEAD' ? null : page.html,
       {
         status: page.status,
@@ -304,6 +369,7 @@ export async function handleStorefrontRequest(
         ...(previewing && env.ADMIN_ORIGIN ? { frameAncestors: [env.ADMIN_ORIGIN] } : {}),
       },
     );
+    return saveForShoppers(pageResponse, found);
   } catch (error) {
     if (!(error instanceof PlatformApiUnavailableError)) throw error;
     console.error(error.message);

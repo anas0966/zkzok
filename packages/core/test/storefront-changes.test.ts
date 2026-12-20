@@ -1,0 +1,146 @@
+// The storefront's outbox against the real test database (docs/tasks/P3-07-page-cache.md,
+// ADR-0025): every table a store's pages read has its triggers; a change notes its own store
+// only, a redirect visit notes nothing; the app's role cannot read the outbox; a published
+// version clears what it covered, and a refused one leaves it.
+import { sql } from 'drizzle-orm';
+import { describe, expect, it, vi } from 'vitest';
+import { createProduct } from '../src/modules/catalog/index.ts';
+import {
+  createRedirect,
+  listStorefrontChanges,
+  publishStorefrontVersions,
+  startStorefrontCachePublisher,
+  saveStorePreferences,
+  STOREFRONT_CHANGE_TABLES,
+  type StoreCacheVersion,
+} from '../src/modules/online-store/index.ts';
+import { recordRedirectVisit } from '../src/modules/online-store/redirects.ts';
+import { client, createCatalogStore } from './store-harness.ts';
+
+/** Tables with a store that pages never show: no trigger, on purpose. */
+const UNWATCHED_TABLES = [
+  'background_jobs',
+  'inventory_movements',
+  'product_imports',
+  'store_access',
+  'store_redirect_hits',
+  'store_role_assignments',
+  'storefront_changes',
+  'team_invitation_stores',
+  'theme_drafts',
+];
+
+/**
+ * Reads a store's last outbox row, or zero.
+ *
+ * @param storeId - The store.
+ * @returns The row's number.
+ */
+async function readLastChange(storeId: string): Promise<number> {
+  const changes = await listStorefrontChanges(client);
+  return changes.find((change) => change.storeId === storeId)?.lastChange ?? 0;
+}
+
+describe('the storefront outbox', () => {
+  it('watches every table with a store, except the ones pages never show', async () => {
+    const rows = await client.db.execute<{ table_name: string; triggers: number }>(sql`
+      select c.table_name,
+             (select count(*) from pg_trigger t
+               where t.tgrelid = ('public.' || c.table_name)::regclass
+                 and t.tgname like '%_storefront_%')::int as triggers
+      from information_schema.columns c
+      where c.table_schema = 'public' and c.column_name = 'store_id'
+      union
+      select 'stores', (select count(*) from pg_trigger t
+        where t.tgrelid = 'public.stores'::regclass and t.tgname like '%_storefront_%')::int
+      order by 1`);
+    const watched = rows.filter((row) => !UNWATCHED_TABLES.includes(row.table_name));
+    expect(watched.map((row) => row.table_name).sort()).toEqual(
+      [...STOREFRONT_CHANGE_TABLES].sort(),
+    );
+    for (const row of watched) expect(row.triggers, row.table_name).toBe(3);
+  });
+
+  it('notes a change for its own store only, and none for a redirect visit', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    const other = await createCatalogStore();
+    const otherBefore = await readLastChange(other.storeId);
+    const start = await readLastChange(storeId);
+    await createProduct(client, owner, storeId, {
+      title: 'Linen shirt',
+      variants: [{ priceMinor: 1000 }],
+    });
+    const afterProduct = await readLastChange(storeId);
+    expect(afterProduct).toBeGreaterThan(start);
+    await saveStorePreferences(client, owner, storeId, { autoRedirect: false });
+    const redirect = await createRedirect(client, owner, storeId, { from: '/old', to: '/new' });
+    const afterRedirect = await readLastChange(storeId);
+    expect(afterRedirect).toBeGreaterThan(afterProduct);
+    await recordRedirectVisit(client, storeId, redirect.id);
+    expect(await readLastChange(storeId)).toBe(afterRedirect);
+    expect(await readLastChange(other.storeId)).toBe(otherBefore);
+    // The app's role sees no row of the outbox itself.
+    const visible = await client.db.execute(sql`select count(*)::int as n from storefront_changes`);
+    expect(visible[0]).toEqual({ n: 0 });
+  });
+
+  it('clears what a published version covered, and keeps it when the Worker refuses', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    await createProduct(client, owner, storeId, {
+      title: 'Cotton dress',
+      variants: [{ priceMinor: 1500 }],
+    });
+    const refused = await publishStorefrontVersions(client, {
+      origin: 'http://storefront.test',
+      token: 'secret',
+      fetcher: () => Promise.resolve(new Response(null, { status: 503 })),
+    }).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(Error);
+    expect(await readLastChange(storeId)).toBeGreaterThan(0);
+
+    const sent: { url: string; auth: string | null; versions: StoreCacheVersion[] }[] = [];
+    await publishStorefrontVersions(client, {
+      origin: 'http://storefront.test',
+      token: 'secret',
+      fetcher: (input, init) => {
+        sent.push({
+          url: input instanceof Request ? input.url : input.toString(),
+          auth: new Headers(init?.headers).get('authorization'),
+          ...(JSON.parse(init?.body as string) as { versions: StoreCacheVersion[] }),
+        });
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    expect(sent[0]?.url).toBe('http://storefront.test/_platform/cache-versions');
+    expect(sent[0]?.auth).toBe('Bearer secret');
+    const mine = sent[0]?.versions.find((entry) => entry.storeId === storeId);
+    expect(mine?.version).toMatch(/^[0-9a-f]{16}$/u);
+    expect(await readLastChange(storeId)).toBe(0);
+  });
+
+  it('publishes on the trigger’s notification, without waiting for the next sweep', async () => {
+    const versions = new Map<string, string>();
+    const publisher = await startStorefrontCachePublisher(client, {
+      origin: 'http://storefront.test',
+      token: 'secret',
+      fetcher: (_input, init) => {
+        const body = JSON.parse(init?.body as string) as { versions: StoreCacheVersion[] };
+        for (const entry of body.versions) versions.set(entry.storeId, entry.version);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      },
+    });
+    try {
+      const { owner, storeId } = await createCatalogStore();
+      await vi.waitFor(() => {
+        expect(versions.has(storeId)).toBe(true);
+      });
+      const first = versions.get(storeId);
+      await saveStorePreferences(client, owner, storeId, { autoRedirect: false });
+      await vi.waitFor(() => {
+        expect(versions.get(storeId)).not.toBe(first);
+      });
+    } finally {
+      await publisher.stop();
+    }
+  });
+});

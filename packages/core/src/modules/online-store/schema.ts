@@ -14,6 +14,7 @@ import {
 } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import {
+  bigserial,
   boolean,
   date,
   foreignKey,
@@ -284,3 +285,20 @@ export const mediaAssetsThemeRead = createPublicReadPolicy(
   sql`${mediaAssets.status} = 'ready' and exists (select 1 from ${themeVersionMedia} where ${themeVersionMedia.mediaId} = ${mediaAssets.id})`,
   'public_theme_media_read',
 ).link(mediaAssets);
+
+/**
+ * The storefront's outbox (P3-07, ADR-0025): a row for each statement that changed what a
+ * store's pages show, written by the triggers of migration 0040 on the tables they read. The
+ * worker turns them into a new page-cache version for the store, then clears them. Only its
+ * owner reads it, through `list_storefront_changes` and `clear_storefront_changes`; the
+ * policy is in the migration.
+ */
+export const storefrontChanges = pgTable(
+  'storefront_changes',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    storeId: uuid('store_id').notNull(),
+    changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('storefront_changes_store_idx').on(table.storeId, table.id)],
+).enableRLS();

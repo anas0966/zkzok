@@ -25,12 +25,12 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [jobs](jobs.md) | 14 | 6 | [config](config.md), [core](core.md), [db](db.md), [permissions](permissions.md) |
 | [mail](mail.md) | 2 | 2 | [i18n](i18n.md) |
 | [media](media.md) | 14 | 6 | [config](config.md), [core](core.md), [db](db.md) |
-| [online-store](online-store.md) | 94 | 21 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [design-tokens](design-tokens.md), [identity](identity.md), [media](media.md), [permissions](permissions.md), [stores](stores.md) |
+| [online-store](online-store.md) | 99 | 22 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [design-tokens](design-tokens.md), [identity](identity.md), [media](media.md), [permissions](permissions.md), [stores](stores.md) |
 | [permissions](permissions.md) | 23 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [registry](registry.md) | 34 | 7 | — |
-| [storefront](storefront.md) | 33 | 17 | [i18n](i18n.md), [online-store](online-store.md), [stores](stores.md), [ui](ui.md) |
+| [storefront](storefront.md) | 40 | 18 | [i18n](i18n.md), [online-store](online-store.md), [stores](stores.md), [ui](ui.md) |
 | [stores](stores.md) | 28 | 7 | [accounts](accounts.md), [audit](audit.md), [core](core.md), [db](db.md), [i18n](i18n.md) |
 | [team](team.md) | 15 | 3 | [accounts](accounts.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |
 | [testing](testing.md) | 14 | 8 | — |
 | [ui](ui.md) | 62 | 28 | — |
-| [worker](worker.md) | 1 | 1 | [config](config.md), [core](core.md), [db](db.md), [jobs](jobs.md), [media](media.md) |
+| [worker](worker.md) | 1 | 1 | [config](config.md), [core](core.md), [db](db.md), [jobs](jobs.md), [media](media.md), [online-store](online-store.md) |

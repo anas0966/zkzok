@@ -147,3 +147,16 @@ export {
   type ConsentCategory,
   type TrackerProvider,
 } from './tracker-rules.ts';
+export {
+  clearStorefrontChange,
+  createStoreCacheVersion,
+  listStorefrontChanges,
+  publishStorefrontVersions,
+  startStorefrontCachePublisher,
+  STOREFRONT_CHANGE_CHANNEL,
+  STOREFRONT_CHANGE_TABLES,
+  type StoreCacheVersion,
+  type StorefrontCachePublisher,
+  type StorefrontCacheTarget,
+  type StorefrontChange,
+} from './storefront-changes.ts';

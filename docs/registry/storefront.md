@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-33 functions · calls into: i18n, online-store, stores, ui
+40 functions · calls into: i18n, online-store, stores, ui
 
 ### `buildAccentStyle`
 
@@ -68,6 +68,24 @@ buildNavigation(store: Pick<PlatformStore, 'menus'>, prefix: string, collections
 - **Calls:** —
 - **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 
+### `buildPageCacheKey`
+
+Builds a page's cache key from all that changes the page: the store and its version, the shopper's market, the path (with its language) and the query, sorted. Nothing else of the request is used, so nothing else may change the page (ADR-0025).
+
+```ts
+buildPageCacheKey(parts: { readonly storeId: string; readonly version: string; readonly market: string | undefined; readonly url: URL; }): string
+```
+
+- **File:** `apps/storefront/src/page-cache.ts:98`
+- **Param `parts`:** The store, its version, the market cookie's country, and the address.
+- **Param `parts.storeId`:** The store (from the host table, never the `Host` header).
+- **Param `parts.version`:** Its version.
+- **Param `parts.market`:** The shopper's market, if chosen.
+- **Param `parts.url`:** The page's address.
+- **Returns:** The key, an address only this cache uses.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
 ### `buildSearchSuggestions`
 
 Suggests products for a search in the store, in the page's language and market.
@@ -130,6 +148,21 @@ buildStoreHostKey(host: string): string
 - **Calls:** —
 - **Called by:** [`storefront.readStoreHost`](storefront.md#readstorehost)
 - **See:** `readStoreHost` — reads it.
+
+### `buildStoreVersionKey`
+
+The table key of a store's version.
+
+```ts
+buildStoreVersionKey(storeId: string): string
+```
+
+- **File:** `apps/storefront/src/page-cache.ts:67`
+- **Param `storeId`:** The store.
+- **Returns:** The key, e.g. `version:0190…`.
+- **Calls:** —
+- **Called by:** [`storefront.handleCacheVersionsRequest`](storefront.md#handlecacheversionsrequest), [`storefront.readStoreVersion`](storefront.md#readstoreversion)
+- **See:** `buildStoreHostKey` — the hosts' keys, in the same table.
 
 ### `buildThemePreviewCookie`
 
@@ -242,20 +275,38 @@ findSelectedVariant(variants: readonly V[], selected: readonly (string | undefin
 - **Calls:** —
 - **Called by:** [`storefront.chooseInitialVariant`](storefront.md#chooseinitialvariant), [`storefront.describeOptionChoices`](storefront.md#describeoptionchoices)
 
-### `handleStorefrontRequest`
+### `handleCacheVersionsRequest`
 
-Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a).
+Takes new store versions from the platform's worker (`publishStorefrontVersions`): POST with the shared `CACHE_TOKEN`, a small JSON body, store ids and versions of the right shape. Without a token configured the address does not exist.
 
 ```ts
-handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>
+handleCacheVersionsRequest(request: Request, table: StoreVersionTable, token: string | undefined): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:163`
+- **File:** `apps/storefront/src/page-cache.ts:211`
+- **Param `request`:** The request.
+- **Param `table`:** The `STORE_HOSTS` namespace.
+- **Param `token`:** `CACHE_TOKEN`, if configured.
+- **Returns:** 204 once written; 404, 405, 401, 413 or 400 otherwise.
+- **Calls:** [`storefront.buildStoreVersionKey`](storefront.md#buildstoreversionkey)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+- **See:** `readStoreVersion` — the reader.
+
+### `handleStorefrontRequest`
+
+Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a). Pages everyone sees come from the edge cache when kept (P3-07).
+
+```ts
+handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>
+```
+
+- **File:** `apps/storefront/src/handler.ts:185`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
+- **Param `edge`:** The edge cache (P3-07, ADR-0025): pages everyone sees are kept there under the store's version. Without it every page is rendered.
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`online-store.listTrackerSources`](online-store.md#listtrackersources), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`online-store.listTrackerSources`](online-store.md#listtrackersources), [`storefront.buildPageCacheKey`](storefront.md#buildpagecachekey), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.handleCacheVersionsRequest`](storefront.md#handlecacheversionsrequest), [`storefront.isPageCacheable`](storefront.md#ispagecacheable), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readCachedPage`](storefront.md#readcachedpage), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStoreVersion`](storefront.md#readstoreversion), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage), [`storefront.savePageInCache`](storefront.md#savepageincache)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
@@ -280,6 +331,20 @@ hashInlineStyle(text: string): Promise<string>
 - **Called by:** [`storefront.readThemeStyleHash`](storefront.md#readthemestylehash)
 - **See:** `readThemeStyleHash` — the theme's stylesheet, fingerprinted once.
 
+### `isPageCacheable`
+
+Tells whether a rendered response may be kept: a page or suggestions (200 or 404) that sets no cookie. The caller also leaves out locked stores, previews and visitors let in.
+
+```ts
+isPageCacheable(response: Response): boolean
+```
+
+- **File:** `apps/storefront/src/page-cache.ts:117`
+- **Param `response`:** The response.
+- **Returns:** Whether to keep it.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
 ### `normalizeRequestHost`
 
 Normalizes a request's host name for lookup: lower case, no trailing dot. Addresses and malformed names have no store.
@@ -291,6 +356,22 @@ normalizeRequestHost(hostname: string): string | null
 - **File:** `apps/storefront/src/hosts.ts:53`
 - **Param `hostname`:** The host of the request URL (`URL.hostname`, without port).
 - **Returns:** The normalized host, or null when no store can live there.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
+### `readCachedPage`
+
+Reads a kept page for a shopper: the browser must not keep it (the version decides freshness), a HEAD request gets the headers alone, and it says it came from the cache.
+
+```ts
+readCachedPage(cache: PageCache, key: string, method: string): Promise<Response | undefined>
+```
+
+- **File:** `apps/storefront/src/page-cache.ts:150`
+- **Param `cache`:** The edge cache.
+- **Param `key`:** The page's key.
+- **Param `method`:** `GET` or `HEAD`.
+- **Returns:** The page, or undefined.
 - **Calls:** —
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
@@ -433,6 +514,21 @@ readStoreHost(table: StoreHostTable, host: string): Promise<StoreHostRecord | nu
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `buildStoreHostKey` — the key.
 
+### `readStoreVersion`
+
+Reads a store's version; a store that never changed since the cache began has `0`.
+
+```ts
+readStoreVersion(table: StoreHostTable, storeId: string): Promise<string>
+```
+
+- **File:** `apps/storefront/src/page-cache.ts:78`
+- **Param `table`:** The `STORE_HOSTS` namespace.
+- **Param `storeId`:** The store.
+- **Returns:** The version.
+- **Calls:** [`storefront.buildStoreVersionKey`](storefront.md#buildstoreversionkey)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
 ### `readThemePreviewToken`
 
 Reads a preview token: the address's first, else the cookie's.
@@ -520,6 +616,22 @@ renderThemePage(theme: Theme, page: ThemePageName, context: ThemeContext, accent
 - **Called by:** [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
 - **See:** `buildAccentStyle` — the colour's stylesheet.
 - **See:** `readThemeStyleHash` — the stylesheet's fingerprint for the page's policy.
+
+### `savePageInCache`
+
+Keeps a copy of a response for an hour; the shopper's copy keeps its own headers.
+
+```ts
+savePageInCache(cache: PageCache, key: string, response: Response): Promise<void>
+```
+
+- **File:** `apps/storefront/src/page-cache.ts:131`
+- **Param `cache`:** The edge cache.
+- **Param `key`:** The page's key.
+- **Param `response`:** The response (its body is not read).
+- **Returns:** Resolves once kept.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `translateThemeText`
 

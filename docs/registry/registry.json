@@ -20822,6 +20822,32 @@
       ]
     },
     {
+      "id": "online-store.clearStorefrontChange",
+      "name": "clearStorefrontChange",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/storefront-changes.ts",
+      "line": 75,
+      "signature": "(client: DatabaseClient, change: StorefrontChange): Promise<number>",
+      "summary": "Clears a store's outbox rows up to the one its version was sent for; rows written since stay for the next pass.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "change",
+          "description": "The store and its last sent row."
+        }
+      ],
+      "returns": "How many rows were cleared.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.publishStorefrontVersions"
+      ]
+    },
+    {
       "id": "online-store.connectOnlineStoreToCatalog",
       "name": "connectOnlineStoreToCatalog",
       "module": "online-store",
@@ -21143,6 +21169,23 @@
       ],
       "calledBy": [
         "online-store.createPasswordAccess"
+      ]
+    },
+    {
+      "id": "online-store.createStoreCacheVersion",
+      "name": "createStoreCacheVersion",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/storefront-changes.ts",
+      "line": 91,
+      "signature": "(): string",
+      "summary": "Makes a new page-cache version: random, so a version never repeats, even when an older transaction commits after a newer one (ADR-0025).",
+      "params": [],
+      "returns": "16 hexadecimal characters.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.publishStorefrontVersions"
       ]
     },
     {
@@ -22130,6 +22173,28 @@
       ]
     },
     {
+      "id": "online-store.listStorefrontChanges",
+      "name": "listStorefrontChanges",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/storefront-changes.ts",
+      "line": 60,
+      "signature": "(client: DatabaseClient): Promise<StorefrontChange[]>",
+      "summary": "Lists the stores whose pages changed since their last version (at most 500 per pass).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (the app's role: the function reads as the owner)."
+        }
+      ],
+      "returns": "The stores, oldest change first.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "online-store.publishStorefrontVersions"
+      ]
+    },
+    {
       "id": "online-store.listThemeSettingsMedia",
       "name": "listThemeSettingsMedia",
       "module": "online-store",
@@ -22428,6 +22493,43 @@
       ],
       "calledBy": [
         "online-store.saveThemeDraft"
+      ]
+    },
+    {
+      "id": "online-store.publishStorefrontVersions",
+      "name": "publishStorefrontVersions",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/storefront-changes.ts",
+      "line": 118,
+      "signature": "(client: DatabaseClient, target: StorefrontCacheTarget): Promise<number>",
+      "summary": "Sends the changed stores' new versions to the Worker in one request, then clears what was sent. Nothing is cleared when the Worker does not accept them.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "target",
+          "description": "The Worker and its token."
+        }
+      ],
+      "returns": "How many stores got a new version.",
+      "throws": [
+        "Error when the Worker cannot be reached or refuses (the outbox stays)."
+      ],
+      "see": [
+        {
+          "target": "listStorefrontChanges",
+          "reason": "what changed."
+        }
+      ],
+      "calls": [
+        "online-store.clearStorefrontChange",
+        "online-store.createStoreCacheVersion",
+        "online-store.listStorefrontChanges"
+      ],
+      "calledBy": [
+        "online-store.startStorefrontCachePublisher"
       ]
     },
     {
@@ -23283,6 +23385,43 @@
       ],
       "calledBy": [
         "online-store.registerContentPageGraphql"
+      ]
+    },
+    {
+      "id": "online-store.startStorefrontCachePublisher",
+      "name": "startStorefrontCachePublisher",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/storefront-changes.ts",
+      "line": 159,
+      "signature": "(client: DatabaseClient, target: StorefrontCacheTarget, log: (message: string) => void = console.error): Promise<StorefrontCachePublisher>",
+      "summary": "Starts publishing versions: a pass on each trigger notification and every 30 seconds. Passes never overlap; a notification during a pass asks for one more after it. A failed pass is logged and retried by the next one.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "target",
+          "description": "The Worker and its token."
+        },
+        {
+          "name": "log",
+          "description": "Where failures go (the worker's logger)."
+        }
+      ],
+      "returns": "The publisher.",
+      "throws": [],
+      "see": [
+        {
+          "target": "publishStorefrontVersions",
+          "reason": "one pass."
+        }
+      ],
+      "calls": [
+        "online-store.publishStorefrontVersions"
+      ],
+      "calledBy": [
+        "worker.startJobWorker"
       ]
     },
     {
@@ -25628,6 +25767,44 @@
       ]
     },
     {
+      "id": "storefront.buildPageCacheKey",
+      "name": "buildPageCacheKey",
+      "module": "storefront",
+      "file": "apps/storefront/src/page-cache.ts",
+      "line": 98,
+      "signature": "(parts: { readonly storeId: string; readonly version: string; readonly market: string | undefined; readonly url: URL; }): string",
+      "summary": "Builds a page's cache key from all that changes the page: the store and its version, the shopper's market, the path (with its language) and the query, sorted. Nothing else of the request is used, so nothing else may change the page (ADR-0025).",
+      "params": [
+        {
+          "name": "parts",
+          "description": "The store, its version, the market cookie's country, and the address."
+        },
+        {
+          "name": "parts.storeId",
+          "description": "The store (from the host table, never the `Host` header)."
+        },
+        {
+          "name": "parts.version",
+          "description": "Its version."
+        },
+        {
+          "name": "parts.market",
+          "description": "The shopper's market, if chosen."
+        },
+        {
+          "name": "parts.url",
+          "description": "The page's address."
+        }
+      ],
+      "returns": "The key, an address only this cache uses.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.buildSearchSuggestions",
       "name": "buildSearchSuggestions",
       "module": "storefront",
@@ -25742,6 +25919,34 @@
       "calls": [],
       "calledBy": [
         "storefront.readStoreHost"
+      ]
+    },
+    {
+      "id": "storefront.buildStoreVersionKey",
+      "name": "buildStoreVersionKey",
+      "module": "storefront",
+      "file": "apps/storefront/src/page-cache.ts",
+      "line": 67,
+      "signature": "(storeId: string): string",
+      "summary": "The table key of a store's version.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key, e.g. `version:0190…`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildStoreHostKey",
+          "reason": "the hosts' keys, in the same table."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleCacheVersionsRequest",
+        "storefront.readStoreVersion"
       ]
     },
     {
@@ -25952,13 +26157,50 @@
       ]
     },
     {
+      "id": "storefront.handleCacheVersionsRequest",
+      "name": "handleCacheVersionsRequest",
+      "module": "storefront",
+      "file": "apps/storefront/src/page-cache.ts",
+      "line": 211,
+      "signature": "(request: Request, table: StoreVersionTable, token: string | undefined): Promise<Response>",
+      "summary": "Takes new store versions from the platform's worker (`publishStorefrontVersions`): POST with the shared `CACHE_TOKEN`, a small JSON body, store ids and versions of the right shape. Without a token configured the address does not exist.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request."
+        },
+        {
+          "name": "table",
+          "description": "The `STORE_HOSTS` namespace."
+        },
+        {
+          "name": "token",
+          "description": "`CACHE_TOKEN`, if configured."
+        }
+      ],
+      "returns": "204 once written; 404, 405, 401, 413 or 400 otherwise.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreVersion",
+          "reason": "the reader."
+        }
+      ],
+      "calls": [
+        "storefront.buildStoreVersionKey"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.handleStorefrontRequest",
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 163,
-      "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): Promise<Response>",
-      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a).",
+      "line": 185,
+      "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>",
+      "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a). Pages everyone sees come from the edge cache when kept (P3-07).",
       "params": [
         {
           "name": "request",
@@ -25971,6 +26213,10 @@
         {
           "name": "fetcher",
           "description": "The fetch the API client uses (the runtime's; tests pass a fake)."
+        },
+        {
+          "name": "edge",
+          "description": "The edge cache (P3-07, ADR-0025): pages everyone sees are kept there under the store's version. Without it every page is rendered."
         }
       ],
       "returns": "The response.",
@@ -26009,19 +26255,25 @@
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale",
         "online-store.listTrackerSources",
+        "storefront.buildPageCacheKey",
         "storefront.buildSearchSuggestions",
         "storefront.buildStoreAccessCookie",
         "storefront.buildThemePreviewCookie",
         "storefront.createPlatformApiClient",
+        "storefront.handleCacheVersionsRequest",
+        "storefront.isPageCacheable",
         "storefront.normalizeRequestHost",
+        "storefront.readCachedPage",
         "storefront.readMarketChoice",
         "storefront.readMarketCookie",
         "storefront.readPathLocale",
         "storefront.readStoreAccessToken",
         "storefront.readStoreHost",
+        "storefront.readStoreVersion",
         "storefront.readStorefrontRoute",
         "storefront.readThemePreviewToken",
-        "storefront.renderStorefrontPage"
+        "storefront.renderStorefrontPage",
+        "storefront.savePageInCache"
       ],
       "calledBy": []
     },
@@ -26053,6 +26305,28 @@
       ]
     },
     {
+      "id": "storefront.isPageCacheable",
+      "name": "isPageCacheable",
+      "module": "storefront",
+      "file": "apps/storefront/src/page-cache.ts",
+      "line": 117,
+      "signature": "(response: Response): boolean",
+      "summary": "Tells whether a rendered response may be kept: a page or suggestions (200 or 404) that sets no cookie. The caller also leaves out locked stores, previews and visitors let in.",
+      "params": [
+        {
+          "name": "response",
+          "description": "The response."
+        }
+      ],
+      "returns": "Whether to keep it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.normalizeRequestHost",
       "name": "normalizeRequestHost",
       "module": "storefront",
@@ -26067,6 +26341,36 @@
         }
       ],
       "returns": "The normalized host, or null when no store can live there.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readCachedPage",
+      "name": "readCachedPage",
+      "module": "storefront",
+      "file": "apps/storefront/src/page-cache.ts",
+      "line": 150,
+      "signature": "(cache: PageCache, key: string, method: string): Promise<Response | undefined>",
+      "summary": "Reads a kept page for a shopper: the browser must not keep it (the version decides freshness), a HEAD request gets the headers alone, and it says it came from the cache.",
+      "params": [
+        {
+          "name": "cache",
+          "description": "The edge cache."
+        },
+        {
+          "name": "key",
+          "description": "The page's key."
+        },
+        {
+          "name": "method",
+          "description": "`GET` or `HEAD`."
+        }
+      ],
+      "returns": "The page, or undefined.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -26333,6 +26637,34 @@
       ]
     },
     {
+      "id": "storefront.readStoreVersion",
+      "name": "readStoreVersion",
+      "module": "storefront",
+      "file": "apps/storefront/src/page-cache.ts",
+      "line": 78,
+      "signature": "(table: StoreHostTable, storeId: string): Promise<string>",
+      "summary": "Reads a store's version; a store that never changed since the cache began has `0`.",
+      "params": [
+        {
+          "name": "table",
+          "description": "The `STORE_HOSTS` namespace."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The version.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "storefront.buildStoreVersionKey"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.readThemePreviewToken",
       "name": "readThemePreviewToken",
       "module": "storefront",
@@ -26529,6 +26861,36 @@
       "calls": [],
       "calledBy": [
         "storefront.renderStorefrontPage"
+      ]
+    },
+    {
+      "id": "storefront.savePageInCache",
+      "name": "savePageInCache",
+      "module": "storefront",
+      "file": "apps/storefront/src/page-cache.ts",
+      "line": 131,
+      "signature": "(cache: PageCache, key: string, response: Response): Promise<void>",
+      "summary": "Keeps a copy of a response for an hour; the shopper's copy keeps its own headers.",
+      "params": [
+        {
+          "name": "cache",
+          "description": "The edge cache."
+        },
+        {
+          "name": "key",
+          "description": "The page's key."
+        },
+        {
+          "name": "response",
+          "description": "The response (its body is not read)."
+        }
+      ],
+      "returns": "Resolves once kept.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
       ]
     },
     {
@@ -29874,9 +30236,9 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 23,
+      "line": 25,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
-      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal and runs until a stop signal.",
+      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07) and runs until a stop signal.",
       "params": [
         {
           "name": "environment",
@@ -29891,6 +30253,10 @@
         {
           "target": "createJobWorker",
           "reason": "the worker."
+        },
+        {
+          "target": "startStorefrontCachePublisher",
+          "reason": "the page-cache versions."
         }
       ],
       "calls": [
@@ -29900,7 +30266,8 @@
         "db.createDatabaseClient",
         "jobs.readTemporalConfig",
         "media.createS3MediaStorage",
-        "media.readMediaConfig"
+        "media.readMediaConfig",
+        "online-store.startStorefrontCachePublisher"
       ],
       "calledBy": []
     }
@@ -30053,7 +30420,8 @@
       "core",
       "db",
       "jobs",
-      "media"
+      "media",
+      "online-store"
     ]
   }
 }

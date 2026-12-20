@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-94 functions · calls into: audit, catalog, core, db, design-tokens, identity, media, permissions, stores
+99 functions · calls into: audit, catalog, core, db, design-tokens, identity, media, permissions, stores
 
 ### `buildImageSources`
 
@@ -180,6 +180,21 @@ chooseVariantPrices(variants: readonly PricedVariant[], marketPrices: readonly M
 - **Calls:** —
 - **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
 
+### `clearStorefrontChange`
+
+Clears a store's outbox rows up to the one its version was sent for; rows written since stay for the next pass.
+
+```ts
+clearStorefrontChange(client: DatabaseClient, change: StorefrontChange): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:75`
+- **Param `client`:** The database client.
+- **Param `change`:** The store and its last sent row.
+- **Returns:** How many rows were cleared.
+- **Calls:** —
+- **Called by:** [`online-store.publishStorefrontVersions`](online-store.md#publishstorefrontversions)
+
 ### `connectOnlineStoreToCatalog`
 
 Connects the online store to the catalog: a product's changed address redirects (P3-06d). Called once at start-up wherever products are saved; calling again changes nothing.
@@ -333,6 +348,19 @@ createStoreAccessToken(key: Buffer, storeId: string, passwordHash: string): { re
 - **Calls:** [`online-store.createStoreToken`](online-store.md#createstoretoken)
 - **Called by:** [`online-store.createPasswordAccess`](online-store.md#createpasswordaccess)
 - **See:** `verifyStoreAccessToken` — its check.
+
+### `createStoreCacheVersion`
+
+Makes a new page-cache version: random, so a version never repeats, even when an older transaction commits after a newer one (ADR-0025).
+
+```ts
+createStoreCacheVersion(): string
+```
+
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:91`
+- **Returns:** 16 hexadecimal characters.
+- **Calls:** —
+- **Called by:** [`online-store.publishStorefrontVersions`](online-store.md#publishstorefrontversions)
 
 ### `createStoreToken`
 
@@ -814,6 +842,20 @@ listRedirects(client: DatabaseClient, userId: string, storeId: string, query: { 
 - **Calls:** [`catalog.escapeLikePattern`](catalog.md#escapelikepattern), [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.requireStoreSettingsAccess`](online-store.md#requirestoresettingsaccess)
 - **Called by:** [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
 
+### `listStorefrontChanges`
+
+Lists the stores whose pages changed since their last version (at most 500 per pass).
+
+```ts
+listStorefrontChanges(client: DatabaseClient): Promise<StorefrontChange[]>
+```
+
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:60`
+- **Param `client`:** The database client (the app's role: the function reads as the owner).
+- **Returns:** The stores, oldest change first.
+- **Calls:** —
+- **Called by:** [`online-store.publishStorefrontVersions`](online-store.md#publishstorefrontversions)
+
 ### `listThemeSettingsMedia`
 
 Lists the images settings use, so they can be checked as the store's own and opened to the public with the published version.
@@ -982,6 +1024,23 @@ parseThemeSettings(input: unknown): ThemeSettings
 - **Throws:** ThemeError `VALIDATION` naming the field (`hero.heading.ar`).
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
 - **Called by:** [`online-store.saveThemeDraft`](online-store.md#savethemedraft)
+
+### `publishStorefrontVersions`
+
+Sends the changed stores' new versions to the Worker in one request, then clears what was sent. Nothing is cleared when the Worker does not accept them.
+
+```ts
+publishStorefrontVersions(client: DatabaseClient, target: StorefrontCacheTarget): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:118`
+- **Param `client`:** The database client.
+- **Param `target`:** The Worker and its token.
+- **Returns:** How many stores got a new version.
+- **Throws:** Error when the Worker cannot be reached or refuses (the outbox stays).
+- **Calls:** [`online-store.clearStorefrontChange`](online-store.md#clearstorefrontchange), [`online-store.createStoreCacheVersion`](online-store.md#createstorecacheversion), [`online-store.listStorefrontChanges`](online-store.md#liststorefrontchanges)
+- **Called by:** [`online-store.startStorefrontCachePublisher`](online-store.md#startstorefrontcachepublisher)
+- **See:** `listStorefrontChanges` — what changed.
 
 ### `publishTheme`
 
@@ -1398,6 +1457,23 @@ setContentPagesPublished(client: DatabaseClient, userId: string, storeId: string
 - **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`online-store.parseContentPageIds`](online-store.md#parsecontentpageids)
 - **Called by:** [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+
+### `startStorefrontCachePublisher`
+
+Starts publishing versions: a pass on each trigger notification and every 30 seconds. Passes never overlap; a notification during a pass asks for one more after it. A failed pass is logged and retried by the next one.
+
+```ts
+startStorefrontCachePublisher(client: DatabaseClient, target: StorefrontCacheTarget, log: (message: string) => void = console.error): Promise<StorefrontCachePublisher>
+```
+
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:159`
+- **Param `client`:** The database client.
+- **Param `target`:** The Worker and its token.
+- **Param `log`:** Where failures go (the worker's logger).
+- **Returns:** The publisher.
+- **Calls:** [`online-store.publishStorefrontVersions`](online-store.md#publishstorefrontversions)
+- **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
+- **See:** `publishStorefrontVersions` — one pass.
 
 ### `translateContentPage`
 

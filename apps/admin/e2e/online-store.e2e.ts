@@ -324,3 +324,28 @@ test('an owner adds a pixel; the store loads it only after the shopper accepts',
     .toEqual(['https://www.googletagmanager.com/gtag/js?id=G-8XK2PQ4LMN']);
   await shopperContext.close();
 });
+
+test('a store page comes from the edge cache until the merchant changes something', async ({
+  page,
+  browser,
+}) => {
+  const { storeId, storefrontUrl } = await openStoreWithStorefront(page);
+  const shopper = await browser.newPage();
+  // The first visit renders and keeps the page; the next ones read it (P3-07, ADR-0025).
+  await shopper.goto(storefrontUrl);
+  await expect.poll(async () => (await shopper.reload())?.headers()['x-store-cache']).toBe('hit');
+
+  // A change in the admin gives the store a new version: the next visit renders afresh.
+  await requestGraphqlAsPage(
+    page,
+    'mutation ($storeId: ID!) { saveStorePreferences(storeId: $storeId, input: { homeTitle: { ar: "عنوان جديد", en: "A new title" } }) { autoRedirect } }',
+    { storeId },
+  );
+  await expect
+    .poll(async () => {
+      await shopper.reload();
+      return shopper.title();
+    })
+    .toMatch(/^(عنوان جديد|A new title)$/u);
+  await shopper.close();
+});

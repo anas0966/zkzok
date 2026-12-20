@@ -119,6 +119,10 @@ async function listTenantTables(): Promise<TenantTable[]> {
   }));
 }
 
+// Tables no tenant reads, not even its own rows: the storefront's outbox (P3-07, ADR-0025),
+// read only by its owner's functions. The leak probes still run on them.
+const OWNER_ONLY_TABLES: readonly string[] = ['storefront_changes'];
+
 // The id a tenant table's owner column holds for a tenant.
 const readOwnerId = (tenant: Tenant, { column }: TenantTable) =>
   column === 'store_id' ? tenant.storeId : tenant.accountId;
@@ -328,6 +332,7 @@ describe('tenant isolation sweep', () => {
   it('seeds a row of account A in every tenant table, visible to A itself', async () => {
     const empty: string[] = [];
     for (const tenantTable of await listTenantTables()) {
+      if (OWNER_ONLY_TABLES.includes(tenantTable.table)) continue;
       const column = sql.identifier(tenantTable.column);
       const seen = await touchAsTenant(
         a,
