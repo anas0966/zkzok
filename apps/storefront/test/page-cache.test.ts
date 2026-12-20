@@ -103,6 +103,14 @@ describe('the page cache', () => {
       headers: { Cookie: 'market=SA' },
     });
     expect(market.state).toBe('miss');
+
+    // A page asked over plain HTTP names its own addresses (canonical, P3-09): it is never
+    // given to a visitor over HTTPS (P3-11).
+    const plain = await send('http://shop.example/?a=1&b=2');
+    expect(plain.state).toBe('miss');
+    const secure = await send('https://shop.example/?a=1&b=2');
+    expect(secure.state).toBe('hit');
+    expect(secure.body).not.toContain('http://shop.example');
   });
 
   it('reads a page again once the store has a new version', async () => {
@@ -237,7 +245,7 @@ describe('store updates', () => {
 });
 
 describe('buildPageCacheKey', () => {
-  it('names the store, its version, the market, the path and the sorted query', () => {
+  it('names the store, its version, the market, the address and the sorted query', () => {
     expect(
       buildPageCacheKey({
         storeId: STORE_ID,
@@ -246,7 +254,7 @@ describe('buildPageCacheKey', () => {
         url: new URL('https://shop.example/en/collections/sale?sort=price&page=2'),
       }),
     ).toBe(
-      `https://page-cache.invalid/${STORE_ID}/${VERSION}/SA/en/collections/sale?page=2&sort=price`,
+      `https://page-cache.invalid/${STORE_ID}/${VERSION}/SA/https/shop.example/en/collections/sale?page=2&sort=price`,
     );
   });
 });

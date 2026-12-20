@@ -168,6 +168,10 @@ describe('a store’s domains', () => {
     const hostname = `shop-${randomUUID().slice(0, 8)}.example.jo`;
     const added = await addStoreDomain(deps, owner, storeId, hostname);
     expect(added).toMatchObject({ hostname, status: 'pending', primary: false });
+    // Until it is connected, the storefront does not answer for it (P3-11).
+    expect((await listStoreHosts(client, storeId, deps.buildFreeHost)).hosts).not.toContain(
+      hostname,
+    );
     expect(added.records.map((record) => [record.type, record.state])).toEqual([
       ['TXT', 'missing'],
       ['CNAME', 'missing'],

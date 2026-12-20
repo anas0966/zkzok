@@ -40,10 +40,11 @@ export const MENU_PLACEMENTS = ['header', 'footer', 'none'] as const;
 export type MenuPlacement = (typeof MENU_PLACEMENTS)[number];
 
 /**
- * A link a merchant writes: a web address (`https://…`, `http://…`) or a path of the store
- * (`/…`, not `//…`, which would leave it). Nothing else (`javascript:`, `data:`…).
+ * A link a merchant writes, in a menu or as a redirect's target: a web address (`https://…`,
+ * `http://…`) or a path of the store (`/…`). Not `//…` nor `/\…`, which browsers read as
+ * another host (P3-11), and nothing else (`javascript:`, `data:`…).
  */
-const CUSTOM_URL = /^(?:https?:\/\/[^\s/][^\s]*|\/(?!\/)[^\s]*)$/u;
+export const LINK_TARGET = /^(?:https?:\/\/[^\s/\\][^\s]*|\/(?![/\\])[^\s]*)$/u;
 
 /** Where an item goes: a page of the store by kind, an item of it by id, or an address. */
 const MENU_LINK = z.discriminatedUnion('type', [
@@ -51,7 +52,7 @@ const MENU_LINK = z.discriminatedUnion('type', [
   z.strictObject({ type: z.enum(['collection', 'product', 'page']), id: z.uuid() }),
   z.strictObject({
     type: z.literal('url'),
-    url: z.string().trim().max(MENU_LIMITS.urlLength).regex(CUSTOM_URL),
+    url: z.string().trim().max(MENU_LIMITS.urlLength).regex(LINK_TARGET),
   }),
 ]);
 

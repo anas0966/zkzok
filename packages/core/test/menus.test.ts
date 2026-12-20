@@ -120,7 +120,14 @@ describe('saving menus', () => {
         placement: 'none',
         items: items as never,
       });
-    for (const url of ['javascript:alert(1)', '//evil.test/x', 'data:text/html,x', 'ftp://x']) {
+    // `/\` reads as `//` in browsers: a link that looks local but leaves the store (P3-11).
+    for (const url of [
+      'javascript:alert(1)',
+      '//evil.test/x',
+      '/\\evil.test/x',
+      'data:text/html,x',
+      'ftp://x',
+    ]) {
       expect(
         await catchMenuError(save([{ title: { ar: 'x' }, link: { type: 'url', url } }])),
       ).toEqual(['VALIDATION', 'items.0.link.url']);

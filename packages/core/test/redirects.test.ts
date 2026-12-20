@@ -87,7 +87,7 @@ describe('managing redirects', () => {
         createRedirect(client, owner, storeId, { from: '/a', to: '/a/' }),
       ),
     ).toEqual(['VALIDATION', 'to']);
-    for (const to of ['javascript:alert(1)', '//evil.test', 'ftp://x']) {
+    for (const to of ['javascript:alert(1)', '//evil.test', '/\\evil.test', 'ftp://x']) {
       expect(
         await catchStoreSettingsError(createRedirect(client, owner, storeId, { from: '/b', to })),
       ).toEqual(['VALIDATION', 'to']);

@@ -7,6 +7,7 @@ import { TRACKER_PROVIDERS } from './tracker-rules.ts';
 import { z } from 'zod';
 import { parseServiceInput, ServiceError } from '../../errors.ts';
 import { createLocalizedTexts } from './localized-texts.ts';
+import { LINK_TARGET } from './menu-rules.ts';
 
 /** Why a redirect or preferences request was refused. */
 export type StoreSettingsErrorCode =
@@ -32,9 +33,6 @@ export const REDIRECT_SOURCES = ['manual', 'import', 'automatic'] as const;
 
 /** One source. */
 export type RedirectSource = (typeof REDIRECT_SOURCES)[number];
-
-/** A target the merchant wrote: an address (`https://…`) or a path of the store (not `//…`). */
-const REDIRECT_TARGET = /^(?:https?:\/\/[^\s/][^\s]*|\/(?!\/)[^\s]*)$/u;
 
 /**
  * Normalizes an old path so it compares with the paths shoppers ask: trimmed, without its
@@ -76,7 +74,7 @@ export function parseRedirectInput(input: RedirectInput): {
   const fromPath = normalizeRedirectPath(input.from);
   if (fromPath === null) throw new StoreSettingsError('VALIDATION', 'from');
   const toPath = input.to.trim();
-  if (toPath.length > REDIRECT_LIMITS.pathLength || !REDIRECT_TARGET.test(toPath)) {
+  if (toPath.length > REDIRECT_LIMITS.pathLength || !LINK_TARGET.test(toPath)) {
     throw new StoreSettingsError('VALIDATION', 'to');
   }
   // A path of the store kept as written (with its query); one that is the old path loops.

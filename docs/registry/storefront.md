@@ -84,13 +84,13 @@ buildNavigation(store: Pick<PlatformStore, 'menus'>, prefix: string, collections
 
 ### `buildPageCacheKey`
 
-Builds a page's cache key from all that changes the page: the store and its version, the shopper's market, the path (with its language) and the query, sorted. Nothing else of the request is used, so nothing else may change the page (ADR-0025).
+Builds a page's cache key from all that changes the page: the store and its version, the shopper's market, the address it was asked at (scheme and host: pages name their own address since P3-09, P3-11), the path (with its language) and the query, sorted. Nothing else of the request is used, so nothing else may change the page (ADR-0025).
 
 ```ts
 buildPageCacheKey(parts: { readonly storeId: string; readonly version: string; readonly market: string | undefined; readonly url: URL; }): string
 ```
 
-- **File:** `apps/storefront/src/page-cache.ts:113`
+- **File:** `apps/storefront/src/page-cache.ts:114`
 - **Param `parts`:** The store, its version, the market cookie's country, and the address.
 - **Param `parts.storeId`:** The store (from the host table, never the `Host` header).
 - **Param `parts.version`:** Its version.
@@ -383,7 +383,7 @@ Takes store updates from the platform's worker (`publishStorefrontVersions`): ea
 handleStoreUpdatesRequest(request: Request, table: StoreVersionTable, token: string | undefined): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/page-cache.ts:259`
+- **File:** `apps/storefront/src/page-cache.ts:261`
 - **Param `request`:** The request.
 - **Param `table`:** The `STORE_HOSTS` namespace.
 - **Param `token`:** `CACHE_TOKEN`, if configured.
@@ -416,7 +416,7 @@ Tells whether a rendered response may be kept: a page or suggestions (200 or 404
 isPageCacheable(response: Response): boolean
 ```
 
-- **File:** `apps/storefront/src/page-cache.ts:132`
+- **File:** `apps/storefront/src/page-cache.ts:134`
 - **Param `response`:** The response.
 - **Returns:** Whether to keep it.
 - **Calls:** —
@@ -444,7 +444,7 @@ Reads a kept page for a shopper: the browser must not keep it (the version decid
 readCachedPage(cache: PageCache, key: string, method: string): Promise<Response | undefined>
 ```
 
-- **File:** `apps/storefront/src/page-cache.ts:165`
+- **File:** `apps/storefront/src/page-cache.ts:167`
 - **Param `cache`:** The edge cache.
 - **Param `key`:** The page's key.
 - **Param `method`:** `GET` or `HEAD`.
@@ -782,7 +782,7 @@ Keeps a copy of a response for an hour; the shopper's copy keeps its own headers
 savePageInCache(cache: PageCache, key: string, response: Response): Promise<void>
 ```
 
-- **File:** `apps/storefront/src/page-cache.ts:146`
+- **File:** `apps/storefront/src/page-cache.ts:148`
 - **Param `cache`:** The edge cache.
 - **Param `key`:** The page's key.
 - **Param `response`:** The response (its body is not read).

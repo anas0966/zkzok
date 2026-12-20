@@ -100,8 +100,9 @@ export async function readStoreVersion(table: StoreHostTable, storeId: string): 
 
 /**
  * Builds a page's cache key from all that changes the page: the store and its version, the
- * shopper's market, the path (with its language) and the query, sorted. Nothing else of the
- * request is used, so nothing else may change the page (ADR-0025).
+ * shopper's market, the address it was asked at (scheme and host: pages name their own
+ * address since P3-09, P3-11), the path (with its language) and the query, sorted. Nothing
+ * else of the request is used, so nothing else may change the page (ADR-0025).
  *
  * @param parts - The store, its version, the market cookie's country, and the address.
  * @param parts.storeId - The store (from the host table, never the `Host` header).
@@ -119,7 +120,8 @@ export function buildPageCacheKey(parts: {
   const query = new URLSearchParams(parts.url.searchParams);
   query.sort();
   const search = query.toString();
-  return `https://page-cache.invalid/${parts.storeId}/${parts.version}/${parts.market ?? '-'}${parts.url.pathname}${search ? `?${search}` : ''}`;
+  const scheme = parts.url.protocol.replace(':', '');
+  return `https://page-cache.invalid/${parts.storeId}/${parts.version}/${parts.market ?? '-'}/${scheme}/${parts.url.host}${parts.url.pathname}${search ? `?${search}` : ''}`;
 }
 
 /**

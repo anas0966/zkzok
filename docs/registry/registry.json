@@ -21328,7 +21328,7 @@
       "name": "buildMenuLinks",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/menu-rules.ts",
-      "line": 211,
+      "line": 212,
       "signature": "(menu: { readonly title: LocalizedTexts; readonly items: readonly MenuItem[] }, paths: MenuTargetPaths, locale: string, defaultLocale: string): StorefrontMenu",
       "summary": "Builds a menu's links for a shopper: titles in their language (or the store's), and only links they may follow; an item whose target is gone or hidden drops with its children.",
       "params": [
@@ -21461,7 +21461,7 @@
       "name": "checkMenuLanguages",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/menu-rules.ts",
-      "line": 134,
+      "line": 135,
       "signature": "(menu: ParsedMenu, store: StoreLanguages): void",
       "summary": "Checks a menu's titles against the store's languages: none in a language it does not offer, and each in its own.",
       "params": [
@@ -22846,7 +22846,7 @@
       "name": "listMenuTargetIds",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/menu-rules.ts",
-      "line": 161,
+      "line": 162,
       "signature": "(menus: readonly (readonly MenuItem[])[]): MenuTargetIds",
       "summary": "Lists the collections, products and pages menus link to.",
       "params": [
@@ -23137,7 +23137,7 @@
       "name": "normalizeRedirectPath",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/redirect-rules.ts",
-      "line": 46,
+      "line": 44,
       "signature": "(path: string): string | null",
       "summary": "Normalizes an old path so it compares with the paths shoppers ask: trimmed, without its query or fragment, decoded (`/قميص`), and without a trailing `/` (except the home page).",
       "params": [
@@ -23219,7 +23219,7 @@
       "name": "parseMenuInput",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/menu-rules.ts",
-      "line": 103,
+      "line": 104,
       "signature": "(input: MenuInput): ParsedMenu",
       "summary": "Validates a menu's input, naming the first field at fault.",
       "params": [
@@ -23251,7 +23251,7 @@
       "name": "parseRedirectIds",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/redirect-rules.ts",
-      "line": 99,
+      "line": 97,
       "signature": "(ids: readonly string[]): string[]",
       "summary": "Validates the ids of a deletion.",
       "params": [
@@ -23277,7 +23277,7 @@
       "name": "parseRedirectInput",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/redirect-rules.ts",
-      "line": 72,
+      "line": 70,
       "signature": "(input: RedirectInput): {\n  readonly fromPath: string;\n  readonly toPath: string;\n}",
       "summary": "Checks a redirect: a path of the store from, a path or address to, and not to itself.",
       "params": [
@@ -23305,7 +23305,7 @@
       "name": "parseStorePreferencesInput",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/redirect-rules.ts",
-      "line": 139,
+      "line": 137,
       "signature": "(input: StorePreferencesInput): ParsedStorePreferences",
       "summary": "Validates the preferences' input, naming the first field at fault.",
       "params": [
@@ -26655,9 +26655,9 @@
       "name": "buildPageCacheKey",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 113,
+      "line": 114,
       "signature": "(parts: { readonly storeId: string; readonly version: string; readonly market: string | undefined; readonly url: URL; }): string",
-      "summary": "Builds a page's cache key from all that changes the page: the store and its version, the shopper's market, the path (with its language) and the query, sorted. Nothing else of the request is used, so nothing else may change the page (ADR-0025).",
+      "summary": "Builds a page's cache key from all that changes the page: the store and its version, the shopper's market, the address it was asked at (scheme and host: pages name their own address since P3-09, P3-11), the path (with its language) and the query, sorted. Nothing else of the request is used, so nothing else may change the page (ADR-0025).",
       "params": [
         {
           "name": "parts",
@@ -27247,7 +27247,7 @@
       "name": "handleStoreUpdatesRequest",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 259,
+      "line": 261,
       "signature": "(request: Request, table: StoreVersionTable, token: string | undefined): Promise<Response>",
       "summary": "Takes store updates from the platform's worker (`publishStorefrontVersions`): each store's new page-cache version (P3-07), and its hosts when they changed (P3-08a, ADR-0026). POST with the shared `CACHE_TOKEN`, a bounded JSON body, ids, versions and hosts of the right shape. Without a token configured the address does not exist.",
       "params": [
@@ -27316,7 +27316,7 @@
       "name": "isPageCacheable",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 132,
+      "line": 134,
       "signature": "(response: Response): boolean",
       "summary": "Tells whether a rendered response may be kept: a page or suggestions (200 or 404) that sets no cookie. The caller also leaves out locked stores, previews and visitors let in.",
       "params": [
@@ -27360,7 +27360,7 @@
       "name": "readCachedPage",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 165,
+      "line": 167,
       "signature": "(cache: PageCache, key: string, method: string): Promise<Response | undefined>",
       "summary": "Reads a kept page for a shopper: the browser must not keep it (the version decides freshness), a HEAD request gets the headers alone, and it says it came from the cache.",
       "params": [
@@ -28036,7 +28036,7 @@
       "name": "savePageInCache",
       "module": "storefront",
       "file": "apps/storefront/src/page-cache.ts",
-      "line": 146,
+      "line": 148,
       "signature": "(cache: PageCache, key: string, response: Response): Promise<void>",
       "summary": "Keeps a copy of a response for an hour; the shopper's copy keeps its own headers.",
       "params": [

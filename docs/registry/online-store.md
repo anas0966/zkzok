@@ -28,7 +28,7 @@ Builds a menu's links for a shopper: titles in their language (or the store's), 
 buildMenuLinks(menu: { readonly title: LocalizedTexts; readonly items: readonly MenuItem[] }, paths: MenuTargetPaths, locale: string, defaultLocale: string): StorefrontMenu
 ```
 
-- **File:** `packages/core/src/modules/online-store/menu-rules.ts:211`
+- **File:** `packages/core/src/modules/online-store/menu-rules.ts:212`
 - **Param `menu`:** The menu as saved.
 - **Param `menu.title`:** Its name by language.
 - **Param `menu.items`:** Its items.
@@ -93,7 +93,7 @@ Checks a menu's titles against the store's languages: none in a language it does
 checkMenuLanguages(menu: ParsedMenu, store: StoreLanguages): void
 ```
 
-- **File:** `packages/core/src/modules/online-store/menu-rules.ts:134`
+- **File:** `packages/core/src/modules/online-store/menu-rules.ts:135`
 - **Param `menu`:** The checked input.
 - **Param `store`:** The store's languages.
 - **Throws:** MenuError `VALIDATION` naming the title (`items.0.title.ar`).
@@ -780,7 +780,7 @@ Lists the collections, products and pages menus link to.
 listMenuTargetIds(menus: readonly (readonly MenuItem[])[]): MenuTargetIds
 ```
 
-- **File:** `packages/core/src/modules/online-store/menu-rules.ts:161`
+- **File:** `packages/core/src/modules/online-store/menu-rules.ts:162`
 - **Param `menus`:** The menus' items.
 - **Returns:** The ids by kind, with each one's first link's field path (`items.1.link.id`).
 - **Calls:** —
@@ -927,7 +927,7 @@ Normalizes an old path so it compares with the paths shoppers ask: trimmed, with
 normalizeRedirectPath(path: string): string | null
 ```
 
-- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:46`
+- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:44`
 - **Param `path`:** The path as written or asked.
 - **Returns:** The path, or null when it is not a path of the store (`https://…`, `//…`, `x`).
 - **Calls:** —
@@ -972,7 +972,7 @@ Validates a menu's input, naming the first field at fault.
 parseMenuInput(input: MenuInput): ParsedMenu
 ```
 
-- **File:** `packages/core/src/modules/online-store/menu-rules.ts:103`
+- **File:** `packages/core/src/modules/online-store/menu-rules.ts:104`
 - **Param `input`:** The input.
 - **Returns:** The checked input.
 - **Throws:** MenuError `VALIDATION` naming the field (`items.2.link.url`).
@@ -988,7 +988,7 @@ Validates the ids of a deletion.
 parseRedirectIds(ids: readonly string[]): string[]
 ```
 
-- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:99`
+- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:97`
 - **Param `ids`:** The redirects.
 - **Returns:** The ids.
 - **Throws:** StoreSettingsError `VALIDATION` (`ids`).
@@ -1006,7 +1006,7 @@ parseRedirectInput(input: RedirectInput): {
 }
 ```
 
-- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:72`
+- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:70`
 - **Param `input`:** The old path and the target.
 - **Returns:** The normalized old path, and the target as written.
 - **Throws:** StoreSettingsError `VALIDATION` (`from`, `to`).
@@ -1021,7 +1021,7 @@ Validates the preferences' input, naming the first field at fault.
 parseStorePreferencesInput(input: StorePreferencesInput): ParsedStorePreferences
 ```
 
-- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:139`
+- **File:** `packages/core/src/modules/online-store/redirect-rules.ts:137`
 - **Param `input`:** The input.
 - **Returns:** The checked input.
 - **Throws:** StoreSettingsError `VALIDATION` naming the field (`homeTitle.ar`, `password`).
