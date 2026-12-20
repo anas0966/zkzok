@@ -22,7 +22,7 @@
     "liquidjs": "10.31.0"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@zkzok/db": "workspace:*",
     "@zkzok/testing": "workspace:*",
     "esbuild": "0.28.2",
