@@ -255,14 +255,14 @@ renderGraphqlSchema(): string
 The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.
 
 ```ts
-requireStoreArea(area: 'settings' | 'products', access: 'view' | 'edit'): (
+requireStoreArea(area: StoreFieldArea, access: 'view' | 'edit'): (
   root: unknown,
   args: { storeId: string | number },
-) => { storeAccess: { id: string; area: 'settings' | 'products'; access: 'view' | 'edit' } }
+) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:351`
-- **Param `area`:** The permission area, e.g. `products` (the catalog, its stock and its jobs) or `settings` (the store's locations).
+- **File:** `packages/core/src/graphql/builder.ts:355`
+- **Param `area`:** The permission area: `products` (the catalog, its stock and its jobs), `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the store's locations and domains).
 - **Param `access`:** View to read, edit to change.
 - **Returns:** The scope builder for `authScopes`.
 - **Calls:** —

@@ -1,7 +1,7 @@
 /**
  * Content pages in the admin GraphQL API (P3-06b, screen 94 and the page editor): the list,
  * one page, saving, showing or hiding, and deleting (recorded in the audit log). Pages belong
- * to the `settings` area until P3-10, as the theme does.
+ * to the `onlineStore` area (P3-10), as the theme does.
  * @module online-store
  */
 import {
@@ -105,8 +105,8 @@ function convertContentPageInput(input: typeof ContentPageInputType.$inferInput)
  * @see registerOnlineStoreGraphql - its caller.
  */
 export function registerContentPageGraphql(): void {
-  const readScope = requireStoreArea('settings', 'view');
-  const writeScope = requireStoreArea('settings', 'edit');
+  const readScope = requireStoreArea('onlineStore', 'view');
+  const writeScope = requireStoreArea('onlineStore', 'edit');
   builder.queryFields((t) => ({
     contentPages: t.field({
       type: [ContentPageType],

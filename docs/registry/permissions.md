@@ -120,7 +120,7 @@ Lists the areas where a role would grant more than the person editing it holds (
 findGrantViolations(actor: PermissionSet, granted: PermissionSet): PermissionArea[]
 ```
 
-- **File:** `packages/core/src/modules/permissions/catalog.ts:200`
+- **File:** `packages/core/src/modules/permissions/catalog.ts:202`
 - **Param `actor`:** The editor's own permissions.
 - **Param `granted`:** The permissions being saved.
 - **Returns:** The areas exceeding the editor's reach; empty when allowed.
@@ -153,7 +153,7 @@ Tells whether a grant allows what a field needs. Export needs the export right a
 hasAccess(grant: AreaGrant | undefined, required: RequiredAccess): boolean
 ```
 
-- **File:** `packages/core/src/modules/permissions/catalog.ts:151`
+- **File:** `packages/core/src/modules/permissions/catalog.ts:153`
 - **Param `grant`:** The role's grant on the area.
 - **Param `required`:** What the field needs.
 - **Returns:** True when allowed.
@@ -233,7 +233,7 @@ Combines several roles' grants into the most each allows (a person's reach acros
 mergePermissions(sets: readonly PermissionSet[]): PermissionSet
 ```
 
-- **File:** `packages/core/src/modules/permissions/catalog.ts:178`
+- **File:** `packages/core/src/modules/permissions/catalog.ts:180`
 - **Param `sets`:** Permission sets.
 - **Returns:** The highest level and export right per area; all `none` for no sets.
 - **Calls:** —
@@ -247,7 +247,7 @@ Normalises grants: export without at least view is dropped.
 normalizePermissions(permissions: PermissionSet): PermissionSet
 ```
 
-- **File:** `packages/core/src/modules/permissions/catalog.ts:163`
+- **File:** `packages/core/src/modules/permissions/catalog.ts:165`
 - **Param `permissions`:** Grants as given.
 - **Returns:** The same grants, consistent.
 - **Calls:** —

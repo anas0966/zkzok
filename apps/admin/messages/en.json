@@ -264,6 +264,7 @@
   "admin.roles.area.products": "Products & inventory",
   "admin.roles.area.customers": "Customers",
   "admin.roles.area.marketing": "Discounts & marketing",
+  "admin.roles.area.onlineStore": "Online store",
   "admin.roles.area.analytics": "Analytics & reports",
   "admin.roles.area.payouts": "Payouts & billing",
   "admin.roles.area.warehouses": "Shared warehouses",

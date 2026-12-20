@@ -38,7 +38,7 @@ export function OnlineStoreMessages({
   return <I18nScope loadCatalog={loadOnlineStoreCatalog}>{children}</I18nScope>;
 }
 
-/** The store and whether the person may change its online store (the `settings` area). */
+/** The store and whether the person may change its online store (the `onlineStore` area, P3-10). */
 export interface OnlineStoreAccess {
   readonly store: OnlineStoreContext | null | undefined;
   readonly canEdit: boolean;
@@ -55,7 +55,7 @@ export function useOnlineStoreAccess(storeId: string): OnlineStoreAccess {
     queryKey: buildOnlineStoreQueryKey(storeId, 'store'),
     queryFn: () => fetchOnlineStoreContext(storeId),
   });
-  const grant = store.data?.permissions.find((row) => row.area === 'settings');
+  const grant = store.data?.permissions.find((row) => row.area === 'onlineStore');
   return { store: store.data, canEdit: hasAccess(grant, 'edit') };
 }
 

@@ -339,22 +339,26 @@ export function listUploadFields(form: {
   return Object.entries(form.fields).map(([name, value]) => ({ name, value }));
 }
 
+/** The areas a store's fields are guarded by. */
+type StoreFieldArea = Extract<PermissionArea, 'settings' | 'products' | 'onlineStore'>;
+
 /**
  * The scope a field needs in a store: an area at a level, for `authScopes`. The services
  * check again, so a field's scope is the first gate, not the only one.
  *
- * @param area - The permission area, e.g. `products` (the catalog, its stock and its jobs)
- *   or `settings` (the store's locations).
+ * @param area - The permission area: `products` (the catalog, its stock and its jobs),
+ *   `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the
+ *   store's locations and domains).
  * @param access - View to read, edit to change.
  * @returns The scope builder for `authScopes`.
  */
 export function requireStoreArea(
-  area: 'settings' | 'products',
+  area: StoreFieldArea,
   access: 'view' | 'edit',
 ): (
   root: unknown,
   args: { storeId: string | number },
-) => { storeAccess: { id: string; area: 'settings' | 'products'; access: 'view' | 'edit' } } {
+) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } } {
   return (_root, { storeId }) => ({
     storeAccess: { id: String(storeId), area, access },
   });

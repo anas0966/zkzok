@@ -60,8 +60,8 @@ export function findTextLanguageProblem(
 }
 
 /**
- * Checks the person's access to the store's online store content (pages, menus: the
- * `settings` area until P3-10) and reads the store's languages.
+ * Checks the person's access to the store's online store content (pages, menus, redirects,
+ * preferences: the `onlineStore` area since P3-10) and reads the store's languages.
  *
  * @param client - The database client.
  * @param userId - The person.
@@ -86,7 +86,7 @@ export async function resolveOnlineStoreScope(
     }
   | StoreAreaRefusal
 > {
-  const scope = await resolveStoreAreaScope(client, userId, storeId, 'settings', required);
+  const scope = await resolveStoreAreaScope(client, userId, storeId, 'onlineStore', required);
   if (typeof scope === 'string') return scope;
   // A store still in setup may not have chosen its languages yet: the platform's then.
   const defaultLanguage = scope.store.defaultLanguage ?? DEFAULT_LOCALE;

@@ -63,9 +63,6 @@
   "admin.activity.action.security.passkeyRemoved": "Removed a passkey",
   "admin.activity.action.store.archived": "Archived the store {store}",
   "admin.activity.action.store.restored": "Restored the store {store}",
-  "admin.activity.action.store.domainAdded": "Connected the domain {hostname} to {store}",
-  "admin.activity.action.store.domainRemoved": "Removed the domain {hostname} from {store}",
-  "admin.activity.action.store.primaryDomainChanged": "Made {hostname} the primary address of {store}",
   "admin.activity.action.product.deleted": "Deleted {count, plural, one {# product} other {# products}}: {names}",
   "admin.activity.action.product.statusChanged": "Set {count, plural, one {# product} other {# products}} to {status, select, active {Active} draft {Draft} archived {Archived} other {{status}}}",
   "admin.activity.action.product.pricesChanged": "Changed the prices of {product} ({count, plural, one {# variant} other {# variants}})",
@@ -87,5 +84,11 @@
   "admin.activity.action.onlineStore.themePublished": "Published theme version {version}",
   "admin.activity.action.onlineStore.pagesDeleted": "Deleted {count, plural, one {# page} other {# pages}}: {names}",
   "admin.activity.action.onlineStore.passwordChanged": "{enabled, select, true {Turned on the store’s password, or changed it} other {Turned off the store’s password}}",
-  "admin.activity.action.onlineStore.trackersChanged": "{count, plural, =0 {Turned off the store’s trackers} other {Changed the store’s trackers; running: {names}}}"
+  "admin.activity.action.onlineStore.trackersChanged": "{count, plural, =0 {Turned off the store’s trackers} other {Changed the store’s trackers; running: {names}}}",
+  "admin.activity.action.onlineStore.domainAdded": "Connected the domain {hostname} to {store}",
+  "admin.activity.action.onlineStore.domainRemoved": "Removed the domain {hostname} from {store}",
+  "admin.activity.action.onlineStore.primaryDomainChanged": "Made {hostname} the primary address of {store}",
+  "admin.activity.action.onlineStore.menusDeleted": "Deleted the menu {name}",
+  "admin.activity.action.onlineStore.redirectsDeleted": "Deleted {count, plural, one {# redirect} other {# redirects}}",
+  "admin.activity.action.onlineStore.redirectsImported": "Imported redirects: {created} added, {updated} updated, {refused} skipped"
 }

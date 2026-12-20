@@ -510,7 +510,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 535,
+      "line": 542,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86 with the activity log's messages.",
       "params": [],
@@ -6473,7 +6473,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 548,
+      "line": 555,
       "signature": "(): React.JSX.Element",
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
@@ -10915,7 +10915,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 100,
+      "line": 104,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -14022,13 +14022,13 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 351,
-      "signature": "(area: 'settings' | 'products', access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: 'settings' | 'products'; access: 'view' | 'edit' } }",
+      "line": 355,
+      "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
         {
           "name": "area",
-          "description": "The permission area, e.g. `products` (the catalog, its stock and its jobs) or `settings` (the store's locations)."
+          "description": "The permission area: `products` (the catalog, its stock and its jobs), `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the store's locations and domains)."
         },
         {
           "name": "access",
@@ -21752,7 +21752,7 @@
         },
         {
           "name": "userId",
-          "description": "Who creates it (needs settings: edit)."
+          "description": "Who creates it (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -21819,7 +21819,7 @@
         },
         {
           "name": "userId",
-          "description": "Who creates it (needs settings: edit)."
+          "description": "Who creates it (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -21909,7 +21909,7 @@
         },
         {
           "name": "userId",
-          "description": "Who creates it (needs settings: edit)."
+          "description": "Who creates it (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -22107,7 +22107,7 @@
         },
         {
           "name": "userId",
-          "description": "Who asks (needs settings: view)."
+          "description": "Who asks (needs onlineStore: view)."
         },
         {
           "name": "storeId",
@@ -22212,7 +22212,7 @@
         },
         {
           "name": "userId",
-          "description": "Who deletes them (needs settings: edit)."
+          "description": "Who deletes them (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -22242,7 +22242,7 @@
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/menus.ts",
       "line": 357,
-      "signature": "(client: DatabaseClient, userId: string, storeId: string, menuId: string): Promise<boolean>",
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, menuId: string): Promise<{ readonly title: string }>",
       "summary": "Deletes a menu.",
       "params": [
         {
@@ -22251,7 +22251,7 @@
         },
         {
           "name": "userId",
-          "description": "Who deletes it (needs settings: edit)."
+          "description": "Who deletes it (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -22262,7 +22262,7 @@
           "description": "The menu."
         }
       ],
-      "returns": "True once deleted.",
+      "returns": "Its title in the store's language, for the activity log (P3-10).",
       "throws": [
         "MenuError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
       ],
@@ -22289,7 +22289,7 @@
         },
         {
           "name": "userId",
-          "description": "Who deletes them (needs settings: edit)."
+          "description": "Who deletes them (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -22363,7 +22363,7 @@
         },
         {
           "name": "userId",
-          "description": "Who asks (needs settings: view)."
+          "description": "Who asks (needs onlineStore: view)."
         },
         {
           "name": "storeId",
@@ -22432,7 +22432,7 @@
         },
         {
           "name": "userId",
-          "description": "Who asks (needs settings: view)."
+          "description": "Who asks (needs onlineStore: view)."
         },
         {
           "name": "storeId",
@@ -22688,7 +22688,7 @@
         },
         {
           "name": "userId",
-          "description": "Who imports (needs settings: edit)."
+          "description": "Who imports (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -22800,7 +22800,7 @@
         },
         {
           "name": "userId",
-          "description": "Who asks (needs settings: view)."
+          "description": "Who asks (needs onlineStore: view)."
         },
         {
           "name": "storeId",
@@ -22834,7 +22834,7 @@
         },
         {
           "name": "userId",
-          "description": "Who asks (needs settings: view)."
+          "description": "Who asks (needs onlineStore: view)."
         },
         {
           "name": "storeId",
@@ -22964,7 +22964,7 @@
         },
         {
           "name": "userId",
-          "description": "Who asks (needs settings: view)."
+          "description": "Who asks (needs onlineStore: view)."
         },
         {
           "name": "storeId",
@@ -23103,7 +23103,7 @@
         },
         {
           "name": "userId",
-          "description": "Who asks (needs settings: view)."
+          "description": "Who asks (needs onlineStore: view)."
         },
         {
           "name": "storeId",
@@ -23417,7 +23417,7 @@
         },
         {
           "name": "userId",
-          "description": "Who publishes (needs settings: edit)."
+          "description": "Who publishes (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -23674,7 +23674,7 @@
         },
         {
           "name": "userId",
-          "description": "Who asks (needs settings: view)."
+          "description": "Who asks (needs onlineStore: view)."
         },
         {
           "name": "storeId",
@@ -23709,7 +23709,7 @@
         },
         {
           "name": "userId",
-          "description": "Who asks (needs settings: view)."
+          "description": "Who asks (needs onlineStore: view)."
         },
         {
           "name": "storeId",
@@ -23876,7 +23876,7 @@
       "name": "registerMenuGraphql",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/menus-graphql.ts",
-      "line": 92,
+      "line": 94,
       "signature": "(): void",
       "summary": "Adds the menu queries and mutations to the schema.",
       "params": [],
@@ -23895,7 +23895,8 @@
         "online-store.deleteMenu",
         "online-store.findMenu",
         "online-store.listMenus",
-        "online-store.updateMenu"
+        "online-store.updateMenu",
+        "stores.runStoreAudited"
       ],
       "calledBy": [
         "online-store.registerOnlineStoreGraphql"
@@ -23906,7 +23907,7 @@
       "name": "registerOnlineStoreGraphql",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/graphql.ts",
-      "line": 84,
+      "line": 85,
       "signature": "(): void",
       "summary": "Registers the online store's types and fields on the shared builder.",
       "params": [],
@@ -24055,7 +24056,7 @@
       "file": "packages/core/src/modules/online-store/localized-texts.ts",
       "line": 73,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<\n  | {\n      readonly context: {\n        readonly userId: string;\n        readonly accountId: string;\n        readonly storeId: string;\n      };\n      readonly store: StoreLanguages;\n    }\n  | StoreAreaRefusal\n>",
-      "summary": "Checks the person's access to the store's online store content (pages, menus: the `settings` area until P3-10) and reads the store's languages.",
+      "summary": "Checks the person's access to the store's online store content (pages, menus, redirects, preferences: the `onlineStore` area since P3-10) and reads the store's languages.",
       "params": [
         {
           "name": "client",
@@ -24140,7 +24141,7 @@
         },
         {
           "name": "userId",
-          "description": "Who saves (needs settings: edit)."
+          "description": "Who saves (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -24184,7 +24185,7 @@
         },
         {
           "name": "userId",
-          "description": "Who saves (needs settings: edit)."
+          "description": "Who saves (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -24230,7 +24231,7 @@
         },
         {
           "name": "userId",
-          "description": "Who changes them (needs settings: edit)."
+          "description": "Who changes them (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -24435,7 +24436,7 @@
         },
         {
           "name": "userId",
-          "description": "Who saves it (needs settings: edit)."
+          "description": "Who saves it (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -24485,7 +24486,7 @@
         },
         {
           "name": "userId",
-          "description": "Who saves it (needs settings: edit)."
+          "description": "Who saves it (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -24534,7 +24535,7 @@
         },
         {
           "name": "userId",
-          "description": "Who saves it (needs settings: edit)."
+          "description": "Who saves it (needs onlineStore: edit)."
         },
         {
           "name": "storeId",
@@ -24958,7 +24959,7 @@
       "name": "findGrantViolations",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/catalog.ts",
-      "line": 200,
+      "line": 202,
       "signature": "(actor: PermissionSet, granted: PermissionSet): PermissionArea[]",
       "summary": "Lists the areas where a role would grant more than the person editing it holds (\"a member cannot grant what they do not have\").",
       "params": [
@@ -25020,7 +25021,7 @@
       "name": "hasAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/catalog.ts",
-      "line": 151,
+      "line": 153,
       "signature": "(grant: AreaGrant | undefined, required: RequiredAccess): boolean",
       "summary": "Tells whether a grant allows what a field needs. Export needs the export right and at least view.",
       "params": [
@@ -25186,7 +25187,7 @@
       "name": "mergePermissions",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/catalog.ts",
-      "line": 178,
+      "line": 180,
       "signature": "(sets: readonly PermissionSet[]): PermissionSet",
       "summary": "Combines several roles' grants into the most each allows (a person's reach across stores).",
       "params": [
@@ -25208,7 +25209,7 @@
       "name": "normalizePermissions",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/catalog.ts",
-      "line": 163,
+      "line": 165,
       "signature": "(permissions: PermissionSet): PermissionSet",
       "summary": "Normalises grants: export without at least view is dropped.",
       "params": [
@@ -28951,6 +28952,7 @@
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "online-store.registerContentPageGraphql",
+        "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql",
         "online-store.registerStoreSettingsGraphql"
       ]

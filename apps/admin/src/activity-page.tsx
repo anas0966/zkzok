@@ -156,6 +156,13 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
     file: readDetailText(details, 'fileName'),
     created: readDetailNumber(details, 'created'),
     updated: readDetailNumber(details, 'updated'),
+    refused: readDetailNumber(details, 'refused'),
+    // The online store's events (P3-06 to P3-10): a theme version, the password turned on or
+    // off, a domain, a menu.
+    version: readDetailNumber(details, 'version'),
+    enabled: details['enabled'] === true ? 'true' : 'false',
+    hostname: readDetailText(details, 'hostname'),
+    name: readDetailText(details, 'name'),
     delta: formatNumber(locale, readDetailNumber(details, 'delta'), { signDisplay: 'exceptZero' }),
     reason: readDetailText(details, 'reason'),
     onHand: readDetailNumber(details, 'onHand'),

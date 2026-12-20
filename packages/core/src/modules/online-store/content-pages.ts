@@ -132,7 +132,7 @@ async function runPageWrite<T>(work: () => Promise<T>): Promise<T> {
  * Lists the store's pages, newest change first (screen 94).
  *
  * @param client - The database client.
- * @param userId - Who asks (needs settings: view).
+ * @param userId - Who asks (needs onlineStore: view).
  * @param storeId - The store.
  * @returns The pages.
  * @throws ContentPageError `NOT_FOUND`, `FORBIDDEN`.
@@ -155,7 +155,7 @@ export async function listContentPages(
  * Reads a page for the editor.
  *
  * @param client - The database client.
- * @param userId - Who asks (needs settings: view).
+ * @param userId - Who asks (needs onlineStore: view).
  * @param storeId - The store.
  * @param pageId - The page.
  * @returns The page.
@@ -175,7 +175,7 @@ export async function findContentPage(
  * Creates a page; a taken link gets a number appended.
  *
  * @param client - The database client.
- * @param userId - Who creates it (needs settings: edit).
+ * @param userId - Who creates it (needs onlineStore: edit).
  * @param storeId - The store.
  * @param input - Its texts by language, link, visibility and listing.
  * @returns The page.
@@ -219,7 +219,7 @@ export async function createContentPage(
  * the merchant chose it.
  *
  * @param client - The database client.
- * @param userId - Who saves it (needs settings: edit).
+ * @param userId - Who saves it (needs onlineStore: edit).
  * @param storeId - The store.
  * @param pageId - The page.
  * @param input - Its texts by language, link, visibility and listing.
@@ -260,7 +260,7 @@ export async function updateContentPage(
  * Deletes pages; ids not in the store are ignored.
  *
  * @param client - The database client.
- * @param userId - Who deletes them (needs settings: edit).
+ * @param userId - Who deletes them (needs onlineStore: edit).
  * @param storeId - The store.
  * @param pageIds - The pages (up to 250).
  * @returns How many were deleted, and their titles in the store's language (for the audit log).
@@ -290,7 +290,7 @@ export async function deleteContentPages(
  * Shows or hides pages on the online store in one go.
  *
  * @param client - The database client.
- * @param userId - Who changes them (needs settings: edit).
+ * @param userId - Who changes them (needs onlineStore: edit).
  * @param storeId - The store.
  * @param pageIds - The pages (up to 250); ids not in the store are ignored.
  * @param published - Shown or hidden.

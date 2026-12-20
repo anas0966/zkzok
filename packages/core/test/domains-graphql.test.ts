@@ -66,9 +66,9 @@ describe('store domains in GraphQL', () => {
         .filter((event) => event.action.includes('omain'))
         .map((event) => [event.action, (event.details as { hostname?: string }).hostname]),
     ).toEqual([
-      ['store.domainRemoved', hostname],
-      ['store.primaryDomainChanged', hostname],
-      ['store.domainAdded', hostname],
+      ['onlineStore.domainRemoved', hostname],
+      ['onlineStore.primaryDomainChanged', hostname],
+      ['onlineStore.domainAdded', hostname],
     ]);
   });
 });

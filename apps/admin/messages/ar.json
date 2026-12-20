@@ -264,6 +264,7 @@
   "admin.roles.area.products": "المنتجات والمخزون",
   "admin.roles.area.customers": "العملاء",
   "admin.roles.area.marketing": "الخصومات والتسويق",
+  "admin.roles.area.onlineStore": "المتجر الإلكتروني",
   "admin.roles.area.analytics": "التحليلات والتقارير",
   "admin.roles.area.payouts": "المدفوعات والفوترة",
   "admin.roles.area.warehouses": "المستودعات المشتركة",

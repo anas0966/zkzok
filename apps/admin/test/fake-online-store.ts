@@ -5,7 +5,7 @@ import { buildGraphqlRefusal, buildGraphqlReply, createFakeImage } from './fake-
 
 /** The fake store's online store state. */
 interface FakeOnlineStore {
-  /** The person's level on the store's settings. */
+  /** The person's level on the store's online store (P3-10). */
   level: 'view' | 'edit';
   settings: Record<string, unknown>;
   images: Record<string, unknown>[];
@@ -338,7 +338,7 @@ export function answerOnlineStoreGraphql(
         ? {
             ...store,
             storefrontUrl: `https://${String(store['subdomain'])}.zkzok.test`,
-            permissions: [{ area: 'settings', level: fakeOnlineStore.level, export: false }],
+            permissions: [{ area: 'onlineStore', level: fakeOnlineStore.level, export: false }],
           }
         : null,
     });

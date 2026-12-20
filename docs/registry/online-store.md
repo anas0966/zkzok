@@ -236,7 +236,7 @@ createContentPage(client: DatabaseClient, userId: string, storeId: string, input
 
 - **File:** `packages/core/src/modules/online-store/content-pages.ts:185`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who creates it (needs settings: edit).
+- **Param `userId`:** Who creates it (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `input`:** Its texts by language, link, visibility and listing.
 - **Returns:** The page.
@@ -272,7 +272,7 @@ createMenu(client: DatabaseClient, userId: string, storeId: string, input: MenuI
 
 - **File:** `packages/core/src/modules/online-store/menus.ts:273`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who creates it (needs settings: edit).
+- **Param `userId`:** Who creates it (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `input`:** Its name, place and items.
 - **Returns:** The menu.
@@ -309,7 +309,7 @@ createRedirect(client: DatabaseClient, userId: string, storeId: string, input: R
 
 - **File:** `packages/core/src/modules/online-store/redirects.ts:192`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who creates it (needs settings: edit).
+- **Param `userId`:** Who creates it (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `input`:** The old path and the target.
 - **Returns:** The redirect.
@@ -407,7 +407,7 @@ createThemePreview(client: DatabaseClient, key: Buffer, userId: string, storeId:
 - **File:** `packages/core/src/modules/online-store/themes.ts:252`
 - **Param `client`:** The database client.
 - **Param `key`:** The preview key.
-- **Param `userId`:** Who asks (needs settings: view).
+- **Param `userId`:** Who asks (needs onlineStore: view).
 - **Param `storeId`:** The store.
 - **Returns:** The token and when it expires.
 - **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`.
@@ -457,7 +457,7 @@ deleteContentPages(client: DatabaseClient, userId: string, storeId: string, page
 
 - **File:** `packages/core/src/modules/online-store/content-pages.ts:269`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who deletes them (needs settings: edit).
+- **Param `userId`:** Who deletes them (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `pageIds`:** The pages (up to 250).
 - **Returns:** How many were deleted, and their titles in the store's language (for the audit log).
@@ -470,15 +470,15 @@ deleteContentPages(client: DatabaseClient, userId: string, storeId: string, page
 Deletes a menu.
 
 ```ts
-deleteMenu(client: DatabaseClient, userId: string, storeId: string, menuId: string): Promise<boolean>
+deleteMenu(client: DatabaseClient, userId: string, storeId: string, menuId: string): Promise<{ readonly title: string }>
 ```
 
 - **File:** `packages/core/src/modules/online-store/menus.ts:357`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who deletes it (needs settings: edit).
+- **Param `userId`:** Who deletes it (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `menuId`:** The menu.
-- **Returns:** True once deleted.
+- **Returns:** Its title in the store's language, for the activity log (P3-10).
 - **Throws:** MenuError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql)
@@ -493,7 +493,7 @@ deleteRedirects(client: DatabaseClient, userId: string, storeId: string, redirec
 
 - **File:** `packages/core/src/modules/online-store/redirects.ts:255`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who deletes them (needs settings: edit).
+- **Param `userId`:** Who deletes them (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `redirectIds`:** The redirects (up to 250).
 - **Returns:** How many were deleted.
@@ -528,7 +528,7 @@ findContentPage(client: DatabaseClient, userId: string, storeId: string, pageId:
 
 - **File:** `packages/core/src/modules/online-store/content-pages.ts:164`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who asks (needs settings: view).
+- **Param `userId`:** Who asks (needs onlineStore: view).
 - **Param `storeId`:** The store.
 - **Param `pageId`:** The page.
 - **Returns:** The page.
@@ -562,7 +562,7 @@ findMenu(client: DatabaseClient, userId: string, storeId: string, menuId: string
 
 - **File:** `packages/core/src/modules/online-store/menus.ts:250`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who asks (needs settings: view).
+- **Param `userId`:** Who asks (needs onlineStore: view).
 - **Param `storeId`:** The store.
 - **Param `menuId`:** The menu.
 - **Returns:** The menu.
@@ -686,7 +686,7 @@ importRedirects(client: DatabaseClient, userId: string, storeId: string, rows: r
 
 - **File:** `packages/core/src/modules/online-store/redirects.ts:284`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who imports (needs settings: edit).
+- **Param `userId`:** Who imports (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `rows`:** The rows (up to 1,000).
 - **Returns:** What was added, replaced and refused.
@@ -748,7 +748,7 @@ listContentPages(client: DatabaseClient, userId: string, storeId: string): Promi
 
 - **File:** `packages/core/src/modules/online-store/content-pages.ts:140`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who asks (needs settings: view).
+- **Param `userId`:** Who asks (needs onlineStore: view).
 - **Param `storeId`:** The store.
 - **Returns:** The pages.
 - **Throws:** ContentPageError `NOT_FOUND`, `FORBIDDEN`.
@@ -765,7 +765,7 @@ listMenus(client: DatabaseClient, userId: string, storeId: string): Promise<Menu
 
 - **File:** `packages/core/src/modules/online-store/menus.ts:225`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who asks (needs settings: view).
+- **Param `userId`:** Who asks (needs onlineStore: view).
 - **Param `storeId`:** The store.
 - **Returns:** The menus.
 - **Throws:** MenuError `NOT_FOUND`, `FORBIDDEN`.
@@ -831,7 +831,7 @@ listRedirects(client: DatabaseClient, userId: string, storeId: string, query: { 
 
 - **File:** `packages/core/src/modules/online-store/redirects.ts:147`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who asks (needs settings: view).
+- **Param `userId`:** Who asks (needs onlineStore: view).
 - **Param `storeId`:** The store.
 - **Param `query`:** The search, page and page size (50 by default, 100 at most).
 - **Param `query.search`:** Text in either path.
@@ -898,7 +898,7 @@ listThemeVersions(client: DatabaseClient, userId: string, storeId: string): Prom
 
 - **File:** `packages/core/src/modules/online-store/themes.ts:221`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who asks (needs settings: view).
+- **Param `userId`:** Who asks (needs onlineStore: view).
 - **Param `storeId`:** The store.
 - **Returns:** The newest versions, at most 20.
 - **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`.
@@ -1070,7 +1070,7 @@ publishTheme(client: DatabaseClient, userId: string, storeId: string): Promise<{
 
 - **File:** `packages/core/src/modules/online-store/themes.ts:151`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who publishes (needs settings: edit).
+- **Param `userId`:** Who publishes (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Returns:** The new version's number.
 - **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
@@ -1203,7 +1203,7 @@ readStorePreferences(client: DatabaseClient, userId: string, storeId: string): P
 
 - **File:** `packages/core/src/modules/online-store/preferences.ts:120`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who asks (needs settings: view).
+- **Param `userId`:** Who asks (needs onlineStore: view).
 - **Param `storeId`:** The store.
 - **Returns:** The preferences.
 - **Throws:** StoreSettingsError `NOT_FOUND`, `FORBIDDEN`.
@@ -1220,7 +1220,7 @@ readThemeDraft(client: DatabaseClient, userId: string, storeId: string): Promise
 
 - **File:** `packages/core/src/modules/online-store/themes.ts:90`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who asks (needs settings: view).
+- **Param `userId`:** Who asks (needs onlineStore: view).
 - **Param `storeId`:** The store.
 - **Returns:** The draft, its published version, and whether it has unpublished changes.
 - **Throws:** ThemeError `NOT_FOUND`, `FORBIDDEN`.
@@ -1308,8 +1308,8 @@ Adds the menu queries and mutations to the schema.
 registerMenuGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/online-store/menus-graphql.ts:92`
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`online-store.createMenu`](online-store.md#createmenu), [`online-store.deleteMenu`](online-store.md#deletemenu), [`online-store.findMenu`](online-store.md#findmenu), [`online-store.listMenus`](online-store.md#listmenus), [`online-store.updateMenu`](online-store.md#updatemenu)
+- **File:** `packages/core/src/modules/online-store/menus-graphql.ts:94`
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`online-store.createMenu`](online-store.md#createmenu), [`online-store.deleteMenu`](online-store.md#deletemenu), [`online-store.findMenu`](online-store.md#findmenu), [`online-store.listMenus`](online-store.md#listmenus), [`online-store.updateMenu`](online-store.md#updatemenu), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql)
 - **See:** `registerOnlineStoreGraphql` — its caller.
 
@@ -1321,7 +1321,7 @@ Registers the online store's types and fields on the shared builder.
 registerOnlineStoreGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/online-store/graphql.ts:84`
+- **File:** `packages/core/src/modules/online-store/graphql.ts:85`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`identity.listUserProfiles`](identity.md#listuserprofiles), [`online-store.connectOnlineStoreToCatalog`](online-store.md#connectonlinestoretocatalog), [`online-store.createThemePreview`](online-store.md#createthemepreview), [`online-store.listThemeVersions`](online-store.md#listthemeversions), [`online-store.publishTheme`](online-store.md#publishtheme), [`online-store.readThemeDraft`](online-store.md#readthemedraft), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`online-store.saveThemeDraft`](online-store.md#savethemedraft), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
@@ -1377,7 +1377,7 @@ requireStoreSettingsAccess(client: DatabaseClient, userId: string, storeId: stri
 
 ### `resolveOnlineStoreScope`
 
-Checks the person's access to the store's online store content (pages, menus: the `settings` area until P3-10) and reads the store's languages.
+Checks the person's access to the store's online store content (pages, menus, redirects, preferences: the `onlineStore` area since P3-10) and reads the store's languages.
 
 ```ts
 resolveOnlineStoreScope(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<
@@ -1430,7 +1430,7 @@ saveStorePreferences(client: DatabaseClient, userId: string, storeId: string, in
 
 - **File:** `packages/core/src/modules/online-store/preferences.ts:141`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who saves (needs settings: edit).
+- **Param `userId`:** Who saves (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `input`:** What changes.
 - **Returns:** The preferences.
@@ -1448,7 +1448,7 @@ saveThemeDraft(client: DatabaseClient, userId: string, storeId: string, input: u
 
 - **File:** `packages/core/src/modules/online-store/themes.ts:112`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who saves (needs settings: edit).
+- **Param `userId`:** Who saves (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `input`:** The settings.
 - **Returns:** The draft.
@@ -1467,7 +1467,7 @@ setContentPagesPublished(client: DatabaseClient, userId: string, storeId: string
 
 - **File:** `packages/core/src/modules/online-store/content-pages.ts:300`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who changes them (needs settings: edit).
+- **Param `userId`:** Who changes them (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `pageIds`:** The pages (up to 250); ids not in the store are ignored.
 - **Param `published`:** Shown or hidden.
@@ -1558,7 +1558,7 @@ updateContentPage(client: DatabaseClient, userId: string, storeId: string, pageI
 
 - **File:** `packages/core/src/modules/online-store/content-pages.ts:230`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who saves it (needs settings: edit).
+- **Param `userId`:** Who saves it (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `pageId`:** The page.
 - **Param `input`:** Its texts by language, link, visibility and listing.
@@ -1578,7 +1578,7 @@ updateMenu(client: DatabaseClient, userId: string, storeId: string, menuId: stri
 
 - **File:** `packages/core/src/modules/online-store/menus.ts:320`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who saves it (needs settings: edit).
+- **Param `userId`:** Who saves it (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `menuId`:** The menu.
 - **Param `input`:** Its name, place and items.
@@ -1598,7 +1598,7 @@ updateRedirect(client: DatabaseClient, userId: string, storeId: string, redirect
 
 - **File:** `packages/core/src/modules/online-store/redirects.ts:224`
 - **Param `client`:** The database client.
-- **Param `userId`:** Who saves it (needs settings: edit).
+- **Param `userId`:** Who saves it (needs onlineStore: edit).
 - **Param `storeId`:** The store.
 - **Param `redirectId`:** The redirect.
 - **Param `input`:** The old path and the target.

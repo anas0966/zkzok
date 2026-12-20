@@ -1,8 +1,8 @@
 /**
  * Redirects and the online store's preferences in the admin GraphQL API (P3-06d, screens 97
  * and 98). A password change, or turning protection on or off, and a change of the store's
- * trackers (P3-06e) are recorded in the activity log. Both belong to the `settings` area until
- * P3-10.
+ * trackers (P3-06e) are recorded in the activity log, as are deleting and importing redirects
+ * (P3-10). Both belong to the `onlineStore` area (P3-10).
  * @module online-store
  */
 import {
@@ -215,8 +215,8 @@ function describePreferencesChange(
  * @see registerOnlineStoreGraphql - its caller.
  */
 export function registerStoreSettingsGraphql(): void {
-  const readScope = requireStoreArea('settings', 'view');
-  const writeScope = requireStoreArea('settings', 'edit');
+  const readScope = requireStoreArea('onlineStore', 'view');
+  const writeScope = requireStoreArea('onlineStore', 'edit');
   builder.queryFields((t) => ({
     redirects: t.field({
       type: RedirectPageType,
@@ -281,30 +281,44 @@ export function registerStoreSettingsGraphql(): void {
       },
     }),
     deleteRedirects: t.int({
-      description: 'Deletes redirects; returns how many.',
+      description: 'Deletes redirects; returns how many. Recorded in the activity log.',
       authScopes: writeScope,
       args: { storeId: t.arg.id({ required: true }), ids: t.arg.idList({ required: true }) },
-      resolve: (_root, { storeId, ids }, context) => {
-        const signedIn = requireViewer(context);
-        return deleteRedirects(signedIn.database, signedIn.viewer.userId, storeId, ids).catch(
-          rethrowAsGraphqlError,
-        );
-      },
+      resolve: (_root, { storeId, ids }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (client, userId) => deleteRedirects(client, userId, storeId, ids),
+          (count) =>
+            count === 0 ? null : { action: 'onlineStore.redirectsDeleted', details: { count } },
+        ),
     }),
     importRedirects: t.field({
       type: RedirectImportReportType,
-      description: 'Imports a CSV’s rows (up to 1,000): new paths added, known ones updated.',
+      description:
+        'Imports a CSV’s rows (up to 1,000): new paths added, known ones updated. Recorded in the activity log.',
       authScopes: writeScope,
       args: {
         storeId: t.arg.id({ required: true }),
         rows: t.arg({ type: [RedirectInputType], required: true }),
       },
-      resolve: (_root, { storeId, rows }, context) => {
-        const signedIn = requireViewer(context);
-        return importRedirects(signedIn.database, signedIn.viewer.userId, storeId, rows).catch(
-          rethrowAsGraphqlError,
-        );
-      },
+      resolve: (_root, { storeId, rows }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (client, userId) => importRedirects(client, userId, storeId, rows),
+          (report) =>
+            report.created + report.updated === 0
+              ? null
+              : {
+                  action: 'onlineStore.redirectsImported',
+                  details: {
+                    created: report.created,
+                    updated: report.updated,
+                    refused: report.refused.length,
+                  },
+                },
+        ),
     }),
     saveStorePreferences: t.field({
       type: StorePreferencesType,

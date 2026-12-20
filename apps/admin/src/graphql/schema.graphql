@@ -881,7 +881,7 @@ type Mutation {
   """Deletes an image and takes it off every product."""
   deleteMedia(mediaId: ID!, storeId: ID!): Boolean!
 
-  """Deletes a menu."""
+  """Deletes a menu. Recorded in the activity log."""
   deleteMenu(id: ID!, storeId: ID!): Boolean!
 
   """Removes a product’s translation; true when there was one."""
@@ -890,14 +890,14 @@ type Mutation {
   """Deletes products; returns how many were deleted."""
   deleteProducts(ids: [ID!]!, storeId: ID!): Int!
 
-  """Deletes redirects; returns how many."""
+  """Deletes redirects; returns how many. Recorded in the activity log."""
   deleteRedirects(ids: [ID!]!, storeId: ID!): Int!
 
   """Deletes a custom role nobody holds."""
   deleteRole(roleId: ID!): Boolean!
 
   """
-  Imports a CSV’s rows (up to 1,000): new paths added, known ones updated.
+  Imports a CSV’s rows (up to 1,000): new paths added, known ones updated. Recorded in the activity log.
   """
   importRedirects(rows: [RedirectInput!]!, storeId: ID!): RedirectImportReport!
   inviteTeamMember(accountId: ID!, input: InviteTeamMemberInput!): TeamInvitation!
@@ -1027,6 +1027,7 @@ enum PermissionArea {
   analytics
   customers
   marketing
+  onlineStore
   orders
   payouts
   products

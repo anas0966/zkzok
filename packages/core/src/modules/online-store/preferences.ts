@@ -112,7 +112,7 @@ function checkStoreTrackers(trackers: readonly StoreTracker[]): void {
  * Reads the store's preferences.
  *
  * @param client - The database client.
- * @param userId - Who asks (needs settings: view).
+ * @param userId - Who asks (needs onlineStore: view).
  * @param storeId - The store.
  * @returns The preferences.
  * @throws StoreSettingsError `NOT_FOUND`, `FORBIDDEN`.
@@ -131,7 +131,7 @@ export async function readStorePreferences(
  * the old one's hash (ending every visitor's access); turning protection on needs one.
  *
  * @param client - The database client.
- * @param userId - Who saves (needs settings: edit).
+ * @param userId - Who saves (needs onlineStore: edit).
  * @param storeId - The store.
  * @param input - What changes.
  * @returns The preferences.

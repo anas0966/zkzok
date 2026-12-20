@@ -3,7 +3,8 @@
  * (19) edits, its published versions, saving and publishing (recorded in the activity log),
  * and a preview of the draft for the editor's frame (ADR-0022); content pages are added by
  * `registerContentPageGraphql` (P3-06b), menus by `registerMenuGraphql` (P3-06c), redirects and preferences by
- * `registerStoreSettingsGraphql` (P3-06d). Theme settings belong to the `settings` area until P3-10.
+ * `registerStoreSettingsGraphql` (P3-06d). Theme settings belong to the
+ * `onlineStore` area (P3-10).
  * @module online-store
  */
 import {
@@ -90,7 +91,7 @@ export function registerOnlineStoreGraphql(): void {
   builder.queryFields((t) => ({
     themeDraft: t.field({
       type: ThemeDraftType,
-      authScopes: requireStoreArea('settings', 'view'),
+      authScopes: requireStoreArea('onlineStore', 'view'),
       args: { storeId: t.arg.id({ required: true }) },
       resolve: (_root, { storeId }, context) => {
         const signedIn = requireViewer(context);
@@ -102,7 +103,7 @@ export function registerOnlineStoreGraphql(): void {
     themeVersions: t.field({
       type: [ThemeVersionType],
       description: 'The newest published versions, newest first.',
-      authScopes: requireStoreArea('settings', 'view'),
+      authScopes: requireStoreArea('onlineStore', 'view'),
       args: { storeId: t.arg.id({ required: true }) },
       resolve: async (_root, { storeId }, context) => {
         const signedIn = requireViewer(context);
@@ -127,7 +128,7 @@ export function registerOnlineStoreGraphql(): void {
     saveThemeDraft: t.field({
       type: ThemeDraftType,
       description: 'Saves the draft; the storefront changes only when it is published.',
-      authScopes: requireStoreArea('settings', 'edit'),
+      authScopes: requireStoreArea('onlineStore', 'edit'),
       args: {
         storeId: t.arg.id({ required: true }),
         settings: t.arg({ type: 'JSON', required: true }),
@@ -142,7 +143,7 @@ export function registerOnlineStoreGraphql(): void {
     publishTheme: t.field({
       type: ThemeDraftType,
       description: 'Publishes the draft as the next version; returns the draft after it.',
-      authScopes: requireStoreArea('settings', 'edit'),
+      authScopes: requireStoreArea('onlineStore', 'edit'),
       args: { storeId: t.arg.id({ required: true }) },
       resolve: async (_root, { storeId }, context) => {
         const signedIn = requireViewer(context);
@@ -161,7 +162,7 @@ export function registerOnlineStoreGraphql(): void {
     createThemePreview: t.field({
       type: ThemePreviewType,
       description: 'A 30-minute preview of the draft for the editor’s frame.',
-      authScopes: requireStoreArea('settings', 'view'),
+      authScopes: requireStoreArea('onlineStore', 'view'),
       args: { storeId: t.arg.id({ required: true }) },
       resolve: (_root, { storeId }, context) => {
         const signedIn = requireViewer(context);

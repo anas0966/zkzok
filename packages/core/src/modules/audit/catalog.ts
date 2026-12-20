@@ -1,5 +1,6 @@
 /**
- * What the audit log records (P1-07; products and inventory in P2-11; the online store in P3-06b): every action with its category, so the admin can
+ * What the audit log records (P1-07; products and inventory in P2-11; the online store in P3-06b,
+ * its menus, redirects and domains in P3-10): every action with its category, so the admin can
  * filter by type and describe each event in its own language. Dependency-free, so the
  * browser can import it (`@zkzok/core/audit/catalog`).
  * @module audit
@@ -51,9 +52,12 @@ export const AUDIT_ACTIONS = [
   'onlineStore.pagesDeleted',
   'onlineStore.passwordChanged',
   'onlineStore.trackersChanged',
-  'store.domainAdded',
-  'store.domainRemoved',
-  'store.primaryDomainChanged',
+  'onlineStore.menusDeleted',
+  'onlineStore.redirectsDeleted',
+  'onlineStore.redirectsImported',
+  'onlineStore.domainAdded',
+  'onlineStore.domainRemoved',
+  'onlineStore.primaryDomainChanged',
 ] as const;
 
 /** One recorded action. */

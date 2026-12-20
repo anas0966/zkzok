@@ -1,6 +1,7 @@
 /**
  * Navigation menus in the admin GraphQL API (P3-06c, screen 96): the list, one menu, saving
- * and deleting. Menus belong to the `settings` area until P3-10, as the theme and pages do.
+ * and deleting (recorded in the activity log). Menus belong to the `onlineStore` area (P3-10),
+ * as the theme and pages do.
  * @module online-store
  */
 import {
@@ -9,6 +10,7 @@ import {
   requireViewer,
   rethrowAsGraphqlError,
 } from '../../graphql/builder.ts';
+import { runStoreAudited } from '../stores/index.ts';
 import { MENU_PLACEMENTS, type MenuInput } from './menu-rules.ts';
 import {
   createMenu,
@@ -90,8 +92,8 @@ function convertMenuInput(input: typeof MenuInputType.$inferInput): MenuInput {
  * @see registerOnlineStoreGraphql - its caller.
  */
 export function registerMenuGraphql(): void {
-  const readScope = requireStoreArea('settings', 'view');
-  const writeScope = requireStoreArea('settings', 'edit');
+  const readScope = requireStoreArea('onlineStore', 'view');
+  const writeScope = requireStoreArea('onlineStore', 'edit');
   builder.queryFields((t) => ({
     menus: t.field({
       type: [MenuType],
@@ -158,14 +160,17 @@ export function registerMenuGraphql(): void {
       },
     }),
     deleteMenu: t.boolean({
-      description: 'Deletes a menu.',
+      description: 'Deletes a menu. Recorded in the activity log.',
       authScopes: writeScope,
       args: { storeId: t.arg.id({ required: true }), id: t.arg.id({ required: true }) },
-      resolve: (_root, { storeId, id }, context) => {
-        const signedIn = requireViewer(context);
-        return deleteMenu(signedIn.database, signedIn.viewer.userId, storeId, id).catch(
-          rethrowAsGraphqlError,
+      resolve: async (_root, { storeId, id }, context) => {
+        await runStoreAudited(
+          context,
+          storeId,
+          (client, userId) => deleteMenu(client, userId, storeId, id),
+          ({ title }) => ({ action: 'onlineStore.menusDeleted', details: { name: title } }),
         );
+        return true;
       },
     }),
   }));

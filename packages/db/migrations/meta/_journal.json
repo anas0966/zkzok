@@ -309,6 +309,13 @@
       "when": 1797729834459,
       "tag": "0043_store_domains_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797804969674,
+      "tag": "0044_online_store_permission_area",
+      "breakpoints": true
     }
   ]
 }

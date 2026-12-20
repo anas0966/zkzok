@@ -140,7 +140,10 @@ export function registerDomainGraphql(): void {
               storeId,
               hostname,
             ),
-          (domain) => ({ action: 'store.domainAdded', details: { hostname: domain.hostname } }),
+          (domain) => ({
+            action: 'onlineStore.domainAdded',
+            details: { hostname: domain.hostname },
+          }),
         );
       },
     }),
@@ -180,7 +183,7 @@ export function registerDomainGraphql(): void {
               id ?? null,
             ),
           (list) => ({
-            action: 'store.primaryDomainChanged',
+            action: 'onlineStore.primaryDomainChanged',
             details: { hostname: list.primaryHost },
           }),
         );
@@ -202,7 +205,7 @@ export function registerDomainGraphql(): void {
               storeId,
               id,
             ),
-          (hostname) => ({ action: 'store.domainRemoved', details: { hostname } }),
+          (hostname) => ({ action: 'onlineStore.domainRemoved', details: { hostname } }),
         );
         return true;
       },

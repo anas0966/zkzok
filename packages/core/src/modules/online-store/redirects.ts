@@ -135,7 +135,7 @@ async function checkRedirectRoom(tx: TenantTransaction, adding: number): Promise
  * new path contains a text.
  *
  * @param client - The database client.
- * @param userId - Who asks (needs settings: view).
+ * @param userId - Who asks (needs onlineStore: view).
  * @param storeId - The store.
  * @param query - The search, page and page size (50 by default, 100 at most).
  * @param query.search - Text in either path.
@@ -182,7 +182,7 @@ export async function listRedirects(
  * Creates a redirect by hand.
  *
  * @param client - The database client.
- * @param userId - Who creates it (needs settings: edit).
+ * @param userId - Who creates it (needs onlineStore: edit).
  * @param storeId - The store.
  * @param input - The old path and the target.
  * @returns The redirect.
@@ -214,7 +214,7 @@ export async function createRedirect(
  * Saves a redirect's old path and target.
  *
  * @param client - The database client.
- * @param userId - Who saves it (needs settings: edit).
+ * @param userId - Who saves it (needs onlineStore: edit).
  * @param storeId - The store.
  * @param redirectId - The redirect.
  * @param input - The old path and the target.
@@ -246,7 +246,7 @@ export async function updateRedirect(
  * Deletes redirects; ids not in the store are ignored.
  *
  * @param client - The database client.
- * @param userId - Who deletes them (needs settings: edit).
+ * @param userId - Who deletes them (needs onlineStore: edit).
  * @param storeId - The store.
  * @param redirectIds - The redirects (up to 250).
  * @returns How many were deleted.
@@ -274,7 +274,7 @@ export async function deleteRedirects(
  * takes the row's target, and a row that is not a redirect is reported by its line (from 1).
  *
  * @param client - The database client.
- * @param userId - Who imports (needs settings: edit).
+ * @param userId - Who imports (needs onlineStore: edit).
  * @param storeId - The store.
  * @param rows - The rows (up to 1,000).
  * @returns What was added, replaced and refused.

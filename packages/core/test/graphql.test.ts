@@ -28,6 +28,7 @@ import {
   assignStoreRole,
   createAccessEvaluator,
   listAccountRoles,
+  PERMISSION_AREAS,
 } from '../src/modules/permissions/index.ts';
 import { fakeJobs } from './jobs-harness.ts';
 import { imgproxy, storage } from './media-harness.ts';
@@ -346,7 +347,8 @@ describe('permissions over GraphQL (P1-05)', () => {
       'support',
       'fulfillment',
     ]);
-    expect(overview.roles[0]?.permissions).toHaveLength(10);
+    // One row per area (eleven since the online store's, P3-10).
+    expect(overview.roles[0]?.permissions).toHaveLength(PERMISSION_AREAS.length);
 
     expect(
       readErrorCode(

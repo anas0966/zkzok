@@ -307,6 +307,37 @@ export const fakeEvents = [
     { storeName: 'Odeh Home', delta: -3, reason: 'damaged', onHand: 9 },
     { occurredAt: '2026-11-30T11:00:00.000Z' },
   ),
+  // The online store's events (P3-06 to P3-10), with each detail they are described by.
+  fakeEvent(
+    'event-6',
+    'onlineStore.themePublished',
+    { storeName: 'Odeh Home', version: 4 },
+    { occurredAt: '2026-11-30T10:00:00.000Z' },
+  ),
+  fakeEvent(
+    'event-7',
+    'onlineStore.passwordChanged',
+    { storeName: 'Odeh Home', enabled: false },
+    { occurredAt: '2026-11-30T09:00:00.000Z' },
+  ),
+  fakeEvent(
+    'event-8',
+    'onlineStore.domainAdded',
+    { storeName: 'Odeh Home', hostname: 'shop.odeh.test' },
+    { occurredAt: '2026-11-30T08:00:00.000Z' },
+  ),
+  fakeEvent(
+    'event-9',
+    'onlineStore.redirectsImported',
+    { storeName: 'Odeh Home', created: 12, updated: 3, refused: 1 },
+    { occurredAt: '2026-11-30T07:00:00.000Z' },
+  ),
+  fakeEvent(
+    'event-10',
+    'onlineStore.menusDeleted',
+    { storeName: 'Odeh Home', name: 'Footer' },
+    { occurredAt: '2026-11-30T06:00:00.000Z' },
+  ),
 ];
 
 // What the invitation link `good` offers (screen 55).

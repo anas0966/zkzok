@@ -217,7 +217,7 @@ async function checkMenuContents(
  * Lists the store's menus, oldest first (the footer's columns in this order).
  *
  * @param client - The database client.
- * @param userId - Who asks (needs settings: view).
+ * @param userId - Who asks (needs onlineStore: view).
  * @param storeId - The store.
  * @returns The menus.
  * @throws MenuError `NOT_FOUND`, `FORBIDDEN`.
@@ -241,7 +241,7 @@ export async function listMenus(
  * Reads a menu for the editor.
  *
  * @param client - The database client.
- * @param userId - Who asks (needs settings: view).
+ * @param userId - Who asks (needs onlineStore: view).
  * @param storeId - The store.
  * @param menuId - The menu.
  * @returns The menu.
@@ -263,7 +263,7 @@ export async function findMenu(
  * Creates a menu.
  *
  * @param client - The database client.
- * @param userId - Who creates it (needs settings: edit).
+ * @param userId - Who creates it (needs onlineStore: edit).
  * @param storeId - The store.
  * @param input - Its name, place and items.
  * @returns The menu.
@@ -309,7 +309,7 @@ export async function createMenu(
  * Saves a menu as sent (its items are replaced).
  *
  * @param client - The database client.
- * @param userId - Who saves it (needs settings: edit).
+ * @param userId - Who saves it (needs onlineStore: edit).
  * @param storeId - The store.
  * @param menuId - The menu.
  * @param input - Its name, place and items.
@@ -348,10 +348,10 @@ export async function updateMenu(
  * Deletes a menu.
  *
  * @param client - The database client.
- * @param userId - Who deletes it (needs settings: edit).
+ * @param userId - Who deletes it (needs onlineStore: edit).
  * @param storeId - The store.
  * @param menuId - The menu.
- * @returns True once deleted.
+ * @returns Its title in the store's language, for the activity log (P3-10).
  * @throws MenuError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
  */
 export async function deleteMenu(
@@ -359,15 +359,15 @@ export async function deleteMenu(
   userId: string,
   storeId: string,
   menuId: string,
-): Promise<boolean> {
+): Promise<{ readonly title: string }> {
   const scope = await requireMenuAccess(client, userId, storeId, 'edit');
   return runInTenantContext(client, scope.context, async (tx) => {
-    const deleted = await tx
+    const [deleted] = await tx
       .delete(storeMenus)
       .where(eq(storeMenus.id, menuId))
-      .returning({ id: storeMenus.id });
-    if (deleted.length === 0) throw new MenuError('NOT_FOUND');
-    return true;
+      .returning({ title: storeMenus.title });
+    if (!deleted) throw new MenuError('NOT_FOUND');
+    return { title: deleted.title[scope.store.defaultLanguage] ?? '' };
   });
 }
 

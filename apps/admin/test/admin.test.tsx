@@ -1089,6 +1089,16 @@ describe('activity log (screen 86) and recent activity', () => {
       await screen.findByText(/Deleted 7 products: .?Linen Shirt and Clay Mug/u),
     ).toBeInTheDocument();
     expect(screen.getByText(/Adjusted stock by .?-3.? \(Damaged\), now 9/u)).toBeInTheDocument();
+    // The online store's events name what they changed (P3-10).
+    expect(screen.getByText('Published theme version 4')).toBeInTheDocument();
+    expect(screen.getByText('Turned off the store’s password')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Connected the domain .?shop\.odeh\.test.? to .?Odeh Home/u),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Imported redirects: 12 added, 3 updated, 1 skipped'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Deleted the menu .?Footer/u)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: 'Filter by type' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Inventory' }));
     await vi.waitFor(() => {

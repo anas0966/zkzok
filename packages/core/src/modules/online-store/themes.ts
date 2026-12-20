@@ -50,7 +50,7 @@ async function requireThemeAccess(
   storeId: string,
   required: RequiredAccess,
 ) {
-  const scope = await resolveStoreAreaScope(client, userId, storeId, 'settings', required);
+  const scope = await resolveStoreAreaScope(client, userId, storeId, 'onlineStore', required);
   if (typeof scope === 'string') throw new ThemeError(scope);
   return scope.context;
 }
@@ -82,7 +82,7 @@ async function readDraftState(tx: TenantTransaction): Promise<ThemeDraft> {
  * Reads the store's theme draft (screen 93, P3-06).
  *
  * @param client - The database client.
- * @param userId - Who asks (needs settings: view).
+ * @param userId - Who asks (needs onlineStore: view).
  * @param storeId - The store.
  * @returns The draft, its published version, and whether it has unpublished changes.
  * @throws ThemeError `NOT_FOUND`, `FORBIDDEN`.
@@ -101,7 +101,7 @@ export async function readThemeDraft(
  * image must be one of the store's ready images.
  *
  * @param client - The database client.
- * @param userId - Who saves (needs settings: edit).
+ * @param userId - Who saves (needs onlineStore: edit).
  * @param storeId - The store.
  * @param input - The settings.
  * @returns The draft.
@@ -142,7 +142,7 @@ export async function saveThemeDraft(
  * change; the draft's lock and the (store, version) key keep two publications apart.
  *
  * @param client - The database client.
- * @param userId - Who publishes (needs settings: edit).
+ * @param userId - Who publishes (needs onlineStore: edit).
  * @param storeId - The store.
  * @returns The new version's number.
  * @throws ThemeError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
@@ -213,7 +213,7 @@ export interface ThemeVersionSummary {
  * Lists the store's published theme versions, newest first (the editor's history, 19).
  *
  * @param client - The database client.
- * @param userId - Who asks (needs settings: view).
+ * @param userId - Who asks (needs onlineStore: view).
  * @param storeId - The store.
  * @returns The newest versions, at most 20.
  * @throws ThemeError `NOT_FOUND`, `FORBIDDEN`.
@@ -243,7 +243,7 @@ export async function listThemeVersions(
  *
  * @param client - The database client.
  * @param key - The preview key.
- * @param userId - Who asks (needs settings: view).
+ * @param userId - Who asks (needs onlineStore: view).
  * @param storeId - The store.
  * @returns The token and when it expires.
  * @throws ThemeError `NOT_FOUND`, `FORBIDDEN`.

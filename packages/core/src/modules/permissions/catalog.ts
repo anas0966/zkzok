@@ -1,5 +1,5 @@
 /**
- * The permission catalog (screen 85): ten areas, each with a level (none, view, edit) and an
+ * The permission catalog (screen 85): eleven areas (the online store since P3-10), each with a level (none, view, edit) and an
  * independent export right; role templates; extra limits; and the pure comparisons the
  * server and the admin share. Dependency-free, so the browser shows exactly what is enforced.
  * @module permissions
@@ -12,6 +12,7 @@ export const PERMISSION_AREAS = [
   'products',
   'customers',
   'marketing',
+  'onlineStore',
   'analytics',
   'payouts',
   'warehouses',
@@ -87,6 +88,7 @@ export const ROLE_TEMPLATES = {
       products: 'edit+export',
       customers: 'edit+export',
       marketing: 'edit',
+      onlineStore: 'view',
       analytics: 'view+export',
       payouts: 'view',
       warehouses: 'edit',
