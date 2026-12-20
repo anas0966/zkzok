@@ -181,9 +181,9 @@ Adds the domains queries and mutations to the schema.
 registerDomainGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/domains/graphql.ts:103`
+- **File:** `packages/core/src/modules/domains/graphql.ts:105`
 - **Returns:** Nothing.
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`domains.addStoreDomain`](domains.md#addstoredomain), [`domains.listStoreDomains`](domains.md#liststoredomains), [`domains.removeStoreDomain`](domains.md#removestoredomain), [`domains.setPrimaryStoreDomain`](domains.md#setprimarystoredomain), [`domains.verifyStoreDomain`](domains.md#verifystoredomain)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`domains.addStoreDomain`](domains.md#addstoredomain), [`domains.listStoreDomains`](domains.md#liststoredomains), [`domains.removeStoreDomain`](domains.md#removestoredomain), [`domains.setPrimaryStoreDomain`](domains.md#setprimarystoredomain), [`domains.verifyStoreDomain`](domains.md#verifystoredomain), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
 ### `removeStoreDomain`

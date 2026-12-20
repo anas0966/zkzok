@@ -23,6 +23,7 @@ import {
   loadActivityCatalog,
   loadInventoryCatalog,
   loadOnlineStoreCatalog,
+  loadDomainsCatalog,
   loadProductCatalog,
 } from './messages.ts';
 import { CustomersPage, HomePage, NotFoundPage, OrdersPage, RouteErrorPage } from './pages.tsx';
@@ -147,6 +148,10 @@ const ContentPageEditorPage = lazyRouteComponent(
 const MenusPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./menus-page.tsx')),
   'MenusPage',
+);
+const DomainsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadDomainsCatalog, import('./domains-page.tsx')),
+  'DomainsPage',
 );
 const RedirectsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./redirects-page.tsx')),
@@ -520,6 +525,8 @@ const routeTree = rootRoute.addChildren([
         },
       }),
       createStoreSectionRoute('settings/locations', StoreLocationsPage),
+      // Its domains (P3-08b, screen 46).
+      createStoreSectionRoute('settings/domains', DomainsPage),
     ]),
     createPageRoute('/profile', ProfilePage),
     createPageRoute('/more', MorePage),

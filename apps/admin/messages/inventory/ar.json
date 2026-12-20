@@ -142,8 +142,6 @@
   "admin.inventory.transfer.nothing": "أضف كمية لصنف واحد على الأقل.",
   "admin.inventory.transfer.created": "أُنشئ التحويل",
   "admin.inventory.transfer.draftSaved": "حُفظت المسودة",
-  "admin.inventory.settingsNav.label": "إعدادات المتجر",
-  "admin.inventory.settingsNav.locations": "المواقع",
   "admin.inventory.storeLocations.title": "المواقع",
   "admin.inventory.storeLocations.description": "أين يخزّن {store} ويجهّز الطلبات",
   "admin.inventory.storeLocations.link": "ربط مستودع مشترك",

@@ -9,6 +9,7 @@ import { loadAdminCatalog } from '../src/messages.ts';
 import { answerCatalogGraphql } from './fake-catalog.ts';
 import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
+import { answerDomainGraphql } from './fake-domains.ts';
 import { answerOnlineStoreGraphql } from './fake-online-store.ts';
 
 // A signed-in user for the fake API.
@@ -70,6 +71,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
     stores.find((candidate) => candidate.id === variables['id']) ?? stores[0],
   );
   if (theme) return theme;
+  // The domains screen (P3-08b), against the fake domains.
+  const domains = answerDomainGraphql(query, variables);
+  if (domains) return domains;
   // The inventory screens (P2-07), against the fake stock.
   const stock = answerInventoryGraphql(query, variables);
   if (stock !== undefined) return reply(stock);

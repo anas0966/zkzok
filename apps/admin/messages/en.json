@@ -488,5 +488,8 @@
   "admin.mobile.switchStore": "Switch store",
   "admin.nav.warehouses": "Shared warehouses",
   "admin.nav.inventory": "Inventory",
-  "admin.nav.onlineStore": "Online store"
+  "admin.nav.onlineStore": "Online store",
+  "admin.settingsNav.label": "Store settings",
+  "admin.settingsNav.locations": "Locations",
+  "admin.settingsNav.domains": "Domains"
 }

@@ -3,14 +3,15 @@
 // the primary address that `storefrontUrl` follows, and a refused domain names its problem.
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { listAuditEvents } from '../src/modules/audit/index.ts';
 import { readData, runAs } from './graphql-harness.ts';
 import { createPerson } from './identity-harness.ts';
-import { createCatalogStore } from './store-harness.ts';
+import { client, createCatalogStore } from './store-harness.ts';
 
 describe('store domains in GraphQL', () => {
   it('connects a domain, makes it primary, and the store’s address follows', async () => {
     const { userId: owner } = await createPerson({ name: 'Huda Saleh' });
-    const { storeId } = await createCatalogStore(owner);
+    const { storeId, accountId } = await createCatalogStore(owner);
     const hostname = `shop-${randomUUID().slice(0, 8)}.localhost`;
     const added = readData<{
       addStoreDomain: { id: string; status: string; records: { type: string; state: string }[] };
@@ -48,5 +49,26 @@ describe('store domains in GraphQL', () => {
       code: 'VALIDATION',
       field: 'hostname.suffix',
     });
+    // Removing it brings the free address back; all three are in the activity log (P3-08b).
+    readData(
+      await runAs(
+        owner,
+        `mutation ($storeId: ID!, $id: ID!) { removeStoreDomain(storeId: $storeId, id: $id) }`,
+        { storeId, id: added.id },
+      ),
+    );
+    const { events } = await listAuditEvents(client, owner, accountId, {
+      visibleStoreIds: null,
+      limit: 10,
+    });
+    expect(
+      events
+        .filter((event) => event.action.includes('omain'))
+        .map((event) => [event.action, (event.details as { hostname?: string }).hostname]),
+    ).toEqual([
+      ['store.domainRemoved', hostname],
+      ['store.primaryDomainChanged', hostname],
+      ['store.domainAdded', hostname],
+    ]);
   });
 });

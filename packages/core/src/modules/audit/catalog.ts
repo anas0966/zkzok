@@ -51,6 +51,9 @@ export const AUDIT_ACTIONS = [
   'onlineStore.pagesDeleted',
   'onlineStore.passwordChanged',
   'onlineStore.trackersChanged',
+  'store.domainAdded',
+  'store.domainRemoved',
+  'store.primaryDomainChanged',
 ] as const;
 
 /** One recorded action. */

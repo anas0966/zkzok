@@ -142,8 +142,6 @@
   "admin.inventory.transfer.nothing": "Add a quantity to at least one item.",
   "admin.inventory.transfer.created": "Transfer created",
   "admin.inventory.transfer.draftSaved": "Draft saved",
-  "admin.inventory.settingsNav.label": "Store settings",
-  "admin.inventory.settingsNav.locations": "Locations",
   "admin.inventory.storeLocations.title": "Locations",
   "admin.inventory.storeLocations.description": "Where {store} stocks and fulfils orders",
   "admin.inventory.storeLocations.link": "Link shared warehouse",

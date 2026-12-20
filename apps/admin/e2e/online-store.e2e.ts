@@ -368,31 +368,44 @@ test('a store page comes from the edge cache until the merchant changes somethin
   await shopper.close();
 });
 
-test('a store connects its own domain, which becomes its address', async ({ page }) => {
+test('an owner connects a domain on screen 46 and makes it the store’s address', async ({
+  page,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = TEXT[locale];
   const { storeId, storefrontUrl } = await openStoreWithStorefront(page);
   // Local DNS answers *.localhost (DOMAIN_DNS=local), so the domain connects at once.
   const hostname = `www.own-${storeId.slice(-8)}.localhost`;
-  const { addStoreDomain } = (await requestGraphqlAsPage(
-    page,
-    'mutation ($storeId: ID!, $hostname: String!) { addStoreDomain(storeId: $storeId, hostname: $hostname) { id status } }',
-    { storeId, hostname },
-  )) as { addStoreDomain: { id: string; status: string } };
-  expect(addStoreDomain.status).toBe('active');
-  await requestGraphqlAsPage(
-    page,
-    'mutation ($storeId: ID!, $id: ID) { setPrimaryStoreDomain(storeId: $storeId, id: $id) { primaryHost } }',
-    { storeId, id: addStoreDomain.id },
-  );
-  const { store } = (await requestGraphqlAsPage(
-    page,
-    'query ($id: ID!) { store(id: $id) { storefrontUrl } }',
-    { id: storeId },
-  )) as { store: { storefrontUrl: string } };
-  expect(new URL(store.storefrontUrl).hostname).toBe(hostname);
 
-  // The domain serves the store, and the free address leads to it.
-  await expectStorefrontServing(page, store.storefrontUrl);
+  await page.goto(`${ADMIN_URL}/s/${storeId}/settings/domains`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: text['admin.domains.title'] }),
+  ).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('button', { name: text['admin.domains.connect'] }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel(text['admin.domains.dialog.hostname'], { exact: true }).fill(hostname);
+  await dialog.getByRole('button', { name: text['admin.domains.dialog.submit'] }).click();
+  const row = page.getByRole('row').filter({ hasText: hostname });
+  await expect(row).toContainText(text['admin.domains.type.redirects']);
+  // The name sits in bidirectional isolation marks inside the label.
+  const [actionsBefore = '', actionsAfter = ''] = text['admin.domains.actions'].split('{name}');
+  await page
+    .getByRole('button', {
+      name: new RegExp(
+        `^${escapeRegexText(actionsBefore)}\\p{Cf}?${escapeRegexText(hostname)}\\p{Cf}?${escapeRegexText(actionsAfter)}$`,
+        'u',
+      ),
+    })
+    .click();
+  await page.getByRole('menuitem', { name: text['admin.domains.makePrimary'] }).click();
+  await expect(row).toContainText(text['admin.domains.type.primary']);
+  await expectNoAccessibilityViolations(page, testInfo);
+
+  // The store answers on the domain, and its free address leads there.
+  const domainUrl = `${new URL(storefrontUrl).protocol}//${hostname}:${new URL(storefrontUrl).port}`;
+  await expectStorefrontServing(page, domainUrl);
   expect(await expectStorefrontServing(page, `${storefrontUrl}/search`)).toBe(
-    `${store.storefrontUrl}/search`,
+    `${domainUrl}/search`,
   );
 });

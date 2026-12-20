@@ -8,7 +8,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | Module | Functions | Files | Calls into |
 | --- | --- | --- | --- |
 | [accounts](accounts.md) | 12 | 2 | [db](db.md) |
-| [admin](admin.md) | 373 | 93 | [catalog](catalog.md), [i18n](i18n.md), [identity](identity.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
+| [admin](admin.md) | 385 | 96 | [catalog](catalog.md), [i18n](i18n.md), [identity](identity.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
 | [api](api.md) | 17 | 10 | [audit](audit.md), [config](config.md), [core](core.md), [db](db.md), [domains](domains.md), [i18n](i18n.md), [identity](identity.md), [inventory](inventory.md), [jobs](jobs.md), [mail](mail.md), [media](media.md), [online-store](online-store.md), [permissions](permissions.md), [team](team.md) |
 | [audit](audit.md) | 8 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [identity](identity.md) |
 | [bundle-budget](bundle-budget.md) | 2 | 1 | — |

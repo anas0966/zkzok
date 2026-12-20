@@ -946,6 +946,26 @@
       ]
     },
     {
+      "id": "admin.buildDomainsQueryKey",
+      "name": "buildDomainsQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/domains-api.ts",
+      "line": 61,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the store's domains.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildImportTemplateCsv",
       "name": "buildImportTemplateCsv",
       "module": "admin",
@@ -1275,7 +1295,7 @@
       "name": "BulkVisibilityBar",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 345,
+      "line": 349,
       "signature": "({ screen, messages, pending, onPublish, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onPublish?: (published: boolean) => void; }): React.JSX.Element | null",
       "summary": "The bar of bulk actions on the chosen rows: show and hide (for a list whose rows have a visibility), and delete (once confirmed).",
       "params": [
@@ -1536,7 +1556,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 280,
+      "line": 285,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2321,7 +2341,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 568,
+      "line": 575,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2620,7 +2640,7 @@
       "name": "DeleteRowsDialog",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 303,
+      "line": 307,
       "signature": "({ screen, messages, pending, onConfirm, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onConfirm: (ids: readonly string[]) => void; }): React.JSX.Element",
       "summary": "The dialog that confirms deleting the rows waiting for it.",
       "params": [
@@ -2936,6 +2956,21 @@
       "throws": [
         "AuthRequestError 400 `INVALID_PASSWORD`."
       ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.DomainsPage",
+      "name": "DomainsPage",
+      "module": "admin",
+      "file": "apps/admin/src/domains-page.tsx",
+      "line": 125,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 46 with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
       "see": [],
       "calls": [],
       "calledBy": []
@@ -4448,7 +4483,7 @@
       "name": "ListStates",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 100,
+      "line": 104,
       "signature": "({ messages, failed, loaded, empty, onRetry, emptyIcon, emptyAction, children, }: ListStatesProps): React.JSX.Element",
       "summary": "Shows a list's state: the alert when it cannot load, placeholders while it loads, the empty state, or its rows.",
       "params": [
@@ -4515,7 +4550,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 100,
+      "line": 119,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -4540,7 +4575,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 24,
+      "line": 25,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -4555,6 +4590,31 @@
         {
           "target": "I18nProvider",
           "reason": "calls it on a language switch."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.loadDomainsCatalog",
+      "name": "loadDomainsCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 100,
+      "signature": "(locale: SupportedLocale): Promise<typeof domainsEn>",
+      "summary": "Loads one language's domains messages, with the screen's route (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadOnlineStoreCatalog",
+          "reason": "the online store's."
         }
       ],
       "calls": [],
@@ -4595,7 +4655,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 61,
+      "line": 62,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -4620,7 +4680,7 @@
       "name": "loadOnlineStoreCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 79,
+      "line": 80,
       "signature": "(locale: SupportedLocale): Promise<typeof onlineStoreEn>",
       "summary": "Loads one language's online store messages, with its routes (not the first page).",
       "params": [
@@ -4645,7 +4705,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 43,
+      "line": 44,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -5755,6 +5815,50 @@
       "calledBy": []
     },
     {
+      "id": "admin.readDomainStep",
+      "name": "readDomainStep",
+      "module": "admin",
+      "file": "apps/admin/src/domains-page.tsx",
+      "line": 94,
+      "signature": "(domain: Pick<StoreDomainRecord, 'records'>): 1 | 2 | 3",
+      "summary": "Tells which of the three steps a connecting domain is at: proving ownership, pointing it to the store, then the certificate.",
+      "params": [
+        {
+          "name": "domain",
+          "description": "The domain."
+        }
+      ],
+      "returns": "1, 2 or 3.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readDomainType",
+      "name": "readDomainType",
+      "module": "admin",
+      "file": "apps/admin/src/domains-page.tsx",
+      "line": 78,
+      "signature": "(row: { readonly hostname: string; readonly status?: string }, primaryHost: string): DomainType",
+      "summary": "Tells a row's type: the primary address, an address leading to it, a domain still connecting, or the free address while another is primary.",
+      "params": [
+        {
+          "name": "row",
+          "description": "The free address, or an own domain."
+        },
+        {
+          "name": "primaryHost",
+          "description": "The store's primary host."
+        }
+      ],
+      "returns": "The type.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readEditorParams",
       "name": "readEditorParams",
       "module": "admin",
@@ -6655,6 +6759,34 @@
       ]
     },
     {
+      "id": "admin.requestDomainCheck",
+      "name": "requestDomainCheck",
+      "module": "admin",
+      "file": "apps/admin/src/domains-api.ts",
+      "line": 99,
+      "signature": "(storeId: string, domainId: string): Promise<StoreDomainRecord>",
+      "summary": "Checks a domain's records and certificate now (\"Verify now\").",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "domainId",
+          "description": "The domain."
+        }
+      ],
+      "returns": "The domain after the check.",
+      "throws": [
+        "GraphqlRequestError `RATE_LIMITED` after many checks."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestGraphql",
       "name": "requestGraphql",
       "module": "admin",
@@ -6734,8 +6866,10 @@
         "admin.removeWarehouseFromStore",
         "admin.requestContentPage",
         "admin.requestContentPages",
+        "admin.requestDomainCheck",
         "admin.requestMenus",
         "admin.requestRedirects",
+        "admin.requestStoreDomains",
         "admin.requestStorePreferences",
         "admin.requestThemeDraft",
         "admin.requestThemeVersions",
@@ -6758,10 +6892,13 @@
         "admin.sendTeamInvitation",
         "admin.sortStoreLocationLinks",
         "admin.startImportJob",
+        "admin.submitDomainRemoval",
         "admin.submitImportChoices",
         "admin.submitInventoryAdjustment",
         "admin.submitInventorySettings",
+        "admin.submitPrimaryDomain",
         "admin.submitProductTranslation",
+        "admin.submitStoreDomain",
         "admin.submitTransfer",
         "admin.transferOwnership",
         "admin.updateAccountRole",
@@ -6845,6 +6982,28 @@
         }
       ],
       "returns": "The page and the total.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreDomains",
+      "name": "requestStoreDomains",
+      "module": "admin",
+      "file": "apps/admin/src/domains-api.ts",
+      "line": 71,
+      "signature": "(storeId: string): Promise<StoreDomainListRecord>",
+      "summary": "Reads the store's addresses (46).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The free address, the primary one, and the own domains.",
       "throws": [],
       "see": [],
       "calls": [
@@ -7581,7 +7740,7 @@
       "name": "SelectableListTable",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 188,
+      "line": 192,
       "signature": "({ screen, messages, label, selectable, rows, readName, headers, renderCells, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly label: string; readonly selectable: boolean; readonly rows: readonly Row[]; readonly readName: (row: Row) => string; readonly headers: ReactNode; readonly renderCells: (row: Row) => ReactNode; }): React.JSX.Element | null",
       "summary": "The wide screens' table: a box per row to choose it (and one for all) for those who may act on them, the list's own columns, and the actions column (not drawn on a phone).",
       "params": [
@@ -7987,7 +8146,7 @@
       "name": "StackedRows",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 149,
+      "line": 153,
       "signature": "({ screen, rows, renderBody, renderMenu, }: { readonly screen: SelectableListScreen; readonly rows: readonly Row[]; readonly renderBody: (row: Row) => ReactNode; readonly renderMenu: (row: Row) => ReactNode; }): React.JSX.Element | null",
       "summary": "The phones' list: each row stacked as a card, its menu at the end (not drawn on a wide screen).",
       "params": [
@@ -8225,7 +8384,7 @@
       "name": "StoreLocationsPage",
       "module": "admin",
       "file": "apps/admin/src/store-locations-page.tsx",
-      "line": 111,
+      "line": 88,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 44 with the inventory messages.",
       "params": [],
@@ -8275,6 +8434,60 @@
       "summary": "Screen 06 (`/setup/$storeId/ready`): the store's address and trial, an honest checklist, and the way into the admin. AI setup and the storefront preview arrive in later phases.",
       "params": [],
       "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.StoreSettingsLayout",
+      "name": "StoreSettingsLayout",
+      "module": "admin",
+      "file": "apps/admin/src/store-settings-nav.tsx",
+      "line": 57,
+      "signature": "({ storeId, children, }: { readonly storeId: string; readonly children: ReactNode; }): React.JSX.Element",
+      "summary": "A settings page's layout: the side list, then the page (stacked on phones).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store and the page."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.children",
+          "description": "The page's content."
+        }
+      ],
+      "returns": "The layout.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.StoreSettingsNav",
+      "name": "StoreSettingsNav",
+      "module": "admin",
+      "file": "apps/admin/src/store-settings-nav.tsx",
+      "line": 30,
+      "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
+      "summary": "The store's settings navigation; the router marks the current page.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The navigation.",
       "throws": [],
       "see": [],
       "calls": [
@@ -8362,6 +8575,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitDomainRemoval",
+      "name": "submitDomainRemoval",
+      "module": "admin",
+      "file": "apps/admin/src/domains-api.ts",
+      "line": 128,
+      "signature": "(storeId: string, domainId: string): Promise<void>",
+      "summary": "Removes a domain from the store.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "domainId",
+          "description": "The domain."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitImportChoices",
       "name": "submitImportChoices",
       "module": "admin",
@@ -8444,6 +8683,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitPrimaryDomain",
+      "name": "submitPrimaryDomain",
+      "module": "admin",
+      "file": "apps/admin/src/domains-api.ts",
+      "line": 113,
+      "signature": "(storeId: string, domainId: string | null): Promise<string>",
+      "summary": "Makes an active domain the primary address, or the free address (null).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "domainId",
+          "description": "The domain, or null."
+        }
+      ],
+      "returns": "The new primary host.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitProductTranslation",
       "name": "submitProductTranslation",
       "module": "admin",
@@ -8479,6 +8744,34 @@
       "calledBy": [
         "admin.TranslationsPanel"
       ]
+    },
+    {
+      "id": "admin.submitStoreDomain",
+      "name": "submitStoreDomain",
+      "module": "admin",
+      "file": "apps/admin/src/domains-api.ts",
+      "line": 84,
+      "signature": "(storeId: string, hostname: string): Promise<StoreDomainRecord>",
+      "summary": "Adds a domain; the platform checks it at once.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "hostname",
+          "description": "The domain as typed."
+        }
+      ],
+      "returns": "The domain with its records.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` (`hostname.invalid|suffix|platform`), `DOMAIN_TAKEN` or `LIMIT_REACHED`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.submitTransfer",
@@ -9494,7 +9787,7 @@
       "name": "useSelectableListScreen",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 67,
+      "line": 71,
       "signature": "(): SelectableListScreen",
       "summary": "Holds a list screen's layout and selection: which rows are chosen, and which wait for their deletion to be confirmed.",
       "params": [],
@@ -10621,7 +10914,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 97,
+      "line": 100,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -15975,7 +16268,7 @@
       "name": "registerDomainGraphql",
       "module": "domains",
       "file": "packages/core/src/modules/domains/graphql.ts",
-      "line": 103,
+      "line": 105,
       "signature": "(): void",
       "summary": "Adds the domains queries and mutations to the schema.",
       "params": [],
@@ -15989,7 +16282,8 @@
         "domains.listStoreDomains",
         "domains.removeStoreDomain",
         "domains.setPrimaryStoreDomain",
-        "domains.verifyStoreDomain"
+        "domains.verifyStoreDomain",
+        "stores.runStoreAudited"
       ],
       "calledBy": [
         "core.createGraphqlSchema"
@@ -16934,6 +17228,7 @@
         "admin.StatusCard",
         "admin.StockStatusBadge",
         "admin.StoreReadyPage",
+        "admin.StoreSettingsNav",
         "admin.StoreStatusBadge",
         "admin.StoresPage",
         "admin.SubscriptionsPage",
@@ -28246,6 +28541,7 @@
         "catalog.registerCatalogGraphql",
         "catalog.registerProductLocalizationGraphql",
         "catalog.runCatalogDeletion",
+        "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "online-store.registerContentPageGraphql",

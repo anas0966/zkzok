@@ -9,6 +9,7 @@ import type activityEn from '../messages/activity/en.json';
 import type adminEn from '../messages/en.json';
 import type inventoryEn from '../messages/inventory/en.json';
 import type onlineStoreEn from '../messages/online-store/en.json';
+import type domainsEn from '../messages/domains/en.json';
 import type productsEn from '../messages/products/en.json';
 
 /** Every key the admin can translate; English is the reference. */
@@ -83,6 +84,24 @@ export async function loadOnlineStoreCatalog(
     locale === 'ar'
       ? await import('../messages/online-store/ar.json')
       : await import('../messages/online-store/en.json');
+  return messages.default;
+}
+
+/** The domains screen's keys (screen 46, P3-08b), on top of the admin's. */
+export type DomainsCatalog = AdminCatalog & typeof domainsEn;
+
+/**
+ * Loads one language's domains messages, with the screen's route (not the first page).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadOnlineStoreCatalog - the online store's.
+ */
+export async function loadDomainsCatalog(locale: SupportedLocale): Promise<typeof domainsEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/domains/ar.json')
+      : await import('../messages/domains/en.json');
   return messages.default;
 }
 

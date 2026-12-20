@@ -32,7 +32,11 @@ import { ConfirmDialog } from './product-editor/editor-chrome.tsx';
  * `selectRow`, `error.load`, `empty.title`, `empty.body`, `deleteDialog.title|body|confirm`).
  */
 export type ListMessages =
-  'admin.collections' | 'onlineStore.pages' | 'onlineStore.menus' | 'onlineStore.redirects';
+  | 'admin.collections'
+  | 'admin.domains'
+  | 'onlineStore.pages'
+  | 'onlineStore.menus'
+  | 'onlineStore.redirects';
 
 /**
  * Translates one of a list's own messages.

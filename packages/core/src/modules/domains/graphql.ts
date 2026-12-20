@@ -1,7 +1,8 @@
 /**
  * Stores' own domains in the admin GraphQL API (P3-08a, ADR-0026; screen 46 in P3-08b): the
  * store's addresses, adding a domain, checking it now (rate limited), making it primary, and
- * removing it. The `settings` area: view to read, edit to change.
+ * removing it. The `settings` area: view to read, edit to change. Adding, removing and the
+ * primary address are recorded in the activity log (P3-08b).
  * @module domains
  */
 import { GraphQLError } from 'graphql';
@@ -12,6 +13,7 @@ import {
   rethrowAsGraphqlError,
   type GraphqlContext,
 } from '../../graphql/builder.ts';
+import { runStoreAudited } from '../stores/index.ts';
 import { SSL_STATUSES, DOMAIN_STATUSES } from './schema.ts';
 import {
   addStoreDomain,
@@ -128,13 +130,18 @@ export function registerDomainGraphql(): void {
         hostname: t.arg.string({ required: true }),
       },
       resolve: (_root, { storeId, hostname }, context) => {
-        const { viewer } = requireViewer(context);
-        return addStoreDomain(
-          readDomainsDependencies(context),
-          viewer.userId,
+        return runStoreAudited(
+          context,
           storeId,
-          hostname,
-        ).catch(rethrowAsGraphqlError);
+          (database, userId) =>
+            addStoreDomain(
+              { ...readDomainsDependencies(context), database },
+              userId,
+              storeId,
+              hostname,
+            ),
+          (domain) => ({ action: 'store.domainAdded', details: { hostname: domain.hostname } }),
+        );
       },
     }),
     verifyStoreDomain: t.field({
@@ -162,13 +169,21 @@ export function registerDomainGraphql(): void {
       authScopes: writeScope,
       args: { storeId: t.arg.id({ required: true }), id: t.arg.id() },
       resolve: (_root, { storeId, id }, context) => {
-        const { viewer } = requireViewer(context);
-        return setPrimaryStoreDomain(
-          readDomainsDependencies(context),
-          viewer.userId,
+        return runStoreAudited(
+          context,
           storeId,
-          id ?? null,
-        ).catch(rethrowAsGraphqlError);
+          (database, userId) =>
+            setPrimaryStoreDomain(
+              { ...readDomainsDependencies(context), database },
+              userId,
+              storeId,
+              id ?? null,
+            ),
+          (list) => ({
+            action: 'store.primaryDomainChanged',
+            details: { hostname: list.primaryHost },
+          }),
+        );
       },
     }),
     removeStoreDomain: t.field({
@@ -177,9 +192,17 @@ export function registerDomainGraphql(): void {
       authScopes: writeScope,
       args: { storeId: t.arg.id({ required: true }), id: t.arg.id({ required: true }) },
       resolve: async (_root, { storeId, id }, context) => {
-        const { viewer } = requireViewer(context);
-        await removeStoreDomain(readDomainsDependencies(context), viewer.userId, storeId, id).catch(
-          rethrowAsGraphqlError,
+        await runStoreAudited(
+          context,
+          storeId,
+          (database, userId) =>
+            removeStoreDomain(
+              { ...readDomainsDependencies(context), database },
+              userId,
+              storeId,
+              id,
+            ),
+          (hostname) => ({ action: 'store.domainRemoved', details: { hostname } }),
         );
         return true;
       },

@@ -488,5 +488,8 @@
   "admin.mobile.switchStore": "تبديل المتجر",
   "admin.nav.warehouses": "المستودعات المشتركة",
   "admin.nav.inventory": "المخزون",
-  "admin.nav.onlineStore": "المتجر الإلكتروني"
+  "admin.nav.onlineStore": "المتجر الإلكتروني",
+  "admin.settingsNav.label": "إعدادات المتجر",
+  "admin.settingsNav.locations": "المواقع",
+  "admin.settingsNav.domains": "النطاقات"
 }
