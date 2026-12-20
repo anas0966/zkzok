@@ -97,6 +97,35 @@ function assertImportStatus(record: ProductImport, allowed: readonly ImportStatu
 }
 
 /**
+ * Reads one of the store's imports for a change: the person must edit the store's products,
+ * and the import must be in one of the given statuses.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - The store.
+ * @param importId - The import.
+ * @param allowed - The statuses it may be in.
+ * @returns The store's tenant context and the import.
+ * @throws ImportError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE`.
+ * @see requireProductImport - the read.
+ * @see assertImportStatus - the status check.
+ */
+async function readEditableImport(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  importId: string,
+  allowed: readonly ImportStatus[],
+) {
+  const scope = await requireImportAccess(client, userId, storeId, 'edit');
+  const record = await runInTenantContext(client, scope.context, (tx) =>
+    requireProductImport(tx, importId),
+  );
+  assertImportStatus(record, allowed);
+  return { scope, record };
+}
+
+/**
  * Reads an import's stored file into a table, checking its stored size.
  *
  * @param storage - Where files are stored.
@@ -209,11 +238,11 @@ export async function scanProductImport(
   storeId: string,
   importId: string,
 ): Promise<ProductImport> {
-  const scope = await requireImportAccess(client, userId, storeId, 'edit');
-  const record = await runInTenantContext(client, scope.context, (tx) =>
-    requireProductImport(tx, importId),
-  );
-  assertImportStatus(record, ['uploaded', 'analyzed', 'previewed']);
+  const { scope, record } = await readEditableImport(client, userId, storeId, importId, [
+    'uploaded',
+    'analyzed',
+    'previewed',
+  ]);
   const table = await readStoredImportTable(storage, record);
   const source = detectImportSource(table.headers);
   const stored = await storage.readObjectInfo(record.storageKey);
@@ -340,11 +369,9 @@ export async function startProductImport(
   storeId: string,
   importId: string,
 ): Promise<ProductImport> {
-  const scope = await requireImportAccess(client, userId, storeId, 'edit');
-  const record = await runInTenantContext(client, scope.context, (tx) =>
-    requireProductImport(tx, importId),
-  );
-  assertImportStatus(record, ['previewed']);
+  const { scope, record } = await readEditableImport(client, userId, storeId, importId, [
+    'previewed',
+  ]);
   const job = await startStoreJob(client, starter, userId, storeId, {
     kind: 'product_import',
     importId: record.id,

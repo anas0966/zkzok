@@ -220,7 +220,7 @@ Adds a location of the store's own (screen 44, "Add location"), linked to it.
 createStoreLocation(client: DatabaseClient, userId: string, storeId: string, input: LocationInput): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:423`
+- **File:** `packages/core/src/modules/inventory/locations.ts:445`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who adds it (needs settings: edit in the store).
 - **Param `storeId`:** The store.
@@ -277,7 +277,7 @@ Reads a store's inventory settings (screen 44), with defaults before the first s
 findStoreInventorySettings(client: DatabaseClient, userId: string, storeId: string): Promise<Pick<StoreInventorySettings, 'fulfilmentRule' | 'protectOtherStores'>>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:574`
+- **File:** `packages/core/src/modules/inventory/locations.ts:595`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs settings: view in the store).
 - **Param `storeId`:** The store.
@@ -312,14 +312,14 @@ Links one of the account's shared locations to a store (screen 44, "Link shared 
 linkStoreLocation(client: DatabaseClient, userId: string, storeId: string, locationId: string): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:396`
+- **File:** `packages/core/src/modules/inventory/locations.ts:419`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who links it (needs settings: edit in the store).
 - **Param `storeId`:** The store.
 - **Param `locationId`:** The location (of the store's account).
 - **Returns:** The store's locations.
 - **Throws:** InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`inventory.readStoreLocations`](inventory.md#readstorelocations), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`inventory.readStoreLocations`](inventory.md#readstorelocations)
 - **Called by:** [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
 - **See:** `removeStoreLocation` — the way back.
 
@@ -406,7 +406,7 @@ The store's linked locations that are not archived, for its quantities.
 listStockLocationIds(tx: TenantTransaction, storeId: string, locationIds: readonly string[]): Promise<Set<string>>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:626`
+- **File:** `packages/core/src/modules/inventory/locations.ts:647`
 - **Param `tx`:** The account's or store's transaction.
 - **Param `storeId`:** The store.
 - **Param `locationIds`:** Locations to check.
@@ -536,7 +536,7 @@ parseInventoryInput(schema: S, input: unknown): z.output<S>
 - **Returns:** The parsed value.
 - **Throws:** InventoryError `VALIDATION`.
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
-- **Called by:** [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.applyInventoryCount`](inventory.md#applyinventorycount), [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateLocation`](inventory.md#updatelocation), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
+- **Called by:** [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.applyInventoryCount`](inventory.md#applyinventorycount), [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateLocation`](inventory.md#updatelocation), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
 
 ### `readStoreLocations`
 
@@ -594,14 +594,14 @@ Unlinks a location from a store. Refused while the store holds stock there, so n
 removeStoreLocation(client: DatabaseClient, userId: string, storeId: string, locationId: string): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:524`
+- **File:** `packages/core/src/modules/inventory/locations.ts:546`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who unlinks it (needs settings: edit in the store).
 - **Param `storeId`:** The store.
 - **Param `locationId`:** The linked location.
 - **Returns:** The store's locations.
 - **Throws:** InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE` (stock there).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`inventory.readStoreLocations`](inventory.md#readstorelocations), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`inventory.readStoreLocations`](inventory.md#readstorelocations)
 - **Called by:** [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql)
 
 ### `requireLocationSummary`
@@ -638,7 +638,7 @@ requireStoreInventoryAccess(client: DatabaseClient, userId: string, storeId: str
 - **Returns:** The store's scope.
 - **Throws:** InventoryError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
-- **Called by:** [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.findStoreInventorySettings`](inventory.md#findstoreinventorysettings), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
+- **Called by:** [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.findStoreInventorySettings`](inventory.md#findstoreinventorysettings), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
 
 ### `requireWarehouseReach`
 
@@ -667,7 +667,7 @@ Saves a store's inventory settings (screen 44).
 saveStoreInventorySettings(client: DatabaseClient, userId: string, storeId: string, input: StoreInventorySettingsInput): Promise<StoreInventorySettings>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:596`
+- **File:** `packages/core/src/modules/inventory/locations.ts:617`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves them (needs settings: edit in the store).
 - **Param `storeId`:** The store.
@@ -722,7 +722,7 @@ Orders a store's locations: the first fulfils its online orders first (screen 44
 sortStoreLocations(client: DatabaseClient, userId: string, storeId: string, locationIds: readonly string[]): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:485`
+- **File:** `packages/core/src/modules/inventory/locations.ts:507`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who orders them (needs settings: edit in the store).
 - **Param `storeId`:** The store.
@@ -759,7 +759,7 @@ Changes a store's settings for one of its locations: online orders, pickup, enab
 updateStoreLocation(client: DatabaseClient, userId: string, storeId: string, locationId: string, input: LocationLinkInput): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:453`
+- **File:** `packages/core/src/modules/inventory/locations.ts:475`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (needs settings: edit in the store).
 - **Param `storeId`:** The store.

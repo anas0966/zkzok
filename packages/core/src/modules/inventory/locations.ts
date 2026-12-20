@@ -382,6 +382,29 @@ async function addStoreLink(
 }
 
 /**
+ * Checks a change to which locations a store uses (linking, unlinking): the person must edit
+ * the store's settings, and the location id must be well formed.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - The store.
+ * @param locationId - The location.
+ * @returns The store's access and the location id.
+ * @throws InventoryError `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+ * @see linkStoreLocation - linking.
+ * @see removeStoreLocation - unlinking.
+ */
+async function readStoreLocationChange(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  locationId: string,
+) {
+  const scope = await requireStoreInventoryAccess(client, userId, storeId, 'settings', 'edit');
+  return { scope, id: parseInventoryInput(z.uuid(), locationId) };
+}
+
+/**
  * Links one of the account's shared locations to a store (screen 44, "Link shared
  * warehouse"; screen 87, "Link store").
  *
@@ -399,8 +422,7 @@ export async function linkStoreLocation(
   storeId: string,
   locationId: string,
 ): Promise<StoreLocation[]> {
-  const scope = await requireStoreInventoryAccess(client, userId, storeId, 'settings', 'edit');
-  const id = parseInventoryInput(z.uuid(), locationId);
+  const { scope, id } = await readStoreLocationChange(client, userId, storeId, locationId);
   return runInTenantContext(client, scope.context, async (tx) => {
     const [location] = await tx.select().from(locations).where(eq(locations.id, id));
     if (!location) throw new InventoryError('NOT_FOUND');
@@ -527,8 +549,7 @@ export async function removeStoreLocation(
   storeId: string,
   locationId: string,
 ): Promise<StoreLocation[]> {
-  const scope = await requireStoreInventoryAccess(client, userId, storeId, 'settings', 'edit');
-  const id = parseInventoryInput(z.uuid(), locationId);
+  const { scope, id } = await readStoreLocationChange(client, userId, storeId, locationId);
   return runInTenantContext(client, scope.context, async (tx) => {
     const [held] = await tx
       .select({

@@ -40,6 +40,32 @@ async function signInUntilSecondStep(page: Page, text: Text, email: string): Pro
   ).toBeVisible();
 }
 
+/**
+ * Signs in again and submits a backup code at the second step.
+ *
+ * @param page - The test page.
+ * @param text - Texts of the page's language.
+ * @param email - The account.
+ * @param code - The backup code.
+ * @param trustDevice - Whether to tick "trust this device".
+ * @returns Resolves once submitted.
+ */
+async function submitBackupCode(
+  page: Page,
+  text: Text,
+  email: string,
+  code: string,
+  trustDevice: boolean,
+): Promise<void> {
+  await signInUntilSecondStep(page, text, email);
+  await page.getByRole('button', { name: text['admin.auth.twoFactor.useBackup'] }).click();
+  await page.getByLabel(text['admin.auth.twoFactor.backupCode']).fill(code);
+  if (trustDevice) {
+    await page.getByRole('checkbox', { name: text['admin.auth.twoFactor.trustDevice'] }).click();
+  }
+  await page.getByRole('button', { name: text['admin.auth.twoFactor.submit'] }).click();
+}
+
 test('sets up two-factor, then signs in with an app code and with a backup code', async ({
   page,
 }, testInfo) => {
@@ -79,17 +105,10 @@ test('sets up two-factor, then signs in with an app code and with a backup code'
   await expect(page.getByRole('heading', { name: text['admin.home.title'] })).toBeVisible();
 
   // And with a backup code, which then stops working.
-  await signInUntilSecondStep(page, text, email);
-  await page.getByRole('button', { name: text['admin.auth.twoFactor.useBackup'] }).click();
-  await page.getByLabel(text['admin.auth.twoFactor.backupCode']).fill(backupCodes[0] ?? '');
-  await page.getByRole('checkbox', { name: text['admin.auth.twoFactor.trustDevice'] }).click();
-  await page.getByRole('button', { name: text['admin.auth.twoFactor.submit'] }).click();
+  await submitBackupCode(page, text, email, backupCodes[0] ?? '', true);
   await expect(page.getByRole('heading', { name: text['admin.home.title'] })).toBeVisible();
 
-  await signInUntilSecondStep(page, text, email);
-  await page.getByRole('button', { name: text['admin.auth.twoFactor.useBackup'] }).click();
-  await page.getByLabel(text['admin.auth.twoFactor.backupCode']).fill(backupCodes[0] ?? '');
-  await page.getByRole('button', { name: text['admin.auth.twoFactor.submit'] }).click();
+  await submitBackupCode(page, text, email, backupCodes[0] ?? '', false);
   await expect(page.getByRole('alert')).toContainText(text['admin.auth.error.invalidCode']);
 });
 

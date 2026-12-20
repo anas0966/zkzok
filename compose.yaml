@@ -62,7 +62,7 @@ services:
 
   # Background jobs (P2-09, ADR-0019): Temporal's development server, with its web UI on 8233.
   temporal:
-    image: temporalio/temporal:1.10.2
+    image: temporalio/temporal:1.11.0
     command:
       [
         'server',

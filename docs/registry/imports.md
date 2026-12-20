@@ -12,7 +12,7 @@ Previews an import with a mapping and options: plans the file, matches SKUs alre
 checkProductImport(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, importId: string, input: ImportChoicesInput): Promise<ProductImport>
 ```
 
-- **File:** `packages/core/src/modules/imports/service.ts:264`
+- **File:** `packages/core/src/modules/imports/service.ts:293`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who imports (needs products: edit).
@@ -107,7 +107,7 @@ Reads one of the store's imports.
 findProductImport(client: DatabaseClient, userId: string, storeId: string, importId: string): Promise<ProductImport>
 ```
 
-- **File:** `packages/core/src/modules/imports/service.ts:378`
+- **File:** `packages/core/src/modules/imports/service.ts:405`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -190,7 +190,7 @@ Plans an import's file with its saved mapping and options.
 planStoredImport(table: ImportTable, record: ProductImport, currency: StoreCurrency): ImportPlan
 ```
 
-- **File:** `packages/core/src/modules/imports/service.ts:126`
+- **File:** `packages/core/src/modules/imports/service.ts:155`
 - **Param `table`:** The file.
 - **Param `record`:** The import (mapped).
 - **Param `currency`:** The store's currency.
@@ -265,7 +265,7 @@ Reads an import's stored file into a table, checking its stored size.
 readStoredImportTable(storage: MediaStorage, record: ProductImport): Promise<ImportTable>
 ```
 
-- **File:** `packages/core/src/modules/imports/service.ts:107`
+- **File:** `packages/core/src/modules/imports/service.ts:136`
 - **Param `storage`:** Where files are stored.
 - **Param `record`:** The import.
 - **Returns:** The table.
@@ -309,7 +309,7 @@ Starts an import: records it and signs a form that lets the browser upload exact
 requestProductImportUpload(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: ImportUploadInput): Promise<ImportUpload>
 ```
 
-- **File:** `packages/core/src/modules/imports/service.ts:150`
+- **File:** `packages/core/src/modules/imports/service.ts:179`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who imports (needs products: edit).
@@ -337,7 +337,7 @@ requireImportAccess(client: DatabaseClient, userId: string, storeId: string, req
 - **Returns:** The store's scope.
 - **Throws:** ImportError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
-- **Called by:** [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.findProductImport`](imports.md#findproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload), [`imports.scanProductImport`](imports.md#scanproductimport), [`imports.startProductImport`](imports.md#startproductimport)
+- **Called by:** [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.findProductImport`](imports.md#findproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload)
 
 ### `runProductImportBatch`
 
@@ -367,7 +367,7 @@ Reads an uploaded file: recognises whose export it is, keeps each column's heade
 scanProductImport(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, importId: string): Promise<ProductImport>
 ```
 
-- **File:** `packages/core/src/modules/imports/service.ts:205`
+- **File:** `packages/core/src/modules/imports/service.ts:234`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who imports (needs products: edit).
@@ -375,7 +375,7 @@ scanProductImport(client: DatabaseClient, storage: MediaStorage, userId: string,
 - **Param `importId`:** The import.
 - **Returns:** The import, analyzed.
 - **Throws:** ImportError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE`, `INVALID_FILE`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`imports.detectImportSource`](imports.md#detectimportsource), [`imports.readStoredImportTable`](imports.md#readstoredimporttable), [`imports.requireImportAccess`](imports.md#requireimportaccess), [`imports.suggestImportMapping`](imports.md#suggestimportmapping)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`imports.detectImportSource`](imports.md#detectimportsource), [`imports.readStoredImportTable`](imports.md#readstoredimporttable), [`imports.suggestImportMapping`](imports.md#suggestimportmapping)
 - **Called by:** [`imports.registerImportGraphql`](imports.md#registerimportgraphql)
 - **See:** `suggestImportMapping` — the suggestion.
 
@@ -387,7 +387,7 @@ Starts a previewed import as a background job. When the worker cannot be reached
 startProductImport(client: DatabaseClient, starter: JobStarter, userId: string, storeId: string, importId: string): Promise<ProductImport>
 ```
 
-- **File:** `packages/core/src/modules/imports/service.ts:336`
+- **File:** `packages/core/src/modules/imports/service.ts:365`
 - **Param `client`:** The database client.
 - **Param `starter`:** Starts workflows (Temporal).
 - **Param `userId`:** Who imports (needs products: edit).
@@ -395,7 +395,7 @@ startProductImport(client: DatabaseClient, starter: JobStarter, userId: string, 
 - **Param `importId`:** The import (previewed).
 - **Returns:** The import with its job.
 - **Throws:** ImportError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`imports.requireImportAccess`](imports.md#requireimportaccess), [`jobs.startStoreJob`](jobs.md#startstorejob)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`jobs.startStoreJob`](jobs.md#startstorejob)
 - **Called by:** [`imports.registerImportGraphql`](imports.md#registerimportgraphql)
 - **See:** `startStoreJob` — the job.
 
