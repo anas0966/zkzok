@@ -39,9 +39,10 @@ async function openStore(page: Page): Promise<() => Promise<string[]>> {
       });
       await route.fulfill({ response });
     } catch (error) {
-      // The page moved on (a filter submitted, a link followed) while this request was in
-      // flight: its response is gone, and nothing waits for it.
-      if (!(error instanceof Error && /disposed|closed|cancel/iu.test(error.message))) throw error;
+      // The page moved on (a filter submitted, a link followed), or the test ended, while this
+      // request was in flight: its response is gone, and nothing waits for it.
+      if (!(error instanceof Error && /disposed|closed|cancel|ended/iu.test(error.message)))
+        throw error;
     }
   });
   return collectPolicyViolations(page);

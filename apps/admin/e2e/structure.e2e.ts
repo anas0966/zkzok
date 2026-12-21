@@ -21,6 +21,9 @@ test('opens the current store, keeps old links working, and hides other stores',
 
   await page.goto(`${ADMIN_URL}/products`);
   await expect(page).toHaveURL(/\/s\/[\da-f-]{36}\/products$/u);
+  // The old link's redirect settles (its page shows) before the next address is opened:
+  // WebKit and Firefox let a late redirect interrupt the next navigation.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   await page.goto(`${ADMIN_URL}/s/${randomUUID()}/orders`);
   await expect(page.getByRole('heading', { name: text['admin.notFound.title'] })).toBeVisible();
