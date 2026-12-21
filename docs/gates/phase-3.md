@@ -103,6 +103,12 @@
   - صورها بـ `crossorigin="anonymous"` (متغير `theme_preview` العام في القالب)، وصفحات المتجر العادية كما هي.
   - خدمة الصور تسمح لأي أصل (`IMGPROXY_ALLOW_ORIGIN: '*'`).
   - ADR-0022 محدَّث. اختبار في `theme-preview.test.ts` يثبت الترويسة و`crossorigin` في المعاينة وحدها.
+- **قرار ثانٍ لصاحب المشروع (2026-12-21): إزالة عزل اللوحة**، لأن الحل الأول لم يُصلح Firefox.
+  - اللوحة بلا `Cross-Origin-Embedder-Policy`. يبقى `Cross-Origin-Opener-Policy` و`Cross-Origin-Resource-Policy` (`same-origin`).
+  - ZAP (القاعدة 90004) يُتجاهل بسبب مكتوب في `.zap/rules.tsv`، وADR-0022 محدَّث.
+  - اختبار في `security-headers.test.ts` يثبت غياب COEP وبقاء الاثنين.
+  - e2e المعاينة نجح في Firefox (4/4) وChromium في بيئة العمل.
+  - جزء الحل الأول في صفحة المعاينة (`require-corp`، والصور بـ CORS) يبقى، ولا يضرّ.
 
 ## الحواجز الجديدة ترفض المخالفات (12/12)
 

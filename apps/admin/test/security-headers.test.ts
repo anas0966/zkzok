@@ -1,7 +1,11 @@
 // The admin's policy for the theme editor's frame (docs/decisions/0022-theme-preview-tokens.md):
 // storefronts on the platform's address only, and nothing framed without them.
 import { describe, expect, it } from 'vitest';
-import { buildContentSecurityPolicy, readStorefrontFrameSources } from '../src/security-headers.ts';
+import {
+  buildAdminSecurityHeaders,
+  buildContentSecurityPolicy,
+  readStorefrontFrameSources,
+} from '../src/security-headers.ts';
 
 const media = { images: [], uploads: [] };
 
@@ -22,5 +26,14 @@ describe('the theme editor’s frame', () => {
       "frame-src 'self' https://*.zkzok.com",
     );
     expect(buildContentSecurityPolicy(media)).not.toContain('frame-src');
+  });
+
+  it('frames a store’s preview in every browser: not cross-origin isolated (P3-12)', () => {
+    const headers = buildAdminSecurityHeaders(media, ['https://*.zkzok.com']);
+    // Firefox blocks another site's frame in an isolated page, whatever its own policy.
+    expect(headers).not.toHaveProperty('Cross-Origin-Embedder-Policy');
+    // The window and the files stay the admin's own.
+    expect(headers['Cross-Origin-Opener-Policy']).toBe('same-origin');
+    expect(headers['Cross-Origin-Resource-Policy']).toBe('same-origin');
   });
 });

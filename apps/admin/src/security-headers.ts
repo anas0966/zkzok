@@ -119,9 +119,9 @@ export function buildAdminSecurityHeaders(
     'Permissions-Policy':
       'camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)',
     'Cross-Origin-Opener-Policy': 'same-origin',
-    // Cross-origin loads need consent: product images come with CORS (crossorigin="anonymous"),
-    // which the image service grants to any origin (IMGPROXY_ALLOW_ORIGIN, public images).
-    'Cross-Origin-Embedder-Policy': 'require-corp',
+    // No Cross-Origin-Embedder-Policy (P3-12, owner's decision): Firefox blocks another
+    // site's frame inside a cross-origin isolated page, whatever that frame sends, and the
+    // theme editor frames the store's preview. The admin uses nothing isolation unlocks.
     'Cross-Origin-Resource-Policy': 'same-origin',
   };
 }

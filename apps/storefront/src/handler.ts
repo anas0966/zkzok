@@ -361,9 +361,9 @@ export async function handleStorefrontRequest(
           'Content-Language': page.locale,
           // A locked store's password page is never indexed nor kept (P3-06d).
           ...(found.locked ? { 'X-Robots-Tag': 'noindex' } : {}),
-          // The admin isolates itself (COEP require-corp), so its frame must opt in the same
-          // way, which every browser knows (Safari has no `credentialless`, P3-12). The
-          // preview's images ask for CORS, which the image service grants to any origin.
+          // The preview isolates itself (COEP require-corp, known to every browser; Safari has
+          // no `credentialless`) and may be framed cross-origin; its images ask for CORS, which
+          // the image service grants to any origin (P3-12, ADR-0022).
           ...(previewing
             ? {
                 'X-Robots-Tag': 'noindex',

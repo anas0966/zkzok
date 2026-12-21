@@ -37,7 +37,11 @@
 - المسودة لا تُقرأ إلا برمز صالح للمتجر نفسه، وتنتهي المعاينة وحدها.
 - محلّيًا على HTTP لا تُرسل الكوكي داخل إطار من أصل آخر، فالتنقل داخل الإطار يعرض المنشور. على HTTPS تعمل كاملة.
 - الكاش (P3-07) يتجاوز أي طلب معاينة.
-- اللوحة ترسل `Cross-Origin-Embedder-Policy: require-corp`، فصفحة المعاينة ترسل `Cross-Origin-Resource-Policy: cross-origin` و`Cross-Origin-Embedder-Policy: require-corp` ليقبلها الإطار.
+- **تحديث ثانٍ (P3-12، قرار صاحب المشروع): اللوحة بلا `Cross-Origin-Embedder-Policy`.**
+  - Firefox يحجب إطارًا من موقع آخر داخل صفحة معزولة، أيًا كانت قيم الصفحة والإطار (تجربة معزولة عبر HTTP وHTTPS).
+  - اللوحة لا تستعمل شيئًا يفتحه العزل. يبقى `Cross-Origin-Opener-Policy: same-origin` و`Cross-Origin-Resource-Policy: same-origin`.
+  - ZAP (القاعدة 90004) يُتجاهل بسبب مكتوب في `.zap/rules.tsv`.
+- صفحة المعاينة ترسل `Cross-Origin-Resource-Policy: cross-origin` و`Cross-Origin-Embedder-Policy: require-corp`.
   - **تحديث (P3-12):** كانت `credentialless`. Safari لا يعرفها فيحجب الإطار، وFirefox فشل كذلك في المصفوفة الكاملة. `require-corp` يعرفها الثلاثة (قرار صاحب المشروع، الحل الأول).
   - **الصور في المعاينة** تُطلب بـ `crossorigin="anonymous"` (`theme_preview` في متغيرات الصفحة العامة)، وخدمة الصور تسمح لأي أصل (`IMGPROXY_ALLOW_ORIGIN: '*'`، صور عامة). صفحات المتجر العادية لا تتغيّر.
   - **في الإنتاج:** خدمة الصور أو الـ CDN أمامها يرسل `Access-Control-Allow-Origin: *`.
