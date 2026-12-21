@@ -8,7 +8,13 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, requestGraphqlAsPage, signInAsNewUser } from './session.ts';
+import {
+  ADMIN_URL,
+  TEXT,
+  isPhoneLayout,
+  requestGraphqlAsPage,
+  signInAsNewUser,
+} from './session.ts';
 
 /**
  * Escapes a text for a literal match inside a regular expression.
@@ -152,10 +158,19 @@ test('an owner writes a page, previews it hidden, then shows it', async ({
   await expect(preview.locator('.preview-banner')).toBeVisible();
   await preview.close();
 
-  // Shown from the list, it is the store's for everyone.
+  // Shown from the list, it is the store's for everyone. A phone's list has no bulk
+  // selection: the page is shown from its editor there.
   await page.goto(`${ADMIN_URL}/s/${storeId}/online-store/pages`);
-  await page.getByRole('checkbox', { name: text['onlineStore.pages.selectAll'] }).click();
-  await page.getByRole('button', { name: text['onlineStore.pages.bulk.show'] }).click();
+  if (isPhoneLayout(page)) {
+    await page.getByRole('link', { name: 'دليل المقاسات' }).click();
+    await page.getByLabel(text['onlineStore.pageEditor.visibility.visible']).click();
+    await page.getByRole('button', { name: text['common.save'], exact: true }).click();
+    await expect(page.getByText(text['onlineStore.pageEditor.saved']).first()).toBeVisible();
+    await page.goto(`${ADMIN_URL}/s/${storeId}/online-store/pages`);
+  } else {
+    await page.getByRole('checkbox', { name: text['onlineStore.pages.selectAll'] }).click();
+    await page.getByRole('button', { name: text['onlineStore.pages.bulk.show'] }).click();
+  }
   await expect(page.getByText(text['onlineStore.pages.state.visible'])).toBeVisible();
   const shown = await shopper.goto(`${storefrontUrl}/pages/size-guide`);
   expect(shown?.status()).toBe(200);
@@ -223,9 +238,16 @@ test('an owner builds the header menu and finds it in the store', async ({
   // The store's header shows it at once, the child in its dropdown.
   const shopper = await browser.newPage();
   await shopper.goto(storefrontUrl);
-  const nav = shopper.locator('.header__nav');
-  await expect(nav.locator('summary')).toHaveText('عن المتجر');
-  await nav.locator('summary').click();
+  const desktopNav = shopper.locator('.header__nav');
+  let nav = desktopNav;
+  if (await desktopNav.isVisible()) {
+    await expect(nav.locator('summary')).toHaveText('عن المتجر');
+    await nav.locator('summary').click();
+  } else {
+    // On a phone the menu is in the drawer (227), its child nested under it.
+    await shopper.locator('.drawer > summary').click();
+    nav = shopper.locator('.drawer__panel nav');
+  }
   await expect(nav.getByRole('link', { name: 'بحث' })).toHaveAttribute('href', '/search?q=linen');
   await expect(nav.getByRole('link', { name: 'عن المتجر' })).toHaveAttribute(
     'href',

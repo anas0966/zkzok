@@ -8,7 +8,9 @@ import {
   buildStoreStructuredData,
   encodeStructuredData,
 } from '../src/seo.ts';
+import type { PlatformApiClient } from '../src/platform-api.ts';
 import {
+  readSearchEngineFile,
   readSitemapFile,
   renderRobotsTxt,
   renderSitemapFile,
@@ -160,6 +162,26 @@ describe('structured data', () => {
 });
 
 describe('robots and sitemaps', () => {
+  it('lists nothing of a locked store, without asking the platform (P3-12)', async () => {
+    const asked: string[] = [];
+    const platform = {
+      listSitemapEntries: (storeId: string) => {
+        asked.push(storeId);
+        return Promise.resolve({ entries: [{ path: '/', updatedAt: null }], productPages: 1 });
+      },
+    } as unknown as PlatformApiClient;
+    const locked = { ...buildFakeStore(STORE_ID, 'مغلق'), locked: true };
+    for (const path of ['/sitemap.xml', '/sitemaps/products-1.xml', '/sitemaps/pages.xml']) {
+      const file = await readSearchEngineFile(
+        platform,
+        locked,
+        new URL(`https://s.example${path}`),
+      );
+      expect(file?.status).toBe(404);
+    }
+    expect(asked).toEqual([]);
+  });
+
   it('reads only the sitemap paths it serves', () => {
     expect(readSitemapFile('/sitemap.xml')).toEqual({ kind: 'index' });
     expect(readSitemapFile('/sitemaps/products-3.xml')).toEqual({ kind: 'products', page: 3 });

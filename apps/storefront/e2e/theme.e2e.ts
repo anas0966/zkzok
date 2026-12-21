@@ -193,9 +193,13 @@ test('suggests products while typing, and keeps the market the shopper picks', a
   const prefix = english ? '/en' : '';
   const readViolations = await openStore(page);
   await page.goto(`http://${store.host}${prefix}/`);
-  const search = page.locator('#header-search');
+  // On a phone the search is in the menu's drawer (227), with the same suggestions.
+  const phone = !(await page.locator('#header-search').isVisible());
+  if (phone) await page.locator('.drawer > summary').click();
+  const searchId = phone ? 'drawer-search' : 'header-search';
+  const search = page.locator(`#${searchId}`);
   await search.fill(english ? 'Shirt' : 'قميص');
-  const options = page.locator('#header-search-list [role=option]');
+  const options = page.locator(`#${searchId}-list [role=option]`);
   // Four shirts and the link to all results.
   await expect(options).toHaveCount(5);
   await expect(search).toHaveAttribute('aria-expanded', 'true');
@@ -281,6 +285,9 @@ test('filters a collection beside the grid, as a sheet on a phone, and without J
   const plainPage = await plain.newPage();
   await openStore(plainPage);
   await plainPage.goto(collectionUrl);
+  // On a phone they are in a native disclosure, which opens without scripts too.
+  const toggle = plainPage.locator('.filters__toggle');
+  if (await toggle.isVisible()) await toggle.click();
   await plainPage.getByRole('checkbox', { name: /فساتين/u }).check();
   await plainPage.getByRole('button', { name: english ? 'Show results' : 'عرض النتائج' }).click();
   await expect(plainPage.locator('.collection-layout__main .card')).toHaveCount(1);
