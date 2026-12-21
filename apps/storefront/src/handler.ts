@@ -359,14 +359,15 @@ export async function handleStorefrontRequest(
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
           'Content-Language': page.locale,
-          // The admin isolates itself (COEP require-corp), so its frame must opt in; images
-          // then load without credentials, which they never need.
           // A locked store's password page is never indexed nor kept (P3-06d).
           ...(found.locked ? { 'X-Robots-Tag': 'noindex' } : {}),
+          // The admin isolates itself (COEP require-corp), so its frame must opt in the same
+          // way, which every browser knows (Safari has no `credentialless`, P3-12). The
+          // preview's images ask for CORS, which the image service grants to any origin.
           ...(previewing
             ? {
                 'X-Robots-Tag': 'noindex',
-                'Cross-Origin-Embedder-Policy': 'credentialless',
+                'Cross-Origin-Embedder-Policy': 'require-corp',
                 'Cross-Origin-Resource-Policy': 'cross-origin',
               }
             : {}),

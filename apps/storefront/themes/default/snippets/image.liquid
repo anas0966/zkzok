@@ -1,12 +1,13 @@
 {%- comment -%}
   A responsive image (AVIF, then WebP): `image` from the storefront API, `sizes`, and
-  `priority` for the page's largest image (no lazy loading, fetched first).
+  `priority` for the page's largest image (no lazy loading, fetched first). In a theme
+  preview, framed by the isolated admin, it asks for CORS (`crossorigin`, P3-12).
 {%- endcomment -%}
 {%- if image -%}
 <picture>
   <source type="image/avif" srcset="{{ image.srcset.avif }}" sizes="{{ sizes }}">
   <source type="image/webp" srcset="{{ image.srcset.webp }}" sizes="{{ sizes }}">
-  <img src="{{ image.src }}" alt="{{ image.alt }}"{% if image.width %} width="{{ image.width }}" height="{{ image.height }}"{% endif %}{% if priority %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async">
+  <img src="{{ image.src }}" alt="{{ image.alt }}"{% if image.width %} width="{{ image.width }}" height="{{ image.height }}"{% endif %}{% if priority %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async"{% if theme_preview %} crossorigin="anonymous"{% endif %}>
 </picture>
 {%- else -%}
 <span class="placeholder" role="img" aria-label="{{ 'general.no_image' | t }}">{% render 'snippets/icon', name: 'image' %}</span>

@@ -26507,7 +26507,7 @@
       "name": "buildAccentStyle",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 268,
+      "line": 269,
       "signature": "(accent: ThemeAccent | null): string | null",
       "summary": "Builds the small stylesheet that colours the buttons with the merchant's colour, and their text light or dark for contrast. The colour is checked again here, so nothing else can reach CSS.",
       "params": [
@@ -27289,7 +27289,7 @@
       "name": "hashInlineStyle",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 229,
+      "line": 230,
       "signature": "(text: string): Promise<string>",
       "summary": "The fingerprint of an inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.",
       "params": [
@@ -27776,7 +27776,7 @@
       "name": "readThemeStyleHash",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 244,
+      "line": 245,
       "signature": "(theme: Theme): Promise<string>",
       "summary": "The fingerprint of a theme's inline stylesheet, computed once per theme.",
       "params": [
@@ -27989,7 +27989,7 @@
       "name": "renderThemePage",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 191,
+      "line": 192,
       "signature": "(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null, framed = true): Promise<string>",
       "summary": "Renders one of the theme's pages: its template's sections inside the header and footer groups and the layout.",
       "params": [

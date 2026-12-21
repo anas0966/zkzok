@@ -133,16 +133,17 @@ export interface ThemeContext extends Readonly<Record<string, unknown>> {
 }
 
 /**
- * The objects every template and snippet of a page sees (`shop`, `request`, `routes`, and
- * the theme's settings): Liquid's `render` gives a snippet only what it is passed, so these
+ * The objects every template and snippet of a page sees (`shop`, `request`, `routes`, the
+ * theme's settings, and whether it is a preview): Liquid's `render` gives a snippet only what it is passed, so these
  * are the render's globals, as a theme expects of its global objects.
  *
  * @param context - The page's objects.
  * @returns The globals.
  */
 function readPageGlobals(context: ThemeContext): Readonly<Record<string, unknown>> {
-  const { shop, request, routes, theme_settings: settings } = context;
-  return { shop, request, routes, theme_settings: settings };
+  const { shop, request, routes, theme_settings: settings, theme_preview: preview } = context;
+  // `theme_preview`: snippets load images with CORS in a preview (P3-12, ADR-0022).
+  return { shop, request, routes, theme_settings: settings, theme_preview: preview === true };
 }
 
 /**

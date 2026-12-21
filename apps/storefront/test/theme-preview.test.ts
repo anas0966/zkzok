@@ -7,6 +7,7 @@ import { buildStorefrontSecurityHeaders } from '../src/security-headers.ts';
 import { readThemePreviewToken } from '../src/theme-preview.ts';
 import { createFakeHostTable, STORE_ID } from './fake-hosts.ts';
 import {
+  buildFakeProduct,
   buildFakeStore,
   createFakePlatformApi,
   PREVIEW_TOKEN,
@@ -16,7 +17,7 @@ import {
 const api = createFakePlatformApi({
   [STORE_ID]: {
     store: buildFakeStore(STORE_ID, 'Urban Threads', 'ar', { announcement: 'الإعلان المنشور' }),
-    products: [],
+    products: [buildFakeProduct('linen', 'قميص', 45_000)],
     collections: [],
   },
 });
@@ -51,7 +52,13 @@ describe('theme previews', () => {
     expect(html).toContain('إعلان المسودة');
     expect(html).toContain('معاينة المسودة');
     expect(response.headers.get('x-robots-tag')).toBe('noindex');
-    expect(response.headers.get('cross-origin-embedder-policy')).toBe('credentialless');
+    // Isolated as the admin is, in every browser (Safari has no `credentialless`, P3-12):
+    // its images come with CORS, which the image service grants to any origin.
+    expect(response.headers.get('cross-origin-embedder-policy')).toBe('require-corp');
+    expect(response.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+    expect(html).toMatch(
+      /<img src="https:\/\/images\.example\/[^"]+"[^>]* crossorigin="anonymous"/u,
+    );
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('content-security-policy')).toContain(
       'frame-ancestors https://admin.zkzok.com',
@@ -76,6 +83,9 @@ describe('theme previews', () => {
       expect(html).not.toContain('معاينة المسودة');
       expect(response.headers.get('x-robots-tag')).toBeNull();
       expect(response.headers.get('cross-origin-embedder-policy')).toBeNull();
+      // The store's own pages load images as always.
+      expect(html).toContain('<img src="https://images.example/');
+      expect(html).not.toContain('crossorigin');
       expect(response.headers.get('set-cookie')).toBeNull();
       expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
       expect(response.headers.get('x-frame-options')).toBe('DENY');

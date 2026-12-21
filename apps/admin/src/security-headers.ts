@@ -120,7 +120,7 @@ export function buildAdminSecurityHeaders(
       'camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self), publickey-credentials-create=(self)',
     'Cross-Origin-Opener-Policy': 'same-origin',
     // Cross-origin loads need consent: product images come with CORS (crossorigin="anonymous"),
-    // which the image service grants to the admin's origin (IMGPROXY_ALLOW_ORIGIN).
+    // which the image service grants to any origin (IMGPROXY_ALLOW_ORIGIN, public images).
     'Cross-Origin-Embedder-Policy': 'require-corp',
     'Cross-Origin-Resource-Policy': 'same-origin',
   };

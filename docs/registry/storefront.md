@@ -12,7 +12,7 @@ Builds the small stylesheet that colours the buttons with the merchant's colour,
 buildAccentStyle(accent: ThemeAccent | null): string | null
 ```
 
-- **File:** `apps/storefront/src/theme.ts:268`
+- **File:** `apps/storefront/src/theme.ts:269`
 - **Param `accent`:** The published colour, or none.
 - **Returns:** The stylesheet, or null when there is no (valid) colour.
 - **Calls:** —
@@ -401,7 +401,7 @@ The fingerprint of an inline stylesheet, for the page's Content-Security-Policy 
 hashInlineStyle(text: string): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:229`
+- **File:** `apps/storefront/src/theme.ts:230`
 - **Param `text`:** The `<style>` element's exact text.
 - **Returns:** `sha256-<base64>`.
 - **Calls:** —
@@ -663,7 +663,7 @@ The fingerprint of a theme's inline stylesheet, computed once per theme.
 readThemeStyleHash(theme: Theme): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:244`
+- **File:** `apps/storefront/src/theme.ts:245`
 - **Param `theme`:** The theme.
 - **Returns:** `sha256-<base64>`.
 - **Calls:** [`storefront.hashInlineStyle`](storefront.md#hashinlinestyle)
@@ -762,7 +762,7 @@ Renders one of the theme's pages: its template's sections inside the header and 
 renderThemePage(theme: Theme, page: ThemePageName, context: ThemeContext, accentStyle: string | null = null, framed = true): Promise<string>
 ```
 
-- **File:** `apps/storefront/src/theme.ts:191`
+- **File:** `apps/storefront/src/theme.ts:192`
 - **Param `theme`:** The theme.
 - **Param `page`:** Which page template.
 - **Param `context`:** The page's objects (`shop`, `request`, `routes`, and the page's own).
