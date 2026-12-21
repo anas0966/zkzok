@@ -185,4 +185,22 @@ describe('filter-form', () => {
     }
     expect(submit).toHaveBeenCalledTimes(1);
   });
+
+  it('loads the page once when Enter both confirms a price and submits (Firefox, P3-12)', () => {
+    placeMarkup(
+      '<filter-form><form><input type="text" name="filter.price.max"></form></filter-form>',
+    );
+    const form = document.querySelector('form');
+    if (!form) throw new Error('markup');
+    const send = () => {
+      const event = new Event('submit', { cancelable: true });
+      form.dispatchEvent(event);
+      return event.defaultPrevented ? 'stopped' : 'sent';
+    };
+    // The change's submit, then the browser's own for the same Enter.
+    expect([send(), send()]).toEqual(['sent', 'stopped']);
+    // Back from the back/forward cache, the form submits again.
+    window.dispatchEvent(new Event('pageshow'));
+    expect(send()).toBe('sent');
+  });
 });

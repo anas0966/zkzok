@@ -18,6 +18,17 @@ class FilterForm extends HTMLElement {
     form.addEventListener('change', () => {
       if (window.matchMedia(SIDEBAR_QUERY).matches) form.requestSubmit();
     });
+    // Enter in a price both confirms it (a change, submitted above) and submits the form
+    // itself, in Firefox in that order: the page loads once (P3-12). A page shown again
+    // from the back/forward cache submits anew.
+    let submitted = false;
+    form.addEventListener('submit', (event) => {
+      if (submitted) event.preventDefault();
+      submitted = true;
+    });
+    window.addEventListener('pageshow', () => {
+      submitted = false;
+    });
   }
 }
 
