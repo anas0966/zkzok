@@ -3,6 +3,7 @@
  * `signedIn` scope, and the shared scalars. Modules add their types to this builder.
  * @module graphql
  */
+import type { FieldCipher } from '../field-cipher.ts';
 import type { DomainServices } from '../modules/domains/checks.ts';
 import SchemaBuilder from '@pothos/core';
 import ScopeAuthPlugin from '@pothos/plugin-scope-auth';
@@ -95,6 +96,8 @@ export interface GraphqlContext {
   readonly themePreviewKey: Buffer;
   /** DNS, the SSL provider and the routing targets of stores' own domains (P3-08a). */
   readonly domains: DomainServices;
+  /** Seals field values such as a store's IBAN (P4-03b). */
+  readonly cipher: FieldCipher;
   /** Sends emails the API triggers (team invitations). */
   readonly mailer: Mailer;
   /** Public origin of the admin, for links in emails. */

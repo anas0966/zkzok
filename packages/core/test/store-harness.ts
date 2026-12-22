@@ -6,6 +6,7 @@ import {
   createLocalHostnameProvider,
 } from '../src/modules/domains/index.ts';
 import { createThemePreviewKey } from '../src/modules/online-store/index.ts';
+import { createLocalFieldCipher } from '../src/field-cipher.ts';
 import { randomUUID } from 'node:crypto';
 import {
   closeDatabaseClient,
@@ -77,6 +78,7 @@ export const STOREFRONT_TEST_CONTEXT = {
   storefrontDomain: 'zkzok.com',
   buildStorefrontUrl: (subdomain: string): string => `https://${subdomain}.zkzok.com`,
   themePreviewKey: createThemePreviewKey('test-only-secret-with-at-least-32-characters'),
+  cipher: createLocalFieldCipher(Buffer.alloc(32, 9)),
   domains: {
     dns: createLocalDnsResolver(),
     ssl: createLocalHostnameProvider(),

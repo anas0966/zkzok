@@ -24,6 +24,7 @@ import {
   loadInventoryCatalog,
   loadOnlineStoreCatalog,
   loadDomainsCatalog,
+  loadSalesCatalog,
   loadProductCatalog,
 } from './messages.ts';
 import { CustomersPage, HomePage, NotFoundPage, OrdersPage, RouteErrorPage } from './pages.tsx';
@@ -148,6 +149,14 @@ const ContentPageEditorPage = lazyRouteComponent(
 const MenusPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./menus-page.tsx')),
   'MenusPage',
+);
+const PaymentsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadSalesCatalog, import('./payments-page.tsx')),
+  'PaymentsPage',
+);
+const CheckoutSettingsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadSalesCatalog, import('./checkout-settings-page.tsx')),
+  'CheckoutSettingsPage',
 );
 const DomainsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadDomainsCatalog, import('./domains-page.tsx')),
@@ -526,6 +535,8 @@ const routeTree = rootRoute.addChildren([
       }),
       createStoreSectionRoute('settings/locations', StoreLocationsPage),
       // Its domains (P3-08b, screen 46).
+      createStoreSectionRoute('settings/payments', PaymentsPage),
+      createStoreSectionRoute('settings/checkout', CheckoutSettingsPage),
       createStoreSectionRoute('settings/domains', DomainsPage),
     ]),
     createPageRoute('/profile', ProfilePage),

@@ -36,6 +36,8 @@ export interface GraphqlRouteDependencies {
   readonly themePreviewKey: Buffer;
   /** Stores' own domains: DNS, the SSL provider and the routing targets (P3-08a). */
   readonly domains: GraphqlContext['domains'];
+  /** Seals field values such as a store's IBAN (P4-03b). */
+  readonly cipher: GraphqlContext['cipher'];
   /** Origins allowed to call (the admin). */
   readonly trustedOrigins: readonly string[];
   /** The shared rate-limit counter. */
@@ -115,6 +117,7 @@ export function registerGraphqlRoute(
     buildStorefrontUrl,
     themePreviewKey,
     domains,
+    cipher,
     trustedOrigins,
     consumeRateLimit,
     mailer,
@@ -147,6 +150,7 @@ export function registerGraphqlRoute(
         buildStorefrontUrl,
         themePreviewKey,
         domains,
+        cipher,
         mailer,
         appUrl,
         media,

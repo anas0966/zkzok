@@ -1,5 +1,6 @@
 // The /graphql route with the real database (pnpm dev:up); the session reader is a stand-in
 // keyed by a test header, since sign-in itself is covered by the identity tests.
+import { createLocalFieldCipher } from '@zkzok/core/field-cipher';
 import { randomUUID } from 'node:crypto';
 import { closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -34,6 +35,7 @@ const app = buildServer({
     storefrontDomain: 'zkzok.com',
     buildStorefrontUrl: domains.buildStorefrontUrl,
     domains,
+    cipher: createLocalFieldCipher(Buffer.alloc(32, 5)),
     themePreviewKey: createThemePreviewKey(config.AUTH_SECRET),
     trustedOrigins: [config.APP_URL],
     consumeRateLimit: () => Promise.resolve({ allowed: true, retryAfter: null }),

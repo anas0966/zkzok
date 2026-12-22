@@ -18,6 +18,8 @@ import onlineStoreAr from '../messages/online-store/ar.json' with { type: 'json'
 import onlineStoreEn from '../messages/online-store/en.json' with { type: 'json' };
 import domainsAr from '../messages/domains/ar.json' with { type: 'json' };
 import domainsEn from '../messages/domains/en.json' with { type: 'json' };
+import salesAr from '../messages/sales/ar.json' with { type: 'json' };
+import salesEn from '../messages/sales/en.json' with { type: 'json' };
 import productsAr from '../messages/products/ar.json' with { type: 'json' };
 import productsEn from '../messages/products/en.json' with { type: 'json' };
 
@@ -31,6 +33,7 @@ export const TEXT = {
     ...activityAr,
     ...onlineStoreAr,
     ...domainsAr,
+    ...salesAr,
   },
   en: {
     ...sharedEn,
@@ -40,6 +43,7 @@ export const TEXT = {
     ...activityEn,
     ...onlineStoreEn,
     ...domainsEn,
+    ...salesEn,
   },
 } as const;
 

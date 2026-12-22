@@ -90,5 +90,7 @@
   "admin.activity.action.onlineStore.primaryDomainChanged": "جعل {hostname} العنوان الأساسي لـ {store}",
   "admin.activity.action.onlineStore.menusDeleted": "حذف القائمة {name}",
   "admin.activity.action.onlineStore.redirectsDeleted": "حذف {count, plural, zero {# تحويل} one {تحويلًا واحدًا} two {تحويلين} few {# تحويلات} many {# تحويلًا} other {# تحويل}}",
-  "admin.activity.action.onlineStore.redirectsImported": "استورد التحويلات: أُضيف {created} وحُدّث {updated} وتُخطّي {refused}"
+  "admin.activity.action.onlineStore.redirectsImported": "استورد التحويلات: أُضيف {created} وحُدّث {updated} وتُخطّي {refused}",
+  "admin.activity.action.store.paymentsChanged": "غيّر طرق الدفع في {store}",
+  "admin.activity.action.store.checkoutChanged": "غيّر إعدادات إتمام الشراء في {store}"
 }

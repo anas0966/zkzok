@@ -1251,6 +1251,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildSalesSettingsQueryKey",
+      "name": "buildSalesSettingsQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/sales-settings-api.ts",
+      "line": 67,
+      "signature": "(storeId: string, part: 'payments' | 'checkout'): unknown[]",
+      "summary": "The query key of a store's sales settings.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "part",
+          "description": "`payments` or `checkout`."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildStockCsv",
       "name": "buildStockCsv",
       "module": "admin",
@@ -1486,6 +1510,21 @@
       "calledBy": []
     },
     {
+      "id": "admin.CheckoutSettingsPage",
+      "name": "CheckoutSettingsPage",
+      "module": "admin",
+      "file": "apps/admin/src/checkout-settings-page.tsx",
+      "line": 60,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 41 with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.checkSubdomain",
       "name": "checkSubdomain",
       "module": "admin",
@@ -1556,7 +1595,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 285,
+      "line": 294,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -1783,6 +1822,30 @@
       "summary": "Screen 94 with the online store's messages.",
       "params": [],
       "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.convertBankDetailsToInput",
+      "name": "convertBankDetailsToInput",
+      "module": "admin",
+      "file": "apps/admin/src/payments-page.tsx",
+      "line": 64,
+      "signature": "(form: BankDetailsForm, enabled: boolean): NonNullable<PaymentSettingsInput['bankTransfer']>",
+      "summary": "Turns the bank details form into the save's bank transfer part: an empty IBAN keeps the saved one, an empty alias removes it.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "enabled",
+          "description": "Whether bank transfer is to be on after the save."
+        }
+      ],
+      "returns": "The input's `bankTransfer`.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -2341,7 +2404,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 575,
+      "line": 586,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -4555,7 +4618,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 119,
+      "line": 138,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -4580,7 +4643,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 25,
+      "line": 26,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -4605,7 +4668,7 @@
       "name": "loadDomainsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 100,
+      "line": 101,
       "signature": "(locale: SupportedLocale): Promise<typeof domainsEn>",
       "summary": "Loads one language's domains messages, with the screen's route (not the first page).",
       "params": [
@@ -4660,7 +4723,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 62,
+      "line": 63,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -4685,7 +4748,7 @@
       "name": "loadOnlineStoreCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 80,
+      "line": 81,
       "signature": "(locale: SupportedLocale): Promise<typeof onlineStoreEn>",
       "summary": "Loads one language's online store messages, with its routes (not the first page).",
       "params": [
@@ -4710,7 +4773,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 44,
+      "line": 45,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -4731,6 +4794,31 @@
       "calledBy": [
         "admin.startFirstScreenLoads"
       ]
+    },
+    {
+      "id": "admin.loadSalesCatalog",
+      "name": "loadSalesCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 119,
+      "signature": "(locale: SupportedLocale): Promise<typeof salesEn>",
+      "summary": "Loads one language's sales settings messages, with their routes (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadDomainsCatalog",
+          "reason": "the domains'."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.LocationDialog",
@@ -5433,6 +5521,21 @@
         "i18n.useI18n",
         "identity.findPasswordPolicyProblems"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.PaymentsPage",
+      "name": "PaymentsPage",
+      "module": "admin",
+      "file": "apps/admin/src/payments-page.tsx",
+      "line": 101,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 40 with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -6750,6 +6853,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestCheckoutSettings",
+      "name": "requestCheckoutSettings",
+      "module": "admin",
+      "file": "apps/admin/src/sales-settings-api.ts",
+      "line": 105,
+      "signature": "(storeId: string): Promise<CheckoutSettingsRecord>",
+      "summary": "Reads the store's checkout settings (41).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The settings.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestContentPage",
       "name": "requestContentPage",
       "module": "admin",
@@ -6911,10 +7036,12 @@
         "admin.publishThemeDraft",
         "admin.removeTeamMemberAccess",
         "admin.removeWarehouseFromStore",
+        "admin.requestCheckoutSettings",
         "admin.requestContentPage",
         "admin.requestContentPages",
         "admin.requestDomainCheck",
         "admin.requestMenus",
+        "admin.requestPaymentSettings",
         "admin.requestRedirects",
         "admin.requestSenderDomainCheck",
         "admin.requestStoreDomains",
@@ -6940,10 +7067,12 @@
         "admin.sendTeamInvitation",
         "admin.sortStoreLocationLinks",
         "admin.startImportJob",
+        "admin.submitCheckoutSettings",
         "admin.submitDomainRemoval",
         "admin.submitImportChoices",
         "admin.submitInventoryAdjustment",
         "admin.submitInventorySettings",
+        "admin.submitPaymentSettings",
         "admin.submitPrimaryDomain",
         "admin.submitProductTranslation",
         "admin.submitStoreDomain",
@@ -7006,6 +7135,28 @@
       "calledBy": [
         "admin.ForgotPasswordPage"
       ]
+    },
+    {
+      "id": "admin.requestPaymentSettings",
+      "name": "requestPaymentSettings",
+      "module": "admin",
+      "file": "apps/admin/src/sales-settings-api.ts",
+      "line": 80,
+      "signature": "(storeId: string): Promise<PaymentSettingsRecord>",
+      "summary": "Reads the store's payment settings (40).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The settings, the IBAN masked.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.requestRedirects",
@@ -8702,7 +8853,7 @@
       "name": "StoreSettingsLayout",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 57,
+      "line": 68,
       "signature": "({ storeId, children, }: { readonly storeId: string; readonly children: ReactNode; }): React.JSX.Element",
       "summary": "A settings page's layout: the side list, then the page (stacked on phones).",
       "params": [
@@ -8730,7 +8881,7 @@
       "name": "StoreSettingsNav",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 30,
+      "line": 41,
       "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
       "summary": "The store's settings navigation; the router marks the current page.",
       "params": [
@@ -8828,6 +8979,32 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitCheckoutSettings",
+      "name": "submitCheckoutSettings",
+      "module": "admin",
+      "file": "apps/admin/src/sales-settings-api.ts",
+      "line": 116,
+      "signature": "(storeId: string, input: CheckoutSettingsRecord): Promise<CheckoutSettingsRecord>",
+      "summary": "Saves the store's checkout settings.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The settings."
+        }
+      ],
+      "returns": "The settings after the save.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
       "calledBy": []
     },
     {
@@ -8932,6 +9109,34 @@
       ],
       "returns": "The saved settings.",
       "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitPaymentSettings",
+      "name": "submitPaymentSettings",
+      "module": "admin",
+      "file": "apps/admin/src/sales-settings-api.ts",
+      "line": 92,
+      "signature": "(storeId: string, input: PaymentSettingsInput): Promise<PaymentSettingsRecord>",
+      "summary": "Saves the store's payment settings; what the input leaves out stays.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "What changes."
+        }
+      ],
+      "returns": "The settings after the save.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming the field (`bankTransfer.iban`…)."
+      ],
       "see": [],
       "calls": [
         "admin.requestGraphql"
@@ -10861,8 +11066,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 109,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, }: GraphqlRouteDependencies): void",
+      "line": 111,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -11026,7 +11231,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 41,
+      "line": 42,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -11054,6 +11259,7 @@
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
         "audit.recordUserSecurityEvent",
+        "core.readFieldCipherConfig",
         "db.checkDatabaseConnection",
         "db.closeDatabaseClient",
         "db.createDatabaseClient",
@@ -11171,7 +11377,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 104,
+      "line": 106,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -13772,6 +13978,276 @@
       "calledBy": []
     },
     {
+      "id": "checkout.maskIban",
+      "name": "maskIban",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/rules.ts",
+      "line": 53,
+      "signature": "(iban: string): string",
+      "summary": "Masks an IBAN for display: its last four characters.",
+      "params": [
+        {
+          "name": "iban",
+          "description": "The IBAN."
+        }
+      ],
+      "returns": "E.g. `•••• 0302`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "checkout.normalizeIban",
+      "name": "normalizeIban",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/rules.ts",
+      "line": 35,
+      "signature": "(text: string): string | null",
+      "summary": "Reads an IBAN as typed: spaces dropped, upper case, Arabic digits Western; checked with ISO 13616's mod-97, which catches nearly every typo.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The IBAN as typed."
+        }
+      ],
+      "returns": "The IBAN, or `null` when it is not a valid one.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertEasternDigits",
+          "reason": "Arabic digits."
+        }
+      ],
+      "calls": [
+        "stores.convertEasternDigits"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "checkout.parseCheckoutSettingsInput",
+      "name": "parseCheckoutSettingsInput",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/rules.ts",
+      "line": 146,
+      "signature": "(input: unknown): z.output<typeof CHECKOUT_SETTINGS_INPUT>",
+      "summary": "Checks a checkout settings save.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The save."
+        }
+      ],
+      "returns": "It.",
+      "throws": [
+        "CheckoutError `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "checkout.saveStoreCheckoutSettings"
+      ]
+    },
+    {
+      "id": "checkout.parsePaymentSettingsInput",
+      "name": "parsePaymentSettingsInput",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/rules.ts",
+      "line": 110,
+      "signature": "(input: unknown): z.output<typeof PAYMENT_SETTINGS_INPUT>",
+      "summary": "Checks a payment settings save.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The save."
+        }
+      ],
+      "returns": "It, with the IBAN normalized and the alias in capitals.",
+      "throws": [
+        "CheckoutError `VALIDATION` naming the field (`bankTransfer.iban`…)."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "checkout.saveStorePaymentSettings"
+      ]
+    },
+    {
+      "id": "checkout.readStoreCheckoutSettings",
+      "name": "readStoreCheckoutSettings",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/settings.ts",
+      "line": 246,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CheckoutSettings>",
+      "summary": "Reads the store's checkout settings (screen 41).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The settings; the defaults until a save.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "checkout.registerCheckoutGraphql"
+      ]
+    },
+    {
+      "id": "checkout.readStorePaymentSettings",
+      "name": "readStorePaymentSettings",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/settings.ts",
+      "line": 135,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<PaymentSettings>",
+      "summary": "Reads the store's payment settings (screen 40).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The settings; the defaults until a save.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "checkout.registerCheckoutGraphql"
+      ]
+    },
+    {
+      "id": "checkout.registerCheckoutGraphql",
+      "name": "registerCheckoutGraphql",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/graphql.ts",
+      "line": 151,
+      "signature": "(): void",
+      "summary": "Adds the checkout settings queries and mutations to the schema.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "checkout.readStoreCheckoutSettings",
+        "checkout.readStorePaymentSettings",
+        "checkout.saveStoreCheckoutSettings",
+        "checkout.saveStorePaymentSettings",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "checkout.saveStoreCheckoutSettings",
+      "name": "saveStoreCheckoutSettings",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/settings.ts",
+      "line": 268,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CheckoutSettingsInput): Promise<CheckoutSettings>",
+      "summary": "Saves the store's checkout settings: what the save leaves out stays.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "What changes."
+        }
+      ],
+      "returns": "The settings.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [
+        "checkout.parseCheckoutSettingsInput",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "checkout.registerCheckoutGraphql"
+      ]
+    },
+    {
+      "id": "checkout.saveStorePaymentSettings",
+      "name": "saveStorePaymentSettings",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/settings.ts",
+      "line": 157,
+      "signature": "(deps: PaymentSettingsDependencies, userId: string, storeId: string, input: PaymentSettingsInput): Promise<PaymentSettings>",
+      "summary": "Saves the store's payment settings: what the save leaves out stays. A new IBAN is sealed for this store; `null` removes it. Bank transfer stays on only with a bank, a holder, and an IBAN or a CliQ alias.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the field cipher."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "What changes."
+        }
+      ],
+      "returns": "The settings, the IBAN masked.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`bankTransfer.iban`, `bankTransfer.bankName`, `bankTransfer.accountHolder`…)."
+      ],
+      "see": [],
+      "calls": [
+        "checkout.parsePaymentSettingsInput",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "checkout.registerCheckoutGraphql"
+      ]
+    },
+    {
       "id": "config.loadConfig",
       "name": "loadConfig",
       "module": "config",
@@ -13797,6 +14273,7 @@
       "calls": [],
       "calledBy": [
         "api.readApiConfig",
+        "core.readFieldCipherConfig",
         "db.readDatabaseConfig",
         "domains.readDomainsConfig",
         "jobs.readTemporalConfig",
@@ -13881,7 +14358,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 47,
+      "line": 48,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -13896,6 +14373,7 @@
       "calls": [
         "accounts.registerAccountGraphql",
         "catalog.registerCatalogGraphql",
+        "checkout.registerCheckoutGraphql",
         "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
@@ -13978,6 +14456,34 @@
       ],
       "calledBy": [
         "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "core.createLocalFieldCipher",
+      "name": "createLocalFieldCipher",
+      "module": "core",
+      "file": "packages/core/src/field-cipher.ts",
+      "line": 45,
+      "signature": "(key: Buffer, keyId = 'local'): FieldCipher",
+      "summary": "Builds the cipher with a 32-byte key from the environment.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The AES-256 key."
+        },
+        {
+          "name": "keyId",
+          "description": "Its name in sealed values, for rotation."
+        }
+      ],
+      "returns": "The cipher.",
+      "throws": [
+        "Error when the key is not 32 bytes."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "core.readFieldCipherConfig"
       ]
     },
     {
@@ -14096,7 +14602,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 336,
+      "line": 339,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -14145,6 +14651,8 @@
       "calls": [],
       "calledBy": [
         "catalog.parseCatalogInput",
+        "checkout.parseCheckoutSettingsInput",
+        "checkout.parsePaymentSettingsInput",
         "imports.checkProductImport",
         "imports.requestProductImportUpload",
         "inventory.parseInventoryInput",
@@ -14167,7 +14675,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 236,
+      "line": 239,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -14182,6 +14690,33 @@
       "calls": [],
       "calledBy": [
         "audit.runAccountAudited"
+      ]
+    },
+    {
+      "id": "core.readFieldCipherConfig",
+      "name": "readFieldCipherConfig",
+      "module": "core",
+      "file": "packages/core/src/field-cipher.ts",
+      "line": 109,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): FieldCipher",
+      "summary": "Reads the field encryption key and builds the cipher.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The cipher.",
+      "throws": [
+        "ConfigError when the key is missing, not 32 bytes, or the development one in production."
+      ],
+      "see": [],
+      "calls": [
+        "config.loadConfig",
+        "core.createLocalFieldCipher"
+      ],
+      "calledBy": [
+        "api.startApiServer"
       ]
     },
     {
@@ -14209,7 +14744,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 314,
+      "line": 317,
       "signature": "(input: T): { [K in keyof T]: Exclude<T[K], null> }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults).",
       "params": [
@@ -14279,7 +14814,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 355,
+      "line": 358,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -14297,6 +14832,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "checkout.registerCheckoutGraphql",
         "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
@@ -14312,7 +14848,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 221,
+      "line": 224,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -14333,6 +14869,7 @@
         "catalog.registerCollectionGraphql",
         "catalog.registerProductLocalizationGraphql",
         "catalog.runCatalogDeletion",
+        "checkout.registerCheckoutGraphql",
         "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
@@ -14348,7 +14885,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 199,
+      "line": 202,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -15004,6 +15541,10 @@
         "catalog.updateCollection",
         "catalog.updateProduct",
         "catalog.updateVariantPrices",
+        "checkout.readStoreCheckoutSettings",
+        "checkout.readStorePaymentSettings",
+        "checkout.saveStoreCheckoutSettings",
+        "checkout.saveStorePaymentSettings",
         "core.createJobActivities",
         "db.assertTenantIsolation",
         "domains.addStoreDomain",
@@ -29627,6 +30168,7 @@
       ],
       "calls": [],
       "calledBy": [
+        "checkout.normalizeIban",
         "notifications.normalizePhoneNumber",
         "stores.parseDecimalUnits"
       ]
@@ -30335,6 +30877,7 @@
         "catalog.registerCatalogGraphql",
         "catalog.registerProductLocalizationGraphql",
         "catalog.runCatalogDeletion",
+        "checkout.registerCheckoutGraphql",
         "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
@@ -32995,10 +33538,17 @@
       "permissions",
       "stores"
     ],
+    "checkout": [
+      "core",
+      "db",
+      "stores"
+    ],
     "config": [],
     "core": [
       "accounts",
       "catalog",
+      "checkout",
+      "config",
       "db",
       "domains",
       "imports",

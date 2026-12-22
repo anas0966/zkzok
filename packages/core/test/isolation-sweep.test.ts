@@ -43,6 +43,10 @@ import {
 } from '../src/modules/inventory/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { sendNotification } from '../src/modules/notifications/index.ts';
+import {
+  saveStoreCheckoutSettings,
+  saveStorePaymentSettings,
+} from '../src/modules/checkout/index.ts';
 import type { SignedInUser } from '../src/modules/identity/index.ts';
 import type { Mailer } from '../src/modules/mail/index.ts';
 import { createAccessEvaluator, listAccountRoles } from '../src/modules/permissions/index.ts';
@@ -334,6 +338,14 @@ beforeAll(async () => {
     `sweep-${randomUUID().slice(0, 8)}.example.com`,
   );
   target.domainId = domain.id;
+  // Payment and checkout settings (P4-03b): store_payment_settings, store_checkout_settings.
+  await saveStorePaymentSettings(
+    { database: client, cipher: STOREFRONT_TEST_CONTEXT.cipher },
+    tenantA.person.userId,
+    storeId,
+    { codEnabled: true },
+  );
+  await saveStoreCheckoutSettings(client, tenantA.person.userId, storeId, { orderNotes: true });
   // A sender email domain (P4-02c): store_sender_domains follows a primary custom domain; a
   // `.localhost` one connects at once with the local DNS and certificate.
   const local = await addStoreDomain(
@@ -570,6 +582,12 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { addStoreDomain(storeId: "${a.storeId}", hostname: "other.example.org") { id } }`,
   verifyStoreDomain: () =>
     `mutation { verifyStoreDomain(storeId: "${a.storeId}", id: "${target.domainId}") { id } }`,
+  storePaymentSettings: () => `{ storePaymentSettings(storeId: "${a.storeId}") { codEnabled } }`,
+  storeCheckoutSettings: () => `{ storeCheckoutSettings(storeId: "${a.storeId}") { orderNotes } }`,
+  saveStorePaymentSettings: () =>
+    `mutation { saveStorePaymentSettings(storeId: "${a.storeId}", input: { codEnabled: false }) { codEnabled } }`,
+  saveStoreCheckoutSettings: () =>
+    `mutation { saveStoreCheckoutSettings(storeId: "${a.storeId}", input: { orderNotes: false }) { orderNotes } }`,
   verifyStoreSenderDomain: () =>
     `mutation { verifyStoreSenderDomain(storeId: "${a.storeId}") { domain } }`,
   setPrimaryStoreDomain: () =>

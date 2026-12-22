@@ -492,5 +492,7 @@
   "admin.nav.onlineStore": "المتجر الإلكتروني",
   "admin.settingsNav.label": "إعدادات المتجر",
   "admin.settingsNav.locations": "المواقع",
-  "admin.settingsNav.domains": "النطاقات"
+  "admin.settingsNav.domains": "النطاقات",
+  "admin.settingsNav.payments": "المدفوعات",
+  "admin.settingsNav.checkout": "إتمام الشراء"
 }

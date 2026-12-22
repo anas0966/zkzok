@@ -9,6 +9,7 @@ import { loadAdminCatalog } from '../src/messages.ts';
 import { answerCatalogGraphql } from './fake-catalog.ts';
 import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
+import { answerSalesGraphql } from './fake-sales.ts';
 import { answerDomainGraphql } from './fake-domains.ts';
 import { answerOnlineStoreGraphql } from './fake-online-store.ts';
 
@@ -71,6 +72,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
     stores.find((candidate) => candidate.id === variables['id']) ?? stores[0],
   );
   if (theme) return theme;
+  // The payments and checkout screens (P4-03b), against the fake settings.
+  const sales = answerSalesGraphql(query, variables);
+  if (sales) return sales;
   // The domains screen (P3-08b), against the fake domains.
   const domains = answerDomainGraphql(query, variables);
   if (domains) return domains;

@@ -10,6 +10,7 @@ import type adminEn from '../messages/en.json';
 import type inventoryEn from '../messages/inventory/en.json';
 import type onlineStoreEn from '../messages/online-store/en.json';
 import type domainsEn from '../messages/domains/en.json';
+import type salesEn from '../messages/sales/en.json';
 import type productsEn from '../messages/products/en.json';
 
 /** Every key the admin can translate; English is the reference. */
@@ -102,6 +103,24 @@ export async function loadDomainsCatalog(locale: SupportedLocale): Promise<typeo
     locale === 'ar'
       ? await import('../messages/domains/ar.json')
       : await import('../messages/domains/en.json');
+  return messages.default;
+}
+
+/** The sales settings' keys (screens 40 and 41, P4-03b), on top of the admin's. */
+export type SalesCatalog = AdminCatalog & typeof salesEn;
+
+/**
+ * Loads one language's sales settings messages, with their routes (not the first page).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadDomainsCatalog - the domains'.
+ */
+export async function loadSalesCatalog(locale: SupportedLocale): Promise<typeof salesEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/sales/ar.json')
+      : await import('../messages/sales/en.json');
   return messages.default;
 }
 

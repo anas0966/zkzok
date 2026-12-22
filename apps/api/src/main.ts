@@ -24,6 +24,7 @@ import { readInvitedEmail } from '@zkzok/core/team';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { readApiConfig } from './config.ts';
 import { readDomainsConfig } from '@zkzok/core/domains';
+import { readFieldCipherConfig } from '@zkzok/core/field-cipher';
 import { readMediaConfig } from '@zkzok/core/media';
 import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
 import { buildServer } from './server.ts';
@@ -44,6 +45,8 @@ export async function startApiServer(
   const config = readApiConfig(environment);
   // Stores' own domains (P3-08a): DNS, the SSL provider, routing targets, free addresses.
   const domains = readDomainsConfig(environment);
+  // Field encryption for values such as a store's IBAN (P4-03b): KMS takes its place at launch.
+  const cipher = readFieldCipherConfig(environment);
   const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'api' });
   const valkey = createValkeyClient(config.REDIS_URL);
   const mailer = createSmtpMailer({ url: config.SMTP_URL, from: config.MAIL_FROM });
@@ -105,6 +108,7 @@ export async function startApiServer(
       storefrontDomain: config.STOREFRONT_DOMAIN,
       buildStorefrontUrl: domains.buildStorefrontUrl,
       domains,
+      cipher,
       themePreviewKey,
       trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),

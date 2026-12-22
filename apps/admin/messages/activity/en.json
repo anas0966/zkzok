@@ -90,5 +90,7 @@
   "admin.activity.action.onlineStore.primaryDomainChanged": "Made {hostname} the primary address of {store}",
   "admin.activity.action.onlineStore.menusDeleted": "Deleted the menu {name}",
   "admin.activity.action.onlineStore.redirectsDeleted": "Deleted {count, plural, one {# redirect} other {# redirects}}",
-  "admin.activity.action.onlineStore.redirectsImported": "Imported redirects: {created} added, {updated} updated, {refused} skipped"
+  "admin.activity.action.onlineStore.redirectsImported": "Imported redirects: {created} added, {updated} updated, {refused} skipped",
+  "admin.activity.action.store.paymentsChanged": "Changed the payment methods of {store}",
+  "admin.activity.action.store.checkoutChanged": "Changed the checkout settings of {store}"
 }

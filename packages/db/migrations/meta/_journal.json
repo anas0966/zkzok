@@ -358,6 +358,20 @@
       "when": 1797905376494,
       "tag": "0050_store_sender_domains_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797918405669,
+      "tag": "0051_checkout_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797918407942,
+      "tag": "0052_checkout_settings_rls",
+      "breakpoints": true
     }
   ]
 }

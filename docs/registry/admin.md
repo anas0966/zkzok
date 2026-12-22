@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-393 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+402 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -498,6 +498,21 @@ buildRedirectQueryKey(storeId: string, ...parts: readonly unknown[]): unknown[]
 - **Called by:** —
 - **See:** `buildOnlineStoreQueryKey` — the online store's keys.
 
+### `buildSalesSettingsQueryKey`
+
+The query key of a store's sales settings.
+
+```ts
+buildSalesSettingsQueryKey(storeId: string, part: 'payments' | 'checkout'): unknown[]
+```
+
+- **File:** `apps/admin/src/sales-settings-api.ts:67`
+- **Param `storeId`:** The store.
+- **Param `part`:** `payments` or `checkout`.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** —
+
 ### `buildStockCsv`
 
 Builds screen 16's export: one row per variant with its quantities and status, with formulas neutralised.
@@ -624,6 +639,19 @@ CatalogNav({ storeId }: { readonly storeId: string }): React.JSX.Element
 - **Called by:** —
 - **See:** `SectionNav` — the shared links.
 
+### `CheckoutSettingsPage`
+
+Screen 41 with its messages.
+
+```ts
+CheckoutSettingsPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/checkout-settings-page.tsx:60`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
 ### `checkSubdomain`
 
 Asks whether an address is free (rules and the platform-wide registry).
@@ -675,7 +703,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:285`
+- **File:** `apps/admin/src/router.tsx:294`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -818,6 +846,21 @@ ContentPagesPage(): React.JSX.Element
 
 - **File:** `apps/admin/src/content-pages-page.tsx:116`
 - **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
+### `convertBankDetailsToInput`
+
+Turns the bank details form into the save's bank transfer part: an empty IBAN keeps the saved one, an empty alias removes it.
+
+```ts
+convertBankDetailsToInput(form: BankDetailsForm, enabled: boolean): NonNullable<PaymentSettingsInput['bankTransfer']>
+```
+
+- **File:** `apps/admin/src/payments-page.tsx:64`
+- **Param `form`:** The form.
+- **Param `enabled`:** Whether bank transfer is to be on after the save.
+- **Returns:** The input's `bankTransfer`.
 - **Calls:** —
 - **Called by:** —
 
@@ -1123,7 +1166,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:575`
+- **File:** `apps/admin/src/router.tsx:586`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -2438,7 +2481,7 @@ Loads one language's activity-log messages, with the log's screens (P2-11: they 
 loadActivityCatalog(locale: SupportedLocale): Promise<typeof activityEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:119`
+- **File:** `apps/admin/src/messages.ts:138`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2453,7 +2496,7 @@ Loads one language's catalog: the shared messages merged with the admin's own.
 loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
 ```
 
-- **File:** `apps/admin/src/messages.ts:25`
+- **File:** `apps/admin/src/messages.ts:26`
 - **Param `locale`:** The language.
 - **Returns:** Its merged catalog.
 - **Calls:** —
@@ -2468,7 +2511,7 @@ Loads one language's domains messages, with the screen's route (not the first pa
 loadDomainsCatalog(locale: SupportedLocale): Promise<typeof domainsEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:100`
+- **File:** `apps/admin/src/messages.ts:101`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2499,7 +2542,7 @@ Loads one language's inventory messages, with the inventory routes (not the firs
 loadInventoryCatalog(locale: SupportedLocale): Promise<typeof inventoryEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:62`
+- **File:** `apps/admin/src/messages.ts:63`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2514,7 +2557,7 @@ Loads one language's online store messages, with its routes (not the first page)
 loadOnlineStoreCatalog(locale: SupportedLocale): Promise<typeof onlineStoreEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:80`
+- **File:** `apps/admin/src/messages.ts:81`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2529,12 +2572,27 @@ Loads one language's products-section messages. They ship with the product route
 loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:44`
+- **File:** `apps/admin/src/messages.ts:45`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
 - **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
 - **See:** `I18nScope` — adds them to the translator under the product routes.
+
+### `loadSalesCatalog`
+
+Loads one language's sales settings messages, with their routes (not the first page).
+
+```ts
+loadSalesCatalog(locale: SupportedLocale): Promise<typeof salesEn>
+```
+
+- **File:** `apps/admin/src/messages.ts:119`
+- **Param `locale`:** The language.
+- **Returns:** The section's messages.
+- **Calls:** —
+- **Called by:** —
+- **See:** `loadDomainsCatalog` — the domains'.
 
 ### `LocationDialog`
 
@@ -2943,6 +3001,19 @@ PasswordRules({ password }: { readonly password: string }): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`identity.findPasswordPolicyProblems`](identity.md#findpasswordpolicyproblems)
 - **Called by:** —
 - **See:** `findPasswordPolicyProblems` — the same rules the server enforces.
+
+### `PaymentsPage`
+
+Screen 40 with its messages.
+
+```ts
+PaymentsPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/payments-page.tsx:101`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
 
 ### `PermissionMatrix`
 
@@ -3773,6 +3844,20 @@ replaceBackupCodes(password: string): Promise<readonly string[]>
 - **Calls:** —
 - **Called by:** —
 
+### `requestCheckoutSettings`
+
+Reads the store's checkout settings (41).
+
+```ts
+requestCheckoutSettings(storeId: string): Promise<CheckoutSettingsRecord>
+```
+
+- **File:** `apps/admin/src/sales-settings-api.ts:105`
+- **Param `storeId`:** The store.
+- **Returns:** The settings.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `requestContentPage`
 
 Reads one page for the editor.
@@ -3833,7 +3918,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
 - **See:** `parseGraphql` — typed documents.
 - **See:** `startGraphqlRequestEarly` — an answer asked for before the app loaded.
 
@@ -3865,6 +3950,20 @@ requestPasswordReset(email: string): Promise<void>
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
 - **Calls:** —
 - **Called by:** [`admin.ForgotPasswordPage`](admin.md#forgotpasswordpage)
+
+### `requestPaymentSettings`
+
+Reads the store's payment settings (40).
+
+```ts
+requestPaymentSettings(storeId: string): Promise<PaymentSettingsRecord>
+```
+
+- **File:** `apps/admin/src/sales-settings-api.ts:80`
+- **Param `storeId`:** The store.
+- **Returns:** The settings, the IBAN masked.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
 
 ### `requestRedirects`
 
@@ -4839,7 +4938,7 @@ A settings page's layout: the side list, then the page (stacked on phones).
 StoreSettingsLayout({ storeId, children, }: { readonly storeId: string; readonly children: ReactNode; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/store-settings-nav.tsx:57`
+- **File:** `apps/admin/src/store-settings-nav.tsx:68`
 - **Param `props`:** The store and the page.
 - **Param `props.storeId`:** The store.
 - **Param `props.children`:** The page's content.
@@ -4855,7 +4954,7 @@ The store's settings navigation; the router marks the current page.
 StoreSettingsNav({ storeId }: { readonly storeId: string }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/store-settings-nav.tsx:30`
+- **File:** `apps/admin/src/store-settings-nav.tsx:41`
 - **Param `props`:** The store.
 - **Param `props.storeId`:** The store.
 - **Returns:** The navigation.
@@ -4903,6 +5002,21 @@ submitCheckedForm(result: { readonly input: Input } | { readonly errors: Product
 - **Param `onInvalid`:** What else to do for a refused form (e.g. a toast).
 - **Param `save`:** Saves the input.
 - **Calls:** —
+- **Called by:** —
+
+### `submitCheckoutSettings`
+
+Saves the store's checkout settings.
+
+```ts
+submitCheckoutSettings(storeId: string, input: CheckoutSettingsRecord): Promise<CheckoutSettingsRecord>
+```
+
+- **File:** `apps/admin/src/sales-settings-api.ts:116`
+- **Param `storeId`:** The store.
+- **Param `input`:** The settings.
+- **Returns:** The settings after the save.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
 ### `submitDomainRemoval`
@@ -4963,6 +5077,22 @@ submitInventorySettings(storeId: string, input: InventorySettingsInput): Promise
 - **Param `storeId`:** The store.
 - **Param `input`:** The fulfilment rule and the protection of other stores' stock.
 - **Returns:** The saved settings.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `submitPaymentSettings`
+
+Saves the store's payment settings; what the input leaves out stays.
+
+```ts
+submitPaymentSettings(storeId: string, input: PaymentSettingsInput): Promise<PaymentSettingsRecord>
+```
+
+- **File:** `apps/admin/src/sales-settings-api.ts:92`
+- **Param `storeId`:** The store.
+- **Param `input`:** What changes.
+- **Returns:** The settings after the save.
+- **Throws:** GraphqlRequestError `VALIDATION` naming the field (`bankTransfer.iban`…).
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 

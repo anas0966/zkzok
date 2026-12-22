@@ -100,7 +100,7 @@ convertEasternDigits(text: string): string
 - **Param `text`:** Text as typed.
 - **Returns:** The same text with Western digits.
 - **Calls:** —
-- **Called by:** [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber), [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
+- **Called by:** [`checkout.normalizeIban`](checkout.md#normalizeiban), [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber), [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
 - **See:** `parseDecimalUnits` — numbers.
 - **See:** `normalizePhoneNumber` — phone numbers.
 
@@ -455,7 +455,7 @@ runStoreAudited(context: GraphqlContext, storeId: string, work: (client: Databas
 - **Returns:** What the action returned.
 - **Throws:** GraphQLError when the action is refused; nothing is recorded then.
 - **Calls:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`stores.readStoreAuditTarget`](stores.md#readstoreaudittarget)
-- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
 - **See:** `runAccountAudited` — the transaction.
 - **See:** `readStoreAuditTarget` — the account, the store and its name.
 

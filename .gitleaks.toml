@@ -11,3 +11,8 @@ paths = [
   '''(^|/)test/fixtures/''',
   '''(^|/)\.env\.example$''',
 ]
+# The public development field key of .env.example (P4-03b), which `pnpm dev:env` copies into
+# the ignored .env; readFieldCipherConfig refuses it in production. Only this exact value.
+regexes = [
+  '''ZGV2LW9ubHktZmllbGQta2V5LW5vdC1mb3ItcHJvZCE=''',
+]

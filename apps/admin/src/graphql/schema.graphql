@@ -131,6 +131,34 @@ enum BackgroundJobStatus {
   succeeded
 }
 
+"""Bank transfer: where shoppers send the money (screen 40)."""
+type BankTransferSettings {
+  accountHolder: String
+  bankName: String
+
+  """Days an order waits for the transfer before it is cancelled."""
+  cancelAfterDays: Int!
+  cliqAlias: String
+  enabled: Boolean!
+
+  """
+  The IBAN’s last four characters (`•••• 0302`); it is never read back whole.
+  """
+  ibanMasked: String
+}
+
+"""What changes; a missing field stays, `null` clears a text one."""
+input BankTransferSettingsInput {
+  accountHolder: String
+  bankName: String
+  cancelAfterDays: Int
+  cliqAlias: String
+  enabled: Boolean
+
+  """Written only; `null` removes it."""
+  iban: String
+}
+
 enum BillingInterval {
   monthly
   yearly
@@ -140,6 +168,33 @@ type CatalogFacets {
   productTypes: [String!]!
   tags: [String!]!
   vendors: [String!]!
+}
+
+"""How shoppers check out (screen 41)."""
+type CheckoutSettings {
+  """Cash-on-delivery orders are confirmed on WhatsApp."""
+  codConfirmation: Boolean!
+
+  """
+  Hours an unconfirmed cash-on-delivery order waits before it is cancelled.
+  """
+  codConfirmationHours: Int!
+  companyField: FieldRequirement!
+  contactMethod: ContactMethod!
+  customerAccounts: CustomerAccountMode!
+  orderNotes: Boolean!
+  postalCodeField: FieldRequirement!
+}
+
+"""What changes; a missing field stays."""
+input CheckoutSettingsInput {
+  codConfirmation: Boolean
+  codConfirmationHours: Int
+  companyField: FieldRequirement
+  contactMethod: ContactMethod
+  customerAccounts: CustomerAccountMode
+  orderNotes: Boolean
+  postalCodeField: FieldRequirement
 }
 
 """A group of products: picked by hand, or by conditions."""
@@ -269,6 +324,13 @@ enum CollectionSortOrder {
   title_desc
 }
 
+"""What shoppers check out with (screen 41)."""
+enum ContactMethod {
+  email
+  phone
+  phoneOrEmail
+}
+
 """A content page of the online store (screen 94): texts by language."""
 type ContentPage {
   """Sanitized contents by language."""
@@ -372,6 +434,15 @@ enum Currency {
   YER
 }
 
+"""
+Guest checkout only, accounts optional, or accounts required (screen 41).
+"""
+enum CustomerAccountMode {
+  guest
+  optional
+  required
+}
+
 """A moment in time, as an ISO 8601 string in UTC."""
 scalar DateTime
 
@@ -400,6 +471,13 @@ type DomainRecord {
 enum DomainStatus {
   active
   pending
+}
+
+"""Whether an address field is hidden, optional or required (screen 41)."""
+enum FieldRequirement {
+  hidden
+  optional
+  required
 }
 
 enum FulfilmentRule {
@@ -949,7 +1027,13 @@ type Mutation {
   Screen 18b: replaces a product’s texts in one of the store’s languages.
   """
   saveProductTranslation(input: ProductTranslationInput!, productId: ID!, storeId: ID!): ProductTranslation!
+
+  """Saves how shoppers check out."""
+  saveStoreCheckoutSettings(input: CheckoutSettingsInput!, storeId: ID!): CheckoutSettings!
   saveStoreInventorySettings(input: StoreInventorySettingsInput!, storeId: ID!): StoreInventorySettings!
+
+  """Saves the payment methods; refused bank details name their field."""
+  saveStorePaymentSettings(input: PaymentSettingsInput!, storeId: ID!): PaymentSettings!
 
   """
   Saves the preferences; a password or trackers change is recorded in the activity log.
@@ -1043,6 +1127,19 @@ type OptionValueTranslation {
 input OptionValueTranslationInput {
   translation: String!
   value: String!
+}
+
+"""The store’s built-in payment methods (screen 40)."""
+type PaymentSettings {
+  bankTransfer: BankTransferSettings!
+
+  """Cash on delivery; its fee and countries are set per shipping zone."""
+  codEnabled: Boolean!
+}
+
+input PaymentSettingsInput {
+  bankTransfer: BankTransferSettingsInput
+  codEnabled: Boolean
 }
 
 enum PermissionArea {
@@ -1369,12 +1466,18 @@ type Query {
   setupOptions: SetupOptions!
   store(id: ID!): Store
 
+  """How shoppers check out (screen 41)."""
+  storeCheckoutSettings(storeId: ID!): CheckoutSettings!
+
   """The store’s addresses and own domains (screen 46)."""
   storeDomains(storeId: ID!): StoreDomainList!
   storeInventorySettings(storeId: ID!): StoreInventorySettings!
 
   """Screen 44: a store’s locations in priority order."""
   storeLocations(storeId: ID!): [StoreLocation!]!
+
+  """The store’s built-in payment methods (screen 40)."""
+  storePaymentSettings(storeId: ID!): PaymentSettings!
 
   """The online store’s preferences (screen 98)."""
   storePreferences(storeId: ID!): StorePreferences!

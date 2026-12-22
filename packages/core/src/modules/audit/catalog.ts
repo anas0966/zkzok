@@ -14,6 +14,8 @@ export const AUDIT_ACTIONS = [
   'store.planChosen',
   'store.archived',
   'store.restored',
+  'store.paymentsChanged',
+  'store.checkoutChanged',
   'role.created',
   'role.updated',
   'role.deleted',

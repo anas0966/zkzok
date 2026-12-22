@@ -26,6 +26,8 @@ const UNWATCHED_TABLES = [
   'outbox_events',
   'product_imports',
   'store_access',
+  'store_checkout_settings',
+  'store_payment_settings',
   'store_redirect_hits',
   'store_sender_domains',
   'store_role_assignments',

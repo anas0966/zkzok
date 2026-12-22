@@ -2,7 +2,7 @@
 
 # Module `core`
 
-21 functions · calls into: accounts, catalog, db, domains, imports, inventory, jobs, media, online-store, permissions, stores, team
+23 functions · calls into: accounts, catalog, checkout, config, db, domains, imports, inventory, jobs, media, online-store, permissions, stores, team
 
 ### `createAliasLimitRule`
 
@@ -55,9 +55,9 @@ Builds the schema once (the builder is shared), with every module's types.
 createGraphqlSchema(): GraphQLSchema
 ```
 
-- **File:** `packages/core/src/graphql/schema.ts:47`
+- **File:** `packages/core/src/graphql/schema.ts:48`
 - **Returns:** The executable schema.
-- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql)
+- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql)
 - **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`core.renderGraphqlSchema`](core.md#rendergraphqlschema)
 - **See:** `registerStoreGraphql` — the stores module's part.
 
@@ -91,6 +91,22 @@ createJobWorker(config: TemporalConfig, dependencies: JobActivityDependencies): 
 - **Calls:** [`core.createJobActivities`](core.md#createjobactivities)
 - **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `createJobActivities` — its activities.
+
+### `createLocalFieldCipher`
+
+Builds the cipher with a 32-byte key from the environment.
+
+```ts
+createLocalFieldCipher(key: Buffer, keyId = 'local'): FieldCipher
+```
+
+- **File:** `packages/core/src/field-cipher.ts:45`
+- **Param `key`:** The AES-256 key.
+- **Param `keyId`:** Its name in sealed values, for rotation.
+- **Returns:** The cipher.
+- **Throws:** Error when the key is not 32 bytes.
+- **Calls:** —
+- **Called by:** [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig)
 
 ### `createQueryLimitRules`
 
@@ -151,7 +167,7 @@ Lists a signed upload form's fields for GraphQL.
 listUploadFields(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:336`
+- **File:** `packages/core/src/graphql/builder.ts:339`
 - **Param `form`:** The form.
 - **Param `form.fields`:** Its fields by name.
 - **Returns:** The fields as name and value pairs (GraphQL type `UploadField`).
@@ -173,7 +189,7 @@ parseServiceInput(schema: S, input: unknown, refuse: (field: string | undefined)
 - **Returns:** The parsed value.
 - **Throws:** What `refuse` builds.
 - **Calls:** —
-- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`jobs.listBackgroundJobs`](jobs.md#listbackgroundjobs), [`media.requestMediaUpload`](media.md#requestmediaupload), [`online-store.parseContentPageIds`](online-store.md#parsecontentpageids), [`online-store.parseContentPageInput`](online-store.md#parsecontentpageinput), [`online-store.parseMenuInput`](online-store.md#parsemenuinput), [`online-store.parseRedirectIds`](online-store.md#parseredirectids), [`online-store.parseStorePreferencesInput`](online-store.md#parsestorepreferencesinput), [`online-store.parseThemeSettings`](online-store.md#parsethemesettings), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
+- **Called by:** [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`checkout.parseCheckoutSettingsInput`](checkout.md#parsecheckoutsettingsinput), [`checkout.parsePaymentSettingsInput`](checkout.md#parsepaymentsettingsinput), [`imports.checkProductImport`](imports.md#checkproductimport), [`imports.requestProductImportUpload`](imports.md#requestproductimportupload), [`inventory.parseInventoryInput`](inventory.md#parseinventoryinput), [`jobs.listBackgroundJobs`](jobs.md#listbackgroundjobs), [`media.requestMediaUpload`](media.md#requestmediaupload), [`online-store.parseContentPageIds`](online-store.md#parsecontentpageids), [`online-store.parseContentPageInput`](online-store.md#parsecontentpageinput), [`online-store.parseMenuInput`](online-store.md#parsemenuinput), [`online-store.parseRedirectIds`](online-store.md#parseredirectids), [`online-store.parseStorePreferencesInput`](online-store.md#parsestorepreferencesinput), [`online-store.parseThemeSettings`](online-store.md#parsethemesettings), [`stores.chooseStorePlan`](stores.md#choosestoreplan), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails), [`stores.updateStoreMarkets`](stores.md#updatestoremarkets)
 
 ### `readAuditOrigin`
 
@@ -187,11 +203,26 @@ readAuditOrigin(context: SignedInGraphqlContext): {
 }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:236`
+- **File:** `packages/core/src/graphql/builder.ts:239`
 - **Param `context`:** A signed-in request's context.
 - **Returns:** The person and their address.
 - **Calls:** —
 - **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited)
+
+### `readFieldCipherConfig`
+
+Reads the field encryption key and builds the cipher.
+
+```ts
+readFieldCipherConfig(environment: Readonly<Record<string, string | undefined>>): FieldCipher
+```
+
+- **File:** `packages/core/src/field-cipher.ts:109`
+- **Param `environment`:** Usually `process.env`.
+- **Returns:** The cipher.
+- **Throws:** ConfigError when the key is missing, not 32 bytes, or the development one in production.
+- **Calls:** [`config.loadConfig`](config.md#loadconfig), [`core.createLocalFieldCipher`](core.md#createlocalfieldcipher)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `removeExpiredUpload`
 
@@ -215,7 +246,7 @@ Removes GraphQL's `null`s from an input object (absent and null mean "not set" t
 removeNullFields(input: T): { [K in keyof T]: Exclude<T[K], null> }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:314`
+- **File:** `packages/core/src/graphql/builder.ts:317`
 - **Param `input`:** The input as GraphQL parsed it.
 - **Returns:** The same fields without `null` values.
 - **Calls:** —
@@ -261,12 +292,12 @@ requireStoreArea(area: StoreFieldArea, access: 'view' | 'edit'): (
 ) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:355`
+- **File:** `packages/core/src/graphql/builder.ts:358`
 - **Param `area`:** The permission area: `products` (the catalog, its stock and its jobs), `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the store's locations and domains).
 - **Param `access`:** View to read, edit to change.
 - **Returns:** The scope builder for `authScopes`.
 - **Calls:** —
-- **Called by:** [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
+- **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
 
 ### `requireViewer`
 
@@ -276,12 +307,12 @@ Narrows a context to a signed-in one inside a field guarded by `signedIn`.
 requireViewer(context: GraphqlContext): SignedInGraphqlContext
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:221`
+- **File:** `packages/core/src/graphql/builder.ts:224`
 - **Param `context`:** The request context.
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
 - **Calls:** —
-- **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
+- **Called by:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql)
 
 ### `rethrowAsGraphqlError`
 
@@ -291,7 +322,7 @@ Turns a refused service request into a GraphQL error the admin can read (`code`,
 rethrowAsGraphqlError(error: unknown): never
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:199`
+- **File:** `packages/core/src/graphql/builder.ts:202`
 - **Param `error`:** What the service threw.
 - **Returns:** Never; always throws.
 - **Throws:** GraphQLError for a `ServiceError`, the original error otherwise.
