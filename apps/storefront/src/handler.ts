@@ -24,7 +24,20 @@ import {
 } from './platform-api.ts';
 import { renderPlatformPage, type PlatformPage } from './platform-pages.ts';
 import { MARKET_PATH, readMarketChoice, readMarketCookie } from './market.ts';
-import { readPathLocale, readStorefrontRoute } from './routes.ts';
+import { buildLocalePrefix, readPathLocale, readStorefrontRoute } from './routes.ts';
+import { createCartApiClient } from './cart-api.ts';
+import {
+  CART_COUNT_HEADER,
+  buildCartCookies,
+  describeCartEstimate,
+  describeCartForTheme,
+  handleCartAction,
+  isCartPath,
+  isSameOriginPost,
+  readCartDestination,
+  readCartNotice,
+  readCartShopper,
+} from './cart.ts';
 import { buildThemePreviewCookie, readThemePreviewToken } from './theme-preview.ts';
 import { readSearchEngineFile } from './sitemap.ts';
 import { buildSearchSuggestions } from './suggestions.ts';
@@ -199,7 +212,10 @@ export async function handleStorefrontRequest(
     return handleStoreUpdatesRequest(request, env.STORE_HOSTS, env.CACHE_TOKEN);
   }
   const posting = request.method === 'POST' && url.pathname === PASSWORD_PATH;
-  if (request.method !== 'GET' && request.method !== 'HEAD' && !posting) {
+  // The cart's forms post too (P4-04); its pages are never kept in the page cache.
+  const cartPath = isCartPath(url.pathname);
+  const cartPost = request.method === 'POST' && cartPath;
+  if (request.method !== 'GET' && request.method !== 'HEAD' && !posting && !cartPost) {
     return buildResponse(null, { status: 405, headers: { Allow: 'GET, HEAD' } }, context);
   }
   if (url.pathname === HEALTH_PATH) {
@@ -234,7 +250,7 @@ export async function handleStorefrontRequest(
   // The page cache (ADR-0025): never for a form, a preview or a visitor let in, whose pages
   // differ from everyone's.
   const cacheKey =
-    edge && !posting && !preview && !access
+    edge && !posting && !cartPath && !preview && !access
       ? buildPageCacheKey({
           storeId: store.storeId,
           version: await readStoreVersion(env.STORE_HOSTS, store.storeId),
@@ -317,6 +333,72 @@ export async function handleStorefrontRequest(
       }
     }
     const route = readStorefrontRoute(url.pathname, found);
+    // A cart form (P4-04): from the store's own pages only, never on a locked store.
+    if (cartPost) {
+      if (!isSameOriginPost(request, url) || !route.cartAction) {
+        return buildResponse(null, { status: 403 }, context);
+      }
+      if (found.locked) {
+        return buildResponse(null, { status: 303, headers: { Location: '/' } }, context);
+      }
+      const result = await handleCartAction({
+        request,
+        action: route.cartAction,
+        locale: route.locale,
+        prefix: buildLocalePrefix(route.locale, found),
+        store: found,
+        cartApi: createCartApiClient(env, fetcher),
+        theme: DEFAULT_THEME,
+        secure: context.secure,
+      });
+      const answer =
+        result.kind === 'drawer'
+          ? buildResponse(
+              result.html,
+              {
+                status: 200,
+                headers: {
+                  'Content-Type': 'text/html; charset=utf-8',
+                  'Cache-Control': 'no-store',
+                  [CART_COUNT_HEADER]: String(result.count),
+                },
+              },
+              context,
+            )
+          : buildResponse(
+              null,
+              { status: 303, headers: { Location: result.location, 'Cache-Control': 'no-store' } },
+              context,
+            );
+      for (const cookie of result.cookies) answer.headers.append('Set-Cookie', cookie);
+      return answer;
+    }
+    // The cart's page (P4-04): the shopper's own cart, its estimate and notice; never cached.
+    let cartObjects: Readonly<Record<string, unknown>> | undefined;
+    let cartCount: number | null = null;
+    if (route.page === 'cart' && !route.cartAction && !found.locked) {
+      const cartApi = createCartApiClient(env, fetcher);
+      const shopper = readCartShopper(request, route.locale, found);
+      const cart = await cartApi.readCart(store.storeId, shopper);
+      const destination = readCartDestination(url, found);
+      const estimate = destination
+        ? await cartApi.listShippingRates(store.storeId, shopper, destination)
+        : null;
+      if (cart) {
+        cartCount = cart.itemCount;
+        cartObjects = {
+          cart: describeCartForTheme(cart, buildLocalePrefix(route.locale, found)),
+          cart_estimate: describeCartEstimate(
+            DEFAULT_THEME,
+            route.locale,
+            found,
+            destination,
+            estimate && 'ok' in estimate ? estimate.ok : null,
+          ),
+          cart_notice: readCartNotice(url),
+        };
+      }
+    }
     if (route.page === 'suggest' && !found.locked) {
       const suggestions = await buildSearchSuggestions(
         api,
@@ -338,6 +420,7 @@ export async function handleStorefrontRequest(
       previewToken: preview?.token,
       passwordError: attempt?.error,
       passwordReturn: attempt?.returnTo,
+      cartObjects,
     });
     // A path no page answers follows the merchant's redirect, keeping the query (P3-06d).
     if (page.status === 404 && request.method !== 'POST') {
@@ -383,6 +466,14 @@ export async function handleStorefrontRequest(
         ...(previewing && env.ADMIN_ORIGIN ? { frameAncestors: [env.ADMIN_ORIGIN] } : {}),
       },
     );
+    if (cartPath) {
+      pageResponse.headers.set('Cache-Control', 'no-store');
+      if (cartCount !== null) {
+        for (const cookie of buildCartCookies(null, cartCount, context.secure)) {
+          pageResponse.headers.append('Set-Cookie', cookie);
+        }
+      }
+    }
     return saveForShoppers(pageResponse, found);
   } catch (error) {
     if (!(error instanceof PlatformApiUnavailableError)) throw error;

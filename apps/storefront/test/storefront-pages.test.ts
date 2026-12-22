@@ -144,7 +144,14 @@ describe('the store’s pages', () => {
     expect(html).toContain('وفّر 16%');
     expect(html).toContain('fetchpriority="high"');
     expect(html).toContain('<p>وصف</p>');
-    expect(html).toMatch(/<button[^>]*disabled>أضف إلى السلة<\/button>/u);
+    // Add to cart (P4-04): a form posting the chosen variant, its button on while it sells.
+    expect(html).toMatch(
+      /<form class="product__buy" method="post" action="\/cart\/add" data-cart-add>/u,
+    );
+    expect(html).toMatch(
+      /<input type="hidden" name="variant_id" value="[^"]+" data-variant-input>/u,
+    );
+    expect(html).not.toMatch(/<button[^>]*data-add-button[^>]*disabled/u);
   });
 
   it('opens on the variant the address names, and crosses out what cannot be bought', async () => {
@@ -192,7 +199,12 @@ describe('the store’s pages', () => {
   });
 
   it('answers 404 with the theme for a missing product, collection or path', async () => {
-    for (const path of ['/products/nothing', '/collections/nothing', '/fr/products/x', '/cart']) {
+    for (const path of [
+      '/products/nothing',
+      '/collections/nothing',
+      '/fr/products/x',
+      '/wishlist',
+    ]) {
       const { status, html } = await openPage(path);
       expect(status, path).toBe(404);
       expect(html, path).toContain('هذه الصفحة في إجازة');

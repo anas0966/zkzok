@@ -224,6 +224,51 @@ function readJsonAnswer(body: unknown): object | null {
 const API_TIMEOUT_MS = 5_000;
 
 /**
+ * Sends a request to the platform's internal routes, with the shared token: a GET, or a
+ * write with a JSON body and extra headers (the cart's token, the shopper's address).
+ *
+ * @param env - Where the API is and its token.
+ * @param fetcher - The fetch to use.
+ * @param path - The full path, e.g. `/storefront/v1/stores/…` or `/checkout/v1/stores/…`.
+ * @param init - The method, the body to send as JSON, and extra headers.
+ * @param init.method - The method; GET when absent.
+ * @param init.body - The body, sent as JSON.
+ * @param init.headers - Extra headers.
+ * @returns The response.
+ * @throws PlatformApiUnavailableError when the API is not configured or cannot answer.
+ * @see createPlatformApiClient - the storefront's reads.
+ */
+export async function sendInternalRequest(
+  env: PlatformApiEnv,
+  fetcher: typeof fetch,
+  path: string,
+  init: {
+    readonly method?: string;
+    readonly body?: unknown;
+    readonly headers?: Readonly<Record<string, string>>;
+  } = {},
+): Promise<Response> {
+  if (!env.API_ORIGIN || !env.STOREFRONT_API_TOKEN) {
+    throw new PlatformApiUnavailableError('not configured');
+  }
+  try {
+    return await fetcher(`${env.API_ORIGIN.replace(/\/+$/u, '')}${path}`, {
+      ...(init.method ? { method: init.method } : {}),
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+      headers: {
+        Authorization: `Bearer ${env.STOREFRONT_API_TOKEN}`,
+        Accept: 'application/json',
+        ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...init.headers,
+      },
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+  } catch (cause) {
+    throw new PlatformApiUnavailableError(cause instanceof Error ? cause.name : 'fetch failed');
+  }
+}
+
+/**
  * Creates the client.
  *
  * @param env - The API's origin and token.
@@ -235,38 +280,10 @@ export function createPlatformApiClient(
   env: PlatformApiEnv,
   fetcher: typeof fetch = (input, init) => fetch(input, init),
 ): PlatformApiClient {
-  /**
-   * Gets JSON from a path of the internal routes.
-   *
-   * @param path - Under `/storefront/v1`.
-   * @returns The parsed body, or null for 404.
-   */
-  /**
-   * Sends a request to the API: a GET, or a POST with a JSON body.
-   *
-   * @param path - The path under `/storefront/v1`.
-   * @param body - The POST's body, if any.
-   * @returns The response.
-   * @throws PlatformApiUnavailableError when the API is not configured or cannot answer.
-   */
-  const sendRequest = async (path: string, body?: unknown): Promise<Response> => {
-    if (!env.API_ORIGIN || !env.STOREFRONT_API_TOKEN) {
-      throw new PlatformApiUnavailableError('not configured');
-    }
-    try {
-      return await fetcher(`${env.API_ORIGIN.replace(/\/+$/u, '')}/storefront/v1${path}`, {
-        ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
-        headers: {
-          Authorization: `Bearer ${env.STOREFRONT_API_TOKEN}`,
-          Accept: 'application/json',
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        },
-        signal: AbortSignal.timeout(API_TIMEOUT_MS),
-      });
-    } catch (cause) {
-      throw new PlatformApiUnavailableError(cause instanceof Error ? cause.name : 'fetch failed');
-    }
-  };
+  const sendRequest = (path: string, body?: unknown): Promise<Response> =>
+    sendInternalRequest(env, fetcher, `/storefront/v1${path}`, {
+      ...(body === undefined ? {} : { method: 'POST', body }),
+    });
   const getJson = async (path: string, body?: unknown): Promise<unknown> => {
     const response = await sendRequest(path, body);
     if (response.status === 404) return null;

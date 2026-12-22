@@ -228,6 +228,9 @@ export function createFakePlatformApi(
     }
     const body =
       typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, string>) : {};
+    if (url.pathname.startsWith('/checkout/v1/')) {
+      return answerFakeCart(storeData, url, init, body);
+    }
     if (kind === 'redirects' && handle === 'resolve') {
       const location = storeData.redirects?.[body['path'] ?? ''];
       return location
@@ -379,4 +382,141 @@ export function createFakePlatformApi(
         : Promise.reject(new TypeError('connection refused'));
     },
   };
+}
+
+/** The fake's carts, by token: their lines (variant → quantity) and note. */
+export const fakeCarts = new Map<string, { lines: Map<string, number>; note: string | null }>();
+
+/** The next token the fake hands out. */
+let nextFakeCart = 0;
+
+/**
+ * Answers the checkout's cart routes (P4-04) against the store's products: a variant sells up
+ * to 3 units, `v-sold-out` none; the cart is priced in JOD.
+ *
+ * @param storeData - The store.
+ * @param url - The request's URL.
+ * @param init - The request.
+ * @param body - Its JSON body.
+ * @returns The response.
+ */
+function answerFakeCart(
+  storeData: FakeStoreData,
+  url: URL,
+  init: RequestInit | undefined,
+  body: Record<string, unknown>,
+): Response {
+  const headers = new Headers(init?.headers);
+  const token = headers.get('x-cart-token');
+  const method = init?.method ?? 'GET';
+  const segments = url.pathname.split('/').slice(6);
+  const variants = storeData.products.flatMap((product) =>
+    product.variants.map((variant) => ({ product, variant })),
+  );
+  const describe = (cart: { lines: Map<string, number>; note: string | null } | undefined) => {
+    const lines = [...(cart?.lines ?? new Map<string, number>())].flatMap(
+      ([variantId, quantity]) => {
+        const found = variants.find((entry) => entry.variant.id === variantId);
+        if (!found) return [];
+        const unit = found.variant.price.amount;
+        const sold = variantId === 'v-sold-out';
+        return [
+          {
+            variantId,
+            productId: found.product.id,
+            productHandle: found.product.handle,
+            productTitle: found.product.title,
+            title: found.variant.title,
+            image: null,
+            price: found.variant.price,
+            available: !sold,
+            quantity,
+            maxQuantity: sold ? 0 : 3,
+            lineTotal: sold
+              ? null
+              : { amountMinor: unit.amountMinor * quantity, currency: unit.currency },
+          },
+        ];
+      },
+    );
+    const counted = lines.filter((line) => line.lineTotal);
+    const subtotal = counted.reduce((sum, line) => sum + (line.lineTotal?.amountMinor ?? 0), 0);
+    return {
+      lines,
+      itemCount: counted.reduce((sum, line) => sum + line.quantity, 0),
+      subtotal: { amountMinor: subtotal, currency: 'JOD' },
+      note: cart?.note ?? null,
+      noteEnabled: true,
+      freeShipping: { thresholdMinor: 50_000, remainingMinor: Math.max(0, 50_000 - subtotal) },
+    };
+  };
+  const cart = token ? fakeCarts.get(token) : undefined;
+  if (segments[0] === 'shipping-estimate') {
+    const country = url.searchParams.get('country');
+    return Response.json(
+      country === 'JO'
+        ? {
+            shipsThere: true,
+            rates: [
+              {
+                name: 'Standard',
+                minDays: 2,
+                maxDays: 3,
+                price: { amountMinor: 3_000, currency: 'JOD' },
+                codAllowed: true,
+              },
+              ...(url.searchParams.get('region') === 'JO-AM'
+                ? [
+                    {
+                      name: 'Express',
+                      minDays: 1,
+                      maxDays: 1,
+                      price: { amountMinor: 7_000, currency: 'JOD' },
+                      codAllowed: true,
+                    },
+                  ]
+                : []),
+            ],
+          }
+        : { shipsThere: false, rates: [] },
+    );
+  }
+  if (method === 'GET') return Response.json(describe(cart));
+  if (segments[0] === 'lines' && segments[1] === undefined) {
+    const variantId = String(body['variantId']);
+    if (!variants.some((entry) => entry.variant.id === variantId)) {
+      return Response.json({ error: { code: 'not_found', field: 'variantId' } }, { status: 404 });
+    }
+    if (variantId === 'v-sold-out') {
+      return Response.json(
+        { error: { code: 'out_of_stock', field: 'variantId' } },
+        { status: 409 },
+      );
+    }
+    let target = cart;
+    let newToken: string | null = null;
+    if (!target) {
+      nextFakeCart += 1;
+      newToken = `fake-cart-token-${String(nextFakeCart).padStart(27, '0')}`;
+      target = { lines: new Map(), note: null };
+      fakeCarts.set(newToken, target);
+    }
+    const held = target.lines.get(variantId) ?? 0;
+    const kept = Math.min(3, held + Number(body['quantity']));
+    target.lines.set(variantId, kept);
+    return Response.json({
+      token: newToken,
+      added: { variantId, quantity: kept - held, adjusted: kept - held < Number(body['quantity']) },
+      cart: describe(target),
+    });
+  }
+  if (!cart) return Response.json({ error: { code: 'not_found' } }, { status: 404 });
+  if (segments[0] === 'lines') {
+    const quantity = Math.min(3, Number(body['quantity']));
+    if (quantity === 0) cart.lines.delete(segments[1] ?? '');
+    else cart.lines.set(segments[1] ?? '', quantity);
+    return Response.json(describe(cart));
+  }
+  cart.note = typeof body['note'] === 'string' && body['note'] !== '' ? body['note'] : null;
+  return Response.json(describe(cart));
 }

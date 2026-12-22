@@ -1,0 +1,29 @@
+{%- comment -%}
+  The cart drawer's content (72; P4-04): what was just added, how far the cart is from free
+  shipping, its lines, the subtotal, and the way to the cart page. The Worker answers it alone
+  to the `cart-drawer` island, which shows it in the header's dialog.
+{%- endcomment -%}
+<div class="cart-drawer__header">
+  <h2 class="heading-3" id="cart-drawer-title">{{ 'cart.title' | t }} <span class="cart-drawer__count">{{ cart.item_count }}</span></h2>
+  <button class="cart-drawer__close" type="button" data-drawer-close aria-label="{{ 'cart.close' | t }}">{% render 'snippets/icon', name: 'close' %}</button>
+</div>
+{%- if cart_added -%}
+<p class="notice notice--added" role="status">{{ 'cart.added' | t: title: cart_added }}</p>
+{%- elsif cart_notice -%}
+<p class="notice notice--{{ cart_notice }}" role="status">{{ cart_notice | prepend: 'cart.notice.' | t }}</p>
+{%- endif -%}
+<div class="cart-drawer__body">
+  {%- if cart.lines.size == 0 -%}
+  <p class="cart-empty">{{ 'cart.empty' | t }}</p>
+  {%- else -%}
+  {%- if cart.free_shipping -%}{%- render 'snippets/free-shipping', free: cart.free_shipping -%}{%- endif -%}
+  {%- render 'snippets/cart-lines', cart: cart, compact: true -%}
+  {%- endif -%}
+</div>
+{%- if cart.lines.size > 0 -%}
+<div class="cart-drawer__footer">
+  <div class="cart-summary__total"><span>{{ 'cart.subtotal' | t }}</span><strong>{{ cart.subtotal | money }}</strong></div>
+  <p class="muted">{{ 'cart.taxes_note' | t }}</p>
+  <a class="button button--primary button--block" href="{{ routes.cart }}">{{ 'cart.view' | t }}</a>
+</div>
+{%- endif -%}

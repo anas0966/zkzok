@@ -11,6 +11,7 @@ import layout from './layout/theme.liquid';
 import ar from './locales/ar.json' with { type: 'json' };
 import en from './locales/en.json' with { type: 'json' };
 import announcement from './sections/announcement.liquid';
+import cartDrawer from './sections/cart-drawer.liquid';
 import collectionList from './sections/collection-list.liquid';
 import featuredProducts from './sections/featured-products.liquid';
 import footerGroup from './sections/footer-group.json' with { type: 'json' };
@@ -19,6 +20,7 @@ import headerGroup from './sections/header-group.json' with { type: 'json' };
 import header from './sections/header.liquid';
 import hero from './sections/hero.liquid';
 import main404 from './sections/main-404.liquid';
+import mainCart from './sections/main-cart.liquid';
 import mainCollection from './sections/main-collection.liquid';
 import mainPage from './sections/main-page.liquid';
 import mainPassword from './sections/main-password.liquid';
@@ -28,8 +30,10 @@ import relatedProducts from './sections/related-products.liquid';
 import story from './sections/story.liquid';
 import values from './sections/values.liquid';
 import breadcrumbs from './snippets/breadcrumbs.liquid';
+import cartLines from './snippets/cart-lines.liquid';
 import consentBanner from './snippets/consent-banner.liquid';
 import filters from './snippets/filters.liquid';
+import freeShipping from './snippets/free-shipping.liquid';
 import icon from './snippets/icon.liquid';
 import image from './snippets/image.liquid';
 import listing from './snippets/listing.liquid';
@@ -39,6 +43,7 @@ import productCard from './snippets/product-card.liquid';
 import productGrid from './snippets/product-grid.liquid';
 import searchForm from './snippets/search-form.liquid';
 import notFoundTemplate from './templates/404.json' with { type: 'json' };
+import cartTemplate from './templates/cart.json' with { type: 'json' };
 import collectionTemplate from './templates/collection.json' with { type: 'json' };
 import indexTemplate from './templates/index.json' with { type: 'json' };
 import pageTemplate from './templates/page.json' with { type: 'json' };
@@ -88,8 +93,12 @@ export const DEFAULT_THEME: Theme = {
     'sections/main-product.liquid': mainProduct,
     'sections/main-search.liquid': mainSearch,
     'sections/main-404.liquid': main404,
+    'sections/main-cart.liquid': mainCart,
+    'sections/cart-drawer.liquid': cartDrawer,
     'sections/related-products.liquid': relatedProducts,
     'snippets/breadcrumbs.liquid': breadcrumbs,
+    'snippets/cart-lines.liquid': cartLines,
+    'snippets/free-shipping.liquid': freeShipping,
     'snippets/consent-banner.liquid': consentBanner,
     'snippets/filters.liquid': filters,
     'snippets/icon.liquid': icon,
@@ -108,6 +117,7 @@ export const DEFAULT_THEME: Theme = {
     page: pageTemplate,
     password: passwordTemplate,
     search: searchTemplate,
+    cart: cartTemplate,
     '404': notFoundTemplate,
   },
   groups: { header: headerGroup, footer: footerGroup },

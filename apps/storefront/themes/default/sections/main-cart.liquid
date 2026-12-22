@@ -1,0 +1,76 @@
+{%- comment -%}
+  The cart's page (29, 231 on a phone; P4-04): its lines, how far it is from free shipping,
+  the order note (when the checkout asks for one), and the summary with a shipping estimate by
+  country and governorate. Every control is a form that works without JavaScript. Never kept
+  in the page cache.
+{%- endcomment -%}
+<div class="page-width cart-page">
+  <div class="cart-page__main">
+    <h1 class="heading-1">{{ 'cart.title' | t }}{% if cart.item_count > 0 %} <span class="cart-page__count muted">{{ 'cart.items' | t: count: cart.item_count }}</span>{% endif %}</h1>
+    {%- if cart_notice -%}
+    <p class="notice notice--{{ cart_notice }}" role="status">{{ cart_notice | prepend: 'cart.notice.' | t }}</p>
+    {%- endif -%}
+    {%- if cart.lines.size == 0 -%}
+    <div class="cart-empty">
+      <p>{{ 'cart.empty' | t }}</p>
+      <a class="button button--primary" href="{{ routes.root }}">{{ 'cart.continue' | t }}</a>
+    </div>
+    {%- else -%}
+    {%- if cart.free_shipping -%}{%- render 'snippets/free-shipping', free: cart.free_shipping -%}{%- endif -%}
+    {%- render 'snippets/cart-lines', cart: cart, compact: false -%}
+    {%- if cart.note_enabled -%}
+    <form class="cart-note" method="post" action="{{ routes.cart_note }}">
+      <label for="cart-note">{{ 'cart.note' | t }}</label>
+      <textarea id="cart-note" name="note" rows="3" maxlength="500" placeholder="{{ 'cart.note_placeholder' | t }}">{{ cart.note }}</textarea>
+      <button class="button" type="submit">{{ 'cart.note_save' | t }}</button>
+    </form>
+    {%- endif -%}
+    {%- endif -%}
+  </div>
+  {%- if cart.lines.size > 0 -%}
+  <aside class="cart-summary" aria-labelledby="cart-summary-title">
+    <h2 class="heading-3" id="cart-summary-title">{{ 'cart.summary' | t }}</h2>
+    <dl class="cart-summary__rows">
+      <div><dt>{{ 'cart.subtotal' | t }}</dt><dd>{{ cart.subtotal | money }}</dd></div>
+      <div><dt>{{ 'cart.shipping' | t }}</dt><dd>{{ 'cart.shipping_at_checkout' | t }}</dd></div>
+    </dl>
+    <form class="cart-estimate" method="get" action="{{ routes.cart }}">
+      <label for="cart-destination">{% render 'snippets/icon', name: 'truck' %}{{ 'cart.estimate' | t }}</label>
+      <div class="cart-estimate__row">
+        <select id="cart-destination" name="destination">
+          <option value="">{{ 'cart.estimate_choose' | t }}</option>
+          {%- for country in cart_estimate.destinations -%}
+          <optgroup label="{{ country.name }}">
+            <option value="{{ country.code }}"{% if country.selected %} selected{% endif %}>{{ 'cart.estimate_whole' | t: country: country.name }}</option>
+            {%- for region in country.regions -%}
+            <option value="{{ region.code }}"{% if region.selected %} selected{% endif %}>{{ region.name }}</option>
+            {%- endfor -%}
+          </optgroup>
+          {%- endfor -%}
+        </select>
+        <button class="button" type="submit">{{ 'cart.estimate_submit' | t }}</button>
+      </div>
+      {%- if cart_estimate.asked -%}
+      <div class="cart-estimate__result" role="status">
+        {%- if cart_estimate.ships_there == false -%}
+        <p class="muted">{{ 'cart.estimate_none' | t }}</p>
+        {%- else -%}
+        <ul role="list">
+          {%- for rate in cart_estimate.rates -%}
+          <li><span>{{ rate.name }}{% if rate.days %} · {{ rate.days }}{% endif %}</span><span>{% if rate.free %}{{ 'cart.free' | t }}{% else %}{{ rate.price | money }}{% endif %}</span></li>
+          {%- endfor -%}
+        </ul>
+        {%- endif -%}
+      </div>
+      {%- endif -%}
+    </form>
+    <div class="cart-summary__total">
+      <span>{{ 'cart.estimated_total' | t }}</span>
+      <strong>{{ cart.subtotal | money }}</strong>
+    </div>
+    <p class="muted">{{ 'cart.taxes_note' | t }}</p>
+    <button class="button button--primary button--block" type="button" disabled>{% render 'snippets/icon', name: 'lock' %}{{ 'cart.checkout' | t }}</button>
+    <p class="muted">{{ 'cart.checkout_soon' | t }}</p>
+  </aside>
+  {%- endif -%}
+</div>

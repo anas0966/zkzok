@@ -1,6 +1,6 @@
 {%- comment -%}
   A product page (28/230): the images, then its vendor, title, price and sale, its options,
-  whether it is in stock, the buy button ("opens soon" until the cart, phase 4), and its
+  whether it is in stock, the buy button (adds to the cart, P4-04), and its
   description. The options are a GET form that reloads on the chosen variant; the
   `variant-picker` island updates the page in place instead, and `product-gallery` follows the
   images (P3-05a).
@@ -78,10 +78,16 @@
       {%- endif -%}
       <p class="stock stock--out">{{ 'product.out_of_stock' | t }}</p>
       {%- endif -%}
-      <div class="product__buy">
-        <button class="button button--primary" type="button" disabled>{{ 'product.add_to_cart' | t }}</button>
-        <p class="muted">{{ 'product.coming_soon' | t }}</p>
-      </div>
+      {%- comment -%}
+        Add to cart (P4-04): a form that posts the chosen variant and goes to the cart; the
+        `cart-drawer` island posts it in place and opens the drawer (72). `variant-picker`
+        keeps the variant and the button in step with the options.
+      {%- endcomment -%}
+      <form class="product__buy" method="post" action="{{ routes.cart_add }}" data-cart-add>
+        <input type="hidden" name="variant_id" value="{{ selected_variant.id }}" data-variant-input>
+        <input type="hidden" name="quantity" value="1">
+        <button class="button button--primary" type="submit" data-add-button{% unless selected_variant.available %} disabled{% endunless %}>{{ 'product.add_to_cart' | t }}</button>
+      </form>
       {%- if product.descriptionHtml != blank -%}
       <details class="accordion" open>
         <summary>{{ 'product.description' | t }}</summary>

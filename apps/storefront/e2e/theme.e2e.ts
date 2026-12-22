@@ -10,6 +10,8 @@ import {
   readTestMatrix,
   collectPolicyViolations,
 } from '@zkzok/testing';
+import themeAr from '../themes/default/locales/ar.json' with { type: 'json' };
+import themeEn from '../themes/default/locales/en.json' with { type: 'json' };
 import { seedStore, type SeededStore } from './seed-store.ts';
 
 /** Where `wrangler dev` serves the storefront. */
@@ -33,9 +35,12 @@ async function openStore(page: Page): Promise<() => Promise<string[]>> {
   await page.route(`http://${store.host}/**`, async (route) => {
     const url = new URL(route.request().url());
     try {
+      // Redirects go back to the browser (the cart's forms answer 303), which follows them
+      // on the store's host.
       const response = await route.fetch({
         url: `${WORKER}${url.pathname}${url.search}`,
         headers: { ...route.request().headers(), host: store.host },
+        maxRedirects: 0,
       });
       await route.fulfill({ response });
     } catch (error) {
@@ -76,14 +81,14 @@ test('a shopper browses the store from home to a product, then searches', async 
   await expect(page).toHaveURL(/sort=price_desc/u);
   await expectNoAccessibilityViolations(page, testInfo);
 
-  // The most expensive shirt comes first; its page shows the sale and the coming-soon button.
+  // The most expensive shirt comes first; its page shows the sale and the add-to-cart button.
   await page.locator('.card__title a').first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     english ? 'Wrap Linen Shirt' : 'قميص كتان ملفوف',
   );
   await expect(
     page.getByRole('button', { name: english ? 'Add to cart' : 'أضف إلى السلة' }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await expectNoAccessibilityViolations(page, testInfo);
 
   // Search, Arabic folded on the server: "قميص" finds the four shirts (the dress too).
@@ -322,4 +327,55 @@ test('tells search engines each page’s address, what it sells, and where every
   expect(await readText('/robots.txt')).toContain(`Sitemap: http://${store.host}/sitemap.xml`);
   expect(await readText('/sitemap.xml')).toContain('/sitemaps/products-1.xml');
   expect(await readText('/sitemaps/products-1.xml')).toContain(`<loc>${productUrl}</loc>`);
+});
+
+test('adds to the cart in a drawer, changes it on the cart page, and works without JavaScript', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = locale === 'en' ? themeEn : themeAr;
+  const prefix = locale === 'en' ? '/en' : '';
+  const readViolations = await openStore(page);
+  const productUrl = `http://${store.host}${prefix}/products/${encodeURIComponent(store.products.shirt)}`;
+  await page.goto(productUrl);
+  await page.getByRole('button', { name: text['product.add_to_cart'] }).click();
+  // The drawer (72) opens with what was added, and the header counts the units.
+  const drawer = page.locator('dialog[data-drawer]');
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole('status')).toContainText(
+    text['cart.added'].replace(' {title}', ''),
+  );
+  await expect(page.locator('[data-cart-count]')).toHaveText('1');
+  await expectNoAccessibilityViolations(page, testInfo);
+  await drawer.getByRole('button', { name: text['cart.increase'] }).click();
+  await expect(page.locator('[data-cart-count]')).toHaveText('2');
+  await drawer.getByRole('link', { name: text['cart.view'] }).click();
+
+  // The cart page (29): two units at 49.000, changed and removed with its forms.
+  await expect(
+    page.getByRole('heading', { level: 1, name: new RegExp(text['cart.title'], 'u') }),
+  ).toBeVisible();
+  await expect(page.locator('.cart-summary__total')).toContainText('98.000');
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('button', { name: text['cart.decrease'] }).click();
+  await expect(page.locator('.cart-summary__total')).toContainText('49.000');
+  // The store has no shipping zone yet: the estimate says so.
+  await page.locator('#cart-destination').selectOption('JO');
+  await page.getByRole('button', { name: text['cart.estimate_submit'] }).click();
+  await expect(page.getByText(text['cart.estimate_none'])).toBeVisible();
+  await page.locator('.cart-line__remove').click();
+  await expect(page.getByText(text['cart.empty'])).toBeVisible();
+  await expect(page.locator('[data-cart-count]')).toBeHidden();
+  expect(await readViolations()).toEqual([]);
+
+  // Without JavaScript the same button posts the form and goes to the cart page.
+  const plain = await browser.newContext({ javaScriptEnabled: false });
+  const plainPage = await plain.newPage();
+  await openStore(plainPage);
+  await plainPage.goto(productUrl);
+  await plainPage.getByRole('button', { name: text['product.add_to_cart'] }).click();
+  await expect(plainPage).toHaveURL(new RegExp(`${prefix}/cart$`, 'u'));
+  await expect(plainPage.locator('.cart-line__title')).toHaveCount(1);
+  await plain.close();
 });

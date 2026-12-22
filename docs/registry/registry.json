@@ -20001,6 +20001,7 @@
         "admin.StoresPage",
         "admin.describeZoneDestinations",
         "admin.formatLocationPlace",
+        "storefront.describeCartEstimate",
         "storefront.renderStorefrontPage"
       ]
     },
@@ -20026,6 +20027,7 @@
         "i18n.I18nProvider",
         "i18n.applyDocumentLocale",
         "mail.renderEmailDocument",
+        "storefront.handleCartAction",
         "storefront.renderPlatformPage",
         "storefront.renderStorefrontPage"
       ]
@@ -30285,7 +30287,7 @@
       "name": "buildAccentStyle",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 269,
+      "line": 288,
       "signature": "(accent: ThemeAccent | null): string | null",
       "summary": "Builds the small stylesheet that colours the buttons with the merchant's colour, and their text light or dark for contrast. The colour is checked again here, so nothing else can reach CSS.",
       "params": [
@@ -30330,11 +30332,42 @@
       ]
     },
     {
+      "id": "storefront.buildCartCookies",
+      "name": "buildCartCookies",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 126,
+      "signature": "(token: string | null, count: number, secure: boolean): string[]",
+      "summary": "Builds the cart's cookies: the token (when the cart was just created) and the units.",
+      "params": [
+        {
+          "name": "token",
+          "description": "A new cart's token, or `null` to leave the cookie as it is."
+        },
+        {
+          "name": "count",
+          "description": "The cart's units."
+        },
+        {
+          "name": "secure",
+          "description": "Whether the page is served over HTTPS."
+        }
+      ],
+      "returns": "The `Set-Cookie` values.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleCartAction",
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.buildLocalePrefix",
       "name": "buildLocalePrefix",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 109,
+      "line": 120,
       "signature": "(locale: SupportedLocale, store: StoreLanguages): string",
       "summary": "The path prefix of a language: none for the store's default.",
       "params": [
@@ -30359,6 +30392,7 @@
       "calledBy": [
         "storefront.buildPageLinks",
         "storefront.buildSearchSuggestions",
+        "storefront.handleStorefrontRequest",
         "storefront.renderSitemapFile",
         "storefront.renderStorefrontPage"
       ]
@@ -30768,11 +30802,44 @@
       "calledBy": []
     },
     {
+      "id": "storefront.createCartApiClient",
+      "name": "createCartApiClient",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart-api.ts",
+      "line": 130,
+      "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): CartApiClient",
+      "summary": "Creates the Worker's cart client.",
+      "params": [
+        {
+          "name": "env",
+          "description": "Where the API is and its token."
+        },
+        {
+          "name": "fetcher",
+          "description": "The fetch to use (the runtime's; tests pass a fake)."
+        }
+      ],
+      "returns": "The client.",
+      "throws": [],
+      "see": [
+        {
+          "target": "sendInternalRequest",
+          "reason": "the requests."
+        }
+      ],
+      "calls": [
+        "storefront.sendInternalRequest"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.createPlatformApiClient",
       "name": "createPlatformApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/platform-api.ts",
-      "line": 234,
+      "line": 279,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): PlatformApiClient",
       "summary": "Creates the client.",
       "params": [
@@ -30791,7 +30858,8 @@
       ],
       "see": [],
       "calls": [
-        "i18n.isSupportedLocale"
+        "i18n.isSupportedLocale",
+        "storefront.sendInternalRequest"
       ],
       "calledBy": [
         "storefront.handleStorefrontRequest"
@@ -30821,6 +30889,76 @@
       ],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "storefront.describeCartEstimate",
+      "name": "describeCartEstimate",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 240,
+      "signature": "(theme: Theme, locale: SupportedLocale, store: PlatformStore, destination: { readonly country: string; readonly region: string | null } | null, estimate: CartShippingEstimate | null): ThemeCartEstimate",
+      "summary": "Describes the shipping estimate for the cart page: the destinations to choose from (the store's markets and their governorates) and, once asked, the rates there.",
+      "params": [
+        {
+          "name": "theme",
+          "description": "The theme, for the days' texts."
+        },
+        {
+          "name": "locale",
+          "description": "The page's language."
+        },
+        {
+          "name": "store",
+          "description": "The store."
+        },
+        {
+          "name": "destination",
+          "description": "The destination asked for, if any."
+        },
+        {
+          "name": "estimate",
+          "description": "Its estimate, if asked and answered."
+        }
+      ],
+      "returns": "The `cart_estimate` object.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatRegionName",
+        "storefront.translateThemeText",
+        "stores.listCountryRegions",
+        "stores.readRegionName"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.describeCartForTheme",
+      "name": "describeCartForTheme",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 176,
+      "signature": "(cart: PricedCart, prefix: string): ThemeCart",
+      "summary": "Describes a priced cart for the theme: its lines with their addresses, its units, subtotal and note, and how far it is from free shipping.",
+      "params": [
+        {
+          "name": "cart",
+          "description": "The cart."
+        },
+        {
+          "name": "prefix",
+          "description": "The language's path prefix (`''` or `/en`)."
+        }
+      ],
+      "returns": "The `cart` object.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleCartAction",
+        "storefront.handleStorefrontRequest"
+      ]
     },
     {
       "id": "storefront.describeCollectionFilters",
@@ -30936,11 +31074,46 @@
       ]
     },
     {
+      "id": "storefront.handleCartAction",
+      "name": "handleCartAction",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 333,
+      "signature": "(context: CartActionContext): Promise<CartActionResult>",
+      "summary": "Handles a cart form: adds a line, changes a line or saves the note through the checkout's routes, then goes back to the cart page (with a notice when refused), or answers the drawer when the `cart-drawer` island asked for it.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request, the form's action, the page's language, the store, the cart client and the theme."
+        }
+      ],
+      "returns": "Where to go, or the drawer, with the cart's cookies.",
+      "throws": [
+        "PlatformApiUnavailableError when the checkout's routes cannot answer."
+      ],
+      "see": [
+        {
+          "target": "buildCartCookies",
+          "reason": "the cookies."
+        }
+      ],
+      "calls": [
+        "i18n.getTextDirection",
+        "storefront.buildCartCookies",
+        "storefront.describeCartForTheme",
+        "storefront.readCartShopper",
+        "storefront.renderThemeSection"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.handleStorefrontRequest",
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 186,
+      "line": 199,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>",
       "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a). Pages everyone sees come from the edge cache when kept (P3-07).",
       "params": [
@@ -30997,15 +31170,26 @@
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale",
         "online-store.listTrackerSources",
+        "storefront.buildCartCookies",
+        "storefront.buildLocalePrefix",
         "storefront.buildPageCacheKey",
         "storefront.buildSearchSuggestions",
         "storefront.buildStoreAccessCookie",
         "storefront.buildThemePreviewCookie",
+        "storefront.createCartApiClient",
         "storefront.createPlatformApiClient",
+        "storefront.describeCartEstimate",
+        "storefront.describeCartForTheme",
+        "storefront.handleCartAction",
         "storefront.handleStoreUpdatesRequest",
+        "storefront.isCartPath",
         "storefront.isPageCacheable",
+        "storefront.isSameOriginPost",
         "storefront.normalizeRequestHost",
         "storefront.readCachedPage",
+        "storefront.readCartDestination",
+        "storefront.readCartNotice",
+        "storefront.readCartShopper",
         "storefront.readMarketChoice",
         "storefront.readMarketCookie",
         "storefront.readPathLocale",
@@ -31067,7 +31251,7 @@
       "name": "hashInlineStyle",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 230,
+      "line": 249,
       "signature": "(text: string): Promise<string>",
       "summary": "The fingerprint of an inline stylesheet, for the page's Content-Security-Policy (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.",
       "params": [
@@ -31090,6 +31274,28 @@
       ]
     },
     {
+      "id": "storefront.isCartPath",
+      "name": "isCartPath",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 114,
+      "signature": "(pathname: string): boolean",
+      "summary": "Tells whether a path is one of the cart's (`/cart`, `/en/cart/add`…), which the page cache never keeps.",
+      "params": [
+        {
+          "name": "pathname",
+          "description": "The request's path."
+        }
+      ],
+      "returns": "Whether it is.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.isPageCacheable",
       "name": "isPageCacheable",
       "module": "storefront",
@@ -31104,6 +31310,32 @@
         }
       ],
       "returns": "Whether to keep it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.isSameOriginPost",
+      "name": "isSameOriginPost",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 142,
+      "signature": "(request: Request, url: URL): boolean",
+      "summary": "Tells whether a form post comes from the store's own pages: no `Origin` (not a browser) or this one. With the cookie's SameSite=Lax, another site cannot change a shopper's cart.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The POST."
+        },
+        {
+          "name": "url",
+          "description": "Its URL."
+        }
+      ],
+      "returns": "Whether it may change the cart.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -31160,6 +31392,89 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readCartDestination",
+      "name": "readCartDestination",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 216,
+      "signature": "(url: URL, store: PlatformStore): { readonly country: string; readonly region: string | null } | null",
+      "summary": "Reads the destination the cart page's estimate asks for (`?destination=JO` or `JO-AM`): one of the store's markets, or one of its governorates.",
+      "params": [
+        {
+          "name": "url",
+          "description": "The page's URL."
+        },
+        {
+          "name": "store",
+          "description": "The store (its markets)."
+        }
+      ],
+      "returns": "The country and governorate, or `null`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.listCountryRegions"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readCartNotice",
+      "name": "readCartNotice",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 282,
+      "signature": "(url: URL): CartNotice | null",
+      "summary": "Reads the cart page's notice from its address.",
+      "params": [
+        {
+          "name": "url",
+          "description": "The page's URL."
+        }
+      ],
+      "returns": "The notice, or `null`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readCartShopper",
+      "name": "readCartShopper",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 155,
+      "signature": "(request: Request, locale: SupportedLocale, store: PlatformStore): CartShopper",
+      "summary": "Reads who asks for the cart: the token from its cookie, their address, language and market.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request."
+        },
+        {
+          "name": "locale",
+          "description": "The page's language."
+        },
+        {
+          "name": "store",
+          "description": "The store as read for them (its market)."
+        }
+      ],
+      "returns": "The shopper.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "storefront.readRequestCookie"
+      ],
+      "calledBy": [
+        "storefront.handleCartAction",
         "storefront.handleStorefrontRequest"
       ]
     },
@@ -31221,7 +31536,7 @@
       "name": "readPathLocale",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 61,
+      "line": 67,
       "signature": "(pathname: string): SupportedLocale | undefined",
       "summary": "Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.",
       "params": [
@@ -31272,6 +31587,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "storefront.readCartShopper",
         "storefront.readMarketCookie",
         "storefront.readStoreAccessToken",
         "storefront.readThemePreviewToken"
@@ -31436,7 +31752,7 @@
       "name": "readStorefrontRoute",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 75,
+      "line": 81,
       "signature": "(pathname: string, store: StoreLanguages): StorefrontRoute",
       "summary": "Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.",
       "params": [
@@ -31554,7 +31870,7 @@
       "name": "readThemeStyleHash",
       "module": "storefront",
       "file": "apps/storefront/src/theme.ts",
-      "line": 245,
+      "line": 264,
       "signature": "(theme: Theme): Promise<string>",
       "summary": "The fingerprint of a theme's inline stylesheet, computed once per theme.",
       "params": [
@@ -31696,7 +32012,7 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 351,
+      "line": 353,
       "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).",
       "params": [
@@ -31810,6 +32126,41 @@
       ]
     },
     {
+      "id": "storefront.renderThemeSection",
+      "name": "renderThemeSection",
+      "module": "storefront",
+      "file": "apps/storefront/src/theme.ts",
+      "line": 232,
+      "signature": "(theme: Theme, type: string, context: ThemeContext): Promise<string>",
+      "summary": "Renders one of the theme's sections alone, with no layout around it: a part of a page the Worker answers to an island (the cart drawer, P4-04).",
+      "params": [
+        {
+          "name": "theme",
+          "description": "The theme."
+        },
+        {
+          "name": "type",
+          "description": "The section's file under `sections/`."
+        },
+        {
+          "name": "context",
+          "description": "Its objects."
+        }
+      ],
+      "returns": "The section's HTML.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderThemePage",
+          "reason": "a whole page."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleCartAction"
+      ]
+    },
+    {
       "id": "storefront.savePageInCache",
       "name": "savePageInCache",
       "module": "storefront",
@@ -31837,6 +32188,60 @@
       "calls": [],
       "calledBy": [
         "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.sendInternalRequest",
+      "name": "sendInternalRequest",
+      "module": "storefront",
+      "file": "apps/storefront/src/platform-api.ts",
+      "line": 241,
+      "signature": "(env: PlatformApiEnv, fetcher: typeof fetch, path: string, init: { readonly method?: string; readonly body?: unknown; readonly headers?: Readonly<Record<string, string>>; } = {}): Promise<Response>",
+      "summary": "Sends a request to the platform's internal routes, with the shared token: a GET, or a write with a JSON body and extra headers (the cart's token, the shopper's address).",
+      "params": [
+        {
+          "name": "env",
+          "description": "Where the API is and its token."
+        },
+        {
+          "name": "fetcher",
+          "description": "The fetch to use."
+        },
+        {
+          "name": "path",
+          "description": "The full path, e.g. `/storefront/v1/stores/…` or `/checkout/v1/stores/…`."
+        },
+        {
+          "name": "init",
+          "description": "The method, the body to send as JSON, and extra headers."
+        },
+        {
+          "name": "init.method",
+          "description": "The method; GET when absent."
+        },
+        {
+          "name": "init.body",
+          "description": "The body, sent as JSON."
+        },
+        {
+          "name": "init.headers",
+          "description": "Extra headers."
+        }
+      ],
+      "returns": "The response.",
+      "throws": [
+        "PlatformApiUnavailableError when the API is not configured or cannot answer."
+      ],
+      "see": [
+        {
+          "target": "createPlatformApiClient",
+          "reason": "the storefront's reads."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.createCartApiClient",
+        "storefront.createPlatformApiClient"
       ]
     },
     {
@@ -31873,6 +32278,7 @@
       ],
       "calledBy": [
         "storefront.buildSearchSuggestions",
+        "storefront.describeCartEstimate",
         "storefront.renderStorefrontPage"
       ]
     },
@@ -32481,7 +32887,9 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.describeZoneDestinations"
+        "admin.describeZoneDestinations",
+        "storefront.describeCartEstimate",
+        "storefront.readCartDestination"
       ]
     },
     {
@@ -32657,7 +33065,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.describeRateCondition"
+        "admin.describeRateCondition",
+        "storefront.describeCartEstimate"
       ]
     },
     {

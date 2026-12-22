@@ -1,0 +1,8 @@
+{%- comment -%} How far the cart is from free shipping (P4-04): `free` (remaining, percent, reached). {%- endcomment -%}
+{%- assign remaining_text = free.remaining | money -%}
+<div class="free-shipping{% if free.reached %} free-shipping--reached{% endif %}">
+  <p>{% render 'snippets/icon', name: 'truck' %}
+    {%- if free.reached -%}{{ 'cart.free_shipping_reached' | t }}{%- else -%}{{ 'cart.free_shipping_away' | t: amount: remaining_text }}{%- endif -%}
+  </p>
+  <progress class="free-shipping__bar" max="100" value="{{ free.percent }}" aria-label="{{ 'cart.free_shipping_progress' | t }}">{{ free.percent }}%</progress>
+</div>

@@ -330,6 +330,8 @@ export interface StorefrontPageOptions {
   readonly passwordError?: 'wrong' | 'limited' | undefined;
   /** Where the password page returns to, when it is shown again after a failed attempt. */
   readonly passwordReturn?: string | undefined;
+  /** The cart page's objects (P4-04): `cart`, `cart_estimate`, `cart_notice`. */
+  readonly cartObjects?: Readonly<Record<string, unknown>> | undefined;
 }
 
 /**
@@ -491,6 +493,17 @@ export async function renderStorefrontPage(
           objects: { page: found.page },
         };
       }
+      case 'cart': {
+        // The cart's page (P4-04), read by the handler; its form paths are not pages.
+        if (route.cartAction || !options.cartObjects) return buildNotFoundPage();
+        return {
+          page: 'cart',
+          status: 200,
+          noindex: true,
+          title: translateTitle('cart.title'),
+          objects: options.cartObjects,
+        };
+      }
       case 'search': {
         const query = (url.searchParams.get('q') ?? '').trim().slice(0, MAX_QUERY_LENGTH);
         const { sort, page } = readListingQuery(url, SEARCH_SORTS);
@@ -568,6 +581,11 @@ export async function renderStorefrontPage(
       routes: {
         root: links.prefix || '/',
         search: `${links.prefix}/search`,
+        // The cart and the paths its forms post to (P4-04).
+        cart: `${links.prefix}/cart`,
+        cart_add: `${links.prefix}/cart/add`,
+        cart_change: `${links.prefix}/cart/change`,
+        cart_note: `${links.prefix}/cart/note`,
         languages: store.locales.map((language) => ({
           locale: language,
           // Each language named in itself: "العربية", "English".

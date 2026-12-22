@@ -1,4 +1,8 @@
 {
+  "cart-drawer": {
+    "file": "cart-drawer.2ea46ada38.js",
+    "gzipBytes": 766
+  },
   "consent-banner": {
     "file": "consent-banner.45eafe18c8.js",
     "gzipBytes": 1913
@@ -20,7 +24,7 @@
     "gzipBytes": 1114
   },
   "variant-picker": {
-    "file": "variant-picker.d046e60215.js",
-    "gzipBytes": 850
+    "file": "variant-picker.66e4d70f11.js",
+    "gzipBytes": 922
   }
 }

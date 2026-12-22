@@ -8,7 +8,11 @@ import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n/locales';
 
 /** The theme's page templates. */
 export type ThemePageName =
-  'index' | 'collection' | 'product' | 'page' | 'search' | 'password' | '404';
+  'index' | 'collection' | 'product' | 'page' | 'search' | 'cart' | 'password' | '404';
+
+/** What a form posts to the cart (P4-04): add a line, change a line, save the note. */
+export const CART_ACTIONS = ['add', 'change', 'note'] as const;
+export type CartAction = (typeof CART_ACTIONS)[number];
 
 /** What a path asks for. */
 export interface StorefrontRoute {
@@ -20,6 +24,8 @@ export interface StorefrontRoute {
   readonly handle?: string;
   /** The path without its language prefix, for links to the same page in another language. */
   readonly path: string;
+  /** For the cart's form paths (`/cart/add`…, P4-04): what the form posts. */
+  readonly cartAction?: CartAction;
 }
 
 /** The languages a store offers. */
@@ -87,6 +93,11 @@ export function readStorefrontRoute(pathname: string, store: StoreLanguages): St
   const [kind, segment, extra] = rest;
   if (kind === undefined) return { locale, page: 'index', path: '/' };
   if (kind === 'search' && segment === undefined) return { locale, page: 'search', path };
+  // The cart (P4-04): its page, and the paths its forms post to.
+  if (kind === 'cart' && segment === undefined) return { locale, page: 'cart', path };
+  if (kind === 'cart' && extra === undefined && CART_ACTIONS.includes(segment as CartAction)) {
+    return { locale, page: 'cart', path, cartAction: segment as CartAction };
+  }
   if (kind === 'search' && segment === 'suggest' && extra === undefined) {
     return { locale, page: 'suggest', path };
   }

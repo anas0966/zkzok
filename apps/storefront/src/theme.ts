@@ -220,6 +220,25 @@ export async function renderThemePage(
 }
 
 /**
+ * Renders one of the theme's sections alone, with no layout around it: a part of a page the
+ * Worker answers to an island (the cart drawer, P4-04).
+ *
+ * @param theme - The theme.
+ * @param type - The section's file under `sections/`.
+ * @param context - Its objects.
+ * @returns The section's HTML.
+ * @see renderThemePage - a whole page.
+ */
+export async function renderThemeSection(
+  theme: Theme,
+  type: string,
+  context: ThemeContext,
+): Promise<string> {
+  const engine = readThemeEngine(theme, context.request.locale);
+  return renderSections(engine, { sections: { [type]: { type } }, order: [type] }, context);
+}
+
+/**
  * The fingerprint of an inline stylesheet, for the page's Content-Security-Policy
  * (`style-src 'sha256-…'`): the browser applies that exact text and nothing else inline.
  *

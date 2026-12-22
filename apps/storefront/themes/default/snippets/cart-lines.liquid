@@ -1,0 +1,40 @@
+{%- comment -%}
+  A cart's lines (P4-04), on its page and in its drawer: each line's image, product and
+  variant, its price, and its quantity as forms that post to `routes.cart_change` (minus, plus,
+  remove), so they work without JavaScript. A line sold out shows as such and is not counted.
+  Takes `cart` and `compact` (the drawer).
+{%- endcomment -%}
+<ul class="cart-lines{% if compact %} cart-lines--compact{% endif %}" role="list">
+  {%- for line in cart.lines -%}
+  <li class="cart-line">
+    <a class="cart-line__media" href="{{ line.url }}" tabindex="-1" aria-hidden="true">{%- render 'snippets/image', image: line.image, sizes: '6rem' -%}</a>
+    <div class="cart-line__info">
+      <div class="cart-line__head">
+        <a class="cart-line__title" href="{{ line.url }}">{{ line.title }}</a>
+        {%- if line.line_total -%}
+        <span class="cart-line__total">{{ line.line_total | money }}</span>
+        {%- endif -%}
+      </div>
+      {%- if line.variant_title != blank -%}<p class="muted">{{ line.variant_title }}</p>{%- endif -%}
+      {%- unless compact -%}<p class="cart-line__price">{{ line.price | money }}</p>{%- endunless -%}
+      {%- if line.available -%}
+      <form class="cart-line__quantity" method="post" action="{{ routes.cart_change }}" data-cart-form>
+        <input type="hidden" name="variant_id" value="{{ line.variant_id }}">
+        <div class="quantity" role="group" aria-label="{{ 'cart.quantity_of' | t: title: line.title }}">
+          <button class="quantity__button" type="submit" name="quantity" value="{{ line.quantity | minus: 1 }}" aria-label="{{ 'cart.decrease' | t }}">{% render 'snippets/icon', name: 'minus' %}</button>
+          <span class="quantity__value" aria-live="polite">{{ line.quantity }}</span>
+          <button class="quantity__button" type="submit" name="quantity" value="{{ line.quantity | plus: 1 }}" aria-label="{{ 'cart.increase' | t }}"{% if line.quantity >= line.max_quantity %} disabled{% endif %}>{% render 'snippets/icon', name: 'plus' %}</button>
+        </div>
+        <button class="cart-line__remove" type="submit" name="quantity" value="0" aria-label="{{ 'cart.remove_item' | t: title: line.title }}">{% render 'snippets/icon', name: 'trash' %}{% unless compact %}<span>{{ 'cart.remove' | t }}</span>{% endunless %}</button>
+      </form>
+      {%- else -%}
+      <form class="cart-line__quantity" method="post" action="{{ routes.cart_change }}" data-cart-form>
+        <input type="hidden" name="variant_id" value="{{ line.variant_id }}">
+        <p class="stock stock--out">{{ 'cart.sold_out' | t }}</p>
+        <button class="cart-line__remove" type="submit" name="quantity" value="0" aria-label="{{ 'cart.remove_item' | t: title: line.title }}">{% render 'snippets/icon', name: 'trash' %}{% unless compact %}<span>{{ 'cart.remove' | t }}</span>{% endunless %}</button>
+      </form>
+      {%- endif -%}
+    </div>
+  </li>
+  {%- endfor -%}
+</ul>

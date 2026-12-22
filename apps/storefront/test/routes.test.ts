@@ -54,6 +54,27 @@ describe('readStorefrontRoute', () => {
   });
 });
 
+describe('the cart’s paths (P4-04)', () => {
+  it('reads the cart’s page and the paths its forms post to, in each language', () => {
+    expect(readStorefrontRoute('/cart', store)).toEqual({
+      locale: 'ar',
+      page: 'cart',
+      path: '/cart',
+    });
+    expect(readStorefrontRoute('/en/cart/add', store)).toEqual({
+      locale: 'en',
+      page: 'cart',
+      path: '/cart/add',
+      cartAction: 'add',
+    });
+    expect(readStorefrontRoute('/cart/change', store).cartAction).toBe('change');
+    expect(readStorefrontRoute('/cart/note', store).cartAction).toBe('note');
+    for (const path of ['/cart/clear', '/cart/add/more']) {
+      expect(readStorefrontRoute(path, store).page).toBe('404');
+    }
+  });
+});
+
 describe('buildLocalePrefix', () => {
   it('has no prefix for the default language', () => {
     expect(buildLocalePrefix('ar', store)).toBe('');

@@ -78,6 +78,12 @@ class VariantPicker extends HTMLElement {
       });
     });
     const stock = this.querySelector<HTMLElement>('[data-variant-stock]');
+    // The add-to-cart form (P4-04) posts the chosen variant, and only one on sale.
+    const buy = document.querySelector<HTMLFormElement>('form[data-cart-add]');
+    const variantInput = buy?.querySelector<HTMLInputElement>('[data-variant-input]');
+    const addButton = buy?.querySelector<HTMLButtonElement>('[data-add-button]');
+    if (variantInput) variantInput.value = variant?.id ?? '';
+    if (addButton) addButton.disabled = variant?.available !== true;
     if (!variant) {
       showText(stock, this.dataset['missing'] ?? '');
       stock?.classList.replace('stock--in', 'stock--out');

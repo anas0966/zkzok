@@ -78,8 +78,18 @@
           </div>
         </details>
       </details-dismiss>
+      {%- comment -%}
+        The cart (P4-04): a link that works everywhere; the `cart-drawer` island counts its
+        units from the `cart_count` cookie (pages stay the same for every shopper in the cache)
+        and opens the drawer when a product is added.
+      {%- endcomment -%}
+      <cart-drawer class="header__cart">
+        <a class="header__cart-link" href="{{ routes.cart }}">{% render 'snippets/icon', name: 'bag' %}<span class="visually-hidden">{{ 'header.cart' | t }}</span><span class="header__cart-count" data-cart-count hidden></span></a>
+        <dialog class="cart-drawer" aria-labelledby="cart-drawer-title" data-drawer></dialog>
+      </cart-drawer>
     </div>
   </div>
 </header>
+<script type="module" src="{{ 'cart-drawer' | island }}"></script>
 <script type="module" src="{{ 'details-dismiss' | island }}"></script>
 <script type="module" src="{{ 'search-suggest' | island }}"></script>
