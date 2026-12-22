@@ -556,7 +556,7 @@
       "name": "addPasskey",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 422,
+      "line": 475,
       "signature": "(): Promise<void>",
       "summary": "Adds a passkey on this device for the signed-in person (screen 84b).",
       "params": [],
@@ -695,7 +695,7 @@
       "name": "archiveAccountStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 198,
+      "line": 209,
       "signature": "(storeId: string): Promise<SetupStore>",
       "summary": "Archives a store (screen 07, owners only): it leaves the lists until restored.",
       "params": [
@@ -1490,7 +1490,7 @@
       "name": "checkSubdomain",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 128,
+      "line": 139,
       "signature": "(subdomain: string): Promise<ResultOf<typeof SUBDOMAIN_AVAILABILITY>['subdomainAvailability']>",
       "summary": "Asks whether an address is free (rules and the platform-wide registry).",
       "params": [
@@ -1739,7 +1739,7 @@
       "name": "confirmTwoFactorSetup",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 174,
+      "line": 227,
       "signature": "(code: string): Promise<void>",
       "summary": "Completes the setup with the first code from the app (screen 53); turns two-factor on.",
       "params": [
@@ -2313,7 +2313,7 @@
       "name": "createAccountRole",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 94,
+      "line": 105,
       "signature": "(accountId: string, draft: RoleDraft): Promise<AccountRole>",
       "summary": "Creates a custom role (\"New role\", \"Duplicate\").",
       "params": [
@@ -2616,7 +2616,7 @@
       "name": "deleteAccountRole",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 119,
+      "line": 130,
       "signature": "(roleId: string): Promise<void>",
       "summary": "Deletes a custom role nobody holds.",
       "params": [
@@ -2943,7 +2943,7 @@
       "name": "disableTwoFactor",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 223,
+      "line": 276,
       "signature": "(password: string): Promise<void>",
       "summary": "Turns two-factor off; sign-in is one step again.",
       "params": [
@@ -3047,7 +3047,7 @@
       "name": "enableTwoFactor",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 159,
+      "line": 212,
       "signature": "(password: string): Promise<TwoFactorEnrollment>",
       "summary": "Starts the two-factor setup (screen 53, step 1). Nothing changes for sign-in until `confirmTwoFactorSetup` gets a correct code.",
       "params": [
@@ -3076,7 +3076,7 @@
       "name": "fetchAccountRoles",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 79,
+      "line": 90,
       "signature": "(accountId: string): Promise<ResultOf<typeof ACCOUNT_ROLES>['accountRoles']>",
       "summary": "Reads an account's roles and its owner count.",
       "params": [
@@ -3646,7 +3646,7 @@
       "name": "fetchSession",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 80,
+      "line": 131,
       "signature": "(): Promise<SessionUser | null>",
       "summary": "Reads the current session.",
       "params": [],
@@ -3654,7 +3654,12 @@
       "throws": [
         "AuthRequestError when the server cannot be reached."
       ],
-      "see": [],
+      "see": [
+        {
+          "target": "startSessionReadEarly",
+          "reason": "an answer asked for before the app loaded."
+        }
+      ],
       "calls": [],
       "calledBy": []
     },
@@ -3663,7 +3668,7 @@
       "name": "fetchSetupOptions",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 116,
+      "line": 127,
       "signature": "(): Promise<SetupOptions>",
       "summary": "Reads the plans, trial length and store domain.",
       "params": [],
@@ -3682,7 +3687,7 @@
       "name": "fetchSetupStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 105,
+      "line": 116,
       "signature": "(id: string): Promise<SetupStore | null>",
       "summary": "Reads one of the person's stores.",
       "params": [
@@ -4326,7 +4331,7 @@
       "name": "isPasskeySupported",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 367,
+      "line": 420,
       "signature": "(): boolean",
       "summary": "Tells whether this browser can use passkeys with the WebAuthn JSON helpers (Chrome 129+, Firefox 119+, Safari 18.4+). The passkey button and section hide otherwise.",
       "params": [],
@@ -4466,7 +4471,7 @@
       "name": "listPasskeys",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 445,
+      "line": 498,
       "signature": "(): Promise<readonly PasskeySummary[]>",
       "summary": "Lists the signed-in person's passkeys, oldest first.",
       "params": [],
@@ -4723,7 +4728,9 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.startFirstScreenLoads"
+      ]
     },
     {
       "id": "admin.LocationDialog",
@@ -5254,7 +5261,7 @@
       "name": "parseGraphql",
       "module": "admin",
       "file": "apps/admin/src/graphql/tada.ts",
-      "line": 17,
+      "line": 54,
       "signature": "(input, fragments): import(\"gql.tada/dist/chunks/index-chunk\").s[In]",
       "summary": "Parses a GraphQL operation into a typed document (results and variables inferred).",
       "params": [
@@ -5269,7 +5276,12 @@
       ],
       "returns": "The typed document.",
       "throws": [],
-      "see": [],
+      "see": [
+        {
+          "target": "readGraphqlText",
+          "reason": "its text as sent."
+        }
+      ],
       "calls": [],
       "calledBy": []
     },
@@ -5631,7 +5643,7 @@
       "name": "readAuthErrorMessageKey",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 306,
+      "line": 359,
       "signature": "(error: unknown): AuthErrorMessageKey",
       "summary": "Maps a failed identity request to the message the form shows.",
       "params": [
@@ -5904,6 +5916,35 @@
       "calledBy": []
     },
     {
+      "id": "admin.readGraphqlText",
+      "name": "readGraphqlText",
+      "module": "admin",
+      "file": "apps/admin/src/graphql/tada.ts",
+      "line": 65,
+      "signature": "(document: object): string",
+      "summary": "Reads the text to send for a document: its own text, then each fragment it reaches (nested ones too) once, since the server refuses a fragment defined twice.",
+      "params": [
+        {
+          "name": "document",
+          "description": "A document from `parseGraphql`."
+        }
+      ],
+      "returns": "The request's `query` text.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseGraphql",
+          "reason": "the documents."
+        },
+        {
+          "target": "requestGraphql",
+          "reason": "sends it."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readImportSearch",
       "name": "readImportSearch",
       "module": "admin",
@@ -6162,7 +6203,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.startFirstScreenLoads"
+      ]
     },
     {
       "id": "admin.readRedirectCsv",
@@ -6406,7 +6449,7 @@
       "name": "readTotpSecret",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 479,
+      "line": 532,
       "signature": "(totpUri: string): string",
       "summary": "Reads the secret out of an `otpauth://` link for people who type it instead of scanning (screen 53), in groups of four for reading.",
       "params": [
@@ -6558,7 +6601,7 @@
       "name": "removePasskey",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 468,
+      "line": 521,
       "signature": "(id: string): Promise<void>",
       "summary": "Removes a passkey; that device can no longer sign in with it.",
       "params": [
@@ -6689,7 +6732,7 @@
       "name": "replaceBackupCodes",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 209,
+      "line": 262,
       "signature": "(password: string): Promise<readonly string[]>",
       "summary": "Replaces the backup codes; the old ones stop working.",
       "params": [
@@ -6791,7 +6834,7 @@
       "name": "requestGraphql",
       "module": "admin",
       "file": "apps/admin/src/graphql-client.ts",
-      "line": 40,
+      "line": 132,
       "signature": "(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): Promise<T>",
       "summary": "Runs one GraphQL operation and returns its data, typed from the document.",
       "params": [
@@ -6812,6 +6855,10 @@
         {
           "target": "parseGraphql",
           "reason": "typed documents."
+        },
+        {
+          "target": "startGraphqlRequestEarly",
+          "reason": "an answer asked for before the app loaded."
         }
       ],
       "calls": [],
@@ -6940,7 +6987,7 @@
       "name": "requestPasswordReset",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 267,
+      "line": 320,
       "signature": "(email: string): Promise<void>",
       "summary": "Asks for a reset link (screen 51). Answers the same whether or not the address exists.",
       "params": [
@@ -7106,7 +7153,7 @@
       "name": "resetPassword",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 279,
+      "line": 332,
       "signature": "(token: string, newPassword: string): Promise<void>",
       "summary": "Sets a new password from a reset link (screen 52); every session ends.",
       "params": [
@@ -7154,7 +7201,7 @@
       "name": "restoreAccountStore",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 210,
+      "line": 221,
       "signature": "(storeId: string): Promise<SetupStore>",
       "summary": "Restores an archived store (screen 07, owners only).",
       "params": [
@@ -7516,7 +7563,7 @@
       "name": "saveStoreDetails",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 144,
+      "line": 155,
       "signature": "(input: StoreDetails, storeId?: string, accountId?: string): Promise<SetupStore>",
       "summary": "Screen 03: creates the store, or saves its details when it exists.",
       "params": [
@@ -7548,7 +7595,7 @@
       "name": "saveStoreMarkets",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 165,
+      "line": 176,
       "signature": "(storeId: string, input: StoreMarkets): Promise<SetupStore>",
       "summary": "Screen 04: saves languages, currencies and markets.",
       "params": [
@@ -7576,7 +7623,7 @@
       "name": "saveStorePlan",
       "module": "admin",
       "file": "apps/admin/src/setup-api.ts",
-      "line": 179,
+      "line": 190,
       "signature": "(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>",
       "summary": "Screen 05: records the plan and starts the trial.",
       "params": [
@@ -7855,7 +7902,7 @@
       "name": "sendVerificationCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 244,
+      "line": 297,
       "signature": "(email: string): Promise<void>",
       "summary": "Emails a new 6-digit code (screen 02 \"Resend\"); the previous code stops working.",
       "params": [
@@ -7966,7 +8013,7 @@
       "name": "signInWithEmail",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 131,
+      "line": 184,
       "signature": "(input: { email: string; password: string; rememberMe: boolean; }): Promise<SignInResult>",
       "summary": "Signs in (screen 50). With two-factor on, no session is opened until `verifyTwoFactorCode` or `verifyBackupCode` succeeds.",
       "params": [
@@ -7995,7 +8042,7 @@
       "name": "signInWithPasskey",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 399,
+      "line": 452,
       "signature": "(): Promise<void>",
       "summary": "Signs in with a passkey (screen 50b): the browser offers the passkeys saved for zkzok, the person confirms with a fingerprint, face or PIN, and a session opens. No email or password; it counts as both factors.",
       "params": [],
@@ -8012,7 +8059,7 @@
       "name": "signOut",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 233,
+      "line": 286,
       "signature": "(): Promise<void>",
       "summary": "Signs out and ends the session on the server.",
       "params": [],
@@ -8029,7 +8076,7 @@
       "name": "signUpFromInvitation",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 108,
+      "line": 161,
       "signature": "(input: { token: string; name: string; password: string; }): Promise<void>",
       "summary": "Creates the account of someone joining from an invitation link (screen 55): the address comes from the invitation, so no email code is needed, and they are signed in at once.",
       "params": [
@@ -8070,7 +8117,7 @@
       "name": "signUpWithEmail",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 92,
+      "line": 145,
       "signature": "(input: { name: string; email: string; password: string; }): Promise<void>",
       "summary": "Creates an account; a 6-digit code is emailed (screen 01 → 02).",
       "params": [
@@ -8214,6 +8261,87 @@
       "calledBy": []
     },
     {
+      "id": "admin.startFirstScreenLoads",
+      "name": "startFirstScreenLoads",
+      "module": "admin",
+      "file": "apps/admin/src/first-screen.ts",
+      "line": 52,
+      "signature": "(address: { readonly pathname: string; readonly search: string }, locale: SupportedLocale): boolean",
+      "summary": "Starts the first screen's reads, section messages and page code, when the address is a screen that has them. Failures are left to the app, which asks again.",
+      "params": [
+        {
+          "name": "address",
+          "description": "The page's path and query string."
+        },
+        {
+          "name": "address.pathname",
+          "description": "The path."
+        },
+        {
+          "name": "address.search",
+          "description": "The query string."
+        },
+        {
+          "name": "locale",
+          "description": "The starting language."
+        }
+      ],
+      "returns": "Whether the address matched a screen.",
+      "throws": [],
+      "see": [
+        {
+          "target": "startProductsPageReadsEarly",
+          "reason": "the products list's reads."
+        },
+        {
+          "target": "startSessionReadEarly",
+          "reason": "the session check."
+        }
+      ],
+      "calls": [
+        "admin.loadProductCatalog",
+        "admin.readProductListSearch",
+        "admin.startMyAccountsReadEarly",
+        "admin.startMyStoresReadEarly",
+        "admin.startProductsPageReadsEarly",
+        "admin.startSessionReadEarly"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.startGraphqlRequestEarly",
+      "name": "startGraphqlRequestEarly",
+      "module": "admin",
+      "file": "apps/admin/src/graphql-client.ts",
+      "line": 94,
+      "signature": "(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): void",
+      "summary": "Sends a read before the app's code has loaded (P4-01: the first screen's reads from the early entry); the first `requestGraphql` of the same operation, variables and language uses its answer instead of asking again. Only for reads: nothing is sent twice, but nothing waits for it either.",
+      "params": [
+        {
+          "name": "operation",
+          "description": "The operation, from `parseGraphql`."
+        },
+        {
+          "name": "variables",
+          "description": "Its variables, typed from the document."
+        }
+      ],
+      "returns": "Nothing; the answer waits for its request.",
+      "throws": [],
+      "see": [
+        {
+          "target": "requestGraphql",
+          "reason": "uses the answer."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.startMyAccountsReadEarly",
+        "admin.startMyStoresReadEarly",
+        "admin.startProductsPageReadsEarly"
+      ]
+    },
+    {
       "id": "admin.startImportJob",
       "name": "startImportJob",
       "module": "admin",
@@ -8240,11 +8368,59 @@
       "calledBy": []
     },
     {
+      "id": "admin.startMyAccountsReadEarly",
+      "name": "startMyAccountsReadEarly",
+      "module": "admin",
+      "file": "apps/admin/src/roles-api.ts",
+      "line": 79,
+      "signature": "(): void",
+      "summary": "Sends the person's accounts read from the early entry (P4-01); `fetchMyAccounts` then uses its answer.",
+      "params": [],
+      "returns": "Nothing; the answer waits for `fetchMyAccounts`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchMyAccounts",
+          "reason": "the same read."
+        }
+      ],
+      "calls": [
+        "admin.startGraphqlRequestEarly"
+      ],
+      "calledBy": [
+        "admin.startFirstScreenLoads"
+      ]
+    },
+    {
+      "id": "admin.startMyStoresReadEarly",
+      "name": "startMyStoresReadEarly",
+      "module": "admin",
+      "file": "apps/admin/src/setup-api.ts",
+      "line": 105,
+      "signature": "(): void",
+      "summary": "Sends the person's stores read from the early entry (P4-01); `fetchMyStores` then uses its answer.",
+      "params": [],
+      "returns": "Nothing; the answer waits for `fetchMyStores`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchMyStores",
+          "reason": "the same read."
+        }
+      ],
+      "calls": [
+        "admin.startGraphqlRequestEarly"
+      ],
+      "calledBy": [
+        "admin.startFirstScreenLoads"
+      ]
+    },
+    {
       "id": "admin.startProductsPageReads",
       "name": "startProductsPageReads",
       "module": "admin",
       "file": "apps/admin/src/catalog-reads.ts",
-      "line": 153,
+      "line": 178,
       "signature": "(queryClient: QueryClient, storeId: string, search: ProductListSearch): void",
       "summary": "Starts the products page's reads, the store and the list, as soon as its route is chosen: they travel while the page's code and messages load, instead of after it renders.",
       "params": [
@@ -8274,6 +8450,61 @@
         "admin.buildProductStoreQuery"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.startProductsPageReadsEarly",
+      "name": "startProductsPageReadsEarly",
+      "module": "admin",
+      "file": "apps/admin/src/catalog-reads.ts",
+      "line": 163,
+      "signature": "(storeId: string, search: ProductListSearch): void",
+      "summary": "Sends the products page's reads from the early entry, before the app's code has loaded (P4-01); the page's own reads then use these answers (`startGraphqlRequestEarly`).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "The address's parameters."
+        }
+      ],
+      "returns": "Nothing; the answers wait for the page.",
+      "throws": [],
+      "see": [
+        {
+          "target": "startProductsPageReads",
+          "reason": "the same reads once the app runs."
+        }
+      ],
+      "calls": [
+        "admin.startGraphqlRequestEarly"
+      ],
+      "calledBy": [
+        "admin.startFirstScreenLoads"
+      ]
+    },
+    {
+      "id": "admin.startSessionReadEarly",
+      "name": "startSessionReadEarly",
+      "module": "admin",
+      "file": "apps/admin/src/auth.ts",
+      "line": 76,
+      "signature": "(): void",
+      "summary": "Reads the session before the app's code has loaded (P4-01: from the early entry); the app's first `fetchSession` uses this answer instead of asking again.",
+      "params": [],
+      "returns": "Nothing; the answer waits for `fetchSession`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "fetchSession",
+          "reason": "uses it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.startFirstScreenLoads"
+      ]
     },
     {
       "id": "admin.startSignedInReads",
@@ -9177,7 +9408,7 @@
       "name": "updateAccountRole",
       "module": "admin",
       "file": "apps/admin/src/roles-api.ts",
-      "line": 107,
+      "line": 118,
       "signature": "(roleId: string, draft: RoleDraft): Promise<AccountRole>",
       "summary": "Saves a role (\"Save role\").",
       "params": [
@@ -9323,7 +9554,7 @@
       "name": "updatePasskeyName",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 457,
+      "line": 510,
       "signature": "(id: string, name: string): Promise<void>",
       "summary": "Renames a passkey.",
       "params": [
@@ -9891,7 +10122,7 @@
       "name": "verifyBackupCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 198,
+      "line": 251,
       "signature": "(code: string, trustDevice: boolean): Promise<void>",
       "summary": "Second sign-in step with a backup code (screen 54); each code works once.",
       "params": [
@@ -9919,7 +10150,7 @@
       "name": "verifyEmailCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 256,
+      "line": 309,
       "signature": "(email: string, otp: string): Promise<void>",
       "summary": "Confirms the email with its code and opens a session (screen 02).",
       "params": [
@@ -9967,7 +10198,7 @@
       "name": "verifyTwoFactorCode",
       "module": "admin",
       "file": "apps/admin/src/auth.ts",
-      "line": 186,
+      "line": 239,
       "signature": "(code: string, trustDevice: boolean): Promise<void>",
       "summary": "Second sign-in step with the app code (screen 54).",
       "params": [
@@ -31299,7 +31530,7 @@
       "name": "ToastQueueProvider",
       "module": "ui",
       "file": "packages/ui/src/components/toast-queue.tsx",
-      "line": 45,
+      "line": 81,
       "signature": "({ closeLabel, children, ...providerProps }: ToastQueueProviderProps): React.JSX.Element",
       "summary": "Holds the shown toasts and renders them in the toast viewport; place it once near the app root. Each toast is removed when it closes (timeout, swipe, Esc or its close button).",
       "params": [
@@ -31316,8 +31547,37 @@
           "reason": "shows toasts."
         },
         {
-          "target": "ToastProvider",
-          "reason": "the viewport."
+          "target": "ToastStack",
+          "reason": "the viewport and toasts, loaded on the first toast."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "ui.ToastStack",
+      "name": "ToastStack",
+      "module": "ui",
+      "file": "packages/ui/src/components/toast.tsx",
+      "line": 142,
+      "signature": "({ toasts, closeLabel, onDismiss, ...providerProps }: ToastStackProps): React.JSX.Element",
+      "summary": "Renders the queue's toasts in their viewport. `ToastQueueProvider` loads this module only when the first toast is shown, so Radix Toast stays out of the admin's first load (P4-01).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The toasts, close label, dismiss callback and Radix provider props."
+        }
+      ],
+      "returns": "The provider, viewport and toasts.",
+      "throws": [],
+      "see": [
+        {
+          "target": "ToastQueueProvider",
+          "reason": "loads and feeds it."
+        },
+        {
+          "target": "Toast",
+          "reason": "each toast."
         }
       ],
       "calls": [],
@@ -31445,7 +31705,7 @@
       "name": "useToast",
       "module": "ui",
       "file": "packages/ui/src/components/toast-queue.tsx",
-      "line": 87,
+      "line": 139,
       "signature": "(): ToastQueue",
       "summary": "Returns `showToast` and `dismissToast` of the nearest `ToastQueueProvider`.",
       "params": [],

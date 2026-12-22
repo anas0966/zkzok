@@ -2,7 +2,7 @@
  * GraphQL operations of the roles editor (screen 85), typed for the admin.
  * @module admin
  */
-import { requestGraphql } from './graphql-client.ts';
+import { requestGraphql, startGraphqlRequestEarly } from './graphql-client.ts';
 import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
 
 const MY_ACCOUNTS = parseGraphql(`
@@ -67,6 +67,17 @@ export const ACCOUNTS_QUERY_KEY = ['my-accounts'] as const;
 export async function fetchMyAccounts(): Promise<readonly AccountRef[]> {
   const result = await requestGraphql(MY_ACCOUNTS);
   return result.myAccounts;
+}
+
+/**
+ * Sends the person's accounts read from the early entry (P4-01); `fetchMyAccounts` then uses
+ * its answer.
+ *
+ * @returns Nothing; the answer waits for `fetchMyAccounts`.
+ * @see fetchMyAccounts - the same read.
+ */
+export function startMyAccountsReadEarly(): void {
+  startGraphqlRequestEarly(MY_ACCOUNTS);
 }
 
 /**

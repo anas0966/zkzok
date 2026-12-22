@@ -3,7 +3,7 @@
  * @module admin
  */
 import type { BillingInterval, StorePlanId } from '@zkzok/core/stores/catalog';
-import { requestGraphql } from './graphql-client.ts';
+import { requestGraphql, startGraphqlRequestEarly } from './graphql-client.ts';
 import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
 
 /** What the wizard and the hub read of a store. */
@@ -93,6 +93,17 @@ const RESTORE_STORE = parseGraphql(
 export async function fetchMyStores(): Promise<readonly SetupStore[]> {
   const result = await requestGraphql(MY_STORES);
   return result.myStores;
+}
+
+/**
+ * Sends the person's stores read from the early entry (P4-01); `fetchMyStores` then uses its
+ * answer.
+ *
+ * @returns Nothing; the answer waits for `fetchMyStores`.
+ * @see fetchMyStores - the same read.
+ */
+export function startMyStoresReadEarly(): void {
+  startGraphqlRequestEarly(MY_STORES);
 }
 
 /**

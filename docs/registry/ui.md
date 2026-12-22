@@ -2,7 +2,7 @@
 
 # Module `ui`
 
-62 functions · calls into: —
+63 functions · calls into: —
 
 ### `Alert`
 
@@ -785,13 +785,29 @@ Holds the shown toasts and renders them in the toast viewport; place it once nea
 ToastQueueProvider({ closeLabel, children, ...providerProps }: ToastQueueProviderProps): React.JSX.Element
 ```
 
-- **File:** `packages/ui/src/components/toast-queue.tsx:45`
+- **File:** `packages/ui/src/components/toast-queue.tsx:81`
 - **Param `props`:** Close label, Radix provider props (`duration`…) and the app.
 - **Returns:** The provider.
 - **Calls:** —
 - **Called by:** —
 - **See:** `useToast` — shows toasts.
-- **See:** `ToastProvider` — the viewport.
+- **See:** `ToastStack` — the viewport and toasts, loaded on the first toast.
+
+### `ToastStack`
+
+Renders the queue's toasts in their viewport. `ToastQueueProvider` loads this module only when the first toast is shown, so Radix Toast stays out of the admin's first load (P4-01).
+
+```ts
+ToastStack({ toasts, closeLabel, onDismiss, ...providerProps }: ToastStackProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/toast.tsx:142`
+- **Param `props`:** The toasts, close label, dismiss callback and Radix provider props.
+- **Returns:** The provider, viewport and toasts.
+- **Calls:** —
+- **Called by:** —
+- **See:** `ToastQueueProvider` — loads and feeds it.
+- **See:** `Toast` — each toast.
 
 ### `Tooltip`
 
@@ -872,7 +888,7 @@ Returns `showToast` and `dismissToast` of the nearest `ToastQueueProvider`.
 useToast(): ToastQueue
 ```
 
-- **File:** `packages/ui/src/components/toast-queue.tsx:87`
+- **File:** `packages/ui/src/components/toast-queue.tsx:139`
 - **Returns:** The toast queue.
 - **Throws:** Error outside a `ToastQueueProvider`.
 - **Calls:** —

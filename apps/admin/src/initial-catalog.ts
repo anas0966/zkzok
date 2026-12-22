@@ -6,6 +6,7 @@
  * @module admin
  */
 import { parseAcceptLanguage, resolveLocale } from '@zkzok/i18n/locales';
+import { startFirstScreenLoads } from './first-screen.ts';
 import { loadAdminCatalog } from './messages.ts';
 
 /** The language from `?locale=`, else the browser's, else Arabic (ADR-0005). */
@@ -18,3 +19,6 @@ export const INITIAL_LOCALE = resolveLocale(
 
 /** That language's catalog, already on its way. */
 export const INITIAL_CATALOG = loadAdminCatalog(INITIAL_LOCALE);
+
+// The first screen's reads and code leave now too, not after the app's code (P4-01).
+startFirstScreenLoads(location, INITIAL_LOCALE);

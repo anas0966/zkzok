@@ -38,26 +38,76 @@ export class AuthRequestError extends Error {
 }
 
 /**
+ * How long a session read sent early (`startSessionReadEarly`) may stand in for the app's own,
+ * in milliseconds: the first screen's load, not a later visit.
+ */
+export const EARLY_SESSION_ANSWER_MS = 10_000;
+
+/** The session read sent before the app's code loaded, until the app takes it. */
+let earlySessionAnswer: { readonly sentAt: number; readonly answer: Promise<Response> } | undefined;
+
+/**
+ * Posts (or gets) one identity route with the shown language.
+ *
+ * @param path - Route under `/api/auth`.
+ * @param body - JSON body; omitted for a GET.
+ * @returns The server's response.
+ */
+function sendAuthRequest(path: string, body?: Record<string, unknown>): Promise<Response> {
+  return fetch(`${AUTH_BASE}${path}`, {
+    method: body ? 'POST' : 'GET',
+    credentials: 'same-origin',
+    headers: {
+      accept: 'application/json',
+      'accept-language': document.documentElement.lang || 'ar',
+      ...(body ? { 'content-type': 'application/json' } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+/**
+ * Reads the session before the app's code has loaded (P4-01: from the early entry); the
+ * app's first `fetchSession` uses this answer instead of asking again.
+ *
+ * @returns Nothing; the answer waits for `fetchSession`.
+ * @see fetchSession - uses it.
+ */
+export function startSessionReadEarly(): void {
+  const answer = sendAuthRequest('/get-session');
+  // A failure is met by the read that takes the answer (or by nobody).
+  answer.catch(() => undefined);
+  earlySessionAnswer = { sentAt: Date.now(), answer };
+}
+
+/**
+ * Takes the early session answer, once, if it is still fresh.
+ *
+ * @returns The answer on its way, or `undefined`.
+ */
+function consumeEarlySessionAnswer(): Promise<Response> | undefined {
+  const early = earlySessionAnswer;
+  earlySessionAnswer = undefined;
+  return early && Date.now() - early.sentAt <= EARLY_SESSION_ANSWER_MS ? early.answer : undefined;
+}
+
+/**
  * Sends one request to an identity route and reads its JSON answer.
  *
  * @param path - Route under `/api/auth`, e.g. `/sign-in/email`.
  * @param body - JSON body; omitted for a GET.
+ * @param early - An answer already on its way for this request.
  * @returns The parsed answer (`null` when empty).
  * @throws AuthRequestError on a refused request or when the server cannot be reached.
  */
-async function requestAuth(path: string, body?: Record<string, unknown>): Promise<unknown> {
+async function requestAuth(
+  path: string,
+  body?: Record<string, unknown>,
+  early?: Promise<Response>,
+): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(`${AUTH_BASE}${path}`, {
-      method: body ? 'POST' : 'GET',
-      credentials: 'same-origin',
-      headers: {
-        accept: 'application/json',
-        'accept-language': document.documentElement.lang || 'ar',
-        ...(body ? { 'content-type': 'application/json' } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
+    response = await (early ?? sendAuthRequest(path, body));
   } catch {
     throw new AuthRequestError(0, 'network');
   }
@@ -76,9 +126,12 @@ async function requestAuth(path: string, body?: Record<string, unknown>): Promis
  *
  * @returns The signed-in user, or `null` when signed out.
  * @throws AuthRequestError when the server cannot be reached.
+ * @see startSessionReadEarly - an answer asked for before the app loaded.
  */
 export async function fetchSession(): Promise<SessionUser | null> {
-  const session = (await requestAuth('/get-session')) as { user?: SessionUser } | null;
+  const session = (await requestAuth('/get-session', undefined, consumeEarlySessionAnswer())) as {
+    user?: SessionUser;
+  } | null;
   return session?.user ?? null;
 }
 

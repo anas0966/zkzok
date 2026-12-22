@@ -11,6 +11,7 @@ import { createRoot } from 'react-dom/client';
 import {
   applyColorTheme,
   readPreferredColorTheme,
+  ToastProvider,
   UiProviders,
   type ColorTheme,
 } from '../src/index.ts';
@@ -19,16 +20,17 @@ import { GALLERY_CATALOGS, type GalleryCatalog } from './messages.ts';
 import './gallery.css';
 
 /**
- * Gives the gallery the shared UI providers, in the current language's direction.
+ * Gives the gallery the shared UI providers, in the current language's direction, and a toast
+ * viewport for its sample toast (the queue loads Radix Toast only with the first toast, P4-01).
  *
  * @param props - The tree to wrap.
- * @returns The tree inside `UiProviders`.
+ * @returns The tree inside `UiProviders` and `ToastProvider`.
  */
 function GalleryProviders({ children }: { readonly children: ReactNode }): React.JSX.Element {
   const { dir, t } = useI18n<GalleryCatalog>();
   return (
     <UiProviders dir={dir} closeLabel={t('common.close')}>
-      {children}
+      <ToastProvider>{children}</ToastProvider>
     </UiProviders>
   );
 }

@@ -2,8 +2,44 @@
  * Show a toast from anywhere: `useToast().showToast({...})` inside a `ToastQueueProvider`.
  * @module ui
  */
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { Toast, ToastProvider, type ToastProps, type ToastProviderProps } from './toast.tsx';
+import {
+  Suspense,
+  createContext,
+  lazy,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { ToastProps, ToastProviderProps, ToastStack } from './toast.tsx';
+
+/** What the lazily loaded toast module provides. */
+interface ToastStackModule {
+  readonly ToastStack: typeof ToastStack;
+}
+
+/**
+ * Loads the toast viewport's code (Radix Toast), once: on the first toast, or earlier when the
+ * page is idle, so the first toast does not wait for it (P4-01).
+ *
+ * @returns The module with `ToastStack`.
+ * @see ToastQueueProvider - its only caller.
+ */
+function loadToastStack(): Promise<ToastStackModule> {
+  toastStackModule ??= import('./toast.tsx');
+  return toastStackModule;
+}
+
+/** The toast module once its loading started. */
+let toastStackModule: Promise<ToastStackModule> | undefined;
+
+/** The viewport and toasts, out of the first load. */
+const LazyToastStack = lazy(async () => ({ default: (await loadToastStack()).ToastStack }));
+
+/** How long after mount the toast code is fetched when the browser has no idle callback. */
+const TOAST_PREFETCH_DELAY_MS = 3000;
 
 /** What a toast shows; the same fields as `Toast` without the close label and open state. */
 export type ToastOptions = Omit<ToastProps, 'closeLabel' | 'open' | 'onOpenChange' | 'defaultOpen'>;
@@ -40,7 +76,7 @@ interface QueuedToast {
  * @param props - Close label, Radix provider props (`duration`…) and the app.
  * @returns The provider.
  * @see useToast - shows toasts.
- * @see ToastProvider - the viewport.
+ * @see ToastStack - the viewport and toasts, loaded on the first toast.
  */
 export function ToastQueueProvider({
   closeLabel,
@@ -57,22 +93,38 @@ export function ToastQueueProvider({
     return id;
   }, []);
   const queue = useMemo(() => ({ showToast, dismissToast }), [showToast, dismissToast]);
+  // Mounted from the first toast on, so later toasts and closing animations keep one viewport.
+  const [stackMounted, setStackMounted] = useState(false);
+  if (toasts.length > 0 && !stackMounted) setStackMounted(true);
+  useEffect(() => {
+    // Fetch the toast code once the page is idle, off the first load's critical path.
+    const startPrefetch = (): void => {
+      void loadToastStack();
+    };
+    if (typeof requestIdleCallback === 'function') {
+      const handle = requestIdleCallback(startPrefetch, { timeout: TOAST_PREFETCH_DELAY_MS });
+      return () => {
+        cancelIdleCallback(handle);
+      };
+    }
+    const timer = setTimeout(startPrefetch, TOAST_PREFETCH_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
   return (
     <ToastQueueContext.Provider value={queue}>
-      <ToastProvider {...providerProps}>
-        {children}
-        {toasts.map(({ id, options }) => (
-          <Toast
-            key={id}
-            {...options}
+      {children}
+      {stackMounted && (
+        <Suspense fallback={null}>
+          <LazyToastStack
+            {...providerProps}
+            toasts={toasts}
             closeLabel={closeLabel}
-            open
-            onOpenChange={(open) => {
-              if (!open) dismissToast(id);
-            }}
+            onDismiss={dismissToast}
           />
-        ))}
-      </ToastProvider>
+        </Suspense>
+      )}
     </ToastQueueContext.Provider>
   );
 }

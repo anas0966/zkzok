@@ -116,3 +116,48 @@ export function Toast({
     </ToastPrimitive.Root>
   );
 }
+
+/** Props of `ToastStack`. */
+export interface ToastStackProps extends Omit<ToastProviderProps, 'children'> {
+  /** The shown toasts, oldest first, each with its id. */
+  readonly toasts: readonly {
+    readonly id: string;
+    readonly options: Omit<ToastProps, 'closeLabel'>;
+  }[];
+  /** Accessible name of every close button. */
+  readonly closeLabel: string;
+  /** Called with a toast's id once it closes (timeout, swipe, Esc or its close button). */
+  readonly onDismiss: (id: string) => void;
+}
+
+/**
+ * Renders the queue's toasts in their viewport. `ToastQueueProvider` loads this module only
+ * when the first toast is shown, so Radix Toast stays out of the admin's first load (P4-01).
+ *
+ * @param props - The toasts, close label, dismiss callback and Radix provider props.
+ * @returns The provider, viewport and toasts.
+ * @see ToastQueueProvider - loads and feeds it.
+ * @see Toast - each toast.
+ */
+export function ToastStack({
+  toasts,
+  closeLabel,
+  onDismiss,
+  ...providerProps
+}: ToastStackProps): React.JSX.Element {
+  return (
+    <ToastProvider {...providerProps}>
+      {toasts.map(({ id, options }) => (
+        <Toast
+          key={id}
+          {...options}
+          closeLabel={closeLabel}
+          open
+          onOpenChange={(open) => {
+            if (!open) onDismiss(id);
+          }}
+        />
+      ))}
+    </ToastProvider>
+  );
+}

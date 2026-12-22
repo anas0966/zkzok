@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-385 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+392 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -96,7 +96,7 @@ Adds a passkey on this device for the signed-in person (screen 84b).
 addPasskey(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:422`
+- **File:** `apps/admin/src/auth.ts:475`
 - **Returns:** Resolves once saved.
 - **Throws:** AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_EXISTS`, `PASSKEY_FAILED`, or the server's refusal.
 - **Calls:** —
@@ -182,7 +182,7 @@ Archives a store (screen 07, owners only): it leaves the lists until restored.
 archiveAccountStore(storeId: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:198`
+- **File:** `apps/admin/src/setup-api.ts:209`
 - **Param `storeId`:** The store.
 - **Returns:** The store.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -632,7 +632,7 @@ Asks whether an address is free (rules and the platform-wide registry).
 checkSubdomain(subdomain: string): Promise<ResultOf<typeof SUBDOMAIN_AVAILABILITY>['subdomainAvailability']>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:128`
+- **File:** `apps/admin/src/setup-api.ts:139`
 - **Param `subdomain`:** The typed address.
 - **Returns:** The normalised address and why it cannot be used, `null` when free.
 - **Throws:** GraphqlRequestError e.g. `RATE_LIMITED`.
@@ -788,7 +788,7 @@ Completes the setup with the first code from the app (screen 53); turns two-fact
 confirmTwoFactorSetup(code: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:174`
+- **File:** `apps/admin/src/auth.ts:227`
 - **Param `code`:** The 6 digits the app shows.
 - **Returns:** Resolves once on.
 - **Throws:** AuthRequestError 401 `INVALID_CODE`.
@@ -1107,7 +1107,7 @@ Creates a custom role ("New role", "Duplicate").
 createAccountRole(accountId: string, draft: RoleDraft): Promise<AccountRole>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:94`
+- **File:** `apps/admin/src/roles-api.ts:105`
 - **Param `accountId`:** The account.
 - **Param `draft`:** Name, grants and limits.
 - **Returns:** The role.
@@ -1303,7 +1303,7 @@ Deletes a custom role nobody holds.
 deleteAccountRole(roleId: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:119`
+- **File:** `apps/admin/src/roles-api.ts:130`
 - **Param `roleId`:** The role.
 - **Returns:** Resolves once deleted.
 - **Throws:** GraphqlRequestError `ROLE_IN_USE`, `FORBIDDEN`.
@@ -1488,7 +1488,7 @@ Turns two-factor off; sign-in is one step again.
 disableTwoFactor(password: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:223`
+- **File:** `apps/admin/src/auth.ts:276`
 - **Param `password`:** The current password.
 - **Returns:** Resolves once off.
 - **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
@@ -1550,7 +1550,7 @@ Starts the two-factor setup (screen 53, step 1). Nothing changes for sign-in unt
 enableTwoFactor(password: string): Promise<TwoFactorEnrollment>
 ```
 
-- **File:** `apps/admin/src/auth.ts:159`
+- **File:** `apps/admin/src/auth.ts:212`
 - **Param `password`:** The current password.
 - **Returns:** The QR link and the backup codes.
 - **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
@@ -1566,7 +1566,7 @@ Reads an account's roles and its owner count.
 fetchAccountRoles(accountId: string): Promise<ResultOf<typeof ACCOUNT_ROLES>['accountRoles']>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:79`
+- **File:** `apps/admin/src/roles-api.ts:90`
 - **Param `accountId`:** The account.
 - **Returns:** Roles (templates first) and how many owners it has.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -1894,11 +1894,12 @@ Reads the current session.
 fetchSession(): Promise<SessionUser | null>
 ```
 
-- **File:** `apps/admin/src/auth.ts:80`
+- **File:** `apps/admin/src/auth.ts:131`
 - **Returns:** The signed-in user, or `null` when signed out.
 - **Throws:** AuthRequestError when the server cannot be reached.
 - **Calls:** —
 - **Called by:** —
+- **See:** `startSessionReadEarly` — an answer asked for before the app loaded.
 
 ### `fetchSetupOptions`
 
@@ -1908,7 +1909,7 @@ Reads the plans, trial length and store domain.
 fetchSetupOptions(): Promise<SetupOptions>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:116`
+- **File:** `apps/admin/src/setup-api.ts:127`
 - **Returns:** The setup options.
 - **Throws:** GraphqlRequestError when unreachable.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -1922,7 +1923,7 @@ Reads one of the person's stores.
 fetchSetupStore(id: string): Promise<SetupStore | null>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:105`
+- **File:** `apps/admin/src/setup-api.ts:116`
 - **Param `id`:** The store.
 - **Returns:** The store, or `null` when it is not theirs.
 - **Throws:** GraphqlRequestError when unreachable.
@@ -2294,7 +2295,7 @@ Tells whether this browser can use passkeys with the WebAuthn JSON helpers (Chro
 isPasskeySupported(): boolean
 ```
 
-- **File:** `apps/admin/src/auth.ts:367`
+- **File:** `apps/admin/src/auth.ts:420`
 - **Returns:** True when passkeys can be created and used here.
 - **Calls:** —
 - **Called by:** [`admin.PasskeysDialog`](admin.md#passkeysdialog), [`admin.SignInPage`](admin.md#signinpage)
@@ -2381,7 +2382,7 @@ Lists the signed-in person's passkeys, oldest first.
 listPasskeys(): Promise<readonly PasskeySummary[]>
 ```
 
-- **File:** `apps/admin/src/auth.ts:445`
+- **File:** `apps/admin/src/auth.ts:498`
 - **Returns:** The passkeys.
 - **Throws:** AuthRequestError when signed out or unreachable.
 - **Calls:** —
@@ -2532,7 +2533,7 @@ loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
 - **See:** `I18nScope` — adds them to the translator under the product routes.
 
 ### `LocationDialog`
@@ -2849,12 +2850,13 @@ Parses a GraphQL operation into a typed document (results and variables inferred
 parseGraphql(input, fragments): import("gql.tada/dist/chunks/index-chunk").s[In]
 ```
 
-- **File:** `apps/admin/src/graphql/tada.ts:17`
+- **File:** `apps/admin/src/graphql/tada.ts:54`
 - **Param `source`:** The operation.
 - **Param `fragments`:** Fragments it spreads.
 - **Returns:** The typed document.
 - **Calls:** —
 - **Called by:** —
+- **See:** `readGraphqlText` — its text as sent.
 
 ### `parseLocalDateTime`
 
@@ -3088,7 +3090,7 @@ Maps a failed identity request to the message the form shows.
 readAuthErrorMessageKey(error: unknown): AuthErrorMessageKey
 ```
 
-- **File:** `apps/admin/src/auth.ts:306`
+- **File:** `apps/admin/src/auth.ts:359`
 - **Param `error`:** What the request threw.
 - **Returns:** The message key.
 - **Calls:** —
@@ -3261,6 +3263,22 @@ readFieldSaveError(error: unknown): ProductFormErrors | null
 - **Called by:** —
 - **See:** `readSaveError` — the product editor's, which also maps variant fields.
 
+### `readGraphqlText`
+
+Reads the text to send for a document: its own text, then each fragment it reaches (nested ones too) once, since the server refuses a fragment defined twice.
+
+```ts
+readGraphqlText(document: object): string
+```
+
+- **File:** `apps/admin/src/graphql/tada.ts:65`
+- **Param `document`:** A document from `parseGraphql`.
+- **Returns:** The request's `query` text.
+- **Calls:** —
+- **Called by:** —
+- **See:** `parseGraphql` — the documents.
+- **See:** `requestGraphql` — sends it.
+
 ### `readImportSearch`
 
 Reads the import screen's parameters (a UUID, as the API issues them).
@@ -3420,7 +3438,7 @@ readProductListSearch(search: Record<string, unknown>): ProductListSearch
 - **Param `search`:** Raw search parameters.
 - **Returns:** Only the valid ones.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
 
 ### `readRedirectCsv`
 
@@ -3574,7 +3592,7 @@ Reads the secret out of an `otpauth://` link for people who type it instead of s
 readTotpSecret(totpUri: string): string
 ```
 
-- **File:** `apps/admin/src/auth.ts:479`
+- **File:** `apps/admin/src/auth.ts:532`
 - **Param `totpUri`:** The link from `enableTwoFactor`.
 - **Returns:** The secret, e.g. `JBSW Y3DP EHPK 3PXP`; empty when the link has none.
 - **Calls:** —
@@ -3672,7 +3690,7 @@ Removes a passkey; that device can no longer sign in with it.
 removePasskey(id: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:468`
+- **File:** `apps/admin/src/auth.ts:521`
 - **Param `id`:** The passkey.
 - **Returns:** Resolves once removed.
 - **Throws:** AuthRequestError when it is not the person's passkey.
@@ -3748,7 +3766,7 @@ Replaces the backup codes; the old ones stop working.
 replaceBackupCodes(password: string): Promise<readonly string[]>
 ```
 
-- **File:** `apps/admin/src/auth.ts:209`
+- **File:** `apps/admin/src/auth.ts:262`
 - **Param `password`:** The current password.
 - **Returns:** The new codes, shown once.
 - **Throws:** AuthRequestError 400 `INVALID_PASSWORD`.
@@ -3809,7 +3827,7 @@ Runs one GraphQL operation and returns its data, typed from the document.
 requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): Promise<T>
 ```
 
-- **File:** `apps/admin/src/graphql-client.ts:40`
+- **File:** `apps/admin/src/graphql-client.ts:132`
 - **Param `operation`:** The operation, from `parseGraphql`.
 - **Param `variables`:** Its variables, typed from the document.
 - **Returns:** The `data` of the answer.
@@ -3817,6 +3835,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Calls:** —
 - **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
 - **See:** `parseGraphql` — typed documents.
+- **See:** `startGraphqlRequestEarly` — an answer asked for before the app loaded.
 
 ### `requestMenus`
 
@@ -3840,7 +3859,7 @@ Asks for a reset link (screen 51). Answers the same whether or not the address e
 requestPasswordReset(email: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:267`
+- **File:** `apps/admin/src/auth.ts:320`
 - **Param `email`:** The address.
 - **Returns:** Resolves once requested.
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
@@ -3942,7 +3961,7 @@ Sets a new password from a reset link (screen 52); every session ends.
 resetPassword(token: string, newPassword: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:279`
+- **File:** `apps/admin/src/auth.ts:332`
 - **Param `token`:** The token from the link.
 - **Param `newPassword`:** The new password.
 - **Returns:** Resolves once changed.
@@ -3971,7 +3990,7 @@ Restores an archived store (screen 07, owners only).
 restoreAccountStore(storeId: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:210`
+- **File:** `apps/admin/src/setup-api.ts:221`
 - **Param `storeId`:** The store.
 - **Returns:** The store.
 - **Throws:** GraphqlRequestError `FORBIDDEN`, `NOT_FOUND`.
@@ -4173,7 +4192,7 @@ Screen 03: creates the store, or saves its details when it exists.
 saveStoreDetails(input: StoreDetails, storeId?: string, accountId?: string): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:144`
+- **File:** `apps/admin/src/setup-api.ts:155`
 - **Param `input`:** The details.
 - **Param `storeId`:** The store when editing it.
 - **Param `accountId`:** For a new store: the account to add it to (one the person owns).
@@ -4190,7 +4209,7 @@ Screen 04: saves languages, currencies and markets.
 saveStoreMarkets(storeId: string, input: StoreMarkets): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:165`
+- **File:** `apps/admin/src/setup-api.ts:176`
 - **Param `storeId`:** The store.
 - **Param `input`:** Markets.
 - **Returns:** The store, now at the plan step.
@@ -4206,7 +4225,7 @@ Screen 05: records the plan and starts the trial.
 saveStorePlan(storeId: string, plan: StorePlanId, billingInterval: BillingInterval): Promise<SetupStore>
 ```
 
-- **File:** `apps/admin/src/setup-api.ts:179`
+- **File:** `apps/admin/src/setup-api.ts:190`
 - **Param `storeId`:** The store.
 - **Param `plan`:** The plan.
 - **Param `billingInterval`:** Monthly or yearly.
@@ -4346,7 +4365,7 @@ Emails a new 6-digit code (screen 02 "Resend"); the previous code stops working.
 sendVerificationCode(email: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:244`
+- **File:** `apps/admin/src/auth.ts:297`
 - **Param `email`:** The address to confirm.
 - **Returns:** Resolves once requested.
 - **Throws:** AuthRequestError e.g. 429 when asked too often.
@@ -4416,7 +4435,7 @@ Signs in (screen 50). With two-factor on, no session is opened until `verifyTwoF
 signInWithEmail(input: { email: string; password: string; rememberMe: boolean; }): Promise<SignInResult>
 ```
 
-- **File:** `apps/admin/src/auth.ts:131`
+- **File:** `apps/admin/src/auth.ts:184`
 - **Param `input`:** Email, password, and whether to stay signed in for 30 days.
 - **Returns:** Whether a second step is needed.
 - **Throws:** AuthRequestError 401 for wrong credentials, 403 `EMAIL_NOT_VERIFIED`.
@@ -4432,7 +4451,7 @@ Signs in with a passkey (screen 50b): the browser offers the passkeys saved for 
 signInWithPasskey(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:399`
+- **File:** `apps/admin/src/auth.ts:452`
 - **Returns:** Resolves once the session is open.
 - **Throws:** AuthRequestError `PASSKEY_CANCELLED`, `PASSKEY_FAILED`, or the server's refusal.
 - **Calls:** —
@@ -4446,7 +4465,7 @@ Signs out and ends the session on the server.
 signOut(): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:233`
+- **File:** `apps/admin/src/auth.ts:286`
 - **Returns:** Resolves once the cookie is cleared.
 - **Throws:** AuthRequestError when the server cannot be reached.
 - **Calls:** —
@@ -4460,7 +4479,7 @@ Creates the account of someone joining from an invitation link (screen 55): the 
 signUpFromInvitation(input: { token: string; name: string; password: string; }): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:108`
+- **File:** `apps/admin/src/auth.ts:161`
 - **Param `input`:** The link's token, their name and a password.
 - **Returns:** Resolves once signed in.
 - **Throws:** AuthRequestError `INVITATION_INVALID`, `USER_EXISTS` (409), `PASSWORD_POLICY_VIOLATION`.
@@ -4488,7 +4507,7 @@ Creates an account; a 6-digit code is emailed (screen 01 → 02).
 signUpWithEmail(input: { name: string; email: string; password: string; }): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:92`
+- **File:** `apps/admin/src/auth.ts:145`
 - **Param `input`:** Name, email and password.
 - **Returns:** Resolves once the server accepted it (also for an email already in use).
 - **Throws:** AuthRequestError e.g. `PASSWORD_POLICY_VIOLATION`, `PASSWORD_COMPROMISED`.
@@ -4560,6 +4579,41 @@ startCollectionsPageReads(queryClient: QueryClient, storeId: string): void
 - **See:** `startProductsPageReads` — the same for the products list.
 - **See:** `buildCollectionListQuery` — the list.
 
+### `startFirstScreenLoads`
+
+Starts the first screen's reads, section messages and page code, when the address is a screen that has them. Failures are left to the app, which asks again.
+
+```ts
+startFirstScreenLoads(address: { readonly pathname: string; readonly search: string }, locale: SupportedLocale): boolean
+```
+
+- **File:** `apps/admin/src/first-screen.ts:52`
+- **Param `address`:** The page's path and query string.
+- **Param `address.pathname`:** The path.
+- **Param `address.search`:** The query string.
+- **Param `locale`:** The starting language.
+- **Returns:** Whether the address matched a screen.
+- **Calls:** [`admin.loadProductCatalog`](admin.md#loadproductcatalog), [`admin.readProductListSearch`](admin.md#readproductlistsearch), [`admin.startMyAccountsReadEarly`](admin.md#startmyaccountsreadearly), [`admin.startMyStoresReadEarly`](admin.md#startmystoresreadearly), [`admin.startProductsPageReadsEarly`](admin.md#startproductspagereadsearly), [`admin.startSessionReadEarly`](admin.md#startsessionreadearly)
+- **Called by:** —
+- **See:** `startProductsPageReadsEarly` — the products list's reads.
+- **See:** `startSessionReadEarly` — the session check.
+
+### `startGraphqlRequestEarly`
+
+Sends a read before the app's code has loaded (P4-01: the first screen's reads from the early entry); the first `requestGraphql` of the same operation, variables and language uses its answer instead of asking again. Only for reads: nothing is sent twice, but nothing waits for it either.
+
+```ts
+startGraphqlRequestEarly(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string, never> extends V ? [V?] : [V]): void
+```
+
+- **File:** `apps/admin/src/graphql-client.ts:94`
+- **Param `operation`:** The operation, from `parseGraphql`.
+- **Param `variables`:** Its variables, typed from the document.
+- **Returns:** Nothing; the answer waits for its request.
+- **Calls:** —
+- **Called by:** [`admin.startMyAccountsReadEarly`](admin.md#startmyaccountsreadearly), [`admin.startMyStoresReadEarly`](admin.md#startmystoresreadearly), [`admin.startProductsPageReadsEarly`](admin.md#startproductspagereadsearly)
+- **See:** `requestGraphql` — uses the answer.
+
 ### `startImportJob`
 
 Starts a previewed import as a background job.
@@ -4575,6 +4629,34 @@ startImportJob(storeId: string, id: string): Promise<ProductImportRecord>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `startMyAccountsReadEarly`
+
+Sends the person's accounts read from the early entry (P4-01); `fetchMyAccounts` then uses its answer.
+
+```ts
+startMyAccountsReadEarly(): void
+```
+
+- **File:** `apps/admin/src/roles-api.ts:79`
+- **Returns:** Nothing; the answer waits for `fetchMyAccounts`.
+- **Calls:** [`admin.startGraphqlRequestEarly`](admin.md#startgraphqlrequestearly)
+- **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
+- **See:** `fetchMyAccounts` — the same read.
+
+### `startMyStoresReadEarly`
+
+Sends the person's stores read from the early entry (P4-01); `fetchMyStores` then uses its answer.
+
+```ts
+startMyStoresReadEarly(): void
+```
+
+- **File:** `apps/admin/src/setup-api.ts:105`
+- **Returns:** Nothing; the answer waits for `fetchMyStores`.
+- **Calls:** [`admin.startGraphqlRequestEarly`](admin.md#startgraphqlrequestearly)
+- **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
+- **See:** `fetchMyStores` — the same read.
+
 ### `startProductsPageReads`
 
 Starts the products page's reads, the store and the list, as soon as its route is chosen: they travel while the page's code and messages load, instead of after it renders.
@@ -4583,7 +4665,7 @@ Starts the products page's reads, the store and the list, as soon as its route i
 startProductsPageReads(queryClient: QueryClient, storeId: string, search: ProductListSearch): void
 ```
 
-- **File:** `apps/admin/src/catalog-reads.ts:153`
+- **File:** `apps/admin/src/catalog-reads.ts:178`
 - **Param `queryClient`:** The app's query client.
 - **Param `storeId`:** The store.
 - **Param `search`:** The address's parameters.
@@ -4591,6 +4673,36 @@ startProductsPageReads(queryClient: QueryClient, storeId: string, search: Produc
 - **Calls:** [`admin.buildProductListQuery`](admin.md#buildproductlistquery), [`admin.buildProductStoreQuery`](admin.md#buildproductstorequery)
 - **Called by:** —
 - **See:** `buildProductListQuery` — the list.
+
+### `startProductsPageReadsEarly`
+
+Sends the products page's reads from the early entry, before the app's code has loaded (P4-01); the page's own reads then use these answers (`startGraphqlRequestEarly`).
+
+```ts
+startProductsPageReadsEarly(storeId: string, search: ProductListSearch): void
+```
+
+- **File:** `apps/admin/src/catalog-reads.ts:163`
+- **Param `storeId`:** The store.
+- **Param `search`:** The address's parameters.
+- **Returns:** Nothing; the answers wait for the page.
+- **Calls:** [`admin.startGraphqlRequestEarly`](admin.md#startgraphqlrequestearly)
+- **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
+- **See:** `startProductsPageReads` — the same reads once the app runs.
+
+### `startSessionReadEarly`
+
+Reads the session before the app's code has loaded (P4-01: from the early entry); the app's first `fetchSession` uses this answer instead of asking again.
+
+```ts
+startSessionReadEarly(): void
+```
+
+- **File:** `apps/admin/src/auth.ts:76`
+- **Returns:** Nothing; the answer waits for `fetchSession`.
+- **Calls:** —
+- **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
+- **See:** `fetchSession` — uses it.
 
 ### `startSignedInReads`
 
@@ -5124,7 +5236,7 @@ Saves a role ("Save role").
 updateAccountRole(roleId: string, draft: RoleDraft): Promise<AccountRole>
 ```
 
-- **File:** `apps/admin/src/roles-api.ts:107`
+- **File:** `apps/admin/src/roles-api.ts:118`
 - **Param `roleId`:** The role.
 - **Param `draft`:** Name, grants and limits.
 - **Returns:** The role.
@@ -5203,7 +5315,7 @@ Renames a passkey.
 updatePasskeyName(id: string, name: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:457`
+- **File:** `apps/admin/src/auth.ts:510`
 - **Param `id`:** The passkey.
 - **Param `name`:** The new label.
 - **Returns:** Resolves once saved.
@@ -5528,7 +5640,7 @@ Second sign-in step with a backup code (screen 54); each code works once.
 verifyBackupCode(code: string, trustDevice: boolean): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:198`
+- **File:** `apps/admin/src/auth.ts:251`
 - **Param `code`:** One of the backup codes.
 - **Param `trustDevice`:** Skip this step on this browser for 30 days.
 - **Returns:** Resolves once the session is open.
@@ -5544,7 +5656,7 @@ Confirms the email with its code and opens a session (screen 02).
 verifyEmailCode(email: string, otp: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:256`
+- **File:** `apps/admin/src/auth.ts:309`
 - **Param `email`:** The address being confirmed.
 - **Param `otp`:** The 6 digits from the email.
 - **Returns:** Resolves once confirmed and signed in.
@@ -5573,7 +5685,7 @@ Second sign-in step with the app code (screen 54).
 verifyTwoFactorCode(code: string, trustDevice: boolean): Promise<void>
 ```
 
-- **File:** `apps/admin/src/auth.ts:186`
+- **File:** `apps/admin/src/auth.ts:239`
 - **Param `code`:** The 6 digits the app shows.
 - **Param `trustDevice`:** Skip this step on this browser for 30 days.
 - **Returns:** Resolves once the session is open.

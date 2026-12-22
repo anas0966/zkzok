@@ -6,7 +6,7 @@
  * @module admin
  */
 import type { QueryClient } from '@tanstack/react-query';
-import { requestGraphql } from './graphql-client.ts';
+import { requestGraphql, startGraphqlRequestEarly } from './graphql-client.ts';
 import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
 import type { ProductListSearch } from './search.ts';
 
@@ -128,16 +128,41 @@ export function buildProductListQuery(
   return {
     staleTime: EARLY_READ_FRESH_MS,
     queryKey: buildProductQueryKey(storeId, 'list', search),
-    queryFn: () =>
-      fetchProductList(storeId, {
-        status: search.tab ?? 'all',
-        search: search.q ?? null,
-        vendor: search.vendor ?? null,
-        productType: search.type ?? null,
-        page: search.page ?? 1,
-        pageSize: search.size ?? 25,
-      }),
+    queryFn: () => fetchProductList(storeId, buildProductListVariables(search)),
   };
+}
+
+/**
+ * Turns the address's parameters into the list's query, defaults filled in.
+ *
+ * @param search - Tab, search, filters and page, as the address holds them.
+ * @returns The `query` variable of the list.
+ * @see buildProductListQuery - the cached read.
+ * @see startProductsPageReadsEarly - the same read, from the early entry.
+ */
+function buildProductListVariables(search: ProductListSearch): ProductListQuery {
+  return {
+    status: search.tab ?? 'all',
+    search: search.q ?? null,
+    vendor: search.vendor ?? null,
+    productType: search.type ?? null,
+    page: search.page ?? 1,
+    pageSize: search.size ?? 25,
+  };
+}
+
+/**
+ * Sends the products page's reads from the early entry, before the app's code has loaded
+ * (P4-01); the page's own reads then use these answers (`startGraphqlRequestEarly`).
+ *
+ * @param storeId - The store.
+ * @param search - The address's parameters.
+ * @returns Nothing; the answers wait for the page.
+ * @see startProductsPageReads - the same reads once the app runs.
+ */
+export function startProductsPageReadsEarly(storeId: string, search: ProductListSearch): void {
+  startGraphqlRequestEarly(STORE_CONTEXT, { id: storeId });
+  startGraphqlRequestEarly(PRODUCT_LIST, { storeId, query: buildProductListVariables(search) });
 }
 
 /**

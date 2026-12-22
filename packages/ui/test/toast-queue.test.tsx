@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ToastQueueProvider, useToast } from '../src/components/toast-queue.tsx';
@@ -25,15 +25,23 @@ describe('useToast', () => {
         <SaveButton />
       </ToastQueueProvider>,
     );
+    // No toast yet: the viewport and its code are not there (P4-01, off the first load).
+    expect(screen.queryByRole('region')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'save' }));
     await userEvent.click(screen.getByRole('button', { name: 'save' }));
-    expect(screen.getAllByText('Saved')).toHaveLength(2);
+    expect(await screen.findAllByText('Saved')).toHaveLength(2);
+    // Radix lets the region take pointers once it has counted its toasts (an effect after
+    // mounting); the region now mounts with the first toast.
+    const region = screen.getByRole('region');
+    await waitFor(() => {
+      expect(region).not.toHaveStyle({ pointerEvents: 'none' });
+    });
     const [firstClose] = screen.getAllByRole('button', { name: 'إغلاق' });
     if (firstClose) await userEvent.click(firstClose);
     expect(screen.getAllByText('Saved')).toHaveLength(1);
   });
 
-  it('dismisses a toast by the id showToast returned', () => {
+  it('dismisses a toast by the id showToast returned', async () => {
     let dismiss: (() => void) | undefined;
     // Shows one toast and keeps a way to dismiss it.
     function Loader(): React.JSX.Element {
@@ -60,7 +68,7 @@ describe('useToast', () => {
     act(() => {
       screen.getByRole('button', { name: 'import' }).click();
     });
-    expect(screen.getByText('Importing')).toBeInTheDocument();
+    expect(await screen.findByText('Importing')).toBeInTheDocument();
     act(() => {
       dismiss?.();
     });
