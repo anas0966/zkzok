@@ -3,7 +3,7 @@
  * database, across the matrix. A shopper browses home → collection → product → search → a
  * missing page, in the project's language, with the page policy kept and axe passing.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIResponse, type Page, type Route } from '@playwright/test';
 import {
   expectDocumentDirection,
   expectNoAccessibilityViolations,
@@ -24,6 +24,59 @@ test.beforeAll(async () => {
 });
 
 /**
+ * Fetches a store request from the local Worker on the store's host. A cart form's 303 is
+ * followed here, with the cookies it sets, and the browser gets the page it leads to with
+ * those cookies: the headless Chromium shell does not show a page reached through a
+ * redirect that a route fulfilled.
+ *
+ * @param route - The intercepted request.
+ * @returns What to fulfill it with.
+ */
+async function fetchStoreResponse(
+  route: Route,
+): Promise<{ response: APIResponse; headers?: Record<string, string> }> {
+  const url = new URL(route.request().url());
+  const headers: Record<string, string> = { ...route.request().headers(), host: store.host };
+  const response = await route.fetch({
+    url: `${WORKER}${url.pathname}${url.search}`,
+    headers,
+    maxRedirects: 0,
+  });
+  const location = response.headers()['location'];
+  if (response.status() !== 303 || !location?.startsWith('/')) return { response };
+  const setCookies = response
+    .headersArray()
+    .filter((header) => header.name.toLowerCase() === 'set-cookie')
+    .map((header) => header.value);
+  const jar = new Map<string, string>();
+  const sent: string = headers['cookie'] ?? '';
+  for (const part of sent.split(';')) {
+    const [name, value] = part.trim().split('=');
+    if (name && value !== undefined) jar.set(name, value);
+  }
+  for (const cookie of setCookies) {
+    const [name, value] = (cookie.split(';')[0] ?? '').split('=');
+    if (name && value !== undefined) jar.set(name, value);
+  }
+  // The follow-up is a GET: the form's body headers go.
+  const rest = Object.fromEntries(
+    Object.entries(headers).filter(
+      ([name]) => name !== 'content-type' && name !== 'content-length',
+    ),
+  );
+  const next = await route.fetch({
+    url: `${WORKER}${location}`,
+    method: 'GET',
+    headers: { ...rest, cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; ') },
+    maxRedirects: 0,
+  });
+  return {
+    response: next,
+    headers: { ...next.headers(), 'set-cookie': setCookies.join('\n') },
+  };
+}
+
+/**
  * Opens the store's pages in the browser: every request to its host goes to the local Worker
  * with that host, as a DNS record would send it (no browser needs to resolve `*.localhost`).
  * Content-Security-Policy violations are collected from the first script.
@@ -33,16 +86,8 @@ test.beforeAll(async () => {
  */
 async function openStore(page: Page): Promise<() => Promise<string[]>> {
   await page.route(`http://${store.host}/**`, async (route) => {
-    const url = new URL(route.request().url());
     try {
-      // Redirects go back to the browser (the cart's forms answer 303), which follows them
-      // on the store's host.
-      const response = await route.fetch({
-        url: `${WORKER}${url.pathname}${url.search}`,
-        headers: { ...route.request().headers(), host: store.host },
-        maxRedirects: 0,
-      });
-      await route.fulfill({ response });
+      await route.fulfill(await fetchStoreResponse(route));
     } catch (error) {
       // The page moved on (a filter submitted, a link followed), or the test ended, while this
       // request was in flight: its response is gone, and nothing waits for it.
@@ -375,7 +420,9 @@ test('adds to the cart in a drawer, changes it on the cart page, and works witho
   await openStore(plainPage);
   await plainPage.goto(productUrl);
   await plainPage.getByRole('button', { name: text['product.add_to_cart'] }).click();
-  await expect(plainPage).toHaveURL(new RegExp(`${prefix}/cart$`, 'u'));
+  await expect(
+    plainPage.getByRole('heading', { level: 1, name: new RegExp(text['cart.title'], 'u') }),
+  ).toBeVisible();
   await expect(plainPage.locator('.cart-line__title')).toHaveCount(1);
   await plain.close();
 });
