@@ -321,35 +321,55 @@ enum Country {
   AE
   BH
   DE
+  DJ
+  DZ
   EG
   FR
   GB
   IQ
   JO
+  KM
   KW
   LB
+  LY
   MA
+  MR
   OM
   PS
   QA
   SA
+  SD
+  SO
+  SY
+  TN
   US
+  YE
 }
 
 enum Currency {
   AED
   BHD
+  DJF
+  DZD
   EGP
   EUR
   GBP
   IQD
   JOD
+  KMF
   KWD
+  LYD
   MAD
+  MRU
   OMR
   QAR
   SAR
+  SDG
+  SOS
+  SYP
+  TND
   USD
+  YER
 }
 
 """A moment in time, as an ISO 8601 string in UTC."""

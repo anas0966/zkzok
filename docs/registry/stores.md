@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-30 functions · calls into: accounts, audit, core, db, i18n
+33 functions · calls into: accounts, audit, core, db, i18n
 
 ### `archiveStore`
 
@@ -30,7 +30,7 @@ Monthly price of a plan for a billing interval: yearly billing takes the discoun
 calculateMonthlyPrice(monthlyPriceUsd: number, interval: BillingInterval): number
 ```
 
-- **File:** `packages/core/src/modules/stores/catalog.ts:87`
+- **File:** `packages/core/src/modules/stores/catalog.ts:111`
 - **Param `monthlyPriceUsd`:** The plan's monthly price.
 - **Param `interval`:** Monthly or yearly.
 - **Returns:** USD per month, rounded to cents.
@@ -45,7 +45,7 @@ Finds a store's next charge: the trial's end while it lasts, then every month or
 calculateNextRenewal(trialEndsAt: Date | string | null, interval: BillingInterval | null, now: Date = new Date()): Date | null
 ```
 
-- **File:** `packages/core/src/modules/stores/catalog.ts:152`
+- **File:** `packages/core/src/modules/stores/catalog.ts:176`
 - **Param `trialEndsAt`:** When the free trial ends (or ended).
 - **Param `interval`:** Monthly or yearly billing.
 - **Param `now`:** The current time.
@@ -96,7 +96,7 @@ Turns Arabic-Indic and Extended Arabic-Indic digits ("١٢٣", "۱۲۳") into We
 convertEasternDigits(text: string): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:42`
+- **File:** `packages/core/src/modules/stores/money.ts:52`
 - **Param `text`:** Text as typed.
 - **Returns:** The same text with Western digits.
 - **Calls:** —
@@ -179,7 +179,7 @@ Writes an integer of a smallest unit as plain decimal text ("0.350" for 350 gram
 formatDecimalUnits(value: number, digits: number): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:89`
+- **File:** `packages/core/src/modules/stores/money.ts:99`
 - **Param `value`:** The integer (non-negative).
 - **Param `digits`:** Decimal digits of the smallest unit.
 - **Returns:** The decimal text.
@@ -195,7 +195,7 @@ Formats an amount in minor units for display (the admin's screens, the storefron
 formatMinorAmount(locale: SupportedLocale, minor: number, currency: StoreCurrency): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:117`
+- **File:** `packages/core/src/modules/stores/money.ts:127`
 - **Param `locale`:** The language shown.
 - **Param `minor`:** The amount in minor units.
 - **Param `currency`:** Its currency (ISO 4217).
@@ -212,7 +212,7 @@ Formats a price, or a range when variants differ ("JOD 25.000 – JOD 27.500").
 formatMinorRange(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:140`
+- **File:** `packages/core/src/modules/stores/money.ts:150`
 - **Param `locale`:** The language shown.
 - **Param `min`:** The lowest price, in minor units.
 - **Param `max`:** The highest price, in minor units.
@@ -229,13 +229,28 @@ Writes an amount in minor units as plain decimal text with the currency's digits
 formatMinorUnits(minor: number, currency: StoreCurrency): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:103`
+- **File:** `packages/core/src/modules/stores/money.ts:113`
 - **Param `minor`:** The amount in minor units (a non-negative integer).
 - **Param `currency`:** Its currency.
 - **Returns:** The decimal text.
 - **Calls:** [`stores.formatDecimalUnits`](stores.md#formatdecimalunits)
 - **Called by:** [`admin.convertCollectionToForm`](admin.md#convertcollectiontoform), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount), [`online-store.describeProductFacets`](online-store.md#describeproductfacets), [`storefront.buildProductStructuredData`](storefront.md#buildproductstructureddata), [`stores.formatMinorAmount`](stores.md#formatminoramount)
 - **See:** `parseMinorUnits` — the way in.
+
+### `isCountryRegion`
+
+Tells whether a code is one of a country's regions.
+
+```ts
+isCountryRegion(country: string, code: string): boolean
+```
+
+- **File:** `packages/core/src/modules/stores/regions.ts:46`
+- **Param `country`:** ISO 3166-1 alpha-2.
+- **Param `code`:** ISO 3166-2.
+- **Returns:** Whether it is.
+- **Calls:** —
+- **Called by:** —
 
 ### `listAccountStoreNames`
 
@@ -252,6 +267,20 @@ listAccountStoreNames(client: DatabaseClient, accountId: string): Promise<StoreN
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`team.listTeamMembers`](team.md#listteammembers), [`team.resolveStoreRoles`](team.md#resolvestoreroles), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `listUserStores` — a person's stores in full.
+
+### `listCountryRegions`
+
+Lists a country's regions, sorted by English name.
+
+```ts
+listCountryRegions(country: string): readonly CountryRegion[]
+```
+
+- **File:** `packages/core/src/modules/stores/regions.ts:35`
+- **Param `country`:** ISO 3166-1 alpha-2.
+- **Returns:** Its regions; none for a country outside the Arab world.
+- **Calls:** —
+- **Called by:** —
 
 ### `listUserStores`
 
@@ -291,7 +320,7 @@ Reads a typed decimal ("12.5", "١٢٫٥") as an integer of its smallest unit, g
 parseDecimalUnits(text: string, digits: number, max: number): number | null
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:57`
+- **File:** `packages/core/src/modules/stores/money.ts:67`
 - **Param `text`:** The number as typed.
 - **Param `digits`:** Decimal digits of the smallest unit.
 - **Param `max`:** The largest value accepted, in the smallest unit.
@@ -308,7 +337,7 @@ Reads a typed amount ("12.5", "١٢٫٥") as an integer in the currency's minor 
 parseMinorUnits(text: string, currency: StoreCurrency): number | null
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:77`
+- **File:** `packages/core/src/modules/stores/money.ts:87`
 - **Param `text`:** The amount as typed.
 - **Param `currency`:** Its currency.
 - **Returns:** The amount in minor units, or `null` when not a valid amount.
@@ -327,6 +356,21 @@ readPublicStore(tx: TenantTransaction): Promise<PublicStore | null>
 - **File:** `packages/core/src/modules/stores/public-reads.ts:39`
 - **Param `tx`:** A public store transaction.
 - **Returns:** The settings, or null when the store is not public (archived, or still in setup).
+- **Calls:** —
+- **Called by:** —
+
+### `readRegionName`
+
+Reads a region's name in a language.
+
+```ts
+readRegionName(code: string, locale: 'ar' | 'en'): string | null
+```
+
+- **File:** `packages/core/src/modules/stores/regions.ts:57`
+- **Param `code`:** ISO 3166-2.
+- **Param `locale`:** `ar` or `en`.
+- **Returns:** The name, or `null` for an unknown code.
 - **Calls:** —
 - **Called by:** —
 
@@ -356,7 +400,7 @@ Tells where a store stands: archived, still in the setup wizard, in its free tri
 readStoreStatus(store: StoreStatusFacts, now: Date = new Date()): StoreStatus
 ```
 
-- **File:** `packages/core/src/modules/stores/catalog.ts:133`
+- **File:** `packages/core/src/modules/stores/catalog.ts:157`
 - **Param `store`:** Setup step, trial end and archive date.
 - **Param `now`:** The current time.
 - **Returns:** The status.
@@ -423,7 +467,7 @@ Suggests markets from the country chosen on screen 03: its currency first, then 
 suggestMarketDefaults(country: MarketCountry): MarketDefaults
 ```
 
-- **File:** `packages/core/src/modules/stores/catalog.ts:105`
+- **File:** `packages/core/src/modules/stores/catalog.ts:129`
 - **Param `country`:** The store's country.
 - **Returns:** Currencies, default currency and primary market.
 - **Calls:** —

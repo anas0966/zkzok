@@ -639,6 +639,8 @@ importers:
 
   tools/bundle-budget: {}
 
+  tools/country-regions: {}
+
   tools/dependency-freshness:
     dependencies:
       '@zkzok/registry':

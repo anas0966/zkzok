@@ -39,6 +39,7 @@
     "dev:down": "docker compose down",
     "dev:reset": "docker compose down -v && pnpm dev:up",
     "dev:verify": "set -a && . ./.env && set +a && sh infra/docker/verify.sh",
+    "regions": "node tools/country-regions/src/cli.ts",
     "tokens": "node tools/design-tokens/src/cli.ts",
     "tokens:check": "node tools/design-tokens/src/cli.ts --check",
     "deps:fresh": "node --use-env-proxy tools/dependency-freshness/src/cli.ts",

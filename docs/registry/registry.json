@@ -14414,6 +14414,68 @@
       "calledBy": []
     },
     {
+      "id": "country-regions.buildCountryRegions",
+      "name": "buildCountryRegions",
+      "module": "country-regions",
+      "file": "tools/country-regions/src/cldr.ts",
+      "line": 80,
+      "signature": "(sources: CountryRegionSources): Record<string, CountryRegion[]>",
+      "summary": "Builds each country's first-level regions, sorted by English name; a region CLDR has no Arabic name for keeps its English one (none in CLDR 49 once Kurdistan is expanded).",
+      "params": [
+        {
+          "name": "sources",
+          "description": "The countries, the regions to expand, and CLDR's data."
+        }
+      ],
+      "returns": "The regions by country.",
+      "throws": [
+        "Error naming a country CLDR does not divide, or a region without an English name."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "country-regions.parseSubdivisionGroups",
+      "name": "parseSubdivisionGroups",
+      "module": "country-regions",
+      "file": "tools/country-regions/src/cldr.ts",
+      "line": 23,
+      "signature": "(xml: string): Map<string, string[]>",
+      "summary": "Reads the subdivision groups: a country (`JO`) or a grouping region (`iqkr`) and the subdivisions it contains, in CLDR's order.",
+      "params": [
+        {
+          "name": "xml",
+          "description": "`common/supplemental/subdivisions.xml`."
+        }
+      ],
+      "returns": "The groups by their CLDR type.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "country-regions.parseSubdivisionNames",
+      "name": "parseSubdivisionNames",
+      "module": "country-regions",
+      "file": "tools/country-regions/src/cldr.ts",
+      "line": 39,
+      "signature": "(xml: string): Map<string, string>",
+      "summary": "Reads one language's subdivision names; the first one for a type wins (CLDR lists a subdivision once, with alternatives after it).",
+      "params": [
+        {
+          "name": "xml",
+          "description": "`common/subdivisions/<language>.xml`."
+        }
+      ],
+      "returns": "Each subdivision's name by its CLDR type (`joam`).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "db.assertTenantIsolation",
       "name": "assertTenantIsolation",
       "module": "db",
@@ -29410,7 +29472,7 @@
       "name": "calculateMonthlyPrice",
       "module": "stores",
       "file": "packages/core/src/modules/stores/catalog.ts",
-      "line": 87,
+      "line": 111,
       "signature": "(monthlyPriceUsd: number, interval: BillingInterval): number",
       "summary": "Monthly price of a plan for a billing interval: yearly billing takes the discount.",
       "params": [
@@ -29436,7 +29498,7 @@
       "name": "calculateNextRenewal",
       "module": "stores",
       "file": "packages/core/src/modules/stores/catalog.ts",
-      "line": 152,
+      "line": 176,
       "signature": "(trialEndsAt: Date | string | null, interval: BillingInterval | null, now: Date = new Date()): Date | null",
       "summary": "Finds a store's next charge: the trial's end while it lasts, then every month or year from that day.",
       "params": [
@@ -29542,7 +29604,7 @@
       "name": "convertEasternDigits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 42,
+      "line": 52,
       "signature": "(text: string): string",
       "summary": "Turns Arabic-Indic and Extended Arabic-Indic digits (\"١٢٣\", \"۱۲۳\") into Western ones, leaving everything else as it is.",
       "params": [
@@ -29715,7 +29777,7 @@
       "name": "formatDecimalUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 89,
+      "line": 99,
       "signature": "(value: number, digits: number): string",
       "summary": "Writes an integer of a smallest unit as plain decimal text (\"0.350\" for 350 grams in kg).",
       "params": [
@@ -29746,7 +29808,7 @@
       "name": "formatMinorAmount",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 117,
+      "line": 127,
       "signature": "(locale: SupportedLocale, minor: number, currency: StoreCurrency): string",
       "summary": "Formats an amount in minor units for display (the admin's screens, the storefront's `money` filter).",
       "params": [
@@ -29785,7 +29847,7 @@
       "name": "formatMinorRange",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 140,
+      "line": 150,
       "signature": "(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string",
       "summary": "Formats a price, or a range when variants differ (\"JOD 25.000 – JOD 27.500\").",
       "params": [
@@ -29822,7 +29884,7 @@
       "name": "formatMinorUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 103,
+      "line": 113,
       "signature": "(minor: number, currency: StoreCurrency): string",
       "summary": "Writes an amount in minor units as plain decimal text with the currency's digits (\"12.50\"), for inputs and exports; for display use `formatCurrency` from `@zkzok/i18n`.",
       "params": [
@@ -29854,6 +29916,30 @@
         "storefront.buildProductStructuredData",
         "stores.formatMinorAmount"
       ]
+    },
+    {
+      "id": "stores.isCountryRegion",
+      "name": "isCountryRegion",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/regions.ts",
+      "line": 46,
+      "signature": "(country: string, code: string): boolean",
+      "summary": "Tells whether a code is one of a country's regions.",
+      "params": [
+        {
+          "name": "country",
+          "description": "ISO 3166-1 alpha-2."
+        },
+        {
+          "name": "code",
+          "description": "ISO 3166-2."
+        }
+      ],
+      "returns": "Whether it is.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "stores.listAccountStoreNames",
@@ -29889,6 +29975,26 @@
         "team.resolveStoreRoles",
         "team.transferAccountOwnership"
       ]
+    },
+    {
+      "id": "stores.listCountryRegions",
+      "name": "listCountryRegions",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/regions.ts",
+      "line": 35,
+      "signature": "(country: string): readonly CountryRegion[]",
+      "summary": "Lists a country's regions, sorted by English name.",
+      "params": [
+        {
+          "name": "country",
+          "description": "ISO 3166-1 alpha-2."
+        }
+      ],
+      "returns": "Its regions; none for a country outside the Arab world.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "stores.listUserStores",
@@ -29949,7 +30055,7 @@
       "name": "parseDecimalUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 57,
+      "line": 67,
       "signature": "(text: string, digits: number, max: number): number | null",
       "summary": "Reads a typed decimal (\"12.5\", \"١٢٫٥\") as an integer of its smallest unit, given how many decimal digits that unit has (3 for grams typed in kilograms). Only plain decimals are accepted: no sign, grouping, exponent, or more digits than allowed (refused, never rounded).",
       "params": [
@@ -29986,7 +30092,7 @@
       "name": "parseMinorUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 77,
+      "line": 87,
       "signature": "(text: string, currency: StoreCurrency): number | null",
       "summary": "Reads a typed amount (\"12.5\", \"١٢٫٥\") as an integer in the currency's minor unit, with no more digits than the currency has.",
       "params": [
@@ -30040,6 +30146,30 @@
       "calledBy": []
     },
     {
+      "id": "stores.readRegionName",
+      "name": "readRegionName",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/regions.ts",
+      "line": 57,
+      "signature": "(code: string, locale: 'ar' | 'en'): string | null",
+      "summary": "Reads a region's name in a language.",
+      "params": [
+        {
+          "name": "code",
+          "description": "ISO 3166-2."
+        },
+        {
+          "name": "locale",
+          "description": "`ar` or `en`."
+        }
+      ],
+      "returns": "The name, or `null` for an unknown code.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "stores.readStoreAuditTarget",
       "name": "readStoreAuditTarget",
       "module": "stores",
@@ -30081,7 +30211,7 @@
       "name": "readStoreStatus",
       "module": "stores",
       "file": "packages/core/src/modules/stores/catalog.ts",
-      "line": 133,
+      "line": 157,
       "signature": "(store: StoreStatusFacts, now: Date = new Date()): StoreStatus",
       "summary": "Tells where a store stands: archived, still in the setup wizard, in its free trial, or active (charging starts in phase 5; until then a finished trial reads as active).",
       "params": [
@@ -30219,7 +30349,7 @@
       "name": "suggestMarketDefaults",
       "module": "stores",
       "file": "packages/core/src/modules/stores/catalog.ts",
-      "line": 105,
+      "line": 129,
       "signature": "(country: MarketCountry): MarketDefaults",
       "summary": "Suggests markets from the country chosen on screen 03: its currency first, then USD.",
       "params": [
@@ -32880,6 +33010,7 @@
       "stores",
       "team"
     ],
+    "country-regions": [],
     "db": [
       "config"
     ],

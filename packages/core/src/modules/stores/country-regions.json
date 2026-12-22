@@ -1,0 +1,1759 @@
+{
+  "source": "CLDR release-49",
+  "regions": {
+    "AE": [
+      {
+        "code": "AE-AZ",
+        "ar": "إمارة أبوظبي",
+        "en": "Abu Dhabi"
+      },
+      {
+        "code": "AE-AJ",
+        "ar": "عجمان",
+        "en": "Ajman"
+      },
+      {
+        "code": "AE-DU",
+        "ar": "امارة دبي",
+        "en": "Dubai"
+      },
+      {
+        "code": "AE-FU",
+        "ar": "الفجيرة",
+        "en": "Fujairah"
+      },
+      {
+        "code": "AE-RK",
+        "ar": "رأس الخيمة",
+        "en": "Ras al-Khaimah"
+      },
+      {
+        "code": "AE-SH",
+        "ar": "إمارة الشارقة",
+        "en": "Sharjah"
+      },
+      {
+        "code": "AE-UQ",
+        "ar": "أم القيوين",
+        "en": "Umm al-Quwain"
+      }
+    ],
+    "BH": [
+      {
+        "code": "BH-13",
+        "ar": "محافظة العاصمة",
+        "en": "Capital"
+      },
+      {
+        "code": "BH-15",
+        "ar": "محافظة المحرق",
+        "en": "Muharraq"
+      },
+      {
+        "code": "BH-17",
+        "ar": "شمالية",
+        "en": "Northern"
+      },
+      {
+        "code": "BH-14",
+        "ar": "جنوبية",
+        "en": "Southern"
+      }
+    ],
+    "DJ": [
+      {
+        "code": "DJ-AS",
+        "ar": "إقليم علي صبيح",
+        "en": "Ali Sabieh"
+      },
+      {
+        "code": "DJ-AR",
+        "ar": "إقليم عرتا",
+        "en": "Arta"
+      },
+      {
+        "code": "DJ-DI",
+        "ar": "دخيل",
+        "en": "Dikhil"
+      },
+      {
+        "code": "DJ-DJ",
+        "ar": "جيبوتي",
+        "en": "Djibouti"
+      },
+      {
+        "code": "DJ-OB",
+        "ar": "إقليم أوبوك",
+        "en": "Obock"
+      },
+      {
+        "code": "DJ-TA",
+        "ar": "إقليم تاجورة",
+        "en": "Tadjourah"
+      }
+    ],
+    "DZ": [
+      {
+        "code": "DZ-01",
+        "ar": "ولاية أدرار",
+        "en": "Adrar"
+      },
+      {
+        "code": "DZ-44",
+        "ar": "ولاية عين الدفلى",
+        "en": "Aïn Defla"
+      },
+      {
+        "code": "DZ-46",
+        "ar": "ولاية عين تموشنت",
+        "en": "Aïn Témouchent"
+      },
+      {
+        "code": "DZ-16",
+        "ar": "ولاية الجزائر",
+        "en": "Algiers"
+      },
+      {
+        "code": "DZ-23",
+        "ar": "ولاية عنابة",
+        "en": "Annaba"
+      },
+      {
+        "code": "DZ-05",
+        "ar": "ولاية باتنة",
+        "en": "Batna"
+      },
+      {
+        "code": "DZ-08",
+        "ar": "ولاية بشار",
+        "en": "Béchar"
+      },
+      {
+        "code": "DZ-06",
+        "ar": "ولاية بجاية",
+        "en": "Béjaïa"
+      },
+      {
+        "code": "DZ-52",
+        "ar": "ولاية بني عباس",
+        "en": "Béni Abbès"
+      },
+      {
+        "code": "DZ-07",
+        "ar": "ولاية بسكرة",
+        "en": "Biskra"
+      },
+      {
+        "code": "DZ-09",
+        "ar": "ولاية البليدة",
+        "en": "Blida"
+      },
+      {
+        "code": "DZ-50",
+        "ar": "ولاية برج باجي مختار",
+        "en": "Bordj Badji Mokhtar"
+      },
+      {
+        "code": "DZ-34",
+        "ar": "ولاية برج بوعريريج",
+        "en": "Bordj Bou Arréridj"
+      },
+      {
+        "code": "DZ-10",
+        "ar": "ولاية البويرة",
+        "en": "Bouira"
+      },
+      {
+        "code": "DZ-35",
+        "ar": "ولاية بومرداس",
+        "en": "Boumerdès"
+      },
+      {
+        "code": "DZ-02",
+        "ar": "ولاية الشلف",
+        "en": "Chlef"
+      },
+      {
+        "code": "DZ-25",
+        "ar": "ولاية قسنطينة",
+        "en": "Constantine"
+      },
+      {
+        "code": "DZ-56",
+        "ar": "ولاية جانت",
+        "en": "Djanet"
+      },
+      {
+        "code": "DZ-17",
+        "ar": "ولاية الجلفة",
+        "en": "Djelfa"
+      },
+      {
+        "code": "DZ-32",
+        "ar": "ولاية البيض",
+        "en": "El Bayadh"
+      },
+      {
+        "code": "DZ-57",
+        "ar": "ولاية المغير الجزائرية",
+        "en": "El Meghaier"
+      },
+      {
+        "code": "DZ-58",
+        "ar": "ولاية المنيعة",
+        "en": "El Meniaa"
+      },
+      {
+        "code": "DZ-39",
+        "ar": "ولاية الوادي",
+        "en": "El Oued"
+      },
+      {
+        "code": "DZ-36",
+        "ar": "ولاية الطارف",
+        "en": "El Tarf"
+      },
+      {
+        "code": "DZ-47",
+        "ar": "ولاية غرداية",
+        "en": "Ghardaïa"
+      },
+      {
+        "code": "DZ-24",
+        "ar": "ولاية قالمة",
+        "en": "Guelma"
+      },
+      {
+        "code": "DZ-33",
+        "ar": "ولاية إليزي",
+        "en": "Illizi"
+      },
+      {
+        "code": "DZ-54",
+        "ar": "ولاية عين قزام",
+        "en": "In Guezzam"
+      },
+      {
+        "code": "DZ-53",
+        "ar": "ولاية عين صالح",
+        "en": "In Salah"
+      },
+      {
+        "code": "DZ-18",
+        "ar": "ولاية جيجل",
+        "en": "Jijel"
+      },
+      {
+        "code": "DZ-40",
+        "ar": "ولاية خنشلة",
+        "en": "Khenchela"
+      },
+      {
+        "code": "DZ-03",
+        "ar": "ولاية الأغواط",
+        "en": "Laghouat"
+      },
+      {
+        "code": "DZ-28",
+        "ar": "ولاية المسيلة",
+        "en": "M’Sila"
+      },
+      {
+        "code": "DZ-29",
+        "ar": "ولاية معسكر",
+        "en": "Mascara"
+      },
+      {
+        "code": "DZ-26",
+        "ar": "ولاية المدية",
+        "en": "Médéa"
+      },
+      {
+        "code": "DZ-43",
+        "ar": "ولاية ميلة",
+        "en": "Mila"
+      },
+      {
+        "code": "DZ-27",
+        "ar": "ولاية مستغانم",
+        "en": "Mostaganem"
+      },
+      {
+        "code": "DZ-45",
+        "ar": "ولاية النعامة",
+        "en": "Naama"
+      },
+      {
+        "code": "DZ-31",
+        "ar": "ولاية وهران",
+        "en": "Oran"
+      },
+      {
+        "code": "DZ-30",
+        "ar": "ولاية ورقلة",
+        "en": "Ouargla"
+      },
+      {
+        "code": "DZ-51",
+        "ar": "ولاية أولاد جلال",
+        "en": "Ouled Djellal"
+      },
+      {
+        "code": "DZ-04",
+        "ar": "ولاية أم البواقي",
+        "en": "Oum El Bouaghi"
+      },
+      {
+        "code": "DZ-48",
+        "ar": "ولاية غليزان",
+        "en": "Relizane"
+      },
+      {
+        "code": "DZ-20",
+        "ar": "ولاية سعيدة",
+        "en": "Saïda"
+      },
+      {
+        "code": "DZ-19",
+        "ar": "ولاية سطيف",
+        "en": "Sétif"
+      },
+      {
+        "code": "DZ-22",
+        "ar": "ولاية سيدي بلعباس",
+        "en": "Sidi Bel Abbès"
+      },
+      {
+        "code": "DZ-21",
+        "ar": "ولاية سكيكدة",
+        "en": "Skikda"
+      },
+      {
+        "code": "DZ-41",
+        "ar": "ولاية سوق أهراس",
+        "en": "Souk Ahras"
+      },
+      {
+        "code": "DZ-11",
+        "ar": "ولاية تمنراست",
+        "en": "Tamanghasset"
+      },
+      {
+        "code": "DZ-12",
+        "ar": "ولاية تبسة",
+        "en": "Tébessa"
+      },
+      {
+        "code": "DZ-14",
+        "ar": "ولاية تيارت",
+        "en": "Tiaret"
+      },
+      {
+        "code": "DZ-49",
+        "ar": "ولاية تيميمون",
+        "en": "Timimoun"
+      },
+      {
+        "code": "DZ-37",
+        "ar": "ولاية تندوف",
+        "en": "Tindouf"
+      },
+      {
+        "code": "DZ-42",
+        "ar": "ولاية تيبازة",
+        "en": "Tipasa"
+      },
+      {
+        "code": "DZ-38",
+        "ar": "ولاية تيسمسيلت",
+        "en": "Tissemsilt"
+      },
+      {
+        "code": "DZ-15",
+        "ar": "ولاية تيزي وزو",
+        "en": "Tizi Ouzou"
+      },
+      {
+        "code": "DZ-13",
+        "ar": "ولاية تلمسان",
+        "en": "Tlemcen"
+      },
+      {
+        "code": "DZ-55",
+        "ar": "ولاية تقرت",
+        "en": "Touggourt"
+      }
+    ],
+    "EG": [
+      {
+        "code": "EG-SHR",
+        "ar": "الشرقية",
+        "en": "Al Sharqia"
+      },
+      {
+        "code": "EG-ALX",
+        "ar": "الإسكندرية",
+        "en": "Alexandria"
+      },
+      {
+        "code": "EG-ASN",
+        "ar": "محافظة أسوان",
+        "en": "Aswan"
+      },
+      {
+        "code": "EG-AST",
+        "ar": "أسيوط",
+        "en": "Asyut"
+      },
+      {
+        "code": "EG-BH",
+        "ar": "محافظة البحيرة",
+        "en": "Beheira"
+      },
+      {
+        "code": "EG-BNS",
+        "ar": "بني سويف",
+        "en": "Beni Suef"
+      },
+      {
+        "code": "EG-C",
+        "ar": "محافظة القاهرة",
+        "en": "Cairo"
+      },
+      {
+        "code": "EG-DK",
+        "ar": "الدقهلية",
+        "en": "Dakahlia"
+      },
+      {
+        "code": "EG-DT",
+        "ar": "محافظة دمياط",
+        "en": "Damietta"
+      },
+      {
+        "code": "EG-FYM",
+        "ar": "محافظة الفيوم",
+        "en": "Faiyum"
+      },
+      {
+        "code": "EG-GH",
+        "ar": "الغربية",
+        "en": "Gharbia"
+      },
+      {
+        "code": "EG-GZ",
+        "ar": "محافظة الجيزة",
+        "en": "Giza"
+      },
+      {
+        "code": "EG-IS",
+        "ar": "الإسماعيلية",
+        "en": "Ismailia"
+      },
+      {
+        "code": "EG-KFS",
+        "ar": "محافظة كفر الشيخ",
+        "en": "Kafr el-Sheikh"
+      },
+      {
+        "code": "EG-LX",
+        "ar": "محافظة الأقصر",
+        "en": "Luxor"
+      },
+      {
+        "code": "EG-MT",
+        "ar": "محافظة مطروح",
+        "en": "Matrouh"
+      },
+      {
+        "code": "EG-MN",
+        "ar": "المنيا",
+        "en": "Minya"
+      },
+      {
+        "code": "EG-MNF",
+        "ar": "محافظة المنوفية",
+        "en": "Monufia"
+      },
+      {
+        "code": "EG-WAD",
+        "ar": "محافظة الوادي الجديد",
+        "en": "New Valley"
+      },
+      {
+        "code": "EG-SIN",
+        "ar": "شمال سيناء",
+        "en": "North Sinai"
+      },
+      {
+        "code": "EG-PTS",
+        "ar": "بورسعيد",
+        "en": "Port Said"
+      },
+      {
+        "code": "EG-KB",
+        "ar": "محافظة القليوبية",
+        "en": "Qalyubia"
+      },
+      {
+        "code": "EG-KN",
+        "ar": "محافظة قنا",
+        "en": "Qena"
+      },
+      {
+        "code": "EG-BA",
+        "ar": "البحر الأحمر",
+        "en": "Red Sea"
+      },
+      {
+        "code": "EG-SHG",
+        "ar": "محافظة سوهاج",
+        "en": "Sohag"
+      },
+      {
+        "code": "EG-JS",
+        "ar": "جنوب سيناء",
+        "en": "South Sinai"
+      },
+      {
+        "code": "EG-SUZ",
+        "ar": "السويس",
+        "en": "Suez"
+      }
+    ],
+    "IQ": [
+      {
+        "code": "IQ-AN",
+        "ar": "محافظة الأنبار",
+        "en": "Al Anbar"
+      },
+      {
+        "code": "IQ-MU",
+        "ar": "محافظة المثنى",
+        "en": "Al Muthanna"
+      },
+      {
+        "code": "IQ-QA",
+        "ar": "محافظة القادسية",
+        "en": "Al-Qādisiyyah"
+      },
+      {
+        "code": "IQ-BB",
+        "ar": "محافظة بابل",
+        "en": "Babylon"
+      },
+      {
+        "code": "IQ-BG",
+        "ar": "محافظة بغداد",
+        "en": "Baghdad"
+      },
+      {
+        "code": "IQ-BA",
+        "ar": "محافظة البصرة",
+        "en": "Basra"
+      },
+      {
+        "code": "IQ-DQ",
+        "ar": "ذي قار",
+        "en": "Dhi Qar"
+      },
+      {
+        "code": "IQ-DI",
+        "ar": "محافظة ديالى",
+        "en": "Diyala"
+      },
+      {
+        "code": "IQ-DA",
+        "ar": "دهوك",
+        "en": "Dohuk"
+      },
+      {
+        "code": "IQ-AR",
+        "ar": "أربيل",
+        "en": "Erbil"
+      },
+      {
+        "code": "IQ-KA",
+        "ar": "كربلاء",
+        "en": "Karbala"
+      },
+      {
+        "code": "IQ-KI",
+        "ar": "كركوك",
+        "en": "Kirkuk"
+      },
+      {
+        "code": "IQ-MA",
+        "ar": "ميسان",
+        "en": "Maysan"
+      },
+      {
+        "code": "IQ-NA",
+        "ar": "النجف",
+        "en": "Najaf"
+      },
+      {
+        "code": "IQ-NI",
+        "ar": "نينوى",
+        "en": "Nineveh"
+      },
+      {
+        "code": "IQ-SD",
+        "ar": "صلاح الدين",
+        "en": "Saladin"
+      },
+      {
+        "code": "IQ-SU",
+        "ar": "السليمانية",
+        "en": "Sulaymaniyah"
+      },
+      {
+        "code": "IQ-WA",
+        "ar": "واسط",
+        "en": "Wasit"
+      }
+    ],
+    "JO": [
+      {
+        "code": "JO-AJ",
+        "ar": "عجلون",
+        "en": "Ajloun"
+      },
+      {
+        "code": "JO-AM",
+        "ar": "محافظة العاصمة",
+        "en": "Amman"
+      },
+      {
+        "code": "JO-AQ",
+        "ar": "العقبة",
+        "en": "Aqaba"
+      },
+      {
+        "code": "JO-BA",
+        "ar": "البلقاء",
+        "en": "Balqa"
+      },
+      {
+        "code": "JO-IR",
+        "ar": "إربد",
+        "en": "Irbid"
+      },
+      {
+        "code": "JO-JA",
+        "ar": "جرش",
+        "en": "Jerash"
+      },
+      {
+        "code": "JO-KA",
+        "ar": "الكرك",
+        "en": "Karak"
+      },
+      {
+        "code": "JO-MN",
+        "ar": "معان",
+        "en": "Ma’an"
+      },
+      {
+        "code": "JO-MD",
+        "ar": "مادبا",
+        "en": "Madaba"
+      },
+      {
+        "code": "JO-MA",
+        "ar": "المفرق",
+        "en": "Mafraq"
+      },
+      {
+        "code": "JO-AT",
+        "ar": "الطفيلة",
+        "en": "Tafilah"
+      },
+      {
+        "code": "JO-AZ",
+        "ar": "الزرقاء",
+        "en": "Zarqa"
+      }
+    ],
+    "KM": [
+      {
+        "code": "KM-A",
+        "ar": "أنجوان",
+        "en": "Anjouan"
+      },
+      {
+        "code": "KM-G",
+        "ar": "القمر الكبرى",
+        "en": "Grande Comore"
+      },
+      {
+        "code": "KM-M",
+        "ar": "موهيلي",
+        "en": "Mohéli"
+      }
+    ],
+    "KW": [
+      {
+        "code": "KW-AH",
+        "ar": "محافظة الأحمدي",
+        "en": "Al Ahmadi"
+      },
+      {
+        "code": "KW-KU",
+        "ar": "محافظة العاصمة",
+        "en": "Al Asimah"
+      },
+      {
+        "code": "KW-FA",
+        "ar": "محافظة الفروانية",
+        "en": "Al Farwaniyah"
+      },
+      {
+        "code": "KW-JA",
+        "ar": "محافظة الجهراء",
+        "en": "Al Jahra"
+      },
+      {
+        "code": "KW-HA",
+        "ar": "محافظة حولي",
+        "en": "Hawalli"
+      },
+      {
+        "code": "KW-MU",
+        "ar": "محافظة مبارك الكبير",
+        "en": "Mubarak Al-Kabeer"
+      }
+    ],
+    "LB": [
+      {
+        "code": "LB-AK",
+        "ar": "محافظة عكار",
+        "en": "Akkar"
+      },
+      {
+        "code": "LB-BH",
+        "ar": "محافظة بعلبك الهرمل",
+        "en": "Baalbek-Hermel"
+      },
+      {
+        "code": "LB-BA",
+        "ar": "بيروت",
+        "en": "Beirut"
+      },
+      {
+        "code": "LB-BI",
+        "ar": "البقاع",
+        "en": "Beqaa"
+      },
+      {
+        "code": "LB-JL",
+        "ar": "جبل لبنان",
+        "en": "Mount Lebanon"
+      },
+      {
+        "code": "LB-NA",
+        "ar": "النبطية",
+        "en": "Nabatieh"
+      },
+      {
+        "code": "LB-AS",
+        "ar": "الشمال",
+        "en": "North"
+      },
+      {
+        "code": "LB-JA",
+        "ar": "محافظة الجنوب",
+        "en": "South"
+      }
+    ],
+    "LY": [
+      {
+        "code": "LY-WA",
+        "ar": "شعبية الواحات",
+        "en": "Al Wahat"
+      },
+      {
+        "code": "LY-BA",
+        "ar": "بنغازي",
+        "en": "Benghazi"
+      },
+      {
+        "code": "LY-BU",
+        "ar": "شعبية البطنان",
+        "en": "Butnan"
+      },
+      {
+        "code": "LY-DR",
+        "ar": "شعبية درنة",
+        "en": "Derna"
+      },
+      {
+        "code": "LY-GT",
+        "ar": "شعبية غات",
+        "en": "Ghat"
+      },
+      {
+        "code": "LY-JA",
+        "ar": "شعبية الجبل الأخضر",
+        "en": "Jabal al Akhdar"
+      },
+      {
+        "code": "LY-JG",
+        "ar": "شعبية الجبل الغربي",
+        "en": "Jabal al Gharbi"
+      },
+      {
+        "code": "LY-JI",
+        "ar": "شعبية الجفارة",
+        "en": "Jafara"
+      },
+      {
+        "code": "LY-JU",
+        "ar": "شعبية الجفرة",
+        "en": "Jufra"
+      },
+      {
+        "code": "LY-KF",
+        "ar": "شعبية الكفرة",
+        "en": "Kufra"
+      },
+      {
+        "code": "LY-MJ",
+        "ar": "شعبية المرج",
+        "en": "Marj"
+      },
+      {
+        "code": "LY-MI",
+        "ar": "شعبية مصراتة",
+        "en": "Misrata"
+      },
+      {
+        "code": "LY-MB",
+        "ar": "شعبية المرقب",
+        "en": "Murqub"
+      },
+      {
+        "code": "LY-MQ",
+        "ar": "شعبية مرزق",
+        "en": "Murzuq"
+      },
+      {
+        "code": "LY-NL",
+        "ar": "شعبية نالوت",
+        "en": "Nalut"
+      },
+      {
+        "code": "LY-NQ",
+        "ar": "شعبية النقاط الخمس",
+        "en": "Nuqat al Khams"
+      },
+      {
+        "code": "LY-SB",
+        "ar": "شعبية سبها",
+        "en": "Sabha"
+      },
+      {
+        "code": "LY-SR",
+        "ar": "شعبية سرت",
+        "en": "Sirte"
+      },
+      {
+        "code": "LY-TB",
+        "ar": "شعبية طرابلس",
+        "en": "Tripoli"
+      },
+      {
+        "code": "LY-WD",
+        "ar": "شعبية وادي الحياة",
+        "en": "Wadi al Hayaa"
+      },
+      {
+        "code": "LY-WS",
+        "ar": "شعبية وادي الشاطئ",
+        "en": "Wadi al Shatii"
+      },
+      {
+        "code": "LY-ZA",
+        "ar": "شعبية الزاوية",
+        "en": "Zawiya"
+      }
+    ],
+    "MA": [
+      {
+        "code": "MA-09",
+        "ar": "الشاوية ورديغة",
+        "en": "Chaouia-Ouardigha"
+      },
+      {
+        "code": "MA-10",
+        "ar": "دكالة عبدة",
+        "en": "Doukkala-Abda"
+      },
+      {
+        "code": "MA-05",
+        "ar": "جهة فاس بولمان",
+        "en": "Fès-Boulemane"
+      },
+      {
+        "code": "MA-02",
+        "ar": "الغرب شراردة بني حسين",
+        "en": "Gharb-Chrarda-Béni Hssen"
+      },
+      {
+        "code": "MA-08",
+        "ar": "جهة الدار البيضاء الكبرى",
+        "en": "Grand Casablanca"
+      },
+      {
+        "code": "MA-11",
+        "ar": "جهة مراكش تانسيفت الحوز",
+        "en": "Marrakesh-Tensift-El Haouz"
+      },
+      {
+        "code": "MA-06",
+        "ar": "مكناس تافيلالت",
+        "en": "Meknès-Tafilalet"
+      },
+      {
+        "code": "MA-04",
+        "ar": "الجهة الشرقية",
+        "en": "Oriental"
+      },
+      {
+        "code": "MA-07",
+        "ar": "الرباط سلا زمور زعير",
+        "en": "Rabat-Salé-Zemmour-Zaer"
+      },
+      {
+        "code": "MA-12",
+        "ar": "جهة تادلة أزيلال",
+        "en": "Tadla-Azilal"
+      },
+      {
+        "code": "MA-01",
+        "ar": "طنجة تطوان",
+        "en": "Tangier-Tétouan"
+      },
+      {
+        "code": "MA-03",
+        "ar": "جهة تازة الحسيمة تاونات",
+        "en": "Taza-Al Hoceima-Taounate"
+      }
+    ],
+    "MR": [
+      {
+        "code": "MR-07",
+        "ar": "ولاية أدرار",
+        "en": "Adrar"
+      },
+      {
+        "code": "MR-03",
+        "ar": "ولاية العصابة",
+        "en": "Assaba"
+      },
+      {
+        "code": "MR-05",
+        "ar": "ولاية البراكنة",
+        "en": "Brakna"
+      },
+      {
+        "code": "MR-08",
+        "ar": "داخلة نواذيبو",
+        "en": "Dakhlet Nouadhibou"
+      },
+      {
+        "code": "MR-04",
+        "ar": "ولاية كوركول",
+        "en": "Gorgol"
+      },
+      {
+        "code": "MR-10",
+        "ar": "ولاية غيديماغا",
+        "en": "Guidimaka"
+      },
+      {
+        "code": "MR-01",
+        "ar": "ولاية الحوض الشرقي",
+        "en": "Hodh Ech Chargui"
+      },
+      {
+        "code": "MR-02",
+        "ar": "ولاية الحوض الغربي",
+        "en": "Hodh El Gharbi"
+      },
+      {
+        "code": "MR-12",
+        "ar": "ولاية إينشيري",
+        "en": "Inchiri"
+      },
+      {
+        "code": "MR-14",
+        "ar": "نواكشوط الشمالية",
+        "en": "Nouakchott Nord"
+      },
+      {
+        "code": "MR-13",
+        "ar": "ولاية نواكشوط الغربية",
+        "en": "Nouakchott Ouest"
+      },
+      {
+        "code": "MR-15",
+        "ar": "نواكشوط الجنوبية",
+        "en": "Nouakchott Sud"
+      },
+      {
+        "code": "MR-09",
+        "ar": "ولاية تكانت",
+        "en": "Tagant"
+      },
+      {
+        "code": "MR-11",
+        "ar": "ولاية تيرس زمور",
+        "en": "Tiris Zemmour"
+      },
+      {
+        "code": "MR-06",
+        "ar": "ولاية الترارزة",
+        "en": "Trarza"
+      }
+    ],
+    "OM": [
+      {
+        "code": "OM-DA",
+        "ar": "محافظة الداخلية",
+        "en": "Ad Dakhiliyah"
+      },
+      {
+        "code": "OM-ZA",
+        "ar": "محافظة الظاهرة",
+        "en": "Ad Dhahirah"
+      },
+      {
+        "code": "OM-BU",
+        "ar": "محافظة البريمي",
+        "en": "Al Buraimi"
+      },
+      {
+        "code": "OM-WU",
+        "ar": "محافظة الوسطى",
+        "en": "Al Wusta"
+      },
+      {
+        "code": "OM-ZU",
+        "ar": "محافظة ظفار",
+        "en": "Dhofar"
+      },
+      {
+        "code": "OM-BJ",
+        "ar": "محافظة جنوب الباطنة",
+        "en": "Janub al Batinah"
+      },
+      {
+        "code": "OM-SJ",
+        "ar": "محافظة جنوب الشرقية",
+        "en": "Janub ash Sharqiyah"
+      },
+      {
+        "code": "OM-MU",
+        "ar": "محافظة مسندم",
+        "en": "Musandam"
+      },
+      {
+        "code": "OM-MA",
+        "ar": "محافظة مسقط",
+        "en": "Muscat"
+      },
+      {
+        "code": "OM-BS",
+        "ar": "محافظة شمال الباطنة",
+        "en": "Shamal al Batinah"
+      },
+      {
+        "code": "OM-SS",
+        "ar": "محافظة شمال الشرقية",
+        "en": "Shamal ash Sharqiyah"
+      }
+    ],
+    "PS": [
+      {
+        "code": "PS-BTH",
+        "ar": "محافظة بيت لحم",
+        "en": "Bethlehem"
+      },
+      {
+        "code": "PS-DEB",
+        "ar": "الوسطى",
+        "en": "Deir al-Balah"
+      },
+      {
+        "code": "PS-GZA",
+        "ar": "محافظة غزة",
+        "en": "Gaza"
+      },
+      {
+        "code": "PS-HBN",
+        "ar": "محافظة الخليل",
+        "en": "Hebron"
+      },
+      {
+        "code": "PS-JEN",
+        "ar": "جنين",
+        "en": "Jenin"
+      },
+      {
+        "code": "PS-JRH",
+        "ar": "أريحا",
+        "en": "Jericho"
+      },
+      {
+        "code": "PS-JEM",
+        "ar": "القدس",
+        "en": "Jerusalem"
+      },
+      {
+        "code": "PS-KYS",
+        "ar": "محافظة خان يونس",
+        "en": "Khan Yunis"
+      },
+      {
+        "code": "PS-NBS",
+        "ar": "محافظة نابلس",
+        "en": "Nablus"
+      },
+      {
+        "code": "PS-NGZ",
+        "ar": "شمال غزة",
+        "en": "North Gaza"
+      },
+      {
+        "code": "PS-QQA",
+        "ar": "محافظة قلقيلية",
+        "en": "Qalqilya"
+      },
+      {
+        "code": "PS-RFH",
+        "ar": "محافظة رفح الفلسطينية",
+        "en": "Rafah"
+      },
+      {
+        "code": "PS-RBH",
+        "ar": "رام الله والبيرة",
+        "en": "Ramallah and al-Bireh"
+      },
+      {
+        "code": "PS-SLT",
+        "ar": "محافظة سلفيت",
+        "en": "Salfit"
+      },
+      {
+        "code": "PS-TBS",
+        "ar": "محافظة طوباس",
+        "en": "Tubas"
+      },
+      {
+        "code": "PS-TKM",
+        "ar": "محافظة طولكرم",
+        "en": "Tulkarm"
+      }
+    ],
+    "QA": [
+      {
+        "code": "QA-ZA",
+        "ar": "بلدية الضعاين",
+        "en": "Al Daayen"
+      },
+      {
+        "code": "QA-KH",
+        "ar": "الخور والدخيرة",
+        "en": "Al Khor"
+      },
+      {
+        "code": "QA-RA",
+        "ar": "بلدية الريان",
+        "en": "Al Rayyan"
+      },
+      {
+        "code": "QA-WA",
+        "ar": "الوكرة",
+        "en": "Al Wakrah"
+      },
+      {
+        "code": "QA-SH",
+        "ar": "الشحانية",
+        "en": "Ash Shīḩānīyah"
+      },
+      {
+        "code": "QA-DA",
+        "ar": "الدوحة",
+        "en": "Doha"
+      },
+      {
+        "code": "QA-MS",
+        "ar": "بلدية الشمال",
+        "en": "Madinat ash Shamal"
+      },
+      {
+        "code": "QA-US",
+        "ar": "بلدية أم صلال",
+        "en": "Umm Salal"
+      }
+    ],
+    "SA": [
+      {
+        "code": "SA-11",
+        "ar": "منطقة الباحة",
+        "en": "Al Bahah"
+      },
+      {
+        "code": "SA-12",
+        "ar": "منطقة الجوف",
+        "en": "Al Jawf"
+      },
+      {
+        "code": "SA-03",
+        "ar": "منطقة المدينة المنورة",
+        "en": "Al Madinah"
+      },
+      {
+        "code": "SA-05",
+        "ar": "منطقة القصيم",
+        "en": "Al-Qassim"
+      },
+      {
+        "code": "SA-14",
+        "ar": "منطقة عسير",
+        "en": "Asir"
+      },
+      {
+        "code": "SA-04",
+        "ar": "المنطقة الشرقية",
+        "en": "Eastern"
+      },
+      {
+        "code": "SA-06",
+        "ar": "منطقة حائل",
+        "en": "Ha’il"
+      },
+      {
+        "code": "SA-09",
+        "ar": "منطقة جازان",
+        "en": "Jizan"
+      },
+      {
+        "code": "SA-02",
+        "ar": "منطقة مكة المكرمة",
+        "en": "Makkah"
+      },
+      {
+        "code": "SA-10",
+        "ar": "منطقة نجران",
+        "en": "Najran"
+      },
+      {
+        "code": "SA-08",
+        "ar": "منطقة الحدود الشمالية",
+        "en": "Northern Borders"
+      },
+      {
+        "code": "SA-01",
+        "ar": "منطقة الرياض",
+        "en": "Riyadh"
+      },
+      {
+        "code": "SA-07",
+        "ar": "منطقة تبوك",
+        "en": "Tabuk"
+      }
+    ],
+    "SD": [
+      {
+        "code": "SD-GZ",
+        "ar": "الجزيرة",
+        "en": "Al Jazirah"
+      },
+      {
+        "code": "SD-GD",
+        "ar": "القضارف",
+        "en": "Al Qadarif"
+      },
+      {
+        "code": "SD-NB",
+        "ar": "النيل الأزرق",
+        "en": "Blue Nile"
+      },
+      {
+        "code": "SD-DC",
+        "ar": "وسط دار فور",
+        "en": "Central Darfur"
+      },
+      {
+        "code": "SD-DE",
+        "ar": "ولاية شرق دارفور",
+        "en": "East Darfur"
+      },
+      {
+        "code": "SD-KA",
+        "ar": "كسلا",
+        "en": "Kassala"
+      },
+      {
+        "code": "SD-KH",
+        "ar": "الخرطوم",
+        "en": "Khartoum"
+      },
+      {
+        "code": "SD-DN",
+        "ar": "ولاية شمال دارفور",
+        "en": "North Darfur"
+      },
+      {
+        "code": "SD-KN",
+        "ar": "ولاية شمال كردفان",
+        "en": "North Kurdufan"
+      },
+      {
+        "code": "SD-NO",
+        "ar": "الشمالية",
+        "en": "Northern"
+      },
+      {
+        "code": "SD-RS",
+        "ar": "البحر الأحمر",
+        "en": "Red Sea"
+      },
+      {
+        "code": "SD-NR",
+        "ar": "نهر النيل",
+        "en": "River Nile"
+      },
+      {
+        "code": "SD-SI",
+        "ar": "سنار",
+        "en": "Sennar"
+      },
+      {
+        "code": "SD-DS",
+        "ar": "جنوب دارفور",
+        "en": "South Darfur"
+      },
+      {
+        "code": "SD-KS",
+        "ar": "جنوب كردفان",
+        "en": "South Kurdufan"
+      },
+      {
+        "code": "SD-DW",
+        "ar": "غرب دارفور",
+        "en": "West Darfur"
+      },
+      {
+        "code": "SD-GK",
+        "ar": "ولاية غرب كردفان",
+        "en": "West Kurdufan"
+      },
+      {
+        "code": "SD-NW",
+        "ar": "النيل الأبيض",
+        "en": "White Nile"
+      }
+    ],
+    "SO": [
+      {
+        "code": "SO-AW",
+        "ar": "عدل",
+        "en": "Awdal"
+      },
+      {
+        "code": "SO-BK",
+        "ar": "باكول",
+        "en": "Bakool"
+      },
+      {
+        "code": "SO-BN",
+        "ar": "بنادر",
+        "en": "Banaadir"
+      },
+      {
+        "code": "SO-BR",
+        "ar": "باري",
+        "en": "Bari"
+      },
+      {
+        "code": "SO-BY",
+        "ar": "باي",
+        "en": "Bay, Somalia"
+      },
+      {
+        "code": "SO-GA",
+        "ar": "جلجدود",
+        "en": "Galguduud"
+      },
+      {
+        "code": "SO-GE",
+        "ar": "جدو",
+        "en": "Gedo"
+      },
+      {
+        "code": "SO-HI",
+        "ar": "هيران",
+        "en": "Hiran"
+      },
+      {
+        "code": "SO-JH",
+        "ar": "جوبا السفلى",
+        "en": "Lower Juba"
+      },
+      {
+        "code": "SO-SH",
+        "ar": "شبيلا السفلى",
+        "en": "Lower Shebelle"
+      },
+      {
+        "code": "SO-JD",
+        "ar": "جوبا الوسطى",
+        "en": "Middle Juba"
+      },
+      {
+        "code": "SO-SD",
+        "ar": "شبيلا الوسطى",
+        "en": "Middle Shebelle"
+      },
+      {
+        "code": "SO-MU",
+        "ar": "مدج",
+        "en": "Mudug"
+      },
+      {
+        "code": "SO-NU",
+        "ar": "نوجال",
+        "en": "Nugal"
+      },
+      {
+        "code": "SO-SA",
+        "ar": "سناج",
+        "en": "Sanaag"
+      },
+      {
+        "code": "SO-SO",
+        "ar": "سول",
+        "en": "Sool"
+      },
+      {
+        "code": "SO-TO",
+        "ar": "توجدير",
+        "en": "Togdheer"
+      },
+      {
+        "code": "SO-WO",
+        "ar": "وقويي جالبيد",
+        "en": "Woqooyi Galbeed"
+      }
+    ],
+    "SY": [
+      {
+        "code": "SY-HA",
+        "ar": "محافظة الحسكة",
+        "en": "Al-Hasakah"
+      },
+      {
+        "code": "SY-HL",
+        "ar": "محافظة حلب",
+        "en": "Aleppo"
+      },
+      {
+        "code": "SY-RA",
+        "ar": "محافظة الرقة",
+        "en": "Ar-Raqqah"
+      },
+      {
+        "code": "SY-SU",
+        "ar": "محافظة السويداء",
+        "en": "As-Suwayda"
+      },
+      {
+        "code": "SY-DI",
+        "ar": "محافظة دمشق",
+        "en": "Damascus"
+      },
+      {
+        "code": "SY-DR",
+        "ar": "محافظة درعا",
+        "en": "Daraa"
+      },
+      {
+        "code": "SY-DY",
+        "ar": "محافظة دير الزور",
+        "en": "Deir ez-Zor"
+      },
+      {
+        "code": "SY-HM",
+        "ar": "محافظة حماة",
+        "en": "Hama"
+      },
+      {
+        "code": "SY-HI",
+        "ar": "محافظة حمص",
+        "en": "Homs"
+      },
+      {
+        "code": "SY-ID",
+        "ar": "محافظة إدلب",
+        "en": "Idlib"
+      },
+      {
+        "code": "SY-LA",
+        "ar": "محافظة اللاذقية",
+        "en": "Latakia"
+      },
+      {
+        "code": "SY-QU",
+        "ar": "محافظة القنيطرة",
+        "en": "Quneitra"
+      },
+      {
+        "code": "SY-RD",
+        "ar": "محافظة ريف دمشق",
+        "en": "Rif Dimashq"
+      },
+      {
+        "code": "SY-TA",
+        "ar": "محافظة طرطوس",
+        "en": "Tartus"
+      }
+    ],
+    "TN": [
+      {
+        "code": "TN-12",
+        "ar": "ولاية أريانة",
+        "en": "Ariana"
+      },
+      {
+        "code": "TN-31",
+        "ar": "ولاية باجة",
+        "en": "Béja"
+      },
+      {
+        "code": "TN-13",
+        "ar": "ولاية بن عروس",
+        "en": "Ben Arous"
+      },
+      {
+        "code": "TN-23",
+        "ar": "ولاية بنزرت",
+        "en": "Bizerte"
+      },
+      {
+        "code": "TN-81",
+        "ar": "ولاية قابس",
+        "en": "Gabès"
+      },
+      {
+        "code": "TN-71",
+        "ar": "ولاية قفصة",
+        "en": "Gafsa"
+      },
+      {
+        "code": "TN-32",
+        "ar": "ولاية جندوبة",
+        "en": "Jendouba"
+      },
+      {
+        "code": "TN-41",
+        "ar": "ولاية القيروان",
+        "en": "Kairouan"
+      },
+      {
+        "code": "TN-42",
+        "ar": "ولاية القصرين",
+        "en": "Kasserine"
+      },
+      {
+        "code": "TN-73",
+        "ar": "ولاية قبلي",
+        "en": "Kebili"
+      },
+      {
+        "code": "TN-33",
+        "ar": "ولاية الكاف",
+        "en": "Kef"
+      },
+      {
+        "code": "TN-53",
+        "ar": "ولاية المهدية",
+        "en": "Mahdia"
+      },
+      {
+        "code": "TN-14",
+        "ar": "ولاية منوبة",
+        "en": "Manouba"
+      },
+      {
+        "code": "TN-82",
+        "ar": "ولاية مدنين",
+        "en": "Medenine"
+      },
+      {
+        "code": "TN-52",
+        "ar": "ولاية المنستير",
+        "en": "Monastir"
+      },
+      {
+        "code": "TN-21",
+        "ar": "ولاية نابل",
+        "en": "Nabeul"
+      },
+      {
+        "code": "TN-61",
+        "ar": "ولاية صفاقس",
+        "en": "Sfax"
+      },
+      {
+        "code": "TN-43",
+        "ar": "ولاية سيدي بوزيد",
+        "en": "Sidi Bouzid"
+      },
+      {
+        "code": "TN-34",
+        "ar": "ولاية سليانة",
+        "en": "Siliana"
+      },
+      {
+        "code": "TN-51",
+        "ar": "ولاية سوسة",
+        "en": "Sousse"
+      },
+      {
+        "code": "TN-83",
+        "ar": "ولاية تطاوين",
+        "en": "Tataouine"
+      },
+      {
+        "code": "TN-72",
+        "ar": "ولاية توزر",
+        "en": "Tozeur"
+      },
+      {
+        "code": "TN-11",
+        "ar": "ولاية تونس",
+        "en": "Tunis"
+      },
+      {
+        "code": "TN-22",
+        "ar": "ولاية زغوان",
+        "en": "Zaghouan"
+      }
+    ],
+    "YE": [
+      {
+        "code": "YE-AD",
+        "ar": "محافظة عدن",
+        "en": "’Adan"
+      },
+      {
+        "code": "YE-AB",
+        "ar": "محافظة أبين",
+        "en": "Abyan"
+      },
+      {
+        "code": "YE-BA",
+        "ar": "محافظة البيضاء",
+        "en": "Al Bayda"
+      },
+      {
+        "code": "YE-HU",
+        "ar": "محافظة الحديدة",
+        "en": "Al Hudaydah"
+      },
+      {
+        "code": "YE-JA",
+        "ar": "محافظة الجوف",
+        "en": "Al Jawf"
+      },
+      {
+        "code": "YE-MR",
+        "ar": "محافظة المهرة",
+        "en": "Al Mahrah"
+      },
+      {
+        "code": "YE-MW",
+        "ar": "محافظة المحويت",
+        "en": "Al Mahwit"
+      },
+      {
+        "code": "YE-SA",
+        "ar": "صنعاء",
+        "en": "Amanat Al Asimah"
+      },
+      {
+        "code": "YE-AM",
+        "ar": "محافظة عمران",
+        "en": "Amran"
+      },
+      {
+        "code": "YE-SU",
+        "ar": "محافظة أرخبيل سقطرى",
+        "en": "Arkhabil Suqutra"
+      },
+      {
+        "code": "YE-DA",
+        "ar": "محافظة الضالع",
+        "en": "Dhale"
+      },
+      {
+        "code": "YE-DH",
+        "ar": "محافظة ذمار",
+        "en": "Dhamar"
+      },
+      {
+        "code": "YE-HD",
+        "ar": "محافظة حضرموت",
+        "en": "Hadramaut"
+      },
+      {
+        "code": "YE-HJ",
+        "ar": "محافظة حجة",
+        "en": "Hajjah"
+      },
+      {
+        "code": "YE-IB",
+        "ar": "محافظة إب",
+        "en": "Ibb"
+      },
+      {
+        "code": "YE-LA",
+        "ar": "محافظة لحج",
+        "en": "Lahij"
+      },
+      {
+        "code": "YE-MA",
+        "ar": "محافظة مأرب",
+        "en": "Ma’rib"
+      },
+      {
+        "code": "YE-RA",
+        "ar": "محافظة ريمة",
+        "en": "Raymah"
+      },
+      {
+        "code": "YE-SD",
+        "ar": "محافظة صعدة",
+        "en": "Sa’dah"
+      },
+      {
+        "code": "YE-SN",
+        "ar": "محافظة صنعاء",
+        "en": "Sana’a"
+      },
+      {
+        "code": "YE-SH",
+        "ar": "محافظة شبوة",
+        "en": "Shabwah"
+      },
+      {
+        "code": "YE-TA",
+        "ar": "محافظة تعز",
+        "en": "Taiz"
+      }
+    ]
+  }
+}

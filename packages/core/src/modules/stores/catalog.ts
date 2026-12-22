@@ -32,10 +32,24 @@ export const STORE_CURRENCIES = [
   'EGP',
   'IQD',
   'MAD',
+  'DZD',
+  'KMF',
+  'DJF',
+  'LYD',
+  'MRU',
+  'SOS',
+  'SDG',
+  'SYP',
+  'TND',
+  'YER',
 ] as const;
 export type StoreCurrency = (typeof STORE_CURRENCIES)[number];
 
-/** Countries a store can sell to (ISO 3166-1 alpha-2), with the currency each uses. */
+/**
+ * Countries a store can sell to (ISO 3166-1 alpha-2), with the currency each uses: every Arab
+ * country (P4-03a, owner's decision), then the others. The currency is the country's own in
+ * CLDR, except Palestine (JOD, also legal tender there) and Lebanon (USD, the market's).
+ */
 export const MARKET_COUNTRIES = {
   JO: 'JOD',
   SA: 'SAR',
@@ -49,6 +63,16 @@ export const MARKET_COUNTRIES = {
   MA: 'MAD',
   PS: 'JOD',
   LB: 'USD',
+  SY: 'SYP',
+  DZ: 'DZD',
+  TN: 'TND',
+  LY: 'LYD',
+  SD: 'SDG',
+  YE: 'YER',
+  MR: 'MRU',
+  SO: 'SOS',
+  DJ: 'DJF',
+  KM: 'KMF',
   US: 'USD',
   GB: 'GBP',
   DE: 'EUR',

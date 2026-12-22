@@ -33,6 +33,7 @@
     "./stores": "./src/modules/stores/index.ts",
     "./stores/catalog": "./src/modules/stores/catalog.ts",
     "./stores/money": "./src/modules/stores/money.ts",
+    "./stores/regions": "./src/modules/stores/regions.ts",
     "./stores/subdomain": "./src/modules/stores/subdomain.ts",
     "./team": "./src/modules/team/index.ts",
     "./worker": "./src/worker/index.ts",

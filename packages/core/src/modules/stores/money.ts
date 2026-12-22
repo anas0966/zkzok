@@ -22,6 +22,16 @@ export const CURRENCY_MINOR_DIGITS = {
   EGP: 2,
   IQD: 3,
   MAD: 2,
+  DZD: 2,
+  KMF: 0,
+  DJF: 0,
+  LYD: 3,
+  MRU: 2,
+  SOS: 2,
+  SDG: 2,
+  SYP: 2,
+  TND: 3,
+  YER: 2,
 } as const satisfies Record<StoreCurrency, 0 | 2 | 3>;
 
 /** The largest amount accepted anywhere, in minor units (far inside a safe integer). */
