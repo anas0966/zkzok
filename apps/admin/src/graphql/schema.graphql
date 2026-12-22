@@ -994,6 +994,9 @@ type Mutation {
   """Deletes a custom role nobody holds."""
   deleteRole(roleId: ID!): Boolean!
 
+  """Deletes a zone with its rates; answers its id."""
+  deleteShippingZone(storeId: ID!, zoneId: ID!): ID!
+
   """
   Imports a CSV’s rows (up to 1,000): new paths added, known ones updated. Recorded in the activity log.
   """
@@ -1027,6 +1030,9 @@ type Mutation {
   Screen 18b: replaces a product’s texts in one of the store’s languages.
   """
   saveProductTranslation(input: ProductTranslationInput!, productId: ID!, storeId: ID!): ProductTranslation!
+
+  """Saves a zone with its rates; a new one without `zoneId`."""
+  saveShippingZone(input: ShippingZoneInput!, storeId: ID!, zoneId: ID): ShippingZone!
 
   """Saves how shoppers check out."""
   saveStoreCheckoutSettings(input: CheckoutSettingsInput!, storeId: ID!): CheckoutSettings!
@@ -1091,6 +1097,9 @@ type Mutation {
 
   """"Save role": applies to everyone holding it from their next request."""
   updateRole(input: RoleInput!, roleId: ID!): Role!
+
+  """Turns cash on delivery on or off in a zone and sets its fee."""
+  updateShippingZoneCod(input: ShippingZoneCodInput!, storeId: ID!, zoneId: ID!): ShippingZone!
   updateStoreDetails(input: StoreDetailsInput!, storeId: ID!): Store!
   updateStoreLocation(input: LocationLinkInput!, locationId: ID!, storeId: ID!): [StoreLocation!]!
 
@@ -1482,6 +1491,9 @@ type Query {
   """The online store’s preferences (screen 98)."""
   storePreferences(storeId: ID!): StorePreferences!
 
+  """The store’s shipping zones with their rates (screen 42)."""
+  storeShippingZones(storeId: ID!): [ShippingZone!]!
+
   """Screen 16: tracked variants and their quantities at one location."""
   storeStock(filter: StoreStockFilterInput!, limit: Int, offset: Int, storeId: ID!): StoreStockPage!
 
@@ -1653,6 +1665,77 @@ enum SetupStep {
   done
   markets
   plan
+}
+
+"""
+A delivery option of a zone, with its price and conditions (screen 121).
+"""
+type ShippingRate {
+  codAllowed: Boolean!
+
+  """The last order time for the estimate, `HH:MM`."""
+  cutoff: String
+  id: ID!
+  maxDays: Int
+
+  """The order subtotal up to which the rate applies."""
+  maxSubtotal: MinorAmount
+  minDays: Int
+
+  """The order subtotal from which the rate applies."""
+  minSubtotal: MinorAmount
+  name: String!
+
+  """In the store currency’s minor unit; 0 is free shipping."""
+  price: MinorAmount!
+
+  """"Only in": regions of the zone; empty is the whole zone."""
+  regions: [String!]!
+}
+
+input ShippingRateInput {
+  codAllowed: Boolean
+  cutoff: String
+  maxDays: Int
+  maxSubtotal: MinorAmount
+  minDays: Int
+  minSubtotal: MinorAmount
+  name: String!
+  price: MinorAmount!
+  regions: [String!]
+}
+
+"""
+Where the store ships, its rates, and cash on delivery there (screen 42).
+"""
+type ShippingZone {
+  codEnabled: Boolean!
+  codFee: MinorAmount!
+  countries: [String!]!
+  id: ID!
+  name: String!
+  rates: [ShippingRate!]!
+
+  """
+  ISO 3166-2 regions; a country with none of them listed is covered whole.
+  """
+  regions: [String!]!
+  restOfWorld: Boolean!
+}
+
+input ShippingZoneCodInput {
+  codEnabled: Boolean!
+  codFee: MinorAmount!
+}
+
+input ShippingZoneInput {
+  codEnabled: Boolean
+  codFee: MinorAmount
+  countries: [String!]!
+  name: String!
+  rates: [ShippingRateInput!]!
+  regions: [String!]
+  restOfWorld: Boolean
 }
 
 type SkuStoreStock {

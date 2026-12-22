@@ -494,5 +494,6 @@
   "admin.settingsNav.locations": "Locations",
   "admin.settingsNav.domains": "Domains",
   "admin.settingsNav.payments": "Payments",
-  "admin.settingsNav.checkout": "Checkout"
+  "admin.settingsNav.checkout": "Checkout",
+  "admin.settingsNav.shipping": "Shipping & delivery"
 }

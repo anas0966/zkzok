@@ -13,6 +13,8 @@
     "./domains": "./src/modules/domains/index.ts",
     "./checkout": "./src/modules/checkout/index.ts",
     "./checkout/rules": "./src/modules/checkout/rules.ts",
+    "./shipping": "./src/modules/shipping/index.ts",
+    "./shipping/rules": "./src/modules/shipping/rules.ts",
     "./field-cipher": "./src/field-cipher.ts",
     "./events": "./src/modules/events/index.ts",
     "./notifications": "./src/modules/notifications/index.ts",

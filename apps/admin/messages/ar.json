@@ -494,5 +494,6 @@
   "admin.settingsNav.locations": "المواقع",
   "admin.settingsNav.domains": "النطاقات",
   "admin.settingsNav.payments": "المدفوعات",
-  "admin.settingsNav.checkout": "إتمام الشراء"
+  "admin.settingsNav.checkout": "إتمام الشراء",
+  "admin.settingsNav.shipping": "الشحن والتوصيل"
 }

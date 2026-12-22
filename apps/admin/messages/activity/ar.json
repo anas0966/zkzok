@@ -92,5 +92,8 @@
   "admin.activity.action.onlineStore.redirectsDeleted": "حذف {count, plural, zero {# تحويل} one {تحويلًا واحدًا} two {تحويلين} few {# تحويلات} many {# تحويلًا} other {# تحويل}}",
   "admin.activity.action.onlineStore.redirectsImported": "استورد التحويلات: أُضيف {created} وحُدّث {updated} وتُخطّي {refused}",
   "admin.activity.action.store.paymentsChanged": "غيّر طرق الدفع في {store}",
-  "admin.activity.action.store.checkoutChanged": "غيّر إعدادات إتمام الشراء في {store}"
+  "admin.activity.action.store.checkoutChanged": "غيّر إعدادات إتمام الشراء في {store}",
+  "admin.activity.action.store.shippingZoneSaved": "حفظ منطقة الشحن {name} في {store}",
+  "admin.activity.action.store.shippingZoneDeleted": "حذف منطقة الشحن {name} من {store}",
+  "admin.activity.action.store.shippingCodChanged": "{enabled, select, true {شغّل} other {أوقف}} الدفع عند الاستلام في {name} في {store}"
 }

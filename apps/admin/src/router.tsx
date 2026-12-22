@@ -158,6 +158,10 @@ const CheckoutSettingsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadSalesCatalog, import('./checkout-settings-page.tsx')),
   'CheckoutSettingsPage',
 );
+const ShippingPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadSalesCatalog, import('./shipping-page.tsx')),
+  'ShippingPage',
+);
 const DomainsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadDomainsCatalog, import('./domains-page.tsx')),
   'DomainsPage',
@@ -537,6 +541,7 @@ const routeTree = rootRoute.addChildren([
       // Its domains (P3-08b, screen 46).
       createStoreSectionRoute('settings/payments', PaymentsPage),
       createStoreSectionRoute('settings/checkout', CheckoutSettingsPage),
+      createStoreSectionRoute('settings/shipping', ShippingPage),
       createStoreSectionRoute('settings/domains', DomainsPage),
     ]),
     createPageRoute('/profile', ProfilePage),

@@ -1275,6 +1275,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildShippingZonesQueryKey",
+      "name": "buildShippingZonesQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 58,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of a store's shipping zones.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ShippingZoneDialog"
+      ]
+    },
+    {
       "id": "admin.buildStockCsv",
       "name": "buildStockCsv",
       "module": "admin",
@@ -1453,6 +1475,26 @@
       ]
     },
     {
+      "id": "admin.calculateZoneDeliveryDays",
+      "name": "calculateZoneDeliveryDays",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-form.ts",
+      "line": 212,
+      "signature": "(rates: readonly Pick<ShippingRateRecord, 'minDays' | 'maxDays'>[]): { readonly min: number; readonly max: number } | null",
+      "summary": "Sums up a zone's delivery days for screen 42's second card: the fastest rate's first day to the slowest rate's last.",
+      "params": [
+        {
+          "name": "rates",
+          "description": "The zone's rates."
+        }
+      ],
+      "returns": "The range, or `null` when no rate gives days.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.cancelImportJob",
       "name": "cancelImportJob",
       "module": "admin",
@@ -1595,7 +1637,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 294,
+      "line": 298,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2280,6 +2322,105 @@
       "calledBy": []
     },
     {
+      "id": "admin.convertShippingRateToForm",
+      "name": "convertShippingRateToForm",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-form.ts",
+      "line": 75,
+      "signature": "(rate: ShippingRateRecord | null, currency: StoreCurrency, name = ''): ShippingRateForm",
+      "summary": "Turns a saved rate into the editor's form, or makes a new one.",
+      "params": [
+        {
+          "name": "rate",
+          "description": "The rate, or `null` for a new one."
+        },
+        {
+          "name": "currency",
+          "description": "The store's currency."
+        },
+        {
+          "name": "name",
+          "description": "A new rate's name."
+        }
+      ],
+      "returns": "The rate's form.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.formatOptionalAmount"
+      ],
+      "calledBy": [
+        "admin.ShippingZoneDialog",
+        "admin.convertShippingZoneToForm"
+      ]
+    },
+    {
+      "id": "admin.convertShippingZoneFormToInput",
+      "name": "convertShippingZoneFormToInput",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-form.ts",
+      "line": 143,
+      "signature": "(form: ShippingZoneForm, currency: StoreCurrency): { readonly input: ShippingZoneInput } | { readonly errors: ShippingFormErrors }",
+      "summary": "Checks the editor's form and turns it into what the API saves. What the server checks against the store's other zones (overlaps) is left to it.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "currency",
+          "description": "The store's currency."
+        }
+      ],
+      "returns": "The input, or the refused fields.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertShippingZoneToForm",
+          "reason": "the way in."
+        }
+      ],
+      "calls": [
+        "admin.parseOptionalAmount"
+      ],
+      "calledBy": [
+        "admin.ShippingZoneDialog"
+      ]
+    },
+    {
+      "id": "admin.convertShippingZoneToForm",
+      "name": "convertShippingZoneToForm",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-form.ts",
+      "line": 103,
+      "signature": "(zone: ShippingZoneRecord | null, currency: StoreCurrency, rateName: string): ShippingZoneForm",
+      "summary": "Turns a saved zone into the editor's form, or makes a new one with one rate.",
+      "params": [
+        {
+          "name": "zone",
+          "description": "The zone, or `null` for a new one."
+        },
+        {
+          "name": "currency",
+          "description": "The store's currency."
+        },
+        {
+          "name": "rateName",
+          "description": "A new zone's first rate name (\"Standard\")."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.convertShippingRateToForm",
+        "admin.formatOptionalAmount"
+      ],
+      "calledBy": [
+        "admin.ShippingZoneDialog"
+      ]
+    },
+    {
       "id": "admin.convertTransferFormToInput",
       "name": "convertTransferFormToInput",
       "module": "admin",
@@ -2404,7 +2545,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 586,
+      "line": 591,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2924,6 +3065,65 @@
       "calledBy": []
     },
     {
+      "id": "admin.describeRateCondition",
+      "name": "describeRateCondition",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-page.tsx",
+      "line": 130,
+      "signature": "(t: Translate, locale: SupportedLocale, rate: Pick<ShippingRateRecord, 'regions' | 'minSubtotal' | 'maxSubtotal'>, currency: StoreCurrency): string",
+      "summary": "Describes a rate's condition: the governorates it is limited to and the order's price.",
+      "params": [
+        {
+          "name": "t",
+          "description": "The messages."
+        },
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "rate",
+          "description": "The rate."
+        },
+        {
+          "name": "currency",
+          "description": "The store's currency."
+        }
+      ],
+      "returns": "The text, or a dash without a condition.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.formatMinorAmount",
+        "stores.readRegionName"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.describeRateName",
+      "name": "describeRateName",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-page.tsx",
+      "line": 109,
+      "signature": "(t: Translate, rate: Pick<ShippingRateRecord, 'name' | 'minDays' | 'maxDays'>): string",
+      "summary": "Describes a rate's name with its delivery days (\"Standard · 2–3 days\", \"Express · next day\").",
+      "params": [
+        {
+          "name": "t",
+          "description": "The messages."
+        },
+        {
+          "name": "rate",
+          "description": "The rate."
+        }
+      ],
+      "returns": "The text.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.describeSharedWarehouseAccess",
       "name": "describeSharedWarehouseAccess",
       "module": "admin",
@@ -2977,6 +3177,37 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.describeZoneDestinations",
+      "name": "describeZoneDestinations",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-page.tsx",
+      "line": 74,
+      "signature": "(t: Translate, locale: SupportedLocale, zone: Pick<ShippingZoneRecord, 'countries' | 'regions' | 'restOfWorld'>): string",
+      "summary": "Describes where a zone ships: every other country; a country with all or some of its governorates; or the count of its countries.",
+      "params": [
+        {
+          "name": "t",
+          "description": "The messages."
+        },
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "zone",
+          "description": "The zone."
+        }
+      ],
+      "returns": "The text under the zone's name.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatRegionName",
+        "stores.listCountryRegions"
+      ],
       "calledBy": []
     },
     {
@@ -4152,7 +4383,9 @@
       ],
       "calledBy": [
         "admin.convertMarketPricesToForm",
-        "admin.convertProductToForm"
+        "admin.convertProductToForm",
+        "admin.convertShippingRateToForm",
+        "admin.convertShippingZoneToForm"
       ]
     },
     {
@@ -5444,8 +5677,10 @@
         "stores.parseMinorUnits"
       ],
       "calledBy": [
+        "admin.ShippingZoneDialog",
         "admin.convertFormToInput",
-        "admin.convertMarketPricesFormToInput"
+        "admin.convertMarketPricesFormToInput",
+        "admin.convertShippingZoneFormToInput"
       ]
     },
     {
@@ -7044,6 +7279,7 @@
         "admin.requestPaymentSettings",
         "admin.requestRedirects",
         "admin.requestSenderDomainCheck",
+        "admin.requestShippingZones",
         "admin.requestStoreDomains",
         "admin.requestStorePreferences",
         "admin.requestThemeDraft",
@@ -7075,6 +7311,9 @@
         "admin.submitPaymentSettings",
         "admin.submitPrimaryDomain",
         "admin.submitProductTranslation",
+        "admin.submitShippingZone",
+        "admin.submitShippingZoneCod",
+        "admin.submitShippingZoneDeletion",
         "admin.submitStoreDomain",
         "admin.submitTransfer",
         "admin.transferOwnership",
@@ -7206,6 +7445,28 @@
       "throws": [
         "GraphqlRequestError `RATE_LIMITED` after many checks, `NOT_FOUND` without a custom primary domain."
       ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestShippingZones",
+      "name": "requestShippingZones",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 68,
+      "signature": "(storeId: string): Promise<ShippingZoneRecord[]>",
+      "summary": "Reads the store's shipping zones with their rates (42).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The zones, in order.",
+      "throws": [],
       "see": [],
       "calls": [
         "admin.requestGraphql"
@@ -8138,6 +8399,51 @@
       "calledBy": []
     },
     {
+      "id": "admin.ShippingPage",
+      "name": "ShippingPage",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-page.tsx",
+      "line": 162,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 42 with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ShippingZoneDialog",
+      "name": "ShippingZoneDialog",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-zone-dialog.tsx",
+      "line": 89,
+      "signature": "({ storeId, zone, restTaken, currency, onClose, }: ShippingZoneDialogProps): React.JSX.Element",
+      "summary": "The zone editor dialog.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, the zone, whether the rest of countries is taken, the currency, and closing."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildShippingZonesQueryKey",
+        "admin.convertShippingRateToForm",
+        "admin.convertShippingZoneFormToInput",
+        "admin.convertShippingZoneToForm",
+        "admin.parseOptionalAmount",
+        "admin.submitShippingZone",
+        "i18n.useI18n",
+        "stores.formatMinorAmount",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.shouldRetryUnlessMissing",
       "name": "shouldRetryUnlessMissing",
       "module": "admin",
@@ -8853,7 +9159,7 @@
       "name": "StoreSettingsLayout",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 68,
+      "line": 72,
       "signature": "({ storeId, children, }: { readonly storeId: string; readonly children: ReactNode; }): React.JSX.Element",
       "summary": "A settings page's layout: the side list, then the page (stacked on phones).",
       "params": [
@@ -8881,7 +9187,7 @@
       "name": "StoreSettingsNav",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 41,
+      "line": 45,
       "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
       "summary": "The store's settings navigation; the router marks the current page.",
       "params": [
@@ -9207,6 +9513,104 @@
       ]
     },
     {
+      "id": "admin.submitShippingZone",
+      "name": "submitShippingZone",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 82,
+      "signature": "(storeId: string, zoneId: string | null, input: ShippingZoneInput): Promise<ShippingZoneRecord>",
+      "summary": "Saves a zone whole with its rates (121).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "zoneId",
+          "description": "The zone, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "The zone."
+        }
+      ],
+      "returns": "The saved zone.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming the field (`countries`, `rates.1.price`…), `LIMIT_REACHED`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ShippingZoneDialog"
+      ]
+    },
+    {
+      "id": "admin.submitShippingZoneCod",
+      "name": "submitShippingZoneCod",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 100,
+      "signature": "(storeId: string, zoneId: string, input: { readonly codEnabled: boolean; readonly codFee: number }): Promise<ShippingZoneRecord>",
+      "summary": "Turns cash on delivery on or off in a zone and sets its fee (42's second card).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "zoneId",
+          "description": "The zone."
+        },
+        {
+          "name": "input",
+          "description": "On or off, and the fee in minor units."
+        },
+        {
+          "name": "input.codEnabled",
+          "description": "On or off."
+        },
+        {
+          "name": "input.codFee",
+          "description": "The fee."
+        }
+      ],
+      "returns": "The zone.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitShippingZoneDeletion",
+      "name": "submitShippingZoneDeletion",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 115,
+      "signature": "(storeId: string, zoneId: string): Promise<void>",
+      "summary": "Deletes a zone with its rates.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "zoneId",
+          "description": "The zone."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitStoreDomain",
       "name": "submitStoreDomain",
       "module": "admin",
@@ -9408,6 +9812,34 @@
       "summary": "The themes screen (Figma 93).",
       "params": [],
       "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.toggleZoneCountry",
+      "name": "toggleZoneCountry",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-form.ts",
+      "line": 229,
+      "signature": "(form: ShippingZoneForm, country: string, on: boolean): ShippingZoneForm",
+      "summary": "Turns a country on or off in the zone's form: off drops its regions too.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        },
+        {
+          "name": "country",
+          "description": "The country code."
+        },
+        {
+          "name": "on",
+          "description": "Whether the zone covers it."
+        }
+      ],
+      "returns": "The form.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -11377,7 +11809,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 106,
+      "line": 109,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -14149,7 +14581,7 @@
       "name": "registerCheckoutGraphql",
       "module": "checkout",
       "file": "packages/core/src/modules/checkout/graphql.ts",
-      "line": 151,
+      "line": 135,
       "signature": "(): void",
       "summary": "Adds the checkout settings queries and mutations to the schema.",
       "params": [],
@@ -14161,6 +14593,7 @@
         "checkout.readStorePaymentSettings",
         "checkout.saveStoreCheckoutSettings",
         "checkout.saveStorePaymentSettings",
+        "core.removeNullFields",
         "core.requireStoreArea",
         "core.requireViewer",
         "stores.runStoreAudited"
@@ -14358,7 +14791,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 48,
+      "line": 49,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -14380,6 +14813,7 @@
         "jobs.registerJobGraphql",
         "online-store.registerOnlineStoreGraphql",
         "permissions.registerPermissionGraphql",
+        "shipping.registerShippingGraphql",
         "stores.registerStoreGraphql",
         "team.registerTeamGraphql"
       ],
@@ -14602,7 +15036,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 339,
+      "line": 344,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -14744,21 +15178,26 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 317,
-      "signature": "(input: T): { [K in keyof T]: Exclude<T[K], null> }",
-      "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults).",
+      "line": 319,
+      "signature": "(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }",
+      "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults). Given some keys, only their nulls go: the other fields keep `null`, which there means \"clear it\" (P4-03b's bank details).",
       "params": [
         {
           "name": "input",
           "description": "The input as GraphQL parsed it."
+        },
+        {
+          "name": "keys",
+          "description": "The fields whose nulls go; every field when absent."
         }
       ],
-      "returns": "The same fields without `null` values.",
+      "returns": "The same fields without those `null` values.",
       "throws": [],
       "see": [],
       "calls": [],
       "calledBy": [
         "catalog.registerCatalogGraphql",
+        "checkout.registerCheckoutGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql"
       ]
@@ -14814,7 +15253,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 358,
+      "line": 363,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -14840,7 +15279,8 @@
         "online-store.registerContentPageGraphql",
         "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql",
-        "online-store.registerStoreSettingsGraphql"
+        "online-store.registerStoreSettingsGraphql",
+        "shipping.registerShippingGraphql"
       ]
     },
     {
@@ -14877,7 +15317,8 @@
         "online-store.registerContentPageGraphql",
         "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql",
-        "online-store.registerStoreSettingsGraphql"
+        "online-store.registerStoreSettingsGraphql",
+        "shipping.registerShippingGraphql"
       ]
     },
     {
@@ -15636,6 +16077,10 @@
         "permissions.resolveStoreAccess",
         "permissions.resolveStoreAreaReach",
         "permissions.updateRole",
+        "shipping.deleteShippingZone",
+        "shipping.listShippingZones",
+        "shipping.saveShippingZone",
+        "shipping.updateShippingZoneCod",
         "stores.chooseStorePlan",
         "stores.createStore",
         "stores.listAccountStoreNames",
@@ -18438,6 +18883,7 @@
         "admin.LocationDialog",
         "admin.MarketPricesPanel",
         "admin.StoresPage",
+        "admin.describeZoneDestinations",
         "admin.formatLocationPlace",
         "storefront.renderStorefrontPage"
       ]
@@ -18844,6 +19290,7 @@
         "admin.RouteErrorPage",
         "admin.SeoCard",
         "admin.SetupLayout",
+        "admin.ShippingZoneDialog",
         "admin.SignInPage",
         "admin.SignUpPage",
         "admin.StatusCard",
@@ -28341,6 +28788,317 @@
       ]
     },
     {
+      "id": "shipping.deleteShippingZone",
+      "name": "deleteShippingZone",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/zones.ts",
+      "line": 308,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, zoneId: string): Promise<ShippingZoneRecord>",
+      "summary": "Deletes a zone with its rates. Orders keep the rate's name and amount they copied (P4-05).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "zoneId",
+          "description": "The zone."
+        }
+      ],
+      "returns": "The deleted zone, for the audit log.",
+      "throws": [
+        "ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "shipping.registerShippingGraphql"
+      ]
+    },
+    {
+      "id": "shipping.findShippingZoneOverlap",
+      "name": "findShippingZoneOverlap",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/rules.ts",
+      "line": 286,
+      "signature": "(zone: Pick<ShippingZoneRule, 'countries' | 'regions'>, others: readonly Pick<ShippingZoneRule, 'countries' | 'regions'>[]): string | null",
+      "summary": "Finds a destination a zone would cover that another zone already does: a country both cover whole or in part where either covers it whole, or a region both name. A country split by regions between zones does not overlap.",
+      "params": [
+        {
+          "name": "zone",
+          "description": "The zone being saved."
+        },
+        {
+          "name": "others",
+          "description": "The store's other zones."
+        }
+      ],
+      "returns": "The first shared country or region code, or `null`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "shipping.saveShippingZone"
+      ]
+    },
+    {
+      "id": "shipping.listAvailableShippingRates",
+      "name": "listAvailableShippingRates",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/rules.ts",
+      "line": 339,
+      "signature": "(zone: { readonly rates: readonly Rate[] }, order: { readonly region: string | null; readonly subtotal: number }): Rate[]",
+      "summary": "Lists a zone's rates an order may use: those limited to regions only in those regions, and those with a subtotal condition only when the subtotal meets it.",
+      "params": [
+        {
+          "name": "zone",
+          "description": "The order's zone."
+        },
+        {
+          "name": "order",
+          "description": "Its region and subtotal (in minor units)."
+        },
+        {
+          "name": "order.region",
+          "description": "The region, if known."
+        },
+        {
+          "name": "order.subtotal",
+          "description": "The subtotal."
+        }
+      ],
+      "returns": "The rates, in the zone's order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "selectShippingZone",
+          "reason": "the zone."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "shipping.listShippingZones",
+      "name": "listShippingZones",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/zones.ts",
+      "line": 183,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<ShippingZoneRecord[]>",
+      "summary": "Lists the store's shipping zones with their rates (screen 42).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The zones, in order.",
+      "throws": [
+        "ShippingError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "shipping.registerShippingGraphql"
+      ]
+    },
+    {
+      "id": "shipping.parseShippingZoneInput",
+      "name": "parseShippingZoneInput",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/rules.ts",
+      "line": 244,
+      "signature": "(input: ShippingZoneInput): ShippingZoneRule",
+      "summary": "Checks and normalizes a zone from the editor (screen 121): its name, its countries (of the platform's) and regions (of those countries), its cash-on-delivery fee, and 1 to 20 rates. A rest-of-countries zone has no countries of its own.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The zone as sent."
+        }
+      ],
+      "returns": "The checked zone.",
+      "throws": [
+        "ShippingError `VALIDATION` naming the field (`name`, `countries`, `regions`, `codFee`, `rates`, `rates.1.price`…)."
+      ],
+      "see": [
+        {
+          "target": "findShippingZoneOverlap",
+          "reason": "the check against the store's other zones."
+        }
+      ],
+      "calls": [
+        "stores.isCountryRegion"
+      ],
+      "calledBy": [
+        "shipping.saveShippingZone"
+      ]
+    },
+    {
+      "id": "shipping.registerShippingGraphql",
+      "name": "registerShippingGraphql",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/graphql.ts",
+      "line": 112,
+      "signature": "(): void",
+      "summary": "Adds the shipping query and mutations to the schema.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "shipping.deleteShippingZone",
+        "shipping.listShippingZones",
+        "shipping.saveShippingZone",
+        "shipping.updateShippingZoneCod",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "shipping.saveShippingZone",
+      "name": "saveShippingZone",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/zones.ts",
+      "line": 207,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, zoneId: string | null, input: ShippingZoneInput): Promise<ShippingZoneRecord>",
+      "summary": "Saves a zone whole (screen 121): a new one without an id, at the end; a saved one keeps its place, and its rates are replaced. No destination may be covered by another zone, a store has one rest-of-countries zone and at most 50 zones.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "zoneId",
+          "description": "The zone, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "The zone with its rates."
+        }
+      ],
+      "returns": "The saved zone.",
+      "throws": [
+        "ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `LIMIT_REACHED`, `VALIDATION` naming the field (`countries`, `regions`, `restOfWorld`, `rates.1.price`…)."
+      ],
+      "see": [
+        {
+          "target": "parseShippingZoneInput",
+          "reason": "the input's rules."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "shipping.findShippingZoneOverlap",
+        "shipping.parseShippingZoneInput"
+      ],
+      "calledBy": [
+        "shipping.registerShippingGraphql"
+      ]
+    },
+    {
+      "id": "shipping.selectShippingZone",
+      "name": "selectShippingZone",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/rules.ts",
+      "line": 312,
+      "signature": "(zones: readonly Zone[], destination: ShippingDestination): Zone | null",
+      "summary": "Picks the zone an order goes through: the one naming its region, else the one covering its country whole, else the rest of countries.",
+      "params": [
+        {
+          "name": "zones",
+          "description": "The store's zones."
+        },
+        {
+          "name": "destination",
+          "description": "The order's country and region."
+        }
+      ],
+      "returns": "The zone, or `null` when the store does not ship there.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listAvailableShippingRates",
+          "reason": "the zone's rates for the order."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "shipping.updateShippingZoneCod",
+      "name": "updateShippingZoneCod",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/zones.ts",
+      "line": 277,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, zoneId: string, input: ShippingZoneCodInput): Promise<ShippingZoneRecord>",
+      "summary": "Turns cash on delivery on or off in a zone and sets its fee (screen 42's second card).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who changes it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "zoneId",
+          "description": "The zone."
+        },
+        {
+          "name": "input",
+          "description": "On or off, and the fee in minor units."
+        }
+      ],
+      "returns": "The zone.",
+      "throws": [
+        "ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`codFee`)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "shipping.registerShippingGraphql"
+      ]
+    },
+    {
       "id": "storefront.buildAccentStyle",
       "name": "buildAccentStyle",
       "module": "storefront",
@@ -30381,6 +31139,8 @@
       ],
       "calledBy": [
         "admin.PricingCard",
+        "admin.ShippingZoneDialog",
+        "admin.describeRateCondition",
         "stores.formatMinorRange"
       ]
     },
@@ -30481,7 +31241,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "shipping.parseShippingZoneInput"
+      ]
     },
     {
       "id": "stores.listAccountStoreNames",
@@ -30536,7 +31298,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.describeZoneDestinations"
+      ]
     },
     {
       "id": "stores.listUserStores",
@@ -30709,7 +31473,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.describeRateCondition"
+      ]
     },
     {
       "id": "stores.readStoreAuditTarget",
@@ -30884,7 +31650,8 @@
         "online-store.registerContentPageGraphql",
         "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql",
-        "online-store.registerStoreSettingsGraphql"
+        "online-store.registerStoreSettingsGraphql",
+        "shipping.registerShippingGraphql"
       ]
     },
     {
@@ -33437,6 +34204,7 @@
         "admin.MemberAccessDialog",
         "admin.PasskeysDialog",
         "admin.RemoveMemberDialog",
+        "admin.ShippingZoneDialog",
         "admin.TransferOwnershipDialog",
         "admin.TranslationsPanel"
       ]
@@ -33557,6 +34325,7 @@
       "media",
       "online-store",
       "permissions",
+      "shipping",
       "stores",
       "team"
     ],
@@ -33638,6 +34407,11 @@
       "stores"
     ],
     "registry": [],
+    "shipping": [
+      "core",
+      "db",
+      "stores"
+    ],
     "storefront": [
       "i18n",
       "online-store",

@@ -43,6 +43,7 @@ import {
 } from '../src/modules/inventory/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { sendNotification } from '../src/modules/notifications/index.ts';
+import { saveShippingZone } from '../src/modules/shipping/index.ts';
 import {
   saveStoreCheckoutSettings,
   saveStorePaymentSettings,
@@ -169,6 +170,7 @@ const target = {
   menuId: '',
   redirectId: '',
   domainId: '',
+  shippingZoneId: '',
 };
 
 beforeAll(async () => {
@@ -346,6 +348,13 @@ beforeAll(async () => {
     { codEnabled: true },
   );
   await saveStoreCheckoutSettings(client, tenantA.person.userId, storeId, { orderNotes: true });
+  // A shipping zone with a rate (P4-03c): shipping_profiles, shipping_zones, shipping_rates.
+  const zone = await saveShippingZone(client, tenantA.person.userId, storeId, null, {
+    name: 'Jordan',
+    countries: ['JO'],
+    rates: [{ name: 'Standard', price: 3000 }],
+  });
+  target.shippingZoneId = zone.id;
   // A sender email domain (P4-02c): store_sender_domains follows a primary custom domain; a
   // `.localhost` one connects at once with the local DNS and certificate.
   const local = await addStoreDomain(
@@ -584,6 +593,13 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { verifyStoreDomain(storeId: "${a.storeId}", id: "${target.domainId}") { id } }`,
   storePaymentSettings: () => `{ storePaymentSettings(storeId: "${a.storeId}") { codEnabled } }`,
   storeCheckoutSettings: () => `{ storeCheckoutSettings(storeId: "${a.storeId}") { orderNotes } }`,
+  storeShippingZones: () => `{ storeShippingZones(storeId: "${a.storeId}") { id } }`,
+  saveShippingZone: () =>
+    `mutation { saveShippingZone(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}", input: { name: "x", countries: ["JO"], rates: [{ name: "x", price: 1 }] }) { id } }`,
+  updateShippingZoneCod: () =>
+    `mutation { updateShippingZoneCod(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}", input: { codEnabled: true, codFee: 1 }) { id } }`,
+  deleteShippingZone: () =>
+    `mutation { deleteShippingZone(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}") }`,
   saveStorePaymentSettings: () =>
     `mutation { saveStorePaymentSettings(storeId: "${a.storeId}", input: { codEnabled: false }) { codEnabled } }`,
   saveStoreCheckoutSettings: () =>

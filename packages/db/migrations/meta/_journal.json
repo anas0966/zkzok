@@ -372,6 +372,20 @@
       "when": 1797918407942,
       "tag": "0052_checkout_settings_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797921383942,
+      "tag": "0053_shipping_zones",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797921390558,
+      "tag": "0054_shipping_zones_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -309,17 +309,22 @@ builder.mutationType({});
 
 /**
  * Removes GraphQL's `null`s from an input object (absent and null mean "not set" to the
- * services, whose validation fills defaults).
+ * services, whose validation fills defaults). Given some keys, only their nulls go: the other
+ * fields keep `null`, which there means "clear it" (P4-03b's bank details).
  *
  * @param input - The input as GraphQL parsed it.
- * @returns The same fields without `null` values.
+ * @param keys - The fields whose nulls go; every field when absent.
+ * @returns The same fields without those `null` values.
  */
-export function removeNullFields<T extends object>(
+export function removeNullFields<T extends object, Key extends keyof T = keyof T>(
   input: T,
-): { [K in keyof T]: Exclude<T[K], null> } {
-  return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== null)) as {
-    [K in keyof T]: Exclude<T[K], null>;
-  };
+  keys?: readonly Key[],
+): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] } {
+  return Object.fromEntries(
+    Object.entries(input).filter(
+      ([key, value]) => !(value === null && (!keys || keys.includes(key as Key))),
+    ),
+  ) as never;
 }
 
 /** One field of a signed upload form, as the admin posts it (P2-03, P2-10). */

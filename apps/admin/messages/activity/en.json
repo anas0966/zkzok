@@ -92,5 +92,8 @@
   "admin.activity.action.onlineStore.redirectsDeleted": "Deleted {count, plural, one {# redirect} other {# redirects}}",
   "admin.activity.action.onlineStore.redirectsImported": "Imported redirects: {created} added, {updated} updated, {refused} skipped",
   "admin.activity.action.store.paymentsChanged": "Changed the payment methods of {store}",
-  "admin.activity.action.store.checkoutChanged": "Changed the checkout settings of {store}"
+  "admin.activity.action.store.checkoutChanged": "Changed the checkout settings of {store}",
+  "admin.activity.action.store.shippingZoneSaved": "Saved the shipping zone {name} of {store}",
+  "admin.activity.action.store.shippingZoneDeleted": "Deleted the shipping zone {name} of {store}",
+  "admin.activity.action.store.shippingCodChanged": "Turned cash on delivery {enabled, select, true {on} other {off}} in {name} of {store}"
 }

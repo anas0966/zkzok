@@ -105,9 +105,9 @@ Adds the checkout settings queries and mutations to the schema.
 registerCheckoutGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/checkout/graphql.ts:151`
+- **File:** `packages/core/src/modules/checkout/graphql.ts:135`
 - **Returns:** Nothing.
-- **Calls:** [`checkout.readStoreCheckoutSettings`](checkout.md#readstorecheckoutsettings), [`checkout.readStorePaymentSettings`](checkout.md#readstorepaymentsettings), [`checkout.saveStoreCheckoutSettings`](checkout.md#savestorecheckoutsettings), [`checkout.saveStorePaymentSettings`](checkout.md#savestorepaymentsettings), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`checkout.readStoreCheckoutSettings`](checkout.md#readstorecheckoutsettings), [`checkout.readStorePaymentSettings`](checkout.md#readstorepaymentsettings), [`checkout.saveStoreCheckoutSettings`](checkout.md#savestorecheckoutsettings), [`checkout.saveStorePaymentSettings`](checkout.md#savestorepaymentsettings), [`core.removeNullFields`](core.md#removenullfields), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
 ### `saveStoreCheckoutSettings`

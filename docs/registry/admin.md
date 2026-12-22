@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-402 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+417 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -513,6 +513,20 @@ buildSalesSettingsQueryKey(storeId: string, part: 'payments' | 'checkout'): unkn
 - **Calls:** —
 - **Called by:** —
 
+### `buildShippingZonesQueryKey`
+
+The query key of a store's shipping zones.
+
+```ts
+buildShippingZonesQueryKey(storeId: string): unknown[]
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:58`
+- **Param `storeId`:** The store.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog)
+
 ### `buildStockCsv`
 
 Builds screen 16's export: one row per variant with its quantities and status, with formulas neutralised.
@@ -607,6 +621,20 @@ calculateTranslationPercent(progress: TranslationProgress): number
 - **Returns:** 0 to 100.
 - **Calls:** —
 - **Called by:** [`admin.TranslationsPanel`](admin.md#translationspanel)
+
+### `calculateZoneDeliveryDays`
+
+Sums up a zone's delivery days for screen 42's second card: the fastest rate's first day to the slowest rate's last.
+
+```ts
+calculateZoneDeliveryDays(rates: readonly Pick<ShippingRateRecord, 'minDays' | 'maxDays'>[]): { readonly min: number; readonly max: number } | null
+```
+
+- **File:** `apps/admin/src/shipping-form.ts:212`
+- **Param `rates`:** The zone's rates.
+- **Returns:** The range, or `null` when no rate gives days.
+- **Calls:** —
+- **Called by:** —
 
 ### `cancelImportJob`
 
@@ -703,7 +731,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:294`
+- **File:** `apps/admin/src/router.tsx:298`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -1094,6 +1122,54 @@ convertProductToForm(product: ProductRecord, currency: StoreCurrency): ProductFo
 - **Calls:** [`admin.formatLocalDateTime`](admin.md#formatlocaldatetime), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount), [`stores.formatMinorUnits`](stores.md#formatminorunits)
 - **Called by:** —
 
+### `convertShippingRateToForm`
+
+Turns a saved rate into the editor's form, or makes a new one.
+
+```ts
+convertShippingRateToForm(rate: ShippingRateRecord | null, currency: StoreCurrency, name = ''): ShippingRateForm
+```
+
+- **File:** `apps/admin/src/shipping-form.ts:75`
+- **Param `rate`:** The rate, or `null` for a new one.
+- **Param `currency`:** The store's currency.
+- **Param `name`:** A new rate's name.
+- **Returns:** The rate's form.
+- **Calls:** [`admin.formatOptionalAmount`](admin.md#formatoptionalamount)
+- **Called by:** [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog), [`admin.convertShippingZoneToForm`](admin.md#convertshippingzonetoform)
+
+### `convertShippingZoneFormToInput`
+
+Checks the editor's form and turns it into what the API saves. What the server checks against the store's other zones (overlaps) is left to it.
+
+```ts
+convertShippingZoneFormToInput(form: ShippingZoneForm, currency: StoreCurrency): { readonly input: ShippingZoneInput } | { readonly errors: ShippingFormErrors }
+```
+
+- **File:** `apps/admin/src/shipping-form.ts:143`
+- **Param `form`:** The form.
+- **Param `currency`:** The store's currency.
+- **Returns:** The input, or the refused fields.
+- **Calls:** [`admin.parseOptionalAmount`](admin.md#parseoptionalamount)
+- **Called by:** [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog)
+- **See:** `convertShippingZoneToForm` — the way in.
+
+### `convertShippingZoneToForm`
+
+Turns a saved zone into the editor's form, or makes a new one with one rate.
+
+```ts
+convertShippingZoneToForm(zone: ShippingZoneRecord | null, currency: StoreCurrency, rateName: string): ShippingZoneForm
+```
+
+- **File:** `apps/admin/src/shipping-form.ts:103`
+- **Param `zone`:** The zone, or `null` for a new one.
+- **Param `currency`:** The store's currency.
+- **Param `rateName`:** A new zone's first rate name ("Standard").
+- **Returns:** The form.
+- **Calls:** [`admin.convertShippingRateToForm`](admin.md#convertshippingratetoform), [`admin.formatOptionalAmount`](admin.md#formatoptionalamount)
+- **Called by:** [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog)
+
 ### `convertTransferFormToInput`
 
 Turns the transfer form into what the API saves: lines with a quantity only, and only for products the destination store has.
@@ -1166,7 +1242,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:586`
+- **File:** `apps/admin/src/router.tsx:591`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -1478,6 +1554,38 @@ describeProductStatus(t: Translate, row: { readonly status: ProductStatus; reado
 - **Calls:** —
 - **Called by:** —
 
+### `describeRateCondition`
+
+Describes a rate's condition: the governorates it is limited to and the order's price.
+
+```ts
+describeRateCondition(t: Translate, locale: SupportedLocale, rate: Pick<ShippingRateRecord, 'regions' | 'minSubtotal' | 'maxSubtotal'>, currency: StoreCurrency): string
+```
+
+- **File:** `apps/admin/src/shipping-page.tsx:130`
+- **Param `t`:** The messages.
+- **Param `locale`:** The admin's language.
+- **Param `rate`:** The rate.
+- **Param `currency`:** The store's currency.
+- **Returns:** The text, or a dash without a condition.
+- **Calls:** [`stores.formatMinorAmount`](stores.md#formatminoramount), [`stores.readRegionName`](stores.md#readregionname)
+- **Called by:** —
+
+### `describeRateName`
+
+Describes a rate's name with its delivery days ("Standard · 2–3 days", "Express · next day").
+
+```ts
+describeRateName(t: Translate, rate: Pick<ShippingRateRecord, 'name' | 'minDays' | 'maxDays'>): string
+```
+
+- **File:** `apps/admin/src/shipping-page.tsx:109`
+- **Param `t`:** The messages.
+- **Param `rate`:** The rate.
+- **Returns:** The text.
+- **Calls:** —
+- **Called by:** —
+
 ### `describeSharedWarehouseAccess`
 
 Sums up what the chosen roles give on shared warehouses (screen 10, P2-11): the highest `warehouses` level among them, and the shared, active warehouses linked to the chosen stores. A summary only: the roles decide, and each store sees only its own stock there.
@@ -1507,6 +1615,22 @@ describeStoreLocationType(t: InventoryTranslate, row: Pick<StoreLocationRecord, 
 - **Param `row`:** The location.
 - **Returns:** The label and whether it is shared.
 - **Calls:** —
+- **Called by:** —
+
+### `describeZoneDestinations`
+
+Describes where a zone ships: every other country; a country with all or some of its governorates; or the count of its countries.
+
+```ts
+describeZoneDestinations(t: Translate, locale: SupportedLocale, zone: Pick<ShippingZoneRecord, 'countries' | 'regions' | 'restOfWorld'>): string
+```
+
+- **File:** `apps/admin/src/shipping-page.tsx:74`
+- **Param `t`:** The messages.
+- **Param `locale`:** The admin's language.
+- **Param `zone`:** The zone.
+- **Returns:** The text under the zone's name.
+- **Calls:** [`i18n.formatRegionName`](i18n.md#formatregionname), [`stores.listCountryRegions`](stores.md#listcountryregions)
 - **Called by:** —
 
 ### `DetailsCard`
@@ -2193,7 +2317,7 @@ formatOptionalAmount(minor: number | null, currency: StoreCurrency): string
 - **Param `currency`:** The currency (the store's, or a market's).
 - **Returns:** Decimal text.
 - **Calls:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
-- **Called by:** [`admin.convertMarketPricesToForm`](admin.md#convertmarketpricestoform), [`admin.convertProductToForm`](admin.md#convertproducttoform)
+- **Called by:** [`admin.convertMarketPricesToForm`](admin.md#convertmarketpricestoform), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.convertShippingRateToForm`](admin.md#convertshippingratetoform), [`admin.convertShippingZoneToForm`](admin.md#convertshippingzonetoform)
 
 ### `formatRoleName`
 
@@ -2957,7 +3081,7 @@ parseOptionalAmount(text: string, currency: StoreCurrency): number | null | unde
 - **Param `currency`:** The currency (the store's, or a market's).
 - **Returns:** The minor units, `null` when empty, or `undefined` when invalid.
 - **Calls:** [`stores.parseMinorUnits`](stores.md#parseminorunits)
-- **Called by:** [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.convertMarketPricesFormToInput`](admin.md#convertmarketpricesformtoinput)
+- **Called by:** [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.convertMarketPricesFormToInput`](admin.md#convertmarketpricesformtoinput), [`admin.convertShippingZoneFormToInput`](admin.md#convertshippingzoneformtoinput)
 
 ### `PasskeysDialog`
 
@@ -3918,7 +4042,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestShippingZones`](admin.md#requestshippingzones), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`admin.submitShippingZoneCod`](admin.md#submitshippingzonecod), [`admin.submitShippingZoneDeletion`](admin.md#submitshippingzonedeletion), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
 - **See:** `parseGraphql` — typed documents.
 - **See:** `startGraphqlRequestEarly` — an answer asked for before the app loaded.
 
@@ -3993,6 +4117,20 @@ requestSenderDomainCheck(storeId: string): Promise<SenderDomainRecord>
 - **Param `storeId`:** The store.
 - **Returns:** The sender domain after the check.
 - **Throws:** GraphqlRequestError `RATE_LIMITED` after many checks, `NOT_FOUND` without a custom primary domain.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `requestShippingZones`
+
+Reads the store's shipping zones with their rates (42).
+
+```ts
+requestShippingZones(storeId: string): Promise<ShippingZoneRecord[]>
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:68`
+- **Param `storeId`:** The store.
+- **Returns:** The zones, in order.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
@@ -4513,6 +4651,33 @@ SetupLayout(): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `ShippingPage`
+
+Screen 42 with its messages.
+
+```ts
+ShippingPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/shipping-page.tsx:162`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
+### `ShippingZoneDialog`
+
+The zone editor dialog.
+
+```ts
+ShippingZoneDialog({ storeId, zone, restTaken, currency, onClose, }: ShippingZoneDialogProps): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/shipping-zone-dialog.tsx:89`
+- **Param `props`:** The store, the zone, whether the rest of countries is taken, the currency, and closing.
+- **Returns:** The dialog.
+- **Calls:** [`admin.buildShippingZonesQueryKey`](admin.md#buildshippingzonesquerykey), [`admin.convertShippingRateToForm`](admin.md#convertshippingratetoform), [`admin.convertShippingZoneFormToInput`](admin.md#convertshippingzoneformtoinput), [`admin.convertShippingZoneToForm`](admin.md#convertshippingzonetoform), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`i18n.useI18n`](i18n.md#usei18n), [`stores.formatMinorAmount`](stores.md#formatminoramount), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+
 ### `shouldRetryUnlessMissing`
 
 Whether to ask again for a record: up to three times, never when it is not there (or not the person's), since asking again will not make it appear.
@@ -4938,7 +5103,7 @@ A settings page's layout: the side list, then the page (stacked on phones).
 StoreSettingsLayout({ storeId, children, }: { readonly storeId: string; readonly children: ReactNode; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/store-settings-nav.tsx:68`
+- **File:** `apps/admin/src/store-settings-nav.tsx:72`
 - **Param `props`:** The store and the page.
 - **Param `props.storeId`:** The store.
 - **Param `props.children`:** The page's content.
@@ -4954,7 +5119,7 @@ The store's settings navigation; the router marks the current page.
 StoreSettingsNav({ storeId }: { readonly storeId: string }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/store-settings-nav.tsx:41`
+- **File:** `apps/admin/src/store-settings-nav.tsx:45`
 - **Param `props`:** The store.
 - **Param `props.storeId`:** The store.
 - **Returns:** The navigation.
@@ -5128,6 +5293,56 @@ submitProductTranslation(storeId: string, productId: string, input: ProductTrans
 - **Called by:** [`admin.TranslationsPanel`](admin.md#translationspanel)
 - **See:** `clearProductTranslation` — removing it.
 
+### `submitShippingZone`
+
+Saves a zone whole with its rates (121).
+
+```ts
+submitShippingZone(storeId: string, zoneId: string | null, input: ShippingZoneInput): Promise<ShippingZoneRecord>
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:82`
+- **Param `storeId`:** The store.
+- **Param `zoneId`:** The zone, or `null` for a new one.
+- **Param `input`:** The zone.
+- **Returns:** The saved zone.
+- **Throws:** GraphqlRequestError `VALIDATION` naming the field (`countries`, `rates.1.price`…), `LIMIT_REACHED`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog)
+
+### `submitShippingZoneCod`
+
+Turns cash on delivery on or off in a zone and sets its fee (42's second card).
+
+```ts
+submitShippingZoneCod(storeId: string, zoneId: string, input: { readonly codEnabled: boolean; readonly codFee: number }): Promise<ShippingZoneRecord>
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:100`
+- **Param `storeId`:** The store.
+- **Param `zoneId`:** The zone.
+- **Param `input`:** On or off, and the fee in minor units.
+- **Param `input.codEnabled`:** On or off.
+- **Param `input.codFee`:** The fee.
+- **Returns:** The zone.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `submitShippingZoneDeletion`
+
+Deletes a zone with its rates.
+
+```ts
+submitShippingZoneDeletion(storeId: string, zoneId: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:115`
+- **Param `storeId`:** The store.
+- **Param `zoneId`:** The zone.
+- **Returns:** Nothing.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
 ### `submitStoreDomain`
 
 Adds a domain; the platform checks it at once.
@@ -5252,6 +5467,22 @@ ThemesPage(): React.JSX.Element
 
 - **File:** `apps/admin/src/online-store-pages.tsx:127`
 - **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
+### `toggleZoneCountry`
+
+Turns a country on or off in the zone's form: off drops its regions too.
+
+```ts
+toggleZoneCountry(form: ShippingZoneForm, country: string, on: boolean): ShippingZoneForm
+```
+
+- **File:** `apps/admin/src/shipping-form.ts:229`
+- **Param `form`:** The form.
+- **Param `country`:** The country code.
+- **Param `on`:** Whether the zone covers it.
+- **Returns:** The form.
 - **Calls:** —
 - **Called by:** —
 

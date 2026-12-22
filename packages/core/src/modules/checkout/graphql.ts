@@ -6,6 +6,7 @@
  */
 import {
   builder,
+  removeNullFields,
   requireStoreArea,
   requireViewer,
   rethrowAsGraphqlError,
@@ -125,23 +126,6 @@ const CheckoutSettingsInputType = builder.inputType('CheckoutSettingsInput', {
     codConfirmationHours: t.int(),
   }),
 });
-
-/**
- * Drops the fields GraphQL sent as `null` where null means nothing (toggles, numbers,
- * choices): they stay as they are.
- *
- * @param input - The input.
- * @param keys - The fields where `null` is dropped.
- * @returns The input without those nulls.
- */
-function removeNullFields<T extends Record<string, unknown>>(
-  input: T,
-  keys: readonly (keyof T)[],
-): { [K in keyof T]: K extends (typeof keys)[number] ? Exclude<T[K], null> : T[K] } {
-  return Object.fromEntries(
-    Object.entries(input).filter(([key, value]) => !(value === null && keys.includes(key))),
-  ) as never;
-}
 
 /**
  * Adds the checkout settings queries and mutations to the schema.

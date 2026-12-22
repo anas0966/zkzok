@@ -1,5 +1,6 @@
 /**
- * The store settings' side list (Figma 40, 41, 44 and 46): payments and checkout (P4-03b),
+ * The store settings' side list (Figma 40–42, 44 and 46): payments and checkout (P4-03b),
+ * shipping (P4-03c),
  * locations (P2-07) and domains (P3-08b);
  * the other settings of the design join it with their tasks. Its texts are the admin's own,
  * so every settings page shows it whatever messages it loads.
@@ -16,17 +17,20 @@ const SETTINGS_PAGES: readonly {
   readonly to:
     | '/s/$storeId/settings/payments'
     | '/s/$storeId/settings/checkout'
+    | '/s/$storeId/settings/shipping'
     | '/s/$storeId/settings/locations'
     | '/s/$storeId/settings/domains';
   readonly icon: IconName;
   readonly label:
     | 'admin.settingsNav.payments'
     | 'admin.settingsNav.checkout'
+    | 'admin.settingsNav.shipping'
     | 'admin.settingsNav.locations'
     | 'admin.settingsNav.domains';
 }[] = [
   { to: '/s/$storeId/settings/payments', icon: 'card', label: 'admin.settingsNav.payments' },
   { to: '/s/$storeId/settings/checkout', icon: 'cart', label: 'admin.settingsNav.checkout' },
+  { to: '/s/$storeId/settings/shipping', icon: 'truck', label: 'admin.settingsNav.shipping' },
   { to: '/s/$storeId/settings/locations', icon: 'warehouse', label: 'admin.settingsNav.locations' },
   { to: '/s/$storeId/settings/domains', icon: 'globe', label: 'admin.settingsNav.domains' },
 ];
