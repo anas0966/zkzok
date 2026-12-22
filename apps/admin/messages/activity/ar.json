@@ -95,5 +95,8 @@
   "admin.activity.action.store.checkoutChanged": "غيّر إعدادات إتمام الشراء في {store}",
   "admin.activity.action.store.shippingZoneSaved": "حفظ منطقة الشحن {name} في {store}",
   "admin.activity.action.store.shippingZoneDeleted": "حذف منطقة الشحن {name} من {store}",
-  "admin.activity.action.store.shippingCodChanged": "{enabled, select, true {شغّل} other {أوقف}} الدفع عند الاستلام في {name} في {store}"
+  "admin.activity.action.store.shippingCodChanged": "{enabled, select, true {شغّل} other {أوقف}} الدفع عند الاستلام في {name} في {store}",
+  "admin.activity.action.store.taxRegionSaved": "حفظ منطقة الضريبة {country} في {store}",
+  "admin.activity.action.store.taxRegionDeleted": "حذف منطقة الضريبة {country} من {store}",
+  "admin.activity.action.store.taxSettingsChanged": "غيّر حساب الضريبة في {store}"
 }

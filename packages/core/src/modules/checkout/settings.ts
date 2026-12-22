@@ -63,12 +63,12 @@ export interface PaymentSettingsDependencies {
  * @throws CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
  * @see resolveStoreAreaScope - the access check.
  */
-async function requireCheckoutSettingsAccess(
+export async function requireCheckoutSettingsAccess(
   client: DatabaseClient,
   userId: string,
   storeId: string,
   required: RequiredAccess,
-) {
+): Promise<Exclude<Awaited<ReturnType<typeof resolveStoreAreaScope>>, string>> {
   const scope = await resolveStoreAreaScope(client, userId, storeId, 'settings', required);
   if (typeof scope === 'string') throw new CheckoutError(scope);
   return scope;

@@ -997,6 +997,9 @@ type Mutation {
   """Deletes a zone with its rates; answers its id."""
   deleteShippingZone(storeId: ID!, zoneId: ID!): ID!
 
+  """Deletes a tax region; answers its id."""
+  deleteStoreTaxRegion(regionId: ID!, storeId: ID!): ID!
+
   """
   Imports a CSV’s rows (up to 1,000): new paths added, known ones updated. Recorded in the activity log.
   """
@@ -1045,6 +1048,12 @@ type Mutation {
   Saves the preferences; a password or trackers change is recorded in the activity log.
   """
   saveStorePreferences(input: StorePreferencesInput!, storeId: ID!): StorePreferences!
+
+  """Adds a tax region without `regionId`, else saves it; one per country."""
+  saveStoreTaxRegion(input: TaxRegionInput!, regionId: ID, storeId: ID!): TaxRegion!
+
+  """Saves how the store’s taxes are calculated."""
+  saveStoreTaxSettings(input: TaxSettingsInput!, storeId: ID!): TaxSettings!
 
   """Saves the draft; the storefront changes only when it is published."""
   saveThemeDraft(settings: JSON!, storeId: ID!): ThemeDraft!
@@ -1499,6 +1508,12 @@ type Query {
 
   """Screen 16: the store’s locations with its units there."""
   storeStockLocations(storeId: ID!): [StoreStockLocation!]!
+
+  """The store’s tax regions, in the order they were added."""
+  storeTaxRegions(storeId: ID!): [TaxRegion!]!
+
+  """How the store’s taxes are calculated."""
+  storeTaxSettings(storeId: ID!): TaxSettings!
   subdomainAvailability(subdomain: String!): SubdomainAvailability!
 
   """Invitations waiting for an answer (screen 09, "Pending invites")."""
@@ -1978,6 +1993,43 @@ enum SubdomainProblem {
   taken
   tooLong
   tooShort
+}
+
+"""A tax the store collects in a country (screen 43)."""
+type TaxRegion {
+  country: String!
+  id: ID!
+
+  """1600 is 16%."""
+  rateBasisPoints: Int!
+  registrationNumber: String
+  status: TaxRegionStatus!
+  taxName: String!
+}
+
+input TaxRegionInput {
+  country: String!
+  rateBasisPoints: Int!
+  registrationNumber: String
+  taxName: String!
+}
+
+"""No tax (0%), a rate waiting for a registration number, or collecting."""
+enum TaxRegionStatus {
+  collecting
+  needsRegistration
+  noTax
+}
+
+"""How the store’s taxes are calculated (screen 43)."""
+type TaxSettings {
+  chargeTaxOnShipping: Boolean!
+  pricesIncludeTax: Boolean!
+}
+
+input TaxSettingsInput {
+  chargeTaxOnShipping: Boolean
+  pricesIncludeTax: Boolean
 }
 
 """An invitation waiting for an answer."""

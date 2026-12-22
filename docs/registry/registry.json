@@ -510,7 +510,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 542,
+      "line": 552,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86 with the activity log's messages.",
       "params": [],
@@ -1337,6 +1337,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildStoreTaxesQueryKey",
+      "name": "buildStoreTaxesQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/taxes-api.ts",
+      "line": 58,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of a store's taxes.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.BulkVisibilityBar",
       "name": "BulkVisibilityBar",
       "module": "admin",
@@ -1637,7 +1657,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 298,
+      "line": 302,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2545,7 +2565,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 591,
+      "line": 596,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -4437,6 +4457,32 @@
         }
       ],
       "returns": "The main text, the detail after it, and whether it is a warning.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatNumber"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.formatTaxRate",
+      "name": "formatTaxRate",
+      "module": "admin",
+      "file": "apps/admin/src/taxes-page.tsx",
+      "line": 82,
+      "signature": "(locale: SupportedLocale, basisPoints: number): string",
+      "summary": "Writes a rate in basis points as a percent (\"16%\", \"7.75%\").",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "basisPoints",
+          "description": "The rate."
+        }
+      ],
+      "returns": "The percent.",
       "throws": [],
       "see": [],
       "calls": [
@@ -6854,7 +6900,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 555,
+      "line": 565,
       "signature": "(): React.JSX.Element",
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
@@ -7282,6 +7328,7 @@
         "admin.requestShippingZones",
         "admin.requestStoreDomains",
         "admin.requestStorePreferences",
+        "admin.requestStoreTaxes",
         "admin.requestThemeDraft",
         "admin.requestThemeVersions",
         "admin.resendTeamInvitation",
@@ -7315,6 +7362,9 @@
         "admin.submitShippingZoneCod",
         "admin.submitShippingZoneDeletion",
         "admin.submitStoreDomain",
+        "admin.submitTaxRegion",
+        "admin.submitTaxRegionDeletion",
+        "admin.submitTaxSettings",
         "admin.submitTransfer",
         "admin.transferOwnership",
         "admin.updateAccountRole",
@@ -7510,6 +7560,28 @@
         }
       ],
       "returns": "The preferences.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreTaxes",
+      "name": "requestStoreTaxes",
+      "module": "admin",
+      "file": "apps/admin/src/taxes-api.ts",
+      "line": 68,
+      "signature": "(storeId: string): Promise<StoreTaxesRecord>",
+      "summary": "Reads the store's tax regions and calculation settings (43).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The regions and settings.",
       "throws": [],
       "see": [],
       "calls": [
@@ -9159,7 +9231,7 @@
       "name": "StoreSettingsLayout",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 72,
+      "line": 75,
       "signature": "({ storeId, children, }: { readonly storeId: string; readonly children: ReactNode; }): React.JSX.Element",
       "summary": "A settings page's layout: the side list, then the page (stacked on phones).",
       "params": [
@@ -9187,7 +9259,7 @@
       "name": "StoreSettingsNav",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 45,
+      "line": 48,
       "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
       "summary": "The store's settings navigation; the router marks the current page.",
       "params": [
@@ -9639,6 +9711,90 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitTaxRegion",
+      "name": "submitTaxRegion",
+      "module": "admin",
+      "file": "apps/admin/src/taxes-api.ts",
+      "line": 81,
+      "signature": "(storeId: string, regionId: string | null, input: TaxRegionInput): Promise<TaxRegionRecord>",
+      "summary": "Adds a tax region, or saves one.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "regionId",
+          "description": "The region, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "The country, tax name, rate and registration."
+        }
+      ],
+      "returns": "The saved region.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming the field (`country` when taken)."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitTaxRegionDeletion",
+      "name": "submitTaxRegionDeletion",
+      "module": "admin",
+      "file": "apps/admin/src/taxes-api.ts",
+      "line": 96,
+      "signature": "(storeId: string, regionId: string): Promise<void>",
+      "summary": "Deletes a tax region.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "regionId",
+          "description": "The region."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitTaxSettings",
+      "name": "submitTaxSettings",
+      "module": "admin",
+      "file": "apps/admin/src/taxes-api.ts",
+      "line": 107,
+      "signature": "(storeId: string, input: TaxSettingsInput): Promise<StoreTaxesRecord['storeTaxSettings']>",
+      "summary": "Saves how the store's taxes are calculated.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "What changes."
+        }
+      ],
+      "returns": "The settings after the save.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitTransfer",
       "name": "submitTransfer",
       "module": "admin",
@@ -9760,6 +9916,21 @@
       "calls": [
         "i18n.useI18n"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.TaxesPage",
+      "name": "TaxesPage",
+      "module": "admin",
+      "file": "apps/admin/src/taxes-page.tsx",
+      "line": 94,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 43 with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -11809,7 +11980,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 109,
+      "line": 112,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -14410,6 +14581,134 @@
       "calledBy": []
     },
     {
+      "id": "checkout.calculateTaxAmount",
+      "name": "calculateTaxAmount",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/tax-rules.ts",
+      "line": 127,
+      "signature": "(input: { readonly amount: number; readonly rateBasisPoints: number; readonly included: boolean; }): number",
+      "summary": "Finds the tax on an amount: the part of it that is tax when prices include it (`amount × rate ÷ (100% + rate)`), else the tax added to it (`amount × rate`). Rounded half up to the smallest unit, exactly (in big integers).",
+      "params": [
+        {
+          "name": "input",
+          "description": "The amount, the rate and whether the amount includes the tax."
+        },
+        {
+          "name": "input.amount",
+          "description": "In minor units."
+        },
+        {
+          "name": "input.rateBasisPoints",
+          "description": "The rate."
+        },
+        {
+          "name": "input.included",
+          "description": "Whether the amount includes the tax."
+        }
+      ],
+      "returns": "The tax in minor units.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "checkout.deleteStoreTaxRegion",
+      "name": "deleteStoreTaxRegion",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/taxes.ts",
+      "line": 148,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, regionId: string): Promise<TaxRegionRecord>",
+      "summary": "Deletes a tax region: the store stops collecting tax there.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "regionId",
+          "description": "The region."
+        }
+      ],
+      "returns": "The deleted region, for the audit log.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "checkout.requireCheckoutSettingsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "checkout.registerTaxGraphql"
+      ]
+    },
+    {
+      "id": "checkout.describeTaxRegionStatus",
+      "name": "describeTaxRegionStatus",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/tax-rules.ts",
+      "line": 93,
+      "signature": "(region: Pick<TaxRegionRule, 'rateBasisPoints' | 'registrationNumber'>): TaxRegionStatus",
+      "summary": "Tells whether a region collects: a 0% rate collects nothing, and a rate collects only with the store's registration number there.",
+      "params": [
+        {
+          "name": "region",
+          "description": "The region's rate and registration."
+        }
+      ],
+      "returns": "The status.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "checkout.selectTaxRegion"
+      ]
+    },
+    {
+      "id": "checkout.listStoreTaxRegions",
+      "name": "listStoreTaxRegions",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/taxes.ts",
+      "line": 77,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<TaxRegionRecord[]>",
+      "summary": "Lists the store's tax regions in the order they were added (screen 43).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The regions with their status.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "checkout.requireCheckoutSettingsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "checkout.registerTaxGraphql"
+      ]
+    },
+    {
       "id": "checkout.maskIban",
       "name": "maskIban",
       "module": "checkout",
@@ -14509,6 +14808,62 @@
       ]
     },
     {
+      "id": "checkout.parsePercentToBasisPoints",
+      "name": "parsePercentToBasisPoints",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/tax-rules.ts",
+      "line": 82,
+      "signature": "(text: string): number | null",
+      "summary": "Reads a typed percent (\"16\", \"7.75\", \"١٥٫٥\") in basis points: up to two decimals, 0 to 100.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The percent as typed."
+        }
+      ],
+      "returns": "The basis points, or `null` when not a valid percent.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseDecimalUnits",
+          "reason": "the decimal reading."
+        }
+      ],
+      "calls": [
+        "stores.parseDecimalUnits"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "checkout.parseTaxRegionInput",
+      "name": "parseTaxRegionInput",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/tax-rules.ts",
+      "line": 50,
+      "signature": "(input: TaxRegionInput): TaxRegionRule",
+      "summary": "Checks and normalizes a tax region (screen 43's dialog): a platform country, a tax name of 1 to 20 characters, a rate from 0 to 100%, and an optional registration number.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The region as sent."
+        }
+      ],
+      "returns": "The checked region.",
+      "throws": [
+        "CheckoutError `VALIDATION` naming the field (`country`, `taxName`, `rateBasisPoints`, `registrationNumber`)."
+      ],
+      "see": [
+        {
+          "target": "describeTaxRegionStatus",
+          "reason": "what the region does with them."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "checkout.saveStoreTaxRegion"
+      ]
+    },
+    {
       "id": "checkout.readStoreCheckoutSettings",
       "name": "readStoreCheckoutSettings",
       "module": "checkout",
@@ -14536,6 +14891,7 @@
       ],
       "see": [],
       "calls": [
+        "checkout.requireCheckoutSettingsAccess",
         "db.runInTenantContext"
       ],
       "calledBy": [
@@ -14570,10 +14926,46 @@
       ],
       "see": [],
       "calls": [
+        "checkout.requireCheckoutSettingsAccess",
         "db.runInTenantContext"
       ],
       "calledBy": [
         "checkout.registerCheckoutGraphql"
+      ]
+    },
+    {
+      "id": "checkout.readStoreTaxSettings",
+      "name": "readStoreTaxSettings",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/taxes.ts",
+      "line": 171,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<TaxSettings>",
+      "summary": "Reads how the store's taxes are calculated.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The settings; the defaults until a save.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "checkout.requireCheckoutSettingsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "checkout.registerTaxGraphql"
       ]
     },
     {
@@ -14600,6 +14992,84 @@
       ],
       "calledBy": [
         "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "checkout.registerTaxGraphql",
+      "name": "registerTaxGraphql",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/tax-graphql.ts",
+      "line": 71,
+      "signature": "(): void",
+      "summary": "Adds the tax queries and mutations to the schema.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "checkout.deleteStoreTaxRegion",
+        "checkout.listStoreTaxRegions",
+        "checkout.readStoreTaxSettings",
+        "checkout.saveStoreTaxRegion",
+        "checkout.saveStoreTaxSettings",
+        "core.removeNullFields",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "checkout.requireCheckoutSettingsAccess",
+      "name": "requireCheckoutSettingsAccess",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/settings.ts",
+      "line": 66,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<Exclude<Awaited<ReturnType<typeof resolveStoreAreaScope>>, string>>",
+      "summary": "Checks the person's access to the store's settings.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to change."
+        }
+      ],
+      "returns": "The store's tenant context.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [
+        {
+          "target": "resolveStoreAreaScope",
+          "reason": "the access check."
+        }
+      ],
+      "calls": [
+        "permissions.resolveStoreAreaScope"
+      ],
+      "calledBy": [
+        "checkout.deleteStoreTaxRegion",
+        "checkout.listStoreTaxRegions",
+        "checkout.readStoreCheckoutSettings",
+        "checkout.readStorePaymentSettings",
+        "checkout.readStoreTaxSettings",
+        "checkout.saveStoreCheckoutSettings",
+        "checkout.saveStorePaymentSettings",
+        "checkout.saveStoreTaxRegion",
+        "checkout.saveStoreTaxSettings"
       ]
     },
     {
@@ -14635,6 +15105,7 @@
       "see": [],
       "calls": [
         "checkout.parseCheckoutSettingsInput",
+        "checkout.requireCheckoutSettingsAccess",
         "db.runInTenantContext"
       ],
       "calledBy": [
@@ -14674,11 +15145,131 @@
       "see": [],
       "calls": [
         "checkout.parsePaymentSettingsInput",
+        "checkout.requireCheckoutSettingsAccess",
         "db.runInTenantContext"
       ],
       "calledBy": [
         "checkout.registerCheckoutGraphql"
       ]
+    },
+    {
+      "id": "checkout.saveStoreTaxRegion",
+      "name": "saveStoreTaxRegion",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/taxes.ts",
+      "line": 102,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, regionId: string | null, input: TaxRegionInput): Promise<TaxRegionRecord>",
+      "summary": "Adds a tax region, or saves one: one per country.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "regionId",
+          "description": "The region, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "The country, tax name, rate and registration number."
+        }
+      ],
+      "returns": "The saved region with its status.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` naming the field (`country` when the store already has a region there)."
+      ],
+      "see": [
+        {
+          "target": "parseTaxRegionInput",
+          "reason": "the input's rules."
+        }
+      ],
+      "calls": [
+        "checkout.parseTaxRegionInput",
+        "checkout.requireCheckoutSettingsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "checkout.registerTaxGraphql"
+      ]
+    },
+    {
+      "id": "checkout.saveStoreTaxSettings",
+      "name": "saveStoreTaxSettings",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/taxes.ts",
+      "line": 195,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: { readonly [Key in keyof TaxSettings]?: boolean | undefined }): Promise<TaxSettings>",
+      "summary": "Saves how the store's taxes are calculated; what the save leaves out stays.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "What changes."
+        }
+      ],
+      "returns": "The settings after the save.",
+      "throws": [
+        "CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "checkout.requireCheckoutSettingsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "checkout.registerTaxGraphql"
+      ]
+    },
+    {
+      "id": "checkout.selectTaxRegion",
+      "name": "selectTaxRegion",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/tax-rules.ts",
+      "line": 108,
+      "signature": "(regions: readonly Region[], country: string): Region | null",
+      "summary": "Picks the tax region an order's country is charged in, if it collects.",
+      "params": [
+        {
+          "name": "regions",
+          "description": "The store's tax regions."
+        },
+        {
+          "name": "country",
+          "description": "The order's country."
+        }
+      ],
+      "returns": "The region, or `null` when no tax is collected there.",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateTaxAmount",
+          "reason": "the tax on an amount."
+        }
+      ],
+      "calls": [
+        "checkout.describeTaxRegionStatus"
+      ],
+      "calledBy": []
     },
     {
       "id": "config.loadConfig",
@@ -14807,6 +15398,7 @@
         "accounts.registerAccountGraphql",
         "catalog.registerCatalogGraphql",
         "checkout.registerCheckoutGraphql",
+        "checkout.registerTaxGraphql",
         "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
@@ -15198,6 +15790,7 @@
       "calledBy": [
         "catalog.registerCatalogGraphql",
         "checkout.registerCheckoutGraphql",
+        "checkout.registerTaxGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql"
       ]
@@ -15272,6 +15865,7 @@
       "calls": [],
       "calledBy": [
         "checkout.registerCheckoutGraphql",
+        "checkout.registerTaxGraphql",
         "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
@@ -15310,6 +15904,7 @@
         "catalog.registerProductLocalizationGraphql",
         "catalog.runCatalogDeletion",
         "checkout.registerCheckoutGraphql",
+        "checkout.registerTaxGraphql",
         "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
@@ -15982,10 +16577,15 @@
         "catalog.updateCollection",
         "catalog.updateProduct",
         "catalog.updateVariantPrices",
+        "checkout.deleteStoreTaxRegion",
+        "checkout.listStoreTaxRegions",
         "checkout.readStoreCheckoutSettings",
         "checkout.readStorePaymentSettings",
+        "checkout.readStoreTaxSettings",
         "checkout.saveStoreCheckoutSettings",
         "checkout.saveStorePaymentSettings",
+        "checkout.saveStoreTaxRegion",
+        "checkout.saveStoreTaxSettings",
         "core.createJobActivities",
         "db.assertTenantIsolation",
         "domains.addStoreDomain",
@@ -18850,6 +19450,7 @@
         "admin.PricingCard",
         "admin.VariantsCard",
         "admin.formatStockSummary",
+        "admin.formatTaxRate",
         "i18n.I18nProvider",
         "i18n.formatCurrency",
         "stores.formatMinorAmount"
@@ -27768,6 +28369,7 @@
       ],
       "calledBy": [
         "catalog.requireCatalogAccess",
+        "checkout.requireCheckoutSettingsAccess",
         "imports.requireImportAccess",
         "inventory.requireStoreInventoryAccess",
         "jobs.scheduleMediaExpiry",
@@ -31390,6 +31992,7 @@
         "stores.convertEasternDigits"
       ],
       "calledBy": [
+        "checkout.parsePercentToBasisPoints",
         "stores.parseMinorUnits"
       ]
     },
@@ -31644,6 +32247,7 @@
         "catalog.registerProductLocalizationGraphql",
         "catalog.runCatalogDeletion",
         "checkout.registerCheckoutGraphql",
+        "checkout.registerTaxGraphql",
         "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
@@ -34309,6 +34913,7 @@
     "checkout": [
       "core",
       "db",
+      "permissions",
       "stores"
     ],
     "config": [],

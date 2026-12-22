@@ -326,7 +326,7 @@ parseDecimalUnits(text: string, digits: number, max: number): number | null
 - **Param `max`:** The largest value accepted, in the smallest unit.
 - **Returns:** The integer, or `null` when not a valid number.
 - **Calls:** [`stores.convertEasternDigits`](stores.md#converteasterndigits)
-- **Called by:** [`stores.parseMinorUnits`](stores.md#parseminorunits)
+- **Called by:** [`checkout.parsePercentToBasisPoints`](checkout.md#parsepercenttobasispoints), [`stores.parseMinorUnits`](stores.md#parseminorunits)
 - **See:** `parseMinorUnits` — for amounts of money.
 
 ### `parseMinorUnits`
@@ -455,7 +455,7 @@ runStoreAudited(context: GraphqlContext, storeId: string, work: (client: Databas
 - **Returns:** What the action returned.
 - **Throws:** GraphQLError when the action is refused; nothing is recorded then.
 - **Calls:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`stores.readStoreAuditTarget`](stores.md#readstoreaudittarget)
-- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
 - **See:** `runAccountAudited` — the transaction.
 - **See:** `readStoreAuditTarget` — the account, the store and its name.
 

@@ -8,7 +8,13 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { AUDIT_CATEGORIES, AUDIT_PERIOD_DAYS, type AuditCategory } from '@zkzok/core/audit/catalog';
 import { hasAccess, type RoleTemplate } from '@zkzok/core/permissions/catalog';
-import { formatDate, formatList, formatNumber, type SupportedLocale } from '@zkzok/i18n';
+import {
+  formatDate,
+  formatList,
+  formatNumber,
+  formatRegionName,
+  type SupportedLocale,
+} from '@zkzok/i18n';
 import { I18nScope, useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
@@ -170,6 +176,10 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
     units: readDetailNumber(details, 'units'),
     location: readDetailText(details, 'locationName'),
     store: readDetailText(details, 'storeName'),
+    // A tax region's country (P4-03d), by its name.
+    country: readDetailText(details, 'country')
+      ? formatRegionName(locale, readDetailText(details, 'country'))
+      : '',
     role,
     plan:
       plan === 'basic' || plan === 'pro' || plan === 'advanced'

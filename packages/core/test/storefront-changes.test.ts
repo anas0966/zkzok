@@ -28,6 +28,8 @@ const UNWATCHED_TABLES = [
   'store_access',
   'store_checkout_settings',
   'store_payment_settings',
+  'store_tax_regions',
+  'store_tax_settings',
   'shipping_profiles',
   'shipping_rates',
   'shipping_zones',

@@ -95,5 +95,8 @@
   "admin.activity.action.store.checkoutChanged": "Changed the checkout settings of {store}",
   "admin.activity.action.store.shippingZoneSaved": "Saved the shipping zone {name} of {store}",
   "admin.activity.action.store.shippingZoneDeleted": "Deleted the shipping zone {name} of {store}",
-  "admin.activity.action.store.shippingCodChanged": "Turned cash on delivery {enabled, select, true {on} other {off}} in {name} of {store}"
+  "admin.activity.action.store.shippingCodChanged": "Turned cash on delivery {enabled, select, true {on} other {off}} in {name} of {store}",
+  "admin.activity.action.store.taxRegionSaved": "Saved the tax region {country} of {store}",
+  "admin.activity.action.store.taxRegionDeleted": "Deleted the tax region {country} of {store}",
+  "admin.activity.action.store.taxSettingsChanged": "Changed the tax calculation of {store}"
 }

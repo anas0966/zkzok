@@ -2,7 +2,73 @@
 
 # Module `checkout`
 
-9 functions · calls into: core, db, stores
+21 functions · calls into: core, db, permissions, stores
+
+### `calculateTaxAmount`
+
+Finds the tax on an amount: the part of it that is tax when prices include it (`amount × rate ÷ (100% + rate)`), else the tax added to it (`amount × rate`). Rounded half up to the smallest unit, exactly (in big integers).
+
+```ts
+calculateTaxAmount(input: { readonly amount: number; readonly rateBasisPoints: number; readonly included: boolean; }): number
+```
+
+- **File:** `packages/core/src/modules/checkout/tax-rules.ts:127`
+- **Param `input`:** The amount, the rate and whether the amount includes the tax.
+- **Param `input.amount`:** In minor units.
+- **Param `input.rateBasisPoints`:** The rate.
+- **Param `input.included`:** Whether the amount includes the tax.
+- **Returns:** The tax in minor units.
+- **Calls:** —
+- **Called by:** —
+
+### `deleteStoreTaxRegion`
+
+Deletes a tax region: the store stops collecting tax there.
+
+```ts
+deleteStoreTaxRegion(client: DatabaseClient, userId: string, storeId: string, regionId: string): Promise<TaxRegionRecord>
+```
+
+- **File:** `packages/core/src/modules/checkout/taxes.ts:148`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who deletes it (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `regionId`:** The region.
+- **Returns:** The deleted region, for the audit log.
+- **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql)
+
+### `describeTaxRegionStatus`
+
+Tells whether a region collects: a 0% rate collects nothing, and a rate collects only with the store's registration number there.
+
+```ts
+describeTaxRegionStatus(region: Pick<TaxRegionRule, 'rateBasisPoints' | 'registrationNumber'>): TaxRegionStatus
+```
+
+- **File:** `packages/core/src/modules/checkout/tax-rules.ts:93`
+- **Param `region`:** The region's rate and registration.
+- **Returns:** The status.
+- **Calls:** —
+- **Called by:** [`checkout.selectTaxRegion`](checkout.md#selecttaxregion)
+
+### `listStoreTaxRegions`
+
+Lists the store's tax regions in the order they were added (screen 43).
+
+```ts
+listStoreTaxRegions(client: DatabaseClient, userId: string, storeId: string): Promise<TaxRegionRecord[]>
+```
+
+- **File:** `packages/core/src/modules/checkout/taxes.ts:77`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The regions with their status.
+- **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql)
 
 ### `maskIban`
 
@@ -63,6 +129,37 @@ parsePaymentSettingsInput(input: unknown): z.output<typeof PAYMENT_SETTINGS_INPU
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
 - **Called by:** [`checkout.saveStorePaymentSettings`](checkout.md#savestorepaymentsettings)
 
+### `parsePercentToBasisPoints`
+
+Reads a typed percent ("16", "7.75", "١٥٫٥") in basis points: up to two decimals, 0 to 100.
+
+```ts
+parsePercentToBasisPoints(text: string): number | null
+```
+
+- **File:** `packages/core/src/modules/checkout/tax-rules.ts:82`
+- **Param `text`:** The percent as typed.
+- **Returns:** The basis points, or `null` when not a valid percent.
+- **Calls:** [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
+- **Called by:** —
+- **See:** `parseDecimalUnits` — the decimal reading.
+
+### `parseTaxRegionInput`
+
+Checks and normalizes a tax region (screen 43's dialog): a platform country, a tax name of 1 to 20 characters, a rate from 0 to 100%, and an optional registration number.
+
+```ts
+parseTaxRegionInput(input: TaxRegionInput): TaxRegionRule
+```
+
+- **File:** `packages/core/src/modules/checkout/tax-rules.ts:50`
+- **Param `input`:** The region as sent.
+- **Returns:** The checked region.
+- **Throws:** CheckoutError `VALIDATION` naming the field (`country`, `taxName`, `rateBasisPoints`, `registrationNumber`).
+- **Calls:** —
+- **Called by:** [`checkout.saveStoreTaxRegion`](checkout.md#savestoretaxregion)
+- **See:** `describeTaxRegionStatus` — what the region does with them.
+
 ### `readStoreCheckoutSettings`
 
 Reads the store's checkout settings (screen 41).
@@ -77,7 +174,7 @@ readStoreCheckoutSettings(client: DatabaseClient, userId: string, storeId: strin
 - **Param `storeId`:** The store.
 - **Returns:** The settings; the defaults until a save.
 - **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql)
 
 ### `readStorePaymentSettings`
@@ -94,8 +191,25 @@ readStorePaymentSettings(client: DatabaseClient, userId: string, storeId: string
 - **Param `storeId`:** The store.
 - **Returns:** The settings; the defaults until a save.
 - **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql)
+
+### `readStoreTaxSettings`
+
+Reads how the store's taxes are calculated.
+
+```ts
+readStoreTaxSettings(client: DatabaseClient, userId: string, storeId: string): Promise<TaxSettings>
+```
+
+- **File:** `packages/core/src/modules/checkout/taxes.ts:171`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The settings; the defaults until a save.
+- **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql)
 
 ### `registerCheckoutGraphql`
 
@@ -109,6 +223,38 @@ registerCheckoutGraphql(): void
 - **Returns:** Nothing.
 - **Calls:** [`checkout.readStoreCheckoutSettings`](checkout.md#readstorecheckoutsettings), [`checkout.readStorePaymentSettings`](checkout.md#readstorepaymentsettings), [`checkout.saveStoreCheckoutSettings`](checkout.md#savestorecheckoutsettings), [`checkout.saveStorePaymentSettings`](checkout.md#savestorepaymentsettings), [`core.removeNullFields`](core.md#removenullfields), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+
+### `registerTaxGraphql`
+
+Adds the tax queries and mutations to the schema.
+
+```ts
+registerTaxGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/checkout/tax-graphql.ts:71`
+- **Returns:** Nothing.
+- **Calls:** [`checkout.deleteStoreTaxRegion`](checkout.md#deletestoretaxregion), [`checkout.listStoreTaxRegions`](checkout.md#liststoretaxregions), [`checkout.readStoreTaxSettings`](checkout.md#readstoretaxsettings), [`checkout.saveStoreTaxRegion`](checkout.md#savestoretaxregion), [`checkout.saveStoreTaxSettings`](checkout.md#savestoretaxsettings), [`core.removeNullFields`](core.md#removenullfields), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+
+### `requireCheckoutSettingsAccess`
+
+Checks the person's access to the store's settings.
+
+```ts
+requireCheckoutSettingsAccess(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<Exclude<Awaited<ReturnType<typeof resolveStoreAreaScope>>, string>>
+```
+
+- **File:** `packages/core/src/modules/checkout/settings.ts:66`
+- **Param `client`:** The database client.
+- **Param `userId`:** The person.
+- **Param `storeId`:** The store.
+- **Param `required`:** View to read, edit to change.
+- **Returns:** The store's tenant context.
+- **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`checkout.deleteStoreTaxRegion`](checkout.md#deletestoretaxregion), [`checkout.listStoreTaxRegions`](checkout.md#liststoretaxregions), [`checkout.readStoreCheckoutSettings`](checkout.md#readstorecheckoutsettings), [`checkout.readStorePaymentSettings`](checkout.md#readstorepaymentsettings), [`checkout.readStoreTaxSettings`](checkout.md#readstoretaxsettings), [`checkout.saveStoreCheckoutSettings`](checkout.md#savestorecheckoutsettings), [`checkout.saveStorePaymentSettings`](checkout.md#savestorepaymentsettings), [`checkout.saveStoreTaxRegion`](checkout.md#savestoretaxregion), [`checkout.saveStoreTaxSettings`](checkout.md#savestoretaxsettings)
+- **See:** `resolveStoreAreaScope` — the access check.
 
 ### `saveStoreCheckoutSettings`
 
@@ -125,7 +271,7 @@ saveStoreCheckoutSettings(client: DatabaseClient, userId: string, storeId: strin
 - **Param `input`:** What changes.
 - **Returns:** The settings.
 - **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` naming the field.
-- **Calls:** [`checkout.parseCheckoutSettingsInput`](checkout.md#parsecheckoutsettingsinput), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`checkout.parseCheckoutSettingsInput`](checkout.md#parsecheckoutsettingsinput), [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql)
 
 ### `saveStorePaymentSettings`
@@ -143,5 +289,59 @@ saveStorePaymentSettings(deps: PaymentSettingsDependencies, userId: string, stor
 - **Param `input`:** What changes.
 - **Returns:** The settings, the IBAN masked.
 - **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`bankTransfer.iban`, `bankTransfer.bankName`, `bankTransfer.accountHolder`…).
-- **Calls:** [`checkout.parsePaymentSettingsInput`](checkout.md#parsepaymentsettingsinput), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`checkout.parsePaymentSettingsInput`](checkout.md#parsepaymentsettingsinput), [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql)
+
+### `saveStoreTaxRegion`
+
+Adds a tax region, or saves one: one per country.
+
+```ts
+saveStoreTaxRegion(client: DatabaseClient, userId: string, storeId: string, regionId: string | null, input: TaxRegionInput): Promise<TaxRegionRecord>
+```
+
+- **File:** `packages/core/src/modules/checkout/taxes.ts:102`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `regionId`:** The region, or `null` for a new one.
+- **Param `input`:** The country, tax name, rate and registration number.
+- **Returns:** The saved region with its status.
+- **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` naming the field (`country` when the store already has a region there).
+- **Calls:** [`checkout.parseTaxRegionInput`](checkout.md#parsetaxregioninput), [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql)
+- **See:** `parseTaxRegionInput` — the input's rules.
+
+### `saveStoreTaxSettings`
+
+Saves how the store's taxes are calculated; what the save leaves out stays.
+
+```ts
+saveStoreTaxSettings(client: DatabaseClient, userId: string, storeId: string, input: { readonly [Key in keyof TaxSettings]?: boolean | undefined }): Promise<TaxSettings>
+```
+
+- **File:** `packages/core/src/modules/checkout/taxes.ts:195`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `input`:** What changes.
+- **Returns:** The settings after the save.
+- **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql)
+
+### `selectTaxRegion`
+
+Picks the tax region an order's country is charged in, if it collects.
+
+```ts
+selectTaxRegion(regions: readonly Region[], country: string): Region | null
+```
+
+- **File:** `packages/core/src/modules/checkout/tax-rules.ts:108`
+- **Param `regions`:** The store's tax regions.
+- **Param `country`:** The order's country.
+- **Returns:** The region, or `null` when no tax is collected there.
+- **Calls:** [`checkout.describeTaxRegionStatus`](checkout.md#describetaxregionstatus)
+- **Called by:** —
+- **See:** `calculateTaxAmount` — the tax on an amount.

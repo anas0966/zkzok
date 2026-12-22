@@ -47,6 +47,8 @@ import { saveShippingZone } from '../src/modules/shipping/index.ts';
 import {
   saveStoreCheckoutSettings,
   saveStorePaymentSettings,
+  saveStoreTaxRegion,
+  saveStoreTaxSettings,
 } from '../src/modules/checkout/index.ts';
 import type { SignedInUser } from '../src/modules/identity/index.ts';
 import type { Mailer } from '../src/modules/mail/index.ts';
@@ -171,6 +173,7 @@ const target = {
   redirectId: '',
   domainId: '',
   shippingZoneId: '',
+  taxRegionId: '',
 };
 
 beforeAll(async () => {
@@ -355,6 +358,14 @@ beforeAll(async () => {
     rates: [{ name: 'Standard', price: 3000 }],
   });
   target.shippingZoneId = zone.id;
+  // A tax region and the tax settings (P4-03d): store_tax_regions, store_tax_settings.
+  const taxRegion = await saveStoreTaxRegion(client, tenantA.person.userId, storeId, null, {
+    country: 'JO',
+    taxName: 'GST',
+    rateBasisPoints: 1600,
+  });
+  target.taxRegionId = taxRegion.id;
+  await saveStoreTaxSettings(client, tenantA.person.userId, storeId, { pricesIncludeTax: true });
   // A sender email domain (P4-02c): store_sender_domains follows a primary custom domain; a
   // `.localhost` one connects at once with the local DNS and certificate.
   const local = await addStoreDomain(
@@ -593,6 +604,14 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { verifyStoreDomain(storeId: "${a.storeId}", id: "${target.domainId}") { id } }`,
   storePaymentSettings: () => `{ storePaymentSettings(storeId: "${a.storeId}") { codEnabled } }`,
   storeCheckoutSettings: () => `{ storeCheckoutSettings(storeId: "${a.storeId}") { orderNotes } }`,
+  storeTaxRegions: () => `{ storeTaxRegions(storeId: "${a.storeId}") { id } }`,
+  storeTaxSettings: () => `{ storeTaxSettings(storeId: "${a.storeId}") { pricesIncludeTax } }`,
+  saveStoreTaxRegion: () =>
+    `mutation { saveStoreTaxRegion(storeId: "${a.storeId}", regionId: "${target.taxRegionId}", input: { country: "JO", taxName: "x", rateBasisPoints: 1 }) { id } }`,
+  deleteStoreTaxRegion: () =>
+    `mutation { deleteStoreTaxRegion(storeId: "${a.storeId}", regionId: "${target.taxRegionId}") }`,
+  saveStoreTaxSettings: () =>
+    `mutation { saveStoreTaxSettings(storeId: "${a.storeId}", input: { pricesIncludeTax: false }) { pricesIncludeTax } }`,
   storeShippingZones: () => `{ storeShippingZones(storeId: "${a.storeId}") { id } }`,
   saveShippingZone: () =>
     `mutation { saveShippingZone(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}", input: { name: "x", countries: ["JO"], rates: [{ name: "x", price: 1 }] }) { id } }`,

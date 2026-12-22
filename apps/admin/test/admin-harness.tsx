@@ -11,6 +11,7 @@ import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
 import { answerSalesGraphql } from './fake-sales.ts';
 import { answerShippingGraphql } from './fake-shipping.ts';
+import { answerTaxGraphql } from './fake-taxes.ts';
 import { answerDomainGraphql } from './fake-domains.ts';
 import { answerOnlineStoreGraphql } from './fake-online-store.ts';
 
@@ -73,6 +74,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
     stores.find((candidate) => candidate.id === variables['id']) ?? stores[0],
   );
   if (theme) return theme;
+  // The taxes screen (P4-03d), against the fake taxes.
+  const taxes = answerTaxGraphql(query, variables);
+  if (taxes) return taxes;
   // The shipping screen (P4-03c), against the fake zones.
   const shipping = answerShippingGraphql(query, variables);
   if (shipping) return shipping;
