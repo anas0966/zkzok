@@ -13776,6 +13776,7 @@
         "domains.readDomainsConfig",
         "jobs.readTemporalConfig",
         "media.readMediaConfig",
+        "notifications.readNotificationsConfig",
         "worker.startJobWorker"
       ]
     },
@@ -14963,6 +14964,8 @@
         "media.deleteMedia",
         "media.importMediaFromUrl",
         "media.requestMediaUpload",
+        "notifications.listNotificationSends",
+        "notifications.sendNotification",
         "online-store.createContentPage",
         "online-store.createMenu",
         "online-store.createRedirect",
@@ -21896,6 +21899,280 @@
       "calledBy": [
         "catalog.setProductMedia"
       ]
+    },
+    {
+      "id": "notifications.createEmailChannel",
+      "name": "createEmailChannel",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/channels.ts",
+      "line": 113,
+      "signature": "(mailer: Mailer): NotificationChannel",
+      "summary": "Builds the email channel over the platform's mailer (Mailpit locally, SES at launch).",
+      "params": [
+        {
+          "name": "mailer",
+          "description": "The SMTP mailer."
+        }
+      ],
+      "returns": "The channel.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.createNotificationChannels"
+      ]
+    },
+    {
+      "id": "notifications.createLocalMessageChannel",
+      "name": "createLocalMessageChannel",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/channels.ts",
+      "line": 84,
+      "signature": "(mailer: Mailer, name: 'whatsapp' | 'sms'): NotificationChannel",
+      "summary": "Builds the local WhatsApp or SMS channel: each message becomes an email to Mailpit at `<number>@whatsapp.local` (or `sms.local`), its text the message's text, so development and tests read it like any other email. Never used in production.",
+      "params": [
+        {
+          "name": "mailer",
+          "description": "The SMTP mailer pointing at Mailpit."
+        },
+        {
+          "name": "name",
+          "description": "`whatsapp` or `sms`."
+        }
+      ],
+      "returns": "The channel.",
+      "throws": [],
+      "see": [
+        {
+          "target": "waitForEmail",
+          "reason": "reads it in tests."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "notifications.createNotificationChannels"
+      ]
+    },
+    {
+      "id": "notifications.createMetaWhatsappChannel",
+      "name": "createMetaWhatsappChannel",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/meta-whatsapp.ts",
+      "line": 41,
+      "signature": "(options: MetaWhatsappOptions): NotificationChannel",
+      "summary": "Builds the WhatsApp channel over the Cloud API.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Version, phone number id, token and fetch."
+        }
+      ],
+      "returns": "The channel.",
+      "throws": [
+        "NotificationSendError from `send`: permanent for the documented codes above (and a message without a template), temporary otherwise."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.createNotificationChannels"
+      ]
+    },
+    {
+      "id": "notifications.createNotificationChannels",
+      "name": "createNotificationChannels",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/config.ts",
+      "line": 69,
+      "signature": "(config: NotificationsConfig, mailer: Mailer): NotificationChannel[]",
+      "summary": "Builds the channels the settings choose: WhatsApp, SMS and email.",
+      "params": [
+        {
+          "name": "config",
+          "description": "From `readNotificationsConfig`."
+        },
+        {
+          "name": "mailer",
+          "description": "The platform's mailer (email, and the local inbox)."
+        }
+      ],
+      "returns": "The channels, for `sendNotification`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "notifications.createEmailChannel",
+        "notifications.createLocalMessageChannel",
+        "notifications.createMetaWhatsappChannel"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "notifications.hashNotificationRecipient",
+      "name": "hashNotificationRecipient",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/rules.ts",
+      "line": 63,
+      "signature": "(recipient: string): string",
+      "summary": "Hashes a recipient for counting sends without keeping the address: the same address, in any letter case, gives the same hash.",
+      "params": [
+        {
+          "name": "recipient",
+          "description": "An E.164 number or an email address."
+        }
+      ],
+      "returns": "64 hexadecimal characters.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.sendNotification"
+      ]
+    },
+    {
+      "id": "notifications.listNotificationSends",
+      "name": "listNotificationSends",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/router.ts",
+      "line": 209,
+      "signature": "(client: DatabaseClient, storeId: string): Promise<NotificationSendEntry[]>",
+      "summary": "Lists a store's latest sends (at most 100), newest first.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Its log.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "notifications.maskEmailAddress",
+      "name": "maskEmailAddress",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/rules.ts",
+      "line": 51,
+      "signature": "(email: string): string",
+      "summary": "Masks an email address for the log: the first letter and the domain.",
+      "params": [
+        {
+          "name": "email",
+          "description": "The address."
+        }
+      ],
+      "returns": "E.g. `r•••@example.com`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "notifications.maskPhoneNumber",
+      "name": "maskPhoneNumber",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/rules.ts",
+      "line": 41,
+      "signature": "(phone: string): string",
+      "summary": "Masks a phone number for the log: its country code (up to 3 digits) and last 4 digits.",
+      "params": [
+        {
+          "name": "phone",
+          "description": "An E.164 number."
+        }
+      ],
+      "returns": "E.g. `+962•••••4567`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "notifications.normalizePhoneNumber",
+      "name": "normalizePhoneNumber",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/rules.ts",
+      "line": 29,
+      "signature": "(text: string): string | null",
+      "summary": "Reads an international phone number as typed: spaces, dashes, dots and brackets are dropped, Arabic digits become Western, and a leading `00` becomes `+`. Local formats (a leading 0) need the country and are refused here.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The number as typed."
+        }
+      ],
+      "returns": "The E.164 number, or `null` when it is not one.",
+      "throws": [],
+      "see": [
+        {
+          "target": "convertEasternDigits",
+          "reason": "Arabic digits."
+        }
+      ],
+      "calls": [
+        "stores.convertEasternDigits"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "notifications.readNotificationsConfig",
+      "name": "readNotificationsConfig",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/config.ts",
+      "line": 40,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): NotificationsConfig",
+      "summary": "Reads the notifications' settings; Meta needs its version, phone number id and token.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The settings.",
+      "throws": [
+        "ConfigError when they are invalid or Meta's are incomplete."
+      ],
+      "see": [],
+      "calls": [
+        "config.loadConfig"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "notifications.sendNotification",
+      "name": "sendNotification",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/router.ts",
+      "line": 128,
+      "signature": "(deps: NotificationRouterDeps, request: NotificationRequest): Promise<NotificationResult>",
+      "summary": "Sends a notification on the first requested channel that delivers. Every attempt, failed or not, is logged masked; the message itself is never stored.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "Database and channels."
+        },
+        {
+          "name": "request",
+          "description": "Store, purpose, recipient, channels in order, message and limit."
+        }
+      ],
+      "returns": "The channel that delivered, and the provider's id.",
+      "throws": [
+        "NotificationLimitError when the person was sent this purpose too often.",
+        "NotificationSendError when no channel delivered (`permanent` when none could)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "notifications.hashNotificationRecipient"
+      ],
+      "calledBy": []
     },
     {
       "id": "online-store.buildImageSources",
@@ -28913,6 +29190,38 @@
       ]
     },
     {
+      "id": "stores.convertEasternDigits",
+      "name": "convertEasternDigits",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/money.ts",
+      "line": 42,
+      "signature": "(text: string): string",
+      "summary": "Turns Arabic-Indic and Extended Arabic-Indic digits (\"١٢٣\", \"۱۲۳\") into Western ones, leaving everything else as it is.",
+      "params": [
+        {
+          "name": "text",
+          "description": "Text as typed."
+        }
+      ],
+      "returns": "The same text with Western digits.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseDecimalUnits",
+          "reason": "numbers."
+        },
+        {
+          "target": "normalizePhoneNumber",
+          "reason": "phone numbers."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "notifications.normalizePhoneNumber",
+        "stores.parseDecimalUnits"
+      ]
+    },
+    {
       "id": "stores.createStore",
       "name": "createStore",
       "module": "stores",
@@ -29058,7 +29367,7 @@
       "name": "formatDecimalUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 79,
+      "line": 89,
       "signature": "(value: number, digits: number): string",
       "summary": "Writes an integer of a smallest unit as plain decimal text (\"0.350\" for 350 grams in kg).",
       "params": [
@@ -29089,7 +29398,7 @@
       "name": "formatMinorAmount",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 107,
+      "line": 117,
       "signature": "(locale: SupportedLocale, minor: number, currency: StoreCurrency): string",
       "summary": "Formats an amount in minor units for display (the admin's screens, the storefront's `money` filter).",
       "params": [
@@ -29128,7 +29437,7 @@
       "name": "formatMinorRange",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 130,
+      "line": 140,
       "signature": "(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string",
       "summary": "Formats a price, or a range when variants differ (\"JOD 25.000 – JOD 27.500\").",
       "params": [
@@ -29165,7 +29474,7 @@
       "name": "formatMinorUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 93,
+      "line": 103,
       "signature": "(minor: number, currency: StoreCurrency): string",
       "summary": "Writes an amount in minor units as plain decimal text with the currency's digits (\"12.50\"), for inputs and exports; for display use `formatCurrency` from `@zkzok/i18n`.",
       "params": [
@@ -29292,7 +29601,7 @@
       "name": "parseDecimalUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 44,
+      "line": 57,
       "signature": "(text: string, digits: number, max: number): number | null",
       "summary": "Reads a typed decimal (\"12.5\", \"١٢٫٥\") as an integer of its smallest unit, given how many decimal digits that unit has (3 for grams typed in kilograms). Only plain decimals are accepted: no sign, grouping, exponent, or more digits than allowed (refused, never rounded).",
       "params": [
@@ -29317,7 +29626,9 @@
           "reason": "for amounts of money."
         }
       ],
-      "calls": [],
+      "calls": [
+        "stores.convertEasternDigits"
+      ],
       "calledBy": [
         "stores.parseMinorUnits"
       ]
@@ -29327,7 +29638,7 @@
       "name": "parseMinorUnits",
       "module": "stores",
       "file": "packages/core/src/modules/stores/money.ts",
-      "line": 67,
+      "line": 77,
       "signature": "(text: string, currency: StoreCurrency): number | null",
       "summary": "Reads a typed amount (\"12.5\", \"١٢٫٥\") as an integer in the currency's minor unit, with no more digits than the currency has.",
       "params": [
@@ -32273,6 +32584,11 @@
       "config",
       "core",
       "db"
+    ],
+    "notifications": [
+      "config",
+      "db",
+      "stores"
     ],
     "online-store": [
       "audit",

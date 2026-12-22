@@ -31,6 +31,19 @@ export const MAX_MINOR_AMOUNT = 1_000_000_000_000;
 const EASTERN_DIGITS = /[٠-٩۰-۹]/gu;
 
 /**
+ * Turns Arabic-Indic and Extended Arabic-Indic digits ("١٢٣", "۱۲۳") into Western ones, leaving
+ * everything else as it is.
+ *
+ * @param text - Text as typed.
+ * @returns The same text with Western digits.
+ * @see parseDecimalUnits - numbers.
+ * @see normalizePhoneNumber - phone numbers.
+ */
+export function convertEasternDigits(text: string): string {
+  return text.replace(EASTERN_DIGITS, (digit) => String((digit.codePointAt(0) ?? 0) & 0xf));
+}
+
+/**
  * Reads a typed decimal ("12.5", "١٢٫٥") as an integer of its smallest unit, given how many
  * decimal digits that unit has (3 for grams typed in kilograms). Only plain decimals are
  * accepted: no sign, grouping, exponent, or more digits than allowed (refused, never rounded).
@@ -42,10 +55,7 @@ const EASTERN_DIGITS = /[٠-٩۰-۹]/gu;
  * @see parseMinorUnits - for amounts of money.
  */
 export function parseDecimalUnits(text: string, digits: number, max: number): number | null {
-  const normalized = text
-    .trim()
-    .replace(EASTERN_DIGITS, (digit) => String((digit.codePointAt(0) ?? 0) & 0xf))
-    .replace('٫', '.');
+  const normalized = convertEasternDigits(text.trim()).replace('٫', '.');
   const match = /^(?<whole>\d*)(?:\.(?<fraction>\d+))?$/u.exec(normalized);
   const whole = match?.groups?.['whole'] ?? '';
   const fraction = match?.groups?.['fraction'] ?? '';

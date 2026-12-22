@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-29 functions · calls into: accounts, audit, core, db, i18n
+30 functions · calls into: accounts, audit, core, db, i18n
 
 ### `archiveStore`
 
@@ -88,6 +88,22 @@ chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: 
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`core.createSetUpStore`](core.md#createsetupstore)
 
+### `convertEasternDigits`
+
+Turns Arabic-Indic and Extended Arabic-Indic digits ("١٢٣", "۱۲۳") into Western ones, leaving everything else as it is.
+
+```ts
+convertEasternDigits(text: string): string
+```
+
+- **File:** `packages/core/src/modules/stores/money.ts:42`
+- **Param `text`:** Text as typed.
+- **Returns:** The same text with Western digits.
+- **Calls:** —
+- **Called by:** [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber), [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
+- **See:** `parseDecimalUnits` — numbers.
+- **See:** `normalizePhoneNumber` — phone numbers.
+
 ### `createStore`
 
 Screen 03: creates a store, and the person's first account when they have none. The address is claimed in the same transaction as the store.
@@ -163,7 +179,7 @@ Writes an integer of a smallest unit as plain decimal text ("0.350" for 350 gram
 formatDecimalUnits(value: number, digits: number): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:79`
+- **File:** `packages/core/src/modules/stores/money.ts:89`
 - **Param `value`:** The integer (non-negative).
 - **Param `digits`:** Decimal digits of the smallest unit.
 - **Returns:** The decimal text.
@@ -179,7 +195,7 @@ Formats an amount in minor units for display (the admin's screens, the storefron
 formatMinorAmount(locale: SupportedLocale, minor: number, currency: StoreCurrency): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:107`
+- **File:** `packages/core/src/modules/stores/money.ts:117`
 - **Param `locale`:** The language shown.
 - **Param `minor`:** The amount in minor units.
 - **Param `currency`:** Its currency (ISO 4217).
@@ -196,7 +212,7 @@ Formats a price, or a range when variants differ ("JOD 25.000 – JOD 27.500").
 formatMinorRange(locale: SupportedLocale, min: number, max: number, currency: StoreCurrency): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:130`
+- **File:** `packages/core/src/modules/stores/money.ts:140`
 - **Param `locale`:** The language shown.
 - **Param `min`:** The lowest price, in minor units.
 - **Param `max`:** The highest price, in minor units.
@@ -213,7 +229,7 @@ Writes an amount in minor units as plain decimal text with the currency's digits
 formatMinorUnits(minor: number, currency: StoreCurrency): string
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:93`
+- **File:** `packages/core/src/modules/stores/money.ts:103`
 - **Param `minor`:** The amount in minor units (a non-negative integer).
 - **Param `currency`:** Its currency.
 - **Returns:** The decimal text.
@@ -275,12 +291,12 @@ Reads a typed decimal ("12.5", "١٢٫٥") as an integer of its smallest unit, g
 parseDecimalUnits(text: string, digits: number, max: number): number | null
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:44`
+- **File:** `packages/core/src/modules/stores/money.ts:57`
 - **Param `text`:** The number as typed.
 - **Param `digits`:** Decimal digits of the smallest unit.
 - **Param `max`:** The largest value accepted, in the smallest unit.
 - **Returns:** The integer, or `null` when not a valid number.
-- **Calls:** —
+- **Calls:** [`stores.convertEasternDigits`](stores.md#converteasterndigits)
 - **Called by:** [`stores.parseMinorUnits`](stores.md#parseminorunits)
 - **See:** `parseMinorUnits` — for amounts of money.
 
@@ -292,7 +308,7 @@ Reads a typed amount ("12.5", "١٢٫٥") as an integer in the currency's minor 
 parseMinorUnits(text: string, currency: StoreCurrency): number | null
 ```
 
-- **File:** `packages/core/src/modules/stores/money.ts:67`
+- **File:** `packages/core/src/modules/stores/money.ts:77`
 - **Param `text`:** The amount as typed.
 - **Param `currency`:** Its currency.
 - **Returns:** The amount in minor units, or `null` when not a valid amount.

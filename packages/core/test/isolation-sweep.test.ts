@@ -42,6 +42,7 @@ import {
   saveStoreInventorySettings,
 } from '../src/modules/inventory/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
+import { sendNotification } from '../src/modules/notifications/index.ts';
 import type { SignedInUser } from '../src/modules/identity/index.ts';
 import type { Mailer } from '../src/modules/mail/index.ts';
 import { createAccessEvaluator, listAccountRoles } from '../src/modules/permissions/index.ts';
@@ -307,6 +308,20 @@ beforeAll(async () => {
   });
   target.redirectId = redirect.id;
   await recordRedirectVisit(client, storeId, redirect.id);
+  // A notification sent (P4-02b): notification_sends, through a channel that delivers nowhere.
+  await sendNotification(
+    {
+      client,
+      channels: [{ name: 'sms', send: () => Promise.resolve({ providerMessageId: 'sweep' }) }],
+    },
+    {
+      storeId,
+      purpose: 'codConfirmation',
+      recipient: { phone: '+962790000001' },
+      channels: ['sms'],
+      message: { locale: 'ar', text: 'sweep' },
+    },
+  );
   await saveStorePreferences(client, tenantA.person.userId, storeId, {
     password: 'sweep-password',
     trackers: [{ provider: 'ga4', trackerId: 'G-SWEEP1234', enabled: true }],

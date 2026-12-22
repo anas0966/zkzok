@@ -330,6 +330,20 @@
       "when": 1797900468648,
       "tag": "0046_event_outbox_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797902924781,
+      "tag": "0047_notification_sends",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797902926911,
+      "tag": "0048_notification_sends_functions",
+      "breakpoints": true
     }
   ]
 }
