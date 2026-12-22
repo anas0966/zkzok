@@ -21,6 +21,7 @@ import { client, createCatalogStore } from './store-harness.ts';
 const UNWATCHED_TABLES = [
   'background_jobs',
   'inventory_movements',
+  'outbox_events',
   'product_imports',
   'store_access',
   'store_redirect_hits',

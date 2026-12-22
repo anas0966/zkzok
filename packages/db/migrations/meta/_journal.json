@@ -316,6 +316,20 @@
       "when": 1797804969674,
       "tag": "0044_online_store_permission_area",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797900466029,
+      "tag": "0045_event_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797900468648,
+      "tag": "0046_event_outbox_functions",
+      "breakpoints": true
     }
   ]
 }

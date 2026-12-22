@@ -12,6 +12,11 @@ export {
 export { POSTGRES_URL, readDatabaseConfig, type DatabaseConfig } from './config.ts';
 export { runMigrations } from './migrate.ts';
 export {
+  startNotifiedPasses,
+  type NotifiedPasses,
+  type NotifiedPassesOptions,
+} from './notified-passes.ts';
+export {
   runInPublicStoreContext,
   runInTenantContext,
   runInTransaction,

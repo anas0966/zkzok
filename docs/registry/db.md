@@ -2,7 +2,7 @@
 
 # Module `db`
 
-19 functions · calls into: config
+20 functions · calls into: config
 
 ### `assertTenantIsolation`
 
@@ -309,3 +309,18 @@ runMigrations(ownerUrl: string, migrationsFolder: string, journalSchema = 'drizz
 - **Calls:** [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient)
 - **Called by:** [`db.migrateDatabaseForTests`](db.md#migratedatabasefortests)
 - **See:** `createDatabaseClient` — the connection used.
+
+### `startNotifiedPasses`
+
+Starts the loop. Passes never overlap: a notification during a pass asks for one more after it, however many arrive.
+
+```ts
+startNotifiedPasses(client: DatabaseClient, options: NotifiedPassesOptions): Promise<NotifiedPasses>
+```
+
+- **File:** `packages/db/src/notified-passes.ts:35`
+- **Param `client`:** The database client (its pool listens).
+- **Param `options`:** Channel, sweep interval, the pass and the logger.
+- **Returns:** The loop, to stop on shutdown.
+- **Calls:** —
+- **Called by:** [`events.startOutboxDispatcher`](events.md#startoutboxdispatcher), [`online-store.startStorefrontCachePublisher`](online-store.md#startstorefrontcachepublisher)

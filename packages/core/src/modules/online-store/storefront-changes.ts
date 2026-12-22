@@ -7,7 +7,7 @@
  * @module online-store
  */
 import { randomBytes } from 'node:crypto';
-import type { DatabaseClient } from '@zkzok/db';
+import { startNotifiedPasses, type DatabaseClient, type NotifiedPasses } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import { listStoreHosts, type StoreHostList } from '../domains/index.ts';
 
@@ -156,60 +156,33 @@ export async function publishStorefrontVersions(
 }
 
 /** A running publisher. */
-export interface StorefrontCachePublisher {
-  /** Stops listening and waits for the pass in progress. */
-  readonly stop: () => Promise<void>;
-}
+export type StorefrontCachePublisher = NotifiedPasses;
 
 /** Seconds between passes when no notification arrives (a lost one, a restart). */
 const SWEEP_SECONDS = 30;
 
 /**
  * Starts publishing versions: a pass on each trigger notification and every 30 seconds.
- * Passes never overlap; a notification during a pass asks for one more after it. A failed
- * pass is logged and retried by the next one.
+ * Passes never overlap; a failed pass is logged and retried by the next one.
  *
  * @param client - The database client.
  * @param target - The Worker and its token.
  * @param log - Where failures go (the worker's logger).
  * @returns The publisher.
  * @see publishStorefrontVersions - one pass.
+ * @see startNotifiedPasses - the loop.
  */
-export async function startStorefrontCachePublisher(
+export function startStorefrontCachePublisher(
   client: DatabaseClient,
   target: StorefrontCacheTarget,
   log: (message: string) => void = console.error,
 ): Promise<StorefrontCachePublisher> {
-  let running: Promise<void> | null = null;
-  let again = false;
-  let stopped = false;
-  const runPass = (): void => {
-    if (stopped) return;
-    if (running) {
-      again = true;
-      return;
-    }
-    running = publishStorefrontVersions(client, target)
-      .then(() => undefined)
-      .catch((error: unknown) => {
-        log(`storefront cache: ${error instanceof Error ? error.message : String(error)}`);
-      })
-      .finally(() => {
-        running = null;
-        if (again) {
-          again = false;
-          runPass();
-        }
-      });
-  };
-  const listener = await client.pool.listen(STOREFRONT_CHANGE_CHANNEL, runPass, runPass);
-  const timer = setInterval(runPass, SWEEP_SECONDS * 1000);
-  return {
-    stop: async () => {
-      stopped = true;
-      clearInterval(timer);
-      await listener.unlisten();
-      await running;
+  return startNotifiedPasses(client, {
+    channel: STOREFRONT_CHANGE_CHANNEL,
+    sweepSeconds: SWEEP_SECONDS,
+    runPass: () => publishStorefrontVersions(client, target),
+    log: (error) => {
+      log(`storefront cache: ${error instanceof Error ? error.message : String(error)}`);
     },
-  };
+  });
 }

@@ -11,6 +11,7 @@
     "./catalog": "./src/modules/catalog/index.ts",
     "./catalog/rules": "./src/modules/catalog/rules.ts",
     "./domains": "./src/modules/domains/index.ts",
+    "./events": "./src/modules/events/index.ts",
     "./graphql": "./src/graphql/index.ts",
     "./identity": "./src/modules/identity/index.ts",
     "./identity/password-policy": "./src/modules/identity/password-policy.ts",

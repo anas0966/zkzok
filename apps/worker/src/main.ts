@@ -8,6 +8,11 @@ import { loadConfig } from '@zkzok/config';
 import { readTemporalConfig } from '@zkzok/core/jobs';
 import { createS3MediaStorage, readMediaConfig } from '@zkzok/core/media';
 import { readDomainsConfig, startDomainChecker } from '@zkzok/core/domains';
+import {
+  disableOutboxConsumersExcept,
+  startOutboxDispatcher,
+  type OutboxConsumer,
+} from '@zkzok/core/events';
 import { startStorefrontCachePublisher } from '@zkzok/core/online-store';
 import { createJobWorker } from '@zkzok/core/worker';
 import { POSTGRES_URL, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
@@ -15,8 +20,8 @@ import { z } from 'zod';
 
 /**
  * Starts the worker: reads the configuration, opens the database, connects to Temporal, starts
- * the storefront cache publisher (P3-07) and the domain checks (P3-08a), and runs until a
- * stop signal.
+ * the storefront cache publisher (P3-07), the domain checks (P3-08a) and the event dispatcher
+ * (P4-02a), and runs until a stop signal.
  *
  * @param environment - Usually `process.env`.
  * @returns Resolves once the worker has stopped and its clients are closed.
@@ -24,6 +29,7 @@ import { z } from 'zod';
  * @see createJobWorker - the worker.
  * @see startStorefrontCachePublisher - the page-cache versions and hosts.
  * @see startDomainChecker - the pending domains.
+ * @see startOutboxDispatcher - the events' consumers.
  */
 export async function startJobWorker(
   environment: Readonly<Record<string, string | undefined>>,
@@ -58,6 +64,13 @@ export async function startJobWorker(
     );
   // Pending domains are checked every few minutes (P3-08a, ADR-0026).
   const stopDomainChecks = startDomainChecker({ database, ...domains });
+  // The events' consumers (P4-02a, ADR-0028); the order and notification ones join in P4-05/09.
+  const consumers: OutboxConsumer[] = [];
+  await disableOutboxConsumersExcept(
+    database,
+    consumers.map((consumer) => consumer.name),
+  );
+  const dispatcher = await startOutboxDispatcher(database, consumers);
   const stop = (): void => {
     worker.shutdown();
   };
@@ -67,6 +80,7 @@ export async function startJobWorker(
     await worker.run();
   } finally {
     await publisher?.stop();
+    await dispatcher.stop();
     await stopDomainChecks();
     await Promise.allSettled([connection.close(), closeDatabaseClient(database)]);
   }

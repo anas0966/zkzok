@@ -15095,6 +15095,33 @@
       ]
     },
     {
+      "id": "db.startNotifiedPasses",
+      "name": "startNotifiedPasses",
+      "module": "db",
+      "file": "packages/db/src/notified-passes.ts",
+      "line": 35,
+      "signature": "(client: DatabaseClient, options: NotifiedPassesOptions): Promise<NotifiedPasses>",
+      "summary": "Starts the loop. Passes never overlap: a notification during a pass asks for one more after it, however many arrive.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (its pool listens)."
+        },
+        {
+          "name": "options",
+          "description": "Channel, sweep interval, the pass and the logger."
+        }
+      ],
+      "returns": "The loop, to stop on shutdown.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "events.startOutboxDispatcher",
+        "online-store.startStorefrontCachePublisher"
+      ]
+    },
+    {
       "id": "dependency-freshness.checkDependencyFreshness",
       "name": "checkDependencyFreshness",
       "module": "dependency-freshness",
@@ -16730,6 +16757,353 @@
       ],
       "calledBy": [
         "domains.registerDomainGraphql"
+      ]
+    },
+    {
+      "id": "events.calculateOutboxRetryAt",
+      "name": "calculateOutboxRetryAt",
+      "module": "events",
+      "file": "packages/core/src/modules/events/rules.ts",
+      "line": 44,
+      "signature": "(attempts: number, eventCreatedAt: Date, now: Date): Date | null",
+      "summary": "Works out when a failed delivery is tried again: 30 seconds after the first failure, then longer, up to every hour; never once 48 hours have passed since the event.",
+      "params": [
+        {
+          "name": "attempts",
+          "description": "How many attempts were made, the failed one included (1 or more)."
+        },
+        {
+          "name": "eventCreatedAt",
+          "description": "When the event was written."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The next attempt's time, or `null` to give up.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "events.runOutboxConsumerPass"
+      ]
+    },
+    {
+      "id": "events.deleteSettledOutboxEvents",
+      "name": "deleteSettledOutboxEvents",
+      "module": "events",
+      "file": "packages/core/src/modules/events/service.ts",
+      "line": 209,
+      "signature": "(client: DatabaseClient, days: number): Promise<number>",
+      "summary": "Deletes settled events (all their deliveries delivered or failed) older than some days.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "days",
+          "description": "Age in days."
+        }
+      ],
+      "returns": "How many events were deleted.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "events.startOutboxDispatcher"
+      ]
+    },
+    {
+      "id": "events.disableOutboxConsumersExcept",
+      "name": "disableOutboxConsumersExcept",
+      "module": "events",
+      "file": "packages/core/src/modules/events/service.ts",
+      "line": 100,
+      "signature": "(client: DatabaseClient, kept: readonly string[]): Promise<number>",
+      "summary": "Stops new deliveries for every consumer not in the list (one the worker no longer has). Their pending deliveries stay as they are.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "kept",
+          "description": "The consumers the worker runs."
+        }
+      ],
+      "returns": "How many were retired.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "events.isOutboxEventKind",
+      "name": "isOutboxEventKind",
+      "module": "events",
+      "file": "packages/core/src/modules/events/rules.ts",
+      "line": 31,
+      "signature": "(kind: string): boolean",
+      "summary": "Tells whether a text is a valid event kind.",
+      "params": [
+        {
+          "name": "kind",
+          "description": "The text."
+        }
+      ],
+      "returns": "Whether it is.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "events.recordOutboxEvent"
+      ]
+    },
+    {
+      "id": "events.listOutboxDeliveries",
+      "name": "listOutboxDeliveries",
+      "module": "events",
+      "file": "packages/core/src/modules/events/service.ts",
+      "line": 180,
+      "signature": "(client: DatabaseClient, consumer: string): Promise<OutboxDeliveryState[]>",
+      "summary": "Lists a consumer's latest deliveries (at most 500), newest first.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "consumer",
+          "description": "The consumer's name."
+        }
+      ],
+      "returns": "Their states.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "events.recordOutboxDeliveryResult",
+      "name": "recordOutboxDeliveryResult",
+      "module": "events",
+      "file": "packages/core/src/modules/events/service.ts",
+      "line": 162,
+      "signature": "(client: DatabaseClient, deliveryId: number, failure: string | null, retryAt: Date | null = null): Promise<void>",
+      "summary": "Finishes a claimed delivery: delivered when there is no failure, tried again at `retryAt` after a failure, or failed for good when there is no retry time.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "deliveryId",
+          "description": "The delivery."
+        },
+        {
+          "name": "failure",
+          "description": "Why it failed (a code or short reason, no personal data), or `null`."
+        },
+        {
+          "name": "retryAt",
+          "description": "When to try again; `null` with a failure gives up."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "events.runOutboxConsumerPass"
+      ]
+    },
+    {
+      "id": "events.recordOutboxEvent",
+      "name": "recordOutboxEvent",
+      "module": "events",
+      "file": "packages/core/src/modules/events/service.ts",
+      "line": 55,
+      "signature": "(tx: TenantTransaction, storeId: string, event: OutboxEventInput): Promise<number>",
+      "summary": "Writes an event in the caller's transaction, with a delivery for each consumer that wants its kind: it commits or rolls back with the service's own changes.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The service's transaction (`runInTenantContext`), for `storeId`."
+        },
+        {
+          "name": "storeId",
+          "description": "The store the event belongs to; the database refuses another one."
+        },
+        {
+          "name": "event",
+          "description": "Kind and payload."
+        }
+      ],
+      "returns": "The event's id.",
+      "throws": [
+        "Error for a malformed kind, a payload too big, or another store."
+      ],
+      "see": [
+        {
+          "target": "reserveOutboxDeliveries",
+          "reason": "the worker's side."
+        }
+      ],
+      "calls": [
+        "events.isOutboxEventKind"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "events.registerOutboxConsumer",
+      "name": "registerOutboxConsumer",
+      "module": "events",
+      "file": "packages/core/src/modules/events/service.ts",
+      "line": 79,
+      "signature": "(client: DatabaseClient, name: string, kinds: readonly string[]): Promise<void>",
+      "summary": "Registers (or updates) a consumer and the kinds it wants: events written from now on get a delivery for it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "name",
+          "description": "The consumer's stable name, e.g. `order-emails`."
+        },
+        {
+          "name": "kinds",
+          "description": "The event kinds it handles."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "events.startOutboxDispatcher"
+      ]
+    },
+    {
+      "id": "events.reserveOutboxDeliveries",
+      "name": "reserveOutboxDeliveries",
+      "module": "events",
+      "file": "packages/core/src/modules/events/service.ts",
+      "line": 124,
+      "signature": "(client: DatabaseClient, consumer: string, maxCount: number, leaseSeconds = 300): Promise<OutboxDelivery[]>",
+      "summary": "Claims a consumer's due deliveries: each is the claimer's for the lease, then due again if not finished (a worker that died). Two workers never claim the same one.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "consumer",
+          "description": "The consumer's name."
+        },
+        {
+          "name": "maxCount",
+          "description": "At most this many (1–500)."
+        },
+        {
+          "name": "leaseSeconds",
+          "description": "How long a claim holds."
+        }
+      ],
+      "returns": "The deliveries, oldest first.",
+      "throws": [],
+      "see": [
+        {
+          "target": "recordOutboxDeliveryResult",
+          "reason": "after handling each."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "events.runOutboxConsumerPass"
+      ]
+    },
+    {
+      "id": "events.runOutboxConsumerPass",
+      "name": "runOutboxConsumerPass",
+      "module": "events",
+      "file": "packages/core/src/modules/events/dispatcher.ts",
+      "line": 77,
+      "signature": "(client: DatabaseClient, consumer: OutboxConsumer, now: () => Date = () => new Date()): Promise<OutboxPassResult>",
+      "summary": "Runs one pass of a consumer: claims its due deliveries and handles them one by one.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "consumer",
+          "description": "The consumer."
+        },
+        {
+          "name": "now",
+          "description": "The clock (tests pass their own)."
+        }
+      ],
+      "returns": "How many were delivered, retried and failed.",
+      "throws": [],
+      "see": [
+        {
+          "target": "startOutboxDispatcher",
+          "reason": "runs passes."
+        }
+      ],
+      "calls": [
+        "events.calculateOutboxRetryAt",
+        "events.recordOutboxDeliveryResult",
+        "events.reserveOutboxDeliveries"
+      ],
+      "calledBy": [
+        "events.startOutboxDispatcher"
+      ]
+    },
+    {
+      "id": "events.startOutboxDispatcher",
+      "name": "startOutboxDispatcher",
+      "module": "events",
+      "file": "packages/core/src/modules/events/dispatcher.ts",
+      "line": 125,
+      "signature": "(client: DatabaseClient, consumers: readonly OutboxConsumer[], log: (message: string) => void = console.error): Promise<NotifiedPasses>",
+      "summary": "Registers the consumers and starts dispatching: a pass for every consumer on each new event and every 10 seconds, then prunes settled events older than 7 days.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "consumers",
+          "description": "The worker's consumers."
+        },
+        {
+          "name": "log",
+          "description": "Where failures go (the worker's logger)."
+        }
+      ],
+      "returns": "The dispatcher, to stop on shutdown.",
+      "throws": [],
+      "see": [
+        {
+          "target": "disableOutboxConsumersExcept",
+          "reason": "for consumers the worker no longer has."
+        }
+      ],
+      "calls": [
+        "db.startNotifiedPasses",
+        "events.deleteSettledOutboxEvents",
+        "events.registerOutboxConsumer",
+        "events.runOutboxConsumerPass"
+      ],
+      "calledBy": [
+        "worker.startJobWorker"
       ]
     },
     {
@@ -24483,9 +24857,9 @@
       "name": "startStorefrontCachePublisher",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/storefront-changes.ts",
-      "line": 178,
+      "line": 175,
       "signature": "(client: DatabaseClient, target: StorefrontCacheTarget, log: (message: string) => void = console.error): Promise<StorefrontCachePublisher>",
-      "summary": "Starts publishing versions: a pass on each trigger notification and every 30 seconds. Passes never overlap; a notification during a pass asks for one more after it. A failed pass is logged and retried by the next one.",
+      "summary": "Starts publishing versions: a pass on each trigger notification and every 30 seconds. Passes never overlap; a failed pass is logged and retried by the next one.",
       "params": [
         {
           "name": "client",
@@ -24506,9 +24880,14 @@
         {
           "target": "publishStorefrontVersions",
           "reason": "one pass."
+        },
+        {
+          "target": "startNotifiedPasses",
+          "reason": "the loop."
         }
       ],
       "calls": [
+        "db.startNotifiedPasses",
         "online-store.publishStorefrontVersions"
       ],
       "calledBy": [
@@ -31735,9 +32114,9 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 28,
+      "line": 34,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
-      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07) and the domain checks (P3-08a), and runs until a stop signal.",
+      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a) and the event dispatcher (P4-02a), and runs until a stop signal.",
       "params": [
         {
           "name": "environment",
@@ -31760,6 +32139,10 @@
         {
           "target": "startDomainChecker",
           "reason": "the pending domains."
+        },
+        {
+          "target": "startOutboxDispatcher",
+          "reason": "the events' consumers."
         }
       ],
       "calls": [
@@ -31769,6 +32152,8 @@
         "db.createDatabaseClient",
         "domains.readDomainsConfig",
         "domains.startDomainChecker",
+        "events.disableOutboxConsumersExcept",
+        "events.startOutboxDispatcher",
         "jobs.readTemporalConfig",
         "media.createS3MediaStorage",
         "media.readMediaConfig",
@@ -31848,6 +32233,9 @@
       "core",
       "db",
       "stores"
+    ],
+    "events": [
+      "db"
     ],
     "i18n": [],
     "identity": [
@@ -31934,6 +32322,7 @@
       "core",
       "db",
       "domains",
+      "events",
       "jobs",
       "media",
       "online-store"

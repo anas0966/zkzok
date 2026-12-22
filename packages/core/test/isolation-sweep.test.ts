@@ -120,9 +120,10 @@ async function listTenantTables(): Promise<TenantTable[]> {
   }));
 }
 
-// Tables no tenant reads, not even its own rows: the storefront's outbox (P3-07, ADR-0025),
-// read only by its owner's functions. The leak probes still run on them.
-const OWNER_ONLY_TABLES: readonly string[] = ['storefront_changes'];
+// Tables no tenant reads, not even its own rows: the storefront's outbox (P3-07, ADR-0025)
+// and the event outbox (P4-02a, ADR-0028), read only by their owner's functions. The leak
+// probes still run on them.
+const OWNER_ONLY_TABLES: readonly string[] = ['storefront_changes', 'outbox_events'];
 
 // The id a tenant table's owner column holds for a tenant.
 const readOwnerId = (tenant: Tenant, { column }: TenantTable) =>

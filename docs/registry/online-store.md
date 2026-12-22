@@ -1478,20 +1478,21 @@ setContentPagesPublished(client: DatabaseClient, userId: string, storeId: string
 
 ### `startStorefrontCachePublisher`
 
-Starts publishing versions: a pass on each trigger notification and every 30 seconds. Passes never overlap; a notification during a pass asks for one more after it. A failed pass is logged and retried by the next one.
+Starts publishing versions: a pass on each trigger notification and every 30 seconds. Passes never overlap; a failed pass is logged and retried by the next one.
 
 ```ts
 startStorefrontCachePublisher(client: DatabaseClient, target: StorefrontCacheTarget, log: (message: string) => void = console.error): Promise<StorefrontCachePublisher>
 ```
 
-- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:178`
+- **File:** `packages/core/src/modules/online-store/storefront-changes.ts:175`
 - **Param `client`:** The database client.
 - **Param `target`:** The Worker and its token.
 - **Param `log`:** Where failures go (the worker's logger).
 - **Returns:** The publisher.
-- **Calls:** [`online-store.publishStorefrontVersions`](online-store.md#publishstorefrontversions)
+- **Calls:** [`db.startNotifiedPasses`](db.md#startnotifiedpasses), [`online-store.publishStorefrontVersions`](online-store.md#publishstorefrontversions)
 - **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `publishStorefrontVersions` — one pass.
+- **See:** `startNotifiedPasses` — the loop.
 
 ### `translateContentPage`
 
