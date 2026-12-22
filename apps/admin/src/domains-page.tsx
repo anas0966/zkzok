@@ -3,10 +3,16 @@
  * with their type (primary, redirecting to it, connecting, free address) and certificate;
  * connecting a domain in a dialog; for each domain still connecting, the DNS records to add
  * with what the last check found, its step, and "Verify now"; making a domain primary and
- * removing one. Those who may only view see it all without the actions.
+ * removing one; sender email authentication for the primary custom domain (P4-02c). Those
+ * who may only view see it all without the actions.
  * @module admin
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+} from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { hasAccess } from '@zkzok/core/permissions/catalog';
 import { I18nScope, useI18n } from '@zkzok/i18n/react';
@@ -41,9 +47,11 @@ import {
   buildDomainsQueryKey,
   submitDomainRemoval,
   requestDomainCheck,
+  requestSenderDomainCheck,
   requestStoreDomains,
   submitPrimaryDomain,
   submitStoreDomain,
+  type SenderDomainRecord,
   type StoreDomainRecord,
 } from './domains-api.ts';
 import { GraphqlRequestError } from './graphql-client.ts';
@@ -351,6 +359,9 @@ function DomainSettings(): React.JSX.Element {
         {pending.map((domain) => (
           <DomainSetupCard key={domain.id} storeId={storeId} domain={domain} canEdit={canEdit} />
         ))}
+        {list.data?.sender && (
+          <SenderEmailCard storeId={storeId} sender={list.data.sender} canEdit={canEdit} />
+        )}
       </ListStates>
 
       <ConnectDomainDialog
@@ -420,18 +431,70 @@ function DomainSetupCard({
   readonly canEdit: boolean;
 }): React.JSX.Element {
   const { t } = useI18n<DomainsCatalog>();
+  const verify = useRecordsCheck(
+    storeId,
+    () => requestDomainCheck(storeId, domain.id),
+    (checked) =>
+      checked.status === 'active'
+        ? { done: true, title: t('admin.domains.setup.connected', { name: checked.hostname }) }
+        : { done: false, title: t('admin.domains.setup.stillWaiting') },
+  );
+  return (
+    <Card id={`domain-setup-${domain.id}`}>
+      <CardHeader
+        title={t('admin.domains.setup.title', { name: domain.hostname })}
+        description={t('admin.domains.setup.description')}
+      >
+        <Badge variant="outline" className="self-start">
+          {t('admin.domains.setup.step', { step: readDomainStep(domain) })}
+        </Badge>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <DnsRecordsTable
+          label={t('admin.domains.setup.records', { name: domain.hostname })}
+          records={domain.records}
+          headings={{
+            type: t('admin.domains.setup.column.type'),
+            name: t('admin.domains.setup.column.name'),
+          }}
+          stateLabels={{
+            found: t('admin.domains.setup.state.found'),
+            missing: t('admin.domains.setup.state.missing'),
+          }}
+        />
+        <p className="flex items-start gap-2 text-body-small text-muted-foreground">
+          <Icon name="info" size={16} className="mt-0.5 shrink-0" />
+          {t('admin.domains.setup.note')}
+        </p>
+        {canEdit && <VerifyNowButton check={verify} />}
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * The "Verify now" mutation of a records card: asks the API to check, says the outcome in a
+ * toast (or that there were too many checks), and refreshes the domains.
+ *
+ * @param storeId - The store.
+ * @param request - The check.
+ * @param describe - The outcome's toast: whether it is done, and its title.
+ * @returns The mutation.
+ * @see VerifyNowButton - starts it.
+ */
+function useRecordsCheck<T>(
+  storeId: string,
+  request: () => Promise<T>,
+  describe: (checked: T) => { readonly done: boolean; readonly title: string },
+): UseMutationResult<T, Error, void> {
+  const { t } = useI18n<DomainsCatalog>();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const verify = useMutation({
-    mutationFn: () => requestDomainCheck(storeId, domain.id),
+  return useMutation({
+    mutationFn: request,
     onSuccess: async (checked) => {
-      showToast({
-        variant: checked.status === 'active' ? 'success' : 'info',
-        title:
-          checked.status === 'active'
-            ? t('admin.domains.setup.connected', { name: checked.hostname })
-            : t('admin.domains.setup.stillWaiting'),
-      });
+      const outcome = describe(checked);
+      showToast({ variant: outcome.done ? 'success' : 'info', title: outcome.title });
       await queryClient.invalidateQueries({ queryKey: buildDomainsQueryKey(storeId) });
     },
     onError: (error) => {
@@ -445,94 +508,189 @@ function DomainSetupCard({
       });
     },
   });
+}
+
+/**
+ * The records cards' "Verify now" button, disabled while a check runs.
+ *
+ * @param props - The check.
+ * @param props.check - From `useRecordsCheck`.
+ * @returns The button.
+ */
+function VerifyNowButton({
+  check,
+}: {
+  readonly check: { readonly isPending: boolean; readonly mutate: () => void };
+}): React.JSX.Element {
+  const { t } = useI18n<DomainsCatalog>();
+  return (
+    <Button
+      icon="refresh"
+      className="self-end"
+      disabled={check.isPending}
+      onClick={() => {
+        check.mutate();
+      }}
+    >
+      {t('admin.domains.setup.verify')}
+    </Button>
+  );
+}
+
+/** A DNS record row: what to add, and what the last check found. */
+interface DnsRecordRow {
+  readonly type: string;
+  readonly name: string;
+  readonly label: string;
+  readonly value: string;
+  readonly state: string;
+}
+
+/**
+ * The table of DNS records to add (46): type, name as panels ask for it, value, what the last
+ * check found, and a copy button. Shared by a connecting domain's card and the sender email
+ * card, which name their first columns and states as their designs do.
+ *
+ * @param props - The table's name, its records, and the words for its columns and states.
+ * @param props.label - The table's accessible name.
+ * @param props.records - The records.
+ * @param props.headings - The type and name columns' headings.
+ * @param props.stateLabels - The found and missing states' words.
+ * @returns The table.
+ */
+function DnsRecordsTable({
+  label,
+  records,
+  headings,
+  stateLabels,
+}: {
+  readonly label: string;
+  readonly records: readonly DnsRecordRow[];
+  readonly headings: { readonly type: string; readonly name: string };
+  readonly stateLabels: { readonly found: string; readonly missing: string };
+}): React.JSX.Element {
+  const { t } = useI18n<DomainsCatalog>();
+  const { showToast } = useToast();
   const copyValue = (value: string) => {
     void navigator.clipboard.writeText(value).then(() => {
       showToast({ variant: 'success', title: t('admin.domains.setup.copied') });
     });
   };
   return (
-    <Card id={`domain-setup-${domain.id}`}>
+    <Table label={label}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{headings.type}</TableHead>
+          <TableHead>{headings.name}</TableHead>
+          <TableHead>{t('admin.domains.setup.column.value')}</TableHead>
+          <TableHead>{t('admin.domains.setup.column.status')}</TableHead>
+          <TableHead className="w-12">
+            <span className="sr-only">{t('admin.domains.setup.column.value')}</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {records.map((record) => (
+          <TableRow key={`${record.type} ${record.name} ${record.value}`}>
+            <TableCell>
+              <Badge variant="secondary">{record.type}</Badge>
+            </TableCell>
+            <TableCell dir="ltr" className="text-start">
+              {record.label}
+            </TableCell>
+            <TableCell dir="ltr" className="max-w-64 break-all text-start">
+              {record.value}
+            </TableCell>
+            <TableCell>
+              {record.state === 'found' ? (
+                <Badge variant="success" icon="check">
+                  {stateLabels.found}
+                </Badge>
+              ) : (
+                <Badge variant={record.state === 'missing' ? 'warning' : 'outline'} icon="clock">
+                  {record.state === 'missing'
+                    ? stateLabels.missing
+                    : t('admin.domains.setup.state.unchecked')}
+                </Badge>
+              )}
+            </TableCell>
+            <TableCell>
+              <IconButton
+                icon="copy"
+                variant="ghost"
+                label={t('admin.domains.setup.copy', { name: record.type })}
+                onClick={() => {
+                  copyValue(record.value);
+                }}
+              />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+/**
+ * The sender email card (46, P4-02c): so order emails from the store's domain do not land in
+ * spam. Its SPF, DKIM and DMARC records with what the last check found, how many are still
+ * missing, and "Verify now" for those who may change settings.
+ *
+ * @param props - The store, its sender domain and whether the person may check it.
+ * @param props.storeId - The store.
+ * @param props.sender - The sender domain.
+ * @param props.canEdit - Whether the person may ask for a check.
+ * @returns The card.
+ */
+function SenderEmailCard({
+  storeId,
+  sender,
+  canEdit,
+}: {
+  readonly storeId: string;
+  readonly sender: SenderDomainRecord;
+  readonly canEdit: boolean;
+}): React.JSX.Element {
+  const { t } = useI18n<DomainsCatalog>();
+  const missing = sender.records.filter((record) => record.state !== 'found').length;
+  const verify = useRecordsCheck(
+    storeId,
+    () => requestSenderDomainCheck(storeId),
+    (checked) =>
+      checked.status === 'verified'
+        ? { done: true, title: t('admin.domains.sender.verified') }
+        : { done: false, title: t('admin.domains.setup.stillWaiting') },
+  );
+  return (
+    <Card id="sender-email">
       <CardHeader
-        title={t('admin.domains.setup.title', { name: domain.hostname })}
-        description={t('admin.domains.setup.description')}
+        title={t('admin.domains.sender.title')}
+        description={t('admin.domains.sender.description', { address: sender.address })}
       >
-        <Badge variant="outline" className="self-start">
-          {t('admin.domains.setup.step', { step: readDomainStep(domain) })}
-        </Badge>
+        {sender.status === 'verified' ? (
+          <Badge variant="success" icon="check" className="self-start">
+            {t('admin.domains.sender.state.found')}
+          </Badge>
+        ) : (
+          <Badge variant="warning" className="self-start">
+            {t('admin.domains.sender.missingCount', { count: missing })}
+          </Badge>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <Table label={t('admin.domains.setup.records', { name: domain.hostname })}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('admin.domains.setup.column.type')}</TableHead>
-              <TableHead>{t('admin.domains.setup.column.name')}</TableHead>
-              <TableHead>{t('admin.domains.setup.column.value')}</TableHead>
-              <TableHead>{t('admin.domains.setup.column.status')}</TableHead>
-              <TableHead className="w-12">
-                <span className="sr-only">{t('admin.domains.setup.column.value')}</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {domain.records.map((record) => (
-              <TableRow key={`${record.type} ${record.name} ${record.value}`}>
-                <TableCell>
-                  <Badge variant="secondary">{record.type}</Badge>
-                </TableCell>
-                <TableCell dir="ltr" className="text-start">
-                  {record.label}
-                </TableCell>
-                <TableCell dir="ltr" className="max-w-64 break-all text-start">
-                  {record.value}
-                </TableCell>
-                <TableCell>
-                  {record.state === 'found' ? (
-                    <Badge variant="success" icon="check">
-                      {t('admin.domains.setup.state.found')}
-                    </Badge>
-                  ) : (
-                    <Badge
-                      variant={record.state === 'missing' ? 'warning' : 'outline'}
-                      icon="clock"
-                    >
-                      {t(
-                        record.state === 'missing'
-                          ? 'admin.domains.setup.state.missing'
-                          : 'admin.domains.setup.state.unchecked',
-                      )}
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <IconButton
-                    icon="copy"
-                    variant="ghost"
-                    label={t('admin.domains.setup.copy', { name: record.type })}
-                    onClick={() => {
-                      copyValue(record.value);
-                    }}
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <p className="flex items-start gap-2 text-body-small text-muted-foreground">
-          <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-          {t('admin.domains.setup.note')}
-        </p>
-        {canEdit && (
-          <Button
-            icon="refresh"
-            className="self-end"
-            disabled={verify.isPending}
-            onClick={() => {
-              verify.mutate();
-            }}
-          >
-            {t('admin.domains.setup.verify')}
-          </Button>
-        )}
+        <DnsRecordsTable
+          label={t('admin.domains.sender.title')}
+          records={sender.records}
+          headings={{
+            type: t('admin.domains.sender.column.record'),
+            name: t('admin.domains.sender.column.host'),
+          }}
+          stateLabels={{
+            found: t('admin.domains.sender.state.found'),
+            missing: t('admin.domains.sender.state.missing'),
+          }}
+        />
+        {canEdit && sender.status !== 'verified' && <VerifyNowButton check={verify} />}
       </CardContent>
     </Card>
   );

@@ -51,5 +51,13 @@
   "admin.domains.setup.verify": "Verify now",
   "admin.domains.setup.connected": "{name} is connected.",
   "admin.domains.setup.stillWaiting": "Not all records are there yet. We keep checking.",
-  "admin.domains.readOnly": "You can view the domains only."
+  "admin.domains.readOnly": "You can view the domains only.",
+  "admin.domains.sender.title": "Sender email authentication",
+  "admin.domains.sender.description": "So order emails from {address} don’t land in spam",
+  "admin.domains.sender.column.record": "Record",
+  "admin.domains.sender.column.host": "Host",
+  "admin.domains.sender.state.found": "Verified",
+  "admin.domains.sender.state.missing": "Missing",
+  "admin.domains.sender.missingCount": "{count, plural, one {1 record missing} other {# records missing}}",
+  "admin.domains.sender.verified": "Sender email verified. Order emails will come from your domain."
 }

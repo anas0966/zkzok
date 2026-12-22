@@ -422,6 +422,11 @@ test('an owner connects a domain on screen 46 and makes it the store’s address
     .click();
   await page.getByRole('menuitem', { name: text['admin.domains.makePrimary'] }).click();
   await expect(row).toContainText(text['admin.domains.type.primary']);
+  // Sender email authentication follows the primary domain (P4-02c); local DNS answers its
+  // three records, so it is verified at once.
+  const sender = page.locator('#sender-email');
+  await expect(sender.getByText(text['admin.domains.sender.title'])).toBeVisible();
+  await expect(sender.getByText(text['admin.domains.sender.state.found'])).toHaveCount(4);
   await expectNoAccessibilityViolations(page, testInfo);
 
   // The store answers on the domain, and its free address leads there.

@@ -51,5 +51,13 @@
   "admin.domains.setup.verify": "تحقّق الآن",
   "admin.domains.setup.connected": "رُبط {name}.",
   "admin.domains.setup.stillWaiting": "لم تكتمل السجلات بعد. نواصل الفحص.",
-  "admin.domains.readOnly": "يمكنك الاطلاع على النطاقات فقط."
+  "admin.domains.readOnly": "يمكنك الاطلاع على النطاقات فقط.",
+  "admin.domains.sender.title": "توثيق بريد المرسل",
+  "admin.domains.sender.description": "لكي لا تصل رسائل الطلبات من {address} إلى البريد المزعج",
+  "admin.domains.sender.column.record": "السجل",
+  "admin.domains.sender.column.host": "المضيف",
+  "admin.domains.sender.state.found": "موثّق",
+  "admin.domains.sender.state.missing": "ناقص",
+  "admin.domains.sender.missingCount": "{count, plural, zero {لا سجلات ناقصة} one {سجل واحد ناقص} two {سجلان ناقصان} few {# سجلات ناقصة} many {# سجلًا ناقصًا} other {# سجل ناقص}}",
+  "admin.domains.sender.verified": "وُثّق بريد المرسل. ستخرج رسائل الطلبات من نطاقك."
 }

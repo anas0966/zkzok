@@ -2,7 +2,7 @@
 
 # Module `domains`
 
-16 functions · calls into: config, core, db, stores
+26 functions · calls into: config, core, db, stores
 
 ### `addStoreDomain`
 
@@ -12,7 +12,7 @@ Adds a domain to the store: normalized and checked, kept to this store across th
 addStoreDomain(deps: DomainsDependencies, userId: string, storeId: string, input: string): Promise<StoreDomain>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:231`
+- **File:** `packages/core/src/modules/domains/service.ts:242`
 - **Param `deps`:** The domains service's dependencies.
 - **Param `userId`:** Who adds it (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -30,10 +30,26 @@ Checks every pending domain the worker still watches, across stores (P3-08a): th
 checkPendingDomains(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>, log: (message: string) => void = console.error): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:362`
+- **File:** `packages/core/src/modules/domains/service.ts:403`
 - **Param `deps`:** The domains service's dependencies.
 - **Param `log`:** Where failures go.
 - **Returns:** How many domains became active.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`domains.startDomainChecker`](domains.md#startdomainchecker)
+
+### `checkPendingSenderDomains`
+
+Checks every pending sender domain the worker still watches, across stores: the list comes from `list_pending_sender_domains` (ids only), and each check runs in its store's context.
+
+```ts
+checkPendingSenderDomains(services: SenderDomainServices, database: DatabaseClient, log: (message: string) => void = console.error): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/domains/sender-domains.ts:209`
+- **Param `services`:** DNS, the provider and the sending hosts.
+- **Param `database`:** The database client.
+- **Param `log`:** Where failures go.
+- **Returns:** How many became verified.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`domains.startDomainChecker`](domains.md#startdomainchecker)
 
@@ -45,8 +61,22 @@ Builds the resolver of development and tests: records under `.localhost` are the
 createLocalDnsResolver(): DnsResolver
 ```
 
-- **File:** `packages/core/src/modules/domains/checks.ts:83`
+- **File:** `packages/core/src/modules/domains/checks.ts:111`
 - **Returns:** The resolver.
+- **Calls:** —
+- **Called by:** [`domains.readDomainsConfig`](domains.md#readdomainsconfig)
+
+### `createLocalEmailIdentityProvider`
+
+Builds the local email identity provider: one DKIM CNAME to the platform's target, and a domain confirmed at once. SES takes its place when the account is linked.
+
+```ts
+createLocalEmailIdentityProvider(dkimTarget: string): EmailIdentityProvider
+```
+
+- **File:** `packages/core/src/modules/domains/checks.ts:198`
+- **Param `dkimTarget`:** Where the DKIM CNAME points (`SENDER_DKIM_TARGET`).
+- **Returns:** The provider.
 - **Calls:** —
 - **Called by:** [`domains.readDomainsConfig`](domains.md#readdomainsconfig)
 
@@ -58,7 +88,7 @@ Builds the local provider: a certificate is issued at once (the local storefront
 createLocalHostnameProvider(): CustomHostnameProvider
 ```
 
-- **File:** `packages/core/src/modules/domains/checks.ts:123`
+- **File:** `packages/core/src/modules/domains/checks.ts:153`
 - **Returns:** The provider.
 - **Calls:** —
 - **Called by:** [`domains.readDomainsConfig`](domains.md#readdomainsconfig)
@@ -71,10 +101,10 @@ Builds the resolver that asks DNS: each lookup has a short timeout; a missing na
 createSystemDnsResolver(servers: readonly string[] = []): DnsResolver
 ```
 
-- **File:** `packages/core/src/modules/domains/checks.ts:43`
+- **File:** `packages/core/src/modules/domains/checks.ts:58`
 - **Param `servers`:** DNS servers to ask (`DOMAIN_DNS_SERVERS`), or the system's.
 - **Returns:** The resolver.
-- **Calls:** —
+- **Calls:** [`domains.isSenderTextAccepted`](domains.md#issendertextaccepted)
 - **Called by:** [`domains.readDomainsConfig`](domains.md#readdomainsconfig)
 
 ### `describeDomainRecords`
@@ -93,6 +123,37 @@ describeDomainRecords(hostname: string, token: string, routing: DomainRouting): 
 - **Calls:** [`domains.isApexDomain`](domains.md#isapexdomain)
 - **Called by:** —
 
+### `describeSenderDomain`
+
+Describes a sender domain for the card, each record with what the last check found.
+
+```ts
+describeSenderDomain(services: Pick<SenderDomainServices, 'senderDns'>, row: SenderDomainRow): StoreSenderDomain
+```
+
+- **File:** `packages/core/src/modules/domains/sender-domains.ts:47`
+- **Param `services`:** The platform's sending hosts.
+- **Param `row`:** The sender domain.
+- **Returns:** The card's content.
+- **Calls:** [`domains.describeSenderRecords`](domains.md#describesenderrecords)
+- **Called by:** [`domains.readStoreSenderDomain`](domains.md#readstoresenderdomain), [`domains.verifyStoreSenderDomainIn`](domains.md#verifystoresenderdomainin)
+
+### `describeSenderRecords`
+
+Describes the records a sender domain needs: SPF at the domain, the provider's DKIM CNAMEs, and DMARC.
+
+```ts
+describeSenderRecords(domain: string, dkim: readonly DkimRecord[], targets: SenderDnsTargets): SenderRecord[]
+```
+
+- **File:** `packages/core/src/modules/domains/sender-rules.ts:58`
+- **Param `domain`:** The sender domain.
+- **Param `dkim`:** The provider's DKIM records.
+- **Param `targets`:** The platform's sending hosts.
+- **Returns:** The records, in the card's order.
+- **Calls:** —
+- **Called by:** [`domains.describeSenderDomain`](domains.md#describesenderdomain)
+
 ### `isApexDomain`
 
 Tells whether a domain is registered itself (`example.com.jo`) rather than a name under one (`shop.example.com.jo`): the first needs A records, the second a CNAME.
@@ -107,21 +168,37 @@ isApexDomain(hostname: string): boolean
 - **Calls:** —
 - **Called by:** [`domains.describeDomainRecords`](domains.md#describedomainrecords)
 
+### `isSenderTextAccepted`
+
+Tells whether a TXT answer satisfies a sender record without asking the merchant to drop what they have: an SPF record that includes the platform among others, or any DMARC policy.
+
+```ts
+isSenderTextAccepted(record: SenderRecord, text: string, targets: SenderDnsTargets): boolean
+```
+
+- **File:** `packages/core/src/modules/domains/sender-rules.ts:98`
+- **Param `record`:** The SPF or DMARC record expected.
+- **Param `text`:** One TXT answer, its chunks joined.
+- **Param `targets`:** The platform's sending hosts.
+- **Returns:** Whether it counts as found.
+- **Calls:** —
+- **Called by:** [`domains.createSystemDnsResolver`](domains.md#createsystemdnsresolver)
+
 ### `listStoreDomains`
 
 Lists the store's addresses: its free address, the primary one, and its own domains, oldest first.
 
 ```ts
-listStoreDomains(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost'>, userId: string, storeId: string): Promise<StoreDomainList>
+listStoreDomains(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'senderDns'>, userId: string, storeId: string): Promise<StoreDomainList>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:200`
+- **File:** `packages/core/src/modules/domains/service.ts:209`
 - **Param `deps`:** The database, the routing targets and the free address.
 - **Param `userId`:** Who asks (needs settings: view).
 - **Param `storeId`:** The store.
 - **Returns:** The addresses.
 - **Throws:** DomainError `NOT_FOUND`, `FORBIDDEN`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`domains.readStoreSenderDomain`](domains.md#readstoresenderdomain)
 - **Called by:** [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`domains.setPrimaryStoreDomain`](domains.md#setprimarystoredomain)
 
 ### `listStoreHosts`
@@ -132,7 +209,7 @@ Lists the hosts the storefront serves for a store (ADR-0026): its free address a
 listStoreHosts(client: DatabaseClient, storeId: string, buildFreeHost: (subdomain: string) => string): Promise<StoreHostList>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:393`
+- **File:** `packages/core/src/modules/domains/service.ts:434`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `buildFreeHost`:** The store's free address host, from its subdomain.
@@ -165,13 +242,43 @@ Reads the domains configuration and builds its services: DNS (the system's, or l
 readDomainsConfig(environment: Readonly<Record<string, string | undefined>>): DomainsConfig
 ```
 
-- **File:** `packages/core/src/modules/domains/config.ts:76`
+- **File:** `packages/core/src/modules/domains/config.ts:87`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The configuration.
 - **Throws:** ConfigError naming every invalid variable, without values.
-- **Calls:** [`config.loadConfig`](config.md#loadconfig), [`domains.createLocalDnsResolver`](domains.md#createlocaldnsresolver), [`domains.createLocalHostnameProvider`](domains.md#createlocalhostnameprovider), [`domains.createSystemDnsResolver`](domains.md#createsystemdnsresolver)
+- **Calls:** [`config.loadConfig`](config.md#loadconfig), [`domains.createLocalDnsResolver`](domains.md#createlocaldnsresolver), [`domains.createLocalEmailIdentityProvider`](domains.md#createlocalemailidentityprovider), [`domains.createLocalHostnameProvider`](domains.md#createlocalhostnameprovider), [`domains.createSystemDnsResolver`](domains.md#createsystemdnsresolver)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `loadConfig` — validation and error format.
+
+### `readSenderDomain`
+
+Reads the domain a store's email comes from: the registered domain of its primary address (`www.urbanthreads.com` → `urbanthreads.com`).
+
+```ts
+readSenderDomain(primaryHost: string): string
+```
+
+- **File:** `packages/core/src/modules/domains/sender-rules.ts:45`
+- **Param `primaryHost`:** The store's primary custom domain.
+- **Returns:** The sender domain.
+- **Calls:** —
+- **Called by:** [`domains.syncStoreSenderDomain`](domains.md#syncstoresenderdomain)
+
+### `readStoreSenderDomain`
+
+Reads a store's sender domain in its transaction.
+
+```ts
+readStoreSenderDomain(services: Pick<SenderDomainServices, 'senderDns'>, tx: TenantTransaction, storeId: string): Promise<StoreSenderDomain | null>
+```
+
+- **File:** `packages/core/src/modules/domains/sender-domains.ts:157`
+- **Param `services`:** The sending hosts.
+- **Param `tx`:** The store's transaction.
+- **Param `storeId`:** The store.
+- **Returns:** The card's content, or `null` while the free address is primary.
+- **Calls:** [`domains.describeSenderDomain`](domains.md#describesenderdomain)
+- **Called by:** [`domains.listStoreDomains`](domains.md#liststoredomains)
 
 ### `registerDomainGraphql`
 
@@ -181,9 +288,9 @@ Adds the domains queries and mutations to the schema.
 registerDomainGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/domains/graphql.ts:105`
+- **File:** `packages/core/src/modules/domains/graphql.ts:155`
 - **Returns:** Nothing.
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`domains.addStoreDomain`](domains.md#addstoredomain), [`domains.listStoreDomains`](domains.md#liststoredomains), [`domains.removeStoreDomain`](domains.md#removestoredomain), [`domains.setPrimaryStoreDomain`](domains.md#setprimarystoredomain), [`domains.verifyStoreDomain`](domains.md#verifystoredomain), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`domains.addStoreDomain`](domains.md#addstoredomain), [`domains.listStoreDomains`](domains.md#liststoredomains), [`domains.removeStoreDomain`](domains.md#removestoredomain), [`domains.setPrimaryStoreDomain`](domains.md#setprimarystoredomain), [`domains.verifyStoreDomain`](domains.md#verifystoredomain), [`domains.verifyStoreSenderDomain`](domains.md#verifystoresenderdomain), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
 ### `removeStoreDomain`
@@ -191,17 +298,17 @@ registerDomainGraphql(): void
 Removes a domain from the store, the platform's registry and the SSL provider; when it was the primary address, the free address takes its place.
 
 ```ts
-removeStoreDomain(deps: Pick<DomainsDependencies, 'database' | 'ssl'>, userId: string, storeId: string, domainId: string): Promise<string>
+removeStoreDomain(deps: Pick<DomainsDependencies, 'database' | 'ssl' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string, domainId: string): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:335`
+- **File:** `packages/core/src/modules/domains/service.ts:374`
 - **Param `deps`:** The database and the SSL provider.
 - **Param `userId`:** Who removes it (needs settings: edit).
 - **Param `storeId`:** The store.
 - **Param `domainId`:** The domain.
 - **Returns:** The removed domain's name.
 - **Throws:** DomainError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`stores.writeStorePrimaryHost`](stores.md#writestoreprimaryhost)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`domains.syncStoreSenderDomain`](domains.md#syncstoresenderdomain), [`stores.writeStorePrimaryHost`](stores.md#writestoreprimaryhost)
 - **Called by:** [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql)
 
 ### `setPrimaryStoreDomain`
@@ -209,34 +316,52 @@ removeStoreDomain(deps: Pick<DomainsDependencies, 'database' | 'ssl'>, userId: s
 Makes an active domain the store's primary address, or the free address again (null). Every other host of the store then leads to it.
 
 ```ts
-setPrimaryStoreDomain(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost'>, userId: string, storeId: string, domainId: string | null): Promise<StoreDomainList>
+setPrimaryStoreDomain(deps: Pick< DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'dns' | 'email' | 'senderDns' >, userId: string, storeId: string, domainId: string | null): Promise<StoreDomainList>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:309`
+- **File:** `packages/core/src/modules/domains/service.ts:320`
 - **Param `deps`:** The database, the routing targets and the free address.
 - **Param `userId`:** Who changes it (needs settings: edit).
 - **Param `storeId`:** The store.
 - **Param `domainId`:** The domain, or null for the free address.
 - **Returns:** The store's addresses after the change.
 - **Throws:** DomainError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `NOT_ACTIVE`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`domains.listStoreDomains`](domains.md#liststoredomains), [`stores.writeStorePrimaryHost`](stores.md#writestoreprimaryhost)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`domains.listStoreDomains`](domains.md#liststoredomains), [`domains.syncStoreSenderDomain`](domains.md#syncstoresenderdomain), [`stores.writeStorePrimaryHost`](stores.md#writestoreprimaryhost)
 - **Called by:** [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql)
 
 ### `startDomainChecker`
 
-Starts the worker's domain checks: one pass now, then one every 3 minutes; passes never overlap.
+Starts the worker's domain checks: one pass now, then one every 3 minutes, over pending domains and pending sender email domains (P4-02c); passes never overlap.
 
 ```ts
-startDomainChecker(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>, log: (message: string) => void = console.error): () => Promise<void>
+startDomainChecker(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing' | 'email' | 'senderDns'>, log: (message: string) => void = console.error): () => Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:436`
+- **File:** `packages/core/src/modules/domains/service.ts:477`
 - **Param `deps`:** The domains service's dependencies.
 - **Param `log`:** Where failures go.
 - **Returns:** Stops the checks, waiting for the pass in progress.
-- **Calls:** [`domains.checkPendingDomains`](domains.md#checkpendingdomains)
+- **Calls:** [`domains.checkPendingDomains`](domains.md#checkpendingdomains), [`domains.checkPendingSenderDomains`](domains.md#checkpendingsenderdomains)
 - **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `checkPendingDomains` — one pass.
+
+### `syncStoreSenderDomain`
+
+Keeps a store's sender domain in step with its primary address, in the caller's transaction: a custom domain's root gets a sender domain (registered at the provider and checked at once); another root replaces it; the free address removes it.
+
+```ts
+syncStoreSenderDomain(services: SenderDomainServices, tx: TenantTransaction, storeId: string, primaryHost: string | null): Promise<string | null>
+```
+
+- **File:** `packages/core/src/modules/domains/sender-domains.ts:119`
+- **Param `services`:** DNS, the provider and the sending hosts.
+- **Param `tx`:** The store's transaction.
+- **Param `storeId`:** The store.
+- **Param `primaryHost`:** The new primary custom domain, or `null` for the free address.
+- **Returns:** The provider id of a sender domain that went, to remove after the commit.
+- **Calls:** [`domains.readSenderDomain`](domains.md#readsenderdomain)
+- **Called by:** [`domains.removeStoreDomain`](domains.md#removestoredomain), [`domains.setPrimaryStoreDomain`](domains.md#setprimarystoredomain)
+- **See:** `setPrimaryStoreDomain` — the caller.
 
 ### `verifyStoreDomain`
 
@@ -246,7 +371,7 @@ Checks a domain now ("Verify now"), and keeps the worker checking it for 7 more 
 verifyStoreDomain(deps: DomainsDependencies, userId: string, storeId: string, domainId: string): Promise<StoreDomain>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:282`
+- **File:** `packages/core/src/modules/domains/service.ts:293`
 - **Param `deps`:** The domains service's dependencies.
 - **Param `userId`:** Who asks (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -255,3 +380,38 @@ verifyStoreDomain(deps: DomainsDependencies, userId: string, storeId: string, do
 - **Throws:** DomainError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql)
+
+### `verifyStoreSenderDomain`
+
+Checks the store's sender email records now ("Verify now" on the card), and keeps the worker checking them for 7 more days.
+
+```ts
+verifyStoreSenderDomain(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string): Promise<StoreSenderDomain>
+```
+
+- **File:** `packages/core/src/modules/domains/service.ts:352`
+- **Param `deps`:** The domains service's dependencies.
+- **Param `userId`:** Who asks (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Returns:** The sender domain after the check.
+- **Throws:** DomainError `NOT_FOUND` (no custom primary domain), `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`domains.verifyStoreSenderDomainIn`](domains.md#verifystoresenderdomainin)
+- **Called by:** [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql)
+- **See:** `verifyStoreSenderDomainIn` — the check.
+
+### `verifyStoreSenderDomainIn`
+
+Checks a store's sender domain now ("Verify now"), and keeps the worker checking it for 7 more days.
+
+```ts
+verifyStoreSenderDomainIn(services: SenderDomainServices, tx: TenantTransaction, storeId: string): Promise<StoreSenderDomain>
+```
+
+- **File:** `packages/core/src/modules/domains/sender-domains.ts:179`
+- **Param `services`:** DNS, the provider and the sending hosts.
+- **Param `tx`:** The store's transaction (settings: edit, checked by the caller).
+- **Param `storeId`:** The store.
+- **Returns:** The sender domain after the check.
+- **Throws:** DomainError `NOT_FOUND` while the free address is primary.
+- **Calls:** [`domains.describeSenderDomain`](domains.md#describesenderdomain)
+- **Called by:** [`domains.verifyStoreSenderDomain`](domains.md#verifystoresenderdomain)

@@ -14,13 +14,15 @@ import {
   type GraphqlContext,
 } from '../../graphql/builder.ts';
 import { runStoreAudited } from '../stores/index.ts';
-import { SSL_STATUSES, DOMAIN_STATUSES } from './schema.ts';
+import { SENDER_DOMAIN_STATUSES, SSL_STATUSES, DOMAIN_STATUSES } from './schema.ts';
+import type { CheckedSenderRecord, StoreSenderDomain } from './sender-domains.ts';
 import {
   addStoreDomain,
   listStoreDomains,
   removeStoreDomain,
   setPrimaryStoreDomain,
   verifyStoreDomain,
+  verifyStoreSenderDomain,
   type CheckedDomainRecord,
   type DomainsDependencies,
   type StoreDomain,
@@ -88,12 +90,60 @@ const StoreDomainType = builder.objectRef<StoreDomain>('StoreDomain').implement(
   }),
 });
 
+const SenderDomainStatusType = builder.enumType('SenderDomainStatus', {
+  description: 'Records or provider pending, or ready to send the store’s email from.',
+  values: SENDER_DOMAIN_STATUSES,
+});
+
+const SenderRecordType = builder.objectRef<CheckedSenderRecord>('SenderRecord').implement({
+  description: 'A DNS record that lets the store’s domain send email (screen 46).',
+  fields: (t) => ({
+    purpose: t.string({
+      description: '`spf`, `dkim` or `dmarc`.',
+      resolve: (record) => record.purpose,
+    }),
+    type: t.string({ description: '`TXT` or `CNAME`.', resolve: (record) => record.type }),
+    name: t.exposeString('name', { description: 'The full name.' }),
+    label: t.exposeString('label', {
+      description: 'The name as DNS panels ask for it (`@`, `_dmarc`).',
+    }),
+    value: t.exposeString('value'),
+    state: t.string({
+      description: '`found`, `missing`, or `unchecked` before the first check.',
+      resolve: (record) => record.state,
+    }),
+  }),
+});
+
+const SenderDomainType = builder.objectRef<StoreSenderDomain>('SenderDomain').implement({
+  description: 'Sender email authentication for the primary custom domain (screen 46).',
+  fields: (t) => ({
+    domain: t.exposeString('domain'),
+    address: t.exposeString('address', {
+      description: 'The address order emails come from once verified.',
+    }),
+    status: t.field({ type: SenderDomainStatusType, resolve: (sender) => sender.status }),
+    records: t.field({ type: [SenderRecordType], resolve: (sender) => [...sender.records] }),
+    checkedAt: t.field({
+      type: 'DateTime',
+      nullable: true,
+      resolve: (sender) => sender.checkedAt,
+    }),
+  }),
+});
+
 const StoreDomainListType = builder.objectRef<StoreDomainList>('StoreDomainList').implement({
   description: 'A store’s addresses: its free one, the primary one, and its own domains.',
   fields: (t) => ({
     freeHost: t.exposeString('freeHost'),
     primaryHost: t.exposeString('primaryHost'),
     domains: t.field({ type: [StoreDomainType], resolve: (list) => [...list.domains] }),
+    sender: t.field({
+      type: SenderDomainType,
+      nullable: true,
+      description: 'Sender email authentication, while a custom domain is primary.',
+      resolve: (list) => list.sender,
+    }),
   }),
 });
 
@@ -163,6 +213,24 @@ export function registerDomainGraphql(): void {
           viewer.userId,
           storeId,
           id,
+        ).catch(rethrowAsGraphqlError);
+      },
+    }),
+    verifyStoreSenderDomain: t.field({
+      type: SenderDomainType,
+      description: '"Verify now" on the sender email card: checks SPF, DKIM and DMARC.',
+      authScopes: writeScope,
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: async (_root, { storeId }, context) => {
+        const { viewer, consumeRateLimit } = requireViewer(context);
+        const decision = await consumeRateLimit('domain-verify', VERIFY_LIMIT);
+        if (!decision.allowed) {
+          throw new GraphQLError('Too many checks.', { extensions: { code: 'RATE_LIMITED' } });
+        }
+        return verifyStoreSenderDomain(
+          readDomainsDependencies(context),
+          viewer.userId,
+          storeId,
         ).catch(rethrowAsGraphqlError);
       },
     }),

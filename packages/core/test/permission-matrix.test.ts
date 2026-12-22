@@ -155,6 +155,7 @@ const MUTATION_SCOPES: Record<string, string> = {
   saveStorePreferences: 'store:onlineStore:edit',
   addStoreDomain: 'store:settings:edit',
   verifyStoreDomain: 'store:settings:edit',
+  verifyStoreSenderDomain: 'store:settings:edit',
   setPrimaryStoreDomain: 'store:settings:edit',
   removeStoreDomain: 'store:settings:edit',
   publishTheme: 'store:onlineStore:edit',

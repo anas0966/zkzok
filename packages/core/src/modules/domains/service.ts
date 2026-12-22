@@ -25,6 +25,13 @@ import {
   type DomainRecord,
 } from './rules.ts';
 import { domainHostnames, storeDomains, type DomainStatus, type SslStatus } from './schema.ts';
+import {
+  checkPendingSenderDomains,
+  readStoreSenderDomain,
+  syncStoreSenderDomain,
+  verifyStoreSenderDomainIn,
+  type StoreSenderDomain,
+} from './sender-domains.ts';
 
 /** What the domains service needs: the database, and the configured services. */
 export interface DomainsDependencies extends DomainServices {
@@ -54,6 +61,8 @@ export interface StoreDomainList {
   /** The free address unless an active own domain is primary. */
   readonly primaryHost: string;
   readonly domains: readonly StoreDomain[];
+  /** Sender email authentication for the primary custom domain (P4-02c), or `null`. */
+  readonly sender: StoreSenderDomain | null;
 }
 
 /** The hosts the storefront serves for a store, all leading to its primary one. */
@@ -198,20 +207,22 @@ async function runDomainCheck(
  * @throws DomainError `NOT_FOUND`, `FORBIDDEN`.
  */
 export async function listStoreDomains(
-  deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost'>,
+  deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'senderDns'>,
   userId: string,
   storeId: string,
 ): Promise<StoreDomainList> {
   const scope = await requireDomainAccess(deps.database, userId, storeId, 'view');
-  const rows = await runInTenantContext(deps.database, scope.context, (tx) =>
-    tx.select().from(storeDomains).orderBy(storeDomains.createdAt),
-  );
+  const { rows, sender } = await runInTenantContext(deps.database, scope.context, async (tx) => ({
+    rows: await tx.select().from(storeDomains).orderBy(storeDomains.createdAt),
+    sender: await readStoreSenderDomain(deps, tx, storeId),
+  }));
   const freeHost = deps.buildFreeHost(scope.store.subdomain);
   const primaryHost = scope.store.primaryHost ?? freeHost;
   return {
     freeHost,
     primaryHost,
     domains: rows.map((row) => describeStoreDomain(deps, row, primaryHost)),
+    sender,
   };
 }
 
@@ -307,18 +318,46 @@ export async function verifyStoreDomain(
  * @throws DomainError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `NOT_ACTIVE`.
  */
 export async function setPrimaryStoreDomain(
-  deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost'>,
+  deps: Pick<
+    DomainsDependencies,
+    'database' | 'routing' | 'buildFreeHost' | 'dns' | 'email' | 'senderDns'
+  >,
   userId: string,
   storeId: string,
   domainId: string | null,
 ): Promise<StoreDomainList> {
   const scope = await requireDomainAccess(deps.database, userId, storeId, 'edit');
-  await runInTenantContext(deps.database, scope.context, async (tx) => {
+  const replaced = await runInTenantContext(deps.database, scope.context, async (tx) => {
     const row = domainId ? await readDomainRow(tx, domainId) : null;
     if (row && row.status !== 'active') throw new DomainError('NOT_ACTIVE');
     await writeStorePrimaryHost(tx, storeId, row?.hostname ?? null);
+    // The sender domain follows the primary address (P4-02c).
+    return syncStoreSenderDomain(deps, tx, storeId, row?.hostname ?? null);
   });
+  if (replaced) await deps.email.remove(replaced);
   return listStoreDomains(deps, userId, storeId);
+}
+
+/**
+ * Checks the store's sender email records now ("Verify now" on the card), and keeps the
+ * worker checking them for 7 more days.
+ *
+ * @param deps - The domains service's dependencies.
+ * @param userId - Who asks (needs settings: edit).
+ * @param storeId - The store.
+ * @returns The sender domain after the check.
+ * @throws DomainError `NOT_FOUND` (no custom primary domain), `FORBIDDEN`, `ARCHIVED`.
+ * @see verifyStoreSenderDomainIn - the check.
+ */
+export async function verifyStoreSenderDomain(
+  deps: Pick<DomainsDependencies, 'database' | 'dns' | 'email' | 'senderDns'>,
+  userId: string,
+  storeId: string,
+): Promise<StoreSenderDomain> {
+  const scope = await requireDomainAccess(deps.database, userId, storeId, 'edit');
+  return runInTenantContext(deps.database, scope.context, (tx) =>
+    verifyStoreSenderDomainIn(deps, tx, storeId),
+  );
 }
 
 /**
@@ -333,20 +372,22 @@ export async function setPrimaryStoreDomain(
  * @throws DomainError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
  */
 export async function removeStoreDomain(
-  deps: Pick<DomainsDependencies, 'database' | 'ssl'>,
+  deps: Pick<DomainsDependencies, 'database' | 'ssl' | 'dns' | 'email' | 'senderDns'>,
   userId: string,
   storeId: string,
   domainId: string,
 ): Promise<string> {
   const scope = await requireDomainAccess(deps.database, userId, storeId, 'edit');
-  const row = await runInTenantContext(deps.database, scope.context, async (tx) => {
+  const { row, sender } = await runInTenantContext(deps.database, scope.context, async (tx) => {
     const found = await readDomainRow(tx, domainId);
     await tx.delete(storeDomains).where(eq(storeDomains.id, found.id));
     await tx.delete(domainHostnames).where(eq(domainHostnames.hostname, found.hostname));
-    if (scope.store.primaryHost === found.hostname) await writeStorePrimaryHost(tx, storeId, null);
-    return found;
+    if (scope.store.primaryHost !== found.hostname) return { row: found, sender: null };
+    await writeStorePrimaryHost(tx, storeId, null);
+    return { row: found, sender: await syncStoreSenderDomain(deps, tx, storeId, null) };
   });
   if (row.providerId) await deps.ssl.remove(row.providerId);
+  if (sender) await deps.email.remove(sender);
   return row.hostname;
 }
 
@@ -425,8 +466,8 @@ export async function listStoreHosts(
 const CHECK_SECONDS = 180;
 
 /**
- * Starts the worker's domain checks: one pass now, then one every 3 minutes; passes never
- * overlap.
+ * Starts the worker's domain checks: one pass now, then one every 3 minutes, over pending
+ * domains and pending sender email domains (P4-02c); passes never overlap.
  *
  * @param deps - The domains service's dependencies.
  * @param log - Where failures go.
@@ -434,7 +475,7 @@ const CHECK_SECONDS = 180;
  * @see checkPendingDomains - one pass.
  */
 export function startDomainChecker(
-  deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>,
+  deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing' | 'email' | 'senderDns'>,
   log: (message: string) => void = console.error,
 ): () => Promise<void> {
   let running: Promise<unknown> = Promise.resolve();
@@ -443,6 +484,7 @@ export function startDomainChecker(
     if (busy) return;
     busy = true;
     running = checkPendingDomains(deps, log)
+      .then(() => checkPendingSenderDomains(deps, deps.database, log))
       .catch((error: unknown) => {
         log(`domain checks: ${error instanceof Error ? error.message : String(error)}`);
       })

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addStoreDomain,
   checkPendingDomains,
+  checkPendingSenderDomains,
   describeDomainRecords,
   DomainError,
   isApexDomain,
@@ -18,6 +19,7 @@ import {
   removeStoreDomain,
   setPrimaryStoreDomain,
   verifyStoreDomain,
+  verifyStoreSenderDomain,
   type DomainRecord,
   type DomainsDependencies,
 } from '../src/modules/domains/index.ts';
@@ -37,14 +39,31 @@ function createDomainsDependencies() {
   const published = new Set<string>();
   const provider: string[] = [];
   const looked = new Map<string, number>();
+  const emails: string[] = [];
+  const isPublished = (record: { type: string; name: string; value: string }) =>
+    Promise.resolve(
+      published.has(`${record.type} ${record.name} ${record.value}`)
+        ? ('found' as const)
+        : ('missing' as const),
+    );
   const deps: DomainsDependencies = {
     database: client,
-    dns: {
-      checkRecord: (record) =>
-        Promise.resolve(
-          published.has(`${record.type} ${record.name} ${record.value}`) ? 'found' : 'missing',
-        ),
+    dns: { checkRecord: isPublished, checkSenderRecord: isPublished },
+    email: {
+      register: (domain) => {
+        emails.push(`register ${domain}`);
+        return Promise.resolve({
+          id: `ses-${domain}`,
+          dkim: [{ label: 'pf._domainkey', value: 'dkim.zkzok.test' }],
+        });
+      },
+      readState: () => Promise.resolve('verified'),
+      remove: (id) => {
+        emails.push(`remove ${id}`);
+        return Promise.resolve();
+      },
     },
+    senderDns: { spfInclude: 'mail.zkzok.test' },
     ssl: {
       register: (hostname) => {
         provider.push(`register ${hostname}`);
@@ -64,10 +83,10 @@ function createDomainsDependencies() {
     ...rules,
     buildFreeHost: (subdomain) => `${subdomain}.zkzok.com`,
   };
-  const publish = (records: readonly DomainRecord[]) => {
+  const publish = (records: readonly { type: string; name: string; value: string }[]) => {
     for (const record of records) published.add(`${record.type} ${record.name} ${record.value}`);
   };
-  return { deps, publish, provider };
+  return { deps, publish, provider, emails };
 }
 
 /**
@@ -263,5 +282,111 @@ describe('a store’s domains', () => {
     await checkPendingDomains(deps);
     const [domain] = (await listStoreDomains(deps, owner, storeId)).domains;
     expect(domain).toMatchObject({ status: 'active' });
+  });
+});
+
+describe('sender email authentication (P4-02c)', () => {
+  /**
+   * Connects a domain and makes it the store's primary address.
+   *
+   * @param deps - The dependencies.
+   * @param publish - Adds records to DNS.
+   * @param owner - The store's owner.
+   * @param storeId - The store.
+   * @param hostname - The domain.
+   * @returns The store's addresses.
+   */
+  async function connectPrimaryDomain(
+    deps: DomainsDependencies,
+    publish: (records: readonly DomainRecord[]) => void,
+    owner: string,
+    storeId: string,
+    hostname: string,
+  ) {
+    const added = await addStoreDomain(deps, owner, storeId, hostname);
+    publish(added.records);
+    // The fake SSL provider issues the certificate on the second check.
+    await verifyStoreDomain(deps, owner, storeId, added.id);
+    await verifyStoreDomain(deps, owner, storeId, added.id);
+    return setPrimaryStoreDomain(deps, owner, storeId, added.id);
+  }
+
+  it('follows the primary domain’s root, and is verified once its three records are there', async () => {
+    const { deps, publish, emails } = createDomainsDependencies();
+    const { owner, storeId } = await createCatalogStore();
+    expect((await listStoreDomains(deps, owner, storeId)).sender).toBeNull();
+    const root = `sender-${randomUUID().slice(0, 8)}.com`;
+    const list = await connectPrimaryDomain(deps, publish, owner, storeId, `www.${root}`);
+    expect(emails).toEqual([`register ${root}`]);
+    expect(list.sender).toMatchObject({
+      domain: root,
+      address: `hello@${root}`,
+      status: 'pending',
+    });
+    expect(list.sender?.records.map((record) => [record.type, record.label, record.state])).toEqual(
+      [
+        ['TXT', '@', 'missing'],
+        ['CNAME', 'pf._domainkey', 'missing'],
+        ['TXT', '_dmarc', 'missing'],
+      ],
+    );
+    publish(list.sender?.records.slice(0, 2) ?? []);
+    const partial = await verifyStoreSenderDomain(deps, owner, storeId);
+    expect(partial.status).toBe('pending');
+    expect(partial.records.map((record) => record.state)).toEqual(['found', 'found', 'missing']);
+    publish(list.sender?.records ?? []);
+    expect(await verifyStoreSenderDomain(deps, owner, storeId)).toMatchObject({
+      status: 'verified',
+    });
+  });
+
+  it('is replaced with the primary domain, and removed with the free address', async () => {
+    const { deps, publish, emails } = createDomainsDependencies();
+    const { owner, storeId } = await createCatalogStore();
+    const first = `one-${randomUUID().slice(0, 8)}.com`;
+    const second = `two-${randomUUID().slice(0, 8)}.com`;
+    await connectPrimaryDomain(deps, publish, owner, storeId, first);
+    const switched = await connectPrimaryDomain(deps, publish, owner, storeId, second);
+    expect(switched.sender?.domain).toBe(second);
+    expect(emails).toEqual([`register ${first}`, `register ${second}`, `remove ses-${first}`]);
+    const free = await setPrimaryStoreDomain(deps, owner, storeId, null);
+    expect(free.sender).toBeNull();
+    expect(emails.at(-1)).toBe(`remove ses-${second}`);
+  });
+
+  it('is checked by editors only, and only with a custom primary domain', async () => {
+    const { deps, publish } = createDomainsDependencies();
+    const { owner, storeId, accountId } = await createCatalogStore();
+    expect(await catchDomainError(verifyStoreSenderDomain(deps, owner, storeId))).toEqual([
+      'NOT_FOUND',
+      undefined,
+    ]);
+    await connectPrimaryDomain(deps, publish, owner, storeId, `ed-${randomUUID().slice(0, 8)}.org`);
+    const manager = await addMemberWithRole(owner, accountId, storeId, 'manager');
+    expect((await listStoreDomains(deps, manager, storeId)).sender).not.toBeNull();
+    expect(await catchDomainError(verifyStoreSenderDomain(deps, manager, storeId))).toEqual([
+      'FORBIDDEN',
+      undefined,
+    ]);
+  });
+
+  it('is checked on the worker’s pass', async () => {
+    const { deps, publish } = createDomainsDependencies();
+    const { owner, storeId } = await createCatalogStore();
+    const list = await connectPrimaryDomain(
+      deps,
+      publish,
+      owner,
+      storeId,
+      `pass-${randomUUID().slice(0, 8)}.net`,
+    );
+    publish(list.sender?.records ?? []);
+    // A pass takes 200 oldest-checked first; the test database keeps other runs' pending ones.
+    let status = list.sender?.status;
+    for (let pass = 0; pass < 20 && status !== 'verified'; pass += 1) {
+      await checkPendingSenderDomains(deps, client);
+      status = (await listStoreDomains(deps, owner, storeId)).sender?.status;
+    }
+    expect(status).toBe('verified');
   });
 });

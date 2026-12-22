@@ -7,7 +7,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { fakeCatalog } from './fake-catalog.ts';
-import { createFakeDomain, fakeDomains, resetFakeDomains } from './fake-domains.ts';
+import {
+  createFakeDomain,
+  createFakeSender,
+  fakeDomains,
+  resetFakeDomains,
+} from './fake-domains.ts';
 import { readDomainStep, readDomainType } from '../src/domains-page.tsx';
 
 const DOMAINS = '/s/store-done/settings/domains';
@@ -137,5 +142,37 @@ describe('the domains screen (46)', () => {
     expect(
       screen.queryByRole('button', { name: matchReading('Actions for shop.example.jo') }),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the sender email records and verifies them (P4-02c)', async () => {
+    fakeDomains.domains = [createFakeDomain('urbanthreads.com', 'active')];
+    fakeDomains.primaryHost = 'urbanthreads.com';
+    fakeDomains.sender = createFakeSender('urbanthreads.com');
+    renderAdmin(DOMAINS);
+    await screen.findByText('Sender email authentication');
+    const section = document.querySelector<HTMLElement>('#sender-email');
+    if (!section) throw new Error('the sender email card is missing');
+    const card = within(section);
+    expect(
+      card.getByText(
+        matchReading('So order emails from hello@urbanthreads.com don’t land in spam'),
+      ),
+    ).toBeInTheDocument();
+    expect(card.getByText(matchReading('2 records missing'))).toBeInTheDocument();
+    expect(card.getByText('pf._domainkey')).toBeInTheDocument();
+    expect(card.getAllByText('Missing')).toHaveLength(2);
+    fakeDomains.published.add('urbanthreads.com');
+    await userEvent.click(card.getByRole('button', { name: 'Verify now' }));
+    expect(
+      await screen.findByText('Sender email verified. Order emails will come from your domain.'),
+    ).toBeInTheDocument();
+    expect(await card.findAllByText('Verified')).toHaveLength(4);
+    expect(card.queryByRole('button', { name: 'Verify now' })).not.toBeInTheDocument();
+  });
+
+  it('has no sender card while the free address is primary', async () => {
+    renderAdmin(DOMAINS);
+    expect(await screen.findByText('odeh-home.zkzok.com')).toBeInTheDocument();
+    expect(screen.queryByText('Sender email authentication')).not.toBeInTheDocument();
   });
 });

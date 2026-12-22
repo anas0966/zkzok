@@ -950,7 +950,7 @@
       "name": "buildDomainsQueryKey",
       "module": "admin",
       "file": "apps/admin/src/domains-api.ts",
-      "line": 61,
+      "line": 81,
       "signature": "(storeId: string): unknown[]",
       "summary": "The query key of the store's domains.",
       "params": [
@@ -2965,7 +2965,7 @@
       "name": "DomainsPage",
       "module": "admin",
       "file": "apps/admin/src/domains-page.tsx",
-      "line": 125,
+      "line": 133,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 46 with its messages.",
       "params": [],
@@ -5831,7 +5831,7 @@
       "name": "readDomainStep",
       "module": "admin",
       "file": "apps/admin/src/domains-page.tsx",
-      "line": 94,
+      "line": 102,
       "signature": "(domain: Pick<StoreDomainRecord, 'records'>): 1 | 2 | 3",
       "summary": "Tells which of the three steps a connecting domain is at: proving ownership, pointing it to the store, then the certificate.",
       "params": [
@@ -5851,7 +5851,7 @@
       "name": "readDomainType",
       "module": "admin",
       "file": "apps/admin/src/domains-page.tsx",
-      "line": 78,
+      "line": 86,
       "signature": "(row: { readonly hostname: string; readonly status?: string }, primaryHost: string): DomainType",
       "summary": "Tells a row's type: the primary address, an address leading to it, a domain still connecting, or the free address while another is primary.",
       "params": [
@@ -6806,7 +6806,7 @@
       "name": "requestDomainCheck",
       "module": "admin",
       "file": "apps/admin/src/domains-api.ts",
-      "line": 99,
+      "line": 119,
       "signature": "(storeId: string, domainId: string): Promise<StoreDomainRecord>",
       "summary": "Checks a domain's records and certificate now (\"Verify now\").",
       "params": [
@@ -6916,6 +6916,7 @@
         "admin.requestDomainCheck",
         "admin.requestMenus",
         "admin.requestRedirects",
+        "admin.requestSenderDomainCheck",
         "admin.requestStoreDomains",
         "admin.requestStorePreferences",
         "admin.requestThemeDraft",
@@ -7037,11 +7038,35 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestSenderDomainCheck",
+      "name": "requestSenderDomainCheck",
+      "module": "admin",
+      "file": "apps/admin/src/domains-api.ts",
+      "line": 160,
+      "signature": "(storeId: string): Promise<SenderDomainRecord>",
+      "summary": "Checks the sender email records now (\"Verify now\" on the sender card).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The sender domain after the check.",
+      "throws": [
+        "GraphqlRequestError `RATE_LIMITED` after many checks, `NOT_FOUND` without a custom primary domain."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestStoreDomains",
       "name": "requestStoreDomains",
       "module": "admin",
       "file": "apps/admin/src/domains-api.ts",
-      "line": 71,
+      "line": 91,
       "signature": "(storeId: string): Promise<StoreDomainListRecord>",
       "summary": "Reads the store's addresses (46).",
       "params": [
@@ -8810,7 +8835,7 @@
       "name": "submitDomainRemoval",
       "module": "admin",
       "file": "apps/admin/src/domains-api.ts",
-      "line": 128,
+      "line": 148,
       "signature": "(storeId: string, domainId: string): Promise<void>",
       "summary": "Removes a domain from the store.",
       "params": [
@@ -8918,7 +8943,7 @@
       "name": "submitPrimaryDomain",
       "module": "admin",
       "file": "apps/admin/src/domains-api.ts",
-      "line": 113,
+      "line": 133,
       "signature": "(storeId: string, domainId: string | null): Promise<string>",
       "summary": "Makes an active domain the primary address, or the free address (null).",
       "params": [
@@ -8981,7 +9006,7 @@
       "name": "submitStoreDomain",
       "module": "admin",
       "file": "apps/admin/src/domains-api.ts",
-      "line": 84,
+      "line": 104,
       "signature": "(storeId: string, hostname: string): Promise<StoreDomainRecord>",
       "summary": "Adds a domain; the platform checks it at once.",
       "params": [
@@ -14921,10 +14946,12 @@
         "db.assertTenantIsolation",
         "domains.addStoreDomain",
         "domains.checkPendingDomains",
+        "domains.checkPendingSenderDomains",
         "domains.listStoreDomains",
         "domains.removeStoreDomain",
         "domains.setPrimaryStoreDomain",
         "domains.verifyStoreDomain",
+        "domains.verifyStoreSenderDomain",
         "imports.checkProductImport",
         "imports.findProductImport",
         "imports.markProductImportFinished",
@@ -16280,7 +16307,7 @@
       "name": "addStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 231,
+      "line": 242,
       "signature": "(deps: DomainsDependencies, userId: string, storeId: string, input: string): Promise<StoreDomain>",
       "summary": "Adds a domain to the store: normalized and checked, kept to this store across the platform, with a new verification token; then checked at once (the merchant may have added the records already).",
       "params": [
@@ -16319,7 +16346,7 @@
       "name": "checkPendingDomains",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 362,
+      "line": 403,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>, log: (message: string) => void = console.error): Promise<number>",
       "summary": "Checks every pending domain the worker still watches, across stores (P3-08a): the list comes from `list_pending_domains` (ids only), and each check runs in its store's context. A failed check is logged and tried again on the next pass.",
       "params": [
@@ -16343,11 +16370,43 @@
       ]
     },
     {
+      "id": "domains.checkPendingSenderDomains",
+      "name": "checkPendingSenderDomains",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/sender-domains.ts",
+      "line": 209,
+      "signature": "(services: SenderDomainServices, database: DatabaseClient, log: (message: string) => void = console.error): Promise<number>",
+      "summary": "Checks every pending sender domain the worker still watches, across stores: the list comes from `list_pending_sender_domains` (ids only), and each check runs in its store's context.",
+      "params": [
+        {
+          "name": "services",
+          "description": "DNS, the provider and the sending hosts."
+        },
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "log",
+          "description": "Where failures go."
+        }
+      ],
+      "returns": "How many became verified.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "domains.startDomainChecker"
+      ]
+    },
+    {
       "id": "domains.createLocalDnsResolver",
       "name": "createLocalDnsResolver",
       "module": "domains",
       "file": "packages/core/src/modules/domains/checks.ts",
-      "line": 83,
+      "line": 111,
       "signature": "(): DnsResolver",
       "summary": "Builds the resolver of development and tests: records under `.localhost` are there, others are not. Refused in production by the API's configuration.",
       "params": [],
@@ -16360,11 +16419,33 @@
       ]
     },
     {
+      "id": "domains.createLocalEmailIdentityProvider",
+      "name": "createLocalEmailIdentityProvider",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/checks.ts",
+      "line": 198,
+      "signature": "(dkimTarget: string): EmailIdentityProvider",
+      "summary": "Builds the local email identity provider: one DKIM CNAME to the platform's target, and a domain confirmed at once. SES takes its place when the account is linked.",
+      "params": [
+        {
+          "name": "dkimTarget",
+          "description": "Where the DKIM CNAME points (`SENDER_DKIM_TARGET`)."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.readDomainsConfig"
+      ]
+    },
+    {
       "id": "domains.createLocalHostnameProvider",
       "name": "createLocalHostnameProvider",
       "module": "domains",
       "file": "packages/core/src/modules/domains/checks.ts",
-      "line": 123,
+      "line": 153,
       "signature": "(): CustomHostnameProvider",
       "summary": "Builds the local provider: a certificate is issued at once (the local storefront speaks plain HTTP). The Cloudflare for SaaS provider takes its place when the account is linked.",
       "params": [],
@@ -16381,7 +16462,7 @@
       "name": "createSystemDnsResolver",
       "module": "domains",
       "file": "packages/core/src/modules/domains/checks.ts",
-      "line": 43,
+      "line": 58,
       "signature": "(servers: readonly string[] = []): DnsResolver",
       "summary": "Builds the resolver that asks DNS: each lookup has a short timeout; a missing name or an error counts as missing (checked again later). A CNAME is compared without following it, and A records must all be the storefront's.",
       "params": [
@@ -16393,7 +16474,9 @@
       "returns": "The resolver.",
       "throws": [],
       "see": [],
-      "calls": [],
+      "calls": [
+        "domains.isSenderTextAccepted"
+      ],
       "calledBy": [
         "domains.readDomainsConfig"
       ]
@@ -16429,6 +16512,65 @@
       "calledBy": []
     },
     {
+      "id": "domains.describeSenderDomain",
+      "name": "describeSenderDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/sender-domains.ts",
+      "line": 47,
+      "signature": "(services: Pick<SenderDomainServices, 'senderDns'>, row: SenderDomainRow): StoreSenderDomain",
+      "summary": "Describes a sender domain for the card, each record with what the last check found.",
+      "params": [
+        {
+          "name": "services",
+          "description": "The platform's sending hosts."
+        },
+        {
+          "name": "row",
+          "description": "The sender domain."
+        }
+      ],
+      "returns": "The card's content.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "domains.describeSenderRecords"
+      ],
+      "calledBy": [
+        "domains.readStoreSenderDomain",
+        "domains.verifyStoreSenderDomainIn"
+      ]
+    },
+    {
+      "id": "domains.describeSenderRecords",
+      "name": "describeSenderRecords",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/sender-rules.ts",
+      "line": 58,
+      "signature": "(domain: string, dkim: readonly DkimRecord[], targets: SenderDnsTargets): SenderRecord[]",
+      "summary": "Describes the records a sender domain needs: SPF at the domain, the provider's DKIM CNAMEs, and DMARC.",
+      "params": [
+        {
+          "name": "domain",
+          "description": "The sender domain."
+        },
+        {
+          "name": "dkim",
+          "description": "The provider's DKIM records."
+        },
+        {
+          "name": "targets",
+          "description": "The platform's sending hosts."
+        }
+      ],
+      "returns": "The records, in the card's order.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.describeSenderDomain"
+      ]
+    },
+    {
       "id": "domains.isApexDomain",
       "name": "isApexDomain",
       "module": "domains",
@@ -16451,12 +16593,42 @@
       ]
     },
     {
+      "id": "domains.isSenderTextAccepted",
+      "name": "isSenderTextAccepted",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/sender-rules.ts",
+      "line": 98,
+      "signature": "(record: SenderRecord, text: string, targets: SenderDnsTargets): boolean",
+      "summary": "Tells whether a TXT answer satisfies a sender record without asking the merchant to drop what they have: an SPF record that includes the platform among others, or any DMARC policy.",
+      "params": [
+        {
+          "name": "record",
+          "description": "The SPF or DMARC record expected."
+        },
+        {
+          "name": "text",
+          "description": "One TXT answer, its chunks joined."
+        },
+        {
+          "name": "targets",
+          "description": "The platform's sending hosts."
+        }
+      ],
+      "returns": "Whether it counts as found.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.createSystemDnsResolver"
+      ]
+    },
+    {
       "id": "domains.listStoreDomains",
       "name": "listStoreDomains",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 200,
-      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost'>, userId: string, storeId: string): Promise<StoreDomainList>",
+      "line": 209,
+      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'senderDns'>, userId: string, storeId: string): Promise<StoreDomainList>",
       "summary": "Lists the store's addresses: its free address, the primary one, and its own domains, oldest first.",
       "params": [
         {
@@ -16478,7 +16650,8 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "domains.readStoreSenderDomain"
       ],
       "calledBy": [
         "domains.registerDomainGraphql",
@@ -16490,7 +16663,7 @@
       "name": "listStoreHosts",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 393,
+      "line": 434,
       "signature": "(client: DatabaseClient, storeId: string, buildFreeHost: (subdomain: string) => string): Promise<StoreHostList>",
       "summary": "Lists the hosts the storefront serves for a store (ADR-0026): its free address and its active domains, with the primary one and the store's language. A store shoppers cannot see (still in setup, or archived) has none.",
       "params": [
@@ -16556,7 +16729,7 @@
       "name": "readDomainsConfig",
       "module": "domains",
       "file": "packages/core/src/modules/domains/config.ts",
-      "line": 76,
+      "line": 87,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): DomainsConfig",
       "summary": "Reads the domains configuration and builds its services: DNS (the system's, or local in development), the SSL provider (local until Cloudflare is linked), the routing targets, the platform's own domains and a store's free address.",
       "params": [
@@ -16578,6 +16751,7 @@
       "calls": [
         "config.loadConfig",
         "domains.createLocalDnsResolver",
+        "domains.createLocalEmailIdentityProvider",
         "domains.createLocalHostnameProvider",
         "domains.createSystemDnsResolver"
       ],
@@ -16587,11 +16761,65 @@
       ]
     },
     {
+      "id": "domains.readSenderDomain",
+      "name": "readSenderDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/sender-rules.ts",
+      "line": 45,
+      "signature": "(primaryHost: string): string",
+      "summary": "Reads the domain a store's email comes from: the registered domain of its primary address (`www.urbanthreads.com` → `urbanthreads.com`).",
+      "params": [
+        {
+          "name": "primaryHost",
+          "description": "The store's primary custom domain."
+        }
+      ],
+      "returns": "The sender domain.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "domains.syncStoreSenderDomain"
+      ]
+    },
+    {
+      "id": "domains.readStoreSenderDomain",
+      "name": "readStoreSenderDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/sender-domains.ts",
+      "line": 157,
+      "signature": "(services: Pick<SenderDomainServices, 'senderDns'>, tx: TenantTransaction, storeId: string): Promise<StoreSenderDomain | null>",
+      "summary": "Reads a store's sender domain in its transaction.",
+      "params": [
+        {
+          "name": "services",
+          "description": "The sending hosts."
+        },
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The card's content, or `null` while the free address is primary.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "domains.describeSenderDomain"
+      ],
+      "calledBy": [
+        "domains.listStoreDomains"
+      ]
+    },
+    {
       "id": "domains.registerDomainGraphql",
       "name": "registerDomainGraphql",
       "module": "domains",
       "file": "packages/core/src/modules/domains/graphql.ts",
-      "line": 105,
+      "line": 155,
       "signature": "(): void",
       "summary": "Adds the domains queries and mutations to the schema.",
       "params": [],
@@ -16606,6 +16834,7 @@
         "domains.removeStoreDomain",
         "domains.setPrimaryStoreDomain",
         "domains.verifyStoreDomain",
+        "domains.verifyStoreSenderDomain",
         "stores.runStoreAudited"
       ],
       "calledBy": [
@@ -16617,8 +16846,8 @@
       "name": "removeStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 335,
-      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'ssl'>, userId: string, storeId: string, domainId: string): Promise<string>",
+      "line": 374,
+      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'ssl' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string, domainId: string): Promise<string>",
       "summary": "Removes a domain from the store, the platform's registry and the SSL provider; when it was the primary address, the free address takes its place.",
       "params": [
         {
@@ -16645,6 +16874,7 @@
       "see": [],
       "calls": [
         "db.runInTenantContext",
+        "domains.syncStoreSenderDomain",
         "stores.writeStorePrimaryHost"
       ],
       "calledBy": [
@@ -16656,8 +16886,8 @@
       "name": "setPrimaryStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 309,
-      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost'>, userId: string, storeId: string, domainId: string | null): Promise<StoreDomainList>",
+      "line": 320,
+      "signature": "(deps: Pick< DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'dns' | 'email' | 'senderDns' >, userId: string, storeId: string, domainId: string | null): Promise<StoreDomainList>",
       "summary": "Makes an active domain the store's primary address, or the free address again (null). Every other host of the store then leads to it.",
       "params": [
         {
@@ -16685,6 +16915,7 @@
       "calls": [
         "db.runInTenantContext",
         "domains.listStoreDomains",
+        "domains.syncStoreSenderDomain",
         "stores.writeStorePrimaryHost"
       ],
       "calledBy": [
@@ -16696,9 +16927,9 @@
       "name": "startDomainChecker",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 436,
-      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>, log: (message: string) => void = console.error): () => Promise<void>",
-      "summary": "Starts the worker's domain checks: one pass now, then one every 3 minutes; passes never overlap.",
+      "line": 477,
+      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing' | 'email' | 'senderDns'>, log: (message: string) => void = console.error): () => Promise<void>",
+      "summary": "Starts the worker's domain checks: one pass now, then one every 3 minutes, over pending domains and pending sender email domains (P4-02c); passes never overlap.",
       "params": [
         {
           "name": "deps",
@@ -16718,10 +16949,53 @@
         }
       ],
       "calls": [
-        "domains.checkPendingDomains"
+        "domains.checkPendingDomains",
+        "domains.checkPendingSenderDomains"
       ],
       "calledBy": [
         "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "domains.syncStoreSenderDomain",
+      "name": "syncStoreSenderDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/sender-domains.ts",
+      "line": 119,
+      "signature": "(services: SenderDomainServices, tx: TenantTransaction, storeId: string, primaryHost: string | null): Promise<string | null>",
+      "summary": "Keeps a store's sender domain in step with its primary address, in the caller's transaction: a custom domain's root gets a sender domain (registered at the provider and checked at once); another root replaces it; the free address removes it.",
+      "params": [
+        {
+          "name": "services",
+          "description": "DNS, the provider and the sending hosts."
+        },
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "primaryHost",
+          "description": "The new primary custom domain, or `null` for the free address."
+        }
+      ],
+      "returns": "The provider id of a sender domain that went, to remove after the commit.",
+      "throws": [],
+      "see": [
+        {
+          "target": "setPrimaryStoreDomain",
+          "reason": "the caller."
+        }
+      ],
+      "calls": [
+        "domains.readSenderDomain"
+      ],
+      "calledBy": [
+        "domains.removeStoreDomain",
+        "domains.setPrimaryStoreDomain"
       ]
     },
     {
@@ -16729,7 +17003,7 @@
       "name": "verifyStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 282,
+      "line": 293,
       "signature": "(deps: DomainsDependencies, userId: string, storeId: string, domainId: string): Promise<StoreDomain>",
       "summary": "Checks a domain now (\"Verify now\"), and keeps the worker checking it for 7 more days.",
       "params": [
@@ -16760,6 +17034,80 @@
       ],
       "calledBy": [
         "domains.registerDomainGraphql"
+      ]
+    },
+    {
+      "id": "domains.verifyStoreSenderDomain",
+      "name": "verifyStoreSenderDomain",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 352,
+      "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string): Promise<StoreSenderDomain>",
+      "summary": "Checks the store's sender email records now (\"Verify now\" on the card), and keeps the worker checking them for 7 more days.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The domains service's dependencies."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The sender domain after the check.",
+      "throws": [
+        "DomainError `NOT_FOUND` (no custom primary domain), `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [
+        {
+          "target": "verifyStoreSenderDomainIn",
+          "reason": "the check."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "domains.verifyStoreSenderDomainIn"
+      ],
+      "calledBy": [
+        "domains.registerDomainGraphql"
+      ]
+    },
+    {
+      "id": "domains.verifyStoreSenderDomainIn",
+      "name": "verifyStoreSenderDomainIn",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/sender-domains.ts",
+      "line": 179,
+      "signature": "(services: SenderDomainServices, tx: TenantTransaction, storeId: string): Promise<StoreSenderDomain>",
+      "summary": "Checks a store's sender domain now (\"Verify now\"), and keeps the worker checking it for 7 more days.",
+      "params": [
+        {
+          "name": "services",
+          "description": "DNS, the provider and the sending hosts."
+        },
+        {
+          "name": "tx",
+          "description": "The store's transaction (settings: edit, checked by the caller)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The sender domain after the check.",
+      "throws": [
+        "DomainError `NOT_FOUND` while the free address is primary."
+      ],
+      "see": [],
+      "calls": [
+        "domains.describeSenderDomain"
+      ],
+      "calledBy": [
+        "domains.verifyStoreSenderDomain"
       ]
     },
     {

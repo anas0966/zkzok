@@ -996,6 +996,9 @@ type Mutation {
 
   """"Verify now": checks the domain’s records and certificate."""
   verifyStoreDomain(id: ID!, storeId: ID!): StoreDomain!
+
+  """"Verify now" on the sender email card: checks SPF, DKIM and DMARC."""
+  verifyStoreSenderDomain(storeId: ID!): SenderDomain!
 }
 
 type OptionTranslation {
@@ -1481,6 +1484,41 @@ enum SellingStage {
   starting
 }
 
+"""Sender email authentication for the primary custom domain (screen 46)."""
+type SenderDomain {
+  """The address order emails come from once verified."""
+  address: String!
+  checkedAt: DateTime
+  domain: String!
+  records: [SenderRecord!]!
+  status: SenderDomainStatus!
+}
+
+"""Records or provider pending, or ready to send the store’s email from."""
+enum SenderDomainStatus {
+  pending
+  verified
+}
+
+"""A DNS record that lets the store’s domain send email (screen 46)."""
+type SenderRecord {
+  """The name as DNS panels ask for it (`@`, `_dmarc`)."""
+  label: String!
+
+  """The full name."""
+  name: String!
+
+  """`spf`, `dkim` or `dmarc`."""
+  purpose: String!
+
+  """`found`, `missing`, or `unchecked` before the first check."""
+  state: String!
+
+  """`TXT` or `CNAME`."""
+  type: String!
+  value: String!
+}
+
 type SetupOptions {
   plans: [PlanOption!]!
   storefrontDomain: String!
@@ -1582,6 +1620,9 @@ type StoreDomainList {
   domains: [StoreDomain!]!
   freeHost: String!
   primaryHost: String!
+
+  """Sender email authentication, while a custom domain is primary."""
+  sender: SenderDomain
 }
 
 type StoreInventorySettings {

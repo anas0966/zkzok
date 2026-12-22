@@ -8,6 +8,7 @@ import { getDomain } from 'tldts';
 import { z } from 'zod';
 import {
   createLocalDnsResolver,
+  createLocalEmailIdentityProvider,
   createLocalHostnameProvider,
   createSystemDnsResolver,
   type DomainServices,
@@ -51,6 +52,16 @@ const DOMAINS_ENV = z
       .optional(),
     /** The addresses apex domains point to, comma-separated. */
     STOREFRONT_A_RECORDS: LIST.pipe(z.array(z.ipv4())),
+    /** The host stores' SPF records include (P4-02c); `mail.<STOREFRONT_DOMAIN>` by default. */
+    SENDER_SPF_INCLUDE: z
+      .string()
+      .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/u)
+      .optional(),
+    /** Where the local provider's DKIM CNAME points; `dkim.<STOREFRONT_DOMAIN>` by default. */
+    SENDER_DKIM_TARGET: z
+      .string()
+      .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/u)
+      .optional(),
   })
   .refine((config) => config.NODE_ENV !== 'production' || config.DOMAIN_DNS === 'system', {
     path: ['DOMAIN_DNS'],
@@ -85,6 +96,10 @@ export function readDomainsConfig(
   return {
     dns: local ? createLocalDnsResolver() : createSystemDnsResolver(config.DOMAIN_DNS_SERVERS),
     ssl: createLocalHostnameProvider(),
+    email: createLocalEmailIdentityProvider(
+      config.SENDER_DKIM_TARGET ?? `dkim.${config.STOREFRONT_DOMAIN}`,
+    ),
+    senderDns: { spfInclude: config.SENDER_SPF_INCLUDE ?? `mail.${config.STOREFRONT_DOMAIN}` },
     routing: {
       cnameTarget: config.STOREFRONT_CNAME_TARGET ?? `shops.${config.STOREFRONT_DOMAIN}`,
       aRecords: config.STOREFRONT_A_RECORDS,

@@ -344,6 +344,20 @@
       "when": 1797902926911,
       "tag": "0048_notification_sends_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797905374119,
+      "tag": "0049_store_sender_domains",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797905376494,
+      "tag": "0050_store_sender_domains_functions",
+      "breakpoints": true
     }
   ]
 }

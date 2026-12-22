@@ -25,6 +25,15 @@ export interface FakeDomain {
   records: FakeRecord[];
 }
 
+/** Sender email authentication as the API answers it (P4-02c). */
+export interface FakeSender {
+  domain: string;
+  address: string;
+  status: 'pending' | 'verified';
+  checkedAt: string | null;
+  records: FakeRecord[];
+}
+
 /** The fake domains of the store the screens open. */
 export const fakeDomains: {
   freeHost: string;
@@ -33,7 +42,49 @@ export const fakeDomains: {
   /** Domains whose records "DNS" has; a check connects them. */
   published: Set<string>;
   removed: string[];
-} = { freeHost: '', primaryHost: '', domains: [], published: new Set(), removed: [] };
+  sender: FakeSender | null;
+} = { freeHost: '', primaryHost: '', domains: [], published: new Set(), removed: [], sender: null };
+
+/**
+ * A sender domain as the API answers it: its SPF found, its DKIM and DMARC missing.
+ *
+ * @param domain - The sender domain.
+ * @returns The sender domain.
+ */
+export function createFakeSender(domain: string): FakeSender {
+  return {
+    domain,
+    address: `hello@${domain}`,
+    status: 'pending',
+    checkedAt: '2026-12-22T10:00:00.000Z',
+    records: [
+      {
+        purpose: 'spf',
+        type: 'TXT',
+        name: domain,
+        label: '@',
+        value: 'v=spf1 include:mail.zkzok.com ~all',
+        state: 'found',
+      },
+      {
+        purpose: 'dkim',
+        type: 'CNAME',
+        name: `pf._domainkey.${domain}`,
+        label: 'pf._domainkey',
+        value: 'dkim.zkzok.com',
+        state: 'missing',
+      },
+      {
+        purpose: 'dmarc',
+        type: 'TXT',
+        name: `_dmarc.${domain}`,
+        label: '_dmarc',
+        value: 'v=DMARC1; p=none',
+        state: 'missing',
+      },
+    ],
+  };
+}
 
 /**
  * Puts the store back to its free address alone.
@@ -45,6 +96,7 @@ export function resetFakeDomains(): void {
     domains: [],
     published: new Set(),
     removed: [],
+    sender: null,
   });
 }
 
@@ -99,6 +151,7 @@ function readFakeDomainList() {
       ...domain,
       primary: domain.hostname === fakeDomains.primaryHost,
     })),
+    sender: fakeDomains.sender,
   };
 }
 
@@ -131,6 +184,15 @@ export function answerDomainGraphql(
       Object.assign(domain, createFakeDomain(domain.hostname, 'active'));
     }
     return reply({ verifyStoreDomain: domain });
+  }
+  if (query.includes('mutation VerifyStoreSenderDomain')) {
+    const sender = fakeDomains.sender;
+    if (!sender) return buildGraphqlRefusal('NOT_FOUND');
+    if (fakeDomains.published.has(sender.domain)) {
+      sender.status = 'verified';
+      for (const record of sender.records) record.state = 'found';
+    }
+    return reply({ verifyStoreSenderDomain: sender });
   }
   if (query.includes('mutation SetPrimaryStoreDomain')) {
     fakeDomains.primaryHost = find()?.hostname ?? fakeDomains.freeHost;

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createProduct } from '../src/modules/catalog/index.ts';
 import {
   createRedirect,
+  clearStorefrontChange,
   listStorefrontChanges,
   publishStorefrontVersions,
   startStorefrontCachePublisher,
@@ -26,6 +27,7 @@ const UNWATCHED_TABLES = [
   'product_imports',
   'store_access',
   'store_redirect_hits',
+  'store_sender_domains',
   'store_role_assignments',
   'storefront_changes',
   'team_invitation_stores',
@@ -33,14 +35,20 @@ const UNWATCHED_TABLES = [
 ];
 
 /**
- * Reads a store's last outbox row, or zero.
+ * Reads a store's last outbox row, or zero. The outbox lists the 500 oldest stores; while the
+ * whole suite runs, other files' stores can fill them, so those are cleared until this one
+ * shows or the outbox has room (no other test reads the outbox).
  *
  * @param storeId - The store.
  * @returns The row's number.
  */
 async function readLastChange(storeId: string): Promise<number> {
-  const changes = await listStorefrontChanges(client);
-  return changes.find((change) => change.storeId === storeId)?.lastChange ?? 0;
+  for (;;) {
+    const changes = await listStorefrontChanges(client);
+    const own = changes.find((change) => change.storeId === storeId);
+    if (own || changes.length < 500) return own?.lastChange ?? 0;
+    for (const change of changes) await clearStorefrontChange(client, change);
+  }
 }
 
 describe('the storefront outbox', () => {

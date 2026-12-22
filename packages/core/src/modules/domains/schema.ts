@@ -5,8 +5,9 @@
  */
 import { createPublicReadPolicies, createStoreScopedPolicies } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
-import { boolean, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { stores } from '../stores/index.ts';
+import type { DkimRecord } from './sender-rules.ts';
 
 /** Where a domain stands: connecting (records or certificate pending), or serving the store. */
 export const DOMAIN_STATUSES = ['pending', 'active'] as const;
@@ -60,3 +61,37 @@ export const domainHostnames = pgTable('domain_hostnames', {
   hostname: text('hostname').primaryKey(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Where a sender domain stands: records or provider pending, or ready to send from. */
+export const SENDER_DOMAIN_STATUSES = ['pending', 'verified'] as const;
+export type SenderDomainStatus = (typeof SENDER_DOMAIN_STATUSES)[number];
+
+/**
+ * The domain a store's email is sent from (P4-02c, screen 46 "توثيق بريد المرسل"): the root of
+ * its primary custom domain, with the provider's DKIM records and what the last check found.
+ * One per store; replaced when the primary domain changes, removed when it is the free
+ * address again.
+ */
+export const storeSenderDomains = pgTable(
+  'store_sender_domains',
+  {
+    storeId: uuid('store_id')
+      .primaryKey()
+      .references(() => stores.id, { onDelete: 'restrict' }),
+    /** The registered domain (`urbanthreads.com`). */
+    domain: text('domain').notNull(),
+    /** Its id at the email identity provider. */
+    providerId: text('provider_id').notNull(),
+    /** The provider's DKIM records: `{ label, value }` under the domain. */
+    dkimRecords: jsonb('dkim_records').$type<DkimRecord[]>().notNull(),
+    spfFound: boolean('spf_found').notNull().default(false),
+    dkimFound: boolean('dkim_found').notNull().default(false),
+    dmarcFound: boolean('dmarc_found').notNull().default(false),
+    status: text('status').$type<SenderDomainStatus>().notNull().default('pending'),
+    checkedAt: timestamp('checked_at', { withTimezone: true }),
+    /** The worker checks it until then (7 days from setting up or "Verify now"). */
+    checkUntil: timestamp('check_until', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [...createStoreScopedPolicies(table.storeId)],
+).enableRLS();

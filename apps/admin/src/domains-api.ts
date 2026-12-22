@@ -16,11 +16,31 @@ const DOMAIN_FIELDS = parseGraphql(`
 /** A store's own domain as the screen shows it. */
 export type StoreDomainRecord = ResultOf<typeof DOMAIN_FIELDS>;
 
+const SENDER_FIELDS = parseGraphql(`
+  fragment SenderDomainFields on SenderDomain {
+    domain address status checkedAt
+    records { purpose type name label value state }
+  }
+`);
+
+/** Sender email authentication as the card shows it (P4-02c). */
+export type SenderDomainRecord = ResultOf<typeof SENDER_FIELDS>;
+
+const VERIFY_STORE_SENDER_DOMAIN = parseGraphql(
+  `mutation VerifyStoreSenderDomain($storeId: ID!) {
+    verifyStoreSenderDomain(storeId: $storeId) { ...SenderDomainFields }
+  }`,
+  [SENDER_FIELDS],
+);
+
 const STORE_DOMAINS = parseGraphql(
   `query StoreDomains($storeId: ID!) {
-    storeDomains(storeId: $storeId) { freeHost primaryHost domains { ...StoreDomainFields } }
+    storeDomains(storeId: $storeId) {
+      freeHost primaryHost domains { ...StoreDomainFields }
+      sender { ...SenderDomainFields }
+    }
   }`,
-  [DOMAIN_FIELDS],
+  [DOMAIN_FIELDS, SENDER_FIELDS],
 );
 
 /** The store's addresses: its free one, the primary one, and its own domains. */
@@ -127,4 +147,16 @@ export async function submitPrimaryDomain(
  */
 export async function submitDomainRemoval(storeId: string, domainId: string): Promise<void> {
   await requestGraphql(REMOVE_STORE_DOMAIN, { storeId, id: domainId });
+}
+
+/**
+ * Checks the sender email records now ("Verify now" on the sender card).
+ *
+ * @param storeId - The store.
+ * @returns The sender domain after the check.
+ * @throws GraphqlRequestError `RATE_LIMITED` after many checks, `NOT_FOUND` without a custom
+ *   primary domain.
+ */
+export async function requestSenderDomainCheck(storeId: string): Promise<SenderDomainRecord> {
+  return (await requestGraphql(VERIFY_STORE_SENDER_DOMAIN, { storeId })).verifyStoreSenderDomain;
 }

@@ -1,7 +1,7 @@
 // Isolation sweep over every tenant table (docs/tasks/P1-10-security.md): account A is seeded
 // through the real services, then account B's full context must neither read, change nor
 // delete any of A's rows. A new tenant table that the seed does not reach fails the sweep.
-import { addStoreDomain } from '../src/modules/domains/index.ts';
+import { addStoreDomain, setPrimaryStoreDomain } from '../src/modules/domains/index.ts';
 import { STOREFRONT_TEST_CONTEXT } from './store-harness.ts';
 import { randomUUID } from 'node:crypto';
 import {
@@ -334,6 +334,20 @@ beforeAll(async () => {
     `sweep-${randomUUID().slice(0, 8)}.example.com`,
   );
   target.domainId = domain.id;
+  // A sender email domain (P4-02c): store_sender_domains follows a primary custom domain; a
+  // `.localhost` one connects at once with the local DNS and certificate.
+  const local = await addStoreDomain(
+    { database: client, ...STOREFRONT_TEST_CONTEXT.domains },
+    tenantA.person.userId,
+    storeId,
+    `sweep-${randomUUID().slice(0, 8)}.localhost`,
+  );
+  await setPrimaryStoreDomain(
+    { database: client, ...STOREFRONT_TEST_CONTEXT.domains },
+    tenantA.person.userId,
+    storeId,
+    local.id,
+  );
   const job = await startStoreJob(client, fakeJobs, tenantA.person.userId, storeId, {
     kind: 'media_cleanup',
     mediaIds: [randomUUID()],
@@ -556,6 +570,8 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { addStoreDomain(storeId: "${a.storeId}", hostname: "other.example.org") { id } }`,
   verifyStoreDomain: () =>
     `mutation { verifyStoreDomain(storeId: "${a.storeId}", id: "${target.domainId}") { id } }`,
+  verifyStoreSenderDomain: () =>
+    `mutation { verifyStoreSenderDomain(storeId: "${a.storeId}") { domain } }`,
   setPrimaryStoreDomain: () =>
     `mutation { setPrimaryStoreDomain(storeId: "${a.storeId}", id: "${target.domainId}") { primaryHost } }`,
   removeStoreDomain: () =>

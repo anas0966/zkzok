@@ -2,6 +2,7 @@
 // store with markets set, members with a template role, and reading a list item safely.
 import {
   createLocalDnsResolver,
+  createLocalEmailIdentityProvider,
   createLocalHostnameProvider,
 } from '../src/modules/domains/index.ts';
 import { createThemePreviewKey } from '../src/modules/online-store/index.ts';
@@ -79,6 +80,8 @@ export const STOREFRONT_TEST_CONTEXT = {
   domains: {
     dns: createLocalDnsResolver(),
     ssl: createLocalHostnameProvider(),
+    email: createLocalEmailIdentityProvider('dkim.zkzok.com'),
+    senderDns: { spfInclude: 'mail.zkzok.com' },
     routing: { cnameTarget: 'shops.zkzok.com', aRecords: ['203.0.113.10'] },
     platformDomains: ['zkzok.com'],
     allowLocal: true,
