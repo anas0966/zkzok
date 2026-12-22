@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   deleteShippingZone,
   listShippingZones,
+  readCheckoutShippingZones,
   saveShippingZone,
   ShippingError,
   updateShippingZoneCod,
@@ -60,6 +61,10 @@ describe('shipping zones', () => {
       ['Free shipping', 0, [], null],
     ]);
     expect(await listShippingZones(client, owner, storeId)).toEqual([saved]);
+    // The checkout reads the same zones without a person, for its own store only.
+    expect(await readCheckoutShippingZones(client, storeId)).toEqual([saved]);
+    const other = await createCatalogStore();
+    expect(await readCheckoutShippingZones(client, other.storeId)).toEqual([]);
   });
 
   it('replaces the rates of a saved zone, and keeps zones in their order', async () => {

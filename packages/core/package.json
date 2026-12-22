@@ -11,6 +11,7 @@
     "./catalog": "./src/modules/catalog/index.ts",
     "./catalog/rules": "./src/modules/catalog/rules.ts",
     "./domains": "./src/modules/domains/index.ts",
+    "./cart": "./src/modules/cart/index.ts",
     "./checkout": "./src/modules/checkout/index.ts",
     "./checkout/rules": "./src/modules/checkout/rules.ts",
     "./checkout/tax-rules": "./src/modules/checkout/tax-rules.ts",

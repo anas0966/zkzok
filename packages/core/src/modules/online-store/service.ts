@@ -24,9 +24,11 @@ import {
   listPublishedProductFacets,
   listPublishedProducts,
   listPublishedVariants,
+  listPublishedVariantProducts,
   listVariantMarketPrices,
   listVisibleCollections,
   type CollectionSortOrder,
+  type ProductDetails,
   type ProductFilters,
   type PublishedProductRow,
   type VisibleCollection,
@@ -39,6 +41,7 @@ import {
   readPublicStore,
   type PublicStore,
   type PublicStoreMarket,
+  type StoreCurrency,
   type StorefrontLanguage,
 } from '../stores/index.ts';
 import {
@@ -238,6 +241,30 @@ export interface StorefrontProduct {
   readonly images: readonly StorefrontImage[];
   readonly price: StorefrontPriceRange | null;
   readonly available: boolean;
+}
+
+/** A variant as a cart line shows it (P4-04): its product, price, and the units on sale. */
+export interface StorefrontCartVariant {
+  readonly id: string;
+  readonly productId: string;
+  readonly productHandle: string;
+  readonly productTitle: string;
+  /** Its option labels joined ("Blue / M"); empty for a product without options. */
+  readonly title: string;
+  readonly image: StorefrontImage | null;
+  readonly price: StorefrontPrice;
+  readonly available: boolean;
+  /** The units a shopper may buy, or `null` when the variant sells without counting. */
+  readonly availableUnits: number | null;
+}
+
+/** A cart's variants with the market they are priced in (P4-04). */
+export interface StorefrontCartVariants {
+  /** The shopper's market: its country and the currency of the prices. */
+  readonly market: PublicStoreMarket;
+  /** The store's own currency (shipping amounts are in it, P4-03c). */
+  readonly storeCurrency: StoreCurrency;
+  readonly variants: readonly StorefrontCartVariant[];
 }
 
 /** A collection as lists and its page show it (in the store's language: no translations yet). */
@@ -618,60 +645,136 @@ export async function findOnlineStoreProduct(
       context,
       details.variants.map((variant) => variant.id),
     );
-    const translation = details.translations.find(
-      (candidate) => candidate.locale === context.locale,
-    );
-    const texts = translateProductTexts(details.product, translation);
-    const options: StorefrontOption[] = details.options.map((option) => {
-      const translated = translation?.options[option.id];
-      return {
-        name: translated?.name ?? option.name,
-        values: option.values.map((value) => ({
-          value,
-          label: translated?.values?.[value] ?? value,
-        })),
-      };
-    });
-    const readOptionLabel = (position: number, value: string) =>
-      options[position]?.values.find((entry) => entry.value === value)?.label ?? value;
-    const prices = chooseVariantPrices(
-      details.variants,
-      details.marketPrices.filter((price) => price.market === context.market.country),
-      context.store.defaultCurrency,
-    );
-    const variants = details.variants.flatMap((variant) => {
-      const price = prices.get(variant.id);
-      return price
-        ? [
-            {
-              id: variant.id,
-              optionValues: variant.optionValues,
-              title: variant.optionValues
-                .map((value, index) => readOptionLabel(index, value))
-                .join(' / '),
-              sku: variant.sku,
-              price,
-              available: isVariantAvailable(variant, units.get(variant.id) ?? 0),
-            },
-          ]
-        : [];
-    });
+    return describeStorefrontProduct(context, details, units);
+  });
+  return found ?? null;
+}
+
+/**
+ * Describes a published product for the shopper: its texts and option labels in their
+ * language, its variants priced in their market with whether each is available.
+ *
+ * @param context - The shopper's context.
+ * @param details - The product's details.
+ * @param units - Available units by variant.
+ * @returns The product.
+ * @see findOnlineStoreProduct - a product page.
+ * @see listOnlineStoreVariants - a cart's variants.
+ */
+function describeStorefrontProduct(
+  context: ShopperContext,
+  details: ProductDetails,
+  units: ReadonlyMap<string, number>,
+): StorefrontProduct {
+  const translation = details.translations.find((candidate) => candidate.locale === context.locale);
+  const texts = translateProductTexts(details.product, translation);
+  const options: StorefrontOption[] = details.options.map((option) => {
+    const translated = translation?.options[option.id];
     return {
-      id: details.product.id,
-      handle: details.product.handle,
-      title: texts.title,
-      descriptionHtml: texts.descriptionHtml,
-      vendor: details.product.vendor,
-      productType: details.product.productType,
-      tags: details.product.tags,
-      seo: { title: texts.seoTitle ?? texts.title, description: texts.seoDescription },
-      options,
-      variants,
-      images: details.media.map((asset) =>
-        buildImageSources(context.urls, asset, translation?.mediaAlt[asset.id] ?? asset.alt),
-      ),
-      price: calculatePriceRange(variants.map((variant) => variant.price)),
-      available: variants.some((variant) => variant.available),
+      name: translated?.name ?? option.name,
+      values: option.values.map((value) => ({
+        value,
+        label: translated?.values?.[value] ?? value,
+      })),
+    };
+  });
+  const readOptionLabel = (position: number, value: string) =>
+    options[position]?.values.find((entry) => entry.value === value)?.label ?? value;
+  const prices = chooseVariantPrices(
+    details.variants,
+    details.marketPrices.filter((price) => price.market === context.market.country),
+    context.store.defaultCurrency,
+  );
+  const variants = details.variants.flatMap((variant) => {
+    const price = prices.get(variant.id);
+    return price
+      ? [
+          {
+            id: variant.id,
+            optionValues: variant.optionValues,
+            title: variant.optionValues
+              .map((value, index) => readOptionLabel(index, value))
+              .join(' / '),
+            sku: variant.sku,
+            price,
+            available: isVariantAvailable(variant, units.get(variant.id) ?? 0),
+          },
+        ]
+      : [];
+  });
+  return {
+    id: details.product.id,
+    handle: details.product.handle,
+    title: texts.title,
+    descriptionHtml: texts.descriptionHtml,
+    vendor: details.product.vendor,
+    productType: details.product.productType,
+    tags: details.product.tags,
+    seo: { title: texts.seoTitle ?? texts.title, description: texts.seoDescription },
+    options,
+    variants,
+    images: details.media.map((asset) =>
+      buildImageSources(context.urls, asset, translation?.mediaAlt[asset.id] ?? asset.alt),
+    ),
+    price: calculatePriceRange(variants.map((variant) => variant.price)),
+    available: variants.some((variant) => variant.available),
+  };
+}
+
+/**
+ * Reads some variants for a cart (P4-04): each published one with its product's title and
+ * address in the shopper's language, its first image, its price in their market and the
+ * units on sale. Variants of products that are not on sale, or of another store, are left
+ * out; the rest keep the order asked.
+ *
+ * @param dependencies - Database and image links.
+ * @param storeId - The store.
+ * @param variantIds - The variants (at most 100).
+ * @param choice - Language and market.
+ * @returns The market and the variants found, or null when the store is not public.
+ * @throws OnlineStoreError naming a malformed field.
+ * @see findOnlineStoreProduct - the same description, for a product page.
+ */
+export async function listOnlineStoreVariants(
+  dependencies: OnlineStoreDependencies,
+  storeId: string,
+  variantIds: readonly string[],
+  choice: ShopperChoice = {},
+): Promise<StorefrontCartVariants | null> {
+  const ids = parseOnlineStoreInput(z.array(z.uuid()).max(100), variantIds);
+  const parsed = parseOnlineStoreInput(SHOPPER_CHOICE, choice);
+  const found = await runShopperRead(dependencies, storeId, parsed, async (context) => {
+    const productDetails = await listPublishedVariantProducts(context.tx, ids);
+    const units = await readAvailableUnits(
+      context,
+      productDetails.flatMap((details) => details.variants.map((variant) => variant.id)),
+    );
+    const variants = new Map<string, StorefrontCartVariant>();
+    for (const details of productDetails) {
+      const product = describeStorefrontProduct(context, details, units);
+      for (const variant of product.variants) {
+        const row = details.variants.find((candidate) => candidate.id === variant.id);
+        const counted = row?.trackQuantity === true && !row.continueSellingWhenOutOfStock;
+        variants.set(variant.id, {
+          id: variant.id,
+          productId: product.id,
+          productHandle: product.handle,
+          productTitle: product.title,
+          title: details.options.length > 0 ? variant.title : '',
+          image: product.images[0] ?? null,
+          price: variant.price,
+          available: variant.available,
+          availableUnits: counted ? Math.max(0, units.get(variant.id) ?? 0) : null,
+        });
+      }
+    }
+    return {
+      market: context.market,
+      storeCurrency: context.store.defaultCurrency,
+      variants: ids.flatMap((id) => {
+        const variant = variants.get(id);
+        return variant ? [variant] : [];
+      }),
     };
   });
   return found ?? null;

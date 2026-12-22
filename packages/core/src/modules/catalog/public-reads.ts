@@ -118,6 +118,27 @@ export async function findPublishedProduct(
   return row ? requireProductDetails(tx, row.id) : null;
 }
 
+/**
+ * Reads the published products some variants belong to, with their details (a cart's lines,
+ * P4-04). The public policies leave out a variant whose product is not on sale.
+ *
+ * @param tx - A public store transaction.
+ * @param variantIds - The variants.
+ * @returns The products' details, once each.
+ * @see findPublishedProduct - one product by its address.
+ */
+export async function listPublishedVariantProducts(
+  tx: TenantTransaction,
+  variantIds: readonly string[],
+): Promise<ProductDetails[]> {
+  if (variantIds.length === 0) return [];
+  const rows = await tx
+    .selectDistinct({ productId: productVariants.productId })
+    .from(productVariants)
+    .where(inArray(productVariants.id, [...variantIds]));
+  return Promise.all(rows.map((row) => requireProductDetails(tx, row.productId)));
+}
+
 /** A published product's variant as a list needs it: prices and whether it sells when out. */
 export interface PublishedVariantRow {
   readonly id: string;

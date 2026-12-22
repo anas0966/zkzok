@@ -2,7 +2,7 @@
 
 # Module `checkout`
 
-21 functions · calls into: core, db, permissions, stores
+22 functions · calls into: core, db, permissions, stores
 
 ### `calculateTaxAmount`
 
@@ -160,6 +160,22 @@ parseTaxRegionInput(input: TaxRegionInput): TaxRegionRule
 - **Called by:** [`checkout.saveStoreTaxRegion`](checkout.md#savestoretaxregion)
 - **See:** `describeTaxRegionStatus` — what the region does with them.
 
+### `readShopperCheckoutSettings`
+
+Reads how shoppers check out, for the store's own cart and checkout (P4-04, P4-05): no person, the store's context, so only the checkout's server calls it.
+
+```ts
+readShopperCheckoutSettings(client: DatabaseClient, storeId: string): Promise<CheckoutSettings>
+```
+
+- **File:** `packages/core/src/modules/checkout/settings.ts:267`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Returns:** The settings; the defaults until a save.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`cart.saveCartNote`](cart.md#savecartnote)
+- **See:** `readStoreCheckoutSettings` — the admin's read.
+
 ### `readStoreCheckoutSettings`
 
 Reads the store's checkout settings (screen 41).
@@ -264,7 +280,7 @@ Saves the store's checkout settings: what the save leaves out stays.
 saveStoreCheckoutSettings(client: DatabaseClient, userId: string, storeId: string, input: CheckoutSettingsInput): Promise<CheckoutSettings>
 ```
 
-- **File:** `packages/core/src/modules/checkout/settings.ts:268`
+- **File:** `packages/core/src/modules/checkout/settings.ts:287`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.

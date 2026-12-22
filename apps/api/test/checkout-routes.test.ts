@@ -1,0 +1,188 @@
+// The checkout's routes (docs/tasks/P4-04-cart.md, P4-04a; ADR-0027): the Worker's token, the
+// cart's token from its header, refusals mapped to statuses, a write limit per store and
+// shopper address, small bodies, and no caching.
+import { CartError } from '@zkzok/core/cart';
+import { describe, expect, it, vi } from 'vitest';
+import type { CartServices } from '../src/checkout-routes.ts';
+import { readApiConfig } from '../src/config.ts';
+import { buildServer } from '../src/server.ts';
+
+const TOKEN = 'test-only-storefront-token-of-32-characters';
+const STORE = '01a28069-8da3-74ed-bb1d-28ca6d8faf66';
+const VARIANT = '01a28069-8da3-74ed-bb1d-28ca6d8faf77';
+const CART_TOKEN = 'a'.repeat(43);
+const config = readApiConfig({
+  DATABASE_URL: 'postgres://zkzok_app:x@127.0.0.1:5432/zkzok',
+  REDIS_URL: 'redis://127.0.0.1:6379',
+  LOG_LEVEL: 'silent',
+  APP_URL: 'http://127.0.0.1:4320',
+  AUTH_SECRET: 'test-only-secret-with-at-least-32-characters',
+  SMTP_URL: 'smtp://127.0.0.1:1025',
+  STOREFRONT_API_TOKEN: TOKEN,
+});
+
+/** An empty priced cart. */
+const EMPTY_CART = {
+  lines: [],
+  itemCount: 0,
+  subtotal: { amountMinor: 0, currency: 'JOD' },
+  note: null,
+  noteEnabled: true,
+  freeShipping: null,
+};
+
+/**
+ * Builds the server with fake cart services, and a write limit of 2.
+ *
+ * @returns The server and the fakes.
+ */
+function buildCheckoutServer() {
+  const cart = {
+    readCart: vi.fn(() => Promise.resolve(EMPTY_CART)),
+    addCartLine: vi.fn((_storeId: string, _token: string | null, input: { variantId: string }) =>
+      input.variantId === VARIANT
+        ? Promise.resolve({
+            token: 'new-token',
+            added: { variantId: VARIANT, quantity: 1, adjusted: false },
+            cart: EMPTY_CART,
+          })
+        : Promise.reject(new CartError('NOT_FOUND', 'variantId')),
+    ),
+    updateCartLineQuantity: vi.fn(() => Promise.reject(new CartError('OUT_OF_STOCK', 'variantId'))),
+    saveCartNote: vi.fn(() => Promise.reject(new CartError('VALIDATION', 'note'))),
+    listCartShippingRates: vi.fn(() => Promise.resolve({ shipsThere: false, rates: [] })),
+  } satisfies CartServices;
+  const used = new Map<string, number>();
+  const consumeRateLimit = vi.fn((key: string) => {
+    const count = (used.get(key) ?? 0) + 1;
+    used.set(key, count);
+    return Promise.resolve({ allowed: count <= 2, retryAfter: 30 });
+  });
+  const app = buildServer({
+    config,
+    probes: {},
+    checkout: { token: TOKEN, cart, consumeRateLimit },
+  });
+  return { app, cart, consumeRateLimit };
+}
+
+const AUTH = { authorization: `Bearer ${TOKEN}` };
+
+describe('the checkout routes', () => {
+  it('refuses a request without the Worker’s token, before any service', async () => {
+    const { app, cart } = buildCheckoutServer();
+    const response = await app.inject({ url: `/checkout/v1/stores/${STORE}/cart` });
+    expect(response.statusCode).toBe(401);
+    expect(cart.readCart).not.toHaveBeenCalled();
+  });
+
+  it('reads the cart with its token, language and market, never cached', async () => {
+    const { app, cart } = buildCheckoutServer();
+    const response = await app.inject({
+      url: `/checkout/v1/stores/${STORE}/cart?locale=en&market=SA`,
+      headers: { ...AUTH, 'x-cart-token': CART_TOKEN },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.json()).toEqual(EMPTY_CART);
+    expect(cart.readCart).toHaveBeenCalledWith(STORE, CART_TOKEN, { locale: 'en', market: 'SA' });
+  });
+
+  it('adds a line, answering the new token once, and maps refusals to statuses', async () => {
+    const { app } = buildCheckoutServer();
+    const added = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/cart/lines`,
+      headers: AUTH,
+      payload: { variantId: VARIANT, quantity: 1 },
+    });
+    expect(added.statusCode).toBe(200);
+    expect(added.json()).toMatchObject({ token: 'new-token', added: { quantity: 1 } });
+    const missing = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/cart/lines`,
+      headers: { ...AUTH, 'x-client-address': '203.0.113.9' },
+      payload: { variantId: STORE, quantity: 1 },
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json()).toEqual({ error: { code: 'not_found', field: 'variantId' } });
+    const sold = await app.inject({
+      method: 'PUT',
+      url: `/checkout/v1/stores/${STORE}/cart/lines/${VARIANT}`,
+      headers: { ...AUTH, 'x-cart-token': CART_TOKEN, 'x-client-address': '203.0.113.10' },
+      payload: { quantity: 2 },
+    });
+    expect(sold.statusCode).toBe(409);
+    expect(sold.json()).toEqual({ error: { code: 'out_of_stock', field: 'variantId' } });
+    const note = await app.inject({
+      method: 'PUT',
+      url: `/checkout/v1/stores/${STORE}/cart/note`,
+      headers: { ...AUTH, 'x-cart-token': CART_TOKEN, 'x-client-address': '203.0.113.11' },
+      payload: { note: 'x' },
+    });
+    expect(note.statusCode).toBe(400);
+    expect(note.json()).toEqual({ error: { code: 'validation', field: 'note' } });
+  });
+
+  it('refuses a change without a cart token, and a malformed body', async () => {
+    const { app, cart } = buildCheckoutServer();
+    const noToken = await app.inject({
+      method: 'PUT',
+      url: `/checkout/v1/stores/${STORE}/cart/note`,
+      headers: AUTH,
+      payload: { note: 'x' },
+    });
+    expect(noToken.statusCode).toBe(404);
+    const malformed = await app.inject({
+      method: 'PUT',
+      url: `/checkout/v1/stores/${STORE}/cart/lines/${VARIANT}`,
+      headers: { ...AUTH, 'x-cart-token': CART_TOKEN },
+      payload: { quantity: 'many' },
+    });
+    expect(malformed.statusCode).toBe(400);
+    expect(malformed.json()).toEqual({ error: { code: 'validation', field: 'quantity' } });
+    expect(cart.updateCartLineQuantity).not.toHaveBeenCalled();
+  });
+
+  it('limits writes per store and shopper address, and refuses large bodies', async () => {
+    const { app, consumeRateLimit } = buildCheckoutServer();
+    const add = () =>
+      app.inject({
+        method: 'POST',
+        url: `/checkout/v1/stores/${STORE}/cart/lines`,
+        headers: { ...AUTH, 'x-client-address': '198.51.100.7' },
+        payload: { variantId: VARIANT, quantity: 1 },
+      });
+    expect((await add()).statusCode).toBe(200);
+    expect((await add()).statusCode).toBe(200);
+    const limited = await add();
+    expect(limited.statusCode).toBe(429);
+    expect(limited.headers['retry-after']).toBe('30');
+    expect(consumeRateLimit).toHaveBeenCalledWith(
+      `checkout-write:${STORE}:198.51.100.7`,
+      expect.objectContaining({ max: 120 }),
+    );
+    const large = await app.inject({
+      method: 'PUT',
+      url: `/checkout/v1/stores/${STORE}/cart/note`,
+      headers: { ...AUTH, 'x-cart-token': CART_TOKEN, 'x-client-address': '192.0.2.1' },
+      payload: { note: 'x'.repeat(20_000) },
+    });
+    expect(large.statusCode).toBe(413);
+  });
+
+  it('estimates shipping for a country and governorate', async () => {
+    const { app, cart } = buildCheckoutServer();
+    const response = await app.inject({
+      url: `/checkout/v1/stores/${STORE}/cart/shipping-estimate?country=JO&region=JO-AM&market=JO`,
+      headers: AUTH,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(cart.listCartShippingRates).toHaveBeenCalledWith(
+      STORE,
+      null,
+      { country: 'JO', region: 'JO-AM' },
+      { market: 'JO' },
+    );
+  });
+});

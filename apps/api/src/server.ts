@@ -9,6 +9,7 @@ import helmet from '@fastify/helmet';
 import { parseAcceptLanguage, resolveLocale, type SupportedLocale } from '@zkzok/i18n';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerAuthRoutes, type AuthRoutesDependencies } from './auth-routes.ts';
+import { registerCheckoutRoutes, type CheckoutRoutesDependencies } from './checkout-routes.ts';
 import type { ApiConfig } from './config.ts';
 import { registerGraphqlRoute, type GraphqlRouteDependencies } from './graphql-route.ts';
 import { registerHealthRoutes, type DependencyProbe } from './health.ts';
@@ -40,6 +41,8 @@ export interface ServerDependencies {
   readonly graphql?: GraphqlRouteDependencies;
   /** The storefront Worker's internal routes (P3-03); omitted without a token. */
   readonly storefront?: StorefrontRoutesDependencies;
+  /** The checkout's routes for the Worker (P4-04, ADR-0027); omitted without a token. */
+  readonly checkout?: CheckoutRoutesDependencies;
   /** Where log lines go; standard output when omitted (tests pass a collector). */
   readonly logStream?: { write: (line: string) => void };
 }
@@ -56,6 +59,7 @@ export interface ServerDependencies {
  * @see registerAuthRoutes - the identity routes.
  * @see registerGraphqlRoute - the admin GraphQL API.
  * @see registerStorefrontRoutes - the storefront's internal routes.
+ * @see registerCheckoutRoutes - the checkout's routes.
  * @see sanitizeRequestForLog - what a request log line holds.
  */
 export function buildServer({
@@ -64,6 +68,7 @@ export function buildServer({
   identity,
   graphql,
   storefront,
+  checkout,
   logStream,
 }: ServerDependencies): FastifyInstance {
   const app = Fastify({
@@ -107,5 +112,6 @@ export function buildServer({
   if (identity) registerAuthRoutes(app, identity);
   if (graphql) registerGraphqlRoute(app, graphql);
   if (storefront) registerStorefrontRoutes(app, storefront);
+  if (checkout) registerCheckoutRoutes(app, checkout);
   return app;
 }

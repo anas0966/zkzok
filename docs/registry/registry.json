@@ -11323,8 +11323,8 @@
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 61,
-      "signature": "({ config, probes, identity, graphql, storefront, logStream, }: ServerDependencies): FastifyInstance",
+      "line": 65,
+      "signature": "({ config, probes, identity, graphql, storefront, checkout, logStream, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -11356,12 +11356,17 @@
           "reason": "the storefront's internal routes."
         },
         {
+          "target": "registerCheckoutRoutes",
+          "reason": "the checkout's routes."
+        },
+        {
           "target": "sanitizeRequestForLog",
           "reason": "what a request log line holds."
         }
       ],
       "calls": [
         "api.registerAuthRoutes",
+        "api.registerCheckoutRoutes",
         "api.registerGraphqlRoute",
         "api.registerHealthRoutes",
         "api.registerStorefrontRoutes",
@@ -11595,6 +11600,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "api.registerCheckoutRoutes",
         "api.registerStorefrontRoutes"
       ]
     },
@@ -11660,6 +11666,39 @@
         }
       ],
       "calls": [],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "api.registerCheckoutRoutes",
+      "name": "registerCheckoutRoutes",
+      "module": "api",
+      "file": "apps/api/src/checkout-routes.ts",
+      "line": 154,
+      "signature": "(app: FastifyInstance, { token, cart, consumeRateLimit }: CheckoutRoutesDependencies): void",
+      "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, and estimate shipping. Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify server."
+        },
+        {
+          "name": "dependencies",
+          "description": "The token, the cart's services and the limiter."
+        }
+      ],
+      "returns": "Nothing; the routes are registered in their own scope.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isStorefrontTokenValid",
+          "reason": "the token check."
+        }
+      ],
+      "calls": [
+        "api.isStorefrontTokenValid"
+      ],
       "calledBy": [
         "api.buildServer"
       ]
@@ -11834,7 +11873,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 42,
+      "line": 49,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -11862,6 +11901,11 @@
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
         "audit.recordUserSecurityEvent",
+        "cart.addCartLine",
+        "cart.listCartShippingRates",
+        "cart.readCart",
+        "cart.saveCartNote",
+        "cart.updateCartLineQuantity",
         "core.readFieldCipherConfig",
         "db.checkDatabaseConnection",
         "db.closeDatabaseClient",
@@ -12213,6 +12257,404 @@
         "bundle-budget.listInitialScripts"
       ],
       "calledBy": []
+    },
+    {
+      "id": "cart.addCartLine",
+      "name": "addCartLine",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/service.ts",
+      "line": 270,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string | null, input: { readonly variantId: string; readonly quantity: number }, choice: ShopperChoice = {}): Promise<CartLineAdded>",
+      "summary": "Adds units of a variant on sale to the shopper's cart, creating the cart (and its token) with its first line. The line's quantity stays within what is on sale and its limit; a cart holds at most 50 lines.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The cart's token, or `null` for a new cart."
+        },
+        {
+          "name": "input",
+          "description": "The variant and the units to add."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The units added, the new token if any, and the priced cart.",
+      "throws": [
+        "CartError `NOT_FOUND` (`variantId` for a variant not on sale), `OUT_OF_STOCK`, `LIMIT_REACHED`, `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [
+        "cart.calculateLineQuantity",
+        "cart.createCartToken",
+        "cart.hashCartToken",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "cart.calculateCartPrices",
+      "name": "calculateCartPrices",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/rules.ts",
+      "line": 102,
+      "signature": "(lines: readonly CartLineRow[], variants: readonly StorefrontCartVariant[], currency: string): {\n  readonly lines: PricedCartLine[];\n  readonly itemCount: number;\n  readonly subtotal: CartMoney;\n  readonly missingVariantIds: string[];\n}",
+      "summary": "Prices a cart's lines from the catalog's read: each line at its variant's price in the shopper's market, its quantity within what is on sale. A variant no longer on sale is reported missing; one sold out is shown and not counted.",
+      "params": [
+        {
+          "name": "lines",
+          "description": "The kept lines, in order."
+        },
+        {
+          "name": "variants",
+          "description": "The catalog's read of their variants."
+        },
+        {
+          "name": "currency",
+          "description": "The market's currency (for an empty cart's subtotal)."
+        }
+      ],
+      "returns": "The priced lines, the units counted, the subtotal, and the missing variants.",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateLineQuantity",
+          "reason": "a line's quantity."
+        }
+      ],
+      "calls": [
+        "cart.calculateLineQuantity"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "cart.calculateFreeShippingProgress",
+      "name": "calculateFreeShippingProgress",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/rules.ts",
+      "line": 164,
+      "signature": "(input: { readonly zones: readonly Pick< ShippingZoneRule, 'countries' | 'regions' | 'restOfWorld' | 'rates' >[]; readonly country: string; readonly subtotalMinor: number; readonly marketCurrency: string; readonly storeCurrency: string; }): { readonly thresholdMinor: number; readonly remainingMinor: number } | null",
+      "summary": "Tells how far a cart is from free shipping in the market's country: the lowest free rate with an order-value condition, open to the whole zone. Shown only when the market pays in the store's currency, the one shipping amounts are in.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The store's zones, the market's country and currency, the store's currency and the cart's subtotal."
+        },
+        {
+          "name": "input.zones",
+          "description": "The store's zones."
+        },
+        {
+          "name": "input.country",
+          "description": "The market's country."
+        },
+        {
+          "name": "input.subtotalMinor",
+          "description": "The cart's subtotal."
+        },
+        {
+          "name": "input.marketCurrency",
+          "description": "The currency of the subtotal."
+        },
+        {
+          "name": "input.storeCurrency",
+          "description": "The currency of shipping amounts."
+        }
+      ],
+      "returns": "The threshold and what is left (0 once reached), or `null` when there is none.",
+      "throws": [],
+      "see": [
+        {
+          "target": "selectShippingZone",
+          "reason": "the country's zone."
+        }
+      ],
+      "calls": [
+        "shipping.selectShippingZone"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "cart.calculateLineQuantity",
+      "name": "calculateLineQuantity",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/rules.ts",
+      "line": 87,
+      "signature": "(requested: number, availableUnits: number | null): number",
+      "summary": "Brings a quantity within what a line may hold: the line's limit, and the units on sale for a variant that counts them.",
+      "params": [
+        {
+          "name": "requested",
+          "description": "The quantity asked for."
+        },
+        {
+          "name": "availableUnits",
+          "description": "The units on sale, or `null` when the variant does not count them."
+        }
+      ],
+      "returns": "The quantity kept (0 when nothing is left).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "cart.addCartLine",
+        "cart.calculateCartPrices",
+        "cart.updateCartLineQuantity"
+      ]
+    },
+    {
+      "id": "cart.createCartToken",
+      "name": "createCartToken",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/rules.ts",
+      "line": 55,
+      "signature": "(): string",
+      "summary": "Makes a new cart token: 32 random bytes, 256 bits, in base64url.",
+      "params": [],
+      "returns": "The token, given to the shopper once.",
+      "throws": [],
+      "see": [
+        {
+          "target": "hashCartToken",
+          "reason": "what is kept of it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "cart.addCartLine"
+      ]
+    },
+    {
+      "id": "cart.hashCartToken",
+      "name": "hashCartToken",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/rules.ts",
+      "line": 65,
+      "signature": "(token: string): string",
+      "summary": "Takes a cart token's fingerprint (SHA-256), the only thing the database keeps of it.",
+      "params": [
+        {
+          "name": "token",
+          "description": "The token."
+        }
+      ],
+      "returns": "The fingerprint in hex.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "cart.addCartLine"
+      ]
+    },
+    {
+      "id": "cart.isCartTokenShaped",
+      "name": "isCartTokenShaped",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/rules.ts",
+      "line": 75,
+      "signature": "(token: string): boolean",
+      "summary": "Tells whether a token has the shape this cart gives, before looking it up.",
+      "params": [
+        {
+          "name": "token",
+          "description": "The token sent."
+        }
+      ],
+      "returns": "Whether it could be one.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "cart.listCartShippingRates",
+      "name": "listCartShippingRates",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/service.ts",
+      "line": 429,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string | null, destination: { readonly country: string; readonly region: string | null }, choice: ShopperChoice = {}): Promise<CartShippingEstimate>",
+      "summary": "Estimates the shipping of the shopper's cart to a country and governorate: the rates of the zone there that the cart's value allows, in the store's currency.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The cart's token, if any (an empty cart is worth 0)."
+        },
+        {
+          "name": "destination",
+          "description": "The country and governorate (ISO 3166)."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "Whether the store ships there, and the rates.",
+      "throws": [
+        "CartError `NOT_FOUND`, `VALIDATION` naming the field."
+      ],
+      "see": [
+        {
+          "target": "selectShippingZone",
+          "reason": "the zone for the address."
+        }
+      ],
+      "calls": [
+        "cart.readCart",
+        "shipping.listAvailableShippingRates",
+        "shipping.readCheckoutShippingZones",
+        "shipping.selectShippingZone"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "cart.readCart",
+      "name": "readCart",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/service.ts",
+      "line": 242,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string | null, choice: ShopperChoice = {}): Promise<PricedCart>",
+      "summary": "Reads a shopper's cart priced in their market: an empty one without a token, or with one that opens no live cart of this store.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The cart's token, if any."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The priced cart.",
+      "throws": [
+        "CartError `NOT_FOUND` for a store that is not public."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer",
+        "cart.listCartShippingRates"
+      ]
+    },
+    {
+      "id": "cart.saveCartNote",
+      "name": "saveCartNote",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/service.ts",
+      "line": 387,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string, note: string, choice: ShopperChoice = {}): Promise<PricedCart>",
+      "summary": "Saves the order note of the shopper's cart, while the checkout asks for one (P4-03b).",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The cart's token."
+        },
+        {
+          "name": "note",
+          "description": "The note, up to 500 characters; empty removes it."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The priced cart.",
+      "throws": [
+        "CartError `NOT_FOUND` (no such cart), `VALIDATION` (`note`)."
+      ],
+      "see": [],
+      "calls": [
+        "checkout.readShopperCheckoutSettings",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "cart.updateCartLineQuantity",
+      "name": "updateCartLineQuantity",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/service.ts",
+      "line": 342,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string, variantId: string, quantity: number, choice: ShopperChoice = {}): Promise<PricedCart>",
+      "summary": "Changes a line's quantity in the shopper's cart (0 removes it), within what is on sale.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The cart's token."
+        },
+        {
+          "name": "variantId",
+          "description": "The line's variant."
+        },
+        {
+          "name": "quantity",
+          "description": "The new quantity, 0 to 99."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The priced cart.",
+      "throws": [
+        "CartError `NOT_FOUND` (no such cart), `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [
+        "cart.calculateLineQuantity",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "catalog.buildCollectionFilter",
@@ -12917,7 +13359,7 @@
       "name": "findVisibleCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 239,
+      "line": 260,
       "signature": "(tx: TenantTransaction, handle: string): Promise<VisibleCollection | null>",
       "summary": "Reads a visible collection by its address.",
       "params": [
@@ -13290,7 +13732,7 @@
       "name": "listProductTitleTranslations",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 190,
+      "line": 211,
       "signature": "(tx: TenantTransaction, productIds: readonly string[], locale: StorefrontLanguage): Promise<Map<string, string>>",
       "summary": "Reads the titles of some products in one language, for lists.",
       "params": [
@@ -13350,7 +13792,7 @@
       "name": "listPublishedProductPaths",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 270,
+      "line": 291,
       "signature": "(tx: TenantTransaction, page: { readonly offset: number; readonly limit: number }): Promise<{ readonly total: number; readonly items: PublishedPath[] }>",
       "summary": "Lists published products' addresses a page at a time, oldest first, for the sitemap (P3-09): only the handle and the last change, far lighter than a list's cards.",
       "params": [
@@ -13422,11 +13864,44 @@
       "calledBy": []
     },
     {
+      "id": "catalog.listPublishedVariantProducts",
+      "name": "listPublishedVariantProducts",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/public-reads.ts",
+      "line": 130,
+      "signature": "(tx: TenantTransaction, variantIds: readonly string[]): Promise<ProductDetails[]>",
+      "summary": "Reads the published products some variants belong to, with their details (a cart's lines, P4-04). The public policies leave out a variant whose product is not on sale.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        },
+        {
+          "name": "variantIds",
+          "description": "The variants."
+        }
+      ],
+      "returns": "The products' details, once each.",
+      "throws": [],
+      "see": [
+        {
+          "target": "findPublishedProduct",
+          "reason": "one product by its address."
+        }
+      ],
+      "calls": [
+        "catalog.requireProductDetails"
+      ],
+      "calledBy": [
+        "online-store.listOnlineStoreVariants"
+      ]
+    },
+    {
       "id": "catalog.listPublishedVariants",
       "name": "listPublishedVariants",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 138,
+      "line": 159,
       "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<PublishedVariantRow[]>",
       "summary": "Reads the variants of some published products, in their order.",
       "params": [
@@ -13537,7 +14012,7 @@
       "name": "listVariantMarketPrices",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 165,
+      "line": 186,
       "signature": "(tx: TenantTransaction, variantIds: readonly string[], market: MarketCountry): Promise<(typeof variantMarketPrices.$inferSelect)[]>",
       "summary": "Reads the fixed prices of some variants in one market.",
       "params": [
@@ -13598,7 +14073,7 @@
       "name": "listVisibleCollectionPaths",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 290,
+      "line": 311,
       "signature": "(tx: TenantTransaction): Promise<PublishedPath[]>",
       "summary": "Lists the visible collections' addresses, by handle, for the sitemap (P3-09).",
       "params": [
@@ -13620,7 +14095,7 @@
       "name": "listVisibleCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 220,
+      "line": 241,
       "signature": "(tx: TenantTransaction): Promise<VisibleCollection[]>",
       "summary": "Lists the visible collections, by title.",
       "params": [
@@ -14099,6 +14574,7 @@
         "catalog.deleteProductTranslation",
         "catalog.findProduct",
         "catalog.findPublishedProduct",
+        "catalog.listPublishedVariantProducts",
         "catalog.saveProductTranslation",
         "catalog.saveVariantMarketPrices",
         "catalog.setProductMedia",
@@ -14864,6 +15340,39 @@
       ]
     },
     {
+      "id": "checkout.readShopperCheckoutSettings",
+      "name": "readShopperCheckoutSettings",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/settings.ts",
+      "line": 267,
+      "signature": "(client: DatabaseClient, storeId: string): Promise<CheckoutSettings>",
+      "summary": "Reads how shoppers check out, for the store's own cart and checkout (P4-04, P4-05): no person, the store's context, so only the checkout's server calls it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The settings; the defaults until a save.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreCheckoutSettings",
+          "reason": "the admin's read."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "cart.saveCartNote"
+      ]
+    },
+    {
       "id": "checkout.readStoreCheckoutSettings",
       "name": "readStoreCheckoutSettings",
       "module": "checkout",
@@ -15077,7 +15586,7 @@
       "name": "saveStoreCheckoutSettings",
       "module": "checkout",
       "file": "packages/core/src/modules/checkout/settings.ts",
-      "line": 268,
+      "line": 287,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CheckoutSettingsInput): Promise<CheckoutSettings>",
       "summary": "Saves the store's checkout settings: what the save leaves out stays.",
       "params": [
@@ -16558,6 +17067,10 @@
         "accounts.setAccountMemberRole",
         "audit.listAuditEvents",
         "audit.recordAuditEvent",
+        "cart.addCartLine",
+        "cart.readCart",
+        "cart.saveCartNote",
+        "cart.updateCartLineQuantity",
         "catalog.createCollection",
         "catalog.createProduct",
         "catalog.deleteCollections",
@@ -16579,6 +17092,7 @@
         "catalog.updateVariantPrices",
         "checkout.deleteStoreTaxRegion",
         "checkout.listStoreTaxRegions",
+        "checkout.readShopperCheckoutSettings",
         "checkout.readStoreCheckoutSettings",
         "checkout.readStorePaymentSettings",
         "checkout.readStoreTaxSettings",
@@ -16679,6 +17193,7 @@
         "permissions.updateRole",
         "shipping.deleteShippingZone",
         "shipping.listShippingZones",
+        "shipping.readCheckoutShippingZones",
         "shipping.saveShippingZone",
         "shipping.updateShippingZoneCod",
         "stores.chooseStorePlan",
@@ -24200,7 +24715,6 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "online-store.findOnlineStoreProduct",
         "online-store.readOnlineStore"
       ]
     },
@@ -24302,9 +24816,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "online-store.findOnlineStoreProduct"
-      ]
+      "calledBy": []
     },
     {
       "id": "online-store.checkContentPageLanguages",
@@ -24515,9 +25027,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "online-store.findOnlineStoreProduct"
-      ]
+      "calledBy": []
     },
     {
       "id": "online-store.clearStorefrontChange",
@@ -25329,7 +25839,7 @@
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 714,
+      "line": 817,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
       "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
@@ -25369,7 +25879,7 @@
       "name": "findOnlineStoreContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 753,
+      "line": 856,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>",
       "summary": "Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or, with a valid preview of the store (ADR-0022), a hidden or scheduled one too.",
       "params": [
@@ -25414,7 +25924,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 606,
+      "line": 633,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -25446,12 +25956,7 @@
         }
       ],
       "calls": [
-        "catalog.findPublishedProduct",
-        "online-store.buildImageSources",
-        "online-store.calculatePriceRange",
-        "online-store.chooseVariantPrices",
-        "online-store.isVariantAvailable",
-        "online-store.translateProductTexts"
+        "catalog.findPublishedProduct"
       ],
       "calledBy": [
         "api.startApiServer"
@@ -25650,9 +26155,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "online-store.findOnlineStoreProduct"
-      ]
+      "calledBy": []
     },
     {
       "id": "online-store.listContentPages",
@@ -25749,7 +26252,7 @@
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 689,
+      "line": 792,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -25783,7 +26286,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 577,
+      "line": 604,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
       "params": [
@@ -25817,6 +26320,47 @@
       "calledBy": [
         "api.startApiServer"
       ]
+    },
+    {
+      "id": "online-store.listOnlineStoreVariants",
+      "name": "listOnlineStoreVariants",
+      "module": "online-store",
+      "file": "packages/core/src/modules/online-store/service.ts",
+      "line": 738,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, variantIds: readonly string[], choice: ShopperChoice = {}): Promise<StorefrontCartVariants | null>",
+      "summary": "Reads some variants for a cart (P4-04): each published one with its product's title and address in the shopper's language, its first image, its price in their market and the units on sale. Variants of products that are not on sale, or of another store, are left out; the rest keep the order asked.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "variantIds",
+          "description": "The variants (at most 100)."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The market and the variants found, or null when the store is not public.",
+      "throws": [
+        "OnlineStoreError naming a malformed field."
+      ],
+      "see": [
+        {
+          "target": "findOnlineStoreProduct",
+          "reason": "the same description, for a product page."
+        }
+      ],
+      "calls": [
+        "catalog.listPublishedVariantProducts"
+      ],
+      "calledBy": []
     },
     {
       "id": "online-store.listRedirects",
@@ -25875,7 +26419,7 @@
       "name": "listSitemapEntries",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 806,
+      "line": 909,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, kind: SitemapKind, page = 1): Promise<{ readonly entries: SitemapEntry[]; readonly productPages: number } | null>",
       "summary": "Lists one sitemap file's addresses (P3-09): the home page and the visible content pages, the visible collections, or a page of the published products. A store shoppers cannot see, or one behind its password, has none.",
       "params": [
@@ -26318,7 +26862,7 @@
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 493,
+      "line": 520,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
       "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).",
       "params": [
@@ -26845,7 +27389,7 @@
       "name": "requestStoreAccess",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 903,
+      "line": 1006,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>",
       "summary": "Lets a visitor into a password-protected store (P3-06d): the password checked, and an access token for the Worker's cookie.",
       "params": [
@@ -26964,7 +27508,7 @@
       "name": "resolveStoreRedirect",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 866,
+      "line": 969,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, path: string): Promise<{ readonly location: string } | null>",
       "summary": "Finds where a path no page answers redirects (P3-06d), and counts the visit. The path is tried as asked, then without a store language's prefix; a match without it keeps the prefix on a target of the store's own.",
       "params": [
@@ -27249,9 +27793,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "online-store.findOnlineStoreProduct"
-      ]
+      "calledBy": []
     },
     {
       "id": "online-store.translateThemeSettings",
@@ -29394,7 +29936,7 @@
       "name": "deleteShippingZone",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/zones.ts",
-      "line": 308,
+      "line": 324,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, zoneId: string): Promise<ShippingZoneRecord>",
       "summary": "Deletes a zone with its rates. Orders keep the rate's name and amount they copied (P4-05).",
       "params": [
@@ -29488,7 +30030,9 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "cart.listCartShippingRates"
+      ]
     },
     {
       "id": "shipping.listShippingZones",
@@ -29556,6 +30100,39 @@
       ]
     },
     {
+      "id": "shipping.readCheckoutShippingZones",
+      "name": "readCheckoutShippingZones",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/zones.ts",
+      "line": 201,
+      "signature": "(client: DatabaseClient, storeId: string): Promise<ShippingZoneRecord[]>",
+      "summary": "Reads the store's zones with their rates for a shopper's cart or checkout (P4-04, P4-05): no person, the store's own context, so only the checkout's server calls it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The zones, in order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "selectShippingZone",
+          "reason": "the zone for an address."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "cart.listCartShippingRates"
+      ]
+    },
+    {
       "id": "shipping.registerShippingGraphql",
       "name": "registerShippingGraphql",
       "module": "shipping",
@@ -29585,7 +30162,7 @@
       "name": "saveShippingZone",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/zones.ts",
-      "line": 207,
+      "line": 223,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, zoneId: string | null, input: ShippingZoneInput): Promise<ShippingZoneRecord>",
       "summary": "Saves a zone whole (screen 121): a new one without an id, at the end; a saved one keeps its place, and its rates are replaced. No destination may be covered by another zone, a store has one rest-of-countries zone and at most 50 zones.",
       "params": [
@@ -29656,14 +30233,17 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "cart.calculateFreeShippingProgress",
+        "cart.listCartShippingRates"
+      ]
     },
     {
       "id": "shipping.updateShippingZoneCod",
       "name": "updateShippingZoneCod",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/zones.ts",
-      "line": 277,
+      "line": 293,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, zoneId: string, input: ShippingZoneCodInput): Promise<ShippingZoneRecord>",
       "summary": "Turns cash on delivery on or off in a zone and sets its fee (screen 42's second card).",
       "params": [
@@ -34880,6 +35460,7 @@
     ],
     "api": [
       "audit",
+      "cart",
       "config",
       "core",
       "db",
@@ -34901,6 +35482,11 @@
       "identity"
     ],
     "bundle-budget": [],
+    "cart": [
+      "checkout",
+      "db",
+      "shipping"
+    ],
     "catalog": [
       "audit",
       "core",

@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-68 functions · calls into: audit, core, db, jobs, media, permissions, stores
+69 functions · calls into: audit, core, db, jobs, media, permissions, stores
 
 ### `buildCollectionFilter`
 
@@ -343,7 +343,7 @@ Reads a visible collection by its address.
 findVisibleCollection(tx: TenantTransaction, handle: string): Promise<VisibleCollection | null>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:239`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:260`
 - **Param `tx`:** A public store transaction.
 - **Param `handle`:** The collection's handle.
 - **Returns:** It and its image, or null.
@@ -536,7 +536,7 @@ Reads the titles of some products in one language, for lists.
 listProductTitleTranslations(tx: TenantTransaction, productIds: readonly string[], locale: StorefrontLanguage): Promise<Map<string, string>>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:190`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:211`
 - **Param `tx`:** A public store transaction.
 - **Param `productIds`:** The products.
 - **Param `locale`:** The language.
@@ -568,7 +568,7 @@ Lists published products' addresses a page at a time, oldest first, for the site
 listPublishedProductPaths(tx: TenantTransaction, page: { readonly offset: number; readonly limit: number }): Promise<{ readonly total: number; readonly items: PublishedPath[] }>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:270`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:291`
 - **Param `tx`:** A public store transaction (row-level security shows published products only).
 - **Param `page`:** The page.
 - **Param `page.offset`:** Products to skip.
@@ -595,6 +595,22 @@ listPublishedProducts(tx: TenantTransaction, query: PublishedProductQuery): Prom
 - **See:** `readCollectionProducts` — the shared read (conditions, orders, covers).
 - **See:** `buildProductFilterCondition` — the filters.
 
+### `listPublishedVariantProducts`
+
+Reads the published products some variants belong to, with their details (a cart's lines, P4-04). The public policies leave out a variant whose product is not on sale.
+
+```ts
+listPublishedVariantProducts(tx: TenantTransaction, variantIds: readonly string[]): Promise<ProductDetails[]>
+```
+
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:130`
+- **Param `tx`:** A public store transaction.
+- **Param `variantIds`:** The variants.
+- **Returns:** The products' details, once each.
+- **Calls:** [`catalog.requireProductDetails`](catalog.md#requireproductdetails)
+- **Called by:** [`online-store.listOnlineStoreVariants`](online-store.md#listonlinestorevariants)
+- **See:** `findPublishedProduct` — one product by its address.
+
 ### `listPublishedVariants`
 
 Reads the variants of some published products, in their order.
@@ -603,7 +619,7 @@ Reads the variants of some published products, in their order.
 listPublishedVariants(tx: TenantTransaction, productIds: readonly string[]): Promise<PublishedVariantRow[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:138`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:159`
 - **Param `tx`:** A public store transaction.
 - **Param `productIds`:** The products.
 - **Returns:** Their variants.
@@ -664,7 +680,7 @@ Reads the fixed prices of some variants in one market.
 listVariantMarketPrices(tx: TenantTransaction, variantIds: readonly string[], market: MarketCountry): Promise<(typeof variantMarketPrices.$inferSelect)[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:165`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:186`
 - **Param `tx`:** A public store transaction.
 - **Param `variantIds`:** The variants.
 - **Param `market`:** The market.
@@ -696,7 +712,7 @@ Lists the visible collections' addresses, by handle, for the sitemap (P3-09).
 listVisibleCollectionPaths(tx: TenantTransaction): Promise<PublishedPath[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:290`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:311`
 - **Param `tx`:** A public store transaction (row-level security shows visible ones only).
 - **Returns:** The addresses.
 - **Calls:** —
@@ -710,7 +726,7 @@ Lists the visible collections, by title.
 listVisibleCollections(tx: TenantTransaction): Promise<VisibleCollection[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:220`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:241`
 - **Param `tx`:** A public store transaction.
 - **Returns:** The collections and their images.
 - **Calls:** [`catalog.readCollectionImages`](catalog.md#readcollectionimages)
@@ -917,7 +933,7 @@ requireProductDetails(tx: TenantTransaction, productId: string): Promise<Product
 - **Returns:** The details.
 - **Throws:** CatalogError `NOT_FOUND`.
 - **Calls:** —
-- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.findPublishedProduct`](catalog.md#findpublishedproduct), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.updateProduct`](catalog.md#updateproduct)
+- **Called by:** [`catalog.createProduct`](catalog.md#createproduct), [`catalog.deleteProductTranslation`](catalog.md#deleteproducttranslation), [`catalog.findProduct`](catalog.md#findproduct), [`catalog.findPublishedProduct`](catalog.md#findpublishedproduct), [`catalog.listPublishedVariantProducts`](catalog.md#listpublishedvariantproducts), [`catalog.saveProductTranslation`](catalog.md#saveproducttranslation), [`catalog.saveVariantMarketPrices`](catalog.md#savevariantmarketprices), [`catalog.setProductMedia`](catalog.md#setproductmedia), [`catalog.updateProduct`](catalog.md#updateproduct)
 
 ### `runCatalogDeletion`
 

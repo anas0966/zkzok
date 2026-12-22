@@ -29,6 +29,7 @@ import { mediaAssets } from '../src/modules/media/index.ts';
 import {
   findOnlineStoreCollection,
   findOnlineStoreProduct,
+  listOnlineStoreVariants,
   listOnlineStoreCollections,
   listOnlineStoreProducts,
   OnlineStoreError,
@@ -393,6 +394,58 @@ describe('findOnlineStoreProduct', () => {
       const handle = handles.find((row) => row.id === hidden)?.handle ?? '';
       expect(await findOnlineStoreProduct(dependencies, shop.storeId, handle)).toBeNull();
     }
+  });
+});
+
+describe('listOnlineStoreVariants', () => {
+  it('reads variants for a cart in the shopper’s language and market, in the order asked', async () => {
+    const found = await listOnlineStoreVariants(
+      dependencies,
+      shop.storeId,
+      [shop.white, randomUUID(), shop.blue],
+      { locale: 'en', market: 'SA' },
+    );
+    expect(found).toMatchObject({
+      market: { country: 'SA', currency: 'SAR' },
+      storeCurrency: 'JOD',
+    });
+    const variants = found?.variants ?? [];
+    expect(
+      variants.map((variant) => [
+        variant.id,
+        variant.productTitle,
+        variant.title,
+        variant.price.amount,
+        variant.available,
+        variant.availableUnits,
+      ]),
+    ).toEqual([
+      [shop.white, 'Linen Shirt', 'أبيض', { amountMinor: 10_900, currency: 'SAR' }, false, 0],
+      [shop.blue, 'Linen Shirt', 'Blue', { amountMinor: 9_900, currency: 'SAR' }, true, 3],
+    ]);
+    expect(variants[0]).toMatchObject({
+      productId: shop.shirt.product.id,
+      productHandle: shop.shirt.product.handle,
+      image: { id: shop.shirtImage },
+    });
+  });
+
+  it('counts no units for a variant that does not track them, and leaves out hidden ones', async () => {
+    const rows = await runInTenantContext(client, { storeId: shop.storeId }, (tx) =>
+      tx
+        .select({ id: productVariants.id, productId: productVariants.productId })
+        .from(productVariants),
+    );
+    const giftCard = rows.find((row) => row.productId === shop.giftCard)?.id ?? '';
+    const hidden = rows.filter((row) => shop.hidden.includes(row.productId)).map((row) => row.id);
+    const variants =
+      (await listOnlineStoreVariants(dependencies, shop.storeId, [giftCard, ...hidden]))
+        ?.variants ?? [];
+    expect(
+      variants.map((variant) => [variant.id, variant.available, variant.availableUnits]),
+    ).toEqual([[giftCard, true, null]]);
+    expect((await listOnlineStoreVariants(dependencies, shop.storeId, []))?.variants).toEqual([]);
+    expect(await listOnlineStoreVariants(dependencies, randomUUID(), [giftCard])).toBeNull();
   });
 });
 

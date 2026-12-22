@@ -190,6 +190,22 @@ export async function listShippingZones(
 }
 
 /**
+ * Reads the store's zones with their rates for a shopper's cart or checkout (P4-04, P4-05):
+ * no person, the store's own context, so only the checkout's server calls it.
+ *
+ * @param client - The database client.
+ * @param storeId - The store.
+ * @returns The zones, in order.
+ * @see selectShippingZone - the zone for an address.
+ */
+export async function readCheckoutShippingZones(
+  client: DatabaseClient,
+  storeId: string,
+): Promise<ShippingZoneRecord[]> {
+  return runInTenantContext(client, { storeId }, (tx) => readShippingZoneRecords(tx));
+}
+
+/**
  * Saves a zone whole (screen 121): a new one without an id, at the end; a saved one keeps its
  * place, and its rates are replaced. No destination may be covered by another zone, a store
  * has one rest-of-countries zone and at most 50 zones.

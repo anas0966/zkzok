@@ -2,7 +2,7 @@
 
 # Module `shipping`
 
-9 functions · calls into: core, db, stores
+10 functions · calls into: core, db, stores
 
 ### `deleteShippingZone`
 
@@ -12,7 +12,7 @@ Deletes a zone with its rates. Orders keep the rate's name and amount they copie
 deleteShippingZone(client: DatabaseClient, userId: string, storeId: string, zoneId: string): Promise<ShippingZoneRecord>
 ```
 
-- **File:** `packages/core/src/modules/shipping/zones.ts:308`
+- **File:** `packages/core/src/modules/shipping/zones.ts:324`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes it (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -52,7 +52,7 @@ listAvailableShippingRates(zone: { readonly rates: readonly Rate[] }, order: { r
 - **Param `order.subtotal`:** The subtotal.
 - **Returns:** The rates, in the zone's order.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`cart.listCartShippingRates`](cart.md#listcartshippingrates)
 - **See:** `selectShippingZone` — the zone.
 
 ### `listShippingZones`
@@ -88,6 +88,22 @@ parseShippingZoneInput(input: ShippingZoneInput): ShippingZoneRule
 - **Called by:** [`shipping.saveShippingZone`](shipping.md#saveshippingzone)
 - **See:** `findShippingZoneOverlap` — the check against the store's other zones.
 
+### `readCheckoutShippingZones`
+
+Reads the store's zones with their rates for a shopper's cart or checkout (P4-04, P4-05): no person, the store's own context, so only the checkout's server calls it.
+
+```ts
+readCheckoutShippingZones(client: DatabaseClient, storeId: string): Promise<ShippingZoneRecord[]>
+```
+
+- **File:** `packages/core/src/modules/shipping/zones.ts:201`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Returns:** The zones, in order.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`cart.listCartShippingRates`](cart.md#listcartshippingrates)
+- **See:** `selectShippingZone` — the zone for an address.
+
 ### `registerShippingGraphql`
 
 Adds the shipping query and mutations to the schema.
@@ -109,7 +125,7 @@ Saves a zone whole (screen 121): a new one without an id, at the end; a saved on
 saveShippingZone(client: DatabaseClient, userId: string, storeId: string, zoneId: string | null, input: ShippingZoneInput): Promise<ShippingZoneRecord>
 ```
 
-- **File:** `packages/core/src/modules/shipping/zones.ts:207`
+- **File:** `packages/core/src/modules/shipping/zones.ts:223`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -134,7 +150,7 @@ selectShippingZone(zones: readonly Zone[], destination: ShippingDestination): Zo
 - **Param `destination`:** The order's country and region.
 - **Returns:** The zone, or `null` when the store does not ship there.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`cart.calculateFreeShippingProgress`](cart.md#calculatefreeshippingprogress), [`cart.listCartShippingRates`](cart.md#listcartshippingrates)
 - **See:** `listAvailableShippingRates` — the zone's rates for the order.
 
 ### `updateShippingZoneCod`
@@ -145,7 +161,7 @@ Turns cash on delivery on or off in a zone and sets its fee (screen 42's second 
 updateShippingZoneCod(client: DatabaseClient, userId: string, storeId: string, zoneId: string, input: ShippingZoneCodInput): Promise<ShippingZoneRecord>
 ```
 
-- **File:** `packages/core/src/modules/shipping/zones.ts:277`
+- **File:** `packages/core/src/modules/shipping/zones.ts:293`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes it (needs settings: edit).
 - **Param `storeId`:** The store.

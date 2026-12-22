@@ -23,6 +23,7 @@ export {
 } from './taxes.ts';
 export {
   readStoreCheckoutSettings,
+  readShopperCheckoutSettings,
   readStorePaymentSettings,
   saveStoreCheckoutSettings,
   saveStorePaymentSettings,

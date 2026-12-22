@@ -2,6 +2,13 @@
  * API entry point: `pnpm --filter @zkzok/api dev` (watch) or `start`.
  * @module api
  */
+import {
+  addCartLine,
+  listCartShippingRates,
+  readCart,
+  saveCartNote,
+  updateCartLineQuantity,
+} from '@zkzok/core/cart';
 import { createIdentityAuth } from '@zkzok/core/identity';
 import { createSmtpMailer } from '@zkzok/core/mail';
 import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/media';
@@ -134,6 +141,18 @@ export async function startApiServer(
               resolveStoreRedirect: (...args) => resolveStoreRedirect(onlineStore, ...args),
               listSitemapEntries: (...args) => listSitemapEntries(onlineStore, ...args),
               requestStoreAccess: (...args) => requestStoreAccess(onlineStore, ...args),
+            },
+            consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
+          },
+          // The checkout's routes (P4-04, ADR-0027): the cart, for the same Worker.
+          checkout: {
+            token: config.STOREFRONT_API_TOKEN,
+            cart: {
+              readCart: (...args) => readCart(onlineStore, ...args),
+              addCartLine: (...args) => addCartLine(onlineStore, ...args),
+              updateCartLineQuantity: (...args) => updateCartLineQuantity(onlineStore, ...args),
+              saveCartNote: (...args) => saveCartNote(onlineStore, ...args),
+              listCartShippingRates: (...args) => listCartShippingRates(onlineStore, ...args),
             },
             consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
           },

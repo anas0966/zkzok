@@ -2,7 +2,7 @@
 
 # Module `online-store`
 
-100 functions · calls into: audit, catalog, core, db, design-tokens, domains, identity, media, permissions, stores
+101 functions · calls into: audit, catalog, core, db, design-tokens, domains, identity, media, permissions, stores
 
 ### `buildImageSources`
 
@@ -18,7 +18,7 @@ buildImageSources(urls: MediaUrlBuilder, asset: MediaAsset, alt: string): Storef
 - **Param `alt`:** Its alternative text in the shopper's language.
 - **Returns:** The image.
 - **Calls:** —
-- **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.readOnlineStore`](online-store.md#readonlinestore)
+- **Called by:** [`online-store.readOnlineStore`](online-store.md#readonlinestore)
 
 ### `buildMenuLinks`
 
@@ -68,7 +68,7 @@ calculatePriceRange(prices: readonly StorefrontPrice[]): StorefrontPriceRange | 
 - **Param `prices`:** The variants' prices (one currency, from `chooseVariantPrices`).
 - **Returns:** The range, or null for a product without variants.
 - **Calls:** —
-- **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
+- **Called by:** —
 
 ### `checkContentPageLanguages`
 
@@ -178,7 +178,7 @@ chooseVariantPrices(variants: readonly PricedVariant[], marketPrices: readonly M
 - **Param `storeCurrency`:** The store's default currency.
 - **Returns:** Each variant's price, by variant id.
 - **Calls:** —
-- **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
+- **Called by:** —
 
 ### `clearStorefrontChange`
 
@@ -582,7 +582,7 @@ findOnlineStoreCollection(dependencies: OnlineStoreDependencies, storeId: string
 } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:714`
+- **File:** `packages/core/src/modules/online-store/service.ts:817`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The collection's address.
@@ -600,7 +600,7 @@ Reads a content page by its address (P3-06b) in the shopper's language: a visibl
 findOnlineStoreContentPage(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:753`
+- **File:** `packages/core/src/modules/online-store/service.ts:856`
 - **Param `dependencies`:** Database, image links and the preview key.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The page's address.
@@ -619,14 +619,14 @@ Reads a product page: texts and options in the shopper's language (the store's w
 findOnlineStoreProduct(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:606`
+- **File:** `packages/core/src/modules/online-store/service.ts:633`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `handle`:** The product's address.
 - **Param `choice`:** Language and market.
 - **Returns:** The product, or null when the store or the product is not public.
 - **Throws:** OnlineStoreError naming a malformed field.
-- **Calls:** [`catalog.findPublishedProduct`](catalog.md#findpublishedproduct), [`online-store.buildImageSources`](online-store.md#buildimagesources), [`online-store.calculatePriceRange`](online-store.md#calculatepricerange), [`online-store.chooseVariantPrices`](online-store.md#choosevariantprices), [`online-store.isVariantAvailable`](online-store.md#isvariantavailable), [`online-store.translateProductTexts`](online-store.md#translateproducttexts)
+- **Calls:** [`catalog.findPublishedProduct`](catalog.md#findpublishedproduct)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `findPublishedProduct` — the catalog's read.
 
@@ -736,7 +736,7 @@ isVariantAvailable(variant: { readonly trackQuantity: boolean; readonly continue
 - **Param `availableUnits`:** Units available in the store (on hand less reserved).
 - **Returns:** Whether a shopper can buy it.
 - **Calls:** —
-- **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
+- **Called by:** —
 
 ### `listContentPages`
 
@@ -794,7 +794,7 @@ Lists the visible collections.
 listOnlineStoreCollections(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:689`
+- **File:** `packages/core/src/modules/online-store/service.ts:792`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** Language and market.
@@ -811,7 +811,7 @@ Lists published products as cards: a search (Arabic folded, P2-12), an order, a 
 listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:577`
+- **File:** `packages/core/src/modules/online-store/service.ts:604`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `request`:** Language, market, search, order and page.
@@ -820,6 +820,25 @@ listOnlineStoreProducts(dependencies: OnlineStoreDependencies, storeId: string, 
 - **Calls:** [`online-store.convertShopperFilters`](online-store.md#convertshopperfilters), [`online-store.readProductFilters`](online-store.md#readproductfilters)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `listPublishedProducts` — the catalog's read.
+
+### `listOnlineStoreVariants`
+
+Reads some variants for a cart (P4-04): each published one with its product's title and address in the shopper's language, its first image, its price in their market and the units on sale. Variants of products that are not on sale, or of another store, are left out; the rest keep the order asked.
+
+```ts
+listOnlineStoreVariants(dependencies: OnlineStoreDependencies, storeId: string, variantIds: readonly string[], choice: ShopperChoice = {}): Promise<StorefrontCartVariants | null>
+```
+
+- **File:** `packages/core/src/modules/online-store/service.ts:738`
+- **Param `dependencies`:** Database and image links.
+- **Param `storeId`:** The store.
+- **Param `variantIds`:** The variants (at most 100).
+- **Param `choice`:** Language and market.
+- **Returns:** The market and the variants found, or null when the store is not public.
+- **Throws:** OnlineStoreError naming a malformed field.
+- **Calls:** [`catalog.listPublishedVariantProducts`](catalog.md#listpublishedvariantproducts)
+- **Called by:** —
+- **See:** `findOnlineStoreProduct` — the same description, for a product page.
 
 ### `listRedirects`
 
@@ -850,7 +869,7 @@ Lists one sitemap file's addresses (P3-09): the home page and the visible conten
 listSitemapEntries(dependencies: OnlineStoreDependencies, storeId: string, kind: SitemapKind, page = 1): Promise<{ readonly entries: SitemapEntry[]; readonly productPages: number } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:806`
+- **File:** `packages/core/src/modules/online-store/service.ts:909`
 - **Param `dependencies`:** The database.
 - **Param `storeId`:** The store.
 - **Param `kind`:** The file's kind.
@@ -1086,7 +1105,7 @@ Reads the public store in the shopper's language and market, with its published 
 readOnlineStore(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:493`
+- **File:** `packages/core/src/modules/online-store/service.ts:520`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `choice`:** The language and market asked for (the store's defaults otherwise).
@@ -1348,7 +1367,7 @@ Lets a visitor into a password-protected store (P3-06d): the password checked, a
 requestStoreAccess(dependencies: OnlineStoreDependencies, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:903`
+- **File:** `packages/core/src/modules/online-store/service.ts:1006`
 - **Param `dependencies`:** The database and the access key.
 - **Param `storeId`:** The store.
 - **Param `password`:** The password typed.
@@ -1411,7 +1430,7 @@ Finds where a path no page answers redirects (P3-06d), and counts the visit. The
 resolveStoreRedirect(dependencies: OnlineStoreDependencies, storeId: string, path: string): Promise<{ readonly location: string } | null>
 ```
 
-- **File:** `packages/core/src/modules/online-store/service.ts:866`
+- **File:** `packages/core/src/modules/online-store/service.ts:969`
 - **Param `dependencies`:** The database.
 - **Param `storeId`:** The store.
 - **Param `path`:** The path asked (decoded or not).
@@ -1529,7 +1548,7 @@ translateProductTexts(own: ProductTexts, translated: Partial<Record<keyof Produc
 - **Param `translated`:** The translation in the shopper's language, if any.
 - **Returns:** The texts to show.
 - **Calls:** —
-- **Called by:** [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct)
+- **Called by:** —
 
 ### `translateThemeSettings`
 

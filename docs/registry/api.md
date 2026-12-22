@@ -2,26 +2,27 @@
 
 # Module `api`
 
-17 functions · calls into: audit, config, core, db, domains, i18n, identity, inventory, jobs, mail, media, online-store, permissions, team
+18 functions · calls into: audit, cart, config, core, db, domains, i18n, identity, inventory, jobs, mail, media, online-store, permissions, team
 
 ### `buildServer`
 
 Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.
 
 ```ts
-buildServer({ config, probes, identity, graphql, storefront, logStream, }: ServerDependencies): FastifyInstance
+buildServer({ config, probes, identity, graphql, storefront, checkout, logStream, }: ServerDependencies): FastifyInstance
 ```
 
-- **File:** `apps/api/src/server.ts:61`
+- **File:** `apps/api/src/server.ts:65`
 - **Param `dependencies`:** Configuration and readiness probes.
 - **Returns:** The Fastify instance (plugins load on `ready`, `listen` or `inject`).
-- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
+- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `registerHealthRoutes` — the health endpoints.
 - **See:** `resolveLocale` — the request language.
 - **See:** `registerAuthRoutes` — the identity routes.
 - **See:** `registerGraphqlRoute` — the admin GraphQL API.
 - **See:** `registerStorefrontRoutes` — the storefront's internal routes.
+- **See:** `registerCheckoutRoutes` — the checkout's routes.
 - **See:** `sanitizeRequestForLog` — what a request log line holds.
 
 ### `checkDependencyHealth`
@@ -145,7 +146,7 @@ isStorefrontTokenValid(header: string | undefined, token: string): boolean
 - **Param `token`:** The expected token.
 - **Returns:** Whether it is `Bearer <token>`.
 - **Calls:** —
-- **Called by:** [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes)
+- **Called by:** [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes)
 
 ### `readApiConfig`
 
@@ -179,6 +180,22 @@ registerAuthRoutes(app: FastifyInstance, { auth, appUrl, consumeRateLimit }: Aut
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `createIdentityAuth` — the service behind the routes.
 - **See:** `consumeRateLimit` — the counter.
+
+### `registerCheckoutRoutes`
+
+Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, and estimate shipping. Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.
+
+```ts
+registerCheckoutRoutes(app: FastifyInstance, { token, cart, consumeRateLimit }: CheckoutRoutesDependencies): void
+```
+
+- **File:** `apps/api/src/checkout-routes.ts:154`
+- **Param `app`:** The Fastify server.
+- **Param `dependencies`:** The token, the cart's services and the limiter.
+- **Returns:** Nothing; the routes are registered in their own scope.
+- **Calls:** [`api.isStorefrontTokenValid`](api.md#isstorefronttokenvalid)
+- **Called by:** [`api.buildServer`](api.md#buildserver)
+- **See:** `isStorefrontTokenValid` — the token check.
 
 ### `registerGraphqlRoute`
 
@@ -271,10 +288,10 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:42`
+- **File:** `apps/api/src/main.ts:49`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`team.readInvitedEmail`](team.md#readinvitedemail)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`cart.addCartLine`](cart.md#addcartline), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`cart.readCart`](cart.md#readcart), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`team.readInvitedEmail`](team.md#readinvitedemail)
 - **Called by:** —
 - **See:** `buildServer` — the server.

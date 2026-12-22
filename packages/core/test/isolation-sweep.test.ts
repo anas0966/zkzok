@@ -44,6 +44,7 @@ import {
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { sendNotification } from '../src/modules/notifications/index.ts';
 import { saveShippingZone } from '../src/modules/shipping/index.ts';
+import { cartLines, carts } from '../src/modules/cart/index.ts';
 import {
   saveStoreCheckoutSettings,
   saveStorePaymentSettings,
@@ -358,6 +359,17 @@ beforeAll(async () => {
     rates: [{ name: 'Standard', price: 3000 }],
   });
   target.shippingZoneId = zone.id;
+  // A shopper's cart with a line (P4-04a): carts, cart_lines (written directly: this store is
+  // not public, so the cart's service would refuse it).
+  await runInTenantContext(client, { storeId }, async (tx) => {
+    const [cart] = await tx
+      .insert(carts)
+      .values({ storeId, tokenHash: randomUUID(), expiresAt: new Date(Date.now() + 86_400_000) })
+      .returning();
+    await tx
+      .insert(cartLines)
+      .values({ cartId: cart?.id ?? '', storeId, variantId: randomUUID(), quantity: 1 });
+  });
   // A tax region and the tax settings (P4-03d): store_tax_regions, store_tax_settings.
   const taxRegion = await saveStoreTaxRegion(client, tenantA.person.userId, storeId, null, {
     country: 'JO',

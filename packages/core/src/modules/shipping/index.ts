@@ -23,6 +23,7 @@ export { shippingProfiles, shippingRates, shippingZones } from './schema.ts';
 export {
   deleteShippingZone,
   listShippingZones,
+  readCheckoutShippingZones,
   saveShippingZone,
   updateShippingZoneCod,
   type ShippingZoneCodInput,

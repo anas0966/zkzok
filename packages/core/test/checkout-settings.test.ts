@@ -10,6 +10,7 @@ import {
   CheckoutError,
   deleteStoreTaxRegion,
   listStoreTaxRegions,
+  readShopperCheckoutSettings,
   readStoreCheckoutSettings,
   readStorePaymentSettings,
   readStoreTaxSettings,
@@ -177,6 +178,11 @@ describe('checkout settings', () => {
         saveStoreCheckoutSettings(client, owner, storeId, { codConfirmationHours: 0 }),
       ),
     ).toEqual(['VALIDATION', 'codConfirmationHours']);
+    // The cart and the checkout read the same settings without a person.
+    expect(await readShopperCheckoutSettings(client, storeId)).toMatchObject({
+      contactMethod: 'phone',
+      orderNotes: false,
+    });
   });
 });
 

@@ -256,6 +256,25 @@ export async function readStoreCheckoutSettings(
 }
 
 /**
+ * Reads how shoppers check out, for the store's own cart and checkout (P4-04, P4-05): no
+ * person, the store's context, so only the checkout's server calls it.
+ *
+ * @param client - The database client.
+ * @param storeId - The store.
+ * @returns The settings; the defaults until a save.
+ * @see readStoreCheckoutSettings - the admin's read.
+ */
+export async function readShopperCheckoutSettings(
+  client: DatabaseClient,
+  storeId: string,
+): Promise<CheckoutSettings> {
+  const [row] = await runInTenantContext(client, { storeId }, (tx) =>
+    tx.select().from(storeCheckoutSettings),
+  );
+  return describeCheckoutSettings(row);
+}
+
+/**
  * Saves the store's checkout settings: what the save leaves out stays.
  *
  * @param client - The database client.

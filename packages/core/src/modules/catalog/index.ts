@@ -97,6 +97,7 @@ export {
   listProductTitleTranslations,
   listPublishedProducts,
   listPublishedVariants,
+  listPublishedVariantProducts,
   listVariantMarketPrices,
   listVisibleCollections,
   listVisibleCollectionPaths,
