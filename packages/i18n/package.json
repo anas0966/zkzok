@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.23",
-    "intl-messageformat": "12.2.1"
+    "intl-messageformat": "12.2.2"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "8.0.0",
