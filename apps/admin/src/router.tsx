@@ -24,10 +24,12 @@ import {
   loadInventoryCatalog,
   loadOnlineStoreCatalog,
   loadDomainsCatalog,
+  loadOrdersCatalog,
   loadSalesCatalog,
   loadProductCatalog,
 } from './messages.ts';
-import { CustomersPage, HomePage, NotFoundPage, OrdersPage, RouteErrorPage } from './pages.tsx';
+import { readOrderListSearch } from './orders-api.ts';
+import { CustomersPage, HomePage, NotFoundPage, RouteErrorPage } from './pages.tsx';
 
 import {
   readImportSearch,
@@ -161,6 +163,15 @@ const CheckoutSettingsPage = lazyRouteComponent(
 const ShippingPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadSalesCatalog, import('./shipping-page.tsx')),
   'ShippingPage',
+);
+// The orders (P4-06b), with their messages.
+const OrdersPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOrdersCatalog, import('./orders-page.tsx')),
+  'OrdersPage',
+);
+const OrderPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOrdersCatalog, import('./order-page.tsx')),
+  'OrderPage',
 );
 const TaxesPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadSalesCatalog, import('./taxes-page.tsx')),
@@ -462,7 +473,14 @@ const routeTree = rootRoute.addChildren([
     createLegacySectionRoute('settings'),
     storeRoute.addChildren([
       createStoreSectionRoute('/', HomePage),
-      createStoreSectionRoute('orders', STORE_SECTIONS.orders),
+      // The orders (P4-06b): the list keeps its tab, search, filter and page in the address.
+      createRoute({
+        getParentRoute: () => storeRoute,
+        path: 'orders',
+        component: OrdersPage,
+        validateSearch: readOrderListSearch,
+      }),
+      createStoreSectionRoute('orders/$orderId', OrderPage),
       createRoute({
         getParentRoute: () => storeRoute,
         path: 'products',

@@ -1101,6 +1101,30 @@
       ]
     },
     {
+      "id": "admin.buildOrderListQueryKey",
+      "name": "buildOrderListQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/orders-api.ts",
+      "line": 89,
+      "signature": "(storeId: string, input?: OrderListInput): unknown[]",
+      "summary": "The query key of a store's order list (every page and filter under it).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The tab, search, filters and page, if one page."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildPreferencesQueryKey",
       "name": "buildPreferencesQueryKey",
       "module": "admin",
@@ -1334,6 +1358,30 @@
         "admin.buildCsv",
         "admin.formatVariantLabel"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.buildStoreOrderQueryKey",
+      "name": "buildStoreOrderQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/orders-api.ts",
+      "line": 100,
+      "signature": "(storeId: string, orderId: string): unknown[]",
+      "summary": "The query key of one order.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -1657,7 +1705,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 302,
+      "line": 313,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2565,7 +2613,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 596,
+      "line": 614,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2825,7 +2873,7 @@
       "name": "CustomersPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 120,
+      "line": 105,
       "signature": "(): React.JSX.Element",
       "summary": "Customers (phase 1).",
       "params": [],
@@ -4409,6 +4457,62 @@
       ]
     },
     {
+      "id": "admin.formatOrderMoney",
+      "name": "formatOrderMoney",
+      "module": "admin",
+      "file": "apps/admin/src/orders-page.tsx",
+      "line": 76,
+      "signature": "(locale: SupportedLocale, amount: number, currency: string): string",
+      "summary": "Formats an order's amount in its currency.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "amount",
+          "description": "In minor units."
+        },
+        {
+          "name": "currency",
+          "description": "The order's currency, as the API gives it."
+        }
+      ],
+      "returns": "The amount (\"JOD 49.000\").",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.formatMinorAmount"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.formatOrderTime",
+      "name": "formatOrderTime",
+      "module": "admin",
+      "file": "apps/admin/src/orders-page.tsx",
+      "line": 91,
+      "signature": "(locale: SupportedLocale, value: string | Date): string",
+      "summary": "Formats when an order was placed, in the admin's language: day, month and time.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "value",
+          "description": "The time (ISO text or date)."
+        }
+      ],
+      "returns": "The text.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatDate"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.formatRoleName",
       "name": "formatRoleName",
       "module": "admin",
@@ -4897,7 +5001,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 138,
+      "line": 157,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -4922,7 +5026,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 26,
+      "line": 27,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -4947,7 +5051,7 @@
       "name": "loadDomainsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 101,
+      "line": 102,
       "signature": "(locale: SupportedLocale): Promise<typeof domainsEn>",
       "summary": "Loads one language's domains messages, with the screen's route (not the first page).",
       "params": [
@@ -5002,7 +5106,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 63,
+      "line": 64,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -5027,7 +5131,7 @@
       "name": "loadOnlineStoreCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 81,
+      "line": 82,
       "signature": "(locale: SupportedLocale): Promise<typeof onlineStoreEn>",
       "summary": "Loads one language's online store messages, with its routes (not the first page).",
       "params": [
@@ -5048,11 +5152,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.loadOrdersCatalog",
+      "name": "loadOrdersCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 138,
+      "signature": "(locale: SupportedLocale): Promise<typeof ordersEn>",
+      "summary": "Loads one language's orders messages, with their routes (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadSalesCatalog",
+          "reason": "the sales settings'."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.loadProductCatalog",
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 45,
+      "line": 46,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -5079,7 +5208,7 @@
       "name": "loadSalesCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 119,
+      "line": 120,
       "signature": "(locale: SupportedLocale): Promise<typeof salesEn>",
       "summary": "Loads one language's sales settings messages, with their routes (not the first page).",
       "params": [
@@ -5511,7 +5640,7 @@
       "name": "NotFoundPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 135,
+      "line": 120,
       "signature": "(): React.JSX.Element",
       "summary": "\"Not found\": an unknown address, or a store the person cannot see (never revealing which).",
       "params": [],
@@ -5587,13 +5716,54 @@
       "calledBy": []
     },
     {
+      "id": "admin.OrderBadges",
+      "name": "OrderBadges",
+      "module": "admin",
+      "file": "apps/admin/src/orders-page.tsx",
+      "line": 107,
+      "signature": "({ order, }: { readonly order: Pick<OrderListRow, 'paymentStatus' | 'status'>; }): React.JSX.Element",
+      "summary": "An order's payment and status badges.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The order."
+        },
+        {
+          "name": "props.order",
+          "description": "Its payment status and status."
+        }
+      ],
+      "returns": "The badges.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.OrderPage",
+      "name": "OrderPage",
+      "module": "admin",
+      "file": "apps/admin/src/order-page.tsx",
+      "line": 73,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 17 with the orders' messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.OrdersPage",
       "name": "OrdersPage",
       "module": "admin",
-      "file": "apps/admin/src/pages.tsx",
-      "line": 105,
+      "file": "apps/admin/src/orders-page.tsx",
+      "line": 132,
       "signature": "(): React.JSX.Element",
-      "summary": "Orders (phase 1).",
+      "summary": "Screen 14 with the orders' messages.",
       "params": [],
       "returns": "The page.",
       "throws": [],
@@ -6489,6 +6659,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.readOrderListSearch",
+      "name": "readOrderListSearch",
+      "module": "admin",
+      "file": "apps/admin/src/orders-api.ts",
+      "line": 218,
+      "signature": "(search: Readonly<Record<string, unknown>>): OrderListSearch",
+      "summary": "Reads the list's parameters from the address, dropping anything that is not one.",
+      "params": [
+        {
+          "name": "search",
+          "description": "The address's parameters."
+        }
+      ],
+      "returns": "The parameters.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readPageTexts",
       "name": "readPageTexts",
       "module": "admin",
@@ -7327,6 +7517,8 @@
         "admin.requestSenderDomainCheck",
         "admin.requestShippingZones",
         "admin.requestStoreDomains",
+        "admin.requestStoreOrder",
+        "admin.requestStoreOrders",
         "admin.requestStorePreferences",
         "admin.requestStoreTaxes",
         "admin.requestThemeDraft",
@@ -7355,6 +7547,10 @@
         "admin.submitImportChoices",
         "admin.submitInventoryAdjustment",
         "admin.submitInventorySettings",
+        "admin.submitOrderCancellation",
+        "admin.submitOrderConfirmation",
+        "admin.submitOrderNote",
+        "admin.submitOrderPayment",
         "admin.submitPaymentSettings",
         "admin.submitPrimaryDomain",
         "admin.submitProductTranslation",
@@ -7538,6 +7734,60 @@
         }
       ],
       "returns": "The free address, the primary one, and the own domains.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreOrder",
+      "name": "requestStoreOrder",
+      "module": "admin",
+      "file": "apps/admin/src/orders-api.ts",
+      "line": 126,
+      "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
+      "summary": "Reads an order with its lines and timeline (17).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "GraphqlRequestError `NOT_FOUND` for an order of no store of theirs."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreOrders",
+      "name": "requestStoreOrders",
+      "module": "admin",
+      "file": "apps/admin/src/orders-api.ts",
+      "line": 111,
+      "signature": "(storeId: string, input: OrderListInput): Promise<OrderListRecord>",
+      "summary": "Reads a page of the store's orders (14).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The tab, search, filters and page."
+        }
+      ],
+      "returns": "The page with each tab's count.",
       "throws": [],
       "see": [],
       "calls": [
@@ -7802,7 +8052,7 @@
       "name": "RouteErrorPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 159,
+      "line": 144,
       "signature": "({ reset }: { readonly reset: () => void }): React.JSX.Element",
       "summary": "A page that failed to load: says so, without internals, and offers a retry.",
       "params": [
@@ -9487,6 +9737,126 @@
       ],
       "returns": "The saved settings.",
       "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitOrderCancellation",
+      "name": "submitOrderCancellation",
+      "module": "admin",
+      "file": "apps/admin/src/orders-api.ts",
+      "line": 172,
+      "signature": "(storeId: string, orderId: string, reason: string): Promise<StoreOrderRecord>",
+      "summary": "Cancels an order with a reason.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "reason",
+          "description": "Why (may be empty)."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "GraphqlRequestError `INVALID_STATE` when it may no longer be cancelled."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitOrderConfirmation",
+      "name": "submitOrderConfirmation",
+      "module": "admin",
+      "file": "apps/admin/src/orders-api.ts",
+      "line": 156,
+      "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
+      "summary": "Confirms a cash-on-delivery order by hand.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "GraphqlRequestError `INVALID_STATE` when it no longer waits for its code."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitOrderNote",
+      "name": "submitOrderNote",
+      "module": "admin",
+      "file": "apps/admin/src/orders-api.ts",
+      "line": 189,
+      "signature": "(storeId: string, orderId: string, note: string): Promise<StoreOrderRecord>",
+      "summary": "Writes a team note on an order.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "note",
+          "description": "The note."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` (`note`) for an empty or too long note."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitOrderPayment",
+      "name": "submitOrderPayment",
+      "module": "admin",
+      "file": "apps/admin/src/orders-api.ts",
+      "line": 141,
+      "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
+      "summary": "Marks a bank-transfer order paid.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "GraphqlRequestError `INVALID_STATE` when it no longer waits for its payment."
+      ],
       "see": [],
       "calls": [
         "admin.requestGraphql"
@@ -19976,6 +20346,7 @@
         "admin.StoresPage",
         "admin.SubscriptionsPage",
         "admin.describeCollectionRules",
+        "admin.formatOrderTime",
         "i18n.I18nProvider"
       ]
     },
@@ -20520,6 +20891,7 @@
         "admin.MorePage",
         "admin.NotFoundPage",
         "admin.OnlineStoreHeader",
+        "admin.OrderBadges",
         "admin.OrganizationCard",
         "admin.PasskeysDialog",
         "admin.PasswordInput",
@@ -34058,6 +34430,7 @@
         "admin.PricingCard",
         "admin.ShippingZoneDialog",
         "admin.describeRateCondition",
+        "admin.formatOrderMoney",
         "stores.formatMinorRange"
       ]
     },

@@ -87,7 +87,7 @@ describe('AdminApp shell', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByRole('heading', { name: 'لا طلبات بعد' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'لا طلبات بعد' })).toBeInTheDocument();
     expect((await screen.findAllByText('الخادم متصل')).length).toBeGreaterThan(0);
     expect(document.documentElement).toHaveAttribute('dir', 'rtl');
 

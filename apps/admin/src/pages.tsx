@@ -98,21 +98,6 @@ export function HomePage(): React.JSX.Element {
 }
 
 /**
- * Orders (phase 1).
- *
- * @returns The page.
- */
-export function OrdersPage(): React.JSX.Element {
-  return (
-    <SectionPlaceholder
-      icon="cart"
-      titleKey="admin.orders.emptyTitle"
-      bodyKey="admin.orders.emptyBody"
-    />
-  );
-}
-
-/**
  * Customers (phase 1).
  *
  * @returns The page.

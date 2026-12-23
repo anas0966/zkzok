@@ -10,6 +10,7 @@ import type adminEn from '../messages/en.json';
 import type inventoryEn from '../messages/inventory/en.json';
 import type onlineStoreEn from '../messages/online-store/en.json';
 import type domainsEn from '../messages/domains/en.json';
+import type ordersEn from '../messages/orders/en.json';
 import type salesEn from '../messages/sales/en.json';
 import type productsEn from '../messages/products/en.json';
 
@@ -121,6 +122,24 @@ export async function loadSalesCatalog(locale: SupportedLocale): Promise<typeof 
     locale === 'ar'
       ? await import('../messages/sales/ar.json')
       : await import('../messages/sales/en.json');
+  return messages.default;
+}
+
+/** The orders' keys (screens 14 and 17, P4-06b), on top of the admin's. */
+export type OrdersCatalog = AdminCatalog & typeof ordersEn;
+
+/**
+ * Loads one language's orders messages, with their routes (not the first page).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadSalesCatalog - the sales settings'.
+ */
+export async function loadOrdersCatalog(locale: SupportedLocale): Promise<typeof ordersEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/orders/ar.json')
+      : await import('../messages/orders/en.json');
   return messages.default;
 }
 

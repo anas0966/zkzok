@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-424 functions · calls into: catalog, i18n, identity, permissions, stores, ui
+438 functions · calls into: catalog, i18n, identity, permissions, stores, ui
 
 ### `AcceptInvitePage`
 
@@ -414,6 +414,21 @@ buildOnlineStoreQueryKey(storeId: string, ...parts: readonly unknown[]): unknown
 - **Calls:** —
 - **Called by:** [`admin.buildContentPageQueryKey`](admin.md#buildcontentpagequerykey), [`admin.buildMenuQueryKey`](admin.md#buildmenuquerykey), [`admin.buildPreferencesQueryKey`](admin.md#buildpreferencesquerykey), [`admin.buildRedirectQueryKey`](admin.md#buildredirectquerykey), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess)
 
+### `buildOrderListQueryKey`
+
+The query key of a store's order list (every page and filter under it).
+
+```ts
+buildOrderListQueryKey(storeId: string, input?: OrderListInput): unknown[]
+```
+
+- **File:** `apps/admin/src/orders-api.ts:89`
+- **Param `storeId`:** The store.
+- **Param `input`:** The tab, search, filters and page, if one page.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** —
+
 ### `buildPreferencesQueryKey`
 
 The query key of the store's preferences.
@@ -544,6 +559,21 @@ buildStockCsv(headings: readonly [string, string, string, string, string, string
 - **Called by:** —
 - **See:** `buildCsv` — the format.
 - **See:** `formatVariantLabel` — the variant's name.
+
+### `buildStoreOrderQueryKey`
+
+The query key of one order.
+
+```ts
+buildStoreOrderQueryKey(storeId: string, orderId: string): unknown[]
+```
+
+- **File:** `apps/admin/src/orders-api.ts:100`
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** —
 
 ### `buildStoreTaxesQueryKey`
 
@@ -745,7 +775,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:302`
+- **File:** `apps/admin/src/router.tsx:313`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -1256,7 +1286,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:596`
+- **File:** `apps/admin/src/router.tsx:614`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -1423,7 +1453,7 @@ Customers (phase 1).
 CustomersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:120`
+- **File:** `apps/admin/src/pages.tsx:105`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -2333,6 +2363,37 @@ formatOptionalAmount(minor: number | null, currency: StoreCurrency): string
 - **Calls:** [`stores.formatMinorUnits`](stores.md#formatminorunits)
 - **Called by:** [`admin.convertMarketPricesToForm`](admin.md#convertmarketpricestoform), [`admin.convertProductToForm`](admin.md#convertproducttoform), [`admin.convertShippingRateToForm`](admin.md#convertshippingratetoform), [`admin.convertShippingZoneToForm`](admin.md#convertshippingzonetoform)
 
+### `formatOrderMoney`
+
+Formats an order's amount in its currency.
+
+```ts
+formatOrderMoney(locale: SupportedLocale, amount: number, currency: string): string
+```
+
+- **File:** `apps/admin/src/orders-page.tsx:76`
+- **Param `locale`:** The admin's language.
+- **Param `amount`:** In minor units.
+- **Param `currency`:** The order's currency, as the API gives it.
+- **Returns:** The amount ("JOD 49.000").
+- **Calls:** [`stores.formatMinorAmount`](stores.md#formatminoramount)
+- **Called by:** —
+
+### `formatOrderTime`
+
+Formats when an order was placed, in the admin's language: day, month and time.
+
+```ts
+formatOrderTime(locale: SupportedLocale, value: string | Date): string
+```
+
+- **File:** `apps/admin/src/orders-page.tsx:91`
+- **Param `locale`:** The admin's language.
+- **Param `value`:** The time (ISO text or date).
+- **Returns:** The text.
+- **Calls:** [`i18n.formatDate`](i18n.md#formatdate)
+- **Called by:** —
+
 ### `formatRoleName`
 
 The name to show for a role: templates in the admin's language, custom roles as named.
@@ -2634,7 +2695,7 @@ Loads one language's activity-log messages, with the log's screens (P2-11: they 
 loadActivityCatalog(locale: SupportedLocale): Promise<typeof activityEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:138`
+- **File:** `apps/admin/src/messages.ts:157`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2649,7 +2710,7 @@ Loads one language's catalog: the shared messages merged with the admin's own.
 loadAdminCatalog(locale: SupportedLocale): Promise<AdminCatalog>
 ```
 
-- **File:** `apps/admin/src/messages.ts:26`
+- **File:** `apps/admin/src/messages.ts:27`
 - **Param `locale`:** The language.
 - **Returns:** Its merged catalog.
 - **Calls:** —
@@ -2664,7 +2725,7 @@ Loads one language's domains messages, with the screen's route (not the first pa
 loadDomainsCatalog(locale: SupportedLocale): Promise<typeof domainsEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:101`
+- **File:** `apps/admin/src/messages.ts:102`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2695,7 +2756,7 @@ Loads one language's inventory messages, with the inventory routes (not the firs
 loadInventoryCatalog(locale: SupportedLocale): Promise<typeof inventoryEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:63`
+- **File:** `apps/admin/src/messages.ts:64`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2710,12 +2771,27 @@ Loads one language's online store messages, with its routes (not the first page)
 loadOnlineStoreCatalog(locale: SupportedLocale): Promise<typeof onlineStoreEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:81`
+- **File:** `apps/admin/src/messages.ts:82`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
 - **Called by:** —
 - **See:** `loadProductCatalog` — the products section's.
+
+### `loadOrdersCatalog`
+
+Loads one language's orders messages, with their routes (not the first page).
+
+```ts
+loadOrdersCatalog(locale: SupportedLocale): Promise<typeof ordersEn>
+```
+
+- **File:** `apps/admin/src/messages.ts:138`
+- **Param `locale`:** The language.
+- **Returns:** The section's messages.
+- **Calls:** —
+- **Called by:** —
+- **See:** `loadSalesCatalog` — the sales settings'.
 
 ### `loadProductCatalog`
 
@@ -2725,7 +2801,7 @@ Loads one language's products-section messages. They ship with the product route
 loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:45`
+- **File:** `apps/admin/src/messages.ts:46`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2740,7 +2816,7 @@ Loads one language's sales settings messages, with their routes (not the first p
 loadSalesCatalog(locale: SupportedLocale): Promise<typeof salesEn>
 ```
 
-- **File:** `apps/admin/src/messages.ts:119`
+- **File:** `apps/admin/src/messages.ts:120`
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
@@ -2988,7 +3064,7 @@ normalizeTransferQuantity(quantity: number, atSource: number): number
 NotFoundPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:135`
+- **File:** `apps/admin/src/pages.tsx:120`
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
@@ -3026,15 +3102,43 @@ OnlineStoreMessages({ children, }: { readonly children: ReactNode; }): React.JSX
 - **Called by:** —
 - **See:** `loadOnlineStoreCatalog` — what it loads.
 
+### `OrderBadges`
+
+An order's payment and status badges.
+
+```ts
+OrderBadges({ order, }: { readonly order: Pick<OrderListRow, 'paymentStatus' | 'status'>; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/orders-page.tsx:107`
+- **Param `props`:** The order.
+- **Param `props.order`:** Its payment status and status.
+- **Returns:** The badges.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `OrderPage`
+
+Screen 17 with the orders' messages.
+
+```ts
+OrderPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/order-page.tsx:73`
+- **Returns:** The page.
+- **Calls:** —
+- **Called by:** —
+
 ### `OrdersPage`
 
-Orders (phase 1).
+Screen 14 with the orders' messages.
 
 ```ts
 OrdersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:105`
+- **File:** `apps/admin/src/orders-page.tsx:132`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -3605,6 +3709,20 @@ readMenuItem(form: MenuForm, path: MenuItemPath): MenuItemForm | undefined
 - **Calls:** —
 - **Called by:** —
 
+### `readOrderListSearch`
+
+Reads the list's parameters from the address, dropping anything that is not one.
+
+```ts
+readOrderListSearch(search: Readonly<Record<string, unknown>>): OrderListSearch
+```
+
+- **File:** `apps/admin/src/orders-api.ts:218`
+- **Param `search`:** The address's parameters.
+- **Returns:** The parameters.
+- **Calls:** —
+- **Called by:** —
+
 ### `readPageTexts`
 
 Reads texts by language from the API's JSON, keeping strings only.
@@ -4071,7 +4189,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestShippingZones`](admin.md#requestshippingzones), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestStoreTaxes`](admin.md#requeststoretaxes), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`admin.submitShippingZoneCod`](admin.md#submitshippingzonecod), [`admin.submitShippingZoneDeletion`](admin.md#submitshippingzonedeletion), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitTaxRegion`](admin.md#submittaxregion), [`admin.submitTaxRegionDeletion`](admin.md#submittaxregiondeletion), [`admin.submitTaxSettings`](admin.md#submittaxsettings), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestShippingZones`](admin.md#requestshippingzones), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStoreOrder`](admin.md#requeststoreorder), [`admin.requestStoreOrders`](admin.md#requeststoreorders), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestStoreTaxes`](admin.md#requeststoretaxes), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitOrderCancellation`](admin.md#submitordercancellation), [`admin.submitOrderConfirmation`](admin.md#submitorderconfirmation), [`admin.submitOrderNote`](admin.md#submitordernote), [`admin.submitOrderPayment`](admin.md#submitorderpayment), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`admin.submitShippingZoneCod`](admin.md#submitshippingzonecod), [`admin.submitShippingZoneDeletion`](admin.md#submitshippingzonedeletion), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitTaxRegion`](admin.md#submittaxregion), [`admin.submitTaxRegionDeletion`](admin.md#submittaxregiondeletion), [`admin.submitTaxSettings`](admin.md#submittaxsettings), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
 - **See:** `parseGraphql` — typed documents.
 - **See:** `startGraphqlRequestEarly` — an answer asked for before the app loaded.
 
@@ -4174,6 +4292,37 @@ requestStoreDomains(storeId: string): Promise<StoreDomainListRecord>
 - **File:** `apps/admin/src/domains-api.ts:91`
 - **Param `storeId`:** The store.
 - **Returns:** The free address, the primary one, and the own domains.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `requestStoreOrder`
+
+Reads an order with its lines and timeline (17).
+
+```ts
+requestStoreOrder(storeId: string, orderId: string): Promise<StoreOrderRecord>
+```
+
+- **File:** `apps/admin/src/orders-api.ts:126`
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Returns:** The order.
+- **Throws:** GraphqlRequestError `NOT_FOUND` for an order of no store of theirs.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `requestStoreOrders`
+
+Reads a page of the store's orders (14).
+
+```ts
+requestStoreOrders(storeId: string, input: OrderListInput): Promise<OrderListRecord>
+```
+
+- **File:** `apps/admin/src/orders-api.ts:111`
+- **Param `storeId`:** The store.
+- **Param `input`:** The tab, search, filters and page.
+- **Returns:** The page with each tab's count.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
@@ -4342,7 +4491,7 @@ A page that failed to load: says so, without internals, and offers a retry.
 RouteErrorPage({ reset }: { readonly reset: () => void }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/pages.tsx:159`
+- **File:** `apps/admin/src/pages.tsx:144`
 - **Param `props`:** The router's reset callback.
 - **Returns:** The page.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -5285,6 +5434,72 @@ submitInventorySettings(storeId: string, input: InventorySettingsInput): Promise
 - **Param `storeId`:** The store.
 - **Param `input`:** The fulfilment rule and the protection of other stores' stock.
 - **Returns:** The saved settings.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `submitOrderCancellation`
+
+Cancels an order with a reason.
+
+```ts
+submitOrderCancellation(storeId: string, orderId: string, reason: string): Promise<StoreOrderRecord>
+```
+
+- **File:** `apps/admin/src/orders-api.ts:172`
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Param `reason`:** Why (may be empty).
+- **Returns:** The order.
+- **Throws:** GraphqlRequestError `INVALID_STATE` when it may no longer be cancelled.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `submitOrderConfirmation`
+
+Confirms a cash-on-delivery order by hand.
+
+```ts
+submitOrderConfirmation(storeId: string, orderId: string): Promise<StoreOrderRecord>
+```
+
+- **File:** `apps/admin/src/orders-api.ts:156`
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Returns:** The order.
+- **Throws:** GraphqlRequestError `INVALID_STATE` when it no longer waits for its code.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `submitOrderNote`
+
+Writes a team note on an order.
+
+```ts
+submitOrderNote(storeId: string, orderId: string, note: string): Promise<StoreOrderRecord>
+```
+
+- **File:** `apps/admin/src/orders-api.ts:189`
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Param `note`:** The note.
+- **Returns:** The order.
+- **Throws:** GraphqlRequestError `VALIDATION` (`note`) for an empty or too long note.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `submitOrderPayment`
+
+Marks a bank-transfer order paid.
+
+```ts
+submitOrderPayment(storeId: string, orderId: string): Promise<StoreOrderRecord>
+```
+
+- **File:** `apps/admin/src/orders-api.ts:141`
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Returns:** The order.
+- **Throws:** GraphqlRequestError `INVALID_STATE` when it no longer waits for its payment.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 

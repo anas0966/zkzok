@@ -10,6 +10,7 @@ import { answerCatalogGraphql } from './fake-catalog.ts';
 import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
 import { answerSalesGraphql } from './fake-sales.ts';
+import { answerOrdersGraphql } from './fake-orders.ts';
 import { answerShippingGraphql } from './fake-shipping.ts';
 import { answerTaxGraphql } from './fake-taxes.ts';
 import { answerDomainGraphql } from './fake-domains.ts';
@@ -74,6 +75,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
     stores.find((candidate) => candidate.id === variables['id']) ?? stores[0],
   );
   if (theme) return theme;
+  // The orders screens (P4-06b), against the fake orders.
+  const orders = answerOrdersGraphql(query, variables);
+  if (orders) return orders;
   // The taxes screen (P4-03d), against the fake taxes.
   const taxes = answerTaxGraphql(query, variables);
   if (taxes) return taxes;
