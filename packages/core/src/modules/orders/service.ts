@@ -39,6 +39,7 @@ import {
 } from '../shipping/index.ts';
 import { readPublicStore, readPublicStoreAccount } from '../stores/index.ts';
 import { OrderError } from './errors.ts';
+import { recordOrderEvent } from './timeline.ts';
 import {
   CODE_LIFETIME_MINUTES,
   CODE_RESEND_SECONDS,
@@ -46,6 +47,7 @@ import {
   FIRST_ORDER_NUMBER,
   MAX_CODE_ATTEMPTS,
   calculateOrderTotals,
+  describeOrderTotals,
   createConfirmationCode,
   createTrackingToken,
   hashConfirmationCode,
@@ -561,6 +563,12 @@ export async function createOrder(
           );
         }
         if (cartToken) await deleteCartByToken(tx, cartToken);
+        await recordOrderEvent(tx, {
+          orderId,
+          storeId,
+          kind: 'placed',
+          actor: { type: 'shopper' },
+        });
         await recordOutboxEvent(tx, storeId, {
           kind: 'order.placed',
           payload: { orderId, number: order.number, status, paymentMethod: payment.method },
@@ -758,6 +766,12 @@ export async function confirmOrderWithCode(
       .returning({ id: orders.id });
     await tx.delete(orderConfirmationCodes).where(eq(orderConfirmationCodes.orderId, order.id));
     if (confirmed) {
+      await recordOrderEvent(tx, {
+        orderId: order.id,
+        storeId,
+        kind: 'confirmedByCode',
+        actor: { type: 'shopper' },
+      });
       await recordOutboxEvent(tx, storeId, {
         kind: 'order.confirmed',
         payload: { orderId: order.id, number: order.number },
@@ -807,14 +821,7 @@ export async function readOrderByTrackingToken(
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
     currency: order.currency,
-    totals: {
-      subtotal: order.subtotal,
-      shipping: order.shipping,
-      codFee: order.codFee,
-      tax: order.tax,
-      taxIncluded: order.taxIncluded,
-      total: order.total,
-    },
+    totals: describeOrderTotals(order),
     email: order.email,
     shippingAddress: order.shippingAddress,
     shippingRate: order.shippingRate,

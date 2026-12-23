@@ -104,3 +104,36 @@ export async function reserveOrderStock(
   }
   return reservations;
 }
+
+/**
+ * Gives back an order's reserved units (a cancelled order, P4-06): each reservation lowers
+ * its level's reserved units, never below zero (a level counted down in the meantime keeps
+ * what is left).
+ *
+ * @param tx - The order's transaction, in the store's and its account's context.
+ * @param storeId - The store.
+ * @param reservations - The units reserved, by variant and location.
+ * @returns Resolves once given back.
+ * @see reserveOrderStock - the reservation.
+ */
+export async function releaseOrderStock(
+  tx: TenantTransaction,
+  storeId: string,
+  reservations: readonly StockReservation[],
+): Promise<void> {
+  for (const held of reservations) {
+    await tx
+      .update(inventoryLevels)
+      .set({
+        reserved: sql`greatest(${inventoryLevels.reserved} - ${held.quantity}, 0)`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(inventoryLevels.storeId, storeId),
+          eq(inventoryLevels.variantId, held.variantId),
+          eq(inventoryLevels.locationId, held.locationId),
+        ),
+      );
+  }
+}

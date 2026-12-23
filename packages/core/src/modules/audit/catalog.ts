@@ -22,6 +22,9 @@ export const AUDIT_ACTIONS = [
   'store.taxRegionSaved',
   'store.taxRegionDeleted',
   'store.taxSettingsChanged',
+  'order.markedPaid',
+  'order.confirmed',
+  'order.cancelled',
   'role.created',
   'role.updated',
   'role.deleted',
@@ -80,6 +83,7 @@ export const AUDIT_CATEGORIES = [
   'product',
   'inventory',
   'onlineStore',
+  'order',
 ] as const;
 
 /** One filter type. */

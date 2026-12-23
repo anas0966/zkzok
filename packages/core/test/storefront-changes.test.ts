@@ -32,6 +32,7 @@ const UNWATCHED_TABLES = [
   'order_lines',
   'order_allocations',
   'order_confirmation_codes',
+  'order_events',
   'store_order_counters',
   'store_checkout_settings',
   'store_payment_settings',

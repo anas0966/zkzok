@@ -149,6 +149,8 @@ const CART_ERROR_STATUS = {
 /** The statuses of the orders' refusals. */
 const ORDER_ERROR_STATUS = {
   NOT_FOUND: 404,
+  FORBIDDEN: 403,
+  ARCHIVED: 404,
   VALIDATION: 400,
   EMPTY_CART: 409,
   OUT_OF_STOCK: 409,

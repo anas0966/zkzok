@@ -2,23 +2,24 @@
 
 # Module `worker`
 
-1 functions · calls into: config, core, db, domains, events, jobs, media, online-store
+1 functions · calls into: config, core, db, domains, events, jobs, media, online-store, orders
 
 ### `startJobWorker`
 
-Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a) and the event dispatcher (P4-02a), and runs until a stop signal.
+Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) and the cancellation of orders whose time ran out (P4-06), and runs until a stop signal.
 
 ```ts
 startJobWorker(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/worker/src/main.ts:34`
+- **File:** `apps/worker/src/main.ts:37`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once the worker has stopped and its clients are closed.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`config.loadConfig`](config.md#loadconfig), [`core.createJobWorker`](core.md#createjobworker), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`domains.startDomainChecker`](domains.md#startdomainchecker), [`events.disableOutboxConsumersExcept`](events.md#disableoutboxconsumersexcept), [`events.startOutboxDispatcher`](events.md#startoutboxdispatcher), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.startStorefrontCachePublisher`](online-store.md#startstorefrontcachepublisher)
+- **Calls:** [`config.loadConfig`](config.md#loadconfig), [`core.createJobWorker`](core.md#createjobworker), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`domains.startDomainChecker`](domains.md#startdomainchecker), [`events.disableOutboxConsumersExcept`](events.md#disableoutboxconsumersexcept), [`events.startOutboxDispatcher`](events.md#startoutboxdispatcher), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.startStorefrontCachePublisher`](online-store.md#startstorefrontcachepublisher), [`orders.startOrderExpiryChecker`](orders.md#startorderexpirychecker)
 - **Called by:** —
 - **See:** `createJobWorker` — the worker.
 - **See:** `startStorefrontCachePublisher` — the page-cache versions and hosts.
 - **See:** `startDomainChecker` — the pending domains.
 - **See:** `startOutboxDispatcher` — the events' consumers.
+- **See:** `startOrderExpiryChecker` — the orders whose time ran out.

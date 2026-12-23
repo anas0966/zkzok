@@ -48,6 +48,7 @@ import { cartLines, carts } from '../src/modules/cart/index.ts';
 import {
   orderAllocations,
   orderConfirmationCodes,
+  orderEvents,
   orderLines,
   orders,
   storeOrderCounters,
@@ -182,6 +183,7 @@ const target = {
   domainId: '',
   shippingZoneId: '',
   taxRegionId: '',
+  orderId: '',
 };
 
 beforeAll(async () => {
@@ -378,7 +380,8 @@ beforeAll(async () => {
       .values({ cartId: cart?.id ?? '', storeId, variantId: randomUUID(), quantity: 1 });
   });
   // An order with a line, an allocation and its code, and the store's counter (P4-05a):
-  // orders, order_lines, order_allocations, order_confirmation_codes, store_order_counters
+  // orders, order_lines, order_allocations, order_confirmation_codes, store_order_counters,
+  // and its timeline (P4-06a)
   // (written directly, as the cart).
   await runInTenantContext(client, { storeId }, async (tx) => {
     const [order] = await tx
@@ -415,6 +418,7 @@ beforeAll(async () => {
       })
       .returning();
     const orderId = order?.id ?? '';
+    target.orderId = orderId;
     const [line] = await tx
       .insert(orderLines)
       .values({
@@ -438,6 +442,8 @@ beforeAll(async () => {
       expiresAt: new Date(Date.now() + 600_000),
     });
     await tx.insert(storeOrderCounters).values({ storeId, lastNumber: 1001 });
+    // Its timeline (P4-06a): order_events.
+    await tx.insert(orderEvents).values({ orderId, storeId, kind: 'placed', actorType: 'shopper' });
   });
   // A tax region and the tax settings (P4-03d): store_tax_regions, store_tax_settings.
   const taxRegion = await saveStoreTaxRegion(client, tenantA.person.userId, storeId, null, {
@@ -694,6 +700,16 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   saveStoreTaxSettings: () =>
     `mutation { saveStoreTaxSettings(storeId: "${a.storeId}", input: { pricesIncludeTax: false }) { pricesIncludeTax } }`,
   storeShippingZones: () => `{ storeShippingZones(storeId: "${a.storeId}") { id } }`,
+  storeOrders: () => `{ storeOrders(storeId: "${a.storeId}") { total } }`,
+  storeOrder: () => `{ storeOrder(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
+  markOrderPaid: () =>
+    `mutation { markOrderPaid(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
+  confirmOrderManually: () =>
+    `mutation { confirmOrderManually(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
+  cancelOrder: () =>
+    `mutation { cancelOrder(storeId: "${a.storeId}", orderId: "${target.orderId}", reason: "x") { id } }`,
+  addOrderNote: () =>
+    `mutation { addOrderNote(storeId: "${a.storeId}", orderId: "${target.orderId}", note: "x") { id } }`,
   saveShippingZone: () =>
     `mutation { saveShippingZone(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}", input: { name: "x", countries: ["JO"], rates: [{ name: "x", price: 1 }] }) { id } }`,
   updateShippingZoneCod: () =>

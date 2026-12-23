@@ -1,0 +1,314 @@
+/**
+ * Orders in the admin's GraphQL schema (P4-06): screen 14's list and screen 17's order with
+ * its timeline, read with orders: view; marking a transfer paid, confirming by hand,
+ * cancelling and team notes with orders: edit, the first three recorded in the activity log
+ * by order number.
+ * @module orders
+ */
+import {
+  builder,
+  requireStoreArea,
+  requireViewer,
+  rethrowAsGraphqlError,
+} from '../../graphql/builder.ts';
+import { runStoreAudited } from '../stores/index.ts';
+import {
+  ORDER_LIST_TABS,
+  addOrderNote,
+  cancelOrder,
+  confirmOrderManually,
+  findStoreOrder,
+  listStoreOrders,
+  markOrderPaid,
+  type OrderListItem,
+  type OrderListPage,
+  type StoreOrder,
+  type StoreOrderEvent,
+} from './admin.ts';
+import { ORDER_EVENT_KINDS, ORDER_STATUSES, PAYMENT_METHODS, type OrderTotals } from './rules.ts';
+import type { OrderAddress, OrderShippingRate } from './schema.ts';
+
+const OrderStatusEnum = builder.enumType('OrderStatus', { values: ORDER_STATUSES });
+const PaymentMethodEnum = builder.enumType('PaymentMethod', { values: PAYMENT_METHODS });
+const PaymentStatusEnum = builder.enumType('PaymentStatus', {
+  values: ['pending', 'paid'] as const,
+});
+const OrderListTabEnum = builder.enumType('OrderListTab', { values: ORDER_LIST_TABS });
+const OrderEventKindEnum = builder.enumType('OrderEventKind', { values: ORDER_EVENT_KINDS });
+const OrderEventActorEnum = builder.enumType('OrderEventActor', {
+  values: ['shopper', 'member', 'system'] as const,
+});
+
+const OrderListItemType = builder.objectRef<OrderListItem>('OrderListItem').implement({
+  description: 'An order in the list (screen 14).',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    number: t.exposeInt('number'),
+    createdAt: t.expose('createdAt', { type: 'DateTime' }),
+    customerName: t.exposeString('customerName'),
+    phone: t.exposeString('phone'),
+    currency: t.exposeString('currency'),
+    total: t.expose('total', { type: 'MinorAmount' }),
+    paymentMethod: t.expose('paymentMethod', { type: PaymentMethodEnum }),
+    paymentStatus: t.expose('paymentStatus', { type: PaymentStatusEnum }),
+    status: t.expose('status', { type: OrderStatusEnum }),
+  }),
+});
+
+const OrderTabCountsType = builder.objectRef<OrderListPage['counts']>('OrderTabCounts').implement({
+  description: 'How many orders each tab holds under the same search and filters.',
+  fields: (t) => ({
+    all: t.exposeInt('all'),
+    toConfirm: t.exposeInt('toConfirm'),
+    unpaid: t.exposeInt('unpaid'),
+    cancelled: t.exposeInt('cancelled'),
+  }),
+});
+
+const OrderListPageType = builder.objectRef<OrderListPage>('OrderListPage').implement({
+  description: 'A page of the store’s orders, newest first.',
+  fields: (t) => ({
+    items: t.field({ type: [OrderListItemType], resolve: (page) => [...page.items] }),
+    total: t.exposeInt('total'),
+    page: t.exposeInt('page'),
+    pageSize: t.exposeInt('pageSize'),
+    pageCount: t.exposeInt('pageCount'),
+    counts: t.field({ type: OrderTabCountsType, resolve: (page) => page.counts }),
+  }),
+});
+
+const OrderTotalsType = builder.objectRef<OrderTotals>('OrderTotals').implement({
+  description: 'An order’s amounts, in its currency’s minor unit.',
+  fields: (t) => ({
+    subtotal: t.expose('subtotal', { type: 'MinorAmount' }),
+    shipping: t.expose('shipping', { type: 'MinorAmount' }),
+    codFee: t.expose('codFee', { type: 'MinorAmount' }),
+    tax: t.expose('tax', { type: 'MinorAmount' }),
+    taxIncluded: t.exposeBoolean('taxIncluded'),
+    total: t.expose('total', { type: 'MinorAmount' }),
+  }),
+});
+
+const OrderAddressType = builder.objectRef<OrderAddress>('OrderAddress').implement({
+  description: 'Where an order ships, as the shopper typed it.',
+  fields: (t) => ({
+    firstName: t.exposeString('firstName'),
+    lastName: t.exposeString('lastName'),
+    company: t.exposeString('company', { nullable: true }),
+    address1: t.exposeString('address1'),
+    address2: t.exposeString('address2', { nullable: true }),
+    city: t.exposeString('city'),
+    region: t.exposeString('region', { nullable: true }),
+    postalCode: t.exposeString('postalCode', { nullable: true }),
+    country: t.exposeString('country'),
+    phone: t.exposeString('phone'),
+  }),
+});
+
+const OrderShippingRateType = builder.objectRef<OrderShippingRate>('OrderShippingRate').implement({
+  description: 'The shipping rate an order was sold with.',
+  fields: (t) => ({
+    name: t.exposeString('name'),
+    minDays: t.exposeInt('minDays', { nullable: true }),
+    maxDays: t.exposeInt('maxDays', { nullable: true }),
+  }),
+});
+
+const OrderLineType = builder.objectRef<StoreOrder['lines'][number]>('OrderLine').implement({
+  description: 'A line as it was sold.',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    variantId: t.exposeID('variantId'),
+    productTitle: t.exposeString('productTitle'),
+    variantTitle: t.exposeString('variantTitle', { nullable: true }),
+    quantity: t.exposeInt('quantity'),
+    unitPrice: t.expose('unitPrice', { type: 'MinorAmount' }),
+    lineTotal: t.expose('lineTotal', { type: 'MinorAmount' }),
+  }),
+});
+
+const OrderEventType = builder.objectRef<StoreOrderEvent>('OrderEvent').implement({
+  description: 'An event of an order’s timeline, or a team note.',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    kind: t.expose('kind', { type: OrderEventKindEnum }),
+    actorType: t.expose('actorType', { type: OrderEventActorEnum }),
+    actorName: t.exposeString('actorName', { nullable: true }),
+    note: t.exposeString('note', { nullable: true }),
+    createdAt: t.expose('createdAt', { type: 'DateTime' }),
+  }),
+});
+
+const StoreOrderType = builder.objectRef<StoreOrder>('StoreOrder').implement({
+  description: 'An order with its lines and timeline (screen 17).',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    number: t.exposeInt('number'),
+    status: t.expose('status', { type: OrderStatusEnum }),
+    paymentMethod: t.expose('paymentMethod', { type: PaymentMethodEnum }),
+    paymentStatus: t.expose('paymentStatus', { type: PaymentStatusEnum }),
+    currency: t.exposeString('currency'),
+    totals: t.field({ type: OrderTotalsType, resolve: (order) => order.totals }),
+    email: t.exposeString('email', { nullable: true }),
+    phone: t.exposeString('phone'),
+    shippingAddress: t.field({ type: OrderAddressType, resolve: (order) => order.shippingAddress }),
+    shippingRate: t.field({ type: OrderShippingRateType, resolve: (order) => order.shippingRate }),
+    note: t.exposeString('note', { nullable: true }),
+    marketingConsent: t.exposeBoolean('marketingConsent'),
+    locale: t.exposeString('locale'),
+    lines: t.field({ type: [OrderLineType], resolve: (order) => [...order.lines] }),
+    events: t.field({ type: [OrderEventType], resolve: (order) => [...order.events] }),
+    createdAt: t.expose('createdAt', { type: 'DateTime' }),
+    confirmedAt: t.expose('confirmedAt', { type: 'DateTime', nullable: true }),
+    cancelledAt: t.expose('cancelledAt', { type: 'DateTime', nullable: true }),
+  }),
+});
+
+const OrderListInputType = builder.inputType('OrderListInput', {
+  fields: (t) => ({
+    tab: t.field({ type: OrderListTabEnum }),
+    search: t.string(),
+    paymentMethod: t.field({ type: PaymentMethodEnum }),
+    createdFrom: t.field({ type: 'DateTime' }),
+    createdBefore: t.field({ type: 'DateTime' }),
+    page: t.int(),
+    pageSize: t.int(),
+  }),
+});
+
+/**
+ * Adds the orders' queries and mutations to the schema.
+ *
+ * @returns Nothing.
+ */
+export function registerOrdersGraphql(): void {
+  const readScope = requireStoreArea('orders', 'view');
+  const writeScope = requireStoreArea('orders', 'edit');
+  builder.queryFields((t) => ({
+    storeOrders: t.field({
+      type: OrderListPageType,
+      description: 'A page of the store’s orders (screen 14).',
+      authScopes: readScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        input: t.arg({ type: OrderListInputType }),
+      },
+      resolve: (_root, { storeId, input }, context) =>
+        listStoreOrders(context.database, requireViewer(context).viewer.userId, storeId, {
+          ...(input?.tab ? { tab: input.tab } : {}),
+          ...(input?.search ? { search: input.search } : {}),
+          ...(input?.paymentMethod ? { paymentMethod: input.paymentMethod } : {}),
+          ...(input?.createdFrom ? { createdFrom: input.createdFrom } : {}),
+          ...(input?.createdBefore ? { createdBefore: input.createdBefore } : {}),
+          ...(input?.page ? { page: input.page } : {}),
+          ...(input?.pageSize ? { pageSize: input.pageSize } : {}),
+        }).catch(rethrowAsGraphqlError),
+    }),
+    storeOrder: t.field({
+      type: StoreOrderType,
+      description: 'An order with its lines and timeline (screen 17).',
+      authScopes: readScope,
+      args: { storeId: t.arg.id({ required: true }), orderId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId, orderId }, context) =>
+        findStoreOrder(
+          context.database,
+          requireViewer(context).viewer.userId,
+          storeId,
+          orderId,
+        ).catch(rethrowAsGraphqlError),
+    }),
+  }));
+  builder.mutationFields((t) => ({
+    markOrderPaid: t.field({
+      type: StoreOrderType,
+      description: 'Marks a bank-transfer order paid once the money arrived.',
+      authScopes: writeScope,
+      args: { storeId: t.arg.id({ required: true }), orderId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId, orderId }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (database, userId) =>
+            markOrderPaid(
+              database,
+              { userId, name: requireViewer(context).viewer.name },
+              storeId,
+              orderId,
+            ),
+          (order) => ({
+            action: 'order.markedPaid',
+            details: { orderNumber: String(order.number) },
+          }),
+        ),
+    }),
+    confirmOrderManually: t.field({
+      type: StoreOrderType,
+      description: 'Confirms a cash-on-delivery order without the shopper’s code.',
+      authScopes: writeScope,
+      args: { storeId: t.arg.id({ required: true }), orderId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId, orderId }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (database, userId) =>
+            confirmOrderManually(
+              database,
+              { userId, name: requireViewer(context).viewer.name },
+              storeId,
+              orderId,
+            ),
+          (order) => ({
+            action: 'order.confirmed',
+            details: { orderNumber: String(order.number) },
+          }),
+        ),
+    }),
+    cancelOrder: t.field({
+      type: StoreOrderType,
+      description: 'Cancels an order with a reason; its reserved units go back on sale.',
+      authScopes: writeScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        orderId: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+      },
+      resolve: (_root, { storeId, orderId, reason }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (database, userId) =>
+            cancelOrder(
+              database,
+              { userId, name: requireViewer(context).viewer.name },
+              storeId,
+              orderId,
+              reason,
+            ),
+          (order) => ({
+            action: 'order.cancelled',
+            details: { orderNumber: String(order.number) },
+          }),
+        ),
+    }),
+    addOrderNote: t.field({
+      type: StoreOrderType,
+      description: 'Writes a team note in an order’s timeline; the shopper never sees it.',
+      authScopes: writeScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        orderId: t.arg.id({ required: true }),
+        note: t.arg.string({ required: true }),
+      },
+      resolve: (_root, { storeId, orderId, note }, context) => {
+        const { viewer } = requireViewer(context);
+        return addOrderNote(
+          context.database,
+          { userId: viewer.userId, name: viewer.name },
+          storeId,
+          orderId,
+          note,
+        ).catch(rethrowAsGraphqlError);
+      },
+    }),
+  }));
+}

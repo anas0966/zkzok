@@ -1,7 +1,7 @@
 /**
  * Orders' tables (P4-05): the order with its fixed snapshot (amounts, contact, address, the
  * chosen rate), its lines as sold, where each line's units are reserved, the cash-on-delivery
- * code, and each store's last order number. All under the store's row-level security; the
+ * code, each store's last order number, and the order's timeline (P4-06). All under the store's row-level security; the
  * checkout writes them in the store's context, the admin reads them from P4-06.
  * @module orders
  */
@@ -21,7 +21,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { stores } from '../stores/index.ts';
-import type { OrderStatus, PaymentMethod } from './rules.ts';
+import type { OrderEventKind, OrderStatus, PaymentMethod } from './rules.ts';
 
 /** The address an order ships to, as the shopper typed it (checked). */
 export interface OrderAddress {
@@ -97,16 +97,28 @@ export const orders = pgTable(
   ],
 ).enableRLS();
 
-export const orderLines = pgTable(
-  'order_lines',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
+/**
+ * The columns every row of an order carries: its order (deleted with it) and its store
+ * (under whose row-level security it lives).
+ *
+ * @returns The two columns, for a table's definition.
+ */
+function createOrderRowColumns() {
+  return {
     orderId: uuid('order_id')
       .notNull()
       .references(() => orders.id, { onDelete: 'cascade' }),
     storeId: uuid('store_id')
       .notNull()
       .references(() => stores.id, { onDelete: 'restrict' }),
+  };
+}
+
+export const orderLines = pgTable(
+  'order_lines',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ...createOrderRowColumns(),
     /** The catalog's variant (no cross-module key: a deleted product keeps its orders). */
     variantId: uuid('variant_id').notNull(),
     productTitle: text('product_title').notNull(),
@@ -174,4 +186,33 @@ export const storeOrderCounters = pgTable(
     lastNumber: integer('last_number').notNull(),
   },
   (table) => [...createStoreScopedPolicies(table.storeId)],
+).enableRLS();
+
+/** Who wrote a timeline event. */
+export type OrderEventActor = 'shopper' | 'member' | 'system';
+
+/**
+ * An order's timeline (P4-06): what happened to it and who did it, and the team's own notes,
+ * which the shopper never sees. Never changed once written.
+ */
+export const orderEvents = pgTable(
+  'order_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ...createOrderRowColumns(),
+    kind: text('kind').$type<OrderEventKind>().notNull(),
+    actorType: text('actor_type').$type<OrderEventActor>().notNull(),
+    /** The member, for `member` events (no key: a member who leaves keeps their events). */
+    actorUserId: uuid('actor_user_id'),
+    /** Their name when they acted. */
+    actorName: text('actor_name'),
+    /** A note's text, or why an order was cancelled. */
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('order_events_order_idx').on(table.orderId, table.createdAt),
+    check('order_events_actor_check', sql`${table.actorType} in ('shopper', 'member', 'system')`),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
 ).enableRLS();

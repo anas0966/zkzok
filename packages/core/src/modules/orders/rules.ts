@@ -25,6 +25,30 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const PAYMENT_METHODS = ['cod', 'bank_transfer'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
+/** What an order's timeline records (P4-06). */
+export const ORDER_EVENT_KINDS = [
+  'placed',
+  'confirmedByCode',
+  'confirmedManually',
+  'markedPaid',
+  'cancelled',
+  'note',
+] as const;
+export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
+
+/** The statuses an order may be cancelled from (fulfilled orders are returned, P4-07). */
+export const CANCELLABLE_STATUSES: readonly OrderStatus[] = [
+  'unconfirmed',
+  'awaiting_payment',
+  'confirmed',
+];
+
+/** The longest team note. */
+export const MAX_ORDER_NOTE_LENGTH = 2000;
+
+/** The longest reason for a cancellation. */
+export const MAX_CANCEL_REASON_LENGTH = 500;
+
 /** An order's first number in a store. */
 export const FIRST_ORDER_NUMBER = 1001;
 
@@ -314,4 +338,21 @@ export function createTrackingToken(key: Buffer, orderId: string): string {
  */
 export function hashTrackingToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
+}
+
+/**
+ * Reads an order's amounts from its row.
+ *
+ * @param order - The order's amounts as saved.
+ * @returns The totals.
+ */
+export function describeOrderTotals(order: OrderTotals): OrderTotals {
+  return {
+    subtotal: order.subtotal,
+    shipping: order.shipping,
+    codFee: order.codFee,
+    tax: order.tax,
+    taxIncluded: order.taxIncluded,
+    total: order.total,
+  };
 }

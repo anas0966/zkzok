@@ -75,6 +75,7 @@ const CATEGORY_ICONS: Readonly<Record<AuditCategory, IconName>> = {
   product: 'box',
   inventory: 'truck',
   onlineStore: 'globe',
+  order: 'cart',
 };
 
 /**
@@ -176,6 +177,8 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
     units: readDetailNumber(details, 'units'),
     location: readDetailText(details, 'locationName'),
     store: readDetailText(details, 'storeName'),
+    // An order's number (P4-06), as text: "1042", not "1,042".
+    order: readDetailText(details, 'orderNumber'),
     // A tax region's country (P4-03d), by its name.
     country: readDetailText(details, 'country')
       ? formatRegionName(locale, readDetailText(details, 'country'))

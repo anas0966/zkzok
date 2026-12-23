@@ -15,6 +15,7 @@
   "admin.activity.type.product": "المنتجات",
   "admin.activity.type.inventory": "المخزون",
   "admin.activity.type.onlineStore": "المتجر الإلكتروني",
+  "admin.activity.type.order": "الطلبات",
   "admin.activity.period.1": "اليوم",
   "admin.activity.period.7": "آخر 7 أيام",
   "admin.activity.period.30": "آخر 30 يومًا",
@@ -71,10 +72,10 @@
   "admin.activity.action.product.importStarted": "بدأ استيراد {count, plural, zero {# منتج} one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}} من {file}",
   "admin.activity.action.product.importFinished": "{status, select, succeeded {انتهى استيراد {file}} cancelled {أُلغي استيراد {file}} other {توقّف استيراد {file}}}: أُنشئ {created} وحُدّث {updated}",
   "admin.activity.action.inventory.adjusted": "عدّل المخزون بمقدار {delta} ({reason, select, received {استلام} correction {تصحيح} count {جرد} damaged {تالف} theft {سرقة أو فقد} returned {مرتجع} other {أخرى}})، والموجود الآن {onHand}",
-  "admin.activity.action.inventory.transferSent": "أرسل التحويل #{number} ({units, plural, zero {# وحدة} one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}})",
-  "admin.activity.action.inventory.transferReceived": "استلم التحويل #{number} ({units, plural, zero {# وحدة} one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}})",
-  "admin.activity.action.inventory.transferCancelled": "ألغى التحويل #{number}",
-  "admin.activity.action.inventory.shareMoved": "نقل {units, plural, zero {# وحدة} one {وحدة واحدة} two {وحدتين} few {# وحدات} many {# وحدة} other {# وحدة}} بين المتاجر (التحويل #{number})",
+  "admin.activity.action.inventory.transferSent": "أرسل التحويل #{order} ({units, plural, zero {# وحدة} one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}})",
+  "admin.activity.action.inventory.transferReceived": "استلم التحويل #{order} ({units, plural, zero {# وحدة} one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}})",
+  "admin.activity.action.inventory.transferCancelled": "ألغى التحويل #{order}",
+  "admin.activity.action.inventory.shareMoved": "نقل {units, plural, zero {# وحدة} one {وحدة واحدة} two {وحدتين} few {# وحدات} many {# وحدة} other {# وحدة}} بين المتاجر (التحويل #{order})",
   "admin.activity.action.inventory.locationCreated": "أضاف الموقع {location}",
   "admin.activity.action.inventory.locationArchived": "أرشف الموقع {location}",
   "admin.activity.action.inventory.locationRestored": "استعاد الموقع {location}",
@@ -98,5 +99,8 @@
   "admin.activity.action.store.shippingCodChanged": "{enabled, select, true {شغّل} other {أوقف}} الدفع عند الاستلام في {name} في {store}",
   "admin.activity.action.store.taxRegionSaved": "حفظ منطقة الضريبة {country} في {store}",
   "admin.activity.action.store.taxRegionDeleted": "حذف منطقة الضريبة {country} من {store}",
-  "admin.activity.action.store.taxSettingsChanged": "غيّر حساب الضريبة في {store}"
+  "admin.activity.action.store.taxSettingsChanged": "غيّر حساب الضريبة في {store}",
+  "admin.activity.action.order.markedPaid": "أكّد استلام تحويل الطلب {order} في {store}",
+  "admin.activity.action.order.confirmed": "أكّد الطلب {order} يدويًا في {store}",
+  "admin.activity.action.order.cancelled": "ألغى الطلب {order} في {store}"
 }

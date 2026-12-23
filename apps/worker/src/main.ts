@@ -14,14 +14,16 @@ import {
   type OutboxConsumer,
 } from '@zkzok/core/events';
 import { startStorefrontCachePublisher } from '@zkzok/core/online-store';
+import { startOrderExpiryChecker } from '@zkzok/core/orders';
 import { createJobWorker } from '@zkzok/core/worker';
 import { POSTGRES_URL, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { z } from 'zod';
 
 /**
  * Starts the worker: reads the configuration, opens the database, connects to Temporal, starts
- * the storefront cache publisher (P3-07), the domain checks (P3-08a) and the event dispatcher
- * (P4-02a), and runs until a stop signal.
+ * the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher
+ * (P4-02a) and the cancellation of orders whose time ran out (P4-06), and runs until a stop
+ * signal.
  *
  * @param environment - Usually `process.env`.
  * @returns Resolves once the worker has stopped and its clients are closed.
@@ -30,6 +32,7 @@ import { z } from 'zod';
  * @see startStorefrontCachePublisher - the page-cache versions and hosts.
  * @see startDomainChecker - the pending domains.
  * @see startOutboxDispatcher - the events' consumers.
+ * @see startOrderExpiryChecker - the orders whose time ran out.
  */
 export async function startJobWorker(
   environment: Readonly<Record<string, string | undefined>>,
@@ -64,6 +67,10 @@ export async function startJobWorker(
     );
   // Pending domains are checked every few minutes (P3-08a, ADR-0026).
   const stopDomainChecks = startDomainChecker({ database, ...domains });
+  // Orders never confirmed or paid in time are cancelled every minute (P4-06).
+  const stopOrderExpiry = startOrderExpiryChecker(database, (message) => {
+    console.error(message);
+  });
   // The events' consumers (P4-02a, ADR-0028); the order and notification ones join in P4-05/09.
   const consumers: OutboxConsumer[] = [];
   await disableOutboxConsumersExcept(
@@ -82,6 +89,7 @@ export async function startJobWorker(
     await publisher?.stop();
     await dispatcher.stop();
     await stopDomainChecks();
+    await stopOrderExpiry();
     await Promise.allSettled([connection.close(), closeDatabaseClient(database)]);
   }
 }

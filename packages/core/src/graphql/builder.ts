@@ -348,7 +348,7 @@ export function listUploadFields(form: {
 }
 
 /** The areas a store's fields are guarded by. */
-type StoreFieldArea = Extract<PermissionArea, 'settings' | 'products' | 'onlineStore'>;
+type StoreFieldArea = Extract<PermissionArea, 'settings' | 'products' | 'onlineStore' | 'orders'>;
 
 /**
  * The scope a field needs in a store: an area at a level, for `authScopes`. The services
@@ -356,7 +356,7 @@ type StoreFieldArea = Extract<PermissionArea, 'settings' | 'products' | 'onlineS
  *
  * @param area - The permission area: `products` (the catalog, its stock and its jobs),
  *   `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the
- *   store's locations and domains).
+ *   store's locations and domains), or `orders` (P4-06).
  * @param access - View to read, edit to change.
  * @returns The scope builder for `authScopes`.
  */

@@ -5,24 +5,13 @@
 import { runInTenantContext } from '@zkzok/db';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createLocalFieldCipher } from '../src/field-cipher.ts';
-import { addCartLine, readCart } from '../src/modules/cart/index.ts';
-import {
-  saveStoreCheckoutSettings,
-  saveStorePaymentSettings,
-  saveStoreTaxRegion,
-} from '../src/modules/checkout/index.ts';
+import { readCart } from '../src/modules/cart/index.ts';
+import { saveStoreCheckoutSettings } from '../src/modules/checkout/index.ts';
 import {
   applyInventoryAdjustment,
   connectInventoryToCatalog,
-  inventoryLevels,
 } from '../src/modules/inventory/index.ts';
-import type {
-  NotificationChannel,
-  NotificationMessage,
-} from '../src/modules/notifications/index.ts';
 import {
-  OrderError,
   confirmOrderWithCode,
   orderConfirmationCodes,
   orders,
@@ -30,158 +19,52 @@ import {
   calculateCheckoutQuote,
   readOrderByTrackingToken,
   sendOrderConfirmationCode,
-  type OrderDependencies,
   type PlaceOrderInput,
 } from '../src/modules/orders/index.ts';
-import { saveShippingZone, updateShippingZoneCod } from '../src/modules/shipping/index.ts';
-import { createInventoryAccount, createStockedShopProducts } from './inventory-harness.ts';
-import { imgproxy } from './media-harness.ts';
+import { createInventoryAccount } from './inventory-harness.ts';
+import {
+  IBAN,
+  ORDER_DEPS as deps,
+  PHONE_MASK,
+  buildShopOrderInput,
+  catchOrderError,
+  createOrderShop,
+  fillShopCart,
+  readLastCode,
+  readShopShirtReserved,
+  type OrderShop,
+} from './order-harness.ts';
 import { client } from './store-harness.ts';
 
-/** Messages the fake WhatsApp channel received. */
-const sent: NotificationMessage[] = [];
-
-/** A WhatsApp channel that keeps what it is given. */
-const whatsapp: NotificationChannel = {
-  name: 'whatsapp',
-  send: (message) => {
-    sent.push(message);
-    return Promise.resolve({ providerMessageId: `wa-${String(sent.length)}` });
-  },
-};
-
-/** A Jordanian number's mask. */
-const PHONE_MASK: unknown = expect.stringMatching(/^\+962/u);
-
-const IBAN = 'JO94CBJO0010000000000131000302';
-
-const deps: OrderDependencies = {
-  database: client,
-  urls: imgproxy,
-  cipher: createLocalFieldCipher(Buffer.alloc(32, 3)),
-  channels: [whatsapp],
-  codeKey: Buffer.alloc(32, 5),
-  trackingKey: Buffer.alloc(32, 6),
-};
+let shop: OrderShop;
 
 /**
- * Runs a call and returns the refusal's code and field.
- *
- * @param work - The call.
- * @returns The code and field.
- */
-async function catchOrderError(work: Promise<unknown>): Promise<[string, string | undefined]> {
-  try {
-    await work;
-  } catch (error) {
-    if (error instanceof OrderError) return [error.code, error.field];
-    throw error;
-  }
-  throw new Error('expected an OrderError');
-}
-
-/**
- * Reads the code last sent.
- *
- * @returns The code.
- */
-function readLastCode(): string {
-  return sent.at(-1)?.whatsappTemplate?.code ?? '';
-}
-
-/**
- * A store selling a shirt (25 JOD, 3 in stock) and a gift card (5 JOD, not counted), shipping
- * in Jordan (Standard 3 JOD, cash on delivery for 2 JOD), taking transfers, 16% GST included.
- *
- * @returns The store and its variants.
- */
-async function createOrderShop() {
-  const account = await createInventoryAccount();
-  const { owner, accountId, storeA: storeId, warehouseId } = account;
-  const { shirt: shirtId, card } = await createStockedShopProducts(account, 3);
-  const zone = await saveShippingZone(client, owner, storeId, null, {
-    name: 'Jordan',
-    countries: ['JO'],
-    rates: [{ name: 'Standard', minDays: 2, maxDays: 3, price: 3_000 }],
-  });
-  await updateShippingZoneCod(client, owner, storeId, zone.id, { codEnabled: true, codFee: 2_000 });
-  await saveStorePaymentSettings(deps, owner, storeId, {
-    codEnabled: true,
-    bankTransfer: { enabled: true, bankName: 'Arab Bank', accountHolder: 'UT', iban: IBAN },
-  });
-  await saveStoreTaxRegion(client, owner, storeId, null, {
-    country: 'JO',
-    taxName: 'GST',
-    rateBasisPoints: 1600,
-    registrationNumber: 'JO 1234 5678',
-  });
-  return {
-    owner,
-    accountId,
-    storeId,
-    warehouseId,
-    shirt: shirtId,
-    card,
-    rateId: zone.rates[0]?.id ?? '',
-  };
-}
-
-let shop: Awaited<ReturnType<typeof createOrderShop>>;
-
-/**
- * Fills a cart.
+ * Fills a cart in the test's shop.
  *
  * @param lines - Variants and units.
  * @returns The cart's token.
  */
-async function fillCart(lines: readonly [string, number][]): Promise<string> {
-  let token: string | null = null;
-  for (const [variantId, quantity] of lines) {
-    const added = await addCartLine(deps, shop.storeId, token, { variantId, quantity });
-    token = added.token ?? token;
-  }
-  return token ?? '';
+function fillCart(lines: readonly [string, number][]): Promise<string> {
+  return fillShopCart(shop, lines);
 }
 
 /**
- * Builds an order's input, changed per test.
+ * Builds an order's input in the test's shop, changed per test.
  *
  * @param change - What the test changes.
  * @returns The input.
  */
 function buildOrderInput(change: Partial<PlaceOrderInput> = {}): PlaceOrderInput {
-  return {
-    idempotencyKey: `key-${crypto.randomUUID()}`,
-    email: 'ahmad@example.com',
-    phone: `+96279${String(Math.floor(Math.random() * 10_000_000)).padStart(7, '0')}`,
-    firstName: 'Ahmad',
-    lastName: 'Saleh',
-    address1: 'Rainbow St 12',
-    city: 'Amman',
-    region: 'JO-AM',
-    country: 'JO',
-    rateId: shop.rateId,
-    paymentMethod: 'cod',
-    ...change,
-  };
+  return buildShopOrderInput(shop, change);
 }
 
 /**
- * Reads the shirt's reserved units at the warehouse.
+ * Reads the shirt's reserved units in the test's shop.
  *
  * @returns The reserved units.
  */
-async function readShirtReserved(): Promise<number> {
-  const rows = await runInTenantContext(
-    client,
-    { storeId: shop.storeId, accountId: shop.accountId },
-    (tx) =>
-      tx
-        .select({ reserved: inventoryLevels.reserved })
-        .from(inventoryLevels)
-        .where(eq(inventoryLevels.variantId, shop.shirt)),
-  );
-  return rows.reduce((total, row) => total + row.reserved, 0);
+function readShirtReserved(): Promise<number> {
+  return readShopShirtReserved(shop);
 }
 
 beforeAll(async () => {

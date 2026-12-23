@@ -15,6 +15,7 @@
   "admin.activity.type.product": "Products",
   "admin.activity.type.inventory": "Inventory",
   "admin.activity.type.onlineStore": "Online store",
+  "admin.activity.type.order": "Orders",
   "admin.activity.period.1": "Today",
   "admin.activity.period.7": "Last 7 days",
   "admin.activity.period.30": "Last 30 days",
@@ -71,10 +72,10 @@
   "admin.activity.action.product.importStarted": "Started importing {count, plural, one {# product} other {# products}} from {file}",
   "admin.activity.action.product.importFinished": "{status, select, succeeded {Imported {file}} cancelled {Import of {file} cancelled} other {Import of {file} stopped}}: {created} created, {updated} updated",
   "admin.activity.action.inventory.adjusted": "Adjusted stock by {delta} ({reason, select, received {Received} correction {Correction} count {Stock count} damaged {Damaged} theft {Theft or loss} returned {Returned} other {Other}}), now {onHand}",
-  "admin.activity.action.inventory.transferSent": "Sent transfer #{number} ({units, plural, one {# unit} other {# units}})",
-  "admin.activity.action.inventory.transferReceived": "Received transfer #{number} ({units, plural, one {# unit} other {# units}})",
-  "admin.activity.action.inventory.transferCancelled": "Cancelled transfer #{number}",
-  "admin.activity.action.inventory.shareMoved": "Moved {units, plural, one {# unit} other {# units}} between stores (transfer #{number})",
+  "admin.activity.action.inventory.transferSent": "Sent transfer #{order} ({units, plural, one {# unit} other {# units}})",
+  "admin.activity.action.inventory.transferReceived": "Received transfer #{order} ({units, plural, one {# unit} other {# units}})",
+  "admin.activity.action.inventory.transferCancelled": "Cancelled transfer #{order}",
+  "admin.activity.action.inventory.shareMoved": "Moved {units, plural, one {# unit} other {# units}} between stores (transfer #{order})",
   "admin.activity.action.inventory.locationCreated": "Added the location {location}",
   "admin.activity.action.inventory.locationArchived": "Archived the location {location}",
   "admin.activity.action.inventory.locationRestored": "Restored the location {location}",
@@ -98,5 +99,8 @@
   "admin.activity.action.store.shippingCodChanged": "Turned cash on delivery {enabled, select, true {on} other {off}} in {name} of {store}",
   "admin.activity.action.store.taxRegionSaved": "Saved the tax region {country} of {store}",
   "admin.activity.action.store.taxRegionDeleted": "Deleted the tax region {country} of {store}",
-  "admin.activity.action.store.taxSettingsChanged": "Changed the tax calculation of {store}"
+  "admin.activity.action.store.taxSettingsChanged": "Changed the tax calculation of {store}",
+  "admin.activity.action.order.markedPaid": "Marked order #{order} paid in {store}",
+  "admin.activity.action.order.confirmed": "Confirmed order #{order} by hand in {store}",
+  "admin.activity.action.order.cancelled": "Cancelled order #{order} in {store}"
 }

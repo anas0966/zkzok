@@ -2,7 +2,7 @@
 
 # Module `inventory`
 
-44 functions · calls into: audit, catalog, core, db, permissions, stores
+45 functions · calls into: audit, catalog, core, db, permissions, stores
 
 ### `applyIncomingChange`
 
@@ -585,6 +585,23 @@ registerInventoryGraphql(): void
 - **Calls:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`core.removeNullFields`](core.md#removenullfields), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.connectInventoryToCatalog`](inventory.md#connectinventorytocatalog), [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.findLocation`](inventory.md#findlocation), [`inventory.findStoreInventorySettings`](inventory.md#findstoreinventorysettings), [`inventory.findTransfer`](inventory.md#findtransfer), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listLocationStock`](inventory.md#listlocationstock), [`inventory.listLocations`](inventory.md#listlocations), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.markTransferReceived`](inventory.md#marktransferreceived), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sendTransfer`](inventory.md#sendtransfer), [`inventory.setLocationArchived`](inventory.md#setlocationarchived), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateLocation`](inventory.md#updatelocation), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `createGraphqlSchema` — where it is called.
+
+### `releaseOrderStock`
+
+Gives back an order's reserved units (a cancelled order, P4-06): each reservation lowers its level's reserved units, never below zero (a level counted down in the meantime keeps what is left).
+
+```ts
+releaseOrderStock(tx: TenantTransaction, storeId: string, reservations: readonly StockReservation[]): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/inventory/reservations.ts:119`
+- **Param `tx`:** The order's transaction, in the store's and its account's context.
+- **Param `storeId`:** The store.
+- **Param `reservations`:** The units reserved, by variant and location.
+- **Returns:** Resolves once given back.
+- **Calls:** —
+- **Called by:** —
+- **See:** `reserveOrderStock` — the reservation.
 
 ### `removeStoreLocation`
 

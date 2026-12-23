@@ -69,6 +69,7 @@ input AreaPermissionInput {
 enum AuditCategory {
   inventory
   onlineStore
+  order
   product
   role
   security
@@ -909,6 +910,9 @@ enum MovementReason {
 type Mutation {
   acceptInvitation(token: String!): AcceptedInvitation!
 
+  """Writes a team note in an order’s timeline; the shopper never sees it."""
+  addOrderNote(note: String!, orderId: ID!, storeId: ID!): StoreOrder!
+
   """
   Adds a domain and checks it at once; refused when another store has it (`DOMAIN_TAKEN`).
   """
@@ -928,6 +932,9 @@ type Mutation {
   Asks a running job to stop; it reads `cancelled` once the worker stops it.
   """
   cancelBackgroundJob(id: ID!, storeId: ID!): BackgroundJob!
+
+  """Cancels an order with a reason; its reserved units go back on sale."""
+  cancelOrder(orderId: ID!, reason: String!, storeId: ID!): StoreOrder!
   cancelTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
   """Previews an import with a mapping and options; nothing is created."""
@@ -938,6 +945,9 @@ type Mutation {
 
   """Checks an uploaded file (its real type and size) and makes it usable."""
   confirmMediaUpload(mediaId: ID!, storeId: ID!): MediaImage!
+
+  """Confirms a cash-on-delivery order without the shopper’s code."""
+  confirmOrderManually(orderId: ID!, storeId: ID!): StoreOrder!
   createCollection(input: CollectionInput!, storeId: ID!): Collection!
 
   """Creates a page; a taken address gets a number appended."""
@@ -1006,6 +1016,9 @@ type Mutation {
   importRedirects(rows: [RedirectInput!]!, storeId: ID!): RedirectImportReport!
   inviteTeamMember(accountId: ID!, input: InviteTeamMemberInput!): TeamInvitation!
   linkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
+
+  """Marks a bank-transfer order paid once the money arrived."""
+  markOrderPaid(orderId: ID!, storeId: ID!): StoreOrder!
 
   """Publishes the draft as the next version; returns the draft after it."""
   publishTheme(storeId: ID!): ThemeDraft!
@@ -1147,6 +1160,134 @@ input OptionValueTranslationInput {
   value: String!
 }
 
+"""Where an order ships, as the shopper typed it."""
+type OrderAddress {
+  address1: String!
+  address2: String
+  city: String!
+  company: String
+  country: String!
+  firstName: String!
+  lastName: String!
+  phone: String!
+  postalCode: String
+  region: String
+}
+
+"""An event of an order’s timeline, or a team note."""
+type OrderEvent {
+  actorName: String
+  actorType: OrderEventActor!
+  createdAt: DateTime!
+  id: ID!
+  kind: OrderEventKind!
+  note: String
+}
+
+enum OrderEventActor {
+  member
+  shopper
+  system
+}
+
+enum OrderEventKind {
+  cancelled
+  confirmedByCode
+  confirmedManually
+  markedPaid
+  note
+  placed
+}
+
+"""A line as it was sold."""
+type OrderLine {
+  id: ID!
+  lineTotal: MinorAmount!
+  productTitle: String!
+  quantity: Int!
+  unitPrice: MinorAmount!
+  variantId: ID!
+  variantTitle: String
+}
+
+input OrderListInput {
+  createdBefore: DateTime
+  createdFrom: DateTime
+  page: Int
+  pageSize: Int
+  paymentMethod: PaymentMethod
+  search: String
+  tab: OrderListTab
+}
+
+"""An order in the list (screen 14)."""
+type OrderListItem {
+  createdAt: DateTime!
+  currency: String!
+  customerName: String!
+  id: ID!
+  number: Int!
+  paymentMethod: PaymentMethod!
+  paymentStatus: PaymentStatus!
+  phone: String!
+  status: OrderStatus!
+  total: MinorAmount!
+}
+
+"""A page of the store’s orders, newest first."""
+type OrderListPage {
+  counts: OrderTabCounts!
+  items: [OrderListItem!]!
+  page: Int!
+  pageCount: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+enum OrderListTab {
+  all
+  cancelled
+  toConfirm
+  unpaid
+}
+
+"""The shipping rate an order was sold with."""
+type OrderShippingRate {
+  maxDays: Int
+  minDays: Int
+  name: String!
+}
+
+enum OrderStatus {
+  awaiting_payment
+  cancelled
+  confirmed
+  unconfirmed
+}
+
+"""How many orders each tab holds under the same search and filters."""
+type OrderTabCounts {
+  all: Int!
+  cancelled: Int!
+  toConfirm: Int!
+  unpaid: Int!
+}
+
+"""An order’s amounts, in its currency’s minor unit."""
+type OrderTotals {
+  codFee: MinorAmount!
+  shipping: MinorAmount!
+  subtotal: MinorAmount!
+  tax: MinorAmount!
+  taxIncluded: Boolean!
+  total: MinorAmount!
+}
+
+enum PaymentMethod {
+  bank_transfer
+  cod
+}
+
 """The store’s built-in payment methods (screen 40)."""
 type PaymentSettings {
   bankTransfer: BankTransferSettings!
@@ -1158,6 +1299,11 @@ type PaymentSettings {
 input PaymentSettingsInput {
   bankTransfer: BankTransferSettingsInput
   codEnabled: Boolean
+}
+
+enum PaymentStatus {
+  paid
+  pending
 }
 
 enum PermissionArea {
@@ -1493,6 +1639,12 @@ type Query {
 
   """Screen 44: a store’s locations in priority order."""
   storeLocations(storeId: ID!): [StoreLocation!]!
+
+  """An order with its lines and timeline (screen 17)."""
+  storeOrder(orderId: ID!, storeId: ID!): StoreOrder!
+
+  """A page of the store’s orders (screen 14)."""
+  storeOrders(input: OrderListInput, storeId: ID!): OrderListPage!
 
   """The store’s built-in payment methods (screen 40)."""
   storePaymentSettings(storeId: ID!): PaymentSettings!
@@ -1880,6 +2032,29 @@ input StoreMarketsInput {
   languages: [StorefrontLanguage!]!
   otherMarkets: [Country!]!
   primaryMarket: Country!
+}
+
+"""An order with its lines and timeline (screen 17)."""
+type StoreOrder {
+  cancelledAt: DateTime
+  confirmedAt: DateTime
+  createdAt: DateTime!
+  currency: String!
+  email: String
+  events: [OrderEvent!]!
+  id: ID!
+  lines: [OrderLine!]!
+  locale: String!
+  marketingConsent: Boolean!
+  note: String
+  number: Int!
+  paymentMethod: PaymentMethod!
+  paymentStatus: PaymentStatus!
+  phone: String!
+  shippingAddress: OrderAddress!
+  shippingRate: OrderShippingRate!
+  status: OrderStatus!
+  totals: OrderTotals!
 }
 
 input StorePlanInput {

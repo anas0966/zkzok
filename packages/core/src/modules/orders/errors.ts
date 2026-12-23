@@ -9,6 +9,8 @@ import { ServiceError } from '../../errors.ts';
 /** Why a checkout or order request was refused. */
 export type OrderErrorCode =
   | 'NOT_FOUND'
+  | 'FORBIDDEN'
+  | 'ARCHIVED'
   | 'VALIDATION'
   | 'EMPTY_CART'
   | 'OUT_OF_STOCK'

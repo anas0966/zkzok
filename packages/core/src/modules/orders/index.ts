@@ -3,14 +3,34 @@
  * cash-on-delivery code and the order's page. The admin's orders come in P4-06.
  * @module orders
  */
+export {
+  ORDER_LIST_TABS,
+  addOrderNote,
+  cancelExpiredOrders,
+  cancelOrder,
+  confirmOrderManually,
+  findStoreOrder,
+  listStoreOrders,
+  markOrderPaid,
+  startOrderExpiryChecker,
+  type OrderListItem,
+  type OrderListPage,
+  type OrderListQuery,
+  type OrderListTab,
+  type OrderMember,
+  type StoreOrder,
+  type StoreOrderEvent,
+} from './admin.ts';
 export { OrderError, type OrderErrorCode } from './errors.ts';
 export {
   CODE_LIFETIME_MINUTES,
   CODE_RESEND_SECONDS,
   MAX_CODE_ATTEMPTS,
+  ORDER_EVENT_KINDS,
   ORDER_STATUSES,
   PAYMENT_METHODS,
   type CheckoutDetailsInput,
+  type OrderEventKind,
   type OrderStatus,
   type OrderTotals,
   type PaymentMethod,
@@ -18,6 +38,7 @@ export {
 export {
   orderAllocations,
   orderConfirmationCodes,
+  orderEvents,
   orderLines,
   orders,
   storeOrderCounters,
@@ -42,3 +63,4 @@ export {
   type PlaceOrderInput,
   type PlacedOrder,
 } from './service.ts';
+export { registerOrdersGraphql } from './graphql.ts';
