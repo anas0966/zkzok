@@ -104,5 +104,14 @@
   "admin.activity.action.order.confirmed": "Confirmed order #{order} by hand in {store}",
   "admin.activity.action.order.cancelled": "Cancelled order #{order} in {store}",
   "admin.activity.action.order.fulfilled": "Shipped items of order #{order} in {store}",
-  "admin.activity.action.order.delivered": "Marked a shipment of order #{order} delivered in {store}"
+  "admin.activity.action.order.delivered": "Marked a shipment of order #{order} delivered in {store}",
+  "admin.activity.action.order.returnCreated": "Recorded a return of order #{order} in {store}",
+  "admin.activity.action.order.returnApproved": "Approved a return of order #{order} in {store}",
+  "admin.activity.action.order.returnDeclined": "Declined a return of order #{order} in {store}",
+  "admin.activity.action.order.returnReceived": "Received a return of order #{order} in {store}",
+  "admin.activity.action.order.returnClosed": "Closed a return of order #{order} in {store}",
+  "admin.activity.action.order.refunded": "Recorded a refund of order #{order} in {store}",
+  "admin.activity.action.order.refundRequested": "Recorded a refund of order #{order} awaiting approval in {store}",
+  "admin.activity.action.order.refundApproved": "Approved a refund of order #{order} in {store}",
+  "admin.activity.action.order.refundDeclined": "Declined a refund of order #{order} in {store}"
 }

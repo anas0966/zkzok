@@ -2371,7 +2371,7 @@ Formats an order's amount in its currency.
 formatOrderMoney(locale: SupportedLocale, amount: number, currency: string): string
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:76`
+- **File:** `apps/admin/src/orders-page.tsx:81`
 - **Param `locale`:** The admin's language.
 - **Param `amount`:** In minor units.
 - **Param `currency`:** The order's currency, as the API gives it.
@@ -2387,7 +2387,7 @@ Formats when an order was placed, in the admin's language: day, month and time.
 formatOrderTime(locale: SupportedLocale, value: string | Date): string
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:91`
+- **File:** `apps/admin/src/orders-page.tsx:96`
 - **Param `locale`:** The admin's language.
 - **Param `value`:** The time (ISO text or date).
 - **Returns:** The text.
@@ -3110,7 +3110,7 @@ An order's payment and status badges.
 OrderBadges({ order, }: { readonly order: Pick<OrderListRow, 'paymentStatus' | 'status'>; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:107`
+- **File:** `apps/admin/src/orders-page.tsx:112`
 - **Param `props`:** The order.
 - **Param `props.order`:** Its payment status and status.
 - **Returns:** The badges.
@@ -3138,7 +3138,7 @@ Screen 14 with the orders' messages.
 OrdersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:132`
+- **File:** `apps/admin/src/orders-page.tsx:137`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —

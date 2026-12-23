@@ -930,6 +930,12 @@ type Mutation {
   """
   adjustInventory(input: InventoryAdjustmentInput!, storeId: ID!): InventoryLevel!
 
+  """Approves a refund awaiting approval (a member without a refund limit)."""
+  approveOrderRefund(orderId: ID!, partId: ID!, storeId: ID!): StoreOrder!
+
+  """Approves a requested return."""
+  approveOrderReturn(orderId: ID!, partId: ID!, storeId: ID!): StoreOrder!
+
   """
   Screen 07: hides a store from lists and freezes its settings (owners only).
   """
@@ -950,6 +956,9 @@ type Mutation {
   """Screen 05: the plan and its free trial; finishes the wizard."""
   chooseStorePlan(input: StorePlanInput!, storeId: ID!): Store!
 
+  """Closes a received return."""
+  closeOrderReturn(orderId: ID!, partId: ID!, storeId: ID!): StoreOrder!
+
   """Checks an uploaded file (its real type and size) and makes it usable."""
   confirmMediaUpload(mediaId: ID!, storeId: ID!): MediaImage!
 
@@ -966,6 +975,14 @@ type Mutation {
 
   """Ships units of a confirmed order from one of the store’s locations."""
   createOrderFulfillment(input: OrderFulfillmentInput!, orderId: ID!, storeId: ID!): StoreOrder!
+
+  """
+  Records a refund; a member with a refund limit records it awaiting approval.
+  """
+  createOrderRefund(input: OrderRefundInput!, orderId: ID!, storeId: ID!): StoreOrder!
+
+  """Records a return of shipped units with its reason."""
+  createOrderReturn(input: OrderReturnInput!, orderId: ID!, storeId: ID!): StoreOrder!
   createProduct(input: ProductInput!, storeId: ID!): Product!
 
   """Creates a redirect; a taken old path is refused (`PATH_TAKEN`)."""
@@ -1035,9 +1052,20 @@ type Mutation {
   """Marks a bank-transfer order paid once the money arrived."""
   markOrderPaid(orderId: ID!, storeId: ID!): StoreOrder!
 
+  """
+  Receives an approved return, its units back to a location’s stock or not.
+  """
+  markOrderReturnReceived(locationId: ID, orderId: ID!, partId: ID!, storeId: ID!): StoreOrder!
+
   """Publishes the draft as the next version; returns the draft after it."""
   publishTheme(storeId: ID!): ThemeDraft!
   receiveTransfer(accountId: ID!, id: ID!): InventoryTransfer!
+
+  """Declines a refund awaiting approval (a member without a refund limit)."""
+  rejectOrderRefund(orderId: ID!, partId: ID!, storeId: ID!): StoreOrder!
+
+  """Declines a requested return."""
+  rejectOrderReturn(orderId: ID!, partId: ID!, storeId: ID!): StoreOrder!
 
   """Removes a domain from the store, the platform and the SSL provider."""
   removeStoreDomain(id: ID!, storeId: ID!): Boolean!
@@ -1214,6 +1242,14 @@ enum OrderEventKind {
   markedPaid
   note
   placed
+  refundDeclined
+  refundRequested
+  refunded
+  returnApproved
+  returnClosed
+  returnCreated
+  returnDeclined
+  returnReceived
 }
 
 """A shipment of an order from one location (P4-07)."""
@@ -1253,6 +1289,8 @@ type OrderLine {
   lineTotal: MinorAmount!
   productTitle: String!
   quantity: Int!
+  refundedQuantity: Int!
+  returnedQuantity: Int!
   unitPrice: MinorAmount!
   variantId: ID!
   variantTitle: String
@@ -1299,6 +1337,57 @@ enum OrderListTab {
   toConfirm
   unfulfilled
   unpaid
+}
+
+"""Units of an order line in a return or a refund."""
+type OrderPartLine {
+  orderLineId: ID!
+  quantity: Int!
+}
+
+input OrderPartLineInput {
+  orderLineId: ID!
+  quantity: Int!
+}
+
+"""A refund recorded on an order, done or awaiting approval (P4-07b)."""
+type OrderRefund {
+  amount: MinorAmount!
+  createdAt: DateTime!
+  decidedAt: DateTime
+  id: ID!
+  lines: [OrderPartLine!]!
+  method: RefundMethod!
+  reason: String!
+  returnId: ID
+  shippingAmount: MinorAmount!
+  status: RefundStatus!
+}
+
+input OrderRefundInput {
+  amount: MinorAmount
+  includeShipping: Boolean
+  lines: [OrderPartLineInput!]
+  method: RefundMethod!
+  reason: String!
+  returnId: ID
+}
+
+"""A return of shipped units (P4-07b)."""
+type OrderReturn {
+  closedAt: DateTime
+  createdAt: DateTime!
+  id: ID!
+  lines: [OrderPartLine!]!
+  reason: String!
+  receivedAt: DateTime
+  restockLocationId: ID
+  status: ReturnStatus!
+}
+
+input OrderReturnInput {
+  lines: [OrderPartLineInput!]!
+  reason: String!
 }
 
 """The shipping rate an order was sold with."""
@@ -1354,7 +1443,9 @@ input PaymentSettingsInput {
 
 enum PaymentStatus {
   paid
+  partially_refunded
   pending
+  refunded
 }
 
 enum PermissionArea {
@@ -1794,6 +1885,25 @@ enum RedirectSource {
   manual
 }
 
+enum RefundMethod {
+  bank_transfer
+  cash
+}
+
+enum RefundStatus {
+  completed
+  declined
+  pending_approval
+}
+
+enum ReturnStatus {
+  approved
+  closed
+  declined
+  received
+  requested
+}
+
 """A role in an account: a template (editable) or a custom role."""
 type Role {
   accountId: ID!
@@ -2109,6 +2219,9 @@ type StoreOrder {
   paymentMethod: PaymentMethod!
   paymentStatus: PaymentStatus!
   phone: String!
+  refunded: MinorAmount!
+  refunds: [OrderRefund!]!
+  returns: [OrderReturn!]!
   shippingAddress: OrderAddress!
   shippingRate: OrderShippingRate!
   status: OrderStatus!

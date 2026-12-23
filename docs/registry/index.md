@@ -32,7 +32,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [media](media.md) | 14 | 6 | [config](config.md), [core](core.md), [db](db.md) |
 | [notifications](notifications.md) | 11 | 5 | [config](config.md), [db](db.md), [stores](stores.md) |
 | [online-store](online-store.md) | 101 | 22 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [design-tokens](design-tokens.md), [domains](domains.md), [identity](identity.md), [media](media.md), [permissions](permissions.md), [stores](stores.md) |
-| [orders](orders.md) | 29 | 6 | [cart](cart.md), [checkout](checkout.md), [core](core.md), [db](db.md), [events](events.md), [inventory](inventory.md), [notifications](notifications.md), [online-store](online-store.md), [permissions](permissions.md), [stores](stores.md) |
+| [orders](orders.md) | 43 | 9 | [cart](cart.md), [checkout](checkout.md), [core](core.md), [db](db.md), [events](events.md), [inventory](inventory.md), [notifications](notifications.md), [online-store](online-store.md), [permissions](permissions.md), [stores](stores.md) |
 | [permissions](permissions.md) | 23 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [registry](registry.md) | 34 | 7 | — |
 | [shipping](shipping.md) | 10 | 3 | [core](core.md), [db](db.md), [stores](stores.md) |

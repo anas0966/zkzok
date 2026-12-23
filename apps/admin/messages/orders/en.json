@@ -25,6 +25,8 @@
   "orders.method.bank_transfer": "Bank transfer",
   "orders.payment.pending": "Unpaid",
   "orders.payment.paid": "Paid",
+  "orders.payment.partially_refunded": "Partially refunded",
+  "orders.payment.refunded": "Refunded",
   "orders.status.unconfirmed": "To confirm",
   "orders.status.awaiting_payment": "Awaiting transfer",
   "orders.status.confirmed": "Confirmed",
@@ -84,5 +86,13 @@
   "orders.event.cancelledAutomatically": "Cancelled automatically: not confirmed or paid in time",
   "orders.event.note": "{actor}",
   "orders.event.fulfilled": "{actor} shipped items",
-  "orders.event.delivered": "{actor} marked a shipment delivered"
+  "orders.event.delivered": "{actor} marked a shipment delivered",
+  "orders.event.returnCreated": "{actor} recorded a return",
+  "orders.event.returnApproved": "{actor} approved a return",
+  "orders.event.returnDeclined": "{actor} declined a return",
+  "orders.event.returnReceived": "{actor} received a return",
+  "orders.event.returnClosed": "{actor} closed a return",
+  "orders.event.refundRequested": "{actor} recorded a refund awaiting approval",
+  "orders.event.refunded": "{actor} recorded a refund",
+  "orders.event.refundDeclined": "{actor} declined a refund"
 }

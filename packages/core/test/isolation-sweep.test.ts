@@ -52,6 +52,10 @@ import {
   orderFulfillmentLines,
   orderFulfillments,
   orderLines,
+  orderRefundLines,
+  orderRefunds,
+  orderReturnLines,
+  orderReturns,
   orders,
   storeOrderCounters,
 } from '../src/modules/orders/index.ts';
@@ -187,6 +191,8 @@ const target = {
   taxRegionId: '',
   orderId: '',
   fulfillmentId: '',
+  returnId: '',
+  refundId: '',
 };
 
 beforeAll(async () => {
@@ -459,6 +465,38 @@ beforeAll(async () => {
       storeId,
       quantity: 1,
     });
+    // A return and a refund with their lines (P4-07b): order_returns, order_return_lines,
+    // order_refunds, order_refund_lines.
+    const [sentBack] = await tx
+      .insert(orderReturns)
+      .values({ orderId, storeId, reason: 'Sweep' })
+      .returning();
+    target.returnId = sentBack?.id ?? '';
+    await tx.insert(orderReturnLines).values({
+      returnId: sentBack?.id ?? '',
+      orderLineId: line?.id ?? '',
+      storeId,
+      quantity: 1,
+    });
+    const [paidBack] = await tx
+      .insert(orderRefunds)
+      .values({
+        orderId,
+        storeId,
+        status: 'pending_approval',
+        method: 'cash',
+        amount: 100,
+        reason: 'Sweep',
+        requestedBy: tenantA.person.userId,
+      })
+      .returning();
+    target.refundId = paidBack?.id ?? '';
+    await tx.insert(orderRefundLines).values({
+      refundId: paidBack?.id ?? '',
+      orderLineId: line?.id ?? '',
+      storeId,
+      quantity: 1,
+    });
   });
   // A tax region and the tax settings (P4-03d): store_tax_regions, store_tax_settings.
   const taxRegion = await saveStoreTaxRegion(client, tenantA.person.userId, storeId, null, {
@@ -725,6 +763,22 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { cancelOrder(storeId: "${a.storeId}", orderId: "${target.orderId}", reason: "x") { id } }`,
   createOrderFulfillment: () =>
     `mutation { createOrderFulfillment(storeId: "${a.storeId}", orderId: "${target.orderId}", input: { locationId: "${target.locationId}", lines: [] }) { id } }`,
+  createOrderReturn: () =>
+    `mutation { createOrderReturn(storeId: "${a.storeId}", orderId: "${target.orderId}", input: { lines: [], reason: "x" }) { id } }`,
+  markOrderReturnReceived: () =>
+    `mutation { markOrderReturnReceived(storeId: "${a.storeId}", orderId: "${target.orderId}", partId: "${target.returnId}") { id } }`,
+  createOrderRefund: () =>
+    `mutation { createOrderRefund(storeId: "${a.storeId}", orderId: "${target.orderId}", input: { method: cash, reason: "x", amount: 1 }) { id } }`,
+  approveOrderReturn: () =>
+    `mutation { approveOrderReturn(storeId: "${a.storeId}", orderId: "${target.orderId}", partId: "${target.returnId}") { id } }`,
+  rejectOrderReturn: () =>
+    `mutation { rejectOrderReturn(storeId: "${a.storeId}", orderId: "${target.orderId}", partId: "${target.returnId}") { id } }`,
+  closeOrderReturn: () =>
+    `mutation { closeOrderReturn(storeId: "${a.storeId}", orderId: "${target.orderId}", partId: "${target.returnId}") { id } }`,
+  approveOrderRefund: () =>
+    `mutation { approveOrderRefund(storeId: "${a.storeId}", orderId: "${target.orderId}", partId: "${target.refundId}") { id } }`,
+  rejectOrderRefund: () =>
+    `mutation { rejectOrderRefund(storeId: "${a.storeId}", orderId: "${target.orderId}", partId: "${target.refundId}") { id } }`,
   markFulfillmentDelivered: () =>
     `mutation { markFulfillmentDelivered(storeId: "${a.storeId}", orderId: "${target.orderId}", fulfillmentId: "${target.fulfillmentId}") { id } }`,
   addOrderNote: () =>

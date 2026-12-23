@@ -65,9 +65,10 @@ export function generateTotpCode(secret: string, at: Date = new Date()): string 
 }
 
 /**
- * A code still inside the accepted window (the previous or the current step) that differs
- * from one already used. The server refuses a code twice (P1-10), so a sign-in right after
- * the setup needs another one.
+ * A code the server accepts now and after the next step begins, other than one already used.
+ * The server refuses a code twice (P1-10) and accepts one step either side, so the next
+ * step's code fits: still valid if the step rolls over before it is sent (the previous step's
+ * code was refused then, under load).
  *
  * @param secret - Base32 secret.
  * @param usedCode - The code already accepted for this secret.
@@ -75,6 +76,6 @@ export function generateTotpCode(secret: string, at: Date = new Date()): string 
  * @see generateTotpCode - computes each candidate.
  */
 export function generateUnusedTotpCode(secret: string, usedCode: string): string {
-  const previous = generateTotpCode(secret, new Date(Date.now() - 30_000));
-  return previous === usedCode ? generateTotpCode(secret) : previous;
+  const next = generateTotpCode(secret, new Date(Date.now() + 30_000));
+  return next === usedCode ? generateTotpCode(secret) : next;
 }

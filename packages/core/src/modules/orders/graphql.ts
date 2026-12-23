@@ -28,10 +28,16 @@ import {
 } from './admin.ts';
 import { createOrderFulfillment, markFulfillmentDelivered } from './fulfillment.ts';
 import {
+  OrderRefundType,
+  OrderReturnType,
+  registerOrderReturnsGraphql,
+} from './returns-graphql.ts';
+import {
   FULFILLMENT_STATUSES,
   ORDER_EVENT_KINDS,
   ORDER_STATUSES,
   PAYMENT_METHODS,
+  PAYMENT_STATUSES,
   SHIPMENT_STATUSES,
   type OrderTotals,
 } from './rules.ts';
@@ -39,9 +45,7 @@ import type { OrderAddress, OrderShippingRate } from './schema.ts';
 
 const OrderStatusEnum = builder.enumType('OrderStatus', { values: ORDER_STATUSES });
 const PaymentMethodEnum = builder.enumType('PaymentMethod', { values: PAYMENT_METHODS });
-const PaymentStatusEnum = builder.enumType('PaymentStatus', {
-  values: ['pending', 'paid'] as const,
-});
+const PaymentStatusEnum = builder.enumType('PaymentStatus', { values: PAYMENT_STATUSES });
 const FulfillmentStatusEnum = builder.enumType('FulfillmentStatus', {
   values: FULFILLMENT_STATUSES,
 });
@@ -140,6 +144,8 @@ const OrderLineType = builder.objectRef<StoreOrder['lines'][number]>('OrderLine'
     unitPrice: t.expose('unitPrice', { type: 'MinorAmount' }),
     lineTotal: t.expose('lineTotal', { type: 'MinorAmount' }),
     fulfilledQuantity: t.exposeInt('fulfilledQuantity'),
+    returnedQuantity: t.exposeInt('returnedQuantity'),
+    refundedQuantity: t.exposeInt('refundedQuantity'),
   }),
 });
 
@@ -223,6 +229,9 @@ const StoreOrderType = builder.objectRef<StoreOrder>('StoreOrder').implement({
       type: [OrderFulfillmentType],
       resolve: (order) => [...order.fulfillments],
     }),
+    returns: t.field({ type: [OrderReturnType], resolve: (order) => [...order.returns] }),
+    refunds: t.field({ type: [OrderRefundType], resolve: (order) => [...order.refunds] }),
+    refunded: t.expose('refunded', { type: 'MinorAmount' }),
     events: t.field({ type: [OrderEventType], resolve: (order) => [...order.events] }),
     createdAt: t.expose('createdAt', { type: 'DateTime' }),
     confirmedAt: t.expose('confirmedAt', { type: 'DateTime', nullable: true }),
@@ -250,6 +259,7 @@ const OrderListInputType = builder.inputType('OrderListInput', {
 export function registerOrdersGraphql(): void {
   const readScope = requireStoreArea('orders', 'view');
   const writeScope = requireStoreArea('orders', 'edit');
+  registerOrderReturnsGraphql(StoreOrderType);
   builder.queryFields((t) => ({
     storeOrders: t.field({
       type: OrderListPageType,

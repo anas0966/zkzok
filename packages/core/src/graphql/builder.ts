@@ -348,7 +348,10 @@ export function listUploadFields(form: {
 }
 
 /** The areas a store's fields are guarded by. */
-type StoreFieldArea = Extract<PermissionArea, 'settings' | 'products' | 'onlineStore' | 'orders'>;
+type StoreFieldArea = Extract<
+  PermissionArea,
+  'settings' | 'products' | 'onlineStore' | 'orders' | 'refunds'
+>;
 
 /**
  * The scope a field needs in a store: an area at a level, for `authScopes`. The services

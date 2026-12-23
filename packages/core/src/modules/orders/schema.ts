@@ -16,6 +16,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  type AnyPgColumn,
   text,
   timestamp,
   unique,
@@ -27,6 +28,10 @@ import type {
   OrderEventKind,
   OrderStatus,
   PaymentMethod,
+  PaymentStatus,
+  RefundMethod,
+  RefundStatus,
+  ReturnStatus,
   ShipmentStatus,
 } from './rules.ts';
 
@@ -65,7 +70,7 @@ export const orders = pgTable(
     idempotencyKey: text('idempotency_key').notNull(),
     status: text('status').$type<OrderStatus>().notNull(),
     paymentMethod: text('payment_method').$type<PaymentMethod>().notNull(),
-    paymentStatus: text('payment_status').$type<'pending' | 'paid'>().notNull().default('pending'),
+    paymentStatus: text('payment_status').$type<PaymentStatus>().notNull().default('pending'),
     /** How much has shipped (P4-07). */
     fulfillmentStatus: text('fulfillment_status')
       .$type<FulfillmentStatus>()
@@ -78,6 +83,8 @@ export const orders = pgTable(
     tax: bigint('tax', { mode: 'number' }).notNull(),
     taxIncluded: boolean('tax_included').notNull(),
     total: bigint('total', { mode: 'number' }).notNull(),
+    /** What completed refunds paid back (P4-07b). */
+    refunded: bigint('refunded', { mode: 'number' }).notNull().default(0),
     email: text('email'),
     phone: text('phone').notNull(),
     shippingAddress: jsonb('shipping_address').$type<OrderAddress>().notNull(),
@@ -100,7 +107,14 @@ export const orders = pgTable(
       sql`${table.status} in ('unconfirmed', 'awaiting_payment', 'confirmed', 'cancelled')`,
     ),
     check('orders_payment_method_check', sql`${table.paymentMethod} in ('cod', 'bank_transfer')`),
-    check('orders_payment_status_check', sql`${table.paymentStatus} in ('pending', 'paid')`),
+    check(
+      'orders_payment_status_check',
+      sql`${table.paymentStatus} in ('pending', 'paid', 'partially_refunded', 'refunded')`,
+    ),
+    check(
+      'orders_refunded_check',
+      sql`${table.refunded} >= 0 and ${table.refunded} <= ${table.total}`,
+    ),
     check(
       'orders_fulfillment_status_check',
       sql`${table.fulfillmentStatus} in ('unfulfilled', 'partial', 'fulfilled')`,
@@ -143,6 +157,8 @@ export const orderLines = pgTable(
     unitPrice: bigint('unit_price', { mode: 'number' }).notNull(),
     lineTotal: bigint('line_total', { mode: 'number' }).notNull(),
     position: integer('position').notNull(),
+    /** Whether the variant counted stock when ordered: a received return restocks it (P4-07b). */
+    countsStock: boolean('counts_stock').notNull().default(true),
   },
   (table) => [
     index('order_lines_order_idx').on(table.orderId),
@@ -260,13 +276,14 @@ export const orderFulfillments = pgTable(
   ],
 ).enableRLS();
 
-/** Units of an order line in a shipment. */
-export const orderFulfillmentLines = pgTable(
-  'order_fulfillment_lines',
-  {
-    fulfillmentId: uuid('fulfillment_id')
-      .notNull()
-      .references(() => orderFulfillments.id, { onDelete: 'cascade' }),
+/**
+ * The columns of a part's line (a shipment's, a return's, a refund's): the order line, the
+ * store (under whose row-level security it lives) and the units.
+ *
+ * @returns The columns, beside the part's own key.
+ */
+function createPartLineColumns() {
+  return {
     orderLineId: uuid('order_line_id')
       .notNull()
       .references(() => orderLines.id, { onDelete: 'cascade' }),
@@ -274,11 +291,126 @@ export const orderFulfillmentLines = pgTable(
       .notNull()
       .references(() => stores.id, { onDelete: 'restrict' }),
     quantity: integer('quantity').notNull(),
+  };
+}
+
+/**
+ * A part line table's key (one row per part and line), its line index, its positive units,
+ * and the store's policies.
+ *
+ * @param name - The table's name, prefixing the constraints'.
+ * @param table - The table's columns.
+ * @param partColumn - The part's key column.
+ * @returns The constraints.
+ */
+function createPartLineConstraints(
+  name: string,
+  table: { orderLineId: AnyPgColumn; storeId: AnyPgColumn; quantity: AnyPgColumn },
+  partColumn: AnyPgColumn,
+) {
+  return [
+    primaryKey({ columns: [partColumn, table.orderLineId] }),
+    index(`${name}_line_idx`).on(table.orderLineId),
+    check(`${name}_quantity_check`, sql`${table.quantity} > 0`),
+    ...createStoreScopedPolicies(table.storeId),
+  ];
+}
+
+/** Units of an order line in a shipment. */
+export const orderFulfillmentLines = pgTable(
+  'order_fulfillment_lines',
+  {
+    fulfillmentId: uuid('fulfillment_id')
+      .notNull()
+      .references(() => orderFulfillments.id, { onDelete: 'cascade' }),
+    ...createPartLineColumns(),
+  },
+  (table) => createPartLineConstraints('order_fulfillment_lines', table, table.fulfillmentId),
+).enableRLS();
+
+/**
+ * A return of shipped units (P4-07b): requested, approved or declined, received (restocked at
+ * a location or not), then closed.
+ */
+export const orderReturns = pgTable(
+  'order_returns',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ...createOrderRowColumns(),
+    status: text('status').$type<ReturnStatus>().notNull().default('requested'),
+    reason: text('reason').notNull(),
+    /** Where its units went back to stock; none when they did not (damaged). */
+    restockLocationId: uuid('restock_location_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    receivedAt: timestamp('received_at', { withTimezone: true }),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
   },
   (table) => [
-    primaryKey({ columns: [table.fulfillmentId, table.orderLineId] }),
-    index('order_fulfillment_lines_line_idx').on(table.orderLineId),
-    check('order_fulfillment_lines_quantity_check', sql`${table.quantity} > 0`),
+    index('order_returns_order_idx').on(table.orderId),
+    check(
+      'order_returns_status_check',
+      sql`${table.status} in ('requested', 'approved', 'declined', 'received', 'closed')`,
+    ),
     ...createStoreScopedPolicies(table.storeId),
   ],
+).enableRLS();
+
+/** Units of an order line in a return. */
+export const orderReturnLines = pgTable(
+  'order_return_lines',
+  {
+    returnId: uuid('return_id')
+      .notNull()
+      .references(() => orderReturns.id, { onDelete: 'cascade' }),
+    ...createPartLineColumns(),
+  },
+  (table) => createPartLineConstraints('order_return_lines', table, table.returnId),
+).enableRLS();
+
+/**
+ * A refund recorded on an order (P4-07b): paid back by bank transfer or in cash outside the
+ * platform. A member with a refund limit records it awaiting approval.
+ */
+export const orderRefunds = pgTable(
+  'order_refunds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ...createOrderRowColumns(),
+    returnId: uuid('return_id').references(() => orderReturns.id, { onDelete: 'set null' }),
+    status: text('status').$type<RefundStatus>().notNull(),
+    method: text('method').$type<RefundMethod>().notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    /** The shipping paid back, within the amount. */
+    shippingAmount: bigint('shipping_amount', { mode: 'number' }).notNull().default(0),
+    reason: text('reason').notNull(),
+    requestedBy: uuid('requested_by').notNull(),
+    decidedBy: uuid('decided_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('order_refunds_order_idx').on(table.orderId),
+    check(
+      'order_refunds_status_check',
+      sql`${table.status} in ('pending_approval', 'completed', 'declined')`,
+    ),
+    check('order_refunds_method_check', sql`${table.method} in ('bank_transfer', 'cash')`),
+    check(
+      'order_refunds_amount_check',
+      sql`${table.amount} > 0 and ${table.shippingAmount} >= 0 and ${table.shippingAmount} <= ${table.amount}`,
+    ),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/** Units of an order line a refund pays back. */
+export const orderRefundLines = pgTable(
+  'order_refund_lines',
+  {
+    refundId: uuid('refund_id')
+      .notNull()
+      .references(() => orderRefunds.id, { onDelete: 'cascade' }),
+    ...createPartLineColumns(),
+  },
+  (table) => createPartLineConstraints('order_refund_lines', table, table.refundId),
 ).enableRLS();

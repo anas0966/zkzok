@@ -40,10 +40,14 @@ import {
   describeOrderTotals,
   type FulfillmentStatus,
   type OrderEventKind,
+  type RefundMethod,
+  type RefundStatus,
+  type ReturnStatus,
   type ShipmentStatus,
   type OrderStatus,
   type OrderTotals,
   type PaymentMethod,
+  type PaymentStatus,
 } from './rules.ts';
 import {
   orderAllocations,
@@ -52,6 +56,10 @@ import {
   orderFulfillmentLines,
   orderFulfillments,
   orderLines,
+  orderRefundLines,
+  orderRefunds,
+  orderReturnLines,
+  orderReturns,
   orders,
   type OrderAddress,
   type OrderShippingRate,
@@ -88,7 +96,7 @@ export interface OrderListItem {
   readonly currency: string;
   readonly total: number;
   readonly paymentMethod: PaymentMethod;
-  readonly paymentStatus: 'pending' | 'paid';
+  readonly paymentStatus: PaymentStatus;
   readonly status: OrderStatus;
   readonly fulfillmentStatus: FulfillmentStatus;
 }
@@ -119,7 +127,7 @@ export interface StoreOrder {
   readonly number: number;
   readonly status: OrderStatus;
   readonly paymentMethod: PaymentMethod;
-  readonly paymentStatus: 'pending' | 'paid';
+  readonly paymentStatus: PaymentStatus;
   readonly currency: string;
   readonly totals: OrderTotals;
   readonly email: string | null;
@@ -139,10 +147,21 @@ export interface StoreOrder {
     readonly lineTotal: number;
     /** Units shipped so far (P4-07). */
     readonly fulfilledQuantity: number;
+    /** Units in returns not declined (P4-07b). */
+    readonly returnedQuantity: number;
+    /** Units paid back by completed refunds. */
+    readonly refundedQuantity: number;
+    /** Whether the variant counted stock when ordered. */
+    readonly countsStock: boolean;
   }[];
   readonly fulfillmentStatus: FulfillmentStatus;
   /** Its shipments, oldest first (P4-07). */
   readonly fulfillments: readonly StoreOrderFulfillment[];
+  /** Its returns and refunds, oldest first (P4-07b). */
+  readonly returns: readonly StoreOrderReturn[];
+  readonly refunds: readonly StoreOrderRefund[];
+  /** What completed refunds paid back. */
+  readonly refunded: number;
   readonly events: readonly StoreOrderEvent[];
   readonly createdAt: Date;
   readonly confirmedAt: Date | null;
@@ -161,6 +180,60 @@ export interface StoreOrderFulfillment {
   readonly lines: readonly { readonly orderLineId: string; readonly quantity: number }[];
 }
 
+/** Units of an order line in a return or a refund. */
+export interface OrderPartLine {
+  readonly orderLineId: string;
+  readonly quantity: number;
+}
+
+/** A return of an order, as the admin shows it (P4-07b). */
+export interface StoreOrderReturn {
+  readonly id: string;
+  readonly status: ReturnStatus;
+  readonly reason: string;
+  readonly restockLocationId: string | null;
+  readonly createdAt: Date;
+  readonly receivedAt: Date | null;
+  readonly closedAt: Date | null;
+  readonly lines: readonly OrderPartLine[];
+}
+
+/** A refund of an order, as the admin shows it (P4-07b). */
+export interface StoreOrderRefund {
+  readonly id: string;
+  readonly returnId: string | null;
+  readonly status: RefundStatus;
+  readonly method: RefundMethod;
+  readonly amount: number;
+  readonly shippingAmount: number;
+  readonly reason: string;
+  readonly requestedBy: string;
+  readonly decidedBy: string | null;
+  readonly createdAt: Date;
+  readonly decidedAt: Date | null;
+  readonly lines: readonly OrderPartLine[];
+}
+
+/**
+ * Adds up a line's units over parts (shipments, returns, refunds) that count.
+ *
+ * @param parts - The parts, each with its lines.
+ * @param orderLineId - The line.
+ * @param counts - Which parts count (all by default).
+ * @returns The units.
+ */
+export function sumOrderLineUnits<Part extends { readonly lines: readonly OrderPartLine[] }>(
+  parts: readonly Part[],
+  orderLineId: string,
+  counts: (part: Part) => boolean = () => true,
+): number {
+  return parts
+    .filter(counts)
+    .flatMap((part) => part.lines)
+    .filter((line) => line.orderLineId === orderLineId)
+    .reduce((sum, line) => sum + line.quantity, 0);
+}
+
 /** A member acting on an order. */
 export interface OrderMember {
   readonly userId: string;
@@ -170,6 +243,32 @@ export interface OrderMember {
 type OrderRow = typeof orders.$inferSelect;
 
 /**
+ * Checks the person's access to an area of the store's orders: the orders themselves, or their
+ * refunds (P4-07b), and returns it with the person's role limits.
+ *
+ * @param client - The database client.
+ * @param userId - The person.
+ * @param storeId - The store.
+ * @param area - Orders, or refunds.
+ * @param required - View to read, edit to change.
+ * @returns The store's tenant context and the person's access.
+ * @throws OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (an archived store).
+ * @see resolveStoreAreaScope - the access check.
+ */
+export async function resolveOrderAreaScope(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  area: 'orders' | 'refunds',
+  required: RequiredAccess,
+): Promise<StoreAreaScope> {
+  const scope = await resolveStoreAreaScope(client, userId, storeId, area, required);
+  if (typeof scope === 'string')
+    throw new OrderError(scope === 'ARCHIVED' ? 'INVALID_STATE' : scope);
+  return scope;
+}
+
+/**
  * Checks the person's access to the store's orders.
  *
  * @param client - The database client.
@@ -177,8 +276,8 @@ type OrderRow = typeof orders.$inferSelect;
  * @param storeId - The store.
  * @param required - View to read, edit to change.
  * @returns The store's tenant context (person, account, store).
- * @throws OrderError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
- * @see resolveStoreAreaScope - the access check.
+ * @throws OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (an archived store).
+ * @see resolveOrderAreaScope - the check, with the area.
  */
 export async function requireOrdersAccess(
   client: DatabaseClient,
@@ -186,10 +285,7 @@ export async function requireOrdersAccess(
   storeId: string,
   required: RequiredAccess,
 ): Promise<StoreAreaScope['context']> {
-  const scope = await resolveStoreAreaScope(client, userId, storeId, 'orders', required);
-  if (typeof scope === 'string')
-    throw new OrderError(scope === 'ARCHIVED' ? 'INVALID_STATE' : scope);
-  return scope.context;
+  return (await resolveOrderAreaScope(client, userId, storeId, 'orders', required)).context;
 }
 
 /**
@@ -316,6 +412,22 @@ export async function listStoreOrders(
 }
 
 /**
+ * Picks a part's lines from rows of several parts.
+ *
+ * @param rows - Lines with their part.
+ * @param partId - The part.
+ * @returns Its lines.
+ */
+function selectPartLines(
+  rows: readonly { partId: string; orderLineId: string; quantity: number }[],
+  partId: string,
+): OrderPartLine[] {
+  return rows
+    .filter((row) => row.partId === partId)
+    .map((row) => ({ orderLineId: row.orderLineId, quantity: row.quantity }));
+}
+
+/**
  * Reads an order with its lines and timeline (oldest event first).
  *
  * @param tx - The store's transaction.
@@ -352,6 +464,58 @@ export async function collectStoreOrder(
               shipments.map((shipment) => shipment.id),
             ),
           );
+  const returnRows = await tx
+    .select()
+    .from(orderReturns)
+    .where(eq(orderReturns.orderId, orderId))
+    .orderBy(asc(orderReturns.createdAt), asc(orderReturns.id));
+  const returnLines = await tx
+    .select({
+      partId: orderReturnLines.returnId,
+      orderLineId: orderReturnLines.orderLineId,
+      quantity: orderReturnLines.quantity,
+    })
+    .from(orderReturnLines)
+    .innerJoin(orderReturns, eq(orderReturns.id, orderReturnLines.returnId))
+    .where(eq(orderReturns.orderId, orderId));
+  const refundRows = await tx
+    .select()
+    .from(orderRefunds)
+    .where(eq(orderRefunds.orderId, orderId))
+    .orderBy(asc(orderRefunds.createdAt), asc(orderRefunds.id));
+  const refundLines = await tx
+    .select({
+      partId: orderRefundLines.refundId,
+      orderLineId: orderRefundLines.orderLineId,
+      quantity: orderRefundLines.quantity,
+    })
+    .from(orderRefundLines)
+    .innerJoin(orderRefunds, eq(orderRefunds.id, orderRefundLines.refundId))
+    .where(eq(orderRefunds.orderId, orderId));
+  const returns = returnRows.map((row) => ({
+    id: row.id,
+    status: row.status,
+    reason: row.reason,
+    restockLocationId: row.restockLocationId,
+    createdAt: row.createdAt,
+    receivedAt: row.receivedAt,
+    closedAt: row.closedAt,
+    lines: selectPartLines(returnLines, row.id),
+  }));
+  const refunds = refundRows.map((row) => ({
+    id: row.id,
+    returnId: row.returnId,
+    status: row.status,
+    method: row.method,
+    amount: row.amount,
+    shippingAmount: row.shippingAmount,
+    reason: row.reason,
+    requestedBy: row.requestedBy,
+    decidedBy: row.decidedBy,
+    createdAt: row.createdAt,
+    decidedAt: row.decidedAt,
+    lines: selectPartLines(refundLines, row.id),
+  }));
   const events = await tx
     .select()
     .from(orderEvents)
@@ -383,6 +547,9 @@ export async function collectStoreOrder(
       fulfilledQuantity: shipped
         .filter((item) => item.orderLineId === line.id)
         .reduce((sum, item) => sum + item.quantity, 0),
+      returnedQuantity: sumOrderLineUnits(returns, line.id, (part) => part.status !== 'declined'),
+      refundedQuantity: sumOrderLineUnits(refunds, line.id, (part) => part.status === 'completed'),
+      countsStock: line.countsStock,
     })),
     fulfillmentStatus: order.fulfillmentStatus,
     fulfillments: shipments.map((shipment) => ({
@@ -397,6 +564,9 @@ export async function collectStoreOrder(
         .filter((item) => item.fulfillmentId === shipment.id)
         .map((item) => ({ orderLineId: item.orderLineId, quantity: item.quantity })),
     })),
+    returns,
+    refunds,
+    refunded: order.refunded,
     events: events.map((event) => ({
       id: event.id,
       kind: event.kind,

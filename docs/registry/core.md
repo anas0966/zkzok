@@ -293,12 +293,12 @@ requireStoreArea(area: StoreFieldArea, access: 'view' | 'edit'): (
 ) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:363`
+- **File:** `packages/core/src/graphql/builder.ts:366`
 - **Param `area`:** The permission area: `products` (the catalog, its stock and its jobs), `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the store's locations and domains), or `orders` (P4-06).
 - **Param `access`:** View to read, edit to change.
 - **Returns:** The scope builder for `authScopes`.
 - **Calls:** —
-- **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
+- **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
 
 ### `requireViewer`
 

@@ -4461,7 +4461,7 @@
       "name": "formatOrderMoney",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 76,
+      "line": 81,
       "signature": "(locale: SupportedLocale, amount: number, currency: string): string",
       "summary": "Formats an order's amount in its currency.",
       "params": [
@@ -4491,7 +4491,7 @@
       "name": "formatOrderTime",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 91,
+      "line": 96,
       "signature": "(locale: SupportedLocale, value: string | Date): string",
       "summary": "Formats when an order was placed, in the admin's language: day, month and time.",
       "params": [
@@ -5720,7 +5720,7 @@
       "name": "OrderBadges",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 107,
+      "line": 112,
       "signature": "({ order, }: { readonly order: Pick<OrderListRow, 'paymentStatus' | 'status'>; }): React.JSX.Element",
       "summary": "An order's payment and status badges.",
       "params": [
@@ -5761,7 +5761,7 @@
       "name": "OrdersPage",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 132,
+      "line": 137,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 14 with the orders' messages.",
       "params": [],
@@ -12402,7 +12402,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 118,
+      "line": 127,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -16837,7 +16837,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 363,
+      "line": 366,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -16865,6 +16865,7 @@
         "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql",
         "online-store.registerStoreSettingsGraphql",
+        "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
         "shipping.registerShippingGraphql"
       ]
@@ -17671,6 +17672,7 @@
         "orders.listStoreOrders",
         "orders.markFulfillmentDelivered",
         "orders.readOrderByTrackingToken",
+        "orders.runLockedOrderChange",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
         "permissions.deleteRole",
@@ -19969,6 +19971,7 @@
         "orders.confirmOrderWithCode",
         "orders.createOrder",
         "orders.createOrderFulfillment",
+        "orders.createOrderReturn",
         "orders.markFulfillmentDelivered",
         "orders.markOrderPaid"
       ]
@@ -22320,7 +22323,8 @@
       "calledBy": [
         "inventory.cancelTransfer",
         "inventory.markTransferReceived",
-        "orders.createOrderFulfillment"
+        "orders.createOrderFulfillment",
+        "orders.markOrderReturnReceived"
       ]
     },
     {
@@ -23025,7 +23029,8 @@
       "calls": [],
       "calledBy": [
         "inventory.listStoreStock",
-        "orders.createOrderFulfillment"
+        "orders.createOrderFulfillment",
+        "orders.markOrderReturnReceived"
       ]
     },
     {
@@ -28721,7 +28726,7 @@
       "name": "addOrderNote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 651,
+      "line": 821,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, note: string): Promise<StoreOrder>",
       "summary": "Writes a team note in an order's timeline; the shopper never sees it.",
       "params": [
@@ -28762,11 +28767,46 @@
       ]
     },
     {
+      "id": "orders.approveOrderReturn",
+      "name": "approveOrderReturn",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/returns.ts",
+      "line": 206,
+      "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly returnId: string }): Promise<StoreOrder>",
+      "summary": "Approves a requested return.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "member",
+          "description": "Who approves it (needs orders: edit)."
+        },
+        {
+          "name": "target",
+          "description": "The store, the order and the return."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (not requested)."
+      ],
+      "see": [
+        {
+          "target": "rejectOrderReturn",
+          "reason": "the other answer."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "orders.calculateCheckoutQuote",
       "name": "calculateCheckoutQuote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 361,
+      "line": 362,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>",
       "summary": "Quotes the checkout: the cart delivered to a country (and governorate), its rates, the ways to pay there and, once both are chosen, the totals. Writes nothing.",
       "params": [
@@ -28806,7 +28846,7 @@
       "name": "calculateOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 274,
+      "line": 350,
       "signature": "(input: { readonly subtotal: number; readonly shipping: number; readonly codFee: number; readonly taxRateBasisPoints: number | null; readonly pricesIncludeTax: boolean; readonly chargeTaxOnShipping: boolean; }): OrderTotals",
       "summary": "Calculates an order's amounts: the tax at the region's rate, taken out of prices that include it or added to them, on shipping and the cash-on-delivery fee too when the store charges tax on shipping.",
       "params": [
@@ -28853,11 +28893,41 @@
       "calledBy": []
     },
     {
+      "id": "orders.calculateRefundAmount",
+      "name": "calculateRefundAmount",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/rules.ts",
+      "line": 86,
+      "signature": "(order: RefundableOrder, lines: readonly { readonly quantity: number; readonly ofQuantity: number; readonly lineTotal: number; }[], shipping: number): { amount: number; shipping: number }",
+      "summary": "Figures what a refund pays back: each line's units at the price paid, their share of a tax added on top (none when prices include it), and the shipping when chosen. The cash-on-delivery fee is never paid back.",
+      "params": [
+        {
+          "name": "order",
+          "description": "The order's amounts."
+        },
+        {
+          "name": "lines",
+          "description": "Each refunded line's units, of how many, at what total."
+        },
+        {
+          "name": "shipping",
+          "description": "The shipping to pay back (0 for none)."
+        }
+      ],
+      "returns": "The amount and the shipping within it, in minor units.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "orders.createOrderRefund"
+      ]
+    },
+    {
       "id": "orders.cancelExpiredOrders",
       "name": "cancelExpiredOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 685,
+      "line": 855,
       "signature": "(client: DatabaseClient): Promise<number>",
       "summary": "Cancels the orders whose time ran out, across stores (P4-06): cash-on-delivery orders not confirmed within the store's hours, transfers not paid within its days. Each is cancelled in its own store's context, so one failing leaves the others; one confirmed or paid in the meantime is left as it is.",
       "params": [
@@ -28884,7 +28954,7 @@
       "name": "cancelOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 624,
+      "line": 794,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, reason: string): Promise<StoreOrder>",
       "summary": "Cancels one of the store's orders with a reason; its reserved units go back on sale.",
       "params": [
@@ -28922,11 +28992,64 @@
       ]
     },
     {
+      "id": "orders.closeOrderReturn",
+      "name": "closeOrderReturn",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/returns.ts",
+      "line": 303,
+      "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly returnId: string }): Promise<StoreOrder>",
+      "summary": "Closes a received return.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "member",
+          "description": "Who closes it (needs orders: edit)."
+        },
+        {
+          "name": "target",
+          "description": "The store, the order and the return."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (not received)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "orders.collectRequestedUnits",
+      "name": "collectRequestedUnits",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/returns.ts",
+      "line": 42,
+      "signature": "(lines: readonly { readonly orderLineId: string; readonly quantity: number }[]): Map<string, number>",
+      "summary": "Adds up the units asked per line, a line named twice counting once with both.",
+      "params": [
+        {
+          "name": "lines",
+          "description": "The units asked."
+        }
+      ],
+      "returns": "The units per line.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "orders.createOrderRefund",
+        "orders.createOrderReturn"
+      ]
+    },
+    {
       "id": "orders.collectStoreOrder",
       "name": "collectStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 326,
+      "line": 438,
       "signature": "(tx: TenantTransaction, orderId: string): Promise<StoreOrder>",
       "summary": "Reads an order with its lines and timeline (oldest event first).",
       "params": [
@@ -28945,13 +29068,15 @@
       ],
       "see": [],
       "calls": [
-        "orders.describeOrderTotals"
+        "orders.describeOrderTotals",
+        "orders.sumOrderLineUnits"
       ],
       "calledBy": [
         "orders.addOrderNote",
         "orders.createOrderFulfillment",
         "orders.findStoreOrder",
-        "orders.markFulfillmentDelivered"
+        "orders.markFulfillmentDelivered",
+        "orders.runLockedOrderChange"
       ]
     },
     {
@@ -28959,7 +29084,7 @@
       "name": "confirmOrderManually",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 541,
+      "line": 711,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Confirms a cash-on-delivery order by hand, without the shopper's code (after a call), and drops the code it was waiting for.",
       "params": [
@@ -28998,7 +29123,7 @@
       "name": "confirmOrderWithCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 736,
+      "line": 738,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>",
       "summary": "Confirms a cash-on-delivery order with its code, compared in constant time. Five wrong tries lock the code; it lasts ten minutes; a new one starts afresh. An order already confirmed answers as confirmed.",
       "params": [
@@ -29039,7 +29164,7 @@
       "name": "createConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 308,
+      "line": 384,
       "signature": "(): string",
       "summary": "Makes a cash-on-delivery code: 6 random digits.",
       "params": [],
@@ -29054,7 +29179,7 @@
       "name": "createOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 431,
+      "line": 432,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>",
       "summary": "Places the shopper's order: everything is checked and priced again from the database (never from the form), then in one transaction the store's next number is taken, the counted units are reserved, the order is written with its fixed snapshot, the cart is deleted and `order.placed` is recorded. A cash-on-delivery order the store confirms by code waits (`unconfirmed`) and its code is sent once the order is saved; a transfer waits for its payment. The same idempotency key answers the same order, never a second one.",
       "params": [
@@ -29158,7 +29283,7 @@
       "name": "createOrderKeys",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 93,
+      "line": 94,
       "signature": "(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>",
       "summary": "Derives the checkout's keys from the server's secret: one for cash-on-delivery codes, one for tracking tokens, each good for nothing else.",
       "params": [
@@ -29183,11 +29308,104 @@
       ]
     },
     {
+      "id": "orders.createOrderRefund",
+      "name": "createOrderRefund",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/refunds.ts",
+      "line": 119,
+      "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, input: OrderRefundInput): Promise<StoreOrder>",
+      "summary": "Records a refund of a paid order: from its lines' units (each up to what is left to pay back), its shipping once, or an amount typed; completed at once, or awaiting approval for a member with a refund limit (`refundRequested`).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "member",
+          "description": "Who records it (needs refunds: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "input",
+          "description": "The lines, the shipping, the amount, the method, the reason and the return."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`; `INVALID_STATE` (not paid); `VALIDATION` naming the field: `lines` (more than is left), `includeShipping` (paid back already), `returnId` (not the order's, or declined), `amount` (nothing to pay back, or more than is left)."
+      ],
+      "see": [],
+      "calls": [
+        "orders.calculateRefundAmount",
+        "orders.collectRequestedUnits",
+        "orders.recordOrderEvent",
+        "orders.resolveOrderAreaScope",
+        "orders.runLockedOrderChange",
+        "orders.sumOrderLineUnits"
+      ],
+      "calledBy": [
+        "orders.registerOrderReturnsGraphql"
+      ]
+    },
+    {
+      "id": "orders.createOrderReturn",
+      "name": "createOrderReturn",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/returns.ts",
+      "line": 95,
+      "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, input: OrderReturnInput): Promise<StoreOrder>",
+      "summary": "Records a return of a confirmed order's shipped units, each line up to what shipped less what other returns (not declined) take back; `order.returnCreated` follows.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "member",
+          "description": "Who records it (needs orders: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "input",
+          "description": "The units per line, and the reason."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`; `VALIDATION` naming the field (`lines` for more than may come back); `INVALID_STATE` (not confirmed, or nothing shipped)."
+      ],
+      "see": [],
+      "calls": [
+        "events.recordOutboxEvent",
+        "orders.collectRequestedUnits",
+        "orders.recordOrderEvent",
+        "orders.requireOrdersAccess",
+        "orders.runLockedOrderChange"
+      ],
+      "calledBy": [
+        "orders.registerOrderReturnsGraphql"
+      ]
+    },
+    {
       "id": "orders.createTrackingToken",
       "name": "createTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 356,
+      "line": 432,
       "signature": "(key: Buffer, orderId: string): string",
       "summary": "Makes an order's tracking token: an HMAC of its id under the server's key, so the same order always has the same token (a repeated checkout answers it again) and nobody can make one without the key.",
       "params": [
@@ -29218,7 +29436,7 @@
       "name": "describeFulfillmentStatus",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 58,
+      "line": 134,
       "signature": "(lines: readonly { readonly quantity: number; readonly fulfilledQuantity: number }[]): FulfillmentStatus",
       "summary": "Tells how much of an order has shipped, from each line's ordered and shipped units.",
       "params": [
@@ -29240,7 +29458,7 @@
       "name": "describeOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 376,
+      "line": 452,
       "signature": "(order: OrderTotals): OrderTotals",
       "summary": "Reads an order's amounts from its row.",
       "params": [
@@ -29259,11 +29477,35 @@
       ]
     },
     {
+      "id": "orders.describeRefundedPaymentStatus",
+      "name": "describeRefundedPaymentStatus",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/rules.ts",
+      "line": 113,
+      "signature": "(total: number, refunded: number): PaymentStatus",
+      "summary": "Tells an order's payment status once refunds have paid back an amount.",
+      "params": [
+        {
+          "name": "total",
+          "description": "The order's total."
+        },
+        {
+          "name": "refunded",
+          "description": "What completed refunds paid back."
+        }
+      ],
+      "returns": "Refunded when all of it, partially refunded otherwise.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "orders.findStoreOrder",
       "name": "findStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 424,
+      "line": 594,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Reads one of the store's orders with its lines and timeline (screen 17).",
       "params": [
@@ -29303,7 +29545,7 @@
       "name": "hashConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 320,
+      "line": 396,
       "signature": "(key: Buffer, orderId: string, code: string): string",
       "summary": "Keeps a code as an HMAC bound to its order, under the server's key.",
       "params": [
@@ -29335,7 +29577,7 @@
       "name": "hashTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 366,
+      "line": 442,
       "signature": "(token: string): string",
       "summary": "Takes a tracking token's fingerprint, by which the order is found.",
       "params": [
@@ -29357,7 +29599,7 @@
       "name": "isConfirmationCodeMatch",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 335,
+      "line": 411,
       "signature": "(key: Buffer, orderId: string, code: string, hash: string): boolean",
       "summary": "Tells, in constant time, whether a typed code is the order's.",
       "params": [
@@ -29393,7 +29635,7 @@
       "name": "listStoreOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 251,
+      "line": 347,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: OrderListQuery = {}): Promise<OrderListPage>",
       "summary": "Lists the store's orders, newest first: a tab (all, to confirm, unpaid, cancelled), a search by number, name, phone or email, a way to pay and a date range, a page at a time, with each tab's count under the same search and filters.",
       "params": [
@@ -29478,7 +29720,7 @@
       "name": "markOrderPaid",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 509,
+      "line": 679,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Marks a bank-transfer order paid once the money arrived: it becomes paid and confirmed, and `order.paid` is recorded.",
       "params": [
@@ -29513,11 +29755,50 @@
       ]
     },
     {
+      "id": "orders.markOrderReturnReceived",
+      "name": "markOrderReturnReceived",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/returns.ts",
+      "line": 253,
+      "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly returnId: string }, restockLocationId: string | null): Promise<StoreOrder>",
+      "summary": "Receives an approved return. With a location, its counted units go back to that location's stock (a `returned` movement); without one they do not (damaged).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "member",
+          "description": "Who receives it (needs orders: edit)."
+        },
+        {
+          "name": "target",
+          "description": "The store, the order and the return."
+        },
+        {
+          "name": "restockLocationId",
+          "description": "Where its units go back to, or `null`."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (not approved); `VALIDATION` `locationId` (not one of the store's)."
+      ],
+      "see": [],
+      "calls": [
+        "inventory.applyOnHandChange",
+        "inventory.listStockLocationIds"
+      ],
+      "calledBy": [
+        "orders.registerOrderReturnsGraphql"
+      ]
+    },
+    {
       "id": "orders.parseCheckoutDetails",
       "name": "parseCheckoutDetails",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 220,
+      "line": 296,
       "signature": "(input: CheckoutDetailsInput, context: { readonly settings: CheckoutFormSettings; readonly countries: readonly string[] }): CheckoutDetails",
       "summary": "Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits accepted), an email when the store asks for one, the address in one of the store's markets with a governorate where the country has them, and the fields the checkout settings require.",
       "params": [
@@ -29557,7 +29838,7 @@
       "name": "readOrderByTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 797,
+      "line": 799,
       "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>",
       "summary": "Reads an order for its page (screen 31) by its tracking token: its amounts, address and lines as sold, the transfer's whole details while it waits for its payment, and where its code went while it waits for one.",
       "params": [
@@ -29636,7 +29917,38 @@
         "orders.confirmOrderWithCode",
         "orders.createOrder",
         "orders.createOrderFulfillment",
-        "orders.markFulfillmentDelivered"
+        "orders.createOrderRefund",
+        "orders.createOrderReturn",
+        "orders.markFulfillmentDelivered",
+        "orders.resolveOrderRefund"
+      ]
+    },
+    {
+      "id": "orders.registerOrderReturnsGraphql",
+      "name": "registerOrderReturnsGraphql",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/returns-graphql.ts",
+      "line": 174,
+      "signature": "(storeOrderType: ReturnType<ReturnType<typeof builder.objectRef<StoreOrder>>['implement']>): void",
+      "summary": "Adds the returns' and refunds' fields to the order, and their mutations.",
+      "params": [
+        {
+          "name": "storeOrderType",
+          "description": "The order's GraphQL type."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "core.requireStoreArea",
+        "orders.createOrderRefund",
+        "orders.createOrderReturn",
+        "orders.markOrderReturnReceived",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "orders.registerOrdersGraphql"
       ]
     },
     {
@@ -29644,7 +29956,7 @@
       "name": "registerOrdersGraphql",
       "module": "orders",
       "file": "packages/core/src/modules/orders/graphql.ts",
-      "line": 250,
+      "line": 259,
       "signature": "(): void",
       "summary": "Adds the orders' queries and mutations to the schema.",
       "params": [],
@@ -29662,6 +29974,7 @@
         "orders.listStoreOrders",
         "orders.markFulfillmentDelivered",
         "orders.markOrderPaid",
+        "orders.registerOrderReturnsGraphql",
         "stores.runStoreAudited"
       ],
       "calledBy": [
@@ -29669,11 +29982,46 @@
       ]
     },
     {
+      "id": "orders.rejectOrderReturn",
+      "name": "rejectOrderReturn",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/returns.ts",
+      "line": 228,
+      "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly returnId: string }): Promise<StoreOrder>",
+      "summary": "Declines a requested return: its units may be asked back again.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "member",
+          "description": "Who declines it (needs orders: edit)."
+        },
+        {
+          "name": "target",
+          "description": "The store, the order and the return."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (not requested)."
+      ],
+      "see": [
+        {
+          "target": "approveOrderReturn",
+          "reason": "the other answer."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "orders.requireOrdersAccess",
       "name": "requireOrdersAccess",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 183,
+      "line": 282,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope['context']>",
       "summary": "Checks the person's access to the store's orders.",
       "params": [
@@ -29696,7 +30044,62 @@
       ],
       "returns": "The store's tenant context (person, account, store).",
       "throws": [
-        "OrderError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+        "OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (an archived store)."
+      ],
+      "see": [
+        {
+          "target": "resolveOrderAreaScope",
+          "reason": "the check, with the area."
+        }
+      ],
+      "calls": [
+        "orders.resolveOrderAreaScope"
+      ],
+      "calledBy": [
+        "orders.addOrderNote",
+        "orders.cancelOrder",
+        "orders.confirmOrderManually",
+        "orders.createOrderFulfillment",
+        "orders.createOrderReturn",
+        "orders.findStoreOrder",
+        "orders.listStoreOrders",
+        "orders.markFulfillmentDelivered",
+        "orders.markOrderPaid"
+      ]
+    },
+    {
+      "id": "orders.resolveOrderAreaScope",
+      "name": "resolveOrderAreaScope",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/admin.ts",
+      "line": 258,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, area: 'orders' | 'refunds', required: RequiredAccess): Promise<StoreAreaScope>",
+      "summary": "Checks the person's access to an area of the store's orders: the orders themselves, or their refunds (P4-07b), and returns it with the person's role limits.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "area",
+          "description": "Orders, or refunds."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to change."
+        }
+      ],
+      "returns": "The store's tenant context and the person's access.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (an archived store)."
       ],
       "see": [
         {
@@ -29708,14 +30111,88 @@
         "permissions.resolveStoreAreaScope"
       ],
       "calledBy": [
-        "orders.addOrderNote",
-        "orders.cancelOrder",
-        "orders.confirmOrderManually",
-        "orders.createOrderFulfillment",
-        "orders.findStoreOrder",
-        "orders.listStoreOrders",
-        "orders.markFulfillmentDelivered",
-        "orders.markOrderPaid"
+        "orders.createOrderRefund",
+        "orders.requireOrdersAccess",
+        "orders.resolveOrderRefund"
+      ]
+    },
+    {
+      "id": "orders.resolveOrderRefund",
+      "name": "resolveOrderRefund",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/refunds.ts",
+      "line": 219,
+      "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly refundId: string }, approve: boolean): Promise<StoreOrder>",
+      "summary": "Answers a refund awaiting approval: approved, it completes; declined, its units and amount may be paid back again. Only the owner or a member without a refund limit answers.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "member",
+          "description": "Who answers (needs refunds: edit, without a limit)."
+        },
+        {
+          "name": "target",
+          "description": "The store, the order and the refund."
+        },
+        {
+          "name": "approve",
+          "description": "Whether it is approved."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN` (a limit), `INVALID_STATE` (not awaiting)."
+      ],
+      "see": [],
+      "calls": [
+        "orders.recordOrderEvent",
+        "orders.resolveOrderAreaScope",
+        "orders.runLockedOrderChange"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "orders.runLockedOrderChange",
+      "name": "runLockedOrderChange",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/returns.ts",
+      "line": 63,
+      "signature": "(client: DatabaseClient, context: { readonly userId: string; readonly accountId: string; readonly storeId: string }, orderId: string, change: (tx: TenantTransaction, order: StoreOrder) => Promise<void>): Promise<StoreOrder>",
+      "summary": "Runs a change of one of the store's orders under its lock: the order read whole first, the change given it, and the order read again after.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "context",
+          "description": "The store's tenant context."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "change",
+          "description": "The change, given the transaction and the order as it stands."
+        }
+      ],
+      "returns": "The order after the change.",
+      "throws": [
+        "OrderError `NOT_FOUND`, and what the change throws."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "orders.collectStoreOrder"
+      ],
+      "calledBy": [
+        "orders.createOrderRefund",
+        "orders.createOrderReturn",
+        "orders.resolveOrderRefund"
       ]
     },
     {
@@ -29723,7 +30200,7 @@
       "name": "sendOrderConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 712,
+      "line": 714,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>",
       "summary": "Sends a new cash-on-delivery code for an order waiting for one (screen 148's \"Resend code\" and \"Send by SMS instead\").",
       "params": [
@@ -29759,7 +30236,7 @@
       "name": "startOrderExpiryChecker",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 718,
+      "line": 888,
       "signature": "(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>",
       "summary": "Runs `cancelExpiredOrders` now and then every minute until stopped; a failed run is logged and the next one tries again. Stopping waits for a run in progress.",
       "params": [
@@ -29789,6 +30266,37 @@
       ],
       "calledBy": [
         "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "orders.sumOrderLineUnits",
+      "name": "sumOrderLineUnits",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/admin.ts",
+      "line": 225,
+      "signature": "(parts: readonly Part[], orderLineId: string, counts: (part: Part) => boolean = () => true): number",
+      "summary": "Adds up a line's units over parts (shipments, returns, refunds) that count.",
+      "params": [
+        {
+          "name": "parts",
+          "description": "The parts, each with its lines."
+        },
+        {
+          "name": "orderLineId",
+          "description": "The line."
+        },
+        {
+          "name": "counts",
+          "description": "Which parts count (all by default)."
+        }
+      ],
+      "returns": "The units.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "orders.collectStoreOrder",
+        "orders.createOrderRefund"
       ]
     },
     {
@@ -30572,7 +31080,7 @@
         "inventory.requireStoreInventoryAccess",
         "jobs.scheduleMediaExpiry",
         "online-store.resolveOnlineStoreScope",
-        "orders.requireOrdersAccess"
+        "orders.resolveOrderAreaScope"
       ]
     },
     {
@@ -35194,6 +35702,7 @@
         "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql",
         "online-store.registerStoreSettingsGraphql",
+        "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
         "shipping.registerShippingGraphql"
       ]
@@ -36091,9 +36600,9 @@
       "name": "generateUnusedTotpCode",
       "module": "testing",
       "file": "packages/testing/src/totp.ts",
-      "line": 77,
+      "line": 78,
       "signature": "(secret: string, usedCode: string): string",
-      "summary": "A code still inside the accepted window (the previous or the current step) that differs from one already used. The server refuses a code twice (P1-10), so a sign-in right after the setup needs another one.",
+      "summary": "A code the server accepts now and after the next step begins, other than one already used. The server refuses a code twice (P1-10) and accepts one step either side, so the next step's code fits: still valid if the step rolls over before it is sent (the previous step's code was refused then, under load).",
       "params": [
         {
           "name": "secret",

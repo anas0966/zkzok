@@ -15,7 +15,6 @@ import {
   createOrderFulfillment,
   listStoreOrders,
   markFulfillmentDelivered,
-  type PlaceOrderInput,
   type StoreOrder,
 } from '../src/modules/orders/index.ts';
 import {
@@ -24,6 +23,9 @@ import {
   catchOrderError,
   createOrderShop,
   fillShopCart,
+  placeShopConfirmedOrder,
+  readOrderLineId,
+  readShopOwner,
   readShopShirtLevel,
   type OrderShop,
 } from './order-harness.ts';
@@ -36,38 +38,18 @@ let owner: { userId: string; name: string };
  * Places an order in the test's shop and confirms it.
  *
  * @param lines - Variants and units.
- * @param change - What the order changes.
  * @returns The confirmed order.
  */
-async function placeConfirmedOrder(
-  lines: readonly [string, number][],
-  change: Partial<PlaceOrderInput> = {},
-): Promise<StoreOrder> {
-  const token = await fillShopCart(shop, lines);
-  const placed = await createOrder(
-    ORDER_DEPS,
-    shop.storeId,
-    token,
-    buildShopOrderInput(shop, change),
-  );
-  return confirmOrderManually(client, owner, shop.storeId, placed.orderId);
+async function placeConfirmedOrder(lines: readonly [string, number][]): Promise<StoreOrder> {
+  return placeShopConfirmedOrder(shop, lines);
 }
 
-/**
- * Finds an order's line by its variant.
- *
- * @param order - The order.
- * @param variantId - The variant.
- * @returns The line's id.
- */
-function readLineId(order: StoreOrder, variantId: string): string {
-  return order.lines.find((line) => line.variantId === variantId)?.id ?? '';
-}
+const readLineId = readOrderLineId;
 
 beforeAll(async () => {
   connectInventoryToCatalog();
   shop = await createOrderShop();
-  owner = { userId: shop.owner, name: 'Ahmad Odeh' };
+  owner = readShopOwner(shop);
   // Enough shirts for every test here.
   await applyInventoryAdjustment(client, shop.owner, shop.storeId, {
     locationId: shop.warehouseId,

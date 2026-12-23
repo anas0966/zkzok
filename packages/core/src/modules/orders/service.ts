@@ -59,6 +59,7 @@ import {
   type OrderStatus,
   type OrderTotals,
   type PaymentMethod,
+  type PaymentStatus,
 } from './rules.ts';
 import {
   orderAllocations,
@@ -179,7 +180,7 @@ export interface OrderView {
   readonly number: number;
   readonly status: OrderStatus;
   readonly paymentMethod: PaymentMethod;
-  readonly paymentStatus: 'pending' | 'paid';
+  readonly paymentStatus: PaymentStatus;
   readonly currency: string;
   readonly totals: OrderTotals;
   readonly email: string | null;
@@ -544,6 +545,7 @@ export async function createOrder(
               variantId: line.variantId,
               productTitle: line.productTitle,
               variantTitle: line.title === '' ? null : line.title,
+              countsStock: line.countsStock,
               quantity: line.quantity,
               unitPrice: line.price.amount.amountMinor,
               lineTotal: line.lineTotal?.amountMinor ?? 0,

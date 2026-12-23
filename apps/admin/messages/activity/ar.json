@@ -104,5 +104,14 @@
   "admin.activity.action.order.confirmed": "أكّد الطلب {order} يدويًا في {store}",
   "admin.activity.action.order.cancelled": "ألغى الطلب {order} في {store}",
   "admin.activity.action.order.fulfilled": "شحن عناصر من الطلب {order} في {store}",
-  "admin.activity.action.order.delivered": "علّم شحنة الطلب {order} مُسلَّمة في {store}"
+  "admin.activity.action.order.delivered": "علّم شحنة الطلب {order} مُسلَّمة في {store}",
+  "admin.activity.action.order.returnCreated": "سجّل إرجاعًا من الطلب {order} في {store}",
+  "admin.activity.action.order.returnApproved": "وافق على إرجاع من الطلب {order} في {store}",
+  "admin.activity.action.order.returnDeclined": "رفض إرجاعًا من الطلب {order} في {store}",
+  "admin.activity.action.order.returnReceived": "استلم إرجاعًا من الطلب {order} في {store}",
+  "admin.activity.action.order.returnClosed": "أغلق إرجاعًا من الطلب {order} في {store}",
+  "admin.activity.action.order.refunded": "سجّل استردادًا من الطلب {order} في {store}",
+  "admin.activity.action.order.refundRequested": "سجّل استردادًا من الطلب {order} بانتظار الموافقة في {store}",
+  "admin.activity.action.order.refundApproved": "وافق على استرداد من الطلب {order} في {store}",
+  "admin.activity.action.order.refundDeclined": "رفض استردادًا من الطلب {order} في {store}"
 }

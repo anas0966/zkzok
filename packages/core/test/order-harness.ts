@@ -15,8 +15,11 @@ import type {
 } from '../src/modules/notifications/index.ts';
 import {
   OrderError,
+  confirmOrderManually,
+  createOrder,
   type OrderDependencies,
   type PlaceOrderInput,
+  type StoreOrder,
 } from '../src/modules/orders/index.ts';
 import { saveShippingZone, updateShippingZoneCod } from '../src/modules/shipping/index.ts';
 import { createInventoryAccount, createStockedShopProducts } from './inventory-harness.ts';
@@ -207,4 +210,48 @@ export async function readShopShirtLevel(
  */
 export async function readShopShirtReserved(shop: OrderShop): Promise<number> {
   return (await readShopShirtLevel(shop)).reserved;
+}
+
+/**
+ * Places an order in a shop and confirms it by hand, as its owner.
+ *
+ * @param shop - The shop.
+ * @param lines - Variants and units.
+ * @param change - What the order changes.
+ * @returns The confirmed order.
+ */
+export async function placeShopConfirmedOrder(
+  shop: OrderShop,
+  lines: readonly [string, number][],
+  change: Partial<PlaceOrderInput> = {},
+): Promise<StoreOrder> {
+  const token = await fillShopCart(shop, lines);
+  const placed = await createOrder(
+    ORDER_DEPS,
+    shop.storeId,
+    token,
+    buildShopOrderInput(shop, change),
+  );
+  return confirmOrderManually(client, readShopOwner(shop), shop.storeId, placed.orderId);
+}
+
+/**
+ * The shop's owner, as a member acting on orders.
+ *
+ * @param shop - The shop.
+ * @returns The owner.
+ */
+export function readShopOwner(shop: OrderShop): { userId: string; name: string } {
+  return { userId: shop.owner, name: 'Ahmad Odeh' };
+}
+
+/**
+ * Finds an order's line by its variant.
+ *
+ * @param order - The order.
+ * @param variantId - The variant.
+ * @returns The line's id.
+ */
+export function readOrderLineId(order: StoreOrder, variantId: string): string {
+  return order.lines.find((line) => line.variantId === variantId)?.id ?? '';
 }

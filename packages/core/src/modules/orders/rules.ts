@@ -35,8 +35,84 @@ export const ORDER_EVENT_KINDS = [
   'note',
   'fulfilled',
   'delivered',
+  'returnCreated',
+  'returnApproved',
+  'returnDeclined',
+  'returnReceived',
+  'returnClosed',
+  'refundRequested',
+  'refunded',
+  'refundDeclined',
 ] as const;
 export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
+
+/** Where an order's payment stands; the refunded two from P4-07. */
+export const PAYMENT_STATUSES = ['pending', 'paid', 'partially_refunded', 'refunded'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/** A return's way: requested, then approved or declined; approved, received, then closed. */
+export const RETURN_STATUSES = ['requested', 'approved', 'declined', 'received', 'closed'] as const;
+export type ReturnStatus = (typeof RETURN_STATUSES)[number];
+
+/** A refund: done, or awaiting a member without a refund limit (owner's decision, P4-07b). */
+export const REFUND_STATUSES = ['pending_approval', 'completed', 'declined'] as const;
+export type RefundStatus = (typeof REFUND_STATUSES)[number];
+
+/** How a refund is paid back: recorded, not sent (no online payments yet). */
+export const REFUND_METHODS = ['bank_transfer', 'cash'] as const;
+export type RefundMethod = (typeof REFUND_METHODS)[number];
+
+/** The longest return or refund reason. */
+export const MAX_RETURN_REASON_LENGTH = 500;
+
+/** An order's amounts a refund is figured from. */
+export interface RefundableOrder {
+  readonly subtotal: number;
+  readonly shipping: number;
+  readonly tax: number;
+  readonly taxIncluded: boolean;
+}
+
+/**
+ * Figures what a refund pays back: each line's units at the price paid, their share of a tax
+ * added on top (none when prices include it), and the shipping when chosen. The cash-on-delivery
+ * fee is never paid back.
+ *
+ * @param order - The order's amounts.
+ * @param lines - Each refunded line's units, of how many, at what total.
+ * @param shipping - The shipping to pay back (0 for none).
+ * @returns The amount and the shipping within it, in minor units.
+ */
+export function calculateRefundAmount(
+  order: RefundableOrder,
+  lines: readonly {
+    readonly quantity: number;
+    readonly ofQuantity: number;
+    readonly lineTotal: number;
+  }[],
+  shipping: number,
+): { amount: number; shipping: number } {
+  const items = lines.reduce(
+    (sum, line) => sum + Math.round((line.lineTotal * line.quantity) / line.ofQuantity),
+    0,
+  );
+  const tax =
+    order.taxIncluded || order.subtotal === 0
+      ? 0
+      : Math.min(order.tax, Math.round((order.tax * items) / order.subtotal));
+  return { amount: items + tax + shipping, shipping };
+}
+
+/**
+ * Tells an order's payment status once refunds have paid back an amount.
+ *
+ * @param total - The order's total.
+ * @param refunded - What completed refunds paid back.
+ * @returns Refunded when all of it, partially refunded otherwise.
+ */
+export function describeRefundedPaymentStatus(total: number, refunded: number): PaymentStatus {
+  return refunded >= total ? 'refunded' : 'partially_refunded';
+}
 
 /** How much of an order has shipped (P4-07). */
 export const FULFILLMENT_STATUSES = ['unfulfilled', 'partial', 'fulfilled'] as const;

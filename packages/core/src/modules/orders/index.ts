@@ -21,18 +21,34 @@ export {
   type StoreOrder,
   type StoreOrderEvent,
   type StoreOrderFulfillment,
+  type StoreOrderRefund,
+  type StoreOrderReturn,
 } from './admin.ts';
 export {
   createOrderFulfillment,
   markFulfillmentDelivered,
   type OrderFulfillmentInput,
 } from './fulfillment.ts';
+export {
+  approveOrderReturn,
+  closeOrderReturn,
+  createOrderReturn,
+  rejectOrderReturn,
+  markOrderReturnReceived,
+  type OrderReturnInput,
+} from './returns.ts';
+export { createOrderRefund, resolveOrderRefund, type OrderRefundInput } from './refunds.ts';
 export { OrderError, type OrderErrorCode } from './errors.ts';
 export {
   CODE_LIFETIME_MINUTES,
   CODE_RESEND_SECONDS,
   MAX_CODE_ATTEMPTS,
   FULFILLMENT_STATUSES,
+  PAYMENT_STATUSES,
+  REFUND_METHODS,
+  REFUND_STATUSES,
+  RETURN_STATUSES,
+  calculateRefundAmount,
   ORDER_EVENT_KINDS,
   ORDER_STATUSES,
   PAYMENT_METHODS,
@@ -49,6 +65,10 @@ export {
   orderFulfillmentLines,
   orderFulfillments,
   orderLines,
+  orderRefundLines,
+  orderRefunds,
+  orderReturnLines,
+  orderReturns,
   orders,
   storeOrderCounters,
   type OrderAddress,

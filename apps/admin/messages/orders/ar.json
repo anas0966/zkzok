@@ -25,6 +25,8 @@
   "orders.method.bank_transfer": "تحويل بنكي",
   "orders.payment.pending": "غير مدفوع",
   "orders.payment.paid": "مدفوع",
+  "orders.payment.partially_refunded": "مسترد جزئيًا",
+  "orders.payment.refunded": "مسترد",
   "orders.status.unconfirmed": "للتأكيد",
   "orders.status.awaiting_payment": "بانتظار التحويل",
   "orders.status.confirmed": "مؤكَّد",
@@ -84,5 +86,13 @@
   "orders.event.cancelledAutomatically": "أُلغي تلقائيًا: لم يُؤكَّد أو يُدفع في وقته",
   "orders.event.note": "{actor}",
   "orders.event.fulfilled": "{actor} شحن عناصر",
-  "orders.event.delivered": "{actor} علّم شحنة مُسلَّمة"
+  "orders.event.delivered": "{actor} علّم شحنة مُسلَّمة",
+  "orders.event.returnCreated": "{actor} سجّل إرجاعًا",
+  "orders.event.returnApproved": "{actor} وافق على إرجاع",
+  "orders.event.returnDeclined": "{actor} رفض إرجاعًا",
+  "orders.event.returnReceived": "{actor} استلم إرجاعًا",
+  "orders.event.returnClosed": "{actor} أغلق إرجاعًا",
+  "orders.event.refundRequested": "{actor} سجّل استردادًا بانتظار الموافقة",
+  "orders.event.refunded": "{actor} سجّل استردادًا",
+  "orders.event.refundDeclined": "{actor} رفض استردادًا"
 }

@@ -63,7 +63,12 @@ export const ORDER_STATUS_VARIANTS = {
 } as const;
 
 /** The badge of each payment status. */
-export const PAYMENT_STATUS_VARIANTS = { pending: 'outline', paid: 'success' } as const;
+export const PAYMENT_STATUS_VARIANTS = {
+  pending: 'outline',
+  paid: 'success',
+  partially_refunded: 'outline',
+  refunded: 'outline',
+} as const;
 
 /**
  * Formats an order's amount in its currency.

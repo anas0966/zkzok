@@ -81,7 +81,7 @@ applyOnHandChange(tx: TenantTransaction, key: LevelKey, change: { readonly delta
 - **Returns:** The quantity after.
 - **Throws:** InventoryError `INSUFFICIENT_STOCK` (on `field`), `VALIDATION`.
 - **Calls:** —
-- **Called by:** [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.markTransferReceived`](inventory.md#marktransferreceived), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment)
+- **Called by:** [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.markTransferReceived`](inventory.md#marktransferreceived), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.markOrderReturnReceived`](orders.md#markorderreturnreceived)
 - **See:** `applyIncomingChange` — the quantity on its way.
 
 ### `buildVariantStockSum`
@@ -412,7 +412,7 @@ listStockLocationIds(tx: TenantTransaction, storeId: string, locationIds: readon
 - **Param `locationIds`:** Locations to check.
 - **Returns:** The ids among them that the store may hold stock in.
 - **Calls:** —
-- **Called by:** [`inventory.listStoreStock`](inventory.md#liststorestock), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment)
+- **Called by:** [`inventory.listStoreStock`](inventory.md#liststorestock), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.markOrderReturnReceived`](orders.md#markorderreturnreceived)
 
 ### `listStoreLocations`
 
