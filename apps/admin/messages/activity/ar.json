@@ -102,5 +102,7 @@
   "admin.activity.action.store.taxSettingsChanged": "غيّر حساب الضريبة في {store}",
   "admin.activity.action.order.markedPaid": "أكّد استلام تحويل الطلب {order} في {store}",
   "admin.activity.action.order.confirmed": "أكّد الطلب {order} يدويًا في {store}",
-  "admin.activity.action.order.cancelled": "ألغى الطلب {order} في {store}"
+  "admin.activity.action.order.cancelled": "ألغى الطلب {order} في {store}",
+  "admin.activity.action.order.fulfilled": "شحن عناصر من الطلب {order} في {store}",
+  "admin.activity.action.order.delivered": "علّم شحنة الطلب {order} مُسلَّمة في {store}"
 }

@@ -15,13 +15,20 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { stores } from '../stores/index.ts';
-import type { OrderEventKind, OrderStatus, PaymentMethod } from './rules.ts';
+import type {
+  FulfillmentStatus,
+  OrderEventKind,
+  OrderStatus,
+  PaymentMethod,
+  ShipmentStatus,
+} from './rules.ts';
 
 /** The address an order ships to, as the shopper typed it (checked). */
 export interface OrderAddress {
@@ -59,6 +66,11 @@ export const orders = pgTable(
     status: text('status').$type<OrderStatus>().notNull(),
     paymentMethod: text('payment_method').$type<PaymentMethod>().notNull(),
     paymentStatus: text('payment_status').$type<'pending' | 'paid'>().notNull().default('pending'),
+    /** How much has shipped (P4-07). */
+    fulfillmentStatus: text('fulfillment_status')
+      .$type<FulfillmentStatus>()
+      .notNull()
+      .default('unfulfilled'),
     currency: text('currency').notNull(),
     subtotal: bigint('subtotal', { mode: 'number' }).notNull(),
     shipping: bigint('shipping', { mode: 'number' }).notNull(),
@@ -89,6 +101,10 @@ export const orders = pgTable(
     ),
     check('orders_payment_method_check', sql`${table.paymentMethod} in ('cod', 'bank_transfer')`),
     check('orders_payment_status_check', sql`${table.paymentStatus} in ('pending', 'paid')`),
+    check(
+      'orders_fulfillment_status_check',
+      sql`${table.fulfillmentStatus} in ('unfulfilled', 'partial', 'fulfilled')`,
+    ),
     check(
       'orders_amounts_check',
       sql`${table.subtotal} >= 0 and ${table.shipping} >= 0 and ${table.codFee} >= 0 and ${table.tax} >= 0 and ${table.total} >= 0`,
@@ -208,11 +224,61 @@ export const orderEvents = pgTable(
     actorName: text('actor_name'),
     /** A note's text, or why an order was cancelled. */
     note: text('note'),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** The row's own time, not its transaction's: events of one change keep their order. */
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
   },
   (table) => [
     index('order_events_order_idx').on(table.orderId, table.createdAt),
     check('order_events_actor_check', sql`${table.actorType} in ('shopper', 'member', 'system')`),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/**
+ * A shipment of an order (P4-07): units of its lines sent from one location, with the
+ * carrier and tracking number typed by hand, then marked delivered.
+ */
+export const orderFulfillments = pgTable(
+  'order_fulfillments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ...createOrderRowColumns(),
+    /** The inventory's location it left from (read through its index). */
+    locationId: uuid('location_id').notNull(),
+    carrier: text('carrier'),
+    trackingNumber: text('tracking_number'),
+    status: text('status').$type<ShipmentStatus>().notNull().default('shipped'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('order_fulfillments_order_idx').on(table.orderId),
+    check('order_fulfillments_status_check', sql`${table.status} in ('shipped', 'delivered')`),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/** Units of an order line in a shipment. */
+export const orderFulfillmentLines = pgTable(
+  'order_fulfillment_lines',
+  {
+    fulfillmentId: uuid('fulfillment_id')
+      .notNull()
+      .references(() => orderFulfillments.id, { onDelete: 'cascade' }),
+    orderLineId: uuid('order_line_id')
+      .notNull()
+      .references(() => orderLines.id, { onDelete: 'cascade' }),
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => stores.id, { onDelete: 'restrict' }),
+    quantity: integer('quantity').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.fulfillmentId, table.orderLineId] }),
+    index('order_fulfillment_lines_line_idx').on(table.orderLineId),
+    check('order_fulfillment_lines_quantity_check', sql`${table.quantity} > 0`),
     ...createStoreScopedPolicies(table.storeId),
   ],
 ).enableRLS();

@@ -24,8 +24,17 @@ import {
   type OrderListPage,
   type StoreOrder,
   type StoreOrderEvent,
+  type StoreOrderFulfillment,
 } from './admin.ts';
-import { ORDER_EVENT_KINDS, ORDER_STATUSES, PAYMENT_METHODS, type OrderTotals } from './rules.ts';
+import { createOrderFulfillment, markFulfillmentDelivered } from './fulfillment.ts';
+import {
+  FULFILLMENT_STATUSES,
+  ORDER_EVENT_KINDS,
+  ORDER_STATUSES,
+  PAYMENT_METHODS,
+  SHIPMENT_STATUSES,
+  type OrderTotals,
+} from './rules.ts';
 import type { OrderAddress, OrderShippingRate } from './schema.ts';
 
 const OrderStatusEnum = builder.enumType('OrderStatus', { values: ORDER_STATUSES });
@@ -33,6 +42,10 @@ const PaymentMethodEnum = builder.enumType('PaymentMethod', { values: PAYMENT_ME
 const PaymentStatusEnum = builder.enumType('PaymentStatus', {
   values: ['pending', 'paid'] as const,
 });
+const FulfillmentStatusEnum = builder.enumType('FulfillmentStatus', {
+  values: FULFILLMENT_STATUSES,
+});
+const ShipmentStatusEnum = builder.enumType('ShipmentStatus', { values: SHIPMENT_STATUSES });
 const OrderListTabEnum = builder.enumType('OrderListTab', { values: ORDER_LIST_TABS });
 const OrderEventKindEnum = builder.enumType('OrderEventKind', { values: ORDER_EVENT_KINDS });
 const OrderEventActorEnum = builder.enumType('OrderEventActor', {
@@ -52,6 +65,7 @@ const OrderListItemType = builder.objectRef<OrderListItem>('OrderListItem').impl
     paymentMethod: t.expose('paymentMethod', { type: PaymentMethodEnum }),
     paymentStatus: t.expose('paymentStatus', { type: PaymentStatusEnum }),
     status: t.expose('status', { type: OrderStatusEnum }),
+    fulfillmentStatus: t.expose('fulfillmentStatus', { type: FulfillmentStatusEnum }),
   }),
 });
 
@@ -61,6 +75,7 @@ const OrderTabCountsType = builder.objectRef<OrderListPage['counts']>('OrderTabC
     all: t.exposeInt('all'),
     toConfirm: t.exposeInt('toConfirm'),
     unpaid: t.exposeInt('unpaid'),
+    unfulfilled: t.exposeInt('unfulfilled'),
     cancelled: t.exposeInt('cancelled'),
   }),
 });
@@ -124,6 +139,52 @@ const OrderLineType = builder.objectRef<StoreOrder['lines'][number]>('OrderLine'
     quantity: t.exposeInt('quantity'),
     unitPrice: t.expose('unitPrice', { type: 'MinorAmount' }),
     lineTotal: t.expose('lineTotal', { type: 'MinorAmount' }),
+    fulfilledQuantity: t.exposeInt('fulfilledQuantity'),
+  }),
+});
+
+const OrderFulfillmentLineType = builder
+  .objectRef<StoreOrderFulfillment['lines'][number]>('OrderFulfillmentLine')
+  .implement({
+    description: 'Units of an order line in a shipment.',
+    fields: (t) => ({
+      orderLineId: t.exposeID('orderLineId'),
+      quantity: t.exposeInt('quantity'),
+    }),
+  });
+
+const OrderFulfillmentType = builder
+  .objectRef<StoreOrderFulfillment>('OrderFulfillment')
+  .implement({
+    description: 'A shipment of an order from one location (P4-07).',
+    fields: (t) => ({
+      id: t.exposeID('id'),
+      locationId: t.exposeID('locationId'),
+      carrier: t.exposeString('carrier', { nullable: true }),
+      trackingNumber: t.exposeString('trackingNumber', { nullable: true }),
+      status: t.expose('status', { type: ShipmentStatusEnum }),
+      createdAt: t.expose('createdAt', { type: 'DateTime' }),
+      deliveredAt: t.expose('deliveredAt', { type: 'DateTime', nullable: true }),
+      lines: t.field({
+        type: [OrderFulfillmentLineType],
+        resolve: (shipment) => [...shipment.lines],
+      }),
+    }),
+  });
+
+const OrderFulfillmentLineInputType = builder.inputType('OrderFulfillmentLineInput', {
+  fields: (t) => ({
+    orderLineId: t.id({ required: true }),
+    quantity: t.int({ required: true }),
+  }),
+});
+
+const OrderFulfillmentInputType = builder.inputType('OrderFulfillmentInput', {
+  fields: (t) => ({
+    locationId: t.id({ required: true }),
+    lines: t.field({ type: [OrderFulfillmentLineInputType], required: true }),
+    carrier: t.string(),
+    trackingNumber: t.string(),
   }),
 });
 
@@ -157,6 +218,11 @@ const StoreOrderType = builder.objectRef<StoreOrder>('StoreOrder').implement({
     marketingConsent: t.exposeBoolean('marketingConsent'),
     locale: t.exposeString('locale'),
     lines: t.field({ type: [OrderLineType], resolve: (order) => [...order.lines] }),
+    fulfillmentStatus: t.expose('fulfillmentStatus', { type: FulfillmentStatusEnum }),
+    fulfillments: t.field({
+      type: [OrderFulfillmentType],
+      resolve: (order) => [...order.fulfillments],
+    }),
     events: t.field({ type: [OrderEventType], resolve: (order) => [...order.events] }),
     createdAt: t.expose('createdAt', { type: 'DateTime' }),
     confirmedAt: t.expose('confirmedAt', { type: 'DateTime', nullable: true }),
@@ -286,6 +352,68 @@ export function registerOrdersGraphql(): void {
             ),
           (order) => ({
             action: 'order.cancelled',
+            details: { orderNumber: String(order.number) },
+          }),
+        ),
+    }),
+    createOrderFulfillment: t.field({
+      type: StoreOrderType,
+      description: 'Ships units of a confirmed order from one of the store’s locations.',
+      authScopes: writeScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        orderId: t.arg.id({ required: true }),
+        input: t.arg({ type: OrderFulfillmentInputType, required: true }),
+      },
+      resolve: (_root, { storeId, orderId, input }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (database, userId) =>
+            createOrderFulfillment(
+              database,
+              { userId, name: requireViewer(context).viewer.name },
+              storeId,
+              orderId,
+              {
+                locationId: input.locationId,
+                lines: input.lines.map((line) => ({
+                  orderLineId: line.orderLineId,
+                  quantity: line.quantity,
+                })),
+                ...(input.carrier ? { carrier: input.carrier } : {}),
+                ...(input.trackingNumber ? { trackingNumber: input.trackingNumber } : {}),
+              },
+            ),
+          (order) => ({
+            action: 'order.fulfilled',
+            details: { orderNumber: String(order.number) },
+          }),
+        ),
+    }),
+    markFulfillmentDelivered: t.field({
+      type: StoreOrderType,
+      description: 'Marks a shipment delivered; a cash-on-delivery order delivered whole is paid.',
+      authScopes: writeScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        orderId: t.arg.id({ required: true }),
+        fulfillmentId: t.arg.id({ required: true }),
+      },
+      resolve: (_root, { storeId, orderId, fulfillmentId }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (database, userId) =>
+            markFulfillmentDelivered(
+              database,
+              { userId, name: requireViewer(context).viewer.name },
+              storeId,
+              orderId,
+              fulfillmentId,
+            ),
+          (order) => ({
+            action: 'order.delivered',
             details: { orderNumber: String(order.number) },
           }),
         ),

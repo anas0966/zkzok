@@ -236,6 +236,7 @@
   "admin.inventory.reasons.transfer_out": "Transfer out",
   "admin.inventory.reasons.transfer_in": "Transfer in",
   "admin.inventory.reasons.transfer_cancelled": "Transfer cancelled",
+  "admin.inventory.reasons.fulfilled": "Shipped in an order",
   "admin.inventory.history.title": "History · {name}",
   "admin.inventory.history.when": "When",
   "admin.inventory.history.item": "Item",

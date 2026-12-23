@@ -26,7 +26,11 @@ import {
 import { z } from 'zod';
 import { recordOutboxEvent } from '../events/index.ts';
 import { releaseOrderStock } from '../inventory/index.ts';
-import { resolveStoreAreaScope, type RequiredAccess } from '../permissions/index.ts';
+import {
+  resolveStoreAreaScope,
+  type RequiredAccess,
+  type StoreAreaScope,
+} from '../permissions/index.ts';
 import { OrderError } from './errors.ts';
 import {
   CANCELLABLE_STATUSES,
@@ -34,7 +38,9 @@ import {
   MAX_ORDER_NOTE_LENGTH,
   PAYMENT_METHODS,
   describeOrderTotals,
+  type FulfillmentStatus,
   type OrderEventKind,
+  type ShipmentStatus,
   type OrderStatus,
   type OrderTotals,
   type PaymentMethod,
@@ -43,6 +49,8 @@ import {
   orderAllocations,
   orderConfirmationCodes,
   orderEvents,
+  orderFulfillmentLines,
+  orderFulfillments,
   orderLines,
   orders,
   type OrderAddress,
@@ -51,7 +59,7 @@ import {
 import { recordOrderEvent, type OrderActor } from './timeline.ts';
 
 /** The list's tabs (screen 14). */
-export const ORDER_LIST_TABS = ['all', 'toConfirm', 'unpaid', 'cancelled'] as const;
+export const ORDER_LIST_TABS = ['all', 'toConfirm', 'unpaid', 'unfulfilled', 'cancelled'] as const;
 export type OrderListTab = (typeof ORDER_LIST_TABS)[number];
 
 /** The most orders a page lists. */
@@ -82,6 +90,7 @@ export interface OrderListItem {
   readonly paymentMethod: PaymentMethod;
   readonly paymentStatus: 'pending' | 'paid';
   readonly status: OrderStatus;
+  readonly fulfillmentStatus: FulfillmentStatus;
 }
 
 /** A page of the list, with each tab's count. */
@@ -128,11 +137,28 @@ export interface StoreOrder {
     readonly quantity: number;
     readonly unitPrice: number;
     readonly lineTotal: number;
+    /** Units shipped so far (P4-07). */
+    readonly fulfilledQuantity: number;
   }[];
+  readonly fulfillmentStatus: FulfillmentStatus;
+  /** Its shipments, oldest first (P4-07). */
+  readonly fulfillments: readonly StoreOrderFulfillment[];
   readonly events: readonly StoreOrderEvent[];
   readonly createdAt: Date;
   readonly confirmedAt: Date | null;
   readonly cancelledAt: Date | null;
+}
+
+/** A shipment of an order, as the admin shows it. */
+export interface StoreOrderFulfillment {
+  readonly id: string;
+  readonly locationId: string;
+  readonly carrier: string | null;
+  readonly trackingNumber: string | null;
+  readonly status: ShipmentStatus;
+  readonly createdAt: Date;
+  readonly deliveredAt: Date | null;
+  readonly lines: readonly { readonly orderLineId: string; readonly quantity: number }[];
 }
 
 /** A member acting on an order. */
@@ -154,12 +180,12 @@ type OrderRow = typeof orders.$inferSelect;
  * @throws OrderError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
  * @see resolveStoreAreaScope - the access check.
  */
-async function requireOrdersAccess(
+export async function requireOrdersAccess(
   client: DatabaseClient,
   userId: string,
   storeId: string,
   required: RequiredAccess,
-) {
+): Promise<StoreAreaScope['context']> {
   const scope = await resolveStoreAreaScope(client, userId, storeId, 'orders', required);
   if (typeof scope === 'string')
     throw new OrderError(scope === 'ARCHIVED' ? 'INVALID_STATE' : scope);
@@ -180,6 +206,8 @@ function buildTabCondition(tab: OrderListTab): SQL | undefined {
       return eq(orders.status, 'unconfirmed');
     case 'unpaid':
       return and(eq(orders.paymentStatus, 'pending'), ne(orders.status, 'cancelled'));
+    case 'unfulfilled':
+      return and(eq(orders.status, 'confirmed'), ne(orders.fulfillmentStatus, 'fulfilled'));
     case 'cancelled':
       return eq(orders.status, 'cancelled');
   }
@@ -254,13 +282,15 @@ export async function listStoreOrders(
           Number,
         ),
         unpaid: sql<number>`count(*) filter (where ${buildTabCondition('unpaid')})`.mapWith(Number),
+        unfulfilled:
+          sql<number>`count(*) filter (where ${buildTabCondition('unfulfilled')})`.mapWith(Number),
         cancelled: sql<number>`count(*) filter (where ${buildTabCondition('cancelled')})`.mapWith(
           Number,
         ),
       })
       .from(orders)
       .where(filters);
-    const counts = tally ?? { all: 0, toConfirm: 0, unpaid: 0, cancelled: 0 };
+    const counts = tally ?? { all: 0, toConfirm: 0, unpaid: 0, unfulfilled: 0, cancelled: 0 };
     const total = counts[tab];
     return {
       items: rows.map((row) => ({
@@ -274,6 +304,7 @@ export async function listStoreOrders(
         paymentMethod: row.paymentMethod,
         paymentStatus: row.paymentStatus,
         status: row.status,
+        fulfillmentStatus: row.fulfillmentStatus,
       })),
       total,
       page,
@@ -292,7 +323,10 @@ export async function listStoreOrders(
  * @returns The order.
  * @throws OrderError `NOT_FOUND`.
  */
-async function readStoreOrder(tx: TenantTransaction, orderId: string): Promise<StoreOrder> {
+export async function collectStoreOrder(
+  tx: TenantTransaction,
+  orderId: string,
+): Promise<StoreOrder> {
   if (!z.uuid().safeParse(orderId).success) throw new OrderError('NOT_FOUND');
   const [order] = await tx.select().from(orders).where(eq(orders.id, orderId));
   if (!order) throw new OrderError('NOT_FOUND');
@@ -301,6 +335,23 @@ async function readStoreOrder(tx: TenantTransaction, orderId: string): Promise<S
     .from(orderLines)
     .where(eq(orderLines.orderId, orderId))
     .orderBy(asc(orderLines.position));
+  const shipments = await tx
+    .select()
+    .from(orderFulfillments)
+    .where(eq(orderFulfillments.orderId, orderId))
+    .orderBy(asc(orderFulfillments.createdAt), asc(orderFulfillments.id));
+  const shipped =
+    shipments.length === 0
+      ? []
+      : await tx
+          .select()
+          .from(orderFulfillmentLines)
+          .where(
+            inArray(
+              orderFulfillmentLines.fulfillmentId,
+              shipments.map((shipment) => shipment.id),
+            ),
+          );
   const events = await tx
     .select()
     .from(orderEvents)
@@ -329,6 +380,22 @@ async function readStoreOrder(tx: TenantTransaction, orderId: string): Promise<S
       quantity: line.quantity,
       unitPrice: line.unitPrice,
       lineTotal: line.lineTotal,
+      fulfilledQuantity: shipped
+        .filter((item) => item.orderLineId === line.id)
+        .reduce((sum, item) => sum + item.quantity, 0),
+    })),
+    fulfillmentStatus: order.fulfillmentStatus,
+    fulfillments: shipments.map((shipment) => ({
+      id: shipment.id,
+      locationId: shipment.locationId,
+      carrier: shipment.carrier,
+      trackingNumber: shipment.trackingNumber,
+      status: shipment.status,
+      createdAt: shipment.createdAt,
+      deliveredAt: shipment.deliveredAt,
+      lines: shipped
+        .filter((item) => item.fulfillmentId === shipment.id)
+        .map((item) => ({ orderLineId: item.orderLineId, quantity: item.quantity })),
     })),
     events: events.map((event) => ({
       id: event.id,
@@ -361,7 +428,7 @@ export async function findStoreOrder(
   orderId: string,
 ): Promise<StoreOrder> {
   const context = await requireOrdersAccess(client, userId, storeId, 'view');
-  return runInTenantContext(client, context, (tx) => readStoreOrder(tx, orderId));
+  return runInTenantContext(client, context, (tx) => collectStoreOrder(tx, orderId));
 }
 
 /**
@@ -387,6 +454,8 @@ async function applyOrderChange(
   orderId: string,
   change: {
     readonly from: readonly OrderStatus[];
+    /** Whether only an order with nothing shipped may change (a cancellation, P4-07). */
+    readonly unshippedOnly?: boolean;
     readonly set: Partial<typeof orders.$inferInsert>;
     readonly kind: OrderEventKind;
     readonly actor: OrderActor;
@@ -399,7 +468,13 @@ async function applyOrderChange(
     const [changed] = await tx
       .update(orders)
       .set(change.set)
-      .where(and(eq(orders.id, orderId), inArray(orders.status, [...change.from])))
+      .where(
+        and(
+          eq(orders.id, orderId),
+          inArray(orders.status, [...change.from]),
+          change.unshippedOnly ? eq(orders.fulfillmentStatus, 'unfulfilled') : undefined,
+        ),
+      )
       .returning();
     if (!changed) {
       const [exists] = await tx
@@ -416,7 +491,7 @@ async function applyOrderChange(
       actor: change.actor,
       note: change.note ?? null,
     });
-    return readStoreOrder(tx, orderId);
+    return collectStoreOrder(tx, orderId);
   });
 }
 
@@ -506,6 +581,7 @@ async function applyOrderCancellation(
 ): Promise<StoreOrder> {
   return applyOrderChange(client, context, orderId, {
     from: CANCELLABLE_STATUSES,
+    unshippedOnly: true,
     set: { status: 'cancelled', cancelledAt: new Date() },
     kind: 'cancelled',
     actor: cancellation.actor,
@@ -584,7 +660,7 @@ export async function addOrderNote(
     throw new OrderError('VALIDATION', 'note');
   const context = await requireOrdersAccess(client, member.userId, storeId, 'edit');
   return runInTenantContext(client, context, async (tx) => {
-    await readStoreOrder(tx, orderId);
+    await collectStoreOrder(tx, orderId);
     await recordOrderEvent(tx, {
       orderId,
       storeId,
@@ -592,7 +668,7 @@ export async function addOrderNote(
       actor: { type: 'member', ...member },
       note: text,
     });
-    return readStoreOrder(tx, orderId);
+    return collectStoreOrder(tx, orderId);
   });
 }
 

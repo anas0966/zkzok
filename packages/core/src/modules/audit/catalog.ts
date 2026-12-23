@@ -25,6 +25,8 @@ export const AUDIT_ACTIONS = [
   'order.markedPaid',
   'order.confirmed',
   'order.cancelled',
+  'order.fulfilled',
+  'order.delivered',
   'role.created',
   'role.updated',
   'role.deleted',

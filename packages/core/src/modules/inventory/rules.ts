@@ -23,7 +23,12 @@ export type AdjustmentReason = (typeof ADJUSTMENT_REASONS)[number];
 
 /** Why stock moved: an adjustment, or one side of a transfer. */
 export type MovementReason =
-  AdjustmentReason | 'transfer_out' | 'transfer_in' | 'transfer_cancelled';
+  | AdjustmentReason
+  | 'transfer_out'
+  | 'transfer_in'
+  | 'transfer_cancelled'
+  // An order's units shipped from the location (P4-07).
+  | 'fulfilled';
 
 /** Where a transfer is. */
 export const TRANSFER_STATUSES = ['draft', 'in_transit', 'received', 'cancelled'] as const;

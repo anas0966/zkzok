@@ -481,6 +481,12 @@ enum FieldRequirement {
   required
 }
 
+enum FulfillmentStatus {
+  fulfilled
+  partial
+  unfulfilled
+}
+
 enum FulfilmentRule {
   closest
   priority
@@ -898,6 +904,7 @@ enum MovementReason {
   correction
   count
   damaged
+  fulfilled
   other
   received
   returned
@@ -956,6 +963,9 @@ type Mutation {
 
   """Creates a menu; a header menu takes the header from any other."""
   createMenu(input: MenuInput!, storeId: ID!): Menu!
+
+  """Ships units of a confirmed order from one of the store’s locations."""
+  createOrderFulfillment(input: OrderFulfillmentInput!, orderId: ID!, storeId: ID!): StoreOrder!
   createProduct(input: ProductInput!, storeId: ID!): Product!
 
   """Creates a redirect; a taken old path is refused (`PATH_TAKEN`)."""
@@ -1016,6 +1026,11 @@ type Mutation {
   importRedirects(rows: [RedirectInput!]!, storeId: ID!): RedirectImportReport!
   inviteTeamMember(accountId: ID!, input: InviteTeamMemberInput!): TeamInvitation!
   linkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
+
+  """
+  Marks a shipment delivered; a cash-on-delivery order delivered whole is paid.
+  """
+  markFulfillmentDelivered(fulfillmentId: ID!, orderId: ID!, storeId: ID!): StoreOrder!
 
   """Marks a bank-transfer order paid once the money arrived."""
   markOrderPaid(orderId: ID!, storeId: ID!): StoreOrder!
@@ -1194,13 +1209,46 @@ enum OrderEventKind {
   cancelled
   confirmedByCode
   confirmedManually
+  delivered
+  fulfilled
   markedPaid
   note
   placed
 }
 
+"""A shipment of an order from one location (P4-07)."""
+type OrderFulfillment {
+  carrier: String
+  createdAt: DateTime!
+  deliveredAt: DateTime
+  id: ID!
+  lines: [OrderFulfillmentLine!]!
+  locationId: ID!
+  status: ShipmentStatus!
+  trackingNumber: String
+}
+
+input OrderFulfillmentInput {
+  carrier: String
+  lines: [OrderFulfillmentLineInput!]!
+  locationId: ID!
+  trackingNumber: String
+}
+
+"""Units of an order line in a shipment."""
+type OrderFulfillmentLine {
+  orderLineId: ID!
+  quantity: Int!
+}
+
+input OrderFulfillmentLineInput {
+  orderLineId: ID!
+  quantity: Int!
+}
+
 """A line as it was sold."""
 type OrderLine {
+  fulfilledQuantity: Int!
   id: ID!
   lineTotal: MinorAmount!
   productTitle: String!
@@ -1225,6 +1273,7 @@ type OrderListItem {
   createdAt: DateTime!
   currency: String!
   customerName: String!
+  fulfillmentStatus: FulfillmentStatus!
   id: ID!
   number: Int!
   paymentMethod: PaymentMethod!
@@ -1248,6 +1297,7 @@ enum OrderListTab {
   all
   cancelled
   toConfirm
+  unfulfilled
   unpaid
 }
 
@@ -1270,6 +1320,7 @@ type OrderTabCounts {
   all: Int!
   cancelled: Int!
   toConfirm: Int!
+  unfulfilled: Int!
   unpaid: Int!
 }
 
@@ -1834,6 +1885,11 @@ enum SetupStep {
   plan
 }
 
+enum ShipmentStatus {
+  delivered
+  shipped
+}
+
 """
 A delivery option of a zone, with its price and conditions (screen 121).
 """
@@ -2042,6 +2098,8 @@ type StoreOrder {
   currency: String!
   email: String
   events: [OrderEvent!]!
+  fulfillmentStatus: FulfillmentStatus!
+  fulfillments: [OrderFulfillment!]!
   id: ID!
   lines: [OrderLine!]!
   locale: String!

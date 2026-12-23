@@ -33,8 +33,35 @@ export const ORDER_EVENT_KINDS = [
   'markedPaid',
   'cancelled',
   'note',
+  'fulfilled',
+  'delivered',
 ] as const;
 export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
+
+/** How much of an order has shipped (P4-07). */
+export const FULFILLMENT_STATUSES = ['unfulfilled', 'partial', 'fulfilled'] as const;
+export type FulfillmentStatus = (typeof FULFILLMENT_STATUSES)[number];
+
+/** Where a shipment is: on its way, or handed to the customer. */
+export const SHIPMENT_STATUSES = ['shipped', 'delivered'] as const;
+export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
+
+/** The longest carrier name and tracking number. */
+export const MAX_TRACKING_LENGTH = 100;
+
+/**
+ * Tells how much of an order has shipped, from each line's ordered and shipped units.
+ *
+ * @param lines - Each line's units, and how many have shipped.
+ * @returns Unfulfilled, partial or fulfilled.
+ */
+export function describeFulfillmentStatus(
+  lines: readonly { readonly quantity: number; readonly fulfilledQuantity: number }[],
+): FulfillmentStatus {
+  const shipped = lines.reduce((sum, line) => sum + line.fulfilledQuantity, 0);
+  if (shipped === 0) return 'unfulfilled';
+  return lines.every((line) => line.fulfilledQuantity >= line.quantity) ? 'fulfilled' : 'partial';
+}
 
 /** The statuses an order may be cancelled from (fulfilled orders are returned, P4-07). */
 export const CANCELLABLE_STATUSES: readonly OrderStatus[] = [

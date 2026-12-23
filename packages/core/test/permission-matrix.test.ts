@@ -174,6 +174,8 @@ const MUTATION_SCOPES: Record<string, string> = {
   confirmOrderManually: 'store:orders:edit',
   cancelOrder: 'store:orders:edit',
   addOrderNote: 'store:orders:edit',
+  createOrderFulfillment: 'store:orders:edit',
+  markFulfillmentDelivered: 'store:orders:edit',
   saveStoreCheckoutSettings: 'store:settings:edit',
   setPrimaryStoreDomain: 'store:settings:edit',
   removeStoreDomain: 'store:settings:edit',

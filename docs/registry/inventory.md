@@ -81,7 +81,7 @@ applyOnHandChange(tx: TenantTransaction, key: LevelKey, change: { readonly delta
 - **Returns:** The quantity after.
 - **Throws:** InventoryError `INSUFFICIENT_STOCK` (on `field`), `VALIDATION`.
 - **Calls:** —
-- **Called by:** [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.markTransferReceived`](inventory.md#marktransferreceived)
+- **Called by:** [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.markTransferReceived`](inventory.md#marktransferreceived), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment)
 - **See:** `applyIncomingChange` — the quantity on its way.
 
 ### `buildVariantStockSum`
@@ -107,7 +107,7 @@ Units a shopper or order can still take: on hand less what is reserved, never be
 calculateAvailable(level: { readonly onHand: number; readonly reserved: number; }): number
 ```
 
-- **File:** `packages/core/src/modules/inventory/rules.ts:57`
+- **File:** `packages/core/src/modules/inventory/rules.ts:62`
 - **Param `level`:** On hand and reserved.
 - **Returns:** The available units.
 - **Calls:** —
@@ -121,7 +121,7 @@ The share of a location's capacity in use, as a whole percentage.
 calculateCapacityPercent(units: number, capacity: number | null): number | null
 ```
 
-- **File:** `packages/core/src/modules/inventory/rules.ts:71`
+- **File:** `packages/core/src/modules/inventory/rules.ts:76`
 - **Param `units`:** Units on hand there.
 - **Param `capacity`:** Its capacity in units, if known.
 - **Returns:** 0 to 100 (or more when over capacity), or `null` without a capacity.
@@ -136,7 +136,7 @@ Tells where a variant's stock stands: `out` at zero, `low` at or below its alert
 calculateStockStatus(available: number, variant: { readonly trackQuantity: boolean; readonly lowStockThreshold: number }): StockStatus
 ```
 
-- **File:** `packages/core/src/modules/inventory/rules.ts:90`
+- **File:** `packages/core/src/modules/inventory/rules.ts:95`
 - **Param `available`:** Units available.
 - **Param `variant`:** Whether stock is counted, and the variant's low-stock alert level.
 - **Param `variant.trackQuantity`:** Whether stock is counted.
@@ -412,7 +412,7 @@ listStockLocationIds(tx: TenantTransaction, storeId: string, locationIds: readon
 - **Param `locationIds`:** Locations to check.
 - **Returns:** The ids among them that the store may hold stock in.
 - **Calls:** —
-- **Called by:** [`inventory.listStoreStock`](inventory.md#liststorestock)
+- **Called by:** [`inventory.listStoreStock`](inventory.md#liststorestock), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment)
 
 ### `listStoreLocations`
 
@@ -580,7 +580,7 @@ Registers the inventory module's types and fields on the shared builder.
 registerInventoryGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/inventory/graphql.ts:498`
+- **File:** `packages/core/src/modules/inventory/graphql.ts:499`
 - **Returns:** Nothing; the schema is built once by `createGraphqlSchema`.
 - **Calls:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`core.removeNullFields`](core.md#removenullfields), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.cancelTransfer`](inventory.md#canceltransfer), [`inventory.connectInventoryToCatalog`](inventory.md#connectinventorytocatalog), [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.findLocation`](inventory.md#findlocation), [`inventory.findStoreInventorySettings`](inventory.md#findstoreinventorysettings), [`inventory.findTransfer`](inventory.md#findtransfer), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listLocationStock`](inventory.md#listlocationstock), [`inventory.listLocations`](inventory.md#listlocations), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.markTransferReceived`](inventory.md#marktransferreceived), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sendTransfer`](inventory.md#sendtransfer), [`inventory.setLocationArchived`](inventory.md#setlocationarchived), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateLocation`](inventory.md#updatelocation), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

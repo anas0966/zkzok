@@ -212,11 +212,11 @@ describe('the order’s actions', () => {
     expect((await findStoreOrder(client, viewer, shop.storeId, order.id)).lines).toHaveLength(1);
     const member = { userId: viewer, name: 'Support' };
     for (const work of [
-      cancelOrder(client, member, shop.storeId, order.id, ''),
-      confirmOrderManually(client, member, shop.storeId, order.id),
-      addOrderNote(client, member, shop.storeId, order.id, 'hi'),
+      () => cancelOrder(client, member, shop.storeId, order.id, ''),
+      () => confirmOrderManually(client, member, shop.storeId, order.id),
+      () => addOrderNote(client, member, shop.storeId, order.id, 'hi'),
     ]) {
-      expect((await catchOrderError(work))[0]).toBe('FORBIDDEN');
+      expect((await catchOrderError(work()))[0]).toBe('FORBIDDEN');
     }
     const other = await createOrderShop();
     expect(

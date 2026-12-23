@@ -236,6 +236,7 @@
   "admin.inventory.reasons.transfer_out": "تحويل صادر",
   "admin.inventory.reasons.transfer_in": "تحويل وارد",
   "admin.inventory.reasons.transfer_cancelled": "إلغاء تحويل",
+  "admin.inventory.reasons.fulfilled": "شُحن في طلب",
   "admin.inventory.history.title": "السجل · {name}",
   "admin.inventory.history.when": "الوقت",
   "admin.inventory.history.item": "الصنف",

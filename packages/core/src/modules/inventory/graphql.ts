@@ -84,6 +84,7 @@ const MovementReasonEnum = builder.enumType('MovementReason', {
     'transfer_out',
     'transfer_in',
     'transfer_cancelled',
+    'fulfilled',
   ] as const satisfies readonly MovementReason[],
 });
 const TransferStatusEnum = builder.enumType('TransferStatus', { values: TRANSFER_STATUSES });

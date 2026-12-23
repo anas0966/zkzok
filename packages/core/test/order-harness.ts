@@ -172,20 +172,39 @@ export function buildShopOrderInput(
 }
 
 /**
- * Reads the shirt's reserved units in a shop.
+ * Reads the shirt's stock in a shop: on hand and reserved, over its locations.
  *
  * @param shop - The shop.
- * @returns The reserved units.
+ * @returns The units.
  */
-export async function readShopShirtReserved(shop: OrderShop): Promise<number> {
+export async function readShopShirtLevel(
+  shop: OrderShop,
+): Promise<{ onHand: number; reserved: number }> {
   const rows = await runInTenantContext(
     client,
     { storeId: shop.storeId, accountId: shop.accountId },
     (tx) =>
       tx
-        .select({ reserved: inventoryLevels.reserved })
+        .select({ onHand: inventoryLevels.onHand, reserved: inventoryLevels.reserved })
         .from(inventoryLevels)
         .where(eq(inventoryLevels.variantId, shop.shirt)),
   );
-  return rows.reduce((total, row) => total + row.reserved, 0);
+  return rows.reduce(
+    (total, row) => ({
+      onHand: total.onHand + row.onHand,
+      reserved: total.reserved + row.reserved,
+    }),
+    { onHand: 0, reserved: 0 },
+  );
+}
+
+/**
+ * Reads the shirt's reserved units in a shop.
+ *
+ * @param shop - The shop.
+ * @returns The reserved units.
+ * @see readShopShirtLevel - on hand too.
+ */
+export async function readShopShirtReserved(shop: OrderShop): Promise<number> {
+  return (await readShopShirtLevel(shop)).reserved;
 }

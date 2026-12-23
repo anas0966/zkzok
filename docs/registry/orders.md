@@ -2,7 +2,7 @@
 
 # Module `orders`
 
-24 functions · calls into: cart, checkout, core, db, events, inventory, notifications, online-store, stores
+29 functions · calls into: cart, checkout, core, db, events, inventory, notifications, online-store, permissions, stores
 
 ### `addOrderNote`
 
@@ -12,7 +12,7 @@ Writes a team note in an order's timeline; the shopper never sees it.
 addOrderNote(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, note: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:575`
+- **File:** `packages/core/src/modules/orders/admin.ts:651`
 - **Param `client`:** The database client.
 - **Param `member`:** Who writes it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -20,7 +20,7 @@ addOrderNote(client: DatabaseClient, member: OrderMember, storeId: string, order
 - **Param `note`:** The note (1 to 2000 characters).
 - **Returns:** The order.
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` (`note`).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.recordOrderEvent`](orders.md#recordorderevent)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.collectStoreOrder`](orders.md#collectstoreorder), [`orders.recordOrderEvent`](orders.md#recordorderevent), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
 - **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
 
 ### `calculateCheckoutQuote`
@@ -50,7 +50,7 @@ Calculates an order's amounts: the tax at the region's rate, taken out of prices
 calculateOrderTotals(input: { readonly subtotal: number; readonly shipping: number; readonly codFee: number; readonly taxRateBasisPoints: number | null; readonly pricesIncludeTax: boolean; readonly chargeTaxOnShipping: boolean; }): OrderTotals
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:247`
+- **File:** `packages/core/src/modules/orders/rules.ts:274`
 - **Param `input`:** The amounts and the tax settings.
 - **Param `input.subtotal`:** The lines' total.
 - **Param `input.shipping`:** The chosen rate's price.
@@ -71,7 +71,7 @@ Cancels the orders whose time ran out, across stores (P4-06): cash-on-delivery o
 cancelExpiredOrders(client: DatabaseClient): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:609`
+- **File:** `packages/core/src/modules/orders/admin.ts:685`
 - **Param `client`:** The database client (app role).
 - **Returns:** How many orders were cancelled.
 - **Calls:** —
@@ -86,7 +86,7 @@ Cancels one of the store's orders with a reason; its reserved units go back on s
 cancelOrder(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, reason: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:548`
+- **File:** `packages/core/src/modules/orders/admin.ts:624`
 - **Param `client`:** The database client.
 - **Param `member`:** Who cancels it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -94,8 +94,24 @@ cancelOrder(client: DatabaseClient, member: OrderMember, storeId: string, orderI
 - **Param `reason`:** Why (up to 500 characters; may be empty).
 - **Returns:** The order.
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` (`reason`), `INVALID_STATE`.
-- **Calls:** —
+- **Calls:** [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
 - **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
+
+### `collectStoreOrder`
+
+Reads an order with its lines and timeline (oldest event first).
+
+```ts
+collectStoreOrder(tx: TenantTransaction, orderId: string): Promise<StoreOrder>
+```
+
+- **File:** `packages/core/src/modules/orders/admin.ts:326`
+- **Param `tx`:** The store's transaction.
+- **Param `orderId`:** The order.
+- **Returns:** The order.
+- **Throws:** OrderError `NOT_FOUND`.
+- **Calls:** [`orders.describeOrderTotals`](orders.md#describeordertotals)
+- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered)
 
 ### `confirmOrderManually`
 
@@ -105,14 +121,14 @@ Confirms a cash-on-delivery order by hand, without the shopper's code (after a c
 confirmOrderManually(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:466`
+- **File:** `packages/core/src/modules/orders/admin.ts:541`
 - **Param `client`:** The database client.
 - **Param `member`:** Who confirms it (needs orders: edit).
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (not waiting for its code).
-- **Calls:** [`events.recordOutboxEvent`](events.md#recordoutboxevent)
+- **Calls:** [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
 - **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
 
 ### `confirmOrderWithCode`
@@ -141,7 +157,7 @@ Makes a cash-on-delivery code: 6 random digits.
 createConfirmationCode(): string
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:281`
+- **File:** `packages/core/src/modules/orders/rules.ts:308`
 - **Returns:** The code, sent to the shopper and never kept.
 - **Calls:** —
 - **Called by:** —
@@ -166,6 +182,25 @@ createOrder(deps: OrderDependencies, storeId: string, cartToken: string | null, 
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `calculateCheckoutQuote` — the same plan, shown before.
 
+### `createOrderFulfillment`
+
+Ships units of a confirmed order from one of the store's locations: each line up to what is left to ship; a counted line's units leave that location's stock (a `fulfilled` movement) and their reservation is lifted; the order's fulfilment status follows, and `order.fulfilled` is recorded.
+
+```ts
+createOrderFulfillment(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, input: OrderFulfillmentInput): Promise<StoreOrder>
+```
+
+- **File:** `packages/core/src/modules/orders/fulfillment.ts:110`
+- **Param `client`:** The database client.
+- **Param `member`:** Who ships (needs orders: edit).
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Param `input`:** The location, the units per line, and the carrier and tracking number.
+- **Returns:** The order.
+- **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`; `VALIDATION` naming the field (`locationId` for a location not the store's, `lines` for more than is left); `INVALID_STATE` (not confirmed); `OUT_OF_STOCK` naming the variant (not enough there).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`inventory.applyOnHandChange`](inventory.md#applyonhandchange), [`inventory.listStockLocationIds`](inventory.md#liststocklocationids), [`orders.collectStoreOrder`](orders.md#collectstoreorder), [`orders.describeFulfillmentStatus`](orders.md#describefulfillmentstatus), [`orders.recordOrderEvent`](orders.md#recordorderevent), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
+- **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
+
 ### `createOrderKeys`
 
 Derives the checkout's keys from the server's secret: one for cash-on-delivery codes, one for tracking tokens, each good for nothing else.
@@ -189,13 +224,27 @@ Makes an order's tracking token: an HMAC of its id under the server's key, so th
 createTrackingToken(key: Buffer, orderId: string): string
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:329`
+- **File:** `packages/core/src/modules/orders/rules.ts:356`
 - **Param `key`:** The server's tracking key.
 - **Param `orderId`:** The order.
 - **Returns:** The token, 43 characters of base64url.
 - **Calls:** —
 - **Called by:** [`orders.createOrder`](orders.md#createorder)
 - **See:** `hashTrackingToken` — what the database keeps.
+
+### `describeFulfillmentStatus`
+
+Tells how much of an order has shipped, from each line's ordered and shipped units.
+
+```ts
+describeFulfillmentStatus(lines: readonly { readonly quantity: number; readonly fulfilledQuantity: number }[]): FulfillmentStatus
+```
+
+- **File:** `packages/core/src/modules/orders/rules.ts:58`
+- **Param `lines`:** Each line's units, and how many have shipped.
+- **Returns:** Unfulfilled, partial or fulfilled.
+- **Calls:** —
+- **Called by:** [`orders.createOrderFulfillment`](orders.md#createorderfulfillment)
 
 ### `describeOrderTotals`
 
@@ -205,11 +254,11 @@ Reads an order's amounts from its row.
 describeOrderTotals(order: OrderTotals): OrderTotals
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:349`
+- **File:** `packages/core/src/modules/orders/rules.ts:376`
 - **Param `order`:** The order's amounts as saved.
 - **Returns:** The totals.
 - **Calls:** —
-- **Called by:** [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken)
+- **Called by:** [`orders.collectStoreOrder`](orders.md#collectstoreorder), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken)
 
 ### `findStoreOrder`
 
@@ -219,14 +268,14 @@ Reads one of the store's orders with its lines and timeline (screen 17).
 findStoreOrder(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:357`
+- **File:** `packages/core/src/modules/orders/admin.ts:424`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs orders: view).
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.collectStoreOrder`](orders.md#collectstoreorder), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
 - **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
 
 ### `hashConfirmationCode`
@@ -237,7 +286,7 @@ Keeps a code as an HMAC bound to its order, under the server's key.
 hashConfirmationCode(key: Buffer, orderId: string, code: string): string
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:293`
+- **File:** `packages/core/src/modules/orders/rules.ts:320`
 - **Param `key`:** The server's code key.
 - **Param `orderId`:** The order.
 - **Param `code`:** The code (Arabic digits accepted).
@@ -253,7 +302,7 @@ Takes a tracking token's fingerprint, by which the order is found.
 hashTrackingToken(token: string): string
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:339`
+- **File:** `packages/core/src/modules/orders/rules.ts:366`
 - **Param `token`:** The token.
 - **Returns:** SHA-256 in hex.
 - **Calls:** —
@@ -267,7 +316,7 @@ Tells, in constant time, whether a typed code is the order's.
 isConfirmationCodeMatch(key: Buffer, orderId: string, code: string, hash: string): boolean
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:308`
+- **File:** `packages/core/src/modules/orders/rules.ts:335`
 - **Param `key`:** The server's code key.
 - **Param `orderId`:** The order.
 - **Param `code`:** The typed code.
@@ -284,14 +333,33 @@ Lists the store's orders, newest first: a tab (all, to confirm, unpaid, cancelle
 listStoreOrders(client: DatabaseClient, userId: string, storeId: string, query: OrderListQuery = {}): Promise<OrderListPage>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:223`
+- **File:** `packages/core/src/modules/orders/admin.ts:251`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs orders: view).
 - **Param `storeId`:** The store.
 - **Param `query`:** The tab, search, filters and page.
 - **Returns:** The page.
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
+- **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
+
+### `markFulfillmentDelivered`
+
+Marks a shipment delivered. When every shipment of a fully shipped order is delivered, a cash-on-delivery order not yet paid becomes paid (`order.paid`): its cash was collected.
+
+```ts
+markFulfillmentDelivered(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, fulfillmentId: string): Promise<StoreOrder>
+```
+
+- **File:** `packages/core/src/modules/orders/fulfillment.ts:241`
+- **Param `client`:** The database client.
+- **Param `member`:** Who marks it (needs orders: edit).
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Param `fulfillmentId`:** The shipment.
+- **Returns:** The order.
+- **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `INVALID_STATE` (already delivered).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`orders.collectStoreOrder`](orders.md#collectstoreorder), [`orders.recordOrderEvent`](orders.md#recordorderevent), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
 - **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
 
 ### `markOrderPaid`
@@ -302,14 +370,14 @@ Marks a bank-transfer order paid once the money arrived: it becomes paid and con
 markOrderPaid(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:434`
+- **File:** `packages/core/src/modules/orders/admin.ts:509`
 - **Param `client`:** The database client.
 - **Param `member`:** Who marks it (needs orders: edit).
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (not a transfer awaiting payment).
-- **Calls:** [`events.recordOutboxEvent`](events.md#recordoutboxevent)
+- **Calls:** [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
 - **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
 
 ### `parseCheckoutDetails`
@@ -320,7 +388,7 @@ Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits acc
 parseCheckoutDetails(input: CheckoutDetailsInput, context: { readonly settings: CheckoutFormSettings; readonly countries: readonly string[] }): CheckoutDetails
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:193`
+- **File:** `packages/core/src/modules/orders/rules.ts:220`
 - **Param `input`:** The form's details.
 - **Param `context`:** The checkout settings and the store's market countries.
 - **Param `context.settings`:** The settings.
@@ -365,7 +433,7 @@ recordOrderEvent(tx: TenantTransaction, event: { readonly orderId: string; reado
 - **Param `event.note`:** A note's text, or why the order was cancelled.
 - **Returns:** Resolves once written.
 - **Calls:** —
-- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder)
+- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered)
 
 ### `registerOrdersGraphql`
 
@@ -375,10 +443,29 @@ Adds the orders' queries and mutations to the schema.
 registerOrdersGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/orders/graphql.ts:184`
+- **File:** `packages/core/src/modules/orders/graphql.ts:250`
 - **Returns:** Nothing.
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markOrderPaid`](orders.md#markorderpaid), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+
+### `requireOrdersAccess`
+
+Checks the person's access to the store's orders.
+
+```ts
+requireOrdersAccess(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope['context']>
+```
+
+- **File:** `packages/core/src/modules/orders/admin.ts:183`
+- **Param `client`:** The database client.
+- **Param `userId`:** The person.
+- **Param `storeId`:** The store.
+- **Param `required`:** View to read, edit to change.
+- **Returns:** The store's tenant context (person, account, store).
+- **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid)
+- **See:** `resolveStoreAreaScope` — the access check.
 
 ### `sendOrderConfirmationCode`
 
@@ -406,7 +493,7 @@ Runs `cancelExpiredOrders` now and then every minute until stopped; a failed run
 startOrderExpiryChecker(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:642`
+- **File:** `packages/core/src/modules/orders/admin.ts:718`
 - **Param `client`:** The database client.
 - **Param `log`:** Where a failure is reported.
 - **Param `intervalMs`:** How often (a minute by default).

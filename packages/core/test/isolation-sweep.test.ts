@@ -49,6 +49,8 @@ import {
   orderAllocations,
   orderConfirmationCodes,
   orderEvents,
+  orderFulfillmentLines,
+  orderFulfillments,
   orderLines,
   orders,
   storeOrderCounters,
@@ -184,6 +186,7 @@ const target = {
   shippingZoneId: '',
   taxRegionId: '',
   orderId: '',
+  fulfillmentId: '',
 };
 
 beforeAll(async () => {
@@ -444,6 +447,18 @@ beforeAll(async () => {
     await tx.insert(storeOrderCounters).values({ storeId, lastNumber: 1001 });
     // Its timeline (P4-06a): order_events.
     await tx.insert(orderEvents).values({ orderId, storeId, kind: 'placed', actorType: 'shopper' });
+    // A shipment with its line (P4-07a): order_fulfillments, order_fulfillment_lines.
+    const [shipment] = await tx
+      .insert(orderFulfillments)
+      .values({ orderId, storeId, locationId: randomUUID() })
+      .returning();
+    target.fulfillmentId = shipment?.id ?? '';
+    await tx.insert(orderFulfillmentLines).values({
+      fulfillmentId: shipment?.id ?? '',
+      orderLineId: line?.id ?? '',
+      storeId,
+      quantity: 1,
+    });
   });
   // A tax region and the tax settings (P4-03d): store_tax_regions, store_tax_settings.
   const taxRegion = await saveStoreTaxRegion(client, tenantA.person.userId, storeId, null, {
@@ -708,6 +723,10 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { confirmOrderManually(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
   cancelOrder: () =>
     `mutation { cancelOrder(storeId: "${a.storeId}", orderId: "${target.orderId}", reason: "x") { id } }`,
+  createOrderFulfillment: () =>
+    `mutation { createOrderFulfillment(storeId: "${a.storeId}", orderId: "${target.orderId}", input: { locationId: "${target.locationId}", lines: [] }) { id } }`,
+  markFulfillmentDelivered: () =>
+    `mutation { markFulfillmentDelivered(storeId: "${a.storeId}", orderId: "${target.orderId}", fulfillmentId: "${target.fulfillmentId}") { id } }`,
   addOrderNote: () =>
     `mutation { addOrderNote(storeId: "${a.storeId}", orderId: "${target.orderId}", note: "x") { id } }`,
   saveShippingZone: () =>

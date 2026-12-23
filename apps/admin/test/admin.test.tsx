@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { compareCatalogs } from '@zkzok/i18n';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
 import activityAr from '../messages/activity/ar.json' with { type: 'json' };
@@ -1202,6 +1202,11 @@ describe('account hub (screens 07, 08) and switchers', () => {
   });
 
   it('sums the plans, shows each store’s renewal, and switches to yearly amounts', async () => {
+    // The fixtures' trial ends on 2026-12-23: the renewal shown depends on today.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T00:00:00Z') });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     seedTeamForActivity();
     stubApi({ signedIn: true, stores: [{ ...DONE_STORE, status: 'trial' }] });
     renderAdmin('/subscriptions');

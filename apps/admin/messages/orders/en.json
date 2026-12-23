@@ -82,5 +82,7 @@
   "orders.event.markedPaid": "{actor} marked the transfer received",
   "orders.event.cancelled": "{actor} cancelled the order",
   "orders.event.cancelledAutomatically": "Cancelled automatically: not confirmed or paid in time",
-  "orders.event.note": "{actor}"
+  "orders.event.note": "{actor}",
+  "orders.event.fulfilled": "{actor} shipped items",
+  "orders.event.delivered": "{actor} marked a shipment delivered"
 }

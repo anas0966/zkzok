@@ -20,12 +20,19 @@ export {
   type OrderMember,
   type StoreOrder,
   type StoreOrderEvent,
+  type StoreOrderFulfillment,
 } from './admin.ts';
+export {
+  createOrderFulfillment,
+  markFulfillmentDelivered,
+  type OrderFulfillmentInput,
+} from './fulfillment.ts';
 export { OrderError, type OrderErrorCode } from './errors.ts';
 export {
   CODE_LIFETIME_MINUTES,
   CODE_RESEND_SECONDS,
   MAX_CODE_ATTEMPTS,
+  FULFILLMENT_STATUSES,
   ORDER_EVENT_KINDS,
   ORDER_STATUSES,
   PAYMENT_METHODS,
@@ -39,6 +46,8 @@ export {
   orderAllocations,
   orderConfirmationCodes,
   orderEvents,
+  orderFulfillmentLines,
+  orderFulfillments,
   orderLines,
   orders,
   storeOrderCounters,

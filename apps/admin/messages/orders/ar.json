@@ -82,5 +82,7 @@
   "orders.event.markedPaid": "{actor} أكّد وصول التحويل",
   "orders.event.cancelled": "{actor} ألغى الطلب",
   "orders.event.cancelledAutomatically": "أُلغي تلقائيًا: لم يُؤكَّد أو يُدفع في وقته",
-  "orders.event.note": "{actor}"
+  "orders.event.note": "{actor}",
+  "orders.event.fulfilled": "{actor} شحن عناصر",
+  "orders.event.delivered": "{actor} علّم شحنة مُسلَّمة"
 }
