@@ -11,9 +11,10 @@ const STORE_ORDERS = parseGraphql(`
     storeOrders(storeId: $storeId, input: $input) {
       items {
         id number createdAt customerName phone currency total paymentMethod paymentStatus status
+        fulfillmentStatus
       }
       total page pageSize pageCount
-      counts { all toConfirm unpaid cancelled }
+      counts { all toConfirm unpaid unfulfilled cancelled }
     }
   }
 `);
@@ -29,20 +30,38 @@ export type OrderListInput = NonNullable<VariablesOf<typeof STORE_ORDERS>['input
 
 const STORE_ORDER_FIELDS = parseGraphql(`
   fragment StoreOrderFields on StoreOrder {
-    id number status paymentMethod paymentStatus currency email phone note marketingConsent
-    locale createdAt confirmedAt cancelledAt
+    id number status paymentMethod paymentStatus fulfillmentStatus refunded currency email phone
+    note marketingConsent locale createdAt confirmedAt cancelledAt
     totals { subtotal shipping codFee tax taxIncluded total }
     shippingAddress {
       firstName lastName company address1 address2 city region postalCode country phone
     }
     shippingRate { name minDays maxDays }
-    lines { id variantId productTitle variantTitle quantity unitPrice lineTotal }
+    lines {
+      id variantId productTitle variantTitle quantity unitPrice lineTotal
+      fulfilledQuantity returnedQuantity refundedQuantity countsStock
+    }
+    fulfillments {
+      id locationId carrier trackingNumber status createdAt deliveredAt
+      lines { orderLineId quantity }
+    }
+    returns {
+      id number status reason restockLocationId createdAt receivedAt closedAt
+      lines { orderLineId quantity }
+    }
+    refunds {
+      id returnId status method amount shippingAmount reason createdAt decidedAt
+      lines { orderLineId quantity }
+    }
     events { id kind actorType actorName note createdAt }
   }
 `);
 
 /** An order as screen 17 shows it. */
 export type StoreOrderRecord = ResultOf<typeof STORE_ORDER_FIELDS>;
+
+/** The order fragment, for the fulfilment and returns operations (P4-07c). */
+export { STORE_ORDER_FIELDS };
 
 const STORE_ORDER = parseGraphql(
   `query StoreOrder($storeId: ID!, $orderId: ID!) {
@@ -195,7 +214,7 @@ export async function submitOrderNote(
 }
 
 /** The list's tabs (screen 14). */
-export const ORDER_TABS = ['all', 'toConfirm', 'unpaid', 'cancelled'] as const;
+export const ORDER_TABS = ['all', 'toConfirm', 'unpaid', 'unfulfilled', 'cancelled'] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
 
 /** The ways to pay the list filters by. */

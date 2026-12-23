@@ -1282,8 +1282,26 @@ input OrderFulfillmentLineInput {
   quantity: Int!
 }
 
+"""
+A location an order can ship from, with each line’s units on hand there.
+"""
+type OrderFulfillmentLocation {
+  lines: [OrderFulfillmentLocationLine!]!
+  locationId: ID!
+  name: String!
+}
+
+"""
+A line’s units on hand at a location; null when its variant counts no stock.
+"""
+type OrderFulfillmentLocationLine {
+  onHand: Int
+  orderLineId: ID!
+}
+
 """A line as it was sold."""
 type OrderLine {
+  countsStock: Boolean!
   fulfilledQuantity: Int!
   id: ID!
   lineTotal: MinorAmount!
@@ -1379,6 +1397,7 @@ type OrderReturn {
   createdAt: DateTime!
   id: ID!
   lines: [OrderPartLine!]!
+  number: Int!
   reason: String!
   receivedAt: DateTime
   restockLocationId: ID
@@ -1757,6 +1776,9 @@ type Query {
   """Stores the signed-in person can see in their accounts, oldest first."""
   myStores: [Store!]!
 
+  """Where an order can ship from, with its lines’ units there (screen 57)."""
+  orderFulfillmentLocations(orderId: ID!, storeId: ID!): [OrderFulfillmentLocation!]!
+
   """Screen 18: one product, everything the editor shows."""
   product(id: ID!, storeId: ID!): Product!
   productImport(id: ID!, storeId: ID!): ProductImport!
@@ -1793,6 +1815,12 @@ type Query {
 
   """The online store’s preferences (screen 98)."""
   storePreferences(storeId: ID!): StorePreferences!
+
+  """A return with its order (screen 60)."""
+  storeReturn(returnId: ID!, storeId: ID!): StoreReturn!
+
+  """A page of the store’s returns in one status (screen 59)."""
+  storeReturns(page: Int, status: ReturnStatus, storeId: ID!): ReturnListPage!
 
   """The store’s shipping zones with their rates (screen 42)."""
   storeShippingZones(storeId: ID!): [ShippingZone!]!
@@ -1896,12 +1924,48 @@ enum RefundStatus {
   pending_approval
 }
 
+"""A return in the store’s list (screen 59)."""
+type ReturnListItem {
+  createdAt: DateTime!
+  customerName: String!
+  id: ID!
+  items: [ReturnListLine!]!
+  number: Int!
+  orderId: ID!
+  orderNumber: Int!
+  reason: String!
+  status: ReturnStatus!
+}
+
+"""A product in a listed return."""
+type ReturnListLine {
+  quantity: Int!
+  title: String!
+}
+
+"""A page of the store’s returns in one status, newest first."""
+type ReturnListPage {
+  counts: ReturnStatusCounts!
+  items: [ReturnListItem!]!
+  page: Int!
+  pageSize: Int!
+}
+
 enum ReturnStatus {
   approved
   closed
   declined
   received
   requested
+}
+
+"""How many returns each status holds."""
+type ReturnStatusCounts {
+  approved: Int!
+  closed: Int!
+  declined: Int!
+  received: Int!
+  requested: Int!
 }
 
 """A role in an account: a template (editable) or a custom role."""
@@ -2265,6 +2329,12 @@ input StorePreferencesInput {
 
   """The whole list of trackers, each once; left out, it stays."""
   trackers: [StoreTrackerInput!]
+}
+
+"""A return with its whole order (screen 60)."""
+type StoreReturn {
+  order: StoreOrder!
+  return: OrderReturn!
 }
 
 type StoreRole {

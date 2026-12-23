@@ -13,6 +13,7 @@ import { formatDate, formatNumber, type SupportedLocale } from '@zkzok/i18n';
 import { I18nScope, useI18n } from '@zkzok/i18n/react';
 import {
   Badge,
+  Button,
   EmptyState,
   Icon,
   IconButton,
@@ -55,6 +56,13 @@ const ORDERS_PAGE_SIZE = 25;
 const ANY_PAYMENT = 'any';
 
 /** The badge of each status. */
+/** The badge of each fulfilment status (P4-07). */
+export const FULFILLMENT_STATUS_VARIANTS = {
+  unfulfilled: 'outline',
+  partial: 'warning',
+  fulfilled: 'success',
+} as const;
+
 export const ORDER_STATUS_VARIANTS = {
   unconfirmed: 'warning',
   awaiting_payment: 'warning',
@@ -112,7 +120,7 @@ export function formatOrderTime(locale: SupportedLocale, value: string | Date): 
 export function OrderBadges({
   order,
 }: {
-  readonly order: Pick<OrderListRow, 'paymentStatus' | 'status'>;
+  readonly order: Pick<OrderListRow, 'paymentStatus' | 'status' | 'fulfillmentStatus'>;
 }): React.JSX.Element {
   const { t } = useI18n<OrdersCatalog>();
   return (
@@ -125,7 +133,64 @@ export function OrderBadges({
       <Badge variant={ORDER_STATUS_VARIANTS[order.status]}>
         {t(`orders.status.${order.status}`)}
       </Badge>
+      {order.status === 'confirmed' && (
+        <Badge variant={FULFILLMENT_STATUS_VARIANTS[order.fulfillmentStatus]}>
+          {t(`orders.fulfillment.${order.fulfillmentStatus}`)}
+        </Badge>
+      )}
     </span>
+  );
+}
+
+/**
+ * The pages of a list (orders 14, returns 59): "Page N of M" with previous and next, shown
+ * when there is more than one page.
+ *
+ * @param props - The navigation's name, the page, how many there are, and the change.
+ * @param props.label - Names the navigation.
+ * @param props.page - The page shown.
+ * @param props.pages - How many pages there are.
+ * @param props.onPage - Shows another page.
+ * @returns The navigation, or nothing for one page.
+ */
+export function ListPageNav({
+  label,
+  page,
+  pages,
+  onPage,
+}: {
+  readonly label: string;
+  readonly page: number;
+  readonly pages: number;
+  readonly onPage: (page: number) => void;
+}): React.JSX.Element | null {
+  const { t } = useI18n<OrdersCatalog>();
+  if (pages <= 1) return null;
+  return (
+    <nav
+      aria-label={label}
+      className="flex items-center justify-end gap-3 text-body-small text-muted-foreground"
+    >
+      <span>{t('orders.pagination.page', { page, pages })}</span>
+      <IconButton
+        icon="left"
+        variant="outline"
+        label={t('orders.pagination.previous')}
+        disabled={page <= 1}
+        onClick={() => {
+          onPage(page - 1);
+        }}
+      />
+      <IconButton
+        icon="right"
+        variant="outline"
+        label={t('orders.pagination.next')}
+        disabled={page >= pages}
+        onClick={() => {
+          onPage(page + 1);
+        }}
+      />
+    </nav>
   );
 }
 
@@ -325,13 +390,20 @@ function OrdersScreen(): React.JSX.Element {
   const pages = Math.max(1, list.data?.pageCount ?? 1);
   return (
     <section className="grid gap-4 p-4 md:p-6">
-      <header className="grid gap-1">
-        <h1 className="text-heading-h3">{t('orders.title')}</h1>
-        {list.data && (
-          <p className="text-body-small text-muted-foreground">
-            {t('orders.summary', { count: list.data.counts.all })}
-          </p>
-        )}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-1">
+          <h1 className="text-heading-h3">{t('orders.title')}</h1>
+          {list.data && (
+            <p className="text-body-small text-muted-foreground">
+              {t('orders.summary', { count: list.data.counts.all })}
+            </p>
+          )}
+        </div>
+        <Button asChild variant="outline">
+          <Link to="/s/$storeId/orders/returns" params={{ storeId }}>
+            {t('orders.returnsLink')}
+          </Link>
+        </Button>
       </header>
       <div className="max-w-full overflow-x-auto">
         <SegmentedChoice
@@ -401,31 +473,15 @@ function OrdersScreen(): React.JSX.Element {
       ) : (
         <OrdersTable list={list.data} storeId={storeId} />
       )}
-      {list.data && pages > 1 && (
-        <nav
-          aria-label={t('orders.pagination.label')}
-          className="flex items-center justify-end gap-3 text-body-small text-muted-foreground"
-        >
-          <span>{t('orders.pagination.page', { page: list.data.page, pages })}</span>
-          <IconButton
-            icon="left"
-            variant="outline"
-            label={t('orders.pagination.previous')}
-            disabled={list.data.page <= 1}
-            onClick={() => {
-              updateSearch({ page: list.data.page - 1 });
-            }}
-          />
-          <IconButton
-            icon="right"
-            variant="outline"
-            label={t('orders.pagination.next')}
-            disabled={list.data.page >= pages}
-            onClick={() => {
-              updateSearch({ page: list.data.page + 1 });
-            }}
-          />
-        </nav>
+      {list.data && (
+        <ListPageNav
+          label={t('orders.pagination.label')}
+          page={list.data.page}
+          pages={pages}
+          onPage={(page) => {
+            updateSearch({ page });
+          }}
+        />
       )}
     </section>
   );

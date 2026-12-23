@@ -2,7 +2,7 @@
 
 # Module `inventory`
 
-45 functions · calls into: audit, catalog, core, db, permissions, stores
+46 functions · calls into: audit, catalog, core, db, permissions, stores
 
 ### `applyIncomingChange`
 
@@ -551,7 +551,7 @@ readStoreLocations(tx: TenantTransaction, storeId: string): Promise<StoreLocatio
 - **Param `storeId`:** The store.
 - **Returns:** Its linked locations.
 - **Calls:** —
-- **Called by:** [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
+- **Called by:** [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.linkStoreLocation`](inventory.md#linkstorelocation), [`inventory.listStoreLocations`](inventory.md#liststorelocations), [`inventory.listStoreStockLocations`](inventory.md#liststorestocklocations), [`inventory.readVariantsOnHandByLocation`](inventory.md#readvariantsonhandbylocation), [`inventory.removeStoreLocation`](inventory.md#removestorelocation), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
 
 ### `readStoreStock`
 
@@ -571,6 +571,23 @@ readStoreStock(tx: TenantTransaction, storeId: string, filters: { readonly locat
 - **Returns:** The rows, by product.
 - **Calls:** [`catalog.listVariantSummaries`](catalog.md#listvariantsummaries)
 - **Called by:** [`inventory.listLocationStock`](inventory.md#listlocationstock), [`inventory.listTransferStock`](inventory.md#listtransferstock)
+
+### `readVariantsOnHandByLocation`
+
+Reads, for each of the store's locations still in use (priority order), the units of the given variants on hand there: where an order can ship from (P4-07, screen 57). No access check: the caller's module checks its own area.
+
+```ts
+readVariantsOnHandByLocation(tx: TenantTransaction, storeId: string, variantIds: readonly string[]): Promise<LocationOnHand[]>
+```
+
+- **File:** `packages/core/src/modules/inventory/locations.ts:686`
+- **Param `tx`:** The store's transaction.
+- **Param `storeId`:** The store.
+- **Param `variantIds`:** The variants.
+- **Returns:** The locations with their units.
+- **Calls:** [`inventory.readStoreLocations`](inventory.md#readstorelocations)
+- **Called by:** [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations)
+- **See:** `readStoreLocations` — the store's locations.
 
 ### `registerInventoryGraphql`
 

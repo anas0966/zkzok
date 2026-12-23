@@ -65,43 +65,7 @@ export type RefundMethod = (typeof REFUND_METHODS)[number];
 /** The longest return or refund reason. */
 export const MAX_RETURN_REASON_LENGTH = 500;
 
-/** An order's amounts a refund is figured from. */
-export interface RefundableOrder {
-  readonly subtotal: number;
-  readonly shipping: number;
-  readonly tax: number;
-  readonly taxIncluded: boolean;
-}
-
-/**
- * Figures what a refund pays back: each line's units at the price paid, their share of a tax
- * added on top (none when prices include it), and the shipping when chosen. The cash-on-delivery
- * fee is never paid back.
- *
- * @param order - The order's amounts.
- * @param lines - Each refunded line's units, of how many, at what total.
- * @param shipping - The shipping to pay back (0 for none).
- * @returns The amount and the shipping within it, in minor units.
- */
-export function calculateRefundAmount(
-  order: RefundableOrder,
-  lines: readonly {
-    readonly quantity: number;
-    readonly ofQuantity: number;
-    readonly lineTotal: number;
-  }[],
-  shipping: number,
-): { amount: number; shipping: number } {
-  const items = lines.reduce(
-    (sum, line) => sum + Math.round((line.lineTotal * line.quantity) / line.ofQuantity),
-    0,
-  );
-  const tax =
-    order.taxIncluded || order.subtotal === 0
-      ? 0
-      : Math.min(order.tax, Math.round((order.tax * items) / order.subtotal));
-  return { amount: items + tax + shipping, shipping };
-}
+export { calculateRefundAmount, type RefundableOrder } from './amounts.ts';
 
 /**
  * Tells an order's payment status once refunds have paid back an amount.
@@ -154,6 +118,9 @@ export const MAX_CANCEL_REASON_LENGTH = 500;
 
 /** An order's first number in a store. */
 export const FIRST_ORDER_NUMBER = 1001;
+
+/** A store's first return number, shown R-1001 (P4-07c). */
+export const FIRST_RETURN_NUMBER = 1001;
 
 /** Minutes a cash-on-delivery code lasts. */
 export const CODE_LIFETIME_MINUTES = 10;

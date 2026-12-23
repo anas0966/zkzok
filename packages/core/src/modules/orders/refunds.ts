@@ -14,12 +14,8 @@ import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordOutboxEvent } from '../events/index.ts';
 import type { StoreAreaScope } from '../permissions/index.ts';
-import {
-  resolveOrderAreaScope,
-  sumOrderLineUnits,
-  type OrderMember,
-  type StoreOrder,
-} from './admin.ts';
+import { resolveOrderAreaScope, type OrderMember, type StoreOrder } from './admin.ts';
+import { sumOrderLineUnits } from './amounts.ts';
 import { OrderError } from './errors.ts';
 import { ORDER_PART_LINES, collectRequestedUnits, runLockedOrderChange } from './returns.ts';
 import {

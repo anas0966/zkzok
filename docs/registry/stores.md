@@ -342,7 +342,7 @@ parseMinorUnits(text: string, currency: StoreCurrency): number | null
 - **Param `currency`:** Its currency.
 - **Returns:** The amount in minor units, or `null` when not a valid amount.
 - **Calls:** [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
-- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.convertConditionsToRules`](admin.md#convertconditionstorules), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`imports.readImportAmount`](imports.md#readimportamount), [`online-store.convertShopperFilters`](online-store.md#convertshopperfilters)
+- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.RefundDialog`](admin.md#refunddialog), [`admin.convertConditionsToRules`](admin.md#convertconditionstorules), [`admin.convertFormToInput`](admin.md#convertformtoinput), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`imports.readImportAmount`](imports.md#readimportamount), [`online-store.convertShopperFilters`](online-store.md#convertshopperfilters)
 - **See:** `formatMinorUnits` — the way back.
 
 ### `readPublicStore`
@@ -387,7 +387,7 @@ readRegionName(code: string, locale: 'ar' | 'en'): string | null
 - **Param `locale`:** `ar` or `en`.
 - **Returns:** The name, or `null` for an unknown code.
 - **Calls:** —
-- **Called by:** [`admin.describeRateCondition`](admin.md#describeratecondition), [`storefront.describeThemeDestinations`](storefront.md#describethemedestinations)
+- **Called by:** [`admin.OrderAddressBlock`](admin.md#orderaddressblock), [`admin.describeRateCondition`](admin.md#describeratecondition), [`storefront.describeThemeDestinations`](storefront.md#describethemedestinations)
 
 ### `readStoreAuditTarget`
 

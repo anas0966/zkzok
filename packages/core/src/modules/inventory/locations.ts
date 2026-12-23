@@ -663,3 +663,60 @@ export async function listStockLocationIds(
     );
   return new Set(rows.map((row) => row.id));
 }
+
+/** A store location with the units of some variants on hand there. */
+export interface LocationOnHand {
+  readonly locationId: string;
+  readonly name: string;
+  /** Units on hand per variant; a variant with no level there is absent. */
+  readonly onHand: ReadonlyMap<string, number>;
+}
+
+/**
+ * Reads, for each of the store's locations still in use (priority order), the units of the
+ * given variants on hand there: where an order can ship from (P4-07, screen 57). No access check:
+ * the caller's module checks its own area.
+ *
+ * @param tx - The store's transaction.
+ * @param storeId - The store.
+ * @param variantIds - The variants.
+ * @returns The locations with their units.
+ * @see readStoreLocations - the store's locations.
+ */
+export async function readVariantsOnHandByLocation(
+  tx: TenantTransaction,
+  storeId: string,
+  variantIds: readonly string[],
+): Promise<LocationOnHand[]> {
+  const linked = (await readStoreLocations(tx, storeId)).filter(
+    (row) => row.location.archivedAt === null,
+  );
+  const levels =
+    variantIds.length === 0 || linked.length === 0
+      ? []
+      : await tx
+          .select({
+            locationId: inventoryLevels.locationId,
+            variantId: inventoryLevels.variantId,
+            onHand: inventoryLevels.onHand,
+          })
+          .from(inventoryLevels)
+          .where(
+            and(
+              inArray(
+                inventoryLevels.locationId,
+                linked.map((row) => row.location.id),
+              ),
+              inArray(inventoryLevels.variantId, [...variantIds]),
+            ),
+          );
+  return linked.map((row) => ({
+    locationId: row.location.id,
+    name: row.location.name,
+    onHand: new Map(
+      levels
+        .filter((level) => level.locationId === row.location.id)
+        .map((level) => [level.variantId, level.onHand]),
+    ),
+  }));
+}

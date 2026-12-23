@@ -14,6 +14,7 @@ import {
   InventoryError,
   applyOnHandChange,
   listStockLocationIds,
+  readVariantsOnHandByLocation,
   releaseOrderStock,
 } from '../inventory/index.ts';
 import {
@@ -296,5 +297,49 @@ export async function markFulfillmentDelivered(
       });
     }
     return collectStoreOrder(tx, orderId);
+  });
+}
+
+/** Where an order can ship from: a location, with each line's units on hand there. */
+export interface OrderFulfillmentLocation {
+  readonly locationId: string;
+  readonly name: string;
+  readonly lines: readonly { readonly orderLineId: string; readonly onHand: number | null }[];
+}
+
+/**
+ * Reads where an order can ship from (screen 57): the store's locations in priority order, with
+ * each line's units on hand there (`null` for a variant that counts no stock there).
+ *
+ * @param client - The database client.
+ * @param userId - Who asks (needs orders: view).
+ * @param storeId - The store.
+ * @param orderId - The order.
+ * @returns The locations.
+ * @throws OrderError `NOT_FOUND`, `FORBIDDEN`.
+ * @see readVariantsOnHandByLocation - the units, from inventory.
+ */
+export async function listOrderFulfillmentLocations(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  orderId: string,
+): Promise<OrderFulfillmentLocation[]> {
+  const context = await requireOrdersAccess(client, userId, storeId, 'view');
+  return runInTenantContext(client, context, async (tx) => {
+    const order = await collectStoreOrder(tx, orderId);
+    const places = await readVariantsOnHandByLocation(
+      tx,
+      storeId,
+      order.lines.map((line) => line.variantId),
+    );
+    return places.map((place) => ({
+      locationId: place.locationId,
+      name: place.name,
+      lines: order.lines.map((line) => ({
+        orderLineId: line.id,
+        onHand: place.onHand.get(line.variantId) ?? null,
+      })),
+    }));
   });
 }

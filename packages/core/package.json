@@ -21,6 +21,7 @@
     "./events": "./src/modules/events/index.ts",
     "./notifications": "./src/modules/notifications/index.ts",
     "./notifications/rules": "./src/modules/notifications/rules.ts",
+    "./orders/amounts": "./src/modules/orders/amounts.ts",
     "./orders": "./src/modules/orders/index.ts",
     "./graphql": "./src/graphql/index.ts",
     "./identity": "./src/modules/identity/index.ts",

@@ -469,7 +469,7 @@ beforeAll(async () => {
     // order_refunds, order_refund_lines.
     const [sentBack] = await tx
       .insert(orderReturns)
-      .values({ orderId, storeId, reason: 'Sweep' })
+      .values({ orderId, storeId, number: 1001, reason: 'Sweep' })
       .returning();
     target.returnId = sentBack?.id ?? '';
     await tx.insert(orderReturnLines).values({
@@ -755,6 +755,11 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   storeShippingZones: () => `{ storeShippingZones(storeId: "${a.storeId}") { id } }`,
   storeOrders: () => `{ storeOrders(storeId: "${a.storeId}") { total } }`,
   storeOrder: () => `{ storeOrder(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
+  storeReturns: () => `{ storeReturns(storeId: "${a.storeId}") { page } }`,
+  storeReturn: () =>
+    `{ storeReturn(storeId: "${a.storeId}", returnId: "${target.returnId}") { order { id } } }`,
+  orderFulfillmentLocations: () =>
+    `{ orderFulfillmentLocations(storeId: "${a.storeId}", orderId: "${target.orderId}") { name } }`,
   markOrderPaid: () =>
     `mutation { markOrderPaid(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
   confirmOrderManually: () =>

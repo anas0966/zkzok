@@ -6,7 +6,7 @@
  * @module orders
  */
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordOutboxEvent } from '../events/index.ts';
 import { applyOnHandChange, listStockLocationIds } from '../inventory/index.ts';
@@ -18,7 +18,7 @@ import {
 } from './admin.ts';
 import { OrderError } from './errors.ts';
 import { MAX_RETURN_REASON_LENGTH, type OrderEventKind, type ReturnStatus } from './rules.ts';
-import { orderReturnLines, orderReturns, orders } from './schema.ts';
+import { orderReturnLines, orderReturns, orders, storeOrderCounters } from './schema.ts';
 import { recordOrderEvent } from './timeline.ts';
 
 /** Units of order lines, as the admin sends them for a return or a refund. */
@@ -115,9 +115,15 @@ export async function createOrderReturn(
         throw new OrderError('VALIDATION', 'lines');
       }
     }
+    const [counter] = await tx
+      .update(storeOrderCounters)
+      .set({ lastReturnNumber: sql`${storeOrderCounters.lastReturnNumber} + 1` })
+      .where(eq(storeOrderCounters.storeId, storeId))
+      .returning({ number: storeOrderCounters.lastReturnNumber });
+    if (!counter) throw new Error('No return number was taken.');
     const [created] = await tx
       .insert(orderReturns)
-      .values({ orderId, storeId, reason: parsed.data.reason })
+      .values({ orderId, storeId, number: counter.number, reason: parsed.data.reason })
       .returning({ id: orderReturns.id });
     if (!created) throw new Error('The return was not saved.');
     await tx.insert(orderReturnLines).values(

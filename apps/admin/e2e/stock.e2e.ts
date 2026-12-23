@@ -7,13 +7,8 @@
 import { expect, test } from '@playwright/test';
 import { createTranslator, formatNumber } from '@zkzok/i18n';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import {
-  ADMIN_URL,
-  TEXT,
-  matchMessage,
-  requestGraphqlAsPage,
-  createProductAsNewUser,
-} from './session.ts';
+import { ADMIN_URL, TEXT, matchMessage, createProductAsNewUser } from './session.ts';
+import { createStockedLocation } from './shop-orders.ts';
 
 test('an owner adjusts stock and sees it in the history and the products list', async ({
   page,
@@ -25,17 +20,7 @@ test('an owner adjusts stock and sees it in the history and the products list', 
     variants: [{ sku: 'CS-42', priceMinor: 65_000 }],
   });
   const variantId = variantIds[0];
-  const shop = await requestGraphqlAsPage(
-    page,
-    'mutation ($storeId: ID!, $input: LocationInput!) { createStoreLocation(storeId: $storeId, input: $input) { locationId } }',
-    { storeId, input: { name: 'Abdoun', kind: 'retail', country: 'JO' } },
-  );
-  const locationId = (shop['createStoreLocation'] as { locationId: string }[])[0]?.locationId;
-  await requestGraphqlAsPage(
-    page,
-    'mutation ($storeId: ID!, $input: InventoryAdjustmentInput!) { adjustInventory(storeId: $storeId, input: $input) { onHand } }',
-    { storeId, input: { locationId, variantId, delta: 10, reason: 'received' } },
-  );
+  await createStockedLocation(page, storeId, variantId ?? '', 'Abdoun', 10);
 
   // Screen 16: the shop's card and its row; set 7 available, as damaged.
   await page.goto(`${ADMIN_URL}/s/${storeId}/inventory`);

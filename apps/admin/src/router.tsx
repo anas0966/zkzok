@@ -29,6 +29,7 @@ import {
   loadProductCatalog,
 } from './messages.ts';
 import { readOrderListSearch } from './orders-api.ts';
+import { readReturnListSearch } from './returns-api.ts';
 import { CustomersPage, HomePage, NotFoundPage, RouteErrorPage } from './pages.tsx';
 
 import {
@@ -172,6 +173,19 @@ const OrdersPage = lazyRouteComponent(
 const OrderPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOrdersCatalog, import('./order-page.tsx')),
   'OrderPage',
+);
+// Fulfilment and returns (P4-07c), with the orders' messages.
+const FulfillPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOrdersCatalog, import('./fulfill-page.tsx')),
+  'FulfillPage',
+);
+const ReturnsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOrdersCatalog, import('./returns-page.tsx')),
+  'ReturnsPage',
+);
+const ReturnPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOrdersCatalog, import('./return-page.tsx')),
+  'ReturnPage',
 );
 const TaxesPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadSalesCatalog, import('./taxes-page.tsx')),
@@ -480,7 +494,15 @@ const routeTree = rootRoute.addChildren([
         component: OrdersPage,
         validateSearch: readOrderListSearch,
       }),
+      createRoute({
+        getParentRoute: () => storeRoute,
+        path: 'orders/returns',
+        component: ReturnsPage,
+        validateSearch: readReturnListSearch,
+      }),
+      createStoreSectionRoute('orders/returns/$returnId', ReturnPage),
       createStoreSectionRoute('orders/$orderId', OrderPage),
+      createStoreSectionRoute('orders/$orderId/fulfill', FulfillPage),
       createRoute({
         getParentRoute: () => storeRoute,
         path: 'products',

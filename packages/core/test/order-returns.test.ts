@@ -16,6 +16,9 @@ import {
   createOrderRefund,
   createOrderReturn,
   resolveOrderRefund,
+  findStoreReturn,
+  listOrderFulfillmentLocations,
+  listStoreReturns,
   rejectOrderReturn,
   markFulfillmentDelivered,
   markOrderReturnReceived,
@@ -173,6 +176,63 @@ describe('returns', () => {
         )
       )[0],
     ).toBe('INVALID_STATE');
+  });
+});
+
+describe('the returns list and the shipping locations', () => {
+  it('numbers returns in turn, lists them by status with counts, and reads one with its order', async () => {
+    const order = await placeShippedOrder();
+    const shirt = readOrderLineId(order, shop.shirt);
+    const input = { lines: [{ orderLineId: shirt, quantity: 1 }], reason: 'Too big' };
+    const first = await createOrderReturn(client, owner, shop.storeId, order.id, input);
+    const second = await createOrderReturn(client, owner, shop.storeId, order.id, input);
+    const [one, two] = second.returns;
+    expect((two?.number ?? 0) - (one?.number ?? 0)).toBe(1);
+    expect(first.returns[0]?.number).toBe(one?.number);
+    const before = await listStoreReturns(client, owner.userId, shop.storeId, {
+      status: 'requested',
+    });
+    expect(before.items.slice(0, 2).map((item) => item.number)).toEqual([two?.number, one?.number]);
+    expect(before.items[0]).toMatchObject({
+      orderNumber: order.number,
+      reason: 'Too big',
+      items: [{ title: expect.any(String) as unknown, quantity: 1 }],
+    });
+    expect(before.items[0]?.customerName.length).toBeGreaterThan(0);
+    await approveOrderReturn(client, owner, {
+      storeId: shop.storeId,
+      orderId: order.id,
+      returnId: two?.id ?? '',
+    });
+    const after = await listStoreReturns(client, owner.userId, shop.storeId, {
+      status: 'approved',
+    });
+    expect(after.counts.requested).toBe(before.counts.requested - 1);
+    expect(after.counts.approved).toBe(before.counts.approved + 1);
+    expect(after.items.map((item) => item.id)).toContain(two?.id);
+    const found = await findStoreReturn(client, owner.userId, shop.storeId, two?.id ?? '');
+    expect(found).toMatchObject({ returnId: two?.id, order: { id: order.id } });
+    expect(
+      (
+        await catchOrderError(
+          findStoreReturn(client, owner.userId, shop.storeId, crypto.randomUUID()),
+        )
+      )[0],
+    ).toBe('NOT_FOUND');
+  });
+
+  it('reads where an order can ship from, with its lines’ units there', async () => {
+    const order = await placeShopConfirmedOrder(shop, [[shop.shirt, 1]]);
+    const places = await listOrderFulfillmentLocations(
+      client,
+      owner.userId,
+      shop.storeId,
+      order.id,
+    );
+    const warehouse = places.find((place) => place.locationId === shop.warehouseId);
+    const { onHand } = await readShopShirtLevel(shop);
+    expect(warehouse?.lines).toEqual([{ orderLineId: readOrderLineId(order, shop.shirt), onHand }]);
+    expect(warehouse?.name.length).toBeGreaterThan(0);
   });
 });
 

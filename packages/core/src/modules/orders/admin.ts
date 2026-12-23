@@ -49,6 +49,7 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from './rules.ts';
+import { sumOrderLineUnits, type OrderPartLine } from './amounts.ts';
 import {
   orderAllocations,
   orderConfirmationCodes,
@@ -180,15 +181,11 @@ export interface StoreOrderFulfillment {
   readonly lines: readonly { readonly orderLineId: string; readonly quantity: number }[];
 }
 
-/** Units of an order line in a return or a refund. */
-export interface OrderPartLine {
-  readonly orderLineId: string;
-  readonly quantity: number;
-}
-
 /** A return of an order, as the admin shows it (P4-07b). */
 export interface StoreOrderReturn {
   readonly id: string;
+  /** The store's return number, shown R-1001. */
+  readonly number: number;
   readonly status: ReturnStatus;
   readonly reason: string;
   readonly restockLocationId: string | null;
@@ -212,26 +209,6 @@ export interface StoreOrderRefund {
   readonly createdAt: Date;
   readonly decidedAt: Date | null;
   readonly lines: readonly OrderPartLine[];
-}
-
-/**
- * Adds up a line's units over parts (shipments, returns, refunds) that count.
- *
- * @param parts - The parts, each with its lines.
- * @param orderLineId - The line.
- * @param counts - Which parts count (all by default).
- * @returns The units.
- */
-export function sumOrderLineUnits<Part extends { readonly lines: readonly OrderPartLine[] }>(
-  parts: readonly Part[],
-  orderLineId: string,
-  counts: (part: Part) => boolean = () => true,
-): number {
-  return parts
-    .filter(counts)
-    .flatMap((part) => part.lines)
-    .filter((line) => line.orderLineId === orderLineId)
-    .reduce((sum, line) => sum + line.quantity, 0);
 }
 
 /** A member acting on an order. */
@@ -494,6 +471,7 @@ export async function collectStoreOrder(
     .where(eq(orderRefunds.orderId, orderId));
   const returns = returnRows.map((row) => ({
     id: row.id,
+    number: row.number,
     status: row.status,
     reason: row.reason,
     restockLocationId: row.restockLocationId,

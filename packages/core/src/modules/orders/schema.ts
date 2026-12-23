@@ -216,6 +216,8 @@ export const storeOrderCounters = pgTable(
       .primaryKey()
       .references(() => stores.id, { onDelete: 'cascade' }),
     lastNumber: integer('last_number').notNull(),
+    /** The last return number taken (R-1001 first, P4-07c). */
+    lastReturnNumber: integer('last_return_number').notNull().default(1000),
   },
   (table) => [...createStoreScopedPolicies(table.storeId)],
 ).enableRLS();
@@ -337,6 +339,8 @@ export const orderReturns = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     ...createOrderRowColumns(),
+    /** The store's return number, shown R-1001 (P4-07c). */
+    number: integer('number').notNull(),
     status: text('status').$type<ReturnStatus>().notNull().default('requested'),
     reason: text('reason').notNull(),
     /** Where its units went back to stock; none when they did not (damaged). */
@@ -347,6 +351,8 @@ export const orderReturns = pgTable(
   },
   (table) => [
     index('order_returns_order_idx').on(table.orderId),
+    unique('order_returns_store_number_unique').on(table.storeId, table.number),
+    index('order_returns_store_status_idx').on(table.storeId, table.status, table.createdAt),
     check(
       'order_returns_status_check',
       sql`${table.status} in ('requested', 'approved', 'declined', 'received', 'closed')`,

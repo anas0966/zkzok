@@ -146,6 +146,7 @@ const OrderLineType = builder.objectRef<StoreOrder['lines'][number]>('OrderLine'
     fulfilledQuantity: t.exposeInt('fulfilledQuantity'),
     returnedQuantity: t.exposeInt('returnedQuantity'),
     refundedQuantity: t.exposeInt('refundedQuantity'),
+    countsStock: t.exposeBoolean('countsStock'),
   }),
 });
 

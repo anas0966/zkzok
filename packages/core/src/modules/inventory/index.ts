@@ -92,4 +92,8 @@ export {
 export { releaseOrderStock, reserveOrderStock, type StockReservation } from './reservations.ts';
 // An order's shipment takes its units off a location's stock (P4-07).
 export { applyOnHandChange, type LevelKey } from './levels.ts';
-export { listStockLocationIds } from './locations.ts';
+export {
+  listStockLocationIds,
+  readVariantsOnHandByLocation,
+  type LocationOnHand,
+} from './locations.ts';

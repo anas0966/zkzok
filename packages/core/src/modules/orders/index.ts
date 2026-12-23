@@ -28,7 +28,16 @@ export {
   createOrderFulfillment,
   markFulfillmentDelivered,
   type OrderFulfillmentInput,
+  listOrderFulfillmentLocations,
+  type OrderFulfillmentLocation,
 } from './fulfillment.ts';
+export {
+  findStoreReturn,
+  listStoreReturns,
+  type ReturnListItem,
+  type ReturnListPage,
+  type ReturnListQuery,
+} from './returns-admin.ts';
 export {
   approveOrderReturn,
   closeOrderReturn,

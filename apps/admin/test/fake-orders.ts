@@ -1,15 +1,38 @@
 // The store's orders in memory for the admin's jsdom tests (P4-06b): a page of the list with
 // its tab counts, an order with its timeline, and the actions refused as the API refuses them
-// (an order no longer in the right status).
+// (an order no longer in the right status). Shipments, returns and refunds: fake-returns.ts.
 import { buildGraphqlRefusal, buildGraphqlReply } from './fake-catalog.ts';
 
+/** Units of an order line in a shipment, a return or a refund. */
+interface FakePartLine {
+  orderLineId: string;
+  quantity: number;
+}
+
+/** An order line as the API answers it. */
+export interface FakeOrderLine {
+  id: string;
+  variantId: string;
+  productTitle: string;
+  variantTitle: string | null;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  fulfilledQuantity: number;
+  returnedQuantity: number;
+  refundedQuantity: number;
+  countsStock: boolean;
+}
+
 /** An order as the API answers it. */
-interface FakeOrder {
+export interface FakeOrder {
   id: string;
   number: number;
   status: 'unconfirmed' | 'awaiting_payment' | 'confirmed' | 'cancelled';
   paymentMethod: 'cod' | 'bank_transfer';
-  paymentStatus: 'pending' | 'paid';
+  paymentStatus: 'pending' | 'paid' | 'partially_refunded' | 'refunded';
+  fulfillmentStatus: 'unfulfilled' | 'partial' | 'fulfilled';
+  refunded: number;
   currency: string;
   email: string | null;
   phone: string;
@@ -22,7 +45,40 @@ interface FakeOrder {
   totals: Record<string, number | boolean>;
   shippingAddress: Record<string, string | null>;
   shippingRate: { name: string; minDays: number | null; maxDays: number | null };
-  lines: Record<string, unknown>[];
+  lines: FakeOrderLine[];
+  fulfillments: {
+    id: string;
+    locationId: string;
+    carrier: string | null;
+    trackingNumber: string | null;
+    status: 'shipped' | 'delivered';
+    createdAt: string;
+    deliveredAt: string | null;
+    lines: FakePartLine[];
+  }[];
+  returns: {
+    id: string;
+    number: number;
+    status: 'requested' | 'approved' | 'declined' | 'received' | 'closed';
+    reason: string;
+    restockLocationId: string | null;
+    createdAt: string;
+    receivedAt: string | null;
+    closedAt: string | null;
+    lines: FakePartLine[];
+  }[];
+  refunds: {
+    id: string;
+    returnId: string | null;
+    status: 'pending_approval' | 'completed' | 'declined';
+    method: 'bank_transfer' | 'cash';
+    amount: number;
+    shippingAmount: number;
+    reason: string;
+    createdAt: string;
+    decidedAt: string | null;
+    lines: FakePartLine[];
+  }[];
   events: {
     id: string;
     kind: string;
@@ -34,7 +90,14 @@ interface FakeOrder {
 }
 
 /** The fake store's orders, and the list queries the API received. */
-export const fakeOrders = { orders: [] as FakeOrder[], queries: [] as Record<string, unknown>[] };
+export const fakeOrders = {
+  orders: [] as FakeOrder[],
+  queries: [] as Record<string, unknown>[],
+  /** The inputs of fulfilments, returns and refunds the API received. */
+  inputs: [] as Record<string, unknown>[],
+  /** Whether the member's role has a refund limit (refunds wait for approval). */
+  refundLimited: false,
+};
 
 /**
  * Builds an order, changed per test.
@@ -50,6 +113,8 @@ export function buildFakeOrder(number: number, change: Partial<FakeOrder> = {}):
     status: 'unconfirmed',
     paymentMethod: 'cod',
     paymentStatus: 'pending',
+    fulfillmentStatus: 'unfulfilled',
+    refunded: 0,
     currency: 'JOD',
     email: 'ahmad@example.com',
     phone: '+962790000000',
@@ -89,8 +154,15 @@ export function buildFakeOrder(number: number, change: Partial<FakeOrder> = {}):
         quantity: 1,
         unitPrice: 49_000,
         lineTotal: 49_000,
+        fulfilledQuantity: 0,
+        returnedQuantity: 0,
+        refundedQuantity: 0,
+        countsStock: true,
       },
     ],
+    fulfillments: [],
+    returns: [],
+    refunds: [],
     events: [
       {
         id: `event-${String(number)}`,
@@ -111,10 +183,13 @@ export function buildFakeOrder(number: number, change: Partial<FakeOrder> = {}):
 export function resetFakeOrders(): void {
   fakeOrders.orders = [];
   fakeOrders.queries = [];
+  fakeOrders.inputs = [];
+  fakeOrders.refundLimited = false;
 }
 
 /**
- * Changes an order when it is in one of `from`, writing the event, as the API does.
+ * Changes an order when it is in one of `from`, writing the event, as the API does (also for
+ * fake-returns.ts).
  *
  * @param orderId - The order.
  * @param field - The mutation's name in the answer.
@@ -123,7 +198,7 @@ export function resetFakeOrders(): void {
  * @param event - The timeline's event kind and note.
  * @returns The response.
  */
-function changeFakeOrder(
+export function changeFakeOrder(
   orderId: string,
   field: string,
   from: readonly FakeOrder['status'][],
@@ -151,7 +226,7 @@ function changeFakeOrder(
  * @param value - The variable.
  * @returns The text, or `''` for anything else.
  */
-function readFakeText(value: unknown): string {
+export function readFakeText(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
@@ -175,6 +250,8 @@ export function answerOrdersGraphql(
       toConfirm: (order: FakeOrder) => order.status === 'unconfirmed',
       unpaid: (order: FakeOrder) =>
         order.paymentStatus === 'pending' && order.status !== 'cancelled',
+      unfulfilled: (order: FakeOrder) =>
+        order.status === 'confirmed' && order.fulfillmentStatus !== 'fulfilled',
       cancelled: (order: FakeOrder) => order.status === 'cancelled',
     };
     const search = readFakeText(input['search']).toLowerCase();
@@ -202,6 +279,7 @@ export function answerOrdersGraphql(
           paymentMethod: order.paymentMethod,
           paymentStatus: order.paymentStatus,
           status: order.status,
+          fulfillmentStatus: order.fulfillmentStatus,
         })),
         total: items.length,
         page: 1,

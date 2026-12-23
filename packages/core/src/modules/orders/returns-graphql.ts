@@ -8,13 +8,21 @@ import {
   builder,
   requireStoreArea,
   requireViewer,
+  rethrowAsGraphqlError,
   type GraphqlContext,
 } from '../../graphql/builder.ts';
 import type { DatabaseClient } from '@zkzok/db';
 import type { AuditAction } from '../audit/index.ts';
 import { runStoreAudited, type StoreAuditEntry } from '../stores/index.ts';
 import type { OrderMember, StoreOrder, StoreOrderRefund, StoreOrderReturn } from './admin.ts';
+import { listOrderFulfillmentLocations, type OrderFulfillmentLocation } from './fulfillment.ts';
 import { createOrderRefund, resolveOrderRefund } from './refunds.ts';
+import {
+  findStoreReturn,
+  listStoreReturns,
+  type ReturnListItem,
+  type ReturnListPage,
+} from './returns-admin.ts';
 import {
   approveOrderReturn,
   closeOrderReturn,
@@ -42,6 +50,7 @@ export const OrderReturnType = builder.objectRef<StoreOrderReturn>('OrderReturn'
   description: 'A return of shipped units (P4-07b).',
   fields: (t) => ({
     id: t.exposeID('id'),
+    number: t.exposeInt('number'),
     status: t.expose('status', { type: ReturnStatusEnum }),
     reason: t.exposeString('reason'),
     restockLocationId: t.exposeID('restockLocationId', { nullable: true }),
@@ -67,6 +76,78 @@ export const OrderRefundType = builder.objectRef<StoreOrderRefund>('OrderRefund'
     lines: t.field({ type: [OrderPartLineType], resolve: (part) => [...part.lines] }),
   }),
 });
+
+const ReturnListLineType = builder
+  .objectRef<ReturnListItem['items'][number]>('ReturnListLine')
+  .implement({
+    description: 'A product in a listed return.',
+    fields: (t) => ({ title: t.exposeString('title'), quantity: t.exposeInt('quantity') }),
+  });
+
+const FulfillmentLocationLineType = builder
+  .objectRef<OrderFulfillmentLocation['lines'][number]>('OrderFulfillmentLocationLine')
+  .implement({
+    description: 'A line’s units on hand at a location; null when its variant counts no stock.',
+    fields: (t) => ({
+      orderLineId: t.exposeID('orderLineId'),
+      onHand: t.exposeInt('onHand', { nullable: true }),
+    }),
+  });
+
+const ReturnListItemType = builder.objectRef<ReturnListItem>('ReturnListItem').implement({
+  description: 'A return in the store’s list (screen 59).',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    number: t.exposeInt('number'),
+    status: t.expose('status', { type: ReturnStatusEnum }),
+    reason: t.exposeString('reason'),
+    createdAt: t.expose('createdAt', { type: 'DateTime' }),
+    orderId: t.exposeID('orderId'),
+    orderNumber: t.exposeInt('orderNumber'),
+    customerName: t.exposeString('customerName'),
+    items: t.field({
+      type: [ReturnListLineType],
+      resolve: (item) => [...item.items],
+    }),
+  }),
+});
+
+const ReturnStatusCountsType = builder
+  .objectRef<ReturnListPage['counts']>('ReturnStatusCounts')
+  .implement({
+    description: 'How many returns each status holds.',
+    fields: (t) => ({
+      requested: t.exposeInt('requested'),
+      approved: t.exposeInt('approved'),
+      declined: t.exposeInt('declined'),
+      received: t.exposeInt('received'),
+      closed: t.exposeInt('closed'),
+    }),
+  });
+
+const ReturnListPageType = builder.objectRef<ReturnListPage>('ReturnListPage').implement({
+  description: 'A page of the store’s returns in one status, newest first.',
+  fields: (t) => ({
+    items: t.field({ type: [ReturnListItemType], resolve: (page) => [...page.items] }),
+    counts: t.field({ type: ReturnStatusCountsType, resolve: (page) => page.counts }),
+    page: t.exposeInt('page'),
+    pageSize: t.exposeInt('pageSize'),
+  }),
+});
+
+const FulfillmentLocationType = builder
+  .objectRef<OrderFulfillmentLocation>('OrderFulfillmentLocation')
+  .implement({
+    description: 'A location an order can ship from, with each line’s units on hand there.',
+    fields: (t) => ({
+      locationId: t.exposeID('locationId'),
+      name: t.exposeString('name'),
+      lines: t.field({
+        type: [FulfillmentLocationLineType],
+        resolve: (place) => [...place.lines],
+      }),
+    }),
+  });
 
 const OrderPartLineInputType = builder.inputType('OrderPartLineInput', {
   fields: (t) => ({
@@ -166,7 +247,7 @@ function readOrderMember(context: GraphqlContext, userId: string): OrderMember {
 }
 
 /**
- * Adds the returns' and refunds' fields to the order, and their mutations.
+ * Adds the returns' and refunds' queries and mutations, and where an order ships from.
  *
  * @param storeOrderType - The order's GraphQL type.
  * @returns Nothing.
@@ -174,6 +255,66 @@ function readOrderMember(context: GraphqlContext, userId: string): OrderMember {
 export function registerOrderReturnsGraphql(
   storeOrderType: ReturnType<ReturnType<typeof builder.objectRef<StoreOrder>>['implement']>,
 ): void {
+  const readOrdersScope = requireStoreArea('orders', 'view');
+  const StoreReturnType = builder
+    .objectRef<{ returnId: string; order: StoreOrder }>('StoreReturn')
+    .implement({
+      description: 'A return with its whole order (screen 60).',
+      fields: (t) => ({
+        return: t.field({
+          type: OrderReturnType,
+          resolve: ({ returnId, order }) => {
+            const found = order.returns.find((candidate) => candidate.id === returnId);
+            if (!found) throw new Error('The return is not in its order.');
+            return found;
+          },
+        }),
+        order: t.field({ type: storeOrderType, resolve: ({ order }) => order }),
+      }),
+    });
+  builder.queryFields((t) => ({
+    storeReturns: t.field({
+      type: ReturnListPageType,
+      description: 'A page of the store’s returns in one status (screen 59).',
+      authScopes: readOrdersScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        status: t.arg({ type: ReturnStatusEnum }),
+        page: t.arg.int(),
+      },
+      resolve: (_root, { storeId, status, page }, context) =>
+        listStoreReturns(context.database, requireViewer(context).viewer.userId, storeId, {
+          ...(status ? { status } : {}),
+          ...(page ? { page } : {}),
+        }).catch(rethrowAsGraphqlError),
+    }),
+    storeReturn: t.field({
+      type: StoreReturnType,
+      description: 'A return with its order (screen 60).',
+      authScopes: readOrdersScope,
+      args: { storeId: t.arg.id({ required: true }), returnId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId, returnId }, context) =>
+        findStoreReturn(
+          context.database,
+          requireViewer(context).viewer.userId,
+          storeId,
+          returnId,
+        ).catch(rethrowAsGraphqlError),
+    }),
+    orderFulfillmentLocations: t.field({
+      type: [FulfillmentLocationType],
+      description: 'Where an order can ship from, with its lines’ units there (screen 57).',
+      authScopes: readOrdersScope,
+      args: { storeId: t.arg.id({ required: true }), orderId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId, orderId }, context) =>
+        listOrderFulfillmentLocations(
+          context.database,
+          requireViewer(context).viewer.userId,
+          storeId,
+          orderId,
+        ).catch(rethrowAsGraphqlError),
+    }),
+  }));
   const writeOrdersScope = requireStoreArea('orders', 'edit');
   const writeRefundsScope = requireStoreArea('refunds', 'edit');
   builder.mutationFields((t) => ({

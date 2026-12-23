@@ -2,15 +2,14 @@
  * An order in the admin (Figma 17, 216 on a phone; P4-06b): its number, status and when it
  * was placed; what was sold; the amounts; the customer, their contact and address; the
  * timeline with the team's notes; and what a member with "orders: edit" does: confirm a
- * cash-on-delivery order by hand, mark a transfer received, cancel with a reason. Fulfilment,
- * refunds, editing and printing come later (P4-07). One column on a phone.
+ * cash-on-delivery order by hand, mark a transfer received, cancel with a reason. After it
+ * ships (P4-07c): fulfil it (57), its shipments and "Mark delivered", returns, and refunds
+ * (58) with "refunds: edit". Editing and printing come later. One column on a phone.
  * @module admin
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { hasAccess } from '@zkzok/core/permissions/catalog';
-import { readRegionName } from '@zkzok/core/stores/regions';
-import { formatRegionName } from '@zkzok/i18n';
 import { I18nScope, useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
@@ -23,14 +22,12 @@ import {
   FormField,
   Icon,
   Textarea,
-  useToast,
 } from '@zkzok/ui';
 import { useState } from 'react';
 import { buildProductQueryKey } from './catalog-shared.tsx';
 import { GraphqlRequestError } from './graphql-client.ts';
 import { loadOrdersCatalog, type OrdersCatalog } from './messages.ts';
 import {
-  buildOrderListQueryKey,
   buildStoreOrderQueryKey,
   requestStoreOrder,
   submitOrderCancellation,
@@ -39,10 +36,25 @@ import {
   submitOrderPayment,
   type StoreOrderRecord,
 } from './orders-api.ts';
+import { RefundDialog, ReturnDialog, describeRefundable } from './order-dialogs.tsx';
+import {
+  OrderAddressBlock,
+  OrderReturnsCard,
+  OrderShipmentsCard,
+  useOrderChange,
+} from './order-parts.tsx';
 import { OrderBadges, formatOrderMoney, formatOrderTime } from './orders-page.tsx';
 import { EditorLoadState } from './product-editor/editor-chrome.tsx';
 import { fetchProductStore } from './products-api.ts';
 import { readStoreIdParam } from './products-page.tsx';
+import {
+  formatReturnNumber,
+  requestFulfillmentLocations,
+  submitFulfillmentDelivered,
+  submitOrderPartStep,
+  submitOrderRefund,
+  submitOrderReturn,
+} from './returns-api.ts';
 
 /** The statuses an order may be cancelled from (fulfilled ones are returned, P4-07). */
 const CANCELLABLE = new Set(['unconfirmed', 'awaiting_payment', 'confirmed']);
@@ -52,7 +64,27 @@ const MAX_REASON = 500;
 const MAX_NOTE = 2000;
 
 /** The action waiting for its dialog. */
-type PendingAction = 'cancel' | 'confirm' | null;
+type PendingAction = 'cancel' | 'confirm' | 'return' | 'refund' | null;
+
+/**
+ * The toast after a refund is recorded: done, or sent for approval.
+ *
+ * @param changed - The order after it.
+ * @param t - The messages.
+ * @param locale - The language, for the amount.
+ * @returns The toast's text.
+ */
+export function describeRefundToast(
+  changed: StoreOrderRecord,
+  t: ReturnType<typeof useI18n<OrdersCatalog>>['t'],
+  locale: ReturnType<typeof useI18n<OrdersCatalog>>['locale'],
+): string {
+  const refund = changed.refunds.at(-1);
+  const amount = formatOrderMoney(locale, refund?.amount ?? 0, changed.currency);
+  return refund?.status === 'pending_approval'
+    ? t('refund.toast.requested', { amount })
+    : t('refund.toast.done', { amount });
+}
 
 /**
  * Reads the order's id from the address.
@@ -60,7 +92,7 @@ type PendingAction = 'cancel' | 'confirm' | null;
  * @param params - The route's parameters.
  * @returns The order's id, or `''`.
  */
-function readOrderIdParam(params: unknown): string {
+export function readOrderIdParam(params: unknown): string {
   const value = (params as { orderId?: unknown } | null)?.orderId;
   return typeof value === 'string' ? value : '';
 }
@@ -125,6 +157,12 @@ function OrderPaymentCard({ order }: { readonly order: StoreOrderRecord }): Reac
             <dt>{t('orders.detail.total')}</dt>
             <dd className="tabular-nums">{formatAmount(totals.total)}</dd>
           </div>
+          {order.refunded > 0 && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">{t('orders.detail.refunded')}</dt>
+              <dd className="tabular-nums">−{formatAmount(order.refunded)}</dd>
+            </div>
+          )}
         </dl>
       </CardContent>
     </Card>
@@ -139,15 +177,8 @@ function OrderPaymentCard({ order }: { readonly order: StoreOrderRecord }): Reac
  * @returns The card.
  */
 function OrderCustomerCard({ order }: { readonly order: StoreOrderRecord }): React.JSX.Element {
-  const { t, locale } = useI18n<OrdersCatalog>();
+  const { t } = useI18n<OrdersCatalog>();
   const address = order.shippingAddress;
-  const place = [
-    address.city,
-    address.region ? (readRegionName(address.region, locale) ?? address.region) : null,
-    address.postalCode,
-  ]
-    .filter(Boolean)
-    .join(locale === 'ar' ? '، ' : ', ');
   return (
     <Card>
       <CardHeader title={t('orders.detail.customer')} />
@@ -173,27 +204,7 @@ function OrderCustomerCard({ order }: { readonly order: StoreOrderRecord }): Rea
         </div>
         <div className="grid gap-1 border-t border-border pt-3">
           <p className="text-body-small text-muted-foreground">{t('orders.detail.address')}</p>
-          <address className="not-italic">
-            {address.firstName} {address.lastName}
-            <br />
-            {address.company && (
-              <>
-                {address.company}
-                <br />
-              </>
-            )}
-            {address.address1}
-            <br />
-            {address.address2 && (
-              <>
-                {address.address2}
-                <br />
-              </>
-            )}
-            {place}
-            <br />
-            {formatRegionName(locale, address.country)}
-          </address>
+          <OrderAddressBlock order={order} />
         </div>
         {order.note && (
           <div className="grid gap-1 border-t border-border pt-3">
@@ -306,8 +317,6 @@ function OrderScreen(): React.JSX.Element {
   const params = useParams({ strict: false }) as unknown;
   const storeId = readStoreIdParam(params);
   const orderId = readOrderIdParam(params);
-  const queryClient = useQueryClient();
-  const { showToast } = useToast();
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [reason, setReason] = useState('');
   const store = useQuery({
@@ -326,31 +335,22 @@ function OrderScreen(): React.JSX.Element {
     store.data?.permissions.find((row) => row.area === 'orders'),
     'edit',
   );
-  const change = useMutation({
-    mutationFn: async (work: {
-      readonly run: () => Promise<StoreOrderRecord>;
-      readonly done: string;
-    }) => {
-      const changed = await work.run();
-      return { changed, done: work.done };
-    },
-    onSuccess: async ({ changed, done }) => {
-      queryClient.setQueryData(key, changed);
-      setPendingAction(null);
-      setReason('');
-      showToast({ variant: 'success', title: done });
-      await queryClient.invalidateQueries({ queryKey: buildOrderListQueryKey(storeId) });
-    },
-    onError: async (error) => {
-      setPendingAction(null);
-      // Changed in the meantime (paid, cancelled by the worker…): show it as it now is.
-      if (error instanceof GraphqlRequestError && error.code === 'INVALID_STATE') {
-        showToast({ variant: 'info', title: t('orders.toast.stale') });
-        await queryClient.invalidateQueries({ queryKey: key });
-        return;
-      }
-      showToast({ variant: 'error', title: t('orders.toast.failed') });
-    },
+  const canRefund = hasAccess(
+    store.data?.permissions.find((row) => row.area === 'refunds'),
+    'edit',
+  );
+  const shipped = (order.data?.fulfillments.length ?? 0) > 0;
+  const places = useQuery({
+    queryKey: ['orderFulfillmentLocations', storeId, orderId],
+    queryFn: () => requestFulfillmentLocations(storeId, orderId),
+    enabled: shipped,
+  });
+  const locationNames = new Map(
+    (places.data ?? []).map((place) => [place.locationId, place.name] as const),
+  );
+  const change = useOrderChange(storeId, [key], () => {
+    setPendingAction(null);
+    setReason('');
   });
 
   if (!order.data) {
@@ -369,6 +369,37 @@ function OrderScreen(): React.JSX.Element {
   const current = order.data;
   const number = String(current.number);
   const itemCount = current.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const refundable = describeRefundable(current);
+  const returnable = current.lines.some((line) => line.fulfilledQuantity > line.returnedQuantity);
+  const paid = current.paymentStatus === 'paid' || current.paymentStatus === 'partially_refunded';
+  const canFulfill =
+    canEdit && current.status === 'confirmed' && current.fulfillmentStatus !== 'fulfilled';
+  const later = [
+    ...(canEdit && current.status === 'confirmed' && returnable
+      ? [
+          {
+            id: 'return',
+            label: t('orders.action.return'),
+            primary: false,
+            run: () => {
+              setPendingAction('return');
+            },
+          },
+        ]
+      : []),
+    ...(canRefund && paid && refundable.amount > 0
+      ? [
+          {
+            id: 'refund',
+            label: t('orders.action.refund'),
+            primary: false,
+            run: () => {
+              setPendingAction('refund');
+            },
+          },
+        ]
+      : []),
+  ];
   const actions = canEdit
     ? [
         ...(current.status === 'unconfirmed'
@@ -433,9 +464,19 @@ function OrderScreen(): React.JSX.Element {
               {t('orders.detail.placed', { date: formatOrderTime(locale, current.createdAt) })}
             </p>
           </div>
-          {actions.length > 0 && (
+          {actions.length + later.length > 0 || canFulfill ? (
             <div className="flex flex-wrap gap-2">
-              {actions.map((action) => (
+              {canFulfill && (
+                <Button asChild>
+                  <Link
+                    to="/s/$storeId/orders/$orderId/fulfill"
+                    params={{ storeId, orderId: current.id }}
+                  >
+                    {t('orders.action.fulfill')}
+                  </Link>
+                </Button>
+              )}
+              {[...actions, ...later].map((action) => (
                 <Button
                   key={action.id}
                   variant={action.primary ? 'default' : 'outline'}
@@ -446,7 +487,7 @@ function OrderScreen(): React.JSX.Element {
                 </Button>
               ))}
             </div>
-          )}
+          ) : null}
         </div>
       </header>
       {!canEdit && store.data && <Alert variant="info" title={t('orders.detail.readOnly')} />}
@@ -483,6 +524,38 @@ function OrderScreen(): React.JSX.Element {
               </ul>
             </CardContent>
           </Card>
+          {current.fulfillments.length > 0 && (
+            <OrderShipmentsCard
+              order={current}
+              locationNames={locationNames}
+              canEdit={canEdit}
+              pending={change.isPending}
+              onDelivered={(fulfillmentId) => {
+                change.mutate({
+                  run: () => submitFulfillmentDelivered(storeId, current.id, fulfillmentId),
+                  done: t('shipments.toast.delivered'),
+                });
+              }}
+            />
+          )}
+          {current.returns.length + current.refunds.length > 0 && (
+            <OrderReturnsCard
+              order={current}
+              storeId={storeId}
+              canRefund={canRefund}
+              pending={change.isPending}
+              onRefundStep={(step, refundId) => {
+                change.mutate({
+                  run: () => submitOrderPartStep(step, storeId, current.id, refundId),
+                  done:
+                    step === 'approveOrderRefund'
+                      ? t('parts.toast.refundApproved')
+                      : t('parts.toast.refundRejected'),
+                  forbidden: t('parts.toast.forbidden'),
+                });
+              }}
+            />
+          )}
           <OrderPaymentCard order={current} />
           <OrderTimelineCard
             order={current}
@@ -503,8 +576,43 @@ function OrderScreen(): React.JSX.Element {
         </div>
         <OrderCustomerCard order={current} />
       </div>
+      {pendingAction === 'return' && (
+        <ReturnDialog
+          order={current}
+          open
+          pending={change.isPending}
+          onClose={() => {
+            setPendingAction(null);
+          }}
+          onSubmit={(input) => {
+            change.mutate({
+              run: () => submitOrderReturn(storeId, current.id, input),
+              done: (changed) =>
+                t('returnDialog.toast', {
+                  number: formatReturnNumber(changed.returns.at(-1)?.number ?? 0),
+                }),
+            });
+          }}
+        />
+      )}
+      {pendingAction === 'refund' && (
+        <RefundDialog
+          order={current}
+          open
+          pending={change.isPending}
+          onClose={() => {
+            setPendingAction(null);
+          }}
+          onSubmit={(input) => {
+            change.mutate({
+              run: () => submitOrderRefund(storeId, current.id, input),
+              done: (changed) => describeRefundToast(changed, t, locale),
+            });
+          }}
+        />
+      )}
       <Dialog
-        open={pendingAction !== null}
+        open={pendingAction === 'cancel' || pendingAction === 'confirm'}
         onOpenChange={(open) => {
           if (!open) setPendingAction(null);
         }}
