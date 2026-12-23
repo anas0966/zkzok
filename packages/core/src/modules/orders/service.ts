@@ -27,7 +27,11 @@ import {
   sendNotification,
   type NotificationChannel,
 } from '../notifications/index.ts';
-import type { OnlineStoreDependencies, ShopperChoice } from '../online-store/index.ts';
+import {
+  createStoreTokenKey,
+  type OnlineStoreDependencies,
+  type ShopperChoice,
+} from '../online-store/index.ts';
 import {
   listAvailableShippingRates,
   readCheckoutShippingZones,
@@ -74,6 +78,23 @@ export interface OrderDependencies extends OnlineStoreDependencies {
   readonly codeKey: Buffer;
   /** The key tracking tokens are made with. */
   readonly trackingKey: Buffer;
+}
+
+/**
+ * Derives the checkout's keys from the server's secret: one for cash-on-delivery codes, one
+ * for tracking tokens, each good for nothing else.
+ *
+ * @param secret - The server's secret (`AUTH_SECRET`).
+ * @returns The two keys, for `OrderDependencies`.
+ * @see createStoreTokenKey - the derivation.
+ */
+export function createOrderKeys(
+  secret: string,
+): Pick<OrderDependencies, 'codeKey' | 'trackingKey'> {
+  return {
+    codeKey: createStoreTokenKey(secret, 'order-code'),
+    trackingKey: createStoreTokenKey(secret, 'order-tracking'),
+  };
 }
 
 /** Where the shopper wants the order, and the choices made so far. */

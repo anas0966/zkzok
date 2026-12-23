@@ -62,7 +62,7 @@ createNotificationChannels(config: NotificationsConfig, mailer: Mailer): Notific
 - **Param `mailer`:** The platform's mailer (email, and the local inbox).
 - **Returns:** The channels, for `sendNotification`.
 - **Calls:** [`notifications.createEmailChannel`](notifications.md#createemailchannel), [`notifications.createLocalMessageChannel`](notifications.md#createlocalmessagechannel), [`notifications.createMetaWhatsappChannel`](notifications.md#createmetawhatsappchannel)
-- **Called by:** —
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `hashNotificationRecipient`
 
@@ -149,7 +149,7 @@ readNotificationsConfig(environment: Readonly<Record<string, string | undefined>
 - **Returns:** The settings.
 - **Throws:** ConfigError when they are invalid or Meta's are incomplete.
 - **Calls:** [`config.loadConfig`](config.md#loadconfig)
-- **Called by:** —
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `sendNotification`
 

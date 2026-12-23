@@ -11675,9 +11675,9 @@
       "name": "registerCheckoutRoutes",
       "module": "api",
       "file": "apps/api/src/checkout-routes.ts",
-      "line": 154,
-      "signature": "(app: FastifyInstance, { token, cart, consumeRateLimit }: CheckoutRoutesDependencies): void",
-      "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, and estimate shipping. Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
+      "line": 274,
+      "signature": "(app: FastifyInstance, { token, cart, orders, consumeRateLimit }: CheckoutRoutesDependencies): void",
+      "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); quote the checkout, place an order, read it, send its code again and confirm it (P4-05). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
       "params": [
         {
           "name": "app",
@@ -11685,7 +11685,7 @@
         },
         {
           "name": "dependencies",
-          "description": "The token, the cart's services and the limiter."
+          "description": "The token, the cart's and orders' services and the limiter."
         }
       ],
       "returns": "Nothing; the routes are registered in their own scope.",
@@ -11873,7 +11873,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 49,
+      "line": 58,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -11918,6 +11918,8 @@
         "media.createImgproxyUrlBuilder",
         "media.createS3MediaStorage",
         "media.readMediaConfig",
+        "notifications.createNotificationChannels",
+        "notifications.readNotificationsConfig",
         "online-store.createStoreAccessKey",
         "online-store.createThemePreviewKey",
         "online-store.findOnlineStoreCollection",
@@ -11929,6 +11931,12 @@
         "online-store.readOnlineStore",
         "online-store.requestStoreAccess",
         "online-store.resolveStoreRedirect",
+        "orders.calculateCheckoutQuote",
+        "orders.confirmOrderWithCode",
+        "orders.createOrder",
+        "orders.createOrderKeys",
+        "orders.readOrderByTrackingToken",
+        "orders.sendOrderConfirmationCode",
         "team.readInvitedEmail"
       ],
       "calledBy": []
@@ -20112,7 +20120,7 @@
         "admin.StoresPage",
         "admin.describeZoneDestinations",
         "admin.formatLocationPlace",
-        "storefront.describeCartEstimate",
+        "storefront.describeThemeDestinations",
         "storefront.renderStorefrontPage"
       ]
     },
@@ -24662,7 +24670,9 @@
         "notifications.createLocalMessageChannel",
         "notifications.createMetaWhatsappChannel"
       ],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "notifications.hashNotificationRecipient",
@@ -24805,7 +24815,9 @@
       "calls": [
         "config.loadConfig"
       ],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "notifications.sendNotification",
@@ -25613,7 +25625,8 @@
       "calls": [],
       "calledBy": [
         "online-store.createStoreAccessKey",
-        "online-store.createThemePreviewKey"
+        "online-store.createThemePreviewKey",
+        "orders.createOrderKeys"
       ]
     },
     {
@@ -28289,7 +28302,7 @@
       "name": "calculateCheckoutQuote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 338,
+      "line": 359,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>",
       "summary": "Quotes the checkout: the cart delivered to a country (and governorate), its rates, the ways to pay there and, once both are chosen, the totals. Writes nothing.",
       "params": [
@@ -28320,7 +28333,9 @@
       ],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "orders.calculateOrderTotals",
@@ -28378,7 +28393,7 @@
       "name": "confirmOrderWithCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 707,
+      "line": 728,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>",
       "summary": "Confirms a cash-on-delivery order with its code, compared in constant time. Five wrong tries lock the code; it lasts ten minutes; a new one starts afresh. An order already confirmed answers as confirmed.",
       "params": [
@@ -28409,7 +28424,9 @@
         "events.recordOutboxEvent",
         "orders.isConfirmationCodeMatch"
       ],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "orders.createConfirmationCode",
@@ -28431,7 +28448,7 @@
       "name": "createOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 408,
+      "line": 429,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>",
       "summary": "Places the shopper's order: everything is checked and priced again from the database (never from the form), then in one transaction the store's next number is taken, the counted units are reserved, the order is written with its fixed snapshot, the cart is deleted and `order.placed` is recorded. A cash-on-delivery order the store confirms by code waits (`unconfirmed`) and its code is sent once the order is saved; a transfer waits for its payment. The same idempotency key answers the same order, never a second one.",
       "params": [
@@ -28476,7 +28493,38 @@
         "orders.hashTrackingToken",
         "orders.parseCheckoutDetails"
       ],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "orders.createOrderKeys",
+      "name": "createOrderKeys",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/service.ts",
+      "line": 91,
+      "signature": "(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>",
+      "summary": "Derives the checkout's keys from the server's secret: one for cash-on-delivery codes, one for tracking tokens, each good for nothing else.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "The server's secret (`AUTH_SECRET`)."
+        }
+      ],
+      "returns": "The two keys, for `OrderDependencies`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStoreTokenKey",
+          "reason": "the derivation."
+        }
+      ],
+      "calls": [
+        "online-store.createStoreTokenKey"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "orders.createTrackingToken",
@@ -28644,7 +28692,7 @@
       "name": "readOrderByTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 762,
+      "line": 783,
       "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>",
       "summary": "Reads an order for its page (screen 31) by its tracking token: its amounts, address and lines as sold, the transfer's whole details while it waits for its payment, and where its code went while it waits for one.",
       "params": [
@@ -28671,14 +28719,16 @@
         "db.runInTenantContext",
         "notifications.maskPhoneNumber"
       ],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "orders.sendOrderConfirmationCode",
       "name": "sendOrderConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 683,
+      "line": 704,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>",
       "summary": "Sends a new cash-on-delivery code for an order waiting for one (screen 148's \"Resend code\" and \"Send by SMS instead\").",
       "params": [
@@ -28705,7 +28755,9 @@
       ],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "permissions.assignStoreRole",
@@ -30906,7 +30958,7 @@
       "name": "buildCartCookies",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 126,
+      "line": 117,
       "signature": "(token: string | null, count: number, secure: boolean): string[]",
       "summary": "Builds the cart's cookies: the token (when the cart was just created) and the units.",
       "params": [
@@ -30929,6 +30981,7 @@
       "calls": [],
       "calledBy": [
         "storefront.handleCartAction",
+        "storefront.handleCheckoutRequest",
         "storefront.handleStorefrontRequest"
       ]
     },
@@ -30937,7 +30990,7 @@
       "name": "buildLocalePrefix",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 120,
+      "line": 146,
       "signature": "(locale: SupportedLocale, store: StoreLanguages): string",
       "summary": "The path prefix of a language: none for the store's default.",
       "params": [
@@ -31337,6 +31390,28 @@
       ]
     },
     {
+      "id": "storefront.canCartCheckout",
+      "name": "canCartCheckout",
+      "module": "storefront",
+      "file": "apps/storefront/src/checkout.ts",
+      "line": 443,
+      "signature": "(cart: PricedCart): boolean",
+      "summary": "Tells whether a cart may go to the checkout: it has lines and is priced in the store's currency (the owner's decision for P4-05).",
+      "params": [
+        {
+          "name": "cart",
+          "description": "The priced cart."
+        }
+      ],
+      "returns": "Whether its checkout button opens the checkout.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.chooseInitialVariant",
       "name": "chooseInitialVariant",
       "module": "storefront",
@@ -31376,7 +31451,7 @@
       "name": "createCartApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/cart-api.ts",
-      "line": 130,
+      "line": 154,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): CartApiClient",
       "summary": "Creates the Worker's cart client.",
       "params": [
@@ -31398,6 +31473,44 @@
         }
       ],
       "calls": [
+        "storefront.sendInternalRequest"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.createCheckoutApiClient",
+      "name": "createCheckoutApiClient",
+      "module": "storefront",
+      "file": "apps/storefront/src/checkout-api.ts",
+      "line": 127,
+      "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): CheckoutApiClient",
+      "summary": "Creates the Worker's checkout client.",
+      "params": [
+        {
+          "name": "env",
+          "description": "Where the API is and its token."
+        },
+        {
+          "name": "fetcher",
+          "description": "The fetch to use (the runtime's; tests pass a fake)."
+        }
+      ],
+      "returns": "The client.",
+      "throws": [],
+      "see": [
+        {
+          "target": "sendInternalRequest",
+          "reason": "the requests."
+        },
+        {
+          "target": "readCheckoutAnswer",
+          "reason": "the answers."
+        }
+      ],
+      "calls": [
+        "storefront.readCheckoutAnswer",
         "storefront.sendInternalRequest"
       ],
       "calledBy": [
@@ -31465,7 +31578,7 @@
       "name": "describeCartEstimate",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 240,
+      "line": 297,
       "signature": "(theme: Theme, locale: SupportedLocale, store: PlatformStore, destination: { readonly country: string; readonly region: string | null } | null, estimate: CartShippingEstimate | null): ThemeCartEstimate",
       "summary": "Describes the shipping estimate for the cart page: the destinations to choose from (the store's markets and their governorates) and, once asked, the rates there.",
       "params": [
@@ -31492,12 +31605,19 @@
       ],
       "returns": "The `cart_estimate` object.",
       "throws": [],
-      "see": [],
+      "see": [
+        {
+          "target": "describeThemeDestinations",
+          "reason": "the destinations."
+        },
+        {
+          "target": "describeRateDays",
+          "reason": "the days."
+        }
+      ],
       "calls": [
-        "i18n.formatRegionName",
-        "storefront.translateThemeText",
-        "stores.listCountryRegions",
-        "stores.readRegionName"
+        "storefront.describeRateDays",
+        "storefront.describeThemeDestinations"
       ],
       "calledBy": [
         "storefront.handleStorefrontRequest"
@@ -31508,7 +31628,7 @@
       "name": "describeCartForTheme",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 176,
+      "line": 167,
       "signature": "(cart: PricedCart, prefix: string): ThemeCart",
       "summary": "Describes a priced cart for the theme: its lines with their addresses, its units, subtotal and note, and how far it is from free shipping.",
       "params": [
@@ -31595,6 +31715,84 @@
       "calledBy": []
     },
     {
+      "id": "storefront.describeRateDays",
+      "name": "describeRateDays",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 271,
+      "signature": "(theme: Theme, locale: SupportedLocale, rate: { readonly minDays: number | null; readonly maxDays: number | null }): string | null",
+      "summary": "Says how long a rate takes (\"2–3 days\"), in the page's language.",
+      "params": [
+        {
+          "name": "theme",
+          "description": "The theme, for the texts."
+        },
+        {
+          "name": "locale",
+          "description": "The page's language."
+        },
+        {
+          "name": "rate",
+          "description": "Its days."
+        },
+        {
+          "name": "rate.minDays",
+          "description": "At least, if known."
+        },
+        {
+          "name": "rate.maxDays",
+          "description": "At most, if known."
+        }
+      ],
+      "returns": "The text, or `null` without days.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "storefront.translateThemeText"
+      ],
+      "calledBy": [
+        "storefront.describeCartEstimate"
+      ]
+    },
+    {
+      "id": "storefront.describeThemeDestinations",
+      "name": "describeThemeDestinations",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 243,
+      "signature": "(locale: SupportedLocale, countries: readonly string[], chosen: { readonly country: string; readonly region: string | null } | null, countryOnly = false): ThemeDestination[]",
+      "summary": "Describes countries to choose from, each with its governorates, named in the page's language, the chosen ones marked.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The page's language."
+        },
+        {
+          "name": "countries",
+          "description": "The countries, in order."
+        },
+        {
+          "name": "chosen",
+          "description": "The chosen country and governorate, if any."
+        },
+        {
+          "name": "countryOnly",
+          "description": "Whether a country is chosen only when no governorate is (the cart's estimate offers the whole country as its own choice)."
+        }
+      ],
+      "returns": "The destinations.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatRegionName",
+        "stores.listCountryRegions",
+        "stores.readRegionName"
+      ],
+      "calledBy": [
+        "storefront.describeCartEstimate"
+      ]
+    },
+    {
       "id": "storefront.encodeStructuredData",
       "name": "encodeStructuredData",
       "module": "storefront",
@@ -31648,7 +31846,7 @@
       "name": "handleCartAction",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 333,
+      "line": 379,
       "signature": "(context: CartActionContext): Promise<CartActionResult>",
       "summary": "Handles a cart form: adds a line, changes a line or saves the note through the checkout's routes, then goes back to the cart page (with a notice when refused), or answers the drawer when the `cart-drawer` island asked for it.",
       "params": [
@@ -31679,11 +31877,70 @@
       ]
     },
     {
+      "id": "storefront.handleCheckoutRequest",
+      "name": "handleCheckoutRequest",
+      "module": "storefront",
+      "file": "apps/storefront/src/checkout.ts",
+      "line": 224,
+      "signature": "(context: CheckoutContext): Promise<CheckoutResult>",
+      "summary": "Handles the checkout page: shows the form priced for its choices, prices it again on \"update\", or places the order on \"place order\" and goes to the order's page. A refusal shows the form again, saying why and on which field.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request, language, store, clients and theme."
+        }
+      ],
+      "returns": "The order's page to go to, or the checkout page's objects.",
+      "throws": [
+        "PlatformApiUnavailableError when the checkout's routes cannot answer."
+      ],
+      "see": [],
+      "calls": [
+        "storefront.buildCartCookies",
+        "storefront.readCartShopper"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.handleOrderRequest",
+      "name": "handleOrderRequest",
+      "module": "storefront",
+      "file": "apps/storefront/src/checkout.ts",
+      "line": 395,
+      "signature": "(context: CheckoutContext, token: string, action: OrderAction | undefined): Promise<CheckoutResult>",
+      "summary": "Handles an order's page and its forms: shows the order by its token (404 when it opens none), or confirms it with the typed code, or sends a new one, and goes back to its page saying how it went.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request, language, store, clients and theme."
+        },
+        {
+          "name": "token",
+          "description": "The order's tracking token, from its address."
+        },
+        {
+          "name": "action",
+          "description": "The form posted, if any."
+        }
+      ],
+      "returns": "The order's page to go back to, or its objects.",
+      "throws": [
+        "PlatformApiUnavailableError when the checkout's routes cannot answer."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
       "id": "storefront.handleStorefrontRequest",
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 199,
+      "line": 206,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>",
       "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a). Pages everyone sees come from the edge cache when kept (P3-07).",
       "params": [
@@ -31746,13 +32003,18 @@
         "storefront.buildSearchSuggestions",
         "storefront.buildStoreAccessCookie",
         "storefront.buildThemePreviewCookie",
+        "storefront.canCartCheckout",
         "storefront.createCartApiClient",
+        "storefront.createCheckoutApiClient",
         "storefront.createPlatformApiClient",
         "storefront.describeCartEstimate",
         "storefront.describeCartForTheme",
         "storefront.handleCartAction",
+        "storefront.handleCheckoutRequest",
+        "storefront.handleOrderRequest",
         "storefront.handleStoreUpdatesRequest",
         "storefront.isCartPath",
+        "storefront.isCheckoutPath",
         "storefront.isPageCacheable",
         "storefront.isSameOriginPost",
         "storefront.normalizeRequestHost",
@@ -31848,9 +32110,31 @@
       "name": "isCartPath",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 114,
+      "line": 105,
       "signature": "(pathname: string): boolean",
       "summary": "Tells whether a path is one of the cart's (`/cart`, `/en/cart/add`…), which the page cache never keeps.",
+      "params": [
+        {
+          "name": "pathname",
+          "description": "The request's path."
+        }
+      ],
+      "returns": "Whether it is.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.isCheckoutPath",
+      "name": "isCheckoutPath",
+      "module": "storefront",
+      "file": "apps/storefront/src/checkout.ts",
+      "line": 102,
+      "signature": "(pathname: string): boolean",
+      "summary": "Tells whether a path is the checkout's or an order's (`/checkout`, `/en/orders/<token>`, `/orders/<token>/confirm`), which the page cache never keeps.",
       "params": [
         {
           "name": "pathname",
@@ -31892,7 +32176,7 @@
       "name": "isSameOriginPost",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 142,
+      "line": 133,
       "signature": "(request: Request, url: URL): boolean",
       "summary": "Tells whether a form post comes from the store's own pages: no `Origin` (not a browser) or this one. With the cookie's SameSite=Lax, another site cannot change a shopper's cart.",
       "params": [
@@ -31970,7 +32254,7 @@
       "name": "readCartDestination",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 216,
+      "line": 207,
       "signature": "(url: URL, store: PlatformStore): { readonly country: string; readonly region: string | null } | null",
       "summary": "Reads the destination the cart page's estimate asks for (`?destination=JO` or `JO-AM`): one of the store's markets, or one of its governorates.",
       "params": [
@@ -31998,7 +32282,7 @@
       "name": "readCartNotice",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 282,
+      "line": 328,
       "signature": "(url: URL): CartNotice | null",
       "summary": "Reads the cart page's notice from its address.",
       "params": [
@@ -32020,7 +32304,7 @@
       "name": "readCartShopper",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 155,
+      "line": 146,
       "signature": "(request: Request, locale: SupportedLocale, store: PlatformStore): CartShopper",
       "summary": "Reads who asks for the cart: the token from its cookie, their address, language and market.",
       "params": [
@@ -32045,7 +32329,40 @@
       ],
       "calledBy": [
         "storefront.handleCartAction",
+        "storefront.handleCheckoutRequest",
         "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.readCheckoutAnswer",
+      "name": "readCheckoutAnswer",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart-api.ts",
+      "line": 113,
+      "signature": "(response: Response, known: readonly R[], fallback: R): Promise<{ readonly ok: unknown } | { readonly refused: R; readonly field?: string }>",
+      "summary": "Reads a checkout route's answer: its body, or the refusal its error names (and its field), one of those the caller knows, else `fallback`.",
+      "params": [
+        {
+          "name": "response",
+          "description": "The API's response."
+        },
+        {
+          "name": "known",
+          "description": "The refusals the caller handles."
+        },
+        {
+          "name": "fallback",
+          "description": "The refusal for any other."
+        }
+      ],
+      "returns": "The answer.",
+      "throws": [
+        "PlatformApiUnavailableError for a failure that is no refusal (5xx, 401)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.createCheckoutApiClient"
       ]
     },
     {
@@ -32106,7 +32423,7 @@
       "name": "readPathLocale",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 67,
+      "line": 85,
       "signature": "(pathname: string): SupportedLocale | undefined",
       "summary": "Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.",
       "params": [
@@ -32322,7 +32639,7 @@
       "name": "readStorefrontRoute",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 81,
+      "line": 99,
       "signature": "(pathname: string, store: StoreLanguages): StorefrontRoute",
       "summary": "Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.",
       "params": [
@@ -32582,7 +32899,7 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 353,
+      "line": 359,
       "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).",
       "params": [
@@ -32811,6 +33128,7 @@
       "calls": [],
       "calledBy": [
         "storefront.createCartApiClient",
+        "storefront.createCheckoutApiClient",
         "storefront.createPlatformApiClient"
       ]
     },
@@ -32848,7 +33166,7 @@
       ],
       "calledBy": [
         "storefront.buildSearchSuggestions",
-        "storefront.describeCartEstimate",
+        "storefront.describeRateDays",
         "storefront.renderStorefrontPage"
       ]
     },
@@ -33461,7 +33779,7 @@
       "calledBy": [
         "admin.describeZoneDestinations",
         "orders.parseCheckoutDetails",
-        "storefront.describeCartEstimate",
+        "storefront.describeThemeDestinations",
         "storefront.readCartDestination"
       ]
     },
@@ -33664,7 +33982,7 @@
       "calls": [],
       "calledBy": [
         "admin.describeRateCondition",
-        "storefront.describeCartEstimate"
+        "storefront.describeThemeDestinations"
       ]
     },
     {
@@ -36478,7 +36796,9 @@
       "jobs",
       "mail",
       "media",
+      "notifications",
       "online-store",
+      "orders",
       "permissions",
       "team"
     ],
@@ -36606,6 +36926,7 @@
       "events",
       "inventory",
       "notifications",
+      "online-store",
       "stores"
     ],
     "permissions": [

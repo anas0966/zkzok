@@ -2,7 +2,7 @@
 
 # Module `api`
 
-18 functions · calls into: audit, cart, config, core, db, domains, i18n, identity, inventory, jobs, mail, media, online-store, permissions, team
+18 functions · calls into: audit, cart, config, core, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, permissions, team
 
 ### `buildServer`
 
@@ -183,15 +183,15 @@ registerAuthRoutes(app: FastifyInstance, { auth, appUrl, consumeRateLimit }: Aut
 
 ### `registerCheckoutRoutes`
 
-Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, and estimate shipping. Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.
+Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); quote the checkout, place an order, read it, send its code again and confirm it (P4-05). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.
 
 ```ts
-registerCheckoutRoutes(app: FastifyInstance, { token, cart, consumeRateLimit }: CheckoutRoutesDependencies): void
+registerCheckoutRoutes(app: FastifyInstance, { token, cart, orders, consumeRateLimit }: CheckoutRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/checkout-routes.ts:154`
+- **File:** `apps/api/src/checkout-routes.ts:274`
 - **Param `app`:** The Fastify server.
-- **Param `dependencies`:** The token, the cart's services and the limiter.
+- **Param `dependencies`:** The token, the cart's and orders' services and the limiter.
 - **Returns:** Nothing; the routes are registered in their own scope.
 - **Calls:** [`api.isStorefrontTokenValid`](api.md#isstorefronttokenvalid)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
@@ -288,10 +288,10 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:49`
+- **File:** `apps/api/src/main.ts:58`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`cart.addCartLine`](cart.md#addcartline), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`cart.readCart`](cart.md#readcart), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`team.readInvitedEmail`](team.md#readinvitedemail)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`cart.addCartLine`](cart.md#addcartline), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`cart.readCart`](cart.md#readcart), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`orders.calculateCheckoutQuote`](orders.md#calculatecheckoutquote), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`orders.sendOrderConfirmationCode`](orders.md#sendorderconfirmationcode), [`team.readInvitedEmail`](team.md#readinvitedemail)
 - **Called by:** —
 - **See:** `buildServer` — the server.

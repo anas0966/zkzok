@@ -21,7 +21,9 @@ import header from './sections/header.liquid';
 import hero from './sections/hero.liquid';
 import main404 from './sections/main-404.liquid';
 import mainCart from './sections/main-cart.liquid';
+import mainCheckout from './sections/main-checkout.liquid';
 import mainCollection from './sections/main-collection.liquid';
+import mainOrder from './sections/main-order.liquid';
 import mainPage from './sections/main-page.liquid';
 import mainPassword from './sections/main-password.liquid';
 import mainProduct from './sections/main-product.liquid';
@@ -38,14 +40,17 @@ import icon from './snippets/icon.liquid';
 import image from './snippets/image.liquid';
 import listing from './snippets/listing.liquid';
 import navLink from './snippets/nav-link.liquid';
+import orderTotals from './snippets/order-totals.liquid';
 import price from './snippets/price.liquid';
 import productCard from './snippets/product-card.liquid';
 import productGrid from './snippets/product-grid.liquid';
 import searchForm from './snippets/search-form.liquid';
 import notFoundTemplate from './templates/404.json' with { type: 'json' };
 import cartTemplate from './templates/cart.json' with { type: 'json' };
+import checkoutTemplate from './templates/checkout.json' with { type: 'json' };
 import collectionTemplate from './templates/collection.json' with { type: 'json' };
 import indexTemplate from './templates/index.json' with { type: 'json' };
+import orderTemplate from './templates/order.json' with { type: 'json' };
 import pageTemplate from './templates/page.json' with { type: 'json' };
 import passwordTemplate from './templates/password.json' with { type: 'json' };
 import productTemplate from './templates/product.json' with { type: 'json' };
@@ -94,6 +99,8 @@ export const DEFAULT_THEME: Theme = {
     'sections/main-search.liquid': mainSearch,
     'sections/main-404.liquid': main404,
     'sections/main-cart.liquid': mainCart,
+    'sections/main-checkout.liquid': mainCheckout,
+    'sections/main-order.liquid': mainOrder,
     'sections/cart-drawer.liquid': cartDrawer,
     'sections/related-products.liquid': relatedProducts,
     'snippets/breadcrumbs.liquid': breadcrumbs,
@@ -105,6 +112,7 @@ export const DEFAULT_THEME: Theme = {
     'snippets/image.liquid': image,
     'snippets/listing.liquid': listing,
     'snippets/nav-link.liquid': navLink,
+    'snippets/order-totals.liquid': orderTotals,
     'snippets/price.liquid': price,
     'snippets/product-card.liquid': productCard,
     'snippets/product-grid.liquid': productGrid,
@@ -118,6 +126,8 @@ export const DEFAULT_THEME: Theme = {
     password: passwordTemplate,
     search: searchTemplate,
     cart: cartTemplate,
+    checkout: checkoutTemplate,
+    order: orderTemplate,
     '404': notFoundTemplate,
   },
   groups: { header: headerGroup, footer: footerGroup },

@@ -1,7 +1,7 @@
 {%- comment -%}
   The cart's page (29, 231 on a phone; P4-04): its lines, how far it is from free shipping,
   the order note (when the checkout asks for one), and the summary with a shipping estimate by
-  country and governorate. Every control is a form that works without JavaScript. Never kept
+  country and governorate, and the way to the checkout (P4-05). Every control is a form that works without JavaScript. Never kept
   in the page cache.
 {%- endcomment -%}
 <div class="page-width cart-page">
@@ -69,8 +69,12 @@
       <strong>{{ cart.subtotal | money }}</strong>
     </div>
     <p class="muted">{{ 'cart.taxes_note' | t }}</p>
-    <button class="button button--primary button--block" type="button" disabled>{% render 'snippets/icon', name: 'lock' %}{{ 'cart.checkout' | t }}</button>
-    <p class="muted">{{ 'cart.checkout_soon' | t }}</p>
+    {%- if cart_checkout -%}
+    <a class="button button--primary button--block" href="{{ routes.checkout }}">{% render 'snippets/icon', name: 'lock' %}{{ 'cart.checkout' | t }}</a>
+    {%- else -%}
+    <button class="button button--primary button--block" type="button" disabled aria-describedby="cart-checkout-currency">{% render 'snippets/icon', name: 'lock' %}{{ 'cart.checkout' | t }}</button>
+    <p class="muted" id="cart-checkout-currency">{{ 'cart.checkout_currency' | t }}</p>
+    {%- endif -%}
   </aside>
   {%- endif -%}
 </div>

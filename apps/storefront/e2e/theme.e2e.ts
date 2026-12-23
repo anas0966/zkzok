@@ -3,19 +3,16 @@
  * database, across the matrix. A shopper browses home → collection → product → search → a
  * missing page, in the project's language, with the page policy kept and axe passing.
  */
-import { expect, test, type APIResponse, type Page, type Route } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   expectDocumentDirection,
   expectNoAccessibilityViolations,
   readTestMatrix,
-  collectPolicyViolations,
 } from '@zkzok/testing';
 import themeAr from '../themes/default/locales/ar.json' with { type: 'json' };
 import themeEn from '../themes/default/locales/en.json' with { type: 'json' };
 import { seedStore, type SeededStore } from './seed-store.ts';
-
-/** Where `wrangler dev` serves the storefront. */
-const WORKER = 'http://127.0.0.1:4330';
+import { WORKER, openStore } from './store-browser.ts';
 
 let store: SeededStore;
 
@@ -23,88 +20,13 @@ test.beforeAll(async () => {
   store = await seedStore();
 });
 
-/**
- * Fetches a store request from the local Worker on the store's host. A cart form's 303 is
- * followed here, with the cookies it sets, and the browser gets the page it leads to with
- * those cookies: the headless Chromium shell does not show a page reached through a
- * redirect that a route fulfilled.
- *
- * @param route - The intercepted request.
- * @returns What to fulfill it with.
- */
-async function fetchStoreResponse(
-  route: Route,
-): Promise<{ response: APIResponse; headers?: Record<string, string> }> {
-  const url = new URL(route.request().url());
-  const headers: Record<string, string> = { ...route.request().headers(), host: store.host };
-  const response = await route.fetch({
-    url: `${WORKER}${url.pathname}${url.search}`,
-    headers,
-    maxRedirects: 0,
-  });
-  const location = response.headers()['location'];
-  if (response.status() !== 303 || !location?.startsWith('/')) return { response };
-  const setCookies = response
-    .headersArray()
-    .filter((header) => header.name.toLowerCase() === 'set-cookie')
-    .map((header) => header.value);
-  const jar = new Map<string, string>();
-  const sent: string = headers['cookie'] ?? '';
-  for (const part of sent.split(';')) {
-    const [name, value] = part.trim().split('=');
-    if (name && value !== undefined) jar.set(name, value);
-  }
-  for (const cookie of setCookies) {
-    const [name, value] = (cookie.split(';')[0] ?? '').split('=');
-    if (name && value !== undefined) jar.set(name, value);
-  }
-  // The follow-up is a GET: the form's body headers go.
-  const rest = Object.fromEntries(
-    Object.entries(headers).filter(
-      ([name]) => name !== 'content-type' && name !== 'content-length',
-    ),
-  );
-  const next = await route.fetch({
-    url: `${WORKER}${location}`,
-    method: 'GET',
-    headers: { ...rest, cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; ') },
-    maxRedirects: 0,
-  });
-  return {
-    response: next,
-    headers: { ...next.headers(), 'set-cookie': setCookies.join('\n') },
-  };
-}
-
-/**
- * Opens the store's pages in the browser: every request to its host goes to the local Worker
- * with that host, as a DNS record would send it (no browser needs to resolve `*.localhost`).
- * Content-Security-Policy violations are collected from the first script.
- *
- * @param page - The test page.
- * @returns The violations so far.
- */
-async function openStore(page: Page): Promise<() => Promise<string[]>> {
-  await page.route(`http://${store.host}/**`, async (route) => {
-    try {
-      await route.fulfill(await fetchStoreResponse(route));
-    } catch (error) {
-      // The page moved on (a filter submitted, a link followed), or the test ended, while this
-      // request was in flight: its response is gone, and nothing waits for it.
-      if (!(error instanceof Error && /disposed|closed|cancel|ended/iu.test(error.message)))
-        throw error;
-    }
-  });
-  return collectPolicyViolations(page);
-}
-
 test('a shopper browses the store from home to a product, then searches', async ({
   page,
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const english = locale === 'en';
   const prefix = english ? '/en' : '';
-  const readViolations = await openStore(page);
+  const readViolations = await openStore(page, store.host);
 
   const home = await page.goto(`http://${store.host}${prefix}/`);
   expect(home?.status()).toBe(200);
@@ -154,7 +76,7 @@ test('a shopper browses the store from home to a product, then searches', async 
 test('switches language on the same page, and shows a sold-out product as unavailable', async ({
   page,
 }) => {
-  await openStore(page);
+  await openStore(page, store.host);
   await page.goto(`http://${store.host}/products/${encodeURIComponent(store.products.soldOut)}`);
   await expect(page.getByText('غير متوفر حاليًا')).toBeVisible();
   // The language is in the header's language and market picker (P3-05a).
@@ -171,7 +93,7 @@ test('shows the theme settings the merchant published, in each language', async 
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const english = locale === 'en';
-  const readViolations = await openStore(page);
+  const readViolations = await openStore(page, store.host);
   await page.goto(`http://${store.host}${english ? '/en' : ''}/`);
   await expect(page.locator('.announcement')).toHaveText(
     english ? 'Free delivery over 50 JOD' : 'توصيل مجاني للطلبات فوق 50 دينارًا',
@@ -204,7 +126,7 @@ test('chooses a variant and an image on the product page, with JavaScript and wi
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const prefix = locale === 'en' ? '/en' : '';
-  const readViolations = await openStore(page);
+  const readViolations = await openStore(page, store.host);
   const productUrl = `http://${store.host}${prefix}/products/${encodeURIComponent(store.products.shirt)}`;
   await page.goto(productUrl);
   const price = page.locator('[data-variant-price]');
@@ -227,7 +149,7 @@ test('chooses a variant and an image on the product page, with JavaScript and wi
   // Without JavaScript the same choice reloads the page on the variant.
   const plain = await browser.newContext({ javaScriptEnabled: false });
   const plainPage = await plain.newPage();
-  await openStore(plainPage);
+  await openStore(plainPage, store.host);
   await plainPage.goto(productUrl);
   await plainPage.locator('label.swatch', { hasText: /^\s*L\s*$/u }).click();
   await plainPage.locator('.variant-form__apply').click();
@@ -242,7 +164,7 @@ test('suggests products while typing, and keeps the market the shopper picks', a
   const { locale } = readTestMatrix(testInfo.project.name);
   const english = locale === 'en';
   const prefix = english ? '/en' : '';
-  const readViolations = await openStore(page);
+  const readViolations = await openStore(page, store.host);
   await page.goto(`http://${store.host}${prefix}/`);
   // On a phone the search is in the menu's drawer (227), with the same suggestions.
   const phone = !(await page.locator('#header-search').isVisible());
@@ -291,7 +213,7 @@ test('filters a collection beside the grid, as a sheet on a phone, and without J
   const { locale } = readTestMatrix(testInfo.project.name);
   const english = locale === 'en';
   const prefix = english ? '/en' : '';
-  const readViolations = await openStore(page);
+  const readViolations = await openStore(page, store.host);
   const collectionUrl = `http://${store.host}${prefix}/collections/${encodeURIComponent(store.collections.linen)}`;
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(collectionUrl);
@@ -334,7 +256,7 @@ test('filters a collection beside the grid, as a sheet on a phone, and without J
   // Without JavaScript the same form applies with its button.
   const plain = await browser.newContext({ javaScriptEnabled: false });
   const plainPage = await plain.newPage();
-  await openStore(plainPage);
+  await openStore(plainPage, store.host);
   await plainPage.goto(collectionUrl);
   // On a phone they are in a native disclosure, which opens without scripts too.
   const toggle = plainPage.locator('.filters__toggle');
@@ -348,7 +270,7 @@ test('filters a collection beside the grid, as a sheet on a phone, and without J
 test('tells search engines each page’s address, what it sells, and where every page is', async ({
   page,
 }) => {
-  await openStore(page);
+  await openStore(page, store.host);
   const productUrl = `http://${store.host}/products/${encodeURIComponent(store.products.shirt)}`;
   await page.goto(`${productUrl}?variant=x`);
   // One address per page, in each language (P3-09).
@@ -381,7 +303,7 @@ test('adds to the cart in a drawer, changes it on the cart page, and works witho
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = locale === 'en' ? themeEn : themeAr;
   const prefix = locale === 'en' ? '/en' : '';
-  const readViolations = await openStore(page);
+  const readViolations = await openStore(page, store.host);
   const productUrl = `http://${store.host}${prefix}/products/${encodeURIComponent(store.products.shirt)}`;
   await page.goto(productUrl);
   await page.getByRole('button', { name: text['product.add_to_cart'] }).click();
@@ -417,7 +339,7 @@ test('adds to the cart in a drawer, changes it on the cart page, and works witho
   // Without JavaScript the same button posts the form and goes to the cart page.
   const plain = await browser.newContext({ javaScriptEnabled: false });
   const plainPage = await plain.newPage();
-  await openStore(plainPage);
+  await openStore(plainPage, store.host);
   await plainPage.goto(productUrl);
   await plainPage.getByRole('button', { name: text['product.add_to_cart'] }).click();
   await expect(

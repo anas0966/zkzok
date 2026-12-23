@@ -1,0 +1,17 @@
+{%- comment -%}
+  An order's amounts (P4-05), in the checkout's summary and on the order's page: the
+  subtotal, shipping, the cash-on-delivery fee, the tax (included or added) and the total.
+  Takes `totals` (or nil before a rate and a way to pay are chosen), `subtotal` and
+  `item_count`.
+{%- endcomment -%}
+<dl class="order-totals">
+  <div><dt>{{ 'checkout.subtotal_items' | t: count: item_count }}</dt><dd>{{ subtotal | money }}</dd></div>
+  {%- if totals -%}
+  <div><dt>{{ 'cart.shipping' | t }}</dt><dd>{% if totals.shipping_free %}{{ 'cart.free' | t }}{% else %}{{ totals.shipping | money }}{% endif %}</dd></div>
+  {%- if totals.cod_fee -%}<div><dt>{{ 'checkout.cod_fee' | t }}</dt><dd>{{ totals.cod_fee | money }}</dd></div>{%- endif -%}
+  {%- if totals.tax -%}<div><dt>{% if totals.tax_included %}{{ 'checkout.tax_included' | t }}{% else %}{{ 'checkout.tax' | t }}{% endif %}</dt><dd>{{ totals.tax | money }}</dd></div>{%- endif -%}
+  <div class="order-totals__total"><dt>{{ 'checkout.total' | t }}</dt><dd>{{ totals.total | money }}</dd></div>
+  {%- else -%}
+  <div><dt>{{ 'cart.shipping' | t }}</dt><dd class="muted">{{ 'checkout.shipping_pending' | t }}</dd></div>
+  {%- endif -%}
+</dl>

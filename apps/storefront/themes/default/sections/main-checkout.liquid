@@ -1,0 +1,166 @@
+{%- comment -%}
+  The checkout (30; 232–233 on a phone; P4-05): its own small header, then the form (contact,
+  delivery, shipping method, payment) beside the order's summary. One form works without
+  JavaScript: "Update" prices a new destination or choice, "Place order" orders; the
+  `checkout-form` island presses "Update" as soon as a priced choice changes. Every amount
+  comes from the platform. Never indexed nor kept in the page cache.
+{%- endcomment -%}
+{%- assign values = checkout.values -%}
+{%- assign error_field = checkout.error.field -%}
+<header class="checkout-header">
+  <div class="page-width checkout-header__inner">
+    <a class="checkout-header__logo" href="{{ routes.root }}">{{ shop.name }}</a>
+    <a class="checkout-header__cart" href="{{ routes.cart }}">{% render 'snippets/icon', name: 'lock' %}<span>{{ 'checkout.secure' | t }}</span>{% render 'snippets/icon', name: 'bag' %}<span class="visually-hidden">{{ 'cart.view' | t }}</span></a>
+  </div>
+</header>
+<div class="page-width checkout">
+  <checkout-form class="checkout__main">
+    <h1 class="visually-hidden">{{ 'checkout.title' | t }}</h1>
+    {%- if checkout.error -%}
+    <p class="notice notice--error" role="alert" id="checkout-error">
+      {{ checkout.error.code | prepend: 'checkout.error.' | t }}
+      {%- if checkout.error.code == 'validation' and error_field %} {{ error_field | prepend: 'checkout.field.' | t }}{% endif -%}
+    </p>
+    {%- elsif checkout.blocked -%}
+    <p class="notice notice--error" role="alert">{{ checkout.blocked | prepend: 'checkout.blocked.' | t }} <a href="{{ routes.cart }}">{{ 'checkout.back_to_cart' | t }}</a></p>
+    {%- endif -%}
+    <form class="checkout-form" method="post" action="{{ routes.checkout }}" novalidate>
+      <input type="hidden" name="key" value="{{ checkout.key }}">
+      <section class="checkout-section" aria-labelledby="checkout-contact">
+        <h2 class="heading-3" id="checkout-contact">{{ 'checkout.contact' | t }}</h2>
+        <div class="field">
+          <label for="checkout-email">{{ 'checkout.field.email' | t }}{% if checkout.fields.email == 'optional' %} <span class="muted">{{ 'checkout.optional' | t }}</span>{% endif %}</label>
+          <input class="input" id="checkout-email" name="email" type="email" autocomplete="email" maxlength="200" value="{{ values.email }}"{% if checkout.fields.email == 'required' %} required{% endif %}{% if error_field == 'email' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>
+        </div>
+        <label class="check">
+          <input type="checkbox" name="marketing"{% if values.marketing %} checked{% endif %}>
+          <span>{{ 'checkout.marketing' | t }}</span>
+        </label>
+      </section>
+      <section class="checkout-section" aria-labelledby="checkout-delivery">
+        <h2 class="heading-3" id="checkout-delivery">{{ 'checkout.delivery' | t }}</h2>
+        <div class="field">
+          <label for="checkout-country">{{ 'checkout.field.country' | t }}</label>
+          <select class="input" id="checkout-country" name="country" autocomplete="country"{% if error_field == 'country' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>
+            {%- for country in checkout.countries -%}
+            <option value="{{ country.code }}"{% if country.selected %} selected{% endif %}>{{ country.name }}</option>
+            {%- endfor -%}
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="checkout-first-name">{{ 'checkout.field.first_name' | t }}</label>
+            <input class="input" id="checkout-first-name" name="first_name" autocomplete="given-name" maxlength="200" required value="{{ values.first_name }}"{% if error_field == 'first_name' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>
+          </div>
+          <div class="field">
+            <label for="checkout-last-name">{{ 'checkout.field.last_name' | t }}</label>
+            <input class="input" id="checkout-last-name" name="last_name" autocomplete="family-name" maxlength="200" required value="{{ values.last_name }}"{% if error_field == 'last_name' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>
+          </div>
+        </div>
+        {%- if checkout.fields.company != 'hidden' -%}
+        <div class="field">
+          <label for="checkout-company">{{ 'checkout.field.company' | t }}{% if checkout.fields.company == 'optional' %} <span class="muted">{{ 'checkout.optional' | t }}</span>{% endif %}</label>
+          <input class="input" id="checkout-company" name="company" autocomplete="organization" maxlength="200" value="{{ values.company }}"{% if checkout.fields.company == 'required' %} required{% endif %}{% if error_field == 'company' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>
+        </div>
+        {%- endif -%}
+        <div class="field">
+          <label for="checkout-address1">{{ 'checkout.field.address1' | t }}</label>
+          <input class="input" id="checkout-address1" name="address1" autocomplete="address-line1" maxlength="200" required value="{{ values.address1 }}"{% if error_field == 'address1' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>
+        </div>
+        <div class="field">
+          <label for="checkout-address2">{{ 'checkout.field.address2' | t }} <span class="muted">{{ 'checkout.optional' | t }}</span></label>
+          <input class="input" id="checkout-address2" name="address2" autocomplete="address-line2" maxlength="200" value="{{ values.address2 }}">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="checkout-city">{{ 'checkout.field.city' | t }}</label>
+            <input class="input" id="checkout-city" name="city" autocomplete="address-level2" maxlength="200" required value="{{ values.city }}"{% if error_field == 'city' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>
+          </div>
+          {%- if checkout.regions.size > 0 -%}
+          <div class="field">
+            <label for="checkout-region">{{ 'checkout.field.region' | t }}</label>
+            <select class="input" id="checkout-region" name="region" autocomplete="address-level1" required{% if error_field == 'region' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>
+              <option value="">{{ 'checkout.region_choose' | t }}</option>
+              {%- for region in checkout.regions -%}
+              <option value="{{ region.code }}"{% if region.selected %} selected{% endif %}>{{ region.name }}</option>
+              {%- endfor -%}
+            </select>
+          </div>
+          {%- endif -%}
+        </div>
+        {%- if checkout.fields.postal_code != 'hidden' -%}
+        <div class="field">
+          <label for="checkout-postal-code">{{ 'checkout.field.postal_code' | t }}{% if checkout.fields.postal_code == 'optional' %} <span class="muted">{{ 'checkout.optional' | t }}</span>{% endif %}</label>
+          <input class="input" id="checkout-postal-code" name="postal_code" autocomplete="postal-code" maxlength="20" value="{{ values.postal_code }}"{% if checkout.fields.postal_code == 'required' %} required{% endif %}{% if error_field == 'postal_code' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>
+        </div>
+        {%- endif -%}
+        <div class="field">
+          <label for="checkout-phone">{{ 'checkout.field.phone' | t }}</label>
+          <input class="input" id="checkout-phone" name="phone" type="tel" dir="ltr" autocomplete="tel" maxlength="40" required placeholder="+962 79 000 0000" value="{{ values.phone }}" aria-describedby="checkout-phone-hint{% if error_field == 'phone' %} checkout-error{% endif %}"{% if error_field == 'phone' %} aria-invalid="true"{% endif %}>
+          <p class="muted field__hint" id="checkout-phone-hint">{{ 'checkout.phone_hint' | t }}</p>
+        </div>
+        <button class="button checkout__update" type="submit" name="intent" value="update" formnovalidate>{{ 'checkout.update' | t }}</button>
+      </section>
+      <section class="checkout-section" aria-labelledby="checkout-shipping">
+        <h2 class="heading-3" id="checkout-shipping">{{ 'checkout.shipping_method' | t }}</h2>
+        {%- if checkout.ships_there == false or checkout.rates.size == 0 -%}
+        <p class="muted">{{ 'checkout.no_rates' | t }}</p>
+        {%- else -%}
+        <fieldset class="choice-list">
+          <legend class="visually-hidden">{{ 'checkout.shipping_method' | t }}</legend>
+          {%- for rate in checkout.rates -%}
+          <label class="choice">
+            <input type="radio" name="rate_id" value="{{ rate.id }}"{% if rate.selected %} checked{% endif %}>
+            {% render 'snippets/icon', name: 'truck' %}
+            <span class="choice__text"><span>{{ rate.name }}</span>{% if rate.days %}<span class="muted">{{ rate.days }}</span>{% endif %}</span>
+            <span class="choice__price">{% if rate.free %}{{ 'cart.free' | t }}{% else %}{{ rate.price | money }}{% endif %}</span>
+          </label>
+          {%- endfor -%}
+        </fieldset>
+        {%- endif -%}
+      </section>
+      <section class="checkout-section" aria-labelledby="checkout-payment">
+        <h2 class="heading-3" id="checkout-payment">{{ 'checkout.payment' | t }}</h2>
+        {%- if checkout.payments.size == 0 -%}
+        <p class="muted">{{ 'checkout.no_payments' | t }}</p>
+        {%- else -%}
+        <fieldset class="choice-list">
+          <legend class="visually-hidden">{{ 'checkout.payment' | t }}</legend>
+          {%- for payment in checkout.payments -%}
+          <label class="choice">
+            <input type="radio" name="payment_method" value="{{ payment.method }}"{% if payment.selected %} checked{% endif %}>
+            {% render 'snippets/icon', name: 'cash' %}
+            <span class="choice__text"><span>{{ payment.method | prepend: 'checkout.method.' | t }}</span><span class="muted">{{ payment.method | prepend: 'checkout.method_hint.' | t }}</span></span>
+            <span class="choice__price">{% if payment.fee %}+{{ payment.fee | money }}{% else %}{{ 'checkout.no_fee' | t }}{% endif %}</span>
+          </label>
+          {%- endfor -%}
+        </fieldset>
+        {%- endif -%}
+      </section>
+      {%- if checkout.fields.note -%}
+      <div class="field">
+        <label for="checkout-note">{{ 'cart.note' | t }} <span class="muted">{{ 'checkout.optional' | t }}</span></label>
+        <textarea class="input" id="checkout-note" name="note" rows="3" maxlength="500" placeholder="{{ 'cart.note_placeholder' | t }}">{{ values.note }}</textarea>
+      </div>
+      {%- endif -%}
+      {%- if checkout.cod_confirmation -%}
+      <p class="muted checkout__hint">{{ 'checkout.cod_hint' | t }}</p>
+      {%- endif -%}
+      <button class="button button--primary button--block" type="submit" name="intent" value="place"{% if checkout.totals == nil or checkout.blocked %} disabled{% endif %}>{% render 'snippets/icon', name: 'lock' %}{% if checkout.totals %}{%- assign total_text = checkout.totals.total | money -%}{{ 'checkout.place_total' | t: total: total_text }}{% else %}{{ 'checkout.place' | t }}{% endif %}</button>
+    </form>
+  </checkout-form>
+  <aside class="checkout-summary" aria-labelledby="checkout-summary-title">
+    <h2 class="heading-3" id="checkout-summary-title">{{ 'cart.summary' | t }}</h2>
+    <ul class="summary-lines" role="list">
+      {%- for line in checkout.lines -%}
+      <li class="summary-line">
+        <span class="summary-line__media">{%- render 'snippets/image', image: line.image, sizes: '4rem' -%}<span class="summary-line__quantity">{{ line.quantity }}</span></span>
+        <span class="summary-line__info"><span>{{ line.title }}</span>{% if line.variant_title != blank %}<span class="muted">{{ line.variant_title }}</span>{% endif %}</span>
+        <span>{% if line.line_total %}{{ line.line_total | money }}{% else %}{{ 'cart.sold_out' | t }}{% endif %}</span>
+      </li>
+      {%- endfor -%}
+    </ul>
+    {%- render 'snippets/order-totals', totals: checkout.totals, subtotal: checkout.subtotal, item_count: checkout.item_count -%}
+  </aside>
+</div>
+<script type="module" src="{{ 'checkout-form' | island }}"></script>

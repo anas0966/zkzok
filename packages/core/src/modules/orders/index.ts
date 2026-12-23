@@ -26,6 +26,7 @@ export {
 } from './schema.ts';
 export {
   confirmOrderWithCode,
+  createOrderKeys,
   createOrder,
   calculateCheckoutQuote,
   readOrderByTrackingToken,

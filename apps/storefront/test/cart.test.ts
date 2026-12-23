@@ -3,25 +3,15 @@
 // shipping estimate; a cross-site post refused; cart pages never kept in the page cache.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildCartCookies, isCartPath, readCartDestination } from '../src/cart.ts';
-import { handleStorefrontRequest } from '../src/handler.ts';
-import { createFakeHostTable, STORE_ID } from './fake-hosts.ts';
+import { STORE_ID } from './fake-hosts.ts';
+import { SHOP, createFakeShopClient } from './fake-shop.ts';
 import {
   buildFakeProduct,
   buildFakeStore,
   createFakePlatformApi,
   fakeCarts,
-  TOKEN,
 } from './fake-platform-api.ts';
 
-const SHOP = 'https://shop.example';
-const env = {
-  STORE_HOSTS: createFakeHostTable({
-    'shop.example': { storeId: STORE_ID, primaryHost: 'shop.example', defaultLocale: 'ar' },
-  }),
-  IMAGE_ORIGINS: 'https://images.example',
-  API_ORIGIN: 'https://api.test/',
-  STOREFRONT_API_TOKEN: TOKEN,
-};
 const store = buildFakeStore(STORE_ID, 'Urban Threads');
 const api = createFakePlatformApi({
   [STORE_ID]: {
@@ -33,37 +23,7 @@ const api = createFakePlatformApi({
     collections: [],
   },
 });
-
-/**
- * Sends a request to the Worker.
- *
- * @param path - The path on the store.
- * @param init - The request.
- * @returns The response.
- */
-function send(path: string, init: RequestInit = {}): Promise<Response> {
-  return handleStorefrontRequest(new Request(`${SHOP}${path}`, init), env, api.fetch);
-}
-
-/**
- * Posts a cart form from the store's own page.
- *
- * @param path - The form's action.
- * @param fields - Its fields.
- * @param headers - More headers (the cookie, the island's view).
- * @returns The response.
- */
-function postForm(
-  path: string,
-  fields: Record<string, string>,
-  headers: Record<string, string> = {},
-): Promise<Response> {
-  return send(path, {
-    method: 'POST',
-    body: new URLSearchParams(fields),
-    headers: { Origin: SHOP, 'Content-Type': 'application/x-www-form-urlencoded', ...headers },
-  });
-}
+const { send, postForm } = createFakeShopClient(api);
 
 /**
  * Reads the cart's token from an answer's cookies.
@@ -195,6 +155,6 @@ describe('the cart’s forms and page', () => {
     expect(cross.status).toBe(403);
     expect(fakeCarts.size).toBe(0);
     expect((await send('/cart/add')).status).toBe(404);
-    expect((await send('/checkout', { method: 'POST' })).status).toBe(405);
+    expect((await send('/orders/x', { method: 'POST' })).status).toBe(405);
   });
 });

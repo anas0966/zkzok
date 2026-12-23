@@ -2,8 +2,9 @@
 // cart's token from its header, refusals mapped to statuses, a write limit per store and
 // shopper address, small bodies, and no caching.
 import { CartError } from '@zkzok/core/cart';
+import { OrderError } from '@zkzok/core/orders';
 import { describe, expect, it, vi } from 'vitest';
-import type { CartServices } from '../src/checkout-routes.ts';
+import type { CartServices, OrderServices } from '../src/checkout-routes.ts';
 import { readApiConfig } from '../src/config.ts';
 import { buildServer } from '../src/server.ts';
 
@@ -11,6 +12,7 @@ const TOKEN = 'test-only-storefront-token-of-32-characters';
 const STORE = '01a28069-8da3-74ed-bb1d-28ca6d8faf66';
 const VARIANT = '01a28069-8da3-74ed-bb1d-28ca6d8faf77';
 const CART_TOKEN = 'a'.repeat(43);
+const ORDER_TOKEN = 'o'.repeat(43);
 const config = readApiConfig({
   DATABASE_URL: 'postgres://zkzok_app:x@127.0.0.1:5432/zkzok',
   REDIS_URL: 'redis://127.0.0.1:6379',
@@ -53,6 +55,25 @@ function buildCheckoutServer() {
     saveCartNote: vi.fn(() => Promise.reject(new CartError('VALIDATION', 'note'))),
     listCartShippingRates: vi.fn(() => Promise.resolve({ shipsThere: false, rates: [] })),
   } satisfies CartServices;
+  const orders = {
+    calculateCheckoutQuote: vi.fn(() => Promise.resolve({ blocked: null, rates: [] })),
+    createOrder: vi.fn(() =>
+      Promise.resolve({
+        orderId: 'order-1',
+        number: 1001,
+        status: 'unconfirmed',
+        trackingToken: ORDER_TOKEN,
+        confirmation: { recipientMask: '+962•••••0000', delivered: true },
+      }),
+    ),
+    readOrderByTrackingToken: vi.fn((_storeId: string, token: string) =>
+      token === ORDER_TOKEN
+        ? Promise.resolve({ number: 1001, status: 'confirmed' })
+        : Promise.reject(new OrderError('NOT_FOUND')),
+    ),
+    sendOrderConfirmationCode: vi.fn(() => Promise.reject(new OrderError('TOO_SOON'))),
+    confirmOrderWithCode: vi.fn(() => Promise.reject(new OrderError('CODE_INVALID'))),
+  } as unknown as OrderServices;
   const used = new Map<string, number>();
   const consumeRateLimit = vi.fn((key: string) => {
     const count = (used.get(key) ?? 0) + 1;
@@ -62,9 +83,9 @@ function buildCheckoutServer() {
   const app = buildServer({
     config,
     probes: {},
-    checkout: { token: TOKEN, cart, consumeRateLimit },
+    checkout: { token: TOKEN, cart, orders, consumeRateLimit },
   });
-  return { app, cart, consumeRateLimit };
+  return { app, cart, orders, consumeRateLimit };
 }
 
 const AUTH = { authorization: `Bearer ${TOKEN}` };
@@ -185,5 +206,102 @@ describe('the checkout routes', () => {
       { country: 'JO', region: 'JO-AM' },
       { market: 'JO' },
     );
+  });
+});
+
+describe('the order routes (P4-05b)', () => {
+  /** A valid order body. */
+  const ORDER = {
+    idempotencyKey: 'same-checkout-page',
+    email: 'ahmad@example.com',
+    phone: '+962790000000',
+    firstName: 'Ahmad',
+    lastName: 'Saleh',
+    address1: 'Rainbow St 12',
+    city: 'Amman',
+    region: 'JO-AM',
+    country: 'JO',
+    rateId: STORE,
+    paymentMethod: 'cod',
+    marketingConsent: true,
+  };
+
+  it('quotes the checkout for a destination and choices', async () => {
+    const { app, orders } = buildCheckoutServer();
+    const response = await app.inject({
+      url: `/checkout/v1/stores/${STORE}/checkout?country=JO&region=JO-AM&paymentMethod=cod&locale=en`,
+      headers: { ...AUTH, 'x-cart-token': CART_TOKEN },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(orders.calculateCheckoutQuote).toHaveBeenCalledWith(
+      STORE,
+      CART_TOKEN,
+      { country: 'JO', region: 'JO-AM', rateId: null, paymentMethod: 'cod' },
+      { locale: 'en' },
+    );
+  });
+
+  it('places an order (201), and limits orders per store and shopper address', async () => {
+    const { app, orders } = buildCheckoutServer();
+    const headers = { ...AUTH, 'x-cart-token': CART_TOKEN, 'x-client-address': '203.0.113.20' };
+    const placed = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/orders?locale=ar`,
+      headers,
+      payload: ORDER,
+    });
+    expect(placed.statusCode).toBe(201);
+    expect(placed.json()).toMatchObject({ number: 1001, trackingToken: ORDER_TOKEN });
+    expect(orders.createOrder).toHaveBeenCalledWith(STORE, CART_TOKEN, ORDER, { locale: 'ar' });
+    const malformed = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/orders`,
+      headers: { ...AUTH, 'x-client-address': '203.0.113.21' },
+      payload: { ...ORDER, paymentMethod: 'card' },
+    });
+    expect(malformed.statusCode).toBe(400);
+    expect(malformed.json()).toEqual({ error: { code: 'validation', field: 'paymentMethod' } });
+    await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/orders`,
+      headers,
+      payload: ORDER,
+    });
+    const limited = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/orders`,
+      headers,
+      payload: ORDER,
+    });
+    expect(limited.statusCode).toBe(429);
+  });
+
+  it('reads an order by the token in its header only, and maps code refusals', async () => {
+    const { app } = buildCheckoutServer();
+    const read = await app.inject({
+      url: `/checkout/v1/stores/${STORE}/order`,
+      headers: { ...AUTH, 'x-order-token': ORDER_TOKEN },
+    });
+    expect(read.statusCode).toBe(200);
+    expect(read.json()).toEqual({ number: 1001, status: 'confirmed' });
+    const missing = await app.inject({ url: `/checkout/v1/stores/${STORE}/order`, headers: AUTH });
+    expect(missing.statusCode).toBe(404);
+    const tooSoon = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/order/code`,
+      headers: { ...AUTH, 'x-order-token': ORDER_TOKEN, 'x-client-address': '203.0.113.30' },
+      payload: { channel: 'sms' },
+    });
+    expect(tooSoon.statusCode).toBe(429);
+    expect(tooSoon.json()).toEqual({ error: { code: 'too_soon' } });
+    const wrong = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/order/confirm`,
+      headers: { ...AUTH, 'x-order-token': ORDER_TOKEN, 'x-client-address': '203.0.113.31' },
+      payload: { code: '123456' },
+    });
+    expect(wrong.statusCode).toBe(422);
+    expect(wrong.json()).toEqual({ error: { code: 'code_invalid' } });
   });
 });

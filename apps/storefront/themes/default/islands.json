@@ -3,6 +3,10 @@
     "file": "cart-drawer.2ea46ada38.js",
     "gzipBytes": 766
   },
+  "checkout-form": {
+    "file": "checkout-form.d8d6fc45ef.js",
+    "gzipBytes": 367
+  },
   "consent-banner": {
     "file": "consent-banner.45eafe18c8.js",
     "gzipBytes": 1913
@@ -12,8 +16,8 @@
     "gzipBytes": 298
   },
   "filter-form": {
-    "file": "filter-form.2d231aeddb.js",
-    "gzipBytes": 269
+    "file": "filter-form.126523e998.js",
+    "gzipBytes": 274
   },
   "product-gallery": {
     "file": "product-gallery.e666ff361b.js",

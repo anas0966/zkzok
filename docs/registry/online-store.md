@@ -394,7 +394,7 @@ createStoreTokenKey(secret: string, purpose: string): Buffer
 - **Param `purpose`:** What the key signs (`theme-preview`, `store-access`).
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey)
+- **Called by:** [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`orders.createOrderKeys`](orders.md#createorderkeys)
 
 ### `createThemePreview`
 

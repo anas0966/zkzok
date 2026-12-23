@@ -32,6 +32,15 @@ import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } fr
 import { readApiConfig } from './config.ts';
 import { readDomainsConfig } from '@zkzok/core/domains';
 import { readFieldCipherConfig } from '@zkzok/core/field-cipher';
+import { createNotificationChannels, readNotificationsConfig } from '@zkzok/core/notifications';
+import {
+  calculateCheckoutQuote,
+  confirmOrderWithCode,
+  createOrder,
+  createOrderKeys,
+  readOrderByTrackingToken,
+  sendOrderConfirmationCode,
+} from '@zkzok/core/orders';
 import { readMediaConfig } from '@zkzok/core/media';
 import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
 import { buildServer } from './server.ts';
@@ -98,6 +107,14 @@ export async function startApiServer(
     previewKey: themePreviewKey,
     accessKey: createStoreAccessKey(config.AUTH_SECRET),
   };
+  // The checkout's orders (P4-05): codes go by WhatsApp then SMS (the local inbox in
+  // development), the transfer's IBAN is opened for its order's page only.
+  const orderDependencies = {
+    ...onlineStore,
+    cipher,
+    channels: createNotificationChannels(readNotificationsConfig(environment), mailer),
+    ...createOrderKeys(config.AUTH_SECRET),
+  };
   const app = buildServer({
     config,
     probes: {
@@ -144,7 +161,7 @@ export async function startApiServer(
             },
             consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
           },
-          // The checkout's routes (P4-04, ADR-0027): the cart, for the same Worker.
+          // The checkout's routes (P4-04, P4-05, ADR-0027): the cart and orders, for the Worker.
           checkout: {
             token: config.STOREFRONT_API_TOKEN,
             cart: {
@@ -153,6 +170,16 @@ export async function startApiServer(
               updateCartLineQuantity: (...args) => updateCartLineQuantity(onlineStore, ...args),
               saveCartNote: (...args) => saveCartNote(onlineStore, ...args),
               listCartShippingRates: (...args) => listCartShippingRates(onlineStore, ...args),
+            },
+            orders: {
+              calculateCheckoutQuote: (...args) =>
+                calculateCheckoutQuote(orderDependencies, ...args),
+              createOrder: (...args) => createOrder(orderDependencies, ...args),
+              readOrderByTrackingToken: (...args) =>
+                readOrderByTrackingToken(orderDependencies, ...args),
+              sendOrderConfirmationCode: (...args) =>
+                sendOrderConfirmationCode(orderDependencies, ...args),
+              confirmOrderWithCode: (...args) => confirmOrderWithCode(orderDependencies, ...args),
             },
             consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
           },

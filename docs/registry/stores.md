@@ -280,7 +280,7 @@ listCountryRegions(country: string): readonly CountryRegion[]
 - **Param `country`:** ISO 3166-1 alpha-2.
 - **Returns:** Its regions; none for a country outside the Arab world.
 - **Calls:** —
-- **Called by:** [`admin.describeZoneDestinations`](admin.md#describezonedestinations), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`storefront.describeCartEstimate`](storefront.md#describecartestimate), [`storefront.readCartDestination`](storefront.md#readcartdestination)
+- **Called by:** [`admin.describeZoneDestinations`](admin.md#describezonedestinations), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`storefront.describeThemeDestinations`](storefront.md#describethemedestinations), [`storefront.readCartDestination`](storefront.md#readcartdestination)
 
 ### `listUserStores`
 
@@ -387,7 +387,7 @@ readRegionName(code: string, locale: 'ar' | 'en'): string | null
 - **Param `locale`:** `ar` or `en`.
 - **Returns:** The name, or `null` for an unknown code.
 - **Calls:** —
-- **Called by:** [`admin.describeRateCondition`](admin.md#describeratecondition), [`storefront.describeCartEstimate`](storefront.md#describecartestimate)
+- **Called by:** [`admin.describeRateCondition`](admin.md#describeratecondition), [`storefront.describeThemeDestinations`](storefront.md#describethemedestinations)
 
 ### `readStoreAuditTarget`
 

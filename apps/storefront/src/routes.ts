@@ -8,11 +8,27 @@ import { isSupportedLocale, type SupportedLocale } from '@zkzok/i18n/locales';
 
 /** The theme's page templates. */
 export type ThemePageName =
-  'index' | 'collection' | 'product' | 'page' | 'search' | 'cart' | 'password' | '404';
+  | 'index'
+  | 'collection'
+  | 'product'
+  | 'page'
+  | 'search'
+  | 'cart'
+  | 'checkout'
+  | 'order'
+  | 'password'
+  | '404';
 
 /** What a form posts to the cart (P4-04): add a line, change a line, save the note. */
 export const CART_ACTIONS = ['add', 'change', 'note'] as const;
 export type CartAction = (typeof CART_ACTIONS)[number];
+
+/** What an order page's forms post (P4-05): its cash-on-delivery code, or a new one. */
+export const ORDER_ACTIONS = ['confirm', 'code'] as const;
+export type OrderAction = (typeof ORDER_ACTIONS)[number];
+
+/** An order's tracking token in its address: 43 characters of base64url. */
+const ORDER_TOKEN = /^[\w-]{43}$/u;
 
 /** What a path asks for. */
 export interface StorefrontRoute {
@@ -26,6 +42,8 @@ export interface StorefrontRoute {
   readonly path: string;
   /** For the cart's form paths (`/cart/add`…, P4-04): what the form posts. */
   readonly cartAction?: CartAction;
+  /** For an order page's form paths (`/orders/<token>/confirm`, P4-05). */
+  readonly orderAction?: OrderAction;
 }
 
 /** The languages a store offers. */
@@ -97,6 +115,14 @@ export function readStorefrontRoute(pathname: string, store: StoreLanguages): St
   if (kind === 'cart' && segment === undefined) return { locale, page: 'cart', path };
   if (kind === 'cart' && extra === undefined && CART_ACTIONS.includes(segment as CartAction)) {
     return { locale, page: 'cart', path, cartAction: segment as CartAction };
+  }
+  // The checkout and an order's page by its tracking token (P4-05).
+  if (kind === 'checkout' && segment === undefined) return { locale, page: 'checkout', path };
+  if (kind === 'orders' && segment !== undefined && ORDER_TOKEN.test(segment)) {
+    if (rest.length === 2) return { locale, page: 'order', handle: segment, path };
+    if (rest.length === 3 && ORDER_ACTIONS.includes(extra as OrderAction)) {
+      return { locale, page: 'order', handle: segment, path, orderAction: extra as OrderAction };
+    }
   }
   if (kind === 'search' && segment === 'suggest' && extra === undefined) {
     return { locale, page: 'suggest', path };

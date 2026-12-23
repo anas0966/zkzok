@@ -101,22 +101,46 @@ const KNOWN_REFUSALS: readonly CartRefusal[] = [
 ];
 
 /**
+ * Reads a checkout route's answer: its body, or the refusal its error names (and its field),
+ * one of those the caller knows, else `fallback`.
+ *
+ * @param response - The API's response.
+ * @param known - The refusals the caller handles.
+ * @param fallback - The refusal for any other.
+ * @returns The answer.
+ * @throws PlatformApiUnavailableError for a failure that is no refusal (5xx, 401).
+ */
+export async function readCheckoutAnswer<R extends string>(
+  response: Response,
+  known: readonly R[],
+  fallback: R,
+): Promise<{ readonly ok: unknown } | { readonly refused: R; readonly field?: string }> {
+  if (response.ok) return { ok: await response.json() };
+  if (response.status >= 500 || response.status === 401) {
+    throw new PlatformApiUnavailableError(`status ${String(response.status)}`);
+  }
+  const body = (await response.json().catch(() => null)) as {
+    error?: { code?: string; field?: string };
+  } | null;
+  const code = body?.error?.code as R | undefined;
+  const field = body?.error?.field;
+  return {
+    refused: code && known.includes(code) ? code : fallback,
+    ...(typeof field === 'string' ? { field } : {}),
+  };
+}
+
+/**
  * Reads a cart route's answer: its body, or the refusal its error names.
  *
  * @param response - The API's response.
  * @returns The answer.
  * @throws PlatformApiUnavailableError for a failure that is no refusal (5xx, 401).
+ * @see readCheckoutAnswer - the reading.
  */
 async function readCartAnswer<T>(response: Response): Promise<CartAnswer<T>> {
-  if (response.ok) return { ok: (await response.json()) as T };
-  if (response.status >= 500 || response.status === 401) {
-    throw new PlatformApiUnavailableError(`status ${String(response.status)}`);
-  }
-  const body = (await response.json().catch(() => null)) as {
-    error?: { code?: string };
-  } | null;
-  const code = body?.error?.code as CartRefusal | undefined;
-  return { refused: code && KNOWN_REFUSALS.includes(code) ? code : 'validation' };
+  const answer = await readCheckoutAnswer(response, KNOWN_REFUSALS, 'validation');
+  return 'ok' in answer ? { ok: answer.ok as T } : { refused: answer.refused };
 }
 
 /**

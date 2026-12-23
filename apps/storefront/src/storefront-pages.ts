@@ -330,8 +330,14 @@ export interface StorefrontPageOptions {
   readonly passwordError?: 'wrong' | 'limited' | undefined;
   /** Where the password page returns to, when it is shown again after a failed attempt. */
   readonly passwordReturn?: string | undefined;
-  /** The cart page's objects (P4-04): `cart`, `cart_estimate`, `cart_notice`. */
-  readonly cartObjects?: Readonly<Record<string, unknown>> | undefined;
+  /**
+   * A shopper's own page's objects, read by the handler: the cart's (`cart`,
+   * `cart_estimate`, `cart_notice`, P4-04), the checkout's (`checkout`) or an order's
+   * (`order`, `order_notice`, P4-05).
+   */
+  readonly shopperObjects?: Readonly<Record<string, unknown>> | undefined;
+  /** The status of a shopper's page (a refused order shows the checkout again with 422). */
+  readonly shopperStatus?: number | undefined;
 }
 
 /**
@@ -495,13 +501,26 @@ export async function renderStorefrontPage(
       }
       case 'cart': {
         // The cart's page (P4-04), read by the handler; its form paths are not pages.
-        if (route.cartAction || !options.cartObjects) return buildNotFoundPage();
+        if (route.cartAction || !options.shopperObjects) return buildNotFoundPage();
         return {
           page: 'cart',
           status: 200,
           noindex: true,
           title: translateTitle('cart.title'),
-          objects: options.cartObjects,
+          objects: options.shopperObjects,
+        };
+      }
+      // The checkout and an order's page (P4-05), read by the handler; never indexed.
+      case 'checkout':
+      case 'order': {
+        const objects = options.shopperObjects;
+        if (route.orderAction || !objects || !(route.page in objects)) return buildNotFoundPage();
+        return {
+          page: route.page,
+          status: options.shopperStatus ?? 200,
+          noindex: true,
+          title: translateTitle(`${route.page}.title`),
+          objects,
         };
       }
       case 'search': {
@@ -586,6 +605,8 @@ export async function renderStorefrontPage(
         cart_add: `${links.prefix}/cart/add`,
         cart_change: `${links.prefix}/cart/change`,
         cart_note: `${links.prefix}/cart/note`,
+        // The checkout (P4-05).
+        checkout: `${links.prefix}/checkout`,
         languages: store.locales.map((language) => ({
           locale: language,
           // Each language named in itself: "العربية", "English".
@@ -623,7 +644,8 @@ export async function renderStorefrontPage(
       ...content.objects,
     },
     accentStyle,
-    content.page !== 'password',
+    // The password page and the checkout (30) stand alone, without the store's header.
+    content.page !== 'password' && content.page !== 'checkout',
   );
   return {
     status: content.status,

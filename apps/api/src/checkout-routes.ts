@@ -1,6 +1,8 @@
 /**
- * The checkout's routes (P4-04, ADR-0027): the Worker manages a shopper's cart here, with the
- * internal token and the cart's own token in `X-Cart-Token`. A group of its own under
+ * The checkout's routes (P4-04, P4-05, ADR-0027): the Worker manages a shopper's cart here,
+ * quotes the checkout, places orders and confirms them, with the internal token, the cart's
+ * own token in `X-Cart-Token` and an order's tracking token in `X-Order-Token` (never in the
+ * address, so never in a log). A group of its own under
  * `/checkout/v1`: small bodies, writes limited per store and shopper address, never cached,
  * so it can move to its own server without changing code.
  * @module api
@@ -13,7 +15,15 @@ import {
   type saveCartNote,
   type updateCartLineQuantity,
 } from '@zkzok/core/cart';
-import type { OnlineStoreDependencies } from '@zkzok/core/online-store';
+import {
+  OrderError,
+  PAYMENT_METHODS,
+  type calculateCheckoutQuote,
+  type confirmOrderWithCode,
+  type createOrder,
+  type readOrderByTrackingToken,
+  type sendOrderConfirmationCode,
+} from '@zkzok/core/orders';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { RateLimitDecision, RateLimitRule } from './rate-limit.ts';
@@ -31,11 +41,14 @@ const LIMITED_BODY = { bodyLimit: CHECKOUT_BODY_LIMIT };
 /** Cart writes per store and shopper address: 120 a minute. */
 const CART_WRITES: RateLimitRule = { window: 60, max: 120 };
 
+/** Orders placed per store and shopper address: 10 in 10 minutes. */
+const ORDER_WRITES: RateLimitRule = { window: 600, max: 10 };
+
+/** Codes typed per store and shopper address: 20 in 10 minutes (each code allows 5). */
+const CODE_TRIES: RateLimitRule = { window: 600, max: 20 };
+
 /** Drops the first argument (the dependencies) of a service. */
-type WithoutDependencies<F> = F extends (
-  dependencies: OnlineStoreDependencies,
-  ...rest: infer A
-) => infer R
+type WithoutDependencies<F> = F extends (dependencies: never, ...rest: infer A) => infer R
   ? (...args: A) => R
   : never;
 
@@ -48,11 +61,21 @@ export interface CartServices {
   readonly listCartShippingRates: WithoutDependencies<typeof listCartShippingRates>;
 }
 
+/** The orders' services (P4-05), with their dependencies already given. */
+export interface OrderServices {
+  readonly calculateCheckoutQuote: WithoutDependencies<typeof calculateCheckoutQuote>;
+  readonly createOrder: WithoutDependencies<typeof createOrder>;
+  readonly readOrderByTrackingToken: WithoutDependencies<typeof readOrderByTrackingToken>;
+  readonly sendOrderConfirmationCode: WithoutDependencies<typeof sendOrderConfirmationCode>;
+  readonly confirmOrderWithCode: WithoutDependencies<typeof confirmOrderWithCode>;
+}
+
 /** What `registerCheckoutRoutes` needs. */
 export interface CheckoutRoutesDependencies {
   /** The token the Worker sends (`STOREFRONT_API_TOKEN`). */
   readonly token: string;
   readonly cart: CartServices;
+  readonly orders: OrderServices;
   /** Counts a write; every write is counted. */
   readonly consumeRateLimit: (key: string, rule: RateLimitRule) => Promise<RateLimitDecision>;
 }
@@ -78,12 +101,67 @@ const ESTIMATE_QUERY = CHOICE_QUERY.extend({
   region: z.string().max(10).optional(),
 });
 
+/** The checkout's destination and choices. */
+const QUOTE_QUERY = CHOICE_QUERY.extend({
+  country: z.string().max(2),
+  region: z.string().max(10).optional(),
+  rateId: z.string().max(64).optional(),
+  paymentMethod: z.enum(PAYMENT_METHODS).optional(),
+});
+
+/** A short optional text of the order form. */
+const ORDER_TEXT = z.string().max(500).nullish();
+
+/** An order to place, as the checkout form sends it (the service checks each field). */
+const ORDER_BODY = z.object({
+  idempotencyKey: z.string().max(64),
+  email: ORDER_TEXT,
+  phone: z.string().max(40),
+  firstName: z.string().max(200),
+  lastName: z.string().max(200),
+  company: ORDER_TEXT,
+  address1: z.string().max(200),
+  address2: ORDER_TEXT,
+  city: z.string().max(200),
+  region: ORDER_TEXT,
+  postalCode: ORDER_TEXT,
+  country: z.string().max(2),
+  note: z.string().max(1000).nullish(),
+  marketingConsent: z.boolean().nullish(),
+  rateId: z.string().max(64),
+  paymentMethod: z.enum(PAYMENT_METHODS),
+});
+
+/** Where to send a new code. */
+const CODE_BODY = z.object({ channel: z.enum(['whatsapp', 'sms']).optional() });
+
+/** A typed code. */
+const CONFIRM_BODY = z.object({ code: z.string().max(20) });
+
 /** The statuses of the cart's refusals. */
 const CART_ERROR_STATUS = {
   NOT_FOUND: 404,
   VALIDATION: 400,
   OUT_OF_STOCK: 409,
   LIMIT_REACHED: 409,
+} as const;
+
+/** The statuses of the orders' refusals. */
+const ORDER_ERROR_STATUS = {
+  NOT_FOUND: 404,
+  VALIDATION: 400,
+  EMPTY_CART: 409,
+  OUT_OF_STOCK: 409,
+  CURRENCY_UNSUPPORTED: 409,
+  SHIPPING_UNAVAILABLE: 409,
+  PAYMENT_UNAVAILABLE: 409,
+  INVALID_STATE: 409,
+  CODE_INVALID: 422,
+  CODE_EXPIRED: 422,
+  CODE_LOCKED: 422,
+  TOO_SOON: 429,
+  LIMIT_REACHED: 429,
+  SEND_FAILED: 503,
 } as const;
 
 /** A request's path parameters. */
@@ -142,18 +220,60 @@ function readCartToken(request: FastifyRequest): string | null {
 }
 
 /**
+ * Reads an order's tracking token from its header.
+ *
+ * @param request - The request.
+ * @returns The token, or `''` (which opens no order).
+ */
+function readOrderToken(request: FastifyRequest): string {
+  const header = request.headers['x-order-token'];
+  return typeof header === 'string' && header.length <= 100 ? header : '';
+}
+
+/**
+ * Counts a request against a stricter limit of its own, answering 429 when it is spent.
+ *
+ * @param request - The request (its store and shopper address).
+ * @param reply - The reply, for the refusal.
+ * @param consume - The limiter.
+ * @param name - The limit's name.
+ * @param rule - The limit.
+ * @returns Whether the request may go on.
+ */
+async function checkCheckoutLimit(
+  request: FastifyRequest<CheckoutRequest>,
+  reply: FastifyReply,
+  consume: CheckoutRoutesDependencies['consumeRateLimit'],
+  name: string,
+  rule: RateLimitRule,
+): Promise<boolean> {
+  const address = request.headers['x-client-address'];
+  const decision = await consume(
+    `${name}:${request.params.storeId}:${typeof address === 'string' ? address.slice(0, 64) : 'unknown'}`,
+    rule,
+  );
+  if (decision.allowed) return true;
+  await reply
+    .code(429)
+    .header('retry-after', String(decision.retryAfter ?? rule.window))
+    .send({ error: { code: 'rate_limited' } });
+  return false;
+}
+
+/**
  * Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a
- * line's quantity, save the note, and estimate shipping. Every request needs the Worker's
+ * line's quantity, save the note, estimate shipping (P4-04); quote the checkout, place an
+ * order, read it, send its code again and confirm it (P4-05). Every request needs the Worker's
  * token (401 before any service); every write counts against the store and shopper address.
  *
  * @param app - The Fastify server.
- * @param dependencies - The token, the cart's services and the limiter.
+ * @param dependencies - The token, the cart's and orders' services and the limiter.
  * @returns Nothing; the routes are registered in their own scope.
  * @see isStorefrontTokenValid - the token check.
  */
 export function registerCheckoutRoutes(
   app: FastifyInstance,
-  { token, cart, consumeRateLimit }: CheckoutRoutesDependencies,
+  { token, cart, orders, consumeRateLimit }: CheckoutRoutesDependencies,
 ): void {
   void app.register(
     (scope, _options, done) => {
@@ -181,8 +301,12 @@ export function registerCheckoutRoutes(
         next(null, payload);
       });
       scope.setErrorHandler((error, request, reply) => {
-        if (error instanceof CartError) {
-          return reply.code(CART_ERROR_STATUS[error.code]).send({
+        if (error instanceof CartError || error instanceof OrderError) {
+          const status =
+            error instanceof CartError
+              ? CART_ERROR_STATUS[error.code]
+              : ORDER_ERROR_STATUS[error.code];
+          return reply.code(status).send({
             error: {
               code: error.code.toLowerCase(),
               ...(error.field ? { field: error.field } : {}),
@@ -271,6 +395,97 @@ export function registerCheckoutRoutes(
               readShopperChoice(request.query),
             ),
           );
+        },
+      );
+      scope.get<CheckoutRequest>('/stores/:storeId/checkout', async (request, reply) => {
+        const query = await readCheckoutInput(QUOTE_QUERY, request.query, reply);
+        if (!query) return reply;
+        return reply.send(
+          await orders.calculateCheckoutQuote(
+            request.params.storeId,
+            readCartToken(request),
+            {
+              country: query.country,
+              region: query.region ?? null,
+              rateId: query.rateId ?? null,
+              paymentMethod: query.paymentMethod ?? null,
+            },
+            readShopperChoice(request.query),
+          ),
+        );
+      });
+      scope.post<CheckoutRequest>(
+        '/stores/:storeId/orders',
+        LIMITED_BODY,
+        async (request, reply) => {
+          if (
+            !(await checkCheckoutLimit(
+              request,
+              reply,
+              consumeRateLimit,
+              'checkout-order',
+              ORDER_WRITES,
+            ))
+          ) {
+            return reply;
+          }
+          const body = await readCheckoutInput(ORDER_BODY, request.body, reply);
+          if (!body) return reply;
+          return reply
+            .code(201)
+            .send(
+              await orders.createOrder(
+                request.params.storeId,
+                readCartToken(request),
+                body,
+                readShopperChoice(request.query),
+              ),
+            );
+        },
+      );
+      scope.get<CheckoutRequest>('/stores/:storeId/order', async (request, reply) =>
+        reply.send(
+          await orders.readOrderByTrackingToken(request.params.storeId, readOrderToken(request)),
+        ),
+      );
+      scope.post<CheckoutRequest>(
+        '/stores/:storeId/order/code',
+        LIMITED_BODY,
+        async (request, reply) => {
+          const body = await readCheckoutInput(CODE_BODY, request.body, reply);
+          if (!body) return reply;
+          return reply.send(
+            await orders.sendOrderConfirmationCode(
+              request.params.storeId,
+              readOrderToken(request),
+              body.channel ?? 'whatsapp',
+            ),
+          );
+        },
+      );
+      scope.post<CheckoutRequest>(
+        '/stores/:storeId/order/confirm',
+        LIMITED_BODY,
+        async (request, reply) => {
+          if (
+            !(await checkCheckoutLimit(
+              request,
+              reply,
+              consumeRateLimit,
+              'checkout-code',
+              CODE_TRIES,
+            ))
+          ) {
+            return reply;
+          }
+          const body = await readCheckoutInput(CONFIRM_BODY, request.body, reply);
+          if (!body) return reply;
+          const status = await orders.confirmOrderWithCode(
+            request.params.storeId,
+            readOrderToken(request),
+            body.code,
+          );
+          return reply.send({ status });
         },
       );
       done();

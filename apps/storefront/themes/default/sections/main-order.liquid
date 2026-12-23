@@ -1,0 +1,94 @@
+{%- comment -%}
+  An order's page (31; P4-05), opened by its tracking token: thanks and its status, a
+  cash-on-delivery order's code form while it waits for one (148, as a page: works without
+  JavaScript), the transfer's details while a transfer waits for its payment, the address,
+  the payment, and what was ordered. Never indexed nor kept in the page cache.
+{%- endcomment -%}
+<div class="page-width order-page">
+  <div class="order-page__head">
+    <span class="order-page__check">{% if order.status == 'confirmed' %}{% render 'snippets/icon', name: 'check' %}{% else %}{% render 'snippets/icon', name: 'cash' %}{% endif %}</span>
+    <div>
+      <p class="muted">{{ 'order.number_status' | t: number: order.number }} · {{ order.status | prepend: 'order.status.' | t }}</p>
+      <h1 class="heading-1">{{ 'order.thanks' | t: name: order.first_name }}</h1>
+    </div>
+  </div>
+  {%- if order_notice -%}
+  <p class="notice notice--{{ order_notice }}" role="status">{{ order_notice | prepend: 'order.notice.' | t }}</p>
+  {%- endif -%}
+  {%- if order.confirmation -%}
+  <section class="order-card order-code" aria-labelledby="order-code-title">
+    <h2 class="heading-3" id="order-code-title">{{ 'order.code_title' | t }}</h2>
+    <p>{{ 'order.code_sent' | t: phone: order.confirmation.recipient_mask }}</p>
+    <form class="order-code__form" method="post" action="{{ order.confirmation.confirm_url }}">
+      <label for="order-code">{{ 'order.code_label' | t }}</label>
+      <input class="input order-code__input" id="order-code" name="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="6" required>
+      {%- assign total_text = order.totals.total | money -%}
+      <p class="order-code__total"><span>{{ 'order.pay_on_delivery' | t }}</span><strong>{{ total_text }}</strong></p>
+      <button class="button button--primary" type="submit">{{ 'order.code_confirm' | t }}</button>
+    </form>
+    <form class="order-code__resend" method="post" action="{{ order.confirmation.code_url }}">
+      {%- if order.confirmation.can_resend -%}
+      <button class="button" type="submit" name="channel" value="whatsapp">{{ 'order.code_resend' | t }}</button>
+      <button class="button" type="submit" name="channel" value="sms">{{ 'order.code_sms' | t }}</button>
+      {%- else -%}
+      <p class="muted">{{ 'order.code_wait' | t: seconds: order.confirmation.resend_in }}</p>
+      {%- endif -%}
+    </form>
+  </section>
+  {%- endif -%}
+  {%- if order.bank_transfer -%}
+  <section class="order-card" aria-labelledby="order-transfer-title">
+    <h2 class="heading-3" id="order-transfer-title">{{ 'order.transfer_title' | t }}</h2>
+    {%- assign total_text = order.totals.total | money -%}
+    <p>{{ 'order.transfer_intro' | t: total: total_text }}</p>
+    <dl class="order-details">
+      {%- if order.bank_transfer.bank_name -%}<div><dt>{{ 'order.bank_name' | t }}</dt><dd>{{ order.bank_transfer.bank_name }}</dd></div>{%- endif -%}
+      {%- if order.bank_transfer.account_holder -%}<div><dt>{{ 'order.account_holder' | t }}</dt><dd>{{ order.bank_transfer.account_holder }}</dd></div>{%- endif -%}
+      {%- if order.bank_transfer.iban -%}<div><dt>IBAN</dt><dd dir="ltr">{{ order.bank_transfer.iban }}</dd></div>{%- endif -%}
+      {%- if order.bank_transfer.cliq_alias -%}<div><dt>CliQ</dt><dd dir="ltr">{{ order.bank_transfer.cliq_alias }}</dd></div>{%- endif -%}
+      <div><dt>{{ 'order.transfer_reference' | t }}</dt><dd>{{ order.number }}</dd></div>
+    </dl>
+    <p class="muted">{{ 'order.transfer_deadline' | t: days: order.bank_transfer.cancel_after_days }}</p>
+  </section>
+  {%- endif -%}
+  <section class="order-card" aria-labelledby="order-progress-title">
+    <h2 class="heading-3" id="order-progress-title">{{ 'order.progress' | t }}</h2>
+    <ol class="order-steps" role="list">
+      {%- for step in order.steps -%}
+      <li class="order-steps__step{% if step.done %} order-steps__step--done{% endif %}">{{ step.name | prepend: 'order.step.' | t }}</li>
+      {%- endfor -%}
+    </ol>
+    {%- if order.rate.name -%}<p class="muted">{{ order.rate.name }}{% if order.rate.days %} · {{ order.rate.days }}{% endif %}</p>{%- endif -%}
+  </section>
+  <div class="order-page__cards">
+    <section class="order-card" aria-labelledby="order-address-title">
+      <h2 class="heading-3" id="order-address-title">{% render 'snippets/icon', name: 'truck' %}{{ 'order.address' | t }}</h2>
+      <address>
+        {{ order.address.name }}<br>
+        {%- if order.address.company %}{{ order.address.company }}<br>{% endif -%}
+        {%- for line in order.address.lines %}{{ line }}<br>{% endfor -%}
+        {{ order.address.city }}<br>
+        {{ order.address.country }}<br>
+        <span dir="ltr">{{ order.address.phone }}</span>
+      </address>
+    </section>
+    <section class="order-card" aria-labelledby="order-payment-title">
+      <h2 class="heading-3" id="order-payment-title">{% render 'snippets/icon', name: 'cash' %}{{ 'order.payment' | t }}</h2>
+      <p>{{ order.payment_method | prepend: 'checkout.method.' | t }}</p>
+      {%- if order.email -%}<p class="muted">{{ 'order.receipt_to' | t: email: order.email }}</p>{%- endif -%}
+    </section>
+  </div>
+  <section class="order-card" aria-labelledby="order-items-title">
+    <h2 class="heading-3" id="order-items-title">{{ 'order.items' | t }}</h2>
+    <ul class="summary-lines" role="list">
+      {%- for line in order.lines -%}
+      <li class="summary-line summary-line--plain">
+        <span class="summary-line__info"><span>{{ line.title }} × {{ line.quantity }}</span>{% if line.variant_title != blank %}<span class="muted">{{ line.variant_title }}</span>{% endif %}</span>
+        <span>{{ line.line_total | money }}</span>
+      </li>
+      {%- endfor -%}
+    </ul>
+    {%- render 'snippets/order-totals', totals: order.totals, subtotal: order.totals.subtotal, item_count: order.item_count -%}
+  </section>
+  <a class="button" href="{{ routes.root }}">{% render 'snippets/icon', name: 'arrow', directional: true %}{{ 'cart.continue' | t }}</a>
+</div>

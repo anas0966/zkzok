@@ -6,6 +6,8 @@
  * @module storefront
  */
 
+import { ensureSingleSubmit } from './shared/single-submit.ts';
+
 /** The width from which the filters sit beside the grid (the theme's `64rem`). */
 const SIDEBAR_QUERY = '(min-width: 64rem)';
 
@@ -19,16 +21,8 @@ class FilterForm extends HTMLElement {
       if (window.matchMedia(SIDEBAR_QUERY).matches) form.requestSubmit();
     });
     // Enter in a price both confirms it (a change, submitted above) and submits the form
-    // itself, in Firefox in that order: the page loads once (P3-12). A page shown again
-    // from the back/forward cache submits anew.
-    let submitted = false;
-    form.addEventListener('submit', (event) => {
-      if (submitted) event.preventDefault();
-      submitted = true;
-    });
-    window.addEventListener('pageshow', () => {
-      submitted = false;
-    });
+    // itself, in Firefox in that order: the page loads once (P3-12).
+    ensureSingleSubmit(form);
   }
 }
 

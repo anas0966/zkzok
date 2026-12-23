@@ -74,16 +74,7 @@ export interface ThemeCart {
 
 /** The cart page's shipping estimate as the theme reads it (`cart_estimate`). */
 export interface ThemeCartEstimate {
-  readonly destinations: readonly {
-    readonly code: string;
-    readonly name: string;
-    readonly selected: boolean;
-    readonly regions: readonly {
-      readonly code: string;
-      readonly name: string;
-      readonly selected: boolean;
-    }[];
-  }[];
+  readonly destinations: readonly ThemeDestination[];
   readonly asked: boolean;
   readonly ships_there: boolean;
   readonly rates: readonly {
@@ -226,6 +217,70 @@ export function readCartDestination(
     : null;
 }
 
+/** A country to choose, with its governorates, as the theme reads it. */
+export interface ThemeDestination {
+  readonly code: string;
+  readonly name: string;
+  readonly selected: boolean;
+  readonly regions: readonly {
+    readonly code: string;
+    readonly name: string;
+    readonly selected: boolean;
+  }[];
+}
+
+/**
+ * Describes countries to choose from, each with its governorates, named in the page's
+ * language, the chosen ones marked.
+ *
+ * @param locale - The page's language.
+ * @param countries - The countries, in order.
+ * @param chosen - The chosen country and governorate, if any.
+ * @param countryOnly - Whether a country is chosen only when no governorate is (the cart's
+ *   estimate offers the whole country as its own choice).
+ * @returns The destinations.
+ */
+export function describeThemeDestinations(
+  locale: SupportedLocale,
+  countries: readonly string[],
+  chosen: { readonly country: string; readonly region: string | null } | null,
+  countryOnly = false,
+): ThemeDestination[] {
+  return countries.map((country) => ({
+    code: country,
+    name: formatRegionName(locale, country),
+    selected: chosen?.country === country && (!countryOnly || chosen.region === null),
+    regions: listCountryRegions(country).map((region) => ({
+      code: region.code,
+      name: readRegionName(region.code, locale) ?? region.code,
+      selected: chosen?.region === region.code,
+    })),
+  }));
+}
+
+/**
+ * Says how long a rate takes ("2–3 days"), in the page's language.
+ *
+ * @param theme - The theme, for the texts.
+ * @param locale - The page's language.
+ * @param rate - Its days.
+ * @param rate.minDays - At least, if known.
+ * @param rate.maxDays - At most, if known.
+ * @returns The text, or `null` without days.
+ */
+export function describeRateDays(
+  theme: Theme,
+  locale: SupportedLocale,
+  rate: { readonly minDays: number | null; readonly maxDays: number | null },
+): string | null {
+  const { minDays, maxDays } = rate;
+  if (minDays === null && maxDays === null) return null;
+  if (minDays === maxDays || minDays === null || maxDays === null) {
+    return translateThemeText(theme, locale, 'cart.days', { min: minDays ?? maxDays ?? 0 });
+  }
+  return translateThemeText(theme, locale, 'cart.days_range', { min: minDays, max: maxDays });
+}
+
 /**
  * Describes the shipping estimate for the cart page: the destinations to choose from (the
  * store's markets and their governorates) and, once asked, the rates there.
@@ -236,6 +291,8 @@ export function readCartDestination(
  * @param destination - The destination asked for, if any.
  * @param estimate - Its estimate, if asked and answered.
  * @returns The `cart_estimate` object.
+ * @see describeThemeDestinations - the destinations.
+ * @see describeRateDays - the days.
  */
 export function describeCartEstimate(
   theme: Theme,
@@ -244,29 +301,18 @@ export function describeCartEstimate(
   destination: { readonly country: string; readonly region: string | null } | null,
   estimate: CartShippingEstimate | null,
 ): ThemeCartEstimate {
-  const translate = (key: string, values: Readonly<Record<string, number>>) =>
-    translateThemeText(theme, locale, key, values);
   return {
-    destinations: store.markets.map((market) => ({
-      code: market.country,
-      name: formatRegionName(locale, market.country),
-      selected: destination?.country === market.country && destination.region === null,
-      regions: listCountryRegions(market.country).map((region) => ({
-        code: region.code,
-        name: readRegionName(region.code, locale) ?? region.code,
-        selected: destination?.region === region.code,
-      })),
-    })),
+    destinations: describeThemeDestinations(
+      locale,
+      store.markets.map((market) => market.country),
+      destination,
+      true,
+    ),
     asked: destination !== null && estimate !== null,
     ships_there: estimate?.shipsThere ?? false,
     rates: (estimate?.rates ?? []).map((rate) => ({
       name: rate.name,
-      days:
-        rate.minDays === null && rate.maxDays === null
-          ? null
-          : rate.minDays === rate.maxDays || rate.minDays === null || rate.maxDays === null
-            ? translate('cart.days', { min: rate.minDays ?? rate.maxDays ?? 0 })
-            : translate('cart.days_range', { min: rate.minDays, max: rate.maxDays }),
+      days: describeRateDays(theme, locale, rate),
       price: rate.price,
       free: rate.price.amountMinor === 0,
     })),

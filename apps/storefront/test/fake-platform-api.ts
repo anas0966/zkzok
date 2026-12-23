@@ -229,7 +229,9 @@ export function createFakePlatformApi(
     const body =
       typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, string>) : {};
     if (url.pathname.startsWith('/checkout/v1/')) {
-      return answerFakeCart(storeData, url, init, body);
+      return url.pathname.split('/')[5] === 'cart'
+        ? answerFakeCart(storeData, url, init, body)
+        : answerFakeCheckout(storeData, url, init, body);
     }
     if (kind === 'redirects' && handle === 'resolve') {
       const location = storeData.redirects?.[body['path'] ?? ''];
@@ -384,36 +386,26 @@ export function createFakePlatformApi(
   };
 }
 
-/** The fake's carts, by token: their lines (variant → quantity) and note. */
-export const fakeCarts = new Map<string, { lines: Map<string, number>; note: string | null }>();
-
-/** The next token the fake hands out. */
-let nextFakeCart = 0;
+/** A fake cart: its lines (variant → quantity) and note. */
+interface FakeCart {
+  lines: Map<string, number>;
+  note: string | null;
+}
 
 /**
- * Answers the checkout's cart routes (P4-04) against the store's products: a variant sells up
- * to 3 units, `v-sold-out` none; the cart is priced in JOD.
+ * Prices a fake cart as the API would: a variant sells up to 3 units, `v-sold-out` none; JOD,
+ * or another store currency in the `SA` market (so its checkout is blocked).
  *
  * @param storeData - The store.
- * @param url - The request's URL.
- * @param init - The request.
- * @param body - Its JSON body.
- * @returns The response.
+ * @param url - The request's URL (its market).
+ * @param cart - The cart.
+ * @returns The priced cart.
  */
-function answerFakeCart(
-  storeData: FakeStoreData,
-  url: URL,
-  init: RequestInit | undefined,
-  body: Record<string, unknown>,
-): Response {
-  const headers = new Headers(init?.headers);
-  const token = headers.get('x-cart-token');
-  const method = init?.method ?? 'GET';
-  const segments = url.pathname.split('/').slice(6);
+function describeFakeCart(storeData: FakeStoreData, url: URL, cart: FakeCart | undefined) {
   const variants = storeData.products.flatMap((product) =>
     product.variants.map((variant) => ({ product, variant })),
   );
-  const describe = (cart: { lines: Map<string, number>; note: string | null } | undefined) => {
+  {
     const lines = [...(cart?.lines ?? new Map<string, number>())].flatMap(
       ([variantId, quantity]) => {
         const found = variants.find((entry) => entry.variant.id === variantId);
@@ -445,11 +437,44 @@ function answerFakeCart(
       lines,
       itemCount: counted.reduce((sum, line) => sum + line.quantity, 0),
       subtotal: { amountMinor: subtotal, currency: 'JOD' },
+      storeCurrency: url.searchParams.get('market') === 'SA' ? 'SAR' : 'JOD',
       note: cart?.note ?? null,
       noteEnabled: true,
       freeShipping: { thresholdMinor: 50_000, remainingMinor: Math.max(0, 50_000 - subtotal) },
     };
-  };
+  }
+}
+
+/** The fake's carts, by token: their lines (variant → quantity) and note. */
+export const fakeCarts = new Map<string, FakeCart>();
+
+/** The next token the fake hands out. */
+let nextFakeCart = 0;
+
+/**
+ * Answers the checkout's cart routes (P4-04) against the store's products: a variant sells up
+ * to 3 units, `v-sold-out` none; the cart is priced in JOD.
+ *
+ * @param storeData - The store.
+ * @param url - The request's URL.
+ * @param init - The request.
+ * @param body - Its JSON body.
+ * @returns The response.
+ */
+function answerFakeCart(
+  storeData: FakeStoreData,
+  url: URL,
+  init: RequestInit | undefined,
+  body: Record<string, unknown>,
+): Response {
+  const headers = new Headers(init?.headers);
+  const token = headers.get('x-cart-token');
+  const method = init?.method ?? 'GET';
+  const segments = url.pathname.split('/').slice(6);
+  const variants = storeData.products.flatMap((product) =>
+    product.variants.map((variant) => ({ product, variant })),
+  );
+  const describe = (cart: FakeCart | undefined) => describeFakeCart(storeData, url, cart);
   const cart = token ? fakeCarts.get(token) : undefined;
   if (segments[0] === 'shipping-estimate') {
     const country = url.searchParams.get('country');
@@ -519,4 +544,165 @@ function answerFakeCart(
   }
   cart.note = typeof body['note'] === 'string' && body['note'] !== '' ? body['note'] : null;
   return Response.json(describe(cart));
+}
+
+/** The fake's orders, by tracking token; their code is always `123456`. */
+export const fakeOrders = new Map<string, Record<string, unknown>>();
+
+/**
+ * Answers the checkout's order routes (P4-05): a quote with Standard (3 JOD) in Jordan, cash
+ * on delivery (2 JOD) and transfers; an order placed once per key, refused for a phone
+ * without its country code; its code `123456`.
+ *
+ * @param storeData - The store.
+ * @param url - The request's URL.
+ * @param init - The request.
+ * @param body - Its JSON body.
+ * @returns The response.
+ */
+function answerFakeCheckout(
+  storeData: FakeStoreData,
+  url: URL,
+  init: RequestInit | undefined,
+  body: Record<string, unknown>,
+): Response {
+  const headers = new Headers(init?.headers);
+  const kind = url.pathname.split('/')[5];
+  const action = url.pathname.split('/')[6];
+  const cartToken = headers.get('x-cart-token');
+  const cart = describeFakeCart(storeData, url, cartToken ? fakeCarts.get(cartToken) : undefined);
+  const country =
+    url.searchParams.get('country') ?? (typeof body['country'] === 'string' ? body['country'] : '');
+  const rates =
+    country === 'JO'
+      ? [{ id: 'rate-standard', name: 'Standard', minDays: 2, maxDays: 3, price: 3_000 }]
+      : [];
+  const payments = [
+    ...(rates.length > 0 ? [{ method: 'cod', fee: 2_000 }] : []),
+    { method: 'bank_transfer', fee: 0 },
+  ];
+  const chosen =
+    url.searchParams.get('paymentMethod') ??
+    (typeof body['paymentMethod'] === 'string' ? body['paymentMethod'] : 'cod');
+  const payment = payments.find((item) => item.method === chosen) ?? payments[0];
+  const blocked =
+    cart.subtotal.currency !== cart.storeCurrency
+      ? 'currency'
+      : cart.lines.length === 0
+        ? 'emptyCart'
+        : null;
+  const totals =
+    rates[0] && payment && blocked === null
+      ? {
+          subtotal: cart.subtotal.amountMinor,
+          shipping: 3_000,
+          codFee: payment.fee,
+          tax: 0,
+          taxIncluded: true,
+          total: cart.subtotal.amountMinor + 3_000 + payment.fee,
+        }
+      : null;
+  if (kind === 'checkout') {
+    return Response.json({
+      cart,
+      blocked,
+      form: {
+        contactMethod: 'phoneOrEmail',
+        companyField: 'hidden',
+        postalCodeField: 'optional',
+        orderNotes: true,
+        codConfirmation: true,
+        countries: ['JO'],
+      },
+      currency: 'JOD',
+      shipsThere: rates.length > 0,
+      rates,
+      rateId: rates[0]?.id ?? null,
+      payments,
+      paymentMethod: payment?.method ?? null,
+      totals,
+    });
+  }
+  if (kind === 'orders') {
+    if (!String(body['phone']).startsWith('+')) {
+      return Response.json({ error: { code: 'validation', field: 'phone' } }, { status: 400 });
+    }
+    if (!totals) return Response.json({ error: { code: 'empty_cart' } }, { status: 409 });
+    const key = String(body['idempotencyKey']);
+    const trackingToken = `fake-order-${key}`.padEnd(43, 'x').slice(0, 43);
+    if (!fakeOrders.has(trackingToken)) {
+      if (cartToken) fakeCarts.delete(cartToken);
+      fakeOrders.set(trackingToken, {
+        number: 1000 + fakeOrders.size + 1,
+        status: chosen === 'bank_transfer' ? 'awaiting_payment' : 'unconfirmed',
+        paymentMethod: chosen,
+        paymentStatus: 'pending',
+        currency: 'JOD',
+        totals,
+        email: body['email'] ?? null,
+        shippingAddress: {
+          firstName: body['firstName'],
+          lastName: body['lastName'],
+          company: null,
+          address1: body['address1'],
+          address2: null,
+          city: body['city'],
+          region: body['region'] ?? null,
+          postalCode: null,
+          country,
+          phone: body['phone'],
+        },
+        shippingRate: { rateId: 'rate-standard', name: 'Standard', minDays: 2, maxDays: 3 },
+        note: null,
+        lines: cart.lines.map((line) => ({
+          productTitle: line.productTitle,
+          variantTitle: line.title || null,
+          quantity: line.quantity,
+          unitPrice: line.price.amount.amountMinor,
+          lineTotal: line.lineTotal?.amountMinor ?? 0,
+        })),
+        createdAt: '2026-12-23T10:24:00.000Z',
+        confirmedAt: null,
+        bankTransfer:
+          chosen === 'bank_transfer'
+            ? {
+                bankName: 'Arab Bank',
+                accountHolder: 'Urban Threads',
+                iban: 'JO94CBJO0010000000000131000302',
+                cliqAlias: 'URBAN',
+                cancelAfterDays: 3,
+              }
+            : null,
+        confirmation:
+          chosen === 'bank_transfer'
+            ? null
+            : { recipientMask: '+962•••••0000', resendAt: '2000-01-01T00:00:00.000Z' },
+      });
+    }
+    const order = fakeOrders.get(trackingToken) ?? {};
+    return Response.json(
+      {
+        orderId: 'order-1',
+        number: order['number'],
+        status: order['status'],
+        trackingToken,
+        confirmation: null,
+      },
+      { status: 201 },
+    );
+  }
+  const order = fakeOrders.get(headers.get('x-order-token') ?? '');
+  if (!order) return Response.json({ error: { code: 'not_found' } }, { status: 404 });
+  if (action === 'confirm') {
+    if (body['code'] !== '123456') {
+      return Response.json({ error: { code: 'code_invalid' } }, { status: 422 });
+    }
+    order['status'] = 'confirmed';
+    order['confirmation'] = null;
+    return Response.json({ status: 'confirmed' });
+  }
+  if (action === 'code') {
+    return Response.json({ error: { code: 'too_soon' } }, { status: 429 });
+  }
+  return Response.json(order);
 }

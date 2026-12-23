@@ -38,6 +38,13 @@ import {
   readCartNotice,
   readCartShopper,
 } from './cart.ts';
+import { createCheckoutApiClient } from './checkout-api.ts';
+import {
+  canCartCheckout,
+  handleCheckoutRequest,
+  handleOrderRequest,
+  isCheckoutPath,
+} from './checkout.ts';
 import { buildThemePreviewCookie, readThemePreviewToken } from './theme-preview.ts';
 import { readSearchEngineFile } from './sitemap.ts';
 import { buildSearchSuggestions } from './suggestions.ts';
@@ -212,10 +219,20 @@ export async function handleStorefrontRequest(
     return handleStoreUpdatesRequest(request, env.STORE_HOSTS, env.CACHE_TOKEN);
   }
   const posting = request.method === 'POST' && url.pathname === PASSWORD_PATH;
-  // The cart's forms post too (P4-04); its pages are never kept in the page cache.
+  // The cart's forms post too (P4-04), and the checkout's and an order's (P4-05); these
+  // pages are a shopper's own, never kept in the page cache.
   const cartPath = isCartPath(url.pathname);
+  const checkoutPath = isCheckoutPath(url.pathname);
+  const shopperPath = cartPath || checkoutPath;
   const cartPost = request.method === 'POST' && cartPath;
-  if (request.method !== 'GET' && request.method !== 'HEAD' && !posting && !cartPost) {
+  const checkoutPost = request.method === 'POST' && checkoutPath;
+  if (
+    request.method !== 'GET' &&
+    request.method !== 'HEAD' &&
+    !posting &&
+    !cartPost &&
+    !checkoutPost
+  ) {
     return buildResponse(null, { status: 405, headers: { Allow: 'GET, HEAD' } }, context);
   }
   if (url.pathname === HEALTH_PATH) {
@@ -250,7 +267,7 @@ export async function handleStorefrontRequest(
   // The page cache (ADR-0025): never for a form, a preview or a visitor let in, whose pages
   // differ from everyone's.
   const cacheKey =
-    edge && !posting && !cartPath && !preview && !access
+    edge && !posting && !shopperPath && !preview && !access
       ? buildPageCacheKey({
           storeId: store.storeId,
           version: await readStoreVersion(env.STORE_HOSTS, store.storeId),
@@ -373,9 +390,45 @@ export async function handleStorefrontRequest(
       for (const cookie of result.cookies) answer.headers.append('Set-Cookie', cookie);
       return answer;
     }
-    // The cart's page (P4-04): the shopper's own cart, its estimate and notice; never cached.
-    let cartObjects: Readonly<Record<string, unknown>> | undefined;
+    // The checkout and an order's page and forms (P4-05): from the store's own pages only,
+    // never on a locked store.
+    let shopperObjects: Readonly<Record<string, unknown>> | undefined;
+    let shopperStatus: number | undefined;
     let cartCount: number | null = null;
+    if ((route.page === 'checkout' || route.page === 'order') && checkoutPath) {
+      if (checkoutPost && !isSameOriginPost(request, url)) {
+        return buildResponse(null, { status: 403 }, context);
+      }
+      if (found.locked) {
+        return buildResponse(null, { status: 303, headers: { Location: '/' } }, context);
+      }
+      const checkoutContext = {
+        request,
+        locale: route.locale,
+        prefix: buildLocalePrefix(route.locale, found),
+        store: found,
+        cartApi: createCartApiClient(env, fetcher),
+        checkoutApi: createCheckoutApiClient(env, fetcher),
+        theme: DEFAULT_THEME,
+        secure: context.secure,
+      };
+      const result =
+        route.page === 'checkout'
+          ? await handleCheckoutRequest(checkoutContext)
+          : await handleOrderRequest(checkoutContext, route.handle ?? '', route.orderAction);
+      if (result.kind === 'redirect') {
+        const moved = buildResponse(
+          null,
+          { status: 303, headers: { Location: result.location, 'Cache-Control': 'no-store' } },
+          context,
+        );
+        for (const cookie of result.cookies) moved.headers.append('Set-Cookie', cookie);
+        return moved;
+      }
+      shopperObjects = result.objects;
+      shopperStatus = result.status;
+      cartCount = result.cartCount;
+    }
     if (route.page === 'cart' && !route.cartAction && !found.locked) {
       const cartApi = createCartApiClient(env, fetcher);
       const shopper = readCartShopper(request, route.locale, found);
@@ -386,7 +439,7 @@ export async function handleStorefrontRequest(
         : null;
       if (cart) {
         cartCount = cart.itemCount;
-        cartObjects = {
+        shopperObjects = {
           cart: describeCartForTheme(cart, buildLocalePrefix(route.locale, found)),
           cart_estimate: describeCartEstimate(
             DEFAULT_THEME,
@@ -396,6 +449,8 @@ export async function handleStorefrontRequest(
             estimate && 'ok' in estimate ? estimate.ok : null,
           ),
           cart_notice: readCartNotice(url),
+          // Its checkout button opens the checkout in the store's currency only (P4-05).
+          cart_checkout: canCartCheckout(cart),
         };
       }
     }
@@ -420,7 +475,8 @@ export async function handleStorefrontRequest(
       previewToken: preview?.token,
       passwordError: attempt?.error,
       passwordReturn: attempt?.returnTo,
-      cartObjects,
+      shopperObjects,
+      shopperStatus,
     });
     // A path no page answers follows the merchant's redirect, keeping the query (P3-06d).
     if (page.status === 404 && request.method !== 'POST') {
@@ -466,8 +522,12 @@ export async function handleStorefrontRequest(
         ...(previewing && env.ADMIN_ORIGIN ? { frameAncestors: [env.ADMIN_ORIGIN] } : {}),
       },
     );
-    if (cartPath) {
+    if (shopperPath) {
       pageResponse.headers.set('Cache-Control', 'no-store');
+      // An order's address holds its token: no other site learns it from a link (P4-05).
+      // `same-origin`, not `no-referrer`: with no referrer a browser sends `Origin: null` on
+      // the page's own form posts, which the same-origin check refuses.
+      if (checkoutPath) pageResponse.headers.set('Referrer-Policy', 'same-origin');
       if (cartCount !== null) {
         for (const cookie of buildCartCookies(null, cartCount, context.secure)) {
           pageResponse.headers.append('Set-Cookie', cookie);

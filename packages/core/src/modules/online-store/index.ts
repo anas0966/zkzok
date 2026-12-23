@@ -168,3 +168,4 @@ export {
   type StorefrontCacheTarget,
   type StorefrontChange,
 } from './storefront-changes.ts';
+export { createStoreTokenKey } from './store-tokens.ts';

@@ -21,7 +21,10 @@ import {
   readMediaConfig,
   requestMediaUpload,
 } from '@zkzok/core/media';
+import { saveStorePaymentSettings } from '@zkzok/core/checkout';
+import { readFieldCipherConfig } from '@zkzok/core/field-cipher';
 import { publishTheme, saveThemeDraft } from '@zkzok/core/online-store';
+import { saveShippingZone, updateShippingZoneCod } from '@zkzok/core/shipping';
 import { createSetUpStore } from '@zkzok/core/testing';
 import { closeDatabaseClient, createDatabaseClient, type DatabaseClient } from '@zkzok/db';
 import { createPng, uploadWithForm } from '@zkzok/testing/images';
@@ -31,6 +34,8 @@ import { buildStoreHostKey } from '../src/hosts.ts';
 /** The seeded store. */
 export interface SeededStore {
   readonly storeId: string;
+  /** Its owner, for setting it up further (P4-05). */
+  readonly owner: string;
   /** Its local host, e.g. `seed-1a2b3c4d.localhost`. */
   readonly host: string;
   readonly name: string;
@@ -193,6 +198,7 @@ export async function seedStore(): Promise<SeededStore> {
     }
     return {
       storeId: store.id,
+      owner,
       host,
       name,
       products: { shirt: handles[0] ?? '', soldOut: handles[PRODUCTS.length - 1] ?? '' },
@@ -206,4 +212,44 @@ export async function seedStore(): Promise<SeededStore> {
 if (import.meta.main) {
   const seeded = await seedStore();
   console.warn(`Seeded: http://${seeded.host}:4330/`);
+}
+
+/**
+ * Opens a seeded store's checkout (P4-05): Jordan ships Standard (3 JOD, 2–3 days), with
+ * cash on delivery for 2 JOD, and the store takes bank transfers too.
+ *
+ * @param store - The seeded store.
+ * @returns Resolves once saved.
+ */
+export async function prepareStoreCheckout(store: SeededStore): Promise<void> {
+  const client = createDatabaseClient(process.env['DATABASE_URL'] ?? '', {
+    applicationName: 'seed',
+  });
+  try {
+    const zone = await saveShippingZone(client, store.owner, store.storeId, null, {
+      name: 'الأردن',
+      countries: ['JO'],
+      rates: [{ name: 'Standard', minDays: 2, maxDays: 3, price: 3_000 }],
+    });
+    await updateShippingZoneCod(client, store.owner, store.storeId, zone.id, {
+      codEnabled: true,
+      codFee: 2_000,
+    });
+    await saveStorePaymentSettings(
+      { database: client, cipher: readFieldCipherConfig(process.env) },
+      store.owner,
+      store.storeId,
+      {
+        codEnabled: true,
+        bankTransfer: {
+          enabled: true,
+          bankName: 'Arab Bank',
+          accountHolder: 'Urban Threads',
+          iban: 'JO94CBJO0010000000000131000302',
+        },
+      },
+    );
+  } finally {
+    await closeDatabaseClient(client);
+  }
 }
