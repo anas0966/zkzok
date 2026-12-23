@@ -89,3 +89,4 @@ export {
   type StoreStockQuery,
   type VariantStock,
 } from './stock.ts';
+export { reserveOrderStock, type StockReservation } from './reservations.ts';

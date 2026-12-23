@@ -16,12 +16,9 @@ import {
 } from '../src/modules/cart/index.ts';
 import { createProduct, saveVariantMarketPrices } from '../src/modules/catalog/index.ts';
 import { saveStoreCheckoutSettings } from '../src/modules/checkout/index.ts';
-import {
-  applyInventoryAdjustment,
-  connectInventoryToCatalog,
-} from '../src/modules/inventory/index.ts';
+import { connectInventoryToCatalog } from '../src/modules/inventory/index.ts';
 import { saveShippingZone } from '../src/modules/shipping/index.ts';
-import { createInventoryAccount } from './inventory-harness.ts';
+import { createInventoryAccount, createStockedShopProducts } from './inventory-harness.ts';
 import { imgproxy } from './media-harness.ts';
 import { client, createCatalogStore } from './store-harness.ts';
 
@@ -50,28 +47,12 @@ async function catchCartError(work: Promise<unknown>): Promise<[string, string |
  * @returns The store and its variants.
  */
 async function createCartShop() {
-  const { owner, storeA: storeId, warehouseId } = await createInventoryAccount();
-  const shirt = await createProduct(client, owner, storeId, {
-    title: 'Shirt',
-    status: 'active',
-    options: [{ name: 'Size', values: ['M'] }],
-    variants: [{ optionValues: ['M'], priceMinor: 25_000 }],
-  });
-  const shirtId = shirt.variants[0]?.id ?? '';
-  await saveVariantMarketPrices(client, owner, storeId, shirt.product.id, [
+  const account = await createInventoryAccount();
+  const { owner, storeA: storeId } = account;
+  const { shirtProductId, shirt: shirtId, card } = await createStockedShopProducts(account, 3);
+  await saveVariantMarketPrices(client, owner, storeId, shirtProductId, [
     { variantId: shirtId, market: 'SA', priceMinor: 9_900 },
   ]);
-  await applyInventoryAdjustment(client, owner, storeId, {
-    locationId: warehouseId,
-    variantId: shirtId,
-    delta: 3,
-    reason: 'received',
-  });
-  const card = await createProduct(client, owner, storeId, {
-    title: 'Gift card',
-    status: 'active',
-    variants: [{ priceMinor: 5_000, trackQuantity: false }],
-  });
   const draft = await createProduct(client, owner, storeId, {
     title: 'Draft',
     variants: [{ priceMinor: 1_000, trackQuantity: false }],
@@ -89,7 +70,7 @@ async function createCartShop() {
     owner,
     storeId,
     shirt: shirtId,
-    card: card.variants[0]?.id ?? '',
+    card,
     draft: draft.variants[0]?.id ?? '',
   };
 }

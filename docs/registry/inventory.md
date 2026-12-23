@@ -2,7 +2,7 @@
 
 # Module `inventory`
 
-43 functions · calls into: audit, catalog, core, db, permissions, stores
+44 functions · calls into: audit, catalog, core, db, permissions, stores
 
 ### `applyIncomingChange`
 
@@ -658,6 +658,23 @@ requireWarehouseReach(client: DatabaseClient, userId: string, accountId: string,
 - **Calls:** [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach)
 - **Called by:** [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.findLocation`](inventory.md#findlocation), [`inventory.findTransfer`](inventory.md#findtransfer), [`inventory.listLocationStock`](inventory.md#listlocationstock), [`inventory.listLocations`](inventory.md#listlocations), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.setLocationArchived`](inventory.md#setlocationarchived), [`inventory.updateLocation`](inventory.md#updatelocation)
 - **See:** `canReachStore` — one store in that reach.
+
+### `reserveOrderStock`
+
+Reserves an order's units: for each variant, at the store's locations that fulfil online orders (enabled, not archived), first by priority, as many as each still has available. Variants are taken in id order, so concurrent orders lock levels in the same order.
+
+```ts
+reserveOrderStock(tx: TenantTransaction, storeId: string, lines: readonly { readonly variantId: string; readonly quantity: number }[]): Promise<StockReservation[]>
+```
+
+- **File:** `packages/core/src/modules/inventory/reservations.ts:32`
+- **Param `tx`:** The order's transaction, in the store's and its account's context.
+- **Param `storeId`:** The store.
+- **Param `lines`:** The variants that count their stock, and the units each needs.
+- **Returns:** The units reserved, by variant and location.
+- **Throws:** InventoryError `INSUFFICIENT_STOCK` naming, as its field, the first variant whose units are not all available; nothing is reserved then (the transaction rolls back).
+- **Calls:** —
+- **Called by:** [`orders.createOrder`](orders.md#createorder)
 
 ### `saveStoreInventorySettings`
 

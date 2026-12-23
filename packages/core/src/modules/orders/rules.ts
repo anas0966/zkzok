@@ -1,0 +1,317 @@
+/**
+ * Order rules (P4-05): the shopper's details checked against the store's checkout settings
+ * and markets, the order's totals (tax included in prices or added to them), the
+ * cash-on-delivery code kept as an HMAC, and the order's tracking token. Amounts are in the
+ * store currency's minor unit (ADR-0016).
+ * @module orders
+ */
+import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { calculateTaxAmount } from '../checkout/tax-rules.ts';
+import { normalizePhoneNumber } from '../notifications/rules.ts';
+import { isCountryRegion, listCountryRegions } from '../stores/regions.ts';
+import { convertEasternDigits } from '../stores/money.ts';
+import { OrderError } from './errors.ts';
+
+/** Where an order stands (P4-06 adds fulfilment and refunds). */
+export const ORDER_STATUSES = [
+  'unconfirmed',
+  'awaiting_payment',
+  'confirmed',
+  'cancelled',
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/** How an order is paid (card apps join in phase 5). */
+export const PAYMENT_METHODS = ['cod', 'bank_transfer'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/** An order's first number in a store. */
+export const FIRST_ORDER_NUMBER = 1001;
+
+/** Minutes a cash-on-delivery code lasts. */
+export const CODE_LIFETIME_MINUTES = 10;
+
+/** Wrong tries before a code is locked (a new one must be sent). */
+export const MAX_CODE_ATTEMPTS = 5;
+
+/** Seconds between two sends of a code. */
+export const CODE_RESEND_SECONDS = 60;
+
+/** Codes sent to a number per store and hour. */
+export const CODE_SENDS_PER_HOUR = 5;
+
+/** The longest order note. */
+const MAX_NOTE_LENGTH = 500;
+
+/** The longest text field of an address. */
+const MAX_FIELD_LENGTH = 200;
+
+/** The shopper's details as the checkout form sends them. */
+export interface CheckoutDetailsInput {
+  readonly email?: string | null | undefined;
+  readonly phone: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly company?: string | null | undefined;
+  readonly address1: string;
+  readonly address2?: string | null | undefined;
+  readonly city: string;
+  /** ISO 3166-2, for a country with governorates. */
+  readonly region?: string | null | undefined;
+  readonly postalCode?: string | null | undefined;
+  readonly country: string;
+  readonly note?: string | null | undefined;
+  readonly marketingConsent?: boolean | null | undefined;
+}
+
+/** The checked details, as the order keeps them. */
+export interface CheckoutDetails {
+  readonly email: string | null;
+  /** E.164. */
+  readonly phone: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly company: string | null;
+  readonly address1: string;
+  readonly address2: string | null;
+  readonly city: string;
+  readonly region: string | null;
+  readonly postalCode: string | null;
+  readonly country: string;
+  readonly note: string | null;
+  readonly marketingConsent: boolean;
+}
+
+/** The checkout settings that decide the form (P4-03b). */
+export interface CheckoutFormSettings {
+  readonly contactMethod: 'phoneOrEmail' | 'phone' | 'email';
+  readonly companyField: 'hidden' | 'optional' | 'required';
+  readonly postalCodeField: 'hidden' | 'optional' | 'required';
+  readonly orderNotes: boolean;
+}
+
+/** An order's amounts. */
+export interface OrderTotals {
+  readonly subtotal: number;
+  readonly shipping: number;
+  readonly codFee: number;
+  readonly tax: number;
+  /** Whether the tax is inside the other amounts (else added to the total). */
+  readonly taxIncluded: boolean;
+  readonly total: number;
+}
+
+/**
+ * Reads an optional text: trimmed, `null` when empty, refused when too long.
+ *
+ * @param value - The text.
+ * @param field - The field to name.
+ * @param max - The longest accepted.
+ * @returns The text or `null`.
+ * @throws OrderError `VALIDATION` on the field.
+ */
+function readOptionalText(
+  value: string | null | undefined,
+  field: string,
+  max = MAX_FIELD_LENGTH,
+): string | null {
+  const text = (value ?? '').trim();
+  if (text.length > max) throw new OrderError('VALIDATION', field);
+  return text === '' ? null : text;
+}
+
+/**
+ * Reads a required text.
+ *
+ * @param value - The text.
+ * @param field - The field to name.
+ * @returns The text.
+ * @throws OrderError `VALIDATION` on the field.
+ */
+function readRequiredText(value: string | null | undefined, field: string): string {
+  const text = readOptionalText(value, field);
+  if (text === null) throw new OrderError('VALIDATION', field);
+  return text;
+}
+
+/**
+ * Reads a field the checkout settings show, hide or require.
+ *
+ * @param value - The text.
+ * @param field - The field to name.
+ * @param requirement - What the settings say.
+ * @returns The text, or `null` when hidden or empty.
+ * @throws OrderError `VALIDATION` when required and empty, or too long.
+ */
+function readSettingField(
+  value: string | null | undefined,
+  field: string,
+  requirement: 'hidden' | 'optional' | 'required',
+): string | null {
+  if (requirement === 'hidden') return null;
+  return requirement === 'required'
+    ? readRequiredText(value, field)
+    : readOptionalText(value, field);
+}
+
+/**
+ * Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits accepted),
+ * an email when the store asks for one, the address in one of the store's markets with a
+ * governorate where the country has them, and the fields the checkout settings require.
+ *
+ * @param input - The form's details.
+ * @param context - The checkout settings and the store's market countries.
+ * @param context.settings - The settings.
+ * @param context.countries - The countries the store sells in.
+ * @returns The details.
+ * @throws OrderError `VALIDATION` naming the field.
+ */
+export function parseCheckoutDetails(
+  input: CheckoutDetailsInput,
+  context: { readonly settings: CheckoutFormSettings; readonly countries: readonly string[] },
+): CheckoutDetails {
+  const { settings } = context;
+  const phone = normalizePhoneNumber(input.phone);
+  if (!phone) throw new OrderError('VALIDATION', 'phone');
+  const email = readOptionalText(input.email, 'email')?.toLowerCase() ?? null;
+  if (email !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)) {
+    throw new OrderError('VALIDATION', 'email');
+  }
+  if (settings.contactMethod === 'email' && email === null) {
+    throw new OrderError('VALIDATION', 'email');
+  }
+  const country = input.country.trim().toUpperCase();
+  if (!context.countries.includes(country)) throw new OrderError('VALIDATION', 'country');
+  const region = readOptionalText(input.region, 'region')?.toUpperCase() ?? null;
+  const hasRegions = listCountryRegions(country).length > 0;
+  if (hasRegions ? region === null || !isCountryRegion(country, region) : region !== null) {
+    throw new OrderError('VALIDATION', 'region');
+  }
+  const details: CheckoutDetails = {
+    email,
+    phone,
+    firstName: readRequiredText(input.firstName, 'firstName'),
+    lastName: readRequiredText(input.lastName, 'lastName'),
+    company: readSettingField(input.company, 'company', settings.companyField),
+    address1: readRequiredText(input.address1, 'address1'),
+    address2: readOptionalText(input.address2, 'address2'),
+    city: readRequiredText(input.city, 'city'),
+    region,
+    postalCode: readSettingField(input.postalCode, 'postalCode', settings.postalCodeField),
+    country,
+    note: settings.orderNotes ? readOptionalText(input.note, 'note', MAX_NOTE_LENGTH) : null,
+    marketingConsent: input.marketingConsent === true,
+  };
+  return details;
+}
+
+/**
+ * Calculates an order's amounts: the tax at the region's rate, taken out of prices that
+ * include it or added to them, on shipping and the cash-on-delivery fee too when the store
+ * charges tax on shipping.
+ *
+ * @param input - The amounts and the tax settings.
+ * @param input.subtotal - The lines' total.
+ * @param input.shipping - The chosen rate's price.
+ * @param input.codFee - The zone's cash-on-delivery fee, or 0.
+ * @param input.taxRateBasisPoints - The region's rate, or `null` where no tax is collected.
+ * @param input.pricesIncludeTax - Whether prices include the tax.
+ * @param input.chargeTaxOnShipping - Whether shipping and fees are taxed.
+ * @returns The totals.
+ * @see calculateTaxAmount - the tax on an amount.
+ */
+export function calculateOrderTotals(input: {
+  readonly subtotal: number;
+  readonly shipping: number;
+  readonly codFee: number;
+  readonly taxRateBasisPoints: number | null;
+  readonly pricesIncludeTax: boolean;
+  readonly chargeTaxOnShipping: boolean;
+}): OrderTotals {
+  const fees = input.shipping + input.codFee;
+  const taxable = input.subtotal + (input.chargeTaxOnShipping ? fees : 0);
+  const tax =
+    input.taxRateBasisPoints === null
+      ? 0
+      : calculateTaxAmount({
+          amount: taxable,
+          rateBasisPoints: input.taxRateBasisPoints,
+          included: input.pricesIncludeTax,
+        });
+  const taxIncluded = input.pricesIncludeTax;
+  return {
+    subtotal: input.subtotal,
+    shipping: input.shipping,
+    codFee: input.codFee,
+    tax,
+    taxIncluded,
+    total: input.subtotal + fees + (taxIncluded ? 0 : tax),
+  };
+}
+
+/**
+ * Makes a cash-on-delivery code: 6 random digits.
+ *
+ * @returns The code, sent to the shopper and never kept.
+ */
+export function createConfirmationCode(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, '0');
+}
+
+/**
+ * Keeps a code as an HMAC bound to its order, under the server's key.
+ *
+ * @param key - The server's code key.
+ * @param orderId - The order.
+ * @param code - The code (Arabic digits accepted).
+ * @returns The HMAC in hex.
+ */
+export function hashConfirmationCode(key: Buffer, orderId: string, code: string): string {
+  return createHmac('sha256', key)
+    .update(`${orderId}:${convertEasternDigits(code.trim())}`)
+    .digest('hex');
+}
+
+/**
+ * Tells, in constant time, whether a typed code is the order's.
+ *
+ * @param key - The server's code key.
+ * @param orderId - The order.
+ * @param code - The typed code.
+ * @param hash - The kept HMAC.
+ * @returns Whether they match.
+ */
+export function isConfirmationCodeMatch(
+  key: Buffer,
+  orderId: string,
+  code: string,
+  hash: string,
+): boolean {
+  const typed = Buffer.from(hashConfirmationCode(key, orderId, code), 'hex');
+  const kept = Buffer.from(hash, 'hex');
+  return typed.length === kept.length && timingSafeEqual(typed, kept);
+}
+
+/**
+ * Makes an order's tracking token: an HMAC of its id under the server's key, so the same
+ * order always has the same token (a repeated checkout answers it again) and nobody can make
+ * one without the key.
+ *
+ * @param key - The server's tracking key.
+ * @param orderId - The order.
+ * @returns The token, 43 characters of base64url.
+ * @see hashTrackingToken - what the database keeps.
+ */
+export function createTrackingToken(key: Buffer, orderId: string): string {
+  return createHmac('sha256', key).update(`order:${orderId}`).digest('base64url');
+}
+
+/**
+ * Takes a tracking token's fingerprint, by which the order is found.
+ *
+ * @param token - The token.
+ * @returns SHA-256 in hex.
+ */
+export function hashTrackingToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}

@@ -46,6 +46,11 @@ export interface PricedCart {
   readonly itemCount: number;
   /** In the shopper's market's currency. */
   readonly subtotal: CartMoney;
+  /**
+   * The store's own currency: shipping and checkout amounts are in it, so a market paying in
+   * another cannot check out yet (P4-05, owner's decision).
+   */
+  readonly storeCurrency: string;
   readonly note: string | null;
   /** Whether the checkout asks for an order note (P4-03b). */
   readonly noteEnabled: boolean;
@@ -216,6 +221,7 @@ async function describeCart(
     lines: priced.lines,
     itemCount: priced.itemCount,
     subtotal: priced.subtotal,
+    storeCurrency: found.storeCurrency,
     note: settings.orderNotes ? (cart?.note ?? null) : null,
     noteEnabled: settings.orderNotes,
     freeShipping: calculateFreeShippingProgress({
@@ -451,4 +457,20 @@ export async function listCartShippingRates(
       codAllowed: rate.codAllowed && zone.codEnabled,
     })),
   };
+}
+
+/**
+ * Deletes the shopper's cart once its order is placed, in the order's transaction (P4-05).
+ *
+ * @param tx - The order's transaction, in the store's context.
+ * @param token - The cart's token.
+ * @returns Whether a cart was deleted.
+ */
+export async function deleteCartByToken(tx: TenantTransaction, token: string): Promise<boolean> {
+  if (!isCartTokenShaped(token)) return false;
+  const deleted = await tx
+    .delete(carts)
+    .where(eq(carts.tokenHash, hashCartToken(token)))
+    .returning({ id: carts.id });
+  return deleted.length > 0;
 }

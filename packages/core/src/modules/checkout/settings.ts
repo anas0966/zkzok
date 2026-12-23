@@ -274,6 +274,35 @@ export async function readShopperCheckoutSettings(
   return describeCheckoutSettings(row);
 }
 
+/** The store's payment methods as its checkout uses them (P4-05). */
+export interface ShopperPaymentSettings extends PaymentSettings {
+  /** The whole IBAN, only when asked for (a bank-transfer order's page); else `null`. */
+  readonly iban: string | null;
+}
+
+/**
+ * Reads the store's payment methods for its own checkout (P4-05): no person, the store's
+ * context. The IBAN is opened only when asked, for the page of an order paid by transfer.
+ *
+ * @param deps - The database and the field cipher.
+ * @param storeId - The store.
+ * @param revealIban - Whether to open the IBAN.
+ * @returns The methods, with the whole IBAN when asked.
+ * @see readStorePaymentSettings - the admin's read, masked.
+ */
+export async function readShopperPaymentSettings(
+  deps: PaymentSettingsDependencies,
+  storeId: string,
+  revealIban = false,
+): Promise<ShopperPaymentSettings> {
+  const row = await runInTenantContext(deps.database, { storeId }, readPaymentRow);
+  const iban =
+    revealIban && row?.ibanSealed
+      ? await deps.cipher.decrypt(row.ibanSealed, `${storeId}:${IBAN_CONTEXT}`)
+      : null;
+  return { ...describePaymentSettings(row), iban };
+}
+
 /**
  * Saves the store's checkout settings: what the save leaves out stays.
  *

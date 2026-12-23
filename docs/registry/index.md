@@ -12,9 +12,9 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [api](api.md) | 18 | 11 | [audit](audit.md), [cart](cart.md), [config](config.md), [core](core.md), [db](db.md), [domains](domains.md), [i18n](i18n.md), [identity](identity.md), [inventory](inventory.md), [jobs](jobs.md), [mail](mail.md), [media](media.md), [online-store](online-store.md), [permissions](permissions.md), [team](team.md) |
 | [audit](audit.md) | 8 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [identity](identity.md) |
 | [bundle-budget](bundle-budget.md) | 2 | 1 | — |
-| [cart](cart.md) | 11 | 2 | [checkout](checkout.md), [db](db.md), [shipping](shipping.md) |
+| [cart](cart.md) | 12 | 2 | [checkout](checkout.md), [db](db.md), [shipping](shipping.md) |
 | [catalog](catalog.md) | 69 | 17 | [audit](audit.md), [core](core.md), [db](db.md), [jobs](jobs.md), [media](media.md), [permissions](permissions.md), [stores](stores.md) |
-| [checkout](checkout.md) | 22 | 6 | [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
+| [checkout](checkout.md) | 24 | 6 | [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
 | [config](config.md) | 1 | 1 | — |
 | [core](core.md) | 23 | 10 | [accounts](accounts.md), [catalog](catalog.md), [checkout](checkout.md), [config](config.md), [db](db.md), [domains](domains.md), [imports](imports.md), [inventory](inventory.md), [jobs](jobs.md), [media](media.md), [online-store](online-store.md), [permissions](permissions.md), [shipping](shipping.md), [stores](stores.md), [team](team.md) |
 | [country-regions](country-regions.md) | 3 | 1 | — |
@@ -26,17 +26,18 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [i18n](i18n.md) | 23 | 6 | — |
 | [identity](identity.md) | 11 | 7 | [i18n](i18n.md), [mail](mail.md) |
 | [imports](imports.md) | 25 | 8 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [inventory](inventory.md), [jobs](jobs.md), [permissions](permissions.md), [stores](stores.md) |
-| [inventory](inventory.md) | 43 | 7 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
+| [inventory](inventory.md) | 44 | 8 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
 | [jobs](jobs.md) | 14 | 6 | [config](config.md), [core](core.md), [db](db.md), [permissions](permissions.md) |
 | [mail](mail.md) | 2 | 2 | [i18n](i18n.md) |
 | [media](media.md) | 14 | 6 | [config](config.md), [core](core.md), [db](db.md) |
 | [notifications](notifications.md) | 11 | 5 | [config](config.md), [db](db.md), [stores](stores.md) |
 | [online-store](online-store.md) | 101 | 22 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [design-tokens](design-tokens.md), [domains](domains.md), [identity](identity.md), [media](media.md), [permissions](permissions.md), [stores](stores.md) |
+| [orders](orders.md) | 12 | 2 | [cart](cart.md), [checkout](checkout.md), [core](core.md), [db](db.md), [events](events.md), [inventory](inventory.md), [notifications](notifications.md), [stores](stores.md) |
 | [permissions](permissions.md) | 23 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [registry](registry.md) | 34 | 7 | — |
 | [shipping](shipping.md) | 10 | 3 | [core](core.md), [db](db.md), [stores](stores.md) |
 | [storefront](storefront.md) | 63 | 22 | [i18n](i18n.md), [online-store](online-store.md), [stores](stores.md), [ui](ui.md) |
-| [stores](stores.md) | 33 | 8 | [accounts](accounts.md), [audit](audit.md), [core](core.md), [db](db.md), [i18n](i18n.md) |
+| [stores](stores.md) | 34 | 8 | [accounts](accounts.md), [audit](audit.md), [core](core.md), [db](db.md), [i18n](i18n.md) |
 | [team](team.md) | 15 | 3 | [accounts](accounts.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |
 | [testing](testing.md) | 14 | 8 | — |
 | [ui](ui.md) | 63 | 28 | — |

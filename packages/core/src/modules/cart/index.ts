@@ -8,6 +8,7 @@ export * from './rules.ts';
 export { cartLines, carts } from './schema.ts';
 export {
   addCartLine,
+  deleteCartByToken,
   listCartShippingRates,
   readCart,
   saveCartNote,

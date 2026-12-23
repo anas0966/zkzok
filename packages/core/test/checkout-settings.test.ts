@@ -11,6 +11,8 @@ import {
   deleteStoreTaxRegion,
   listStoreTaxRegions,
   readShopperCheckoutSettings,
+  readShopperPaymentSettings,
+  readShopperTaxes,
   readStoreCheckoutSettings,
   readStorePaymentSettings,
   readStoreTaxSettings,
@@ -183,6 +185,28 @@ describe('checkout settings', () => {
       contactMethod: 'phone',
       orderNotes: false,
     });
+  });
+});
+
+describe('the checkout’s own reads (P4-05)', () => {
+  it('opens the IBAN only when asked, and reads the taxes without a person', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    await saveStorePaymentSettings(deps, owner, storeId, {
+      codEnabled: true,
+      bankTransfer: { enabled: true, bankName: 'Arab Bank', accountHolder: 'UT', iban: IBAN },
+    });
+    expect(await readShopperPaymentSettings(deps, storeId)).toMatchObject({
+      codEnabled: true,
+      iban: null,
+      bankTransfer: { ibanMasked: '•••• 0302' },
+    });
+    expect((await readShopperPaymentSettings(deps, storeId, true)).iban).toBe(IBAN);
+    await saveStoreTaxRegion(client, owner, storeId, null, JORDAN);
+    const taxes = await readShopperTaxes(client, storeId);
+    expect(taxes.regions.map((region) => [region.country, region.status])).toEqual([
+      ['JO', 'collecting'],
+    ]);
+    expect(taxes.settings).toEqual({ pricesIncludeTax: true, chargeTaxOnShipping: true });
   });
 });
 

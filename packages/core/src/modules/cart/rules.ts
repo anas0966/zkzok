@@ -44,6 +44,8 @@ export interface PricedCartLine extends Omit<StorefrontCartVariant, 'id' | 'avai
   readonly maxQuantity: number;
   /** `null` for a line sold out: shown, not counted. */
   readonly lineTotal: CartMoney | null;
+  /** Whether its units are counted, so an order reserves them (P4-05). */
+  readonly countsStock: boolean;
 }
 
 /**
@@ -136,7 +138,14 @@ export function calculateCartPrices(
       itemCount += quantity;
       subtotalMinor += lineTotal.amountMinor;
     }
-    priced.push({ ...shown, variantId: id, quantity, maxQuantity, lineTotal });
+    priced.push({
+      ...shown,
+      variantId: id,
+      quantity,
+      maxQuantity,
+      lineTotal,
+      countsStock: availableUnits !== null,
+    });
   }
   return {
     lines: priced,

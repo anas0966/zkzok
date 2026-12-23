@@ -1,0 +1,27 @@
+/**
+ * The orders module's refusals (P4-05): no store, cart or order; a malformed input naming the
+ * field; stock, shipping or payment the order cannot have; the market's currency; and the
+ * cash-on-delivery code's refusals.
+ * @module orders
+ */
+import { ServiceError } from '../../errors.ts';
+
+/** Why a checkout or order request was refused. */
+export type OrderErrorCode =
+  | 'NOT_FOUND'
+  | 'VALIDATION'
+  | 'EMPTY_CART'
+  | 'OUT_OF_STOCK'
+  | 'CURRENCY_UNSUPPORTED'
+  | 'SHIPPING_UNAVAILABLE'
+  | 'PAYMENT_UNAVAILABLE'
+  | 'INVALID_STATE'
+  | 'CODE_INVALID'
+  | 'CODE_EXPIRED'
+  | 'CODE_LOCKED'
+  | 'TOO_SOON'
+  | 'LIMIT_REACHED'
+  | 'SEND_FAILED';
+
+/** A refused checkout or order request. */
+export class OrderError extends ServiceError<OrderErrorCode> {}

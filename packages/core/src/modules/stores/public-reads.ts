@@ -52,3 +52,23 @@ export async function readPublicStore(tx: TenantTransaction): Promise<PublicStor
     markets: countries.map((country) => ({ country, currency: MARKET_COUNTRIES[country] })),
   };
 }
+
+/**
+ * Reads, in the public context, the account and currency of the store being read: what the
+ * checkout needs to reserve stock in the account's locations and to price the order (P4-05).
+ * Only for the server's own use; never sent to a shopper.
+ *
+ * @param tx - A public store transaction.
+ * @returns The account and the store's currency, or `null` when the store is not public.
+ * @see readPublicStore - what shoppers may know.
+ */
+export async function readPublicStoreAccount(
+  tx: TenantTransaction,
+): Promise<{ readonly accountId: string; readonly defaultCurrency: StoreCurrency } | null> {
+  const [store] = await tx
+    .select({ accountId: stores.accountId, defaultCurrency: stores.defaultCurrency })
+    .from(stores);
+  return store?.defaultCurrency
+    ? { accountId: store.accountId, defaultCurrency: store.defaultCurrency }
+    : null;
+}

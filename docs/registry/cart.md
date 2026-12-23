@@ -2,7 +2,7 @@
 
 # Module `cart`
 
-11 functions · calls into: checkout, db, shipping
+12 functions · calls into: checkout, db, shipping
 
 ### `addCartLine`
 
@@ -12,7 +12,7 @@ Adds units of a variant on sale to the shopper's cart, creating the cart (and it
 addCartLine(dependencies: OnlineStoreDependencies, storeId: string, token: string | null, input: { readonly variantId: string; readonly quantity: number }, choice: ShopperChoice = {}): Promise<CartLineAdded>
 ```
 
-- **File:** `packages/core/src/modules/cart/service.ts:270`
+- **File:** `packages/core/src/modules/cart/service.ts:276`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `token`:** The cart's token, or `null` for a new cart.
@@ -36,7 +36,7 @@ calculateCartPrices(lines: readonly CartLineRow[], variants: readonly Storefront
 }
 ```
 
-- **File:** `packages/core/src/modules/cart/rules.ts:102`
+- **File:** `packages/core/src/modules/cart/rules.ts:104`
 - **Param `lines`:** The kept lines, in order.
 - **Param `variants`:** The catalog's read of their variants.
 - **Param `currency`:** The market's currency (for an empty cart's subtotal).
@@ -53,7 +53,7 @@ Tells how far a cart is from free shipping in the market's country: the lowest f
 calculateFreeShippingProgress(input: { readonly zones: readonly Pick< ShippingZoneRule, 'countries' | 'regions' | 'restOfWorld' | 'rates' >[]; readonly country: string; readonly subtotalMinor: number; readonly marketCurrency: string; readonly storeCurrency: string; }): { readonly thresholdMinor: number; readonly remainingMinor: number } | null
 ```
 
-- **File:** `packages/core/src/modules/cart/rules.ts:164`
+- **File:** `packages/core/src/modules/cart/rules.ts:173`
 - **Param `input`:** The store's zones, the market's country and currency, the store's currency and the cart's subtotal.
 - **Param `input.zones`:** The store's zones.
 - **Param `input.country`:** The market's country.
@@ -73,7 +73,7 @@ Brings a quantity within what a line may hold: the line's limit, and the units o
 calculateLineQuantity(requested: number, availableUnits: number | null): number
 ```
 
-- **File:** `packages/core/src/modules/cart/rules.ts:87`
+- **File:** `packages/core/src/modules/cart/rules.ts:89`
 - **Param `requested`:** The quantity asked for.
 - **Param `availableUnits`:** The units on sale, or `null` when the variant does not count them.
 - **Returns:** The quantity kept (0 when nothing is left).
@@ -88,11 +88,26 @@ Makes a new cart token: 32 random bytes, 256 bits, in base64url.
 createCartToken(): string
 ```
 
-- **File:** `packages/core/src/modules/cart/rules.ts:55`
+- **File:** `packages/core/src/modules/cart/rules.ts:57`
 - **Returns:** The token, given to the shopper once.
 - **Calls:** —
 - **Called by:** [`cart.addCartLine`](cart.md#addcartline)
 - **See:** `hashCartToken` — what is kept of it.
+
+### `deleteCartByToken`
+
+Deletes the shopper's cart once its order is placed, in the order's transaction (P4-05).
+
+```ts
+deleteCartByToken(tx: TenantTransaction, token: string): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/cart/service.ts:469`
+- **Param `tx`:** The order's transaction, in the store's context.
+- **Param `token`:** The cart's token.
+- **Returns:** Whether a cart was deleted.
+- **Calls:** [`cart.hashCartToken`](cart.md#hashcarttoken), [`cart.isCartTokenShaped`](cart.md#iscarttokenshaped)
+- **Called by:** [`orders.createOrder`](orders.md#createorder)
 
 ### `hashCartToken`
 
@@ -102,11 +117,11 @@ Takes a cart token's fingerprint (SHA-256), the only thing the database keeps of
 hashCartToken(token: string): string
 ```
 
-- **File:** `packages/core/src/modules/cart/rules.ts:65`
+- **File:** `packages/core/src/modules/cart/rules.ts:67`
 - **Param `token`:** The token.
 - **Returns:** The fingerprint in hex.
 - **Calls:** —
-- **Called by:** [`cart.addCartLine`](cart.md#addcartline)
+- **Called by:** [`cart.addCartLine`](cart.md#addcartline), [`cart.deleteCartByToken`](cart.md#deletecartbytoken)
 
 ### `isCartTokenShaped`
 
@@ -116,11 +131,11 @@ Tells whether a token has the shape this cart gives, before looking it up.
 isCartTokenShaped(token: string): boolean
 ```
 
-- **File:** `packages/core/src/modules/cart/rules.ts:75`
+- **File:** `packages/core/src/modules/cart/rules.ts:77`
 - **Param `token`:** The token sent.
 - **Returns:** Whether it could be one.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`cart.deleteCartByToken`](cart.md#deletecartbytoken)
 
 ### `listCartShippingRates`
 
@@ -130,7 +145,7 @@ Estimates the shipping of the shopper's cart to a country and governorate: the r
 listCartShippingRates(dependencies: OnlineStoreDependencies, storeId: string, token: string | null, destination: { readonly country: string; readonly region: string | null }, choice: ShopperChoice = {}): Promise<CartShippingEstimate>
 ```
 
-- **File:** `packages/core/src/modules/cart/service.ts:429`
+- **File:** `packages/core/src/modules/cart/service.ts:435`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `token`:** The cart's token, if any (an empty cart is worth 0).
@@ -150,7 +165,7 @@ Reads a shopper's cart priced in their market: an empty one without a token, or 
 readCart(dependencies: OnlineStoreDependencies, storeId: string, token: string | null, choice: ShopperChoice = {}): Promise<PricedCart>
 ```
 
-- **File:** `packages/core/src/modules/cart/service.ts:242`
+- **File:** `packages/core/src/modules/cart/service.ts:248`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `token`:** The cart's token, if any.
@@ -168,7 +183,7 @@ Saves the order note of the shopper's cart, while the checkout asks for one (P4-
 saveCartNote(dependencies: OnlineStoreDependencies, storeId: string, token: string, note: string, choice: ShopperChoice = {}): Promise<PricedCart>
 ```
 
-- **File:** `packages/core/src/modules/cart/service.ts:387`
+- **File:** `packages/core/src/modules/cart/service.ts:393`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `token`:** The cart's token.
@@ -187,7 +202,7 @@ Changes a line's quantity in the shopper's cart (0 removes it), within what is o
 updateCartLineQuantity(dependencies: OnlineStoreDependencies, storeId: string, token: string, variantId: string, quantity: number, choice: ShopperChoice = {}): Promise<PricedCart>
 ```
 
-- **File:** `packages/core/src/modules/cart/service.ts:342`
+- **File:** `packages/core/src/modules/cart/service.ts:348`
 - **Param `dependencies`:** Database and image links.
 - **Param `storeId`:** The store.
 - **Param `token`:** The cart's token.

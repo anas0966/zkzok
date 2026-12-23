@@ -2,7 +2,7 @@
 
 # Module `checkout`
 
-22 functions · calls into: core, db, permissions, stores
+24 functions · calls into: core, db, permissions, stores
 
 ### `calculateTaxAmount`
 
@@ -19,7 +19,7 @@ calculateTaxAmount(input: { readonly amount: number; readonly rateBasisPoints: n
 - **Param `input.included`:** Whether the amount includes the tax.
 - **Returns:** The tax in minor units.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`orders.calculateOrderTotals`](orders.md#calculateordertotals)
 
 ### `deleteStoreTaxRegion`
 
@@ -176,6 +176,39 @@ readShopperCheckoutSettings(client: DatabaseClient, storeId: string): Promise<Ch
 - **Called by:** [`cart.saveCartNote`](cart.md#savecartnote)
 - **See:** `readStoreCheckoutSettings` — the admin's read.
 
+### `readShopperPaymentSettings`
+
+Reads the store's payment methods for its own checkout (P4-05): no person, the store's context. The IBAN is opened only when asked, for the page of an order paid by transfer.
+
+```ts
+readShopperPaymentSettings(deps: PaymentSettingsDependencies, storeId: string, revealIban = false): Promise<ShopperPaymentSettings>
+```
+
+- **File:** `packages/core/src/modules/checkout/settings.ts:293`
+- **Param `deps`:** The database and the field cipher.
+- **Param `storeId`:** The store.
+- **Param `revealIban`:** Whether to open the IBAN.
+- **Returns:** The methods, with the whole IBAN when asked.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken)
+- **See:** `readStorePaymentSettings` — the admin's read, masked.
+
+### `readShopperTaxes`
+
+Reads the store's tax regions and calculation for its own checkout (P4-05): no person, the store's context.
+
+```ts
+readShopperTaxes(client: DatabaseClient, storeId: string): Promise<{ readonly regions: readonly TaxRegionRecord[]; readonly settings: TaxSettings }>
+```
+
+- **File:** `packages/core/src/modules/checkout/taxes.ts:232`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Returns:** The regions with their status, and the settings (the defaults until a save).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** —
+- **See:** `selectTaxRegion` — the region an order is charged in.
+
 ### `readStoreCheckoutSettings`
 
 Reads the store's checkout settings (screen 41).
@@ -280,7 +313,7 @@ Saves the store's checkout settings: what the save leaves out stays.
 saveStoreCheckoutSettings(client: DatabaseClient, userId: string, storeId: string, input: CheckoutSettingsInput): Promise<CheckoutSettings>
 ```
 
-- **File:** `packages/core/src/modules/checkout/settings.ts:287`
+- **File:** `packages/core/src/modules/checkout/settings.ts:316`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.

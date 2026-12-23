@@ -46,6 +46,13 @@ import { sendNotification } from '../src/modules/notifications/index.ts';
 import { saveShippingZone } from '../src/modules/shipping/index.ts';
 import { cartLines, carts } from '../src/modules/cart/index.ts';
 import {
+  orderAllocations,
+  orderConfirmationCodes,
+  orderLines,
+  orders,
+  storeOrderCounters,
+} from '../src/modules/orders/index.ts';
+import {
   saveStoreCheckoutSettings,
   saveStorePaymentSettings,
   saveStoreTaxRegion,
@@ -369,6 +376,68 @@ beforeAll(async () => {
     await tx
       .insert(cartLines)
       .values({ cartId: cart?.id ?? '', storeId, variantId: randomUUID(), quantity: 1 });
+  });
+  // An order with a line, an allocation and its code, and the store's counter (P4-05a):
+  // orders, order_lines, order_allocations, order_confirmation_codes, store_order_counters
+  // (written directly, as the cart).
+  await runInTenantContext(client, { storeId }, async (tx) => {
+    const [order] = await tx
+      .insert(orders)
+      .values({
+        storeId,
+        number: 1001,
+        idempotencyKey: randomUUID(),
+        status: 'unconfirmed',
+        paymentMethod: 'cod',
+        currency: 'JOD',
+        subtotal: 1000,
+        shipping: 0,
+        codFee: 0,
+        tax: 0,
+        taxIncluded: true,
+        total: 1000,
+        phone: '+962790000000',
+        shippingAddress: {
+          firstName: 'A',
+          lastName: 'B',
+          company: null,
+          address1: 'Street',
+          address2: null,
+          city: 'Amman',
+          region: 'JO-AM',
+          postalCode: null,
+          country: 'JO',
+          phone: '+962790000000',
+        },
+        shippingRate: { rateId: randomUUID(), name: 'Standard', minDays: null, maxDays: null },
+        locale: 'ar',
+        trackingTokenHash: randomUUID(),
+      })
+      .returning();
+    const orderId = order?.id ?? '';
+    const [line] = await tx
+      .insert(orderLines)
+      .values({
+        orderId,
+        storeId,
+        variantId: randomUUID(),
+        productTitle: 'Shirt',
+        quantity: 1,
+        unitPrice: 1000,
+        lineTotal: 1000,
+        position: 0,
+      })
+      .returning();
+    await tx
+      .insert(orderAllocations)
+      .values({ orderLineId: line?.id ?? '', storeId, locationId: randomUUID(), quantity: 1 });
+    await tx.insert(orderConfirmationCodes).values({
+      orderId,
+      storeId,
+      codeHash: 'hash',
+      expiresAt: new Date(Date.now() + 600_000),
+    });
+    await tx.insert(storeOrderCounters).values({ storeId, lastNumber: 1001 });
   });
   // A tax region and the tax settings (P4-03d): store_tax_regions, store_tax_settings.
   const taxRegion = await saveStoreTaxRegion(client, tenantA.person.userId, storeId, null, {

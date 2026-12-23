@@ -111,7 +111,7 @@ recordOutboxEvent(tx: TenantTransaction, storeId: string, event: OutboxEventInpu
 - **Returns:** The event's id.
 - **Throws:** Error for a malformed kind, a payload too big, or another store.
 - **Calls:** [`events.isOutboxEventKind`](events.md#isoutboxeventkind)
-- **Called by:** —
+- **Called by:** [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder)
 - **See:** `reserveOutboxDeliveries` — the worker's side.
 
 ### `registerOutboxConsumer`

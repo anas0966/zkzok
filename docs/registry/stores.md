@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-33 functions · calls into: accounts, audit, core, db, i18n
+34 functions · calls into: accounts, audit, core, db, i18n
 
 ### `archiveStore`
 
@@ -100,7 +100,7 @@ convertEasternDigits(text: string): string
 - **Param `text`:** Text as typed.
 - **Returns:** The same text with Western digits.
 - **Calls:** —
-- **Called by:** [`checkout.normalizeIban`](checkout.md#normalizeiban), [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber), [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
+- **Called by:** [`checkout.normalizeIban`](checkout.md#normalizeiban), [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber), [`orders.hashConfirmationCode`](orders.md#hashconfirmationcode), [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
 - **See:** `parseDecimalUnits` — numbers.
 - **See:** `normalizePhoneNumber` — phone numbers.
 
@@ -250,7 +250,7 @@ isCountryRegion(country: string, code: string): boolean
 - **Param `code`:** ISO 3166-2.
 - **Returns:** Whether it is.
 - **Calls:** —
-- **Called by:** [`shipping.parseShippingZoneInput`](shipping.md#parseshippingzoneinput)
+- **Called by:** [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`shipping.parseShippingZoneInput`](shipping.md#parseshippingzoneinput)
 
 ### `listAccountStoreNames`
 
@@ -280,7 +280,7 @@ listCountryRegions(country: string): readonly CountryRegion[]
 - **Param `country`:** ISO 3166-1 alpha-2.
 - **Returns:** Its regions; none for a country outside the Arab world.
 - **Calls:** —
-- **Called by:** [`admin.describeZoneDestinations`](admin.md#describezonedestinations), [`storefront.describeCartEstimate`](storefront.md#describecartestimate), [`storefront.readCartDestination`](storefront.md#readcartdestination)
+- **Called by:** [`admin.describeZoneDestinations`](admin.md#describezonedestinations), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`storefront.describeCartEstimate`](storefront.md#describecartestimate), [`storefront.readCartDestination`](storefront.md#readcartdestination)
 
 ### `listUserStores`
 
@@ -358,6 +358,21 @@ readPublicStore(tx: TenantTransaction): Promise<PublicStore | null>
 - **Returns:** The settings, or null when the store is not public (archived, or still in setup).
 - **Calls:** —
 - **Called by:** —
+
+### `readPublicStoreAccount`
+
+Reads, in the public context, the account and currency of the store being read: what the checkout needs to reserve stock in the account's locations and to price the order (P4-05). Only for the server's own use; never sent to a shopper.
+
+```ts
+readPublicStoreAccount(tx: TenantTransaction): Promise<{ readonly accountId: string; readonly defaultCurrency: StoreCurrency } | null>
+```
+
+- **File:** `packages/core/src/modules/stores/public-reads.ts:65`
+- **Param `tx`:** A public store transaction.
+- **Returns:** The account and the store's currency, or `null` when the store is not public.
+- **Calls:** —
+- **Called by:** —
+- **See:** `readPublicStore` — what shoppers may know.
 
 ### `readRegionName`
 

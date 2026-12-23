@@ -119,7 +119,7 @@ maskPhoneNumber(phone: string): string
 - **Param `phone`:** An E.164 number.
 - **Returns:** E.g. `+962•••••4567`.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken)
 
 ### `normalizePhoneNumber`
 
@@ -133,7 +133,7 @@ normalizePhoneNumber(text: string): string | null
 - **Param `text`:** The number as typed.
 - **Returns:** The E.164 number, or `null` when it is not one.
 - **Calls:** [`stores.convertEasternDigits`](stores.md#converteasterndigits)
-- **Called by:** —
+- **Called by:** [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails)
 - **See:** `convertEasternDigits` — Arabic digits.
 
 ### `readNotificationsConfig`

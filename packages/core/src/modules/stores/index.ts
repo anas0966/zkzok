@@ -53,7 +53,12 @@ export {
   suggestSubdomain,
   type SubdomainProblem,
 } from './subdomain.ts';
-export { readPublicStore, type PublicStore, type PublicStoreMarket } from './public-reads.ts';
+export {
+  readPublicStore,
+  readPublicStoreAccount,
+  type PublicStore,
+  type PublicStoreMarket,
+} from './public-reads.ts';
 export {
   ARAB_MARKET_COUNTRIES,
   isCountryRegion,

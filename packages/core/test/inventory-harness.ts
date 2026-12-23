@@ -3,6 +3,7 @@
 import { createProduct } from '../src/modules/catalog/index.ts';
 import {
   InventoryError,
+  applyInventoryAdjustment,
   createLocation,
   linkStoreLocation,
 } from '../src/modules/inventory/index.ts';
@@ -72,4 +73,38 @@ export async function createInventoryAccount(): Promise<InventoryAccount> {
     warehouseId,
     thirdPartyId,
   };
+}
+
+/**
+ * Puts a shirt (one size, 25 JOD) with stock at the warehouse, and a gift card sold without
+ * counting (5 JOD), on sale in a store: what the cart and checkout tests sell (P4-04, P4-05).
+ *
+ * @param account - The store's account, its owner and warehouse.
+ * @param units - The shirts in stock.
+ * @returns The shirt's product and the two variants.
+ */
+export async function createStockedShopProducts(
+  account: Pick<InventoryAccount, 'owner' | 'storeA' | 'warehouseId'>,
+  units: number,
+): Promise<{ shirtProductId: string; shirt: string; card: string }> {
+  const { owner, storeA: storeId, warehouseId } = account;
+  const shirt = await createProduct(client, owner, storeId, {
+    title: 'Shirt',
+    status: 'active',
+    options: [{ name: 'Size', values: ['M'] }],
+    variants: [{ optionValues: ['M'], priceMinor: 25_000 }],
+  });
+  const shirtId = shirt.variants[0]?.id ?? '';
+  await applyInventoryAdjustment(client, owner, storeId, {
+    locationId: warehouseId,
+    variantId: shirtId,
+    delta: units,
+    reason: 'received',
+  });
+  const card = await createProduct(client, owner, storeId, {
+    title: 'Gift card',
+    status: 'active',
+    variants: [{ priceMinor: 5_000, trackQuantity: false }],
+  });
+  return { shirtProductId: shirt.product.id, shirt: shirtId, card: card.variants[0]?.id ?? '' };
 }

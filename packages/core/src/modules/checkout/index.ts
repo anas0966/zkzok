@@ -15,6 +15,7 @@ export * from './tax-rules.ts';
 export {
   deleteStoreTaxRegion,
   listStoreTaxRegions,
+  readShopperTaxes,
   readStoreTaxSettings,
   saveStoreTaxRegion,
   saveStoreTaxSettings,
@@ -24,12 +25,14 @@ export {
 export {
   readStoreCheckoutSettings,
   readShopperCheckoutSettings,
+  readShopperPaymentSettings,
   readStorePaymentSettings,
   saveStoreCheckoutSettings,
   saveStorePaymentSettings,
   type CheckoutSettings,
   type PaymentSettings,
   type PaymentSettingsDependencies,
+  type ShopperPaymentSettings,
 } from './settings.ts';
 export { registerCheckoutGraphql } from './graphql.ts';
 export { registerTaxGraphql } from './tax-graphql.ts';

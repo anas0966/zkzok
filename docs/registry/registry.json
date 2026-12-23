@@ -12263,7 +12263,7 @@
       "name": "addCartLine",
       "module": "cart",
       "file": "packages/core/src/modules/cart/service.ts",
-      "line": 270,
+      "line": 276,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string | null, input: { readonly variantId: string; readonly quantity: number }, choice: ShopperChoice = {}): Promise<CartLineAdded>",
       "summary": "Adds units of a variant on sale to the shopper's cart, creating the cart (and its token) with its first line. The line's quantity stays within what is on sale and its limit; a cart holds at most 50 lines.",
       "params": [
@@ -12308,7 +12308,7 @@
       "name": "calculateCartPrices",
       "module": "cart",
       "file": "packages/core/src/modules/cart/rules.ts",
-      "line": 102,
+      "line": 104,
       "signature": "(lines: readonly CartLineRow[], variants: readonly StorefrontCartVariant[], currency: string): {\n  readonly lines: PricedCartLine[];\n  readonly itemCount: number;\n  readonly subtotal: CartMoney;\n  readonly missingVariantIds: string[];\n}",
       "summary": "Prices a cart's lines from the catalog's read: each line at its variant's price in the shopper's market, its quantity within what is on sale. A variant no longer on sale is reported missing; one sold out is shown and not counted.",
       "params": [
@@ -12343,7 +12343,7 @@
       "name": "calculateFreeShippingProgress",
       "module": "cart",
       "file": "packages/core/src/modules/cart/rules.ts",
-      "line": 164,
+      "line": 173,
       "signature": "(input: { readonly zones: readonly Pick< ShippingZoneRule, 'countries' | 'regions' | 'restOfWorld' | 'rates' >[]; readonly country: string; readonly subtotalMinor: number; readonly marketCurrency: string; readonly storeCurrency: string; }): { readonly thresholdMinor: number; readonly remainingMinor: number } | null",
       "summary": "Tells how far a cart is from free shipping in the market's country: the lowest free rate with an order-value condition, open to the whole zone. Shown only when the market pays in the store's currency, the one shipping amounts are in.",
       "params": [
@@ -12390,7 +12390,7 @@
       "name": "calculateLineQuantity",
       "module": "cart",
       "file": "packages/core/src/modules/cart/rules.ts",
-      "line": 87,
+      "line": 89,
       "signature": "(requested: number, availableUnits: number | null): number",
       "summary": "Brings a quantity within what a line may hold: the line's limit, and the units on sale for a variant that counts them.",
       "params": [
@@ -12418,7 +12418,7 @@
       "name": "createCartToken",
       "module": "cart",
       "file": "packages/core/src/modules/cart/rules.ts",
-      "line": 55,
+      "line": 57,
       "signature": "(): string",
       "summary": "Makes a new cart token: 32 random bytes, 256 bits, in base64url.",
       "params": [],
@@ -12436,11 +12436,40 @@
       ]
     },
     {
+      "id": "cart.deleteCartByToken",
+      "name": "deleteCartByToken",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/service.ts",
+      "line": 469,
+      "signature": "(tx: TenantTransaction, token: string): Promise<boolean>",
+      "summary": "Deletes the shopper's cart once its order is placed, in the order's transaction (P4-05).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The order's transaction, in the store's context."
+        },
+        {
+          "name": "token",
+          "description": "The cart's token."
+        }
+      ],
+      "returns": "Whether a cart was deleted.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "cart.hashCartToken",
+        "cart.isCartTokenShaped"
+      ],
+      "calledBy": [
+        "orders.createOrder"
+      ]
+    },
+    {
       "id": "cart.hashCartToken",
       "name": "hashCartToken",
       "module": "cart",
       "file": "packages/core/src/modules/cart/rules.ts",
-      "line": 65,
+      "line": 67,
       "signature": "(token: string): string",
       "summary": "Takes a cart token's fingerprint (SHA-256), the only thing the database keeps of it.",
       "params": [
@@ -12454,7 +12483,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "cart.addCartLine"
+        "cart.addCartLine",
+        "cart.deleteCartByToken"
       ]
     },
     {
@@ -12462,7 +12492,7 @@
       "name": "isCartTokenShaped",
       "module": "cart",
       "file": "packages/core/src/modules/cart/rules.ts",
-      "line": 75,
+      "line": 77,
       "signature": "(token: string): boolean",
       "summary": "Tells whether a token has the shape this cart gives, before looking it up.",
       "params": [
@@ -12475,14 +12505,16 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "cart.deleteCartByToken"
+      ]
     },
     {
       "id": "cart.listCartShippingRates",
       "name": "listCartShippingRates",
       "module": "cart",
       "file": "packages/core/src/modules/cart/service.ts",
-      "line": 429,
+      "line": 435,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string | null, destination: { readonly country: string; readonly region: string | null }, choice: ShopperChoice = {}): Promise<CartShippingEstimate>",
       "summary": "Estimates the shipping of the shopper's cart to a country and governorate: the rates of the zone there that the cart's value allows, in the store's currency.",
       "params": [
@@ -12532,7 +12564,7 @@
       "name": "readCart",
       "module": "cart",
       "file": "packages/core/src/modules/cart/service.ts",
-      "line": 242,
+      "line": 248,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string | null, choice: ShopperChoice = {}): Promise<PricedCart>",
       "summary": "Reads a shopper's cart priced in their market: an empty one without a token, or with one that opens no live cart of this store.",
       "params": [
@@ -12571,7 +12603,7 @@
       "name": "saveCartNote",
       "module": "cart",
       "file": "packages/core/src/modules/cart/service.ts",
-      "line": 387,
+      "line": 393,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string, note: string, choice: ShopperChoice = {}): Promise<PricedCart>",
       "summary": "Saves the order note of the shopper's cart, while the checkout asks for one (P4-03b).",
       "params": [
@@ -12614,7 +12646,7 @@
       "name": "updateCartLineQuantity",
       "module": "cart",
       "file": "packages/core/src/modules/cart/service.ts",
-      "line": 342,
+      "line": 348,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, token: string, variantId: string, quantity: number, choice: ShopperChoice = {}): Promise<PricedCart>",
       "summary": "Changes a line's quantity in the shopper's cart (0 removes it), within what is on sale.",
       "params": [
@@ -15086,7 +15118,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "orders.calculateOrderTotals"
+      ]
     },
     {
       "id": "checkout.deleteStoreTaxRegion",
@@ -15373,6 +15407,74 @@
       ]
     },
     {
+      "id": "checkout.readShopperPaymentSettings",
+      "name": "readShopperPaymentSettings",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/settings.ts",
+      "line": 293,
+      "signature": "(deps: PaymentSettingsDependencies, storeId: string, revealIban = false): Promise<ShopperPaymentSettings>",
+      "summary": "Reads the store's payment methods for its own checkout (P4-05): no person, the store's context. The IBAN is opened only when asked, for the page of an order paid by transfer.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the field cipher."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "revealIban",
+          "description": "Whether to open the IBAN."
+        }
+      ],
+      "returns": "The methods, with the whole IBAN when asked.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStorePaymentSettings",
+          "reason": "the admin's read, masked."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "orders.readOrderByTrackingToken"
+      ]
+    },
+    {
+      "id": "checkout.readShopperTaxes",
+      "name": "readShopperTaxes",
+      "module": "checkout",
+      "file": "packages/core/src/modules/checkout/taxes.ts",
+      "line": 232,
+      "signature": "(client: DatabaseClient, storeId: string): Promise<{ readonly regions: readonly TaxRegionRecord[]; readonly settings: TaxSettings }>",
+      "summary": "Reads the store's tax regions and calculation for its own checkout (P4-05): no person, the store's context.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The regions with their status, and the settings (the defaults until a save).",
+      "throws": [],
+      "see": [
+        {
+          "target": "selectTaxRegion",
+          "reason": "the region an order is charged in."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "checkout.readStoreCheckoutSettings",
       "name": "readStoreCheckoutSettings",
       "module": "checkout",
@@ -15586,7 +15688,7 @@
       "name": "saveStoreCheckoutSettings",
       "module": "checkout",
       "file": "packages/core/src/modules/checkout/settings.ts",
-      "line": 287,
+      "line": 316,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CheckoutSettingsInput): Promise<CheckoutSettings>",
       "summary": "Saves the store's checkout settings: what the save leaves out stays.",
       "params": [
@@ -16126,6 +16228,7 @@
       "calls": [],
       "calledBy": [
         "catalog.runCatalogWrite",
+        "orders.createOrder",
         "permissions.createRole",
         "permissions.updateRole",
         "stores.createStore",
@@ -17093,6 +17196,8 @@
         "checkout.deleteStoreTaxRegion",
         "checkout.listStoreTaxRegions",
         "checkout.readShopperCheckoutSettings",
+        "checkout.readShopperPaymentSettings",
+        "checkout.readShopperTaxes",
         "checkout.readStoreCheckoutSettings",
         "checkout.readStorePaymentSettings",
         "checkout.readStoreTaxSettings",
@@ -17177,6 +17282,9 @@
         "online-store.updateContentPage",
         "online-store.updateMenu",
         "online-store.updateRedirect",
+        "orders.confirmOrderWithCode",
+        "orders.createOrder",
+        "orders.readOrderByTrackingToken",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
         "permissions.deleteRole",
@@ -19470,7 +19578,10 @@
       "calls": [
         "events.isOutboxEventKind"
       ],
-      "calledBy": []
+      "calledBy": [
+        "orders.confirmOrderWithCode",
+        "orders.createOrder"
+      ]
     },
     {
       "id": "events.registerOutboxConsumer",
@@ -23122,6 +23233,38 @@
       ]
     },
     {
+      "id": "inventory.reserveOrderStock",
+      "name": "reserveOrderStock",
+      "module": "inventory",
+      "file": "packages/core/src/modules/inventory/reservations.ts",
+      "line": 32,
+      "signature": "(tx: TenantTransaction, storeId: string, lines: readonly { readonly variantId: string; readonly quantity: number }[]): Promise<StockReservation[]>",
+      "summary": "Reserves an order's units: for each variant, at the store's locations that fulfil online orders (enabled, not archived), first by priority, as many as each still has available. Variants are taken in id order, so concurrent orders lock levels in the same order.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The order's transaction, in the store's and its account's context."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "lines",
+          "description": "The variants that count their stock, and the units each needs."
+        }
+      ],
+      "returns": "The units reserved, by variant and location.",
+      "throws": [
+        "InventoryError `INSUFFICIENT_STOCK` naming, as its field, the first variant whose units are not all available; nothing is reserved then (the transaction rolls back)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "orders.createOrder"
+      ]
+    },
+    {
       "id": "inventory.saveStoreInventorySettings",
       "name": "saveStoreInventorySettings",
       "module": "inventory",
@@ -24607,7 +24750,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "orders.readOrderByTrackingToken"
+      ]
     },
     {
       "id": "notifications.normalizePhoneNumber",
@@ -24634,7 +24779,9 @@
       "calls": [
         "stores.convertEasternDigits"
       ],
-      "calledBy": []
+      "calledBy": [
+        "orders.parseCheckoutDetails"
+      ]
     },
     {
       "id": "notifications.readNotificationsConfig",
@@ -28135,6 +28282,429 @@
       "calls": [
         "online-store.verifyStoreToken"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "orders.calculateCheckoutQuote",
+      "name": "calculateCheckoutQuote",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/service.ts",
+      "line": 338,
+      "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>",
+      "summary": "Quotes the checkout: the cart delivered to a country (and governorate), its rates, the ways to pay there and, once both are chosen, the totals. Writes nothing.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "cartToken",
+          "description": "The cart's token."
+        },
+        {
+          "name": "selection",
+          "description": "Where, and the choices so far."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The quote.",
+      "throws": [
+        "OrderError `NOT_FOUND` for a store that is not public."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "orders.calculateOrderTotals",
+      "name": "calculateOrderTotals",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/rules.ts",
+      "line": 223,
+      "signature": "(input: { readonly subtotal: number; readonly shipping: number; readonly codFee: number; readonly taxRateBasisPoints: number | null; readonly pricesIncludeTax: boolean; readonly chargeTaxOnShipping: boolean; }): OrderTotals",
+      "summary": "Calculates an order's amounts: the tax at the region's rate, taken out of prices that include it or added to them, on shipping and the cash-on-delivery fee too when the store charges tax on shipping.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The amounts and the tax settings."
+        },
+        {
+          "name": "input.subtotal",
+          "description": "The lines' total."
+        },
+        {
+          "name": "input.shipping",
+          "description": "The chosen rate's price."
+        },
+        {
+          "name": "input.codFee",
+          "description": "The zone's cash-on-delivery fee, or 0."
+        },
+        {
+          "name": "input.taxRateBasisPoints",
+          "description": "The region's rate, or `null` where no tax is collected."
+        },
+        {
+          "name": "input.pricesIncludeTax",
+          "description": "Whether prices include the tax."
+        },
+        {
+          "name": "input.chargeTaxOnShipping",
+          "description": "Whether shipping and fees are taxed."
+        }
+      ],
+      "returns": "The totals.",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateTaxAmount",
+          "reason": "the tax on an amount."
+        }
+      ],
+      "calls": [
+        "checkout.calculateTaxAmount"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "orders.confirmOrderWithCode",
+      "name": "confirmOrderWithCode",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/service.ts",
+      "line": 707,
+      "signature": "(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>",
+      "summary": "Confirms a cash-on-delivery order with its code, compared in constant time. Five wrong tries lock the code; it lasts ten minutes; a new one starts afresh. An order already confirmed answers as confirmed.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The order's tracking token."
+        },
+        {
+          "name": "code",
+          "description": "The typed code."
+        }
+      ],
+      "returns": "The order's status (`confirmed`).",
+      "throws": [
+        "OrderError `NOT_FOUND`, `INVALID_STATE` (cancelled), `CODE_INVALID`, `CODE_EXPIRED` (none sent, or too old), `CODE_LOCKED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "events.recordOutboxEvent",
+        "orders.isConfirmationCodeMatch"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "orders.createConfirmationCode",
+      "name": "createConfirmationCode",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/rules.ts",
+      "line": 257,
+      "signature": "(): string",
+      "summary": "Makes a cash-on-delivery code: 6 random digits.",
+      "params": [],
+      "returns": "The code, sent to the shopper and never kept.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "orders.createOrder",
+      "name": "createOrder",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/service.ts",
+      "line": 408,
+      "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>",
+      "summary": "Places the shopper's order: everything is checked and priced again from the database (never from the form), then in one transaction the store's next number is taken, the counted units are reserved, the order is written with its fixed snapshot, the cart is deleted and `order.placed` is recorded. A cash-on-delivery order the store confirms by code waits (`unconfirmed`) and its code is sent once the order is saved; a transfer waits for its payment. The same idempotency key answers the same order, never a second one.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "cartToken",
+          "description": "The cart's token."
+        },
+        {
+          "name": "input",
+          "description": "The shopper's details and choices, and the page's key."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`; `VALIDATION` naming the field; `EMPTY_CART`; `CURRENCY_UNSUPPORTED`; `OUT_OF_STOCK` naming the variant; `SHIPPING_UNAVAILABLE` (`rateId`); `PAYMENT_UNAVAILABLE` (`paymentMethod`)."
+      ],
+      "see": [
+        {
+          "target": "calculateCheckoutQuote",
+          "reason": "the same plan, shown before."
+        }
+      ],
+      "calls": [
+        "cart.deleteCartByToken",
+        "core.isUniqueViolation",
+        "db.runInTenantContext",
+        "events.recordOutboxEvent",
+        "inventory.reserveOrderStock",
+        "orders.createTrackingToken",
+        "orders.hashTrackingToken",
+        "orders.parseCheckoutDetails"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "orders.createTrackingToken",
+      "name": "createTrackingToken",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/rules.ts",
+      "line": 305,
+      "signature": "(key: Buffer, orderId: string): string",
+      "summary": "Makes an order's tracking token: an HMAC of its id under the server's key, so the same order always has the same token (a repeated checkout answers it again) and nobody can make one without the key.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The server's tracking key."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "The token, 43 characters of base64url.",
+      "throws": [],
+      "see": [
+        {
+          "target": "hashTrackingToken",
+          "reason": "what the database keeps."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "orders.createOrder"
+      ]
+    },
+    {
+      "id": "orders.hashConfirmationCode",
+      "name": "hashConfirmationCode",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/rules.ts",
+      "line": 269,
+      "signature": "(key: Buffer, orderId: string, code: string): string",
+      "summary": "Keeps a code as an HMAC bound to its order, under the server's key.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The server's code key."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "code",
+          "description": "The code (Arabic digits accepted)."
+        }
+      ],
+      "returns": "The HMAC in hex.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.convertEasternDigits"
+      ],
+      "calledBy": [
+        "orders.isConfirmationCodeMatch"
+      ]
+    },
+    {
+      "id": "orders.hashTrackingToken",
+      "name": "hashTrackingToken",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/rules.ts",
+      "line": 315,
+      "signature": "(token: string): string",
+      "summary": "Takes a tracking token's fingerprint, by which the order is found.",
+      "params": [
+        {
+          "name": "token",
+          "description": "The token."
+        }
+      ],
+      "returns": "SHA-256 in hex.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "orders.createOrder"
+      ]
+    },
+    {
+      "id": "orders.isConfirmationCodeMatch",
+      "name": "isConfirmationCodeMatch",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/rules.ts",
+      "line": 284,
+      "signature": "(key: Buffer, orderId: string, code: string, hash: string): boolean",
+      "summary": "Tells, in constant time, whether a typed code is the order's.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The server's code key."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "code",
+          "description": "The typed code."
+        },
+        {
+          "name": "hash",
+          "description": "The kept HMAC."
+        }
+      ],
+      "returns": "Whether they match.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "orders.hashConfirmationCode"
+      ],
+      "calledBy": [
+        "orders.confirmOrderWithCode"
+      ]
+    },
+    {
+      "id": "orders.parseCheckoutDetails",
+      "name": "parseCheckoutDetails",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/rules.ts",
+      "line": 169,
+      "signature": "(input: CheckoutDetailsInput, context: { readonly settings: CheckoutFormSettings; readonly countries: readonly string[] }): CheckoutDetails",
+      "summary": "Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits accepted), an email when the store asks for one, the address in one of the store's markets with a governorate where the country has them, and the fields the checkout settings require.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The form's details."
+        },
+        {
+          "name": "context",
+          "description": "The checkout settings and the store's market countries."
+        },
+        {
+          "name": "context.settings",
+          "description": "The settings."
+        },
+        {
+          "name": "context.countries",
+          "description": "The countries the store sells in."
+        }
+      ],
+      "returns": "The details.",
+      "throws": [
+        "OrderError `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [
+        "notifications.normalizePhoneNumber",
+        "stores.isCountryRegion",
+        "stores.listCountryRegions"
+      ],
+      "calledBy": [
+        "orders.createOrder"
+      ]
+    },
+    {
+      "id": "orders.readOrderByTrackingToken",
+      "name": "readOrderByTrackingToken",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/service.ts",
+      "line": 762,
+      "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>",
+      "summary": "Reads an order for its page (screen 31) by its tracking token: its amounts, address and lines as sold, the transfer's whole details while it waits for its payment, and where its code went while it waits for one.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The order's tracking token."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "checkout.readShopperPaymentSettings",
+        "db.runInTenantContext",
+        "notifications.maskPhoneNumber"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "orders.sendOrderConfirmationCode",
+      "name": "sendOrderConfirmationCode",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/service.ts",
+      "line": 683,
+      "signature": "(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>",
+      "summary": "Sends a new cash-on-delivery code for an order waiting for one (screen 148's \"Resend code\" and \"Send by SMS instead\").",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The order's tracking token."
+        },
+        {
+          "name": "first",
+          "description": "WhatsApp then SMS, or SMS alone."
+        }
+      ],
+      "returns": "Where it went, and when another may be asked for.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `INVALID_STATE` (no code is awaited), `TOO_SOON`, `LIMIT_REACHED`, `SEND_FAILED`."
+      ],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -32516,6 +33086,7 @@
       "calledBy": [
         "checkout.normalizeIban",
         "notifications.normalizePhoneNumber",
+        "orders.hashConfirmationCode",
         "stores.parseDecimalUnits"
       ]
     },
@@ -32830,6 +33401,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "orders.parseCheckoutDetails",
         "shipping.parseShippingZoneInput"
       ]
     },
@@ -32888,6 +33460,7 @@
       "calls": [],
       "calledBy": [
         "admin.describeZoneDestinations",
+        "orders.parseCheckoutDetails",
         "storefront.describeCartEstimate",
         "storefront.readCartDestination"
       ]
@@ -33039,6 +33612,31 @@
       "returns": "The settings, or null when the store is not public (archived, or still in setup).",
       "throws": [],
       "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "stores.readPublicStoreAccount",
+      "name": "readPublicStoreAccount",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/public-reads.ts",
+      "line": 65,
+      "signature": "(tx: TenantTransaction): Promise<{ readonly accountId: string; readonly defaultCurrency: StoreCurrency } | null>",
+      "summary": "Reads, in the public context, the account and currency of the store being read: what the checkout needs to reserve stock in the account's locations and to price the order (P4-05). Only for the server's own use; never sent to a shopper.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "A public store transaction."
+        }
+      ],
+      "returns": "The account and the store's currency, or `null` when the store is not public.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readPublicStore",
+          "reason": "what shoppers may know."
+        }
+      ],
       "calls": [],
       "calledBy": []
     },
@@ -35998,6 +36596,16 @@
       "identity",
       "media",
       "permissions",
+      "stores"
+    ],
+    "orders": [
+      "cart",
+      "checkout",
+      "core",
+      "db",
+      "events",
+      "inventory",
+      "notifications",
       "stores"
     ],
     "permissions": [

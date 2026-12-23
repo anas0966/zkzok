@@ -414,6 +414,20 @@
       "when": 1797977663297,
       "tag": "0058_carts_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797986676950,
+      "tag": "0059_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797986678825,
+      "tag": "0060_orders_rls",
+      "breakpoints": true
     }
   ]
 }

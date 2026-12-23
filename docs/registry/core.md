@@ -157,7 +157,7 @@ isUniqueViolation(error: unknown, constraint?: string): boolean
 - **Param `constraint`:** The constraint's or index's name, to tell several apart.
 - **Returns:** True for that duplicate key.
 - **Calls:** —
-- **Called by:** [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`permissions.createRole`](permissions.md#createrole), [`permissions.updateRole`](permissions.md#updaterole), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails)
+- **Called by:** [`catalog.runCatalogWrite`](catalog.md#runcatalogwrite), [`orders.createOrder`](orders.md#createorder), [`permissions.createRole`](permissions.md#createrole), [`permissions.updateRole`](permissions.md#updaterole), [`stores.createStore`](stores.md#createstore), [`stores.updateStoreDetails`](stores.md#updatestoredetails)
 
 ### `listUploadFields`
 

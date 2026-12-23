@@ -219,3 +219,28 @@ export async function saveStoreTaxSettings(
     };
   });
 }
+
+/**
+ * Reads the store's tax regions and calculation for its own checkout (P4-05): no person, the
+ * store's context.
+ *
+ * @param client - The database client.
+ * @param storeId - The store.
+ * @returns The regions with their status, and the settings (the defaults until a save).
+ * @see selectTaxRegion - the region an order is charged in.
+ */
+export async function readShopperTaxes(
+  client: DatabaseClient,
+  storeId: string,
+): Promise<{ readonly regions: readonly TaxRegionRecord[]; readonly settings: TaxSettings }> {
+  return runInTenantContext(client, { storeId }, async (tx) => {
+    const regions = await tx.select().from(storeTaxRegions).orderBy(asc(storeTaxRegions.createdAt));
+    const [row] = await tx.select().from(storeTaxSettings);
+    return {
+      regions: regions.map(describeTaxRegion),
+      settings: row
+        ? { pricesIncludeTax: row.pricesIncludeTax, chargeTaxOnShipping: row.chargeTaxOnShipping }
+        : TAX_DEFAULTS,
+    };
+  });
+}

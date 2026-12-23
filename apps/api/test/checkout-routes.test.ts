@@ -26,6 +26,7 @@ const EMPTY_CART = {
   lines: [],
   itemCount: 0,
   subtotal: { amountMinor: 0, currency: 'JOD' },
+  storeCurrency: 'JOD',
   note: null,
   noteEnabled: true,
   freeShipping: null,
