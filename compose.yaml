@@ -89,7 +89,7 @@ services:
 
   # S3-compatible object storage for media (ADR-0017); AWS S3 at launch.
   seaweedfs:
-    image: chrislusf/seaweedfs:4.58
+    image: chrislusf/seaweedfs:4.59
     command: ['server', '-ip=seaweedfs', '-ip.bind=0.0.0.0', '-s3', '-dir=/data']
     environment:
       # The S3 identity, from .env (dev-only values).

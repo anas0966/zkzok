@@ -61,7 +61,7 @@
     "autocannon": "9.0.0",
     "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
-    "eslint-plugin-jsdoc": "65.9.0",
+    "eslint-plugin-jsdoc": "65.9.1",
     "globals": "^17.15.0",
     "jscpd": "5.4.4",
     "knip": "6.57.0",
