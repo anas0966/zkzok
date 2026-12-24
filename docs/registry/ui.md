@@ -892,5 +892,5 @@ useToast(): ToastQueue
 - **Returns:** The toast queue.
 - **Throws:** Error outside a `ToastQueueProvider`.
 - **Calls:** —
-- **Called by:** [`admin.InviteMemberDialog`](admin.md#invitememberdialog), [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.MemberAccessDialog`](admin.md#memberaccessdialog), [`admin.PasskeysDialog`](admin.md#passkeysdialog), [`admin.RemoveMemberDialog`](admin.md#removememberdialog), [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog), [`admin.TransferOwnershipDialog`](admin.md#transferownershipdialog), [`admin.TranslationsPanel`](admin.md#translationspanel), [`admin.useOrderChange`](admin.md#useorderchange)
+- **Called by:** [`admin.InviteMemberDialog`](admin.md#invitememberdialog), [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.MemberAccessDialog`](admin.md#memberaccessdialog), [`admin.PasskeysDialog`](admin.md#passkeysdialog), [`admin.RemoveMemberDialog`](admin.md#removememberdialog), [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog), [`admin.TransferOwnershipDialog`](admin.md#transferownershipdialog), [`admin.TranslationsPanel`](admin.md#translationspanel), [`admin.useCustomerMutation`](admin.md#usecustomermutation), [`admin.useOrderChange`](admin.md#useorderchange)
 - **See:** `ToastQueueProvider` — provides it.

@@ -2,7 +2,7 @@
 // tests (P4-06b, P4-07c).
 import { randomInt } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { requestGraphqlAsPage } from './session.ts';
+import { createProductAsNewUser, requestGraphqlAsPage } from './session.ts';
 
 /** The API, as the storefront Worker calls it. */
 const API_URL = 'http://127.0.0.1:3000';
@@ -143,4 +143,23 @@ export async function createStockedLocation(
     { storeId, input: { locationId, variantId, delta: units, reason: 'received' } },
   );
   return locationId;
+}
+
+/**
+ * Opens a store that sells, as a new owner: a linen shirt (49 JOD, stock not tracked), Jordan
+ * with Standard shipping, cash on delivery and bank transfers.
+ *
+ * @param page - The new owner's page.
+ * @returns The store and the shirt's variant.
+ */
+export async function openSellingStore(
+  page: Page,
+): Promise<{ storeId: string; variantId: string }> {
+  const { storeId, variantIds } = await createProductAsNewUser(page, {
+    title: 'Linen Shirt',
+    status: 'active',
+    variants: [{ priceMinor: 49_000, trackQuantity: false }],
+  });
+  await prepareStoreSales(page, storeId);
+  return { storeId, variantId: variantIds[0] ?? '' };
 }

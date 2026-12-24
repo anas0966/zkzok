@@ -467,7 +467,7 @@
       "name": "AccountNotices",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 48,
+      "line": 18,
       "signature": "(): React.JSX.Element | null",
       "summary": "What keeps a member from their stores, on every page of the admin: two-factor asked by their invitation, or no store given yet.",
       "params": [],
@@ -566,6 +566,39 @@
       ],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.AddressDialog",
+      "name": "AddressDialog",
+      "module": "admin",
+      "file": "apps/admin/src/customer-dialogs.tsx",
+      "line": 193,
+      "signature": "({ customer, address, pending, refusedField, onClose, onSubmit, }: CustomerDialogBase<CustomerAddressWrite> & { readonly customer: CustomerRecord; readonly address: CustomerAddressRecord | null; }): React.JSX.Element",
+      "summary": "The dialog to add or change one of a customer's addresses; the country decides whether a governorate is chosen.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The customer, the address to change (none to add one), and the save."
+        },
+        {
+          "name": "props.customer",
+          "description": "The customer, for the new address's name and phone."
+        },
+        {
+          "name": "props.address",
+          "description": "The address, or `null` to add one."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatRegionName",
+        "i18n.useI18n",
+        "stores.listCountryRegions",
+        "stores.readRegionName"
+      ],
       "calledBy": []
     },
     {
@@ -946,6 +979,58 @@
       ]
     },
     {
+      "id": "admin.buildCustomerListQueryKey",
+      "name": "buildCustomerListQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 141,
+      "signature": "(storeId: string, search?: CustomerListSearch): unknown[]",
+      "summary": "The query key of a store's customer list (every page and search under it).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "The search, sort and page, if one page."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.useCustomerMutation"
+      ]
+    },
+    {
+      "id": "admin.buildCustomerQueryKey",
+      "name": "buildCustomerQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 152,
+      "signature": "(storeId: string, customerId: string): unknown[]",
+      "summary": "The query key of one customer.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "customerId",
+          "description": "The customer."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.useCustomerMutation"
+      ]
+    },
+    {
       "id": "admin.buildDomainsQueryKey",
       "name": "buildDomainsQueryKey",
       "module": "admin",
@@ -1105,7 +1190,7 @@
       "name": "buildOrderListQueryKey",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 108,
+      "line": 109,
       "signature": "(storeId: string, input?: OrderListInput): unknown[]",
       "summary": "The query key of a store's order list (every page and filter under it).",
       "params": [
@@ -1367,7 +1452,7 @@
       "name": "buildStoreOrderQueryKey",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 119,
+      "line": 120,
       "signature": "(storeId: string, orderId: string): unknown[]",
       "summary": "The query key of one order.",
       "params": [
@@ -1737,7 +1822,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 327,
+      "line": 338,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2645,7 +2730,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 636,
+      "line": 653,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -2901,13 +2986,80 @@
       "calledBy": []
     },
     {
+      "id": "admin.CustomerAvatar",
+      "name": "CustomerAvatar",
+      "module": "admin",
+      "file": "apps/admin/src/customers-page.tsx",
+      "line": 89,
+      "signature": "({ customer, }: { readonly customer: { readonly firstName: string; readonly lastName: string }; }): React.JSX.Element",
+      "summary": "A customer's avatar: their initials in a circle.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The customer."
+        },
+        {
+          "name": "props.customer",
+          "description": "Their names."
+        }
+      ],
+      "returns": "The avatar.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.formatCustomerInitials"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.CustomerDialog",
+      "name": "CustomerDialog",
+      "module": "admin",
+      "file": "apps/admin/src/customer-dialogs.tsx",
+      "line": 74,
+      "signature": "({ customer, pending, refusedField, onClose, onSubmit, }: CustomerDialogBase<CustomerInput> & { readonly customer: CustomerRecord | null; }): React.JSX.Element",
+      "summary": "The dialog to add a customer or change their details.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The customer to change (none to add one), and the save."
+        },
+        {
+          "name": "props.customer",
+          "description": "The customer, or `null` to add one."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.CustomerPage",
+      "name": "CustomerPage",
+      "module": "admin",
+      "file": "apps/admin/src/customer-page.tsx",
+      "line": 80,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 21 with the orders' and customers' messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.CustomersPage",
       "name": "CustomersPage",
       "module": "admin",
-      "file": "apps/admin/src/pages.tsx",
-      "line": 105,
+      "file": "apps/admin/src/customers-page.tsx",
+      "line": 54,
       "signature": "(): React.JSX.Element",
-      "summary": "Customers (phase 1).",
+      "summary": "Screen 20 with the orders' and customers' messages.",
       "params": [],
       "returns": "The page.",
       "throws": [],
@@ -3145,7 +3297,7 @@
       "name": "describeOrderPartItems",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 103,
+      "line": 104,
       "signature": "(order: StoreOrderRecord, lines: readonly { readonly orderLineId: string; readonly quantity: number }[], locale: string): string",
       "summary": "Names a part's items: \"title × units\", one after another.",
       "params": [
@@ -3283,7 +3435,7 @@
       "name": "describeRefundToast",
       "module": "admin",
       "file": "apps/admin/src/order-page.tsx",
-      "line": 77,
+      "line": 79,
       "signature": "(changed: StoreOrderRecord, t: ReturnType<typeof useI18n<OrdersCatalog>>['t'], locale: ReturnType<typeof useI18n<OrdersCatalog>>['locale']): string",
       "summary": "The toast after a refund is recorded: done, or sent for approval.",
       "params": [
@@ -4489,6 +4641,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.formatCustomerInitials",
+      "name": "formatCustomerInitials",
+      "module": "admin",
+      "file": "apps/admin/src/customers-page.tsx",
+      "line": 72,
+      "signature": "(customer: { readonly firstName: string; readonly lastName: string; }): string",
+      "summary": "A customer's initials, for their avatar.",
+      "params": [
+        {
+          "name": "customer",
+          "description": "Their names."
+        },
+        {
+          "name": "customer.firstName",
+          "description": "The first name."
+        },
+        {
+          "name": "customer.lastName",
+          "description": "The last name."
+        }
+      ],
+      "returns": "One or two letters.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.CustomerAvatar"
+      ]
+    },
+    {
       "id": "admin.formatLocalDateTime",
       "name": "formatLocalDateTime",
       "module": "admin",
@@ -4632,7 +4814,8 @@
         "i18n.formatDate"
       ],
       "calledBy": [
-        "admin.OrderShipmentsCard"
+        "admin.OrderShipmentsCard",
+        "admin.TimelineEntry"
       ]
     },
     {
@@ -4789,7 +4972,7 @@
       "name": "HomePage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 79,
+      "line": 49,
       "signature": "(): React.JSX.Element",
       "summary": "A store's home: a welcome until the dashboard arrives, and a way back into an unfinished setup (after \"Save & exit\").",
       "params": [],
@@ -5023,7 +5206,7 @@
       "name": "LineUnitsField",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 61,
+      "line": 62,
       "signature": "({ label, value, max, onChange, }: { readonly label: string; readonly value: number; readonly max: number; readonly onChange: (units: number) => void; }): React.JSX.Element",
       "summary": "Units of a line to take: a number field with \"of N\" beside it.",
       "params": [
@@ -5116,7 +5299,7 @@
       "name": "ListPageNav",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 156,
+      "line": 219,
       "signature": "({ label, page, pages, onPage, }: { readonly label: string; readonly page: number; readonly pages: number; readonly onPage: (page: number) => void; }): React.JSX.Element | null",
       "summary": "The pages of a list (orders 14, returns 59): \"Page N of M\" with previous and next, shown when there is more than one page.",
       "params": [
@@ -5162,6 +5345,42 @@
       "throws": [
         "AuthRequestError when signed out or unreachable."
       ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ListSearchField",
+      "name": "ListSearchField",
+      "module": "admin",
+      "file": "apps/admin/src/orders-page.tsx",
+      "line": 176,
+      "signature": "({ label, placeholder, value, onChange, }: { readonly label: string; readonly placeholder: string; readonly value: string; readonly onChange: (value: string) => void; }): React.JSX.Element",
+      "summary": "A list's search box (orders 14, customers 20): a search field with its icon.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The field's name, placeholder, value and change handler."
+        },
+        {
+          "name": "props.label",
+          "description": "Names the field."
+        },
+        {
+          "name": "props.placeholder",
+          "description": "What it searches."
+        },
+        {
+          "name": "props.value",
+          "description": "The typed text."
+        },
+        {
+          "name": "props.onChange",
+          "description": "Takes the new text."
+        }
+      ],
+      "returns": "The field.",
+      "throws": [],
       "see": [],
       "calls": [],
       "calledBy": []
@@ -5238,7 +5457,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 157,
+      "line": 158,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -5263,7 +5482,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 27,
+      "line": 28,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -5284,11 +5503,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.loadCustomersCatalog",
+      "name": "loadCustomersCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 176,
+      "signature": "(locale: SupportedLocale): Promise<typeof customersEn>",
+      "summary": "Loads one language's customers messages, with their routes (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadOrdersCatalog",
+          "reason": "the orders' (loaded around them)."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.loadDomainsCatalog",
       "name": "loadDomainsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 102,
+      "line": 103,
       "signature": "(locale: SupportedLocale): Promise<typeof domainsEn>",
       "summary": "Loads one language's domains messages, with the screen's route (not the first page).",
       "params": [
@@ -5343,7 +5587,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 64,
+      "line": 65,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -5368,7 +5612,7 @@
       "name": "loadOnlineStoreCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 82,
+      "line": 83,
       "signature": "(locale: SupportedLocale): Promise<typeof onlineStoreEn>",
       "summary": "Loads one language's online store messages, with its routes (not the first page).",
       "params": [
@@ -5393,7 +5637,7 @@
       "name": "loadOrdersCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 138,
+      "line": 139,
       "signature": "(locale: SupportedLocale): Promise<typeof ordersEn>",
       "summary": "Loads one language's orders messages, with their routes (not the first page).",
       "params": [
@@ -5418,7 +5662,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 46,
+      "line": 47,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -5445,7 +5689,7 @@
       "name": "loadSalesCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 120,
+      "line": 121,
       "signature": "(locale: SupportedLocale): Promise<typeof salesEn>",
       "summary": "Loads one language's sales settings messages, with their routes (not the first page).",
       "params": [
@@ -5877,7 +6121,7 @@
       "name": "NotFoundPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 120,
+      "line": 75,
       "signature": "(): React.JSX.Element",
       "summary": "\"Not found\": an unknown address, or a store the person cannot see (never revealing which).",
       "params": [],
@@ -5957,17 +6201,17 @@
       "name": "OrderAddressBlock",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 305,
-      "signature": "({ order, }: { readonly order: StoreOrderRecord; }): React.JSX.Element",
-      "summary": "An order's shipping address: name, company, street, place and country.",
+      "line": 319,
+      "signature": "({ address, }: { readonly address: ShownAddress; }): React.JSX.Element",
+      "summary": "An address: name, company, street, place and country (an order's, or a customer's).",
       "params": [
         {
           "name": "props",
-          "description": "The order."
+          "description": "The address."
         },
         {
-          "name": "props.order",
-          "description": "Its address."
+          "name": "props.address",
+          "description": "The address."
         }
       ],
       "returns": "The address.",
@@ -6011,7 +6255,7 @@
       "name": "OrderPage",
       "module": "admin",
       "file": "apps/admin/src/order-page.tsx",
-      "line": 105,
+      "line": 107,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 17 with the orders' messages.",
       "params": [],
@@ -6026,7 +6270,7 @@
       "name": "OrderReturnsCard",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 208,
+      "line": 209,
       "signature": "({ order, storeId, canRefund, pending, onRefundStep, }: { readonly order: StoreOrderRecord; readonly storeId: string; readonly canRefund: boolean; readonly pending: boolean; readonly onRefundStep: (step: OrderPartStep, refundId: string) => void; }): React.JSX.Element",
       "summary": "The returns and refunds card: each return (to its page) and each refund, a refund awaiting approval with \"Approve\" and \"Decline\".",
       "params": [
@@ -6071,7 +6315,7 @@
       "name": "OrderShipmentsCard",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 128,
+      "line": 129,
       "signature": "({ order, locationNames, canEdit, pending, onDelivered, }: { readonly order: StoreOrderRecord; readonly locationNames: ReadonlyMap<string, string>; readonly canEdit: boolean; readonly pending: boolean; readonly onDelivered: (fulfillmentId: string) => void; }): React.JSX.Element",
       "summary": "The shipments card (17 after P4-07): each shipment's location, items, carrier and tracking number, and \"Mark delivered\" until it is.",
       "params": [
@@ -6115,7 +6359,7 @@
       "name": "OrdersPage",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 202,
+      "line": 265,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 14 with the orders' messages.",
       "params": [],
@@ -6735,6 +6979,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.readCustomerListSearch",
+      "name": "readCustomerListSearch",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 118,
+      "signature": "(search: Readonly<Record<string, unknown>>): CustomerListSearch",
+      "summary": "Reads the list's parameters from the address, dropping anything that is not one.",
+      "params": [
+        {
+          "name": "search",
+          "description": "The address's parameters."
+        }
+      ],
+      "returns": "The parameters.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readDomainStep",
       "name": "readDomainStep",
       "module": "admin",
@@ -7017,7 +7281,7 @@
       "name": "readOrderIdParam",
       "module": "admin",
       "file": "apps/admin/src/order-page.tsx",
-      "line": 95,
+      "line": 97,
       "signature": "(params: unknown): string",
       "summary": "Reads the order's id from the address.",
       "params": [
@@ -7037,7 +7301,7 @@
       "name": "readOrderListSearch",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 237,
+      "line": 238,
       "signature": "(search: Readonly<Record<string, unknown>>): OrderListSearch",
       "summary": "Reads the list's parameters from the address, dropping anything that is not one.",
       "params": [
@@ -7439,7 +7703,7 @@
       "name": "readUnitsInput",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 46,
+      "line": 47,
       "signature": "(text: string, max: number): number",
       "summary": "Reads units typed in a field: a whole number from 0 to the most allowed.",
       "params": [
@@ -7993,6 +8257,8 @@
         "admin.requestRedirects",
         "admin.requestSenderDomainCheck",
         "admin.requestShippingZones",
+        "admin.requestStoreCustomer",
+        "admin.requestStoreCustomers",
         "admin.requestStoreDomains",
         "admin.requestStoreOrder",
         "admin.requestStoreOrders",
@@ -8022,11 +8288,16 @@
         "admin.sortStoreLocationLinks",
         "admin.startImportJob",
         "admin.submitCheckoutSettings",
+        "admin.submitCustomerAddress",
+        "admin.submitCustomerAddressDeletion",
+        "admin.submitCustomerDetails",
+        "admin.submitCustomerNote",
         "admin.submitDomainRemoval",
         "admin.submitFulfillmentDelivered",
         "admin.submitImportChoices",
         "admin.submitInventoryAdjustment",
         "admin.submitInventorySettings",
+        "admin.submitNewCustomer",
         "admin.submitOrderCancellation",
         "admin.submitOrderConfirmation",
         "admin.submitOrderFulfillment",
@@ -8205,6 +8476,60 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestStoreCustomer",
+      "name": "requestStoreCustomer",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 185,
+      "signature": "(storeId: string, customerId: string): Promise<CustomerRecord>",
+      "summary": "Reads a customer with their addresses and notes (21).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "customerId",
+          "description": "The customer."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [
+        "GraphqlRequestError `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreCustomers",
+      "name": "requestStoreCustomers",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 163,
+      "signature": "(storeId: string, search: CustomerListSearch): Promise<CustomerListRecord>",
+      "summary": "Reads a page of the store's customers (20).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "The search, sort and page."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestStoreDomains",
       "name": "requestStoreDomains",
       "module": "admin",
@@ -8231,7 +8556,7 @@
       "name": "requestStoreOrder",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 145,
+      "line": 146,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Reads an order with its lines and timeline (17).",
       "params": [
@@ -8259,7 +8584,7 @@
       "name": "requestStoreOrders",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 130,
+      "line": 131,
       "signature": "(storeId: string, input: OrderListInput): Promise<OrderListRecord>",
       "summary": "Reads a page of the store's orders (14).",
       "params": [
@@ -8647,7 +8972,7 @@
       "name": "RouteErrorPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 144,
+      "line": 99,
       "signature": "({ reset }: { readonly reset: () => void }): React.JSX.Element",
       "summary": "A page that failed to load: says so, without internals, and offers a retry.",
       "params": [
@@ -10231,6 +10556,134 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitCustomerAddress",
+      "name": "submitCustomerAddress",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 234,
+      "signature": "(storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<CustomerRecord>",
+      "summary": "Adds or changes one of a customer's addresses.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "customerId",
+          "description": "The customer."
+        },
+        {
+          "name": "addressId",
+          "description": "The address to change, or `null` to add one."
+        },
+        {
+          "name": "input",
+          "description": "The label, the address, and whether it is the default."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitCustomerAddressDeletion",
+      "name": "submitCustomerAddressDeletion",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 252,
+      "signature": "(storeId: string, customerId: string, addressId: string): Promise<CustomerRecord>",
+      "summary": "Deletes one of a customer's addresses.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "customerId",
+          "description": "The customer."
+        },
+        {
+          "name": "addressId",
+          "description": "The address."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitCustomerDetails",
+      "name": "submitCustomerDetails",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 216,
+      "signature": "(storeId: string, customerId: string, input: CustomerInput): Promise<CustomerRecord>",
+      "summary": "Changes a customer's details.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "customerId",
+          "description": "The customer."
+        },
+        {
+          "name": "input",
+          "description": "Their details."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitCustomerNote",
+      "name": "submitCustomerNote",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 269,
+      "signature": "(storeId: string, customerId: string, body: string): Promise<CustomerRecord>",
+      "summary": "Writes a team note on a customer.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "customerId",
+          "description": "The customer."
+        },
+        {
+          "name": "body",
+          "description": "The note."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitDomainRemoval",
       "name": "submitDomainRemoval",
       "module": "admin",
@@ -10371,11 +10824,39 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitNewCustomer",
+      "name": "submitNewCustomer",
+      "module": "admin",
+      "file": "apps/admin/src/customers-api.ts",
+      "line": 200,
+      "signature": "(storeId: string, input: CustomerInput): Promise<CustomerRecord>",
+      "summary": "Adds a customer by hand.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "Their details."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming the field (`phone` for one taken)."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitOrderCancellation",
       "name": "submitOrderCancellation",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 191,
+      "line": 192,
       "signature": "(storeId: string, orderId: string, reason: string): Promise<StoreOrderRecord>",
       "summary": "Cancels an order with a reason.",
       "params": [
@@ -10407,7 +10888,7 @@
       "name": "submitOrderConfirmation",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 175,
+      "line": 176,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Confirms a cash-on-delivery order by hand.",
       "params": [
@@ -10467,7 +10948,7 @@
       "name": "submitOrderNote",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 208,
+      "line": 209,
       "signature": "(storeId: string, orderId: string, note: string): Promise<StoreOrderRecord>",
       "summary": "Writes a team note on an order.",
       "params": [
@@ -10535,7 +11016,7 @@
       "name": "submitOrderPayment",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 160,
+      "line": 161,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Marks a bank-transfer order paid.",
       "params": [
@@ -11099,6 +11580,50 @@
       "calledBy": []
     },
     {
+      "id": "admin.TeamNoteForm",
+      "name": "TeamNoteForm",
+      "module": "admin",
+      "file": "apps/admin/src/order-parts.tsx",
+      "line": 431,
+      "signature": "({ label, placeholder, postLabel, maxLength, pending, onNote, }: { readonly label: string; readonly placeholder: string; readonly postLabel: string; readonly maxLength: number; readonly pending: boolean; readonly onNote: (note: string) => Promise<boolean>; }): React.JSX.Element",
+      "summary": "The team's note box (orders 17, customers 21): a note and \"Post\"; cleared once saved.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The box's name, placeholder and button, the longest note, and the save."
+        },
+        {
+          "name": "props.label",
+          "description": "Names the box."
+        },
+        {
+          "name": "props.placeholder",
+          "description": "What to write."
+        },
+        {
+          "name": "props.postLabel",
+          "description": "The button."
+        },
+        {
+          "name": "props.maxLength",
+          "description": "The longest note."
+        },
+        {
+          "name": "props.pending",
+          "description": "Whether a note is being saved."
+        },
+        {
+          "name": "props.onNote",
+          "description": "Saves a note; resolves whether it was saved."
+        }
+      ],
+      "returns": "The form.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.TeamPage",
       "name": "TeamPage",
       "module": "admin",
@@ -11151,6 +11676,45 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.TimelineEntry",
+      "name": "TimelineEntry",
+      "module": "admin",
+      "file": "apps/admin/src/order-parts.tsx",
+      "line": 485,
+      "signature": "({ text, note, at, strong, }: { readonly text: string; readonly note: string | null; readonly at: string; readonly strong: boolean; }): React.JSX.Element",
+      "summary": "One entry of a timeline: what happened, its note, and when.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The text, the note, the time, and whether the text stands out."
+        },
+        {
+          "name": "props.text",
+          "description": "What happened (or who wrote the note)."
+        },
+        {
+          "name": "props.note",
+          "description": "The note, if any."
+        },
+        {
+          "name": "props.at",
+          "description": "When."
+        },
+        {
+          "name": "props.strong",
+          "description": "Whether the text stands out (a team note)."
+        }
+      ],
+      "returns": "The entry.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.formatOrderTime",
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -11881,6 +12445,35 @@
       ]
     },
     {
+      "id": "admin.useCustomerMutation",
+      "name": "useCustomerMutation",
+      "module": "admin",
+      "file": "apps/admin/src/customer-dialogs.tsx",
+      "line": 360,
+      "signature": "(storeId: string, onSaved: (customer: CustomerRecord) => void): {\n  readonly mutation: UseMutationResult<CustomerRecord, Error, CustomerChange>;\n  readonly refusedField: string | null;\n  readonly clearRefusal: () => void;\n}",
+      "summary": "Saves a change of a customer from a dialog or the page (20, 21): the answer replaces the customer in the cache, the list is read again, and a toast tells it; a refusal naming a field keeps the dialog open with the field marked.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "onSaved",
+          "description": "Runs with the customer once saved (closes the dialog, opens the page)."
+        }
+      ],
+      "returns": "The mutation, and the field a refusal named.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildCustomerListQueryKey",
+        "admin.buildCustomerQueryKey",
+        "i18n.useI18n",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.useDebouncedValue",
       "name": "useDebouncedValue",
       "module": "admin",
@@ -11903,7 +12496,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.CollectionProductsCard"
+        "admin.CollectionProductsCard",
+        "admin.useSearchedText"
       ]
     },
     {
@@ -11977,7 +12571,7 @@
       "name": "useOrderChange",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 362,
+      "line": 375,
       "signature": "(storeId: string, keys: readonly unknown[][], onSettled: () => void): UseMutationResult<{ changed: StoreOrderRecord; done: string }, Error, OrderChange>",
       "summary": "Changes an order from its page or a return's (17, 60): the answer replaces the order under the page's keys, a toast tells what happened, and the lists are read again. A change refused because the order moved on (`INVALID_STATE`) reads it again as it now is.",
       "params": [
@@ -12043,6 +12637,32 @@
       "calledBy": [
         "admin.useSelectableListScreen"
       ]
+    },
+    {
+      "id": "admin.useSearchedText",
+      "name": "useSearchedText",
+      "module": "admin",
+      "file": "apps/admin/src/orders-page.tsx",
+      "line": 153,
+      "signature": "(current: string | undefined, onSettled: (text: string | undefined) => void): [string, (text: string) => void]",
+      "summary": "The text typed in a list's search box (orders 14, customers 20): once typing rests, a change is handed on (to the address's search).",
+      "params": [
+        {
+          "name": "current",
+          "description": "The search the list shows now."
+        },
+        {
+          "name": "onSettled",
+          "description": "Takes the settled text (`undefined` when empty)."
+        }
+      ],
+      "returns": "The typed text and its setter.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.useDebouncedValue"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.useSelectableListScreen",
@@ -22028,6 +22648,7 @@
         "i18n.toIntlLocale"
       ],
       "calledBy": [
+        "admin.AddressDialog",
         "admin.LocationDialog",
         "admin.MarketPricesPanel",
         "admin.OrderAddressBlock",
@@ -22399,6 +23020,7 @@
         "admin.AcceptInvitePage",
         "admin.AccountNotices",
         "admin.AccountSwitcher",
+        "admin.AddressDialog",
         "admin.AdminShell",
         "admin.ApiStatusBadge",
         "admin.AuthErrorAlert",
@@ -22408,6 +23030,7 @@
         "admin.CollectionProductsCard",
         "admin.CollectionRulesCard",
         "admin.ConfirmDialog",
+        "admin.CustomerDialog",
         "admin.DetailsCard",
         "admin.EditorLoadState",
         "admin.ForgotPasswordPage",
@@ -22461,6 +23084,7 @@
         "admin.SubscriptionsPage",
         "admin.TagInput",
         "admin.TeamPage",
+        "admin.TimelineEntry",
         "admin.TrackersCard",
         "admin.TransferOwnershipDialog",
         "admin.TranslationsPanel",
@@ -22470,6 +23094,7 @@
         "admin.UsdAmount",
         "admin.VariantsCard",
         "admin.VerifyEmailPage",
+        "admin.useCustomerMutation",
         "admin.useOrderChange"
       ]
     },
@@ -37031,6 +37656,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.AddressDialog",
         "admin.describeZoneDestinations",
         "customers.parseCustomerAddress",
         "storefront.describeThemeDestinations",
@@ -37236,6 +37862,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.AddressDialog",
         "admin.OrderAddressBlock",
         "admin.describeRateCondition",
         "storefront.describeThemeDestinations"
@@ -39975,6 +40602,7 @@
         "admin.ShippingZoneDialog",
         "admin.TransferOwnershipDialog",
         "admin.TranslationsPanel",
+        "admin.useCustomerMutation",
         "admin.useOrderChange"
       ]
     },

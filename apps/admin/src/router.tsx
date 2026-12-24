@@ -24,13 +24,15 @@ import {
   loadInventoryCatalog,
   loadOnlineStoreCatalog,
   loadDomainsCatalog,
+  loadCustomersCatalog,
   loadOrdersCatalog,
   loadSalesCatalog,
   loadProductCatalog,
 } from './messages.ts';
 import { readOrderListSearch } from './orders-api.ts';
 import { readReturnListSearch } from './returns-api.ts';
-import { CustomersPage, HomePage, NotFoundPage, RouteErrorPage } from './pages.tsx';
+import { HomePage, NotFoundPage, RouteErrorPage } from './pages.tsx';
+import { readCustomerListSearch } from './customers-api.ts';
 
 import {
   readImportSearch,
@@ -173,6 +175,15 @@ const OrdersPage = lazyRouteComponent(
 const OrderPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOrdersCatalog, import('./order-page.tsx')),
   'OrderPage',
+);
+// The customers (P4-08b), with their messages.
+const CustomersPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadCustomersCatalog, import('./customers-page.tsx')),
+  'CustomersPage',
+);
+const CustomerPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadCustomersCatalog, import('./customer-page.tsx')),
+  'CustomerPage',
 );
 // Fulfilment and returns (P4-07c), with the orders' messages.
 const FulfillPage = lazyRouteComponent(
@@ -559,7 +570,13 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('products/collections/$collectionId', CollectionEditorPage),
       createStoreSectionRoute('products/$productId', ProductEditorPage),
       createStoreSectionRoute('inventory', InventoryPage),
-      createStoreSectionRoute('customers', STORE_SECTIONS.customers),
+      createRoute({
+        getParentRoute: () => storeRoute,
+        path: 'customers',
+        component: STORE_SECTIONS.customers,
+        validateSearch: readCustomerListSearch,
+      }),
+      createStoreSectionRoute('customers/$customerId', CustomerPage),
       // The online store (P3-06a): its themes (93), and the theme editor (19), full screen.
       createStoreSectionRoute('online-store', ThemesPage),
       createStoreSectionRoute('online-store/themes/editor', ThemeEditorPage),

@@ -10,6 +10,7 @@ import type adminEn from '../messages/en.json';
 import type inventoryEn from '../messages/inventory/en.json';
 import type onlineStoreEn from '../messages/online-store/en.json';
 import type domainsEn from '../messages/domains/en.json';
+import type customersEn from '../messages/customers/en.json';
 import type ordersEn from '../messages/orders/en.json';
 import type salesEn from '../messages/sales/en.json';
 import type productsEn from '../messages/products/en.json';
@@ -159,5 +160,23 @@ export async function loadActivityCatalog(locale: SupportedLocale): Promise<type
     locale === 'ar'
       ? await import('../messages/activity/ar.json')
       : await import('../messages/activity/en.json');
+  return messages.default;
+}
+
+/** The customers' keys (screens 20, 21, P4-08b), on top of the orders' (their orders show). */
+export type CustomersCatalog = OrdersCatalog & typeof customersEn;
+
+/**
+ * Loads one language's customers messages, with their routes (not the first page).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadOrdersCatalog - the orders' (loaded around them).
+ */
+export async function loadCustomersCatalog(locale: SupportedLocale): Promise<typeof customersEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/customers/ar.json')
+      : await import('../messages/customers/en.json');
   return messages.default;
 }

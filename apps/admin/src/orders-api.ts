@@ -30,7 +30,8 @@ export type OrderListInput = NonNullable<VariablesOf<typeof STORE_ORDERS>['input
 
 const STORE_ORDER_FIELDS = parseGraphql(`
   fragment StoreOrderFields on StoreOrder {
-    id number status paymentMethod paymentStatus fulfillmentStatus refunded currency email phone
+    id number status paymentMethod paymentStatus fulfillmentStatus refunded customerId currency
+    email phone
     note marketingConsent locale createdAt confirmedAt cancelledAt
     totals { subtotal shipping codFee tax taxIncluded total }
     shippingAddress {

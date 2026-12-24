@@ -10,8 +10,6 @@
   "admin.home.body": "Your dashboard fills up as you add products and receive orders.",
   "admin.orders.emptyTitle": "No orders yet",
   "admin.orders.emptyBody": "When customers buy something, their orders show up here.",
-  "admin.customers.emptyTitle": "No customers yet",
-  "admin.customers.emptyBody": "Customers appear here after their first order.",
   "admin.api.checking": "Checking the server…",
   "admin.api.ready": "Server connected",
   "admin.api.down": "Server unavailable",

@@ -9,7 +9,8 @@ import { Link } from '@tanstack/react-router';
 import { readRegionName } from '@zkzok/core/stores/regions';
 import { formatRegionName } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
-import { Badge, Button, Card, CardContent, CardHeader, Input, useToast } from '@zkzok/ui';
+import { Badge, Button, Card, CardContent, CardHeader, Input, Textarea, useToast } from '@zkzok/ui';
+import { useState } from 'react';
 import { GraphqlRequestError } from './graphql-client.ts';
 import type { OrdersCatalog } from './messages.ts';
 import { buildOrderListQueryKey, type StoreOrderRecord } from './orders-api.ts';
@@ -295,20 +296,32 @@ export function OrderReturnsCard({
   );
 }
 
+/** An address as it shows: the order's shipping address or one a customer keeps. */
+export interface ShownAddress {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly company: string | null;
+  readonly address1: string;
+  readonly address2: string | null;
+  readonly city: string;
+  readonly region: string | null;
+  readonly postalCode: string | null;
+  readonly country: string;
+}
+
 /**
- * An order's shipping address: name, company, street, place and country.
+ * An address: name, company, street, place and country (an order's, or a customer's).
  *
- * @param props - The order.
- * @param props.order - Its address.
+ * @param props - The address.
+ * @param props.address - The address.
  * @returns The address.
  */
 export function OrderAddressBlock({
-  order,
+  address,
 }: {
-  readonly order: StoreOrderRecord;
+  readonly address: ShownAddress;
 }): React.JSX.Element {
   const { locale } = useI18n<OrdersCatalog>();
-  const address = order.shippingAddress;
   const place = [
     address.city,
     address.region ? (readRegionName(address.region, locale) ?? address.region) : null,
@@ -401,4 +414,100 @@ export function useOrderChange(
       });
     },
   });
+}
+
+/**
+ * The team's note box (orders 17, customers 21): a note and "Post"; cleared once saved.
+ *
+ * @param props - The box's name, placeholder and button, the longest note, and the save.
+ * @param props.label - Names the box.
+ * @param props.placeholder - What to write.
+ * @param props.postLabel - The button.
+ * @param props.maxLength - The longest note.
+ * @param props.pending - Whether a note is being saved.
+ * @param props.onNote - Saves a note; resolves whether it was saved.
+ * @returns The form.
+ */
+export function TeamNoteForm({
+  label,
+  placeholder,
+  postLabel,
+  maxLength,
+  pending,
+  onNote,
+}: {
+  readonly label: string;
+  readonly placeholder: string;
+  readonly postLabel: string;
+  readonly maxLength: number;
+  readonly pending: boolean;
+  readonly onNote: (note: string) => Promise<boolean>;
+}): React.JSX.Element {
+  const [note, setNote] = useState('');
+  return (
+    <form
+      className="flex flex-col gap-2 sm:flex-row sm:items-start"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onNote(note).then((saved) => {
+          if (saved) setNote('');
+        });
+      }}
+    >
+      <Textarea
+        aria-label={label}
+        placeholder={placeholder}
+        rows={2}
+        maxLength={maxLength}
+        value={note}
+        onChange={(event) => {
+          setNote(event.target.value);
+        }}
+        className="flex-1"
+      />
+      <Button type="submit" variant="outline" disabled={pending || note.trim() === ''}>
+        {postLabel}
+      </Button>
+    </form>
+  );
+}
+
+/**
+ * One entry of a timeline: what happened, its note, and when.
+ *
+ * @param props - The text, the note, the time, and whether the text stands out.
+ * @param props.text - What happened (or who wrote the note).
+ * @param props.note - The note, if any.
+ * @param props.at - When.
+ * @param props.strong - Whether the text stands out (a team note).
+ * @returns The entry.
+ */
+export function TimelineEntry({
+  text,
+  note,
+  at,
+  strong,
+}: {
+  readonly text: string;
+  readonly note: string | null;
+  readonly at: string;
+  readonly strong: boolean;
+}): React.JSX.Element {
+  const { locale } = useI18n<OrdersCatalog>();
+  return (
+    <li className="flex justify-between gap-4 text-body-default">
+      <div className="grid gap-1">
+        <p className={strong ? 'text-label-default' : undefined}>{text}</p>
+        {note && (
+          <p className="whitespace-pre-wrap rounded-md bg-muted p-2 text-body-small">{note}</p>
+        )}
+      </div>
+      <time
+        dateTime={at}
+        className="shrink-0 text-body-small whitespace-nowrap text-muted-foreground"
+      >
+        {formatOrderTime(locale, at)}
+      </time>
+    </li>
+  );
 }

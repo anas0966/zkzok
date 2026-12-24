@@ -41,6 +41,8 @@ import {
   OrderAddressBlock,
   OrderReturnsCard,
   OrderShipmentsCard,
+  TeamNoteForm,
+  TimelineEntry,
   useOrderChange,
 } from './order-parts.tsx';
 import { OrderBadges, formatOrderMoney, formatOrderTime } from './orders-page.tsx';
@@ -172,20 +174,42 @@ function OrderPaymentCard({ order }: { readonly order: StoreOrderRecord }): Reac
 /**
  * The customer card: contact, consent, the address and their note.
  *
- * @param props - The order.
+ * @param props - The order, the store, and whether the member may open its customer.
  * @param props.order - Its contact and address.
+ * @param props.storeId - The store.
+ * @param props.canViewCustomer - Whether the name links to the customer (customers: view).
  * @returns The card.
  */
-function OrderCustomerCard({ order }: { readonly order: StoreOrderRecord }): React.JSX.Element {
+function OrderCustomerCard({
+  order,
+  storeId,
+  canViewCustomer,
+}: {
+  readonly order: StoreOrderRecord;
+  readonly storeId: string;
+  readonly canViewCustomer: boolean;
+}): React.JSX.Element {
   const { t } = useI18n<OrdersCatalog>();
   const address = order.shippingAddress;
+  const name = `${address.firstName} ${address.lastName}`;
   return (
     <Card>
       <CardHeader title={t('orders.detail.customer')} />
       <CardContent className="grid gap-4 text-body-default">
         <div className="grid gap-1">
           <p className="text-label-default">
-            {address.firstName} {address.lastName}
+            {order.customerId && canViewCustomer ? (
+              // The customer of the order's phone (P4-08b).
+              <Link
+                to="/s/$storeId/customers/$customerId"
+                params={{ storeId, customerId: order.customerId }}
+                className="underline-offset-4 hover:underline"
+              >
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
           </p>
           <p className="text-body-small text-muted-foreground">{t('orders.detail.contact')}</p>
           {order.email && (
@@ -204,7 +228,7 @@ function OrderCustomerCard({ order }: { readonly order: StoreOrderRecord }): Rea
         </div>
         <div className="grid gap-1 border-t border-border pt-3">
           <p className="text-body-small text-muted-foreground">{t('orders.detail.address')}</p>
-          <OrderAddressBlock order={order} />
+          <OrderAddressBlock address={order.shippingAddress} />
         </div>
         {order.note && (
           <div className="grid gap-1 border-t border-border pt-3">
@@ -240,37 +264,20 @@ function OrderTimelineCard({
   readonly pending: boolean;
   readonly onNote: (note: string) => Promise<boolean>;
 }): React.JSX.Element {
-  const { t, locale } = useI18n<OrdersCatalog>();
-  const [note, setNote] = useState('');
+  const { t } = useI18n<OrdersCatalog>();
   return (
     <Card>
       <CardHeader title={t('orders.timeline.title')} />
       <CardContent className="grid gap-4">
         {canEdit && (
-          <form
-            className="flex flex-col gap-2 sm:flex-row sm:items-start"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void onNote(note).then((saved) => {
-                if (saved) setNote('');
-              });
-            }}
-          >
-            <Textarea
-              aria-label={t('orders.timeline.noteLabel')}
-              placeholder={t('orders.timeline.notePlaceholder')}
-              rows={2}
-              maxLength={MAX_NOTE}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-              }}
-              className="flex-1"
-            />
-            <Button type="submit" variant="outline" disabled={pending || note.trim() === ''}>
-              {t('orders.timeline.post')}
-            </Button>
-          </form>
+          <TeamNoteForm
+            label={t('orders.timeline.noteLabel')}
+            placeholder={t('orders.timeline.notePlaceholder')}
+            postLabel={t('orders.timeline.post')}
+            maxLength={MAX_NOTE}
+            pending={pending}
+            onNote={onNote}
+          />
         )}
         <ol className="grid gap-3">
           {[...order.events].reverse().map((event) => {
@@ -283,22 +290,13 @@ function OrderTimelineCard({
                 ? t('orders.event.cancelledAutomatically')
                 : t(`orders.event.${event.kind}`, { actor });
             return (
-              <li key={event.id} className="flex justify-between gap-4 text-body-default">
-                <div className="grid gap-1">
-                  <p className={event.kind === 'note' ? 'text-label-default' : undefined}>{text}</p>
-                  {event.note && (
-                    <p className="whitespace-pre-wrap rounded-md bg-muted p-2 text-body-small">
-                      {event.note}
-                    </p>
-                  )}
-                </div>
-                <time
-                  dateTime={event.createdAt}
-                  className="shrink-0 text-body-small whitespace-nowrap text-muted-foreground"
-                >
-                  {formatOrderTime(locale, event.createdAt)}
-                </time>
-              </li>
+              <TimelineEntry
+                key={event.id}
+                text={text}
+                note={event.note}
+                at={event.createdAt}
+                strong={event.kind === 'note'}
+              />
             );
           })}
         </ol>
@@ -574,7 +572,14 @@ function OrderScreen(): React.JSX.Element {
             }}
           />
         </div>
-        <OrderCustomerCard order={current} />
+        <OrderCustomerCard
+          order={current}
+          storeId={storeId}
+          canViewCustomer={hasAccess(
+            store.data?.permissions.find((row) => row.area === 'customers'),
+            'view',
+          )}
+        />
       </div>
       {pendingAction === 'return' && (
         <ReturnDialog

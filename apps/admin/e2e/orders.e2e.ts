@@ -5,25 +5,20 @@
 // transfer received; the activity log records it. In both languages, on a phone and a computer.
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, createProductAsNewUser, matchMessage } from './session.ts';
-import { findOrderLink, placeShopperOrder, prepareStoreSales } from './shop-orders.ts';
+import { ADMIN_URL, TEXT, matchMessage } from './session.ts';
+import { findOrderLink, openSellingStore, placeShopperOrder } from './shop-orders.ts';
 
 test('an owner finds orders, confirms one by hand and marks a transfer received', async ({
   page,
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
-  const { storeId, variantIds } = await createProductAsNewUser(page, {
-    title: 'Linen Shirt',
-    status: 'active',
-    variants: [{ priceMinor: 49_000, trackQuantity: false }],
-  });
-  await prepareStoreSales(page, storeId);
-  const cod = await placeShopperOrder(page, storeId, variantIds[0] ?? '', {
+  const { storeId, variantId } = await openSellingStore(page);
+  const cod = await placeShopperOrder(page, storeId, variantId, {
     firstName: 'Ahmad',
     paymentMethod: 'cod',
   });
-  const transfer = await placeShopperOrder(page, storeId, variantIds[0] ?? '', {
+  const transfer = await placeShopperOrder(page, storeId, variantId, {
     firstName: 'Rana',
     paymentMethod: 'bank_transfer',
   });

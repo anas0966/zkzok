@@ -298,7 +298,7 @@ function FulfillForm({
           <Card>
             <CardHeader title={t('fulfill.shipTo')} />
             <CardContent className="text-body-default">
-              <OrderAddressBlock order={order} />
+              <OrderAddressBlock address={order.shippingAddress} />
               <p className="mt-2" dir="ltr">
                 {order.phone}
               </p>

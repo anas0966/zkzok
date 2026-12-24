@@ -10,8 +10,6 @@
   "admin.home.body": "تمتلئ لوحتك كلما أضفت منتجات واستقبلت طلبات.",
   "admin.orders.emptyTitle": "لا طلبات بعد",
   "admin.orders.emptyBody": "عندما يشتري العملاء، تظهر طلباتهم هنا.",
-  "admin.customers.emptyTitle": "لا عملاء بعد",
-  "admin.customers.emptyBody": "يظهر العملاء هنا بعد أول طلب لهم.",
   "admin.api.checking": "جارٍ فحص الخادم…",
   "admin.api.ready": "الخادم متصل",
   "admin.api.down": "الخادم غير متاح",

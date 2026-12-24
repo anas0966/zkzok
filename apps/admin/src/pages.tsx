@@ -1,43 +1,13 @@
 /**
- * The pages of the shell. Each section shows its empty state until its module arrives in
- * phase 1.
+ * The pages of the shell: the account notices, home, not found, and the route error.
  * @module admin
  */
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
-import { Alert, Button, EmptyState, type IconName } from '@zkzok/ui';
+import { Alert, Button, EmptyState } from '@zkzok/ui';
 import type { AdminCatalog } from './messages.ts';
 import { MY_STORES_QUERY, MY_ACCOUNTS_QUERY } from './session.ts';
-
-/** Props of `SectionPlaceholder`. */
-interface SectionPlaceholderProps {
-  /** Icon in the empty state. */
-  readonly icon: IconName;
-  /** Message key of the title. */
-  readonly titleKey: keyof AdminCatalog;
-  /** Message key of the description. */
-  readonly bodyKey: keyof AdminCatalog;
-}
-
-/**
- * A section with nothing in it yet.
- *
- * @param props - Icon and message keys.
- * @returns The empty state, centred.
- */
-function SectionPlaceholder({
-  icon,
-  titleKey,
-  bodyKey,
-}: SectionPlaceholderProps): React.JSX.Element {
-  const { t } = useI18n<AdminCatalog>();
-  return (
-    <div className="flex flex-1 items-center justify-center">
-      <EmptyState icon={icon} title={t(titleKey)} description={t(bodyKey)} />
-    </div>
-  );
-}
 
 /**
  * What keeps a member from their stores, on every page of the admin: two-factor asked by
@@ -94,21 +64,6 @@ export function HomePage(): React.JSX.Element {
         </Alert>
       )}
     </section>
-  );
-}
-
-/**
- * Customers (phase 1).
- *
- * @returns The page.
- */
-export function CustomersPage(): React.JSX.Element {
-  return (
-    <SectionPlaceholder
-      icon="users"
-      titleKey="admin.customers.emptyTitle"
-      bodyKey="admin.customers.emptyBody"
-    />
   );
 }
 

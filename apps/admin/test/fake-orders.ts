@@ -33,6 +33,7 @@ export interface FakeOrder {
   paymentStatus: 'pending' | 'paid' | 'partially_refunded' | 'refunded';
   fulfillmentStatus: 'unfulfilled' | 'partial' | 'fulfilled';
   refunded: number;
+  customerId: string | null;
   currency: string;
   email: string | null;
   phone: string;
@@ -115,6 +116,7 @@ export function buildFakeOrder(number: number, change: Partial<FakeOrder> = {}):
     paymentStatus: 'pending',
     fulfillmentStatus: 'unfulfilled',
     refunded: 0,
+    customerId: null,
     currency: 'JOD',
     email: 'ahmad@example.com',
     phone: '+962790000000',
@@ -262,7 +264,8 @@ export function answerOrdersGraphql(
           `${String(order.shippingAddress['firstName'])} ${String(order.shippingAddress['lastName'])}`
             .toLowerCase()
             .includes(search)) &&
-        (!input['paymentMethod'] || order.paymentMethod === input['paymentMethod']),
+        (!input['paymentMethod'] || order.paymentMethod === input['paymentMethod']) &&
+        (!input['customerId'] || order.customerId === input['customerId']),
     );
     const tab = (input['tab'] as keyof typeof tests | undefined) ?? 'all';
     const items = matching.filter(tests[tab]);

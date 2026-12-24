@@ -10,6 +10,7 @@ import { answerCatalogGraphql } from './fake-catalog.ts';
 import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
 import { answerSalesGraphql } from './fake-sales.ts';
+import { answerCustomersGraphql } from './fake-customers.ts';
 import { answerOrdersGraphql } from './fake-orders.ts';
 import { answerReturnsGraphql } from './fake-returns.ts';
 import { answerShippingGraphql } from './fake-shipping.ts';
@@ -79,6 +80,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
   // The orders screens (P4-06b), against the fake orders.
   const orders = answerOrdersGraphql(query, variables);
   if (orders) return orders;
+  // The customers screens (P4-08b), against the fake customers.
+  const customers = answerCustomersGraphql(query, variables);
+  if (customers) return customers;
   // Fulfilment, returns and refunds (P4-07c), on the fake orders.
   const returns = answerReturnsGraphql(query, variables);
   if (returns) return returns;
