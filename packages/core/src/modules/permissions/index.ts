@@ -7,8 +7,11 @@ export * from './catalog.ts';
 export { roles, storeRoleAssignments } from './schema.ts';
 export {
   AccessError,
+  applyContactLimit,
   assignStoreRole,
   checkRoleGrantable,
+  isCustomerContactHidden,
+  maskCustomerContact,
   createAccessEvaluator,
   createRole,
   deleteRole,
@@ -41,6 +44,8 @@ export {
 } from './service.ts';
 export {
   AreaPermissionType,
+  applyViewerContactLimit,
+  isViewerContactHidden,
   RoleTemplateEnum,
   listAreaPermissions,
   registerPermissionGraphql,

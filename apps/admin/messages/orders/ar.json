@@ -262,7 +262,6 @@
   "abandoned.view": "عرض",
   "abandoned.viewLabel": "عرض {checkout}",
   "abandoned.noName": "بلا اسم",
-  "abandoned.hidden": "مخفي لدورك",
   "abandoned.empty": "لا عمليات دفع غير مكتملة بعد",
   "abandoned.emptyBody": "حين يترك متسوق بريده أو جواله في صفحة الدفع ولا يطلب، يظهر هنا مع تذكيره.",
   "abandoned.pagination.label": "صفحات الدفع غير المكتمل",

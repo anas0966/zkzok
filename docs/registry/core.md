@@ -167,7 +167,7 @@ Lists a signed upload form's fields for GraphQL.
 listUploadFields(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:344`
+- **File:** `packages/core/src/graphql/builder.ts:348`
 - **Param `form`:** The form.
 - **Param `form.fields`:** Its fields by name.
 - **Returns:** The fields as name and value pairs (GraphQL type `UploadField`).
@@ -203,7 +203,7 @@ readAuditOrigin(context: SignedInGraphqlContext): {
 }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:239`
+- **File:** `packages/core/src/graphql/builder.ts:243`
 - **Param `context`:** A signed-in request's context.
 - **Returns:** The person and their address.
 - **Calls:** —
@@ -246,7 +246,7 @@ Removes GraphQL's `null`s from an input object (absent and null mean "not set" t
 removeNullFields(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:319`
+- **File:** `packages/core/src/graphql/builder.ts:323`
 - **Param `input`:** The input as GraphQL parsed it.
 - **Param `keys`:** The fields whose nulls go; every field when absent.
 - **Returns:** The same fields without those `null` values.
@@ -293,7 +293,7 @@ requireStoreArea(area: StoreFieldArea, access: 'view' | 'edit'): (
 ) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:366`
+- **File:** `packages/core/src/graphql/builder.ts:370`
 - **Param `area`:** The permission area: `products` (the catalog, its stock and its jobs), `onlineStore` (themes, pages, menus, redirects and preferences, P3-10) or `settings` (the store's locations and domains), or `orders` (P4-06).
 - **Param `access`:** View to read, edit to change.
 - **Returns:** The scope builder for `authScopes`.
@@ -308,7 +308,7 @@ Narrows a context to a signed-in one inside a field guarded by `signedIn`.
 requireViewer(context: GraphqlContext): SignedInGraphqlContext
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:224`
+- **File:** `packages/core/src/graphql/builder.ts:228`
 - **Param `context`:** The request context.
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
@@ -323,7 +323,7 @@ Turns a refused service request into a GraphQL error the admin can read (`code`,
 rethrowAsGraphqlError(error: unknown): never
 ```
 
-- **File:** `packages/core/src/graphql/builder.ts:202`
+- **File:** `packages/core/src/graphql/builder.ts:206`
 - **Param `error`:** What the service threw.
 - **Returns:** Never; always throws.
 - **Throws:** GraphQLError for a `ServiceError`, the original error otherwise.

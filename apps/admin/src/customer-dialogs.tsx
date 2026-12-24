@@ -81,6 +81,8 @@ export function CustomerDialog({
   readonly customer: CustomerRecord | null;
 }): React.JSX.Element {
   const { t, locale } = useI18n<CustomersCatalog>();
+  // A role that hides customers' contact sees it masked and cannot change it (P4-11).
+  const contactLocked = customer?.contactHidden === true;
   const [form, setForm] = useState({
     firstName: customer?.firstName ?? '',
     lastName: customer?.lastName ?? '',
@@ -118,14 +120,13 @@ export function CustomerDialog({
               disabled={
                 pending ||
                 form.firstName.trim() === '' ||
-                (form.phone.trim() === '' && form.email.trim() === '')
+                (!contactLocked && form.phone.trim() === '' && form.email.trim() === '')
               }
               onClick={() => {
                 onSubmit({
                   firstName: form.firstName,
                   lastName: form.lastName,
-                  phone: form.phone,
-                  email: form.email,
+                  ...(contactLocked ? {} : { phone: form.phone, email: form.email }),
                   locale: form.locale,
                   marketingConsent: form.marketingConsent,
                 });
@@ -145,7 +146,9 @@ export function CustomerDialog({
           </FormField>
           <FormField
             label={t('customerDialog.phone')}
-            helper={t('customerDialog.phoneHint')}
+            helper={
+              contactLocked ? t('customerDialog.contactHidden') : t('customerDialog.phoneHint')
+            }
             error={errors['phone']}
           >
             <Input
@@ -153,11 +156,22 @@ export function CustomerDialog({
               type="tel"
               inputMode="tel"
               value={form.phone}
+              disabled={contactLocked}
               onChange={handleChange('phone')}
             />
           </FormField>
-          <FormField label={t('customerDialog.email')} error={errors['email']}>
-            <Input dir="ltr" type="email" value={form.email} onChange={handleChange('email')} />
+          <FormField
+            label={t('customerDialog.email')}
+            error={errors['email']}
+            {...(contactLocked ? { helper: t('customerDialog.contactHidden') } : {})}
+          >
+            <Input
+              dir="ltr"
+              type="email"
+              value={form.email}
+              disabled={contactLocked}
+              onChange={handleChange('email')}
+            />
           </FormField>
           <ChoiceField
             label={t('customerDialog.language')}
@@ -207,6 +221,8 @@ export function AddressDialog({
 }): React.JSX.Element {
   const { t, locale } = useI18n<CustomersCatalog>();
   const current = address?.address;
+  // Under the contact limit the masked phone is never copied, nor an address's phone changed.
+  const phoneLocked = customer.contactHidden && current !== undefined;
   const [form, setForm] = useState({
     label: address?.label ?? '',
     firstName: current?.firstName ?? customer.firstName,
@@ -218,7 +234,7 @@ export function AddressDialog({
     region: current?.region ?? '',
     postalCode: current?.postalCode ?? '',
     country: current?.country ?? 'JO',
-    phone: current?.phone ?? customer.phone ?? '',
+    phone: current?.phone ?? (customer.contactHidden ? '' : (customer.phone ?? '')),
     isDefault: address?.isDefault ?? customer.addresses.length === 0,
   });
   const handleChange =
@@ -325,8 +341,15 @@ export function AddressDialog({
           <FormField
             label={t('addressDialog.phone')}
             error={refusedField === 'phone' ? t('customerDialog.error.phone') : undefined}
+            {...(phoneLocked ? { helper: t('customerDialog.contactHidden') } : {})}
           >
-            <Input dir="ltr" type="tel" value={form.phone} onChange={handleChange('phone')} />
+            <Input
+              dir="ltr"
+              type="tel"
+              value={form.phone}
+              disabled={phoneLocked}
+              onChange={handleChange('phone')}
+            />
           </FormField>
           <FormField label={t('addressDialog.company')}>
             <Input value={form.company} onChange={handleChange('company')} />

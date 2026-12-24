@@ -200,7 +200,7 @@ maskEmailAddress(email: string): string
 - **Param `email`:** The address.
 - **Returns:** E.g. `r•••@example.com`.
 - **Calls:** —
-- **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode)
+- **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`permissions.maskCustomerContact`](permissions.md#maskcustomercontact)
 
 ### `maskPhoneNumber`
 
@@ -214,7 +214,7 @@ maskPhoneNumber(phone: string): string
 - **Param `phone`:** An E.164 number.
 - **Returns:** E.g. `+962•••••4567`.
 - **Calls:** —
-- **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken)
+- **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`permissions.maskCustomerContact`](permissions.md#maskcustomercontact)
 
 ### `normalizePhoneNumber`
 

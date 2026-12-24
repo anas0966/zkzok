@@ -2,7 +2,7 @@
 
 # Module `cart`
 
-34 functions · calls into: checkout, core, db, events, online-store, shipping, stores
+34 functions · calls into: checkout, core, db, events, online-store, permissions, shipping, stores
 
 ### `addCartLine`
 
@@ -302,20 +302,20 @@ listDueCartReminders(client: DatabaseClient): Promise<{ readonly storeId: string
 
 ### `listStoreCartCheckouts`
 
-Lists a page of the store's started checkouts, newest first (screen 63). A role whose limits hide customers' contact gets no email or phone.
+Lists a page of the store's started checkouts, newest first (screen 63). A role whose limits hide customers' contact gets the email and phone masked (P4-11).
 
 ```ts
 listStoreCartCheckouts(client: DatabaseClient, userId: string, storeId: string, page = 1): Promise<StoreCartCheckoutPage>
 ```
 
-- **File:** `packages/core/src/modules/cart/recovery.ts:166`
+- **File:** `packages/core/src/modules/cart/recovery.ts:167`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (orders: view).
 - **Param `storeId`:** The store.
 - **Param `page`:** The page, from 1.
 - **Returns:** The page.
 - **Throws:** CartError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`permissions.applyContactLimit`](permissions.md#applycontactlimit)
 - **Called by:** [`cart.registerCartGraphql`](cart.md#registercartgraphql)
 
 ### `readCart`
@@ -361,7 +361,7 @@ Reads the store's cart recovery settings: on, one hour, until changed.
 readStoreCartRecovery(client: DatabaseClient, userId: string, storeId: string): Promise<StoreCartRecoverySettings>
 ```
 
-- **File:** `packages/core/src/modules/cart/recovery.ts:343`
+- **File:** `packages/core/src/modules/cart/recovery.ts:341`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (orders: view).
 - **Param `storeId`:** The store.
@@ -496,7 +496,7 @@ Saves the store's cart recovery settings (screen 63's "Recovery settings").
 saveStoreCartRecovery(client: DatabaseClient, userId: string, storeId: string, input: unknown): Promise<StoreCartRecoverySettings>
 ```
 
-- **File:** `packages/core/src/modules/cart/recovery.ts:368`
+- **File:** `packages/core/src/modules/cart/recovery.ts:366`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (settings: edit).
 - **Param `storeId`:** The store.
@@ -514,14 +514,14 @@ Sends a checkout's reminder by hand now (screen 63's "Send"), once: the worker s
 sendCartReminderByHand(client: DatabaseClient, userId: string, storeId: string, checkoutId: string): Promise<StoreCartCheckout>
 ```
 
-- **File:** `packages/core/src/modules/cart/recovery.ts:308`
+- **File:** `packages/core/src/modules/cart/recovery.ts:306`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who sends (orders: edit).
 - **Param `storeId`:** The store.
 - **Param `checkoutId`:** The checkout.
 - **Returns:** The checkout, reminded.
 - **Throws:** CartError `NOT_FOUND` (also for one already reminded, ordered or whose cart is gone), `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** [`cart.requestCartReminder`](cart.md#requestcartreminder), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`cart.requestCartReminder`](cart.md#requestcartreminder), [`db.runInTenantContext`](db.md#runintenantcontext), [`permissions.applyContactLimit`](permissions.md#applycontactlimit)
 - **Called by:** [`cart.registerCartGraphql`](cart.md#registercartgraphql)
 - **See:** `requestCartReminder` — the same reminder as the worker's.
 
@@ -550,7 +550,7 @@ Sums the store's cart recovery over the last 30 days and the 30 before (screen 6
 sumStoreCartRecovery(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<CartRecoverySummary>
 ```
 
-- **File:** `packages/core/src/modules/cart/recovery.ts:257`
+- **File:** `packages/core/src/modules/cart/recovery.ts:255`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (orders: view).
 - **Param `storeId`:** The store.

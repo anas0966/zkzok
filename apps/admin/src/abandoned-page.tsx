@@ -482,7 +482,7 @@ function CheckoutsTable({
 }
 
 /**
- * A checkout's details: when it started, its contact (hidden from a role that hides
+ * A checkout's details: when it started, its contact (masked for a role that hides
  * customers' contact), its cart, its reminder, and the order it became.
  *
  * @param props - The checkout and how to close.
@@ -501,18 +501,16 @@ function CheckoutDetailsDialog({
   readonly onClose: () => void;
 }): React.JSX.Element {
   const { t, locale } = useI18n<OrdersCatalog>();
-  const hidden = checkout.email === null && checkout.phone === null;
   const rows: [string, React.ReactNode][] = [
     [t('abandoned.details.started'), formatOrderTime(locale, checkout.createdAt)],
     [t('abandoned.column.customer'), describeCheckoutShopper(t, checkout)],
-    ...(hidden
-      ? ([[t('abandoned.column.contact'), t('abandoned.hidden')]] as [string, string][])
-      : ([
-          ...(checkout.email ? [[t('abandoned.details.email'), checkout.email]] : []),
-          ...(checkout.phone
-            ? [[t('abandoned.details.phone'), <bdi key="phone">{checkout.phone}</bdi>]]
-            : []),
-        ] as [string, React.ReactNode][])),
+    ...((checkout.email ? [[t('abandoned.details.email'), checkout.email]] : []) as [
+      string,
+      React.ReactNode,
+    ][]),
+    ...((checkout.phone
+      ? [[t('abandoned.details.phone'), <bdi key="phone">{checkout.phone}</bdi>]]
+      : []) as [string, React.ReactNode][]),
     [t('abandoned.details.items'), formatNumber(locale, checkout.itemCount)],
     [t('abandoned.column.cart'), formatOrderMoney(locale, checkout.subtotal, checkout.currency)],
     [

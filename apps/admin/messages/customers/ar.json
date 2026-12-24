@@ -85,5 +85,6 @@
   "addressDialog.save": "حفظ العنوان",
   "addressDialog.deleteTitle": "حذف هذا العنوان؟",
   "addressDialog.deleteBody": "الطلبات السابقة تحتفظ بعنوانها.",
-  "addressDialog.delete": "حذف العنوان"
+  "addressDialog.delete": "حذف العنوان",
+  "customerDialog.contactHidden": "مخفي لدورك: لا يمكن تغييره من هنا."
 }

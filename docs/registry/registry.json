@@ -621,7 +621,7 @@
       "name": "AddressDialog",
       "module": "admin",
       "file": "apps/admin/src/customer-dialogs.tsx",
-      "line": 197,
+      "line": 211,
       "signature": "({ customer, address, pending, refusedField, onClose, onSubmit, }: CustomerDialogBase<CustomerAddressWrite> & { readonly customer: CustomerRecord; readonly address: CustomerAddressRecord | null; }): React.JSX.Element",
       "summary": "The dialog to add or change one of a customer's addresses; the country decides whether a governorate is chosen.",
       "params": [
@@ -12891,7 +12891,7 @@
       "name": "useCustomerMutation",
       "module": "admin",
       "file": "apps/admin/src/customer-dialogs.tsx",
-      "line": 364,
+      "line": 387,
       "signature": "(storeId: string, onSaved: (customer: CustomerRecord) => void): {\n  readonly mutation: UseMutationResult<CustomerRecord, Error, CustomerChange>;\n  readonly refusedField: string | null;\n  readonly clearRefusal: () => void;\n}",
       "summary": "Saves a change of a customer from a dialog or the page (20, 21): the answer replaces the customer in the cache, the list is read again, and a toast tells it; a refusal naming a field keeps the dialog open with the field marked.",
       "params": [
@@ -15296,9 +15296,9 @@
       "name": "listStoreCartCheckouts",
       "module": "cart",
       "file": "packages/core/src/modules/cart/recovery.ts",
-      "line": 166,
+      "line": 167,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, page = 1): Promise<StoreCartCheckoutPage>",
-      "summary": "Lists a page of the store's started checkouts, newest first (screen 63). A role whose limits hide customers' contact gets no email or phone.",
+      "summary": "Lists a page of the store's started checkouts, newest first (screen 63). A role whose limits hide customers' contact gets the email and phone masked (P4-11).",
       "params": [
         {
           "name": "client",
@@ -15323,7 +15323,8 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "permissions.applyContactLimit"
       ],
       "calledBy": [
         "cart.registerCartGraphql"
@@ -15411,7 +15412,7 @@
       "name": "readStoreCartRecovery",
       "module": "cart",
       "file": "packages/core/src/modules/cart/recovery.ts",
-      "line": 343,
+      "line": 341,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreCartRecoverySettings>",
       "summary": "Reads the store's cart recovery settings: on, one hour, until changed.",
       "params": [
@@ -15713,7 +15714,7 @@
       "name": "saveStoreCartRecovery",
       "module": "cart",
       "file": "packages/core/src/modules/cart/recovery.ts",
-      "line": 368,
+      "line": 366,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: unknown): Promise<StoreCartRecoverySettings>",
       "summary": "Saves the store's cart recovery settings (screen 63's \"Recovery settings\").",
       "params": [
@@ -15752,7 +15753,7 @@
       "name": "sendCartReminderByHand",
       "module": "cart",
       "file": "packages/core/src/modules/cart/recovery.ts",
-      "line": 308,
+      "line": 306,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, checkoutId: string): Promise<StoreCartCheckout>",
       "summary": "Sends a checkout's reminder by hand now (screen 63's \"Send\"), once: the worker sends it as the automatic one.",
       "params": [
@@ -15785,7 +15786,8 @@
       ],
       "calls": [
         "cart.requestCartReminder",
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "permissions.applyContactLimit"
       ],
       "calledBy": [
         "cart.registerCartGraphql"
@@ -15834,7 +15836,7 @@
       "name": "sumStoreCartRecovery",
       "module": "cart",
       "file": "packages/core/src/modules/cart/recovery.ts",
-      "line": 257,
+      "line": 255,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<CartRecoverySummary>",
       "summary": "Sums the store's cart recovery over the last 30 days and the 30 before (screen 63's cards), and finds the channel whose reminders recovered most in the last 30.",
       "params": [
@@ -19475,7 +19477,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 344,
+      "line": 348,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -19549,7 +19551,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 239,
+      "line": 243,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -19618,7 +19620,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 319,
+      "line": 323,
       "signature": "(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults). Given some keys, only their nulls go: the other fields keep `null`, which there means \"clear it\" (P4-03b's bank details).",
       "params": [
@@ -19694,7 +19696,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 366,
+      "line": 370,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -19735,7 +19737,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 224,
+      "line": 228,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -19779,7 +19781,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 202,
+      "line": 206,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -19951,7 +19953,7 @@
       "name": "addCustomerNote",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 572,
+      "line": 678,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, body: string): Promise<StoreCustomer>",
       "summary": "Writes a team note on a customer.",
       "params": [
@@ -19993,7 +19995,7 @@
       "name": "applyCustomerAddressDeletion",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 480,
+      "line": 582,
       "signature": "(tx: TenantTransaction, customerId: string, addressId: string): Promise<void>",
       "summary": "Deletes one of a customer's addresses; the oldest left becomes the default when it was.",
       "params": [
@@ -20068,7 +20070,7 @@
       "name": "collectOwnCustomer",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 233,
+      "line": 247,
       "signature": "(tx: TenantTransaction, customerId: string): Promise<OwnCustomer>",
       "summary": "Reads a customer with their addresses (the default first), without the team's notes: what the shopper's own account shows.",
       "params": [
@@ -20096,7 +20098,7 @@
       "name": "collectStoreCustomer",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 276,
+      "line": 291,
       "signature": "(tx: TenantTransaction, customerId: string): Promise<StoreCustomer>",
       "summary": "Reads a customer with their addresses (the default first) and the team's notes (newest first), as the admin shows them.",
       "params": [
@@ -20179,7 +20181,7 @@
       "name": "createStoreCustomer",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 370,
+      "line": 385,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, input: CustomerDetailsInput & { readonly address?: CustomerAddressInput | null }): Promise<StoreCustomer>",
       "summary": "Adds a customer by hand (screen 20's \"Add customer\"), with a first address if given.",
       "params": [
@@ -20218,7 +20220,7 @@
       "name": "deleteCustomerAddress",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 548,
+      "line": 654,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, addressId: string): Promise<StoreCustomer>",
       "summary": "Deletes one of a customer's addresses from the admin.",
       "params": [
@@ -20340,7 +20342,7 @@
       "name": "findStoreCustomer",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 307,
+      "line": 322,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, customerId: string): Promise<StoreCustomer>",
       "summary": "Reads one of the store's customers (screen 21).",
       "params": [
@@ -20405,7 +20407,7 @@
       "name": "listStoreCustomers",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 166,
+      "line": 179,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: CustomerListQuery = {}): Promise<CustomerListPage>",
       "summary": "Lists the store's customers (screen 20): searched, sorted, a page at a time, with how many match and how many the store has.",
       "params": [
@@ -20700,7 +20702,7 @@
       "name": "registerCustomersGraphql",
       "module": "customers",
       "file": "packages/core/src/modules/customers/graphql.ts",
-      "line": 190,
+      "line": 223,
       "signature": "(): void",
       "summary": "Adds the customers' queries and mutations to the schema.",
       "params": [],
@@ -20760,9 +20762,9 @@
       "name": "saveCustomerAddress",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 519,
+      "line": 622,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<StoreCustomer>",
-      "summary": "Saves one of a customer's addresses from the admin.",
+      "summary": "Saves one of a customer's addresses from the admin. A member whose role hides customers' contact keeps a changed address's phone as stored (P4-11).",
       "params": [
         {
           "name": "client",
@@ -20949,9 +20951,9 @@
       "name": "updateStoreCustomer",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 404,
+      "line": 422,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, input: CustomerDetailsInput): Promise<StoreCustomer>",
-      "summary": "Changes a customer's details.",
+      "summary": "Changes a customer's details. A member whose role hides customers' contact (P4-11) keeps the phone and email as they are: left out, or sent back as shown (masked), they stay; a different one is refused.",
       "params": [
         {
           "name": "client",
@@ -20976,7 +20978,7 @@
       ],
       "returns": "The customer.",
       "throws": [
-        "CustomerError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` naming the field."
+        "CustomerError `NOT_FOUND`, `FORBIDDEN` (also naming `phone` or `email` changed under the limit), `VALIDATION` naming the field."
       ],
       "see": [],
       "calls": [
@@ -20991,7 +20993,7 @@
       "name": "writeCustomerAddress",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 435,
+      "line": 537,
       "signature": "(tx: TenantTransaction, storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<void>",
       "summary": "Saves one of a customer's addresses, new or changed: the default one stays alone as the default, and a customer's first address is the default. Shared by the admin and the shopper's own account.",
       "params": [
@@ -29909,7 +29911,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "customers.sendCustomerSignInCode"
+        "customers.sendCustomerSignInCode",
+        "permissions.maskCustomerContact"
       ]
     },
     {
@@ -29932,7 +29935,8 @@
       "calls": [],
       "calledBy": [
         "customers.sendCustomerSignInCode",
-        "orders.readOrderByTrackingToken"
+        "orders.readOrderByTrackingToken",
+        "permissions.maskCustomerContact"
       ]
     },
     {
@@ -33733,7 +33737,7 @@
       "name": "addOrderNote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 814,
+      "line": 820,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, note: string): Promise<StoreOrder>",
       "summary": "Writes a team note in an order's timeline; the shopper never sees it.",
       "params": [
@@ -33992,7 +33996,7 @@
       "name": "cancelExpiredOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 848,
+      "line": 854,
       "signature": "(client: DatabaseClient): Promise<number>",
       "summary": "Cancels the orders whose time ran out, across stores (P4-06): cash-on-delivery orders not confirmed within the store's hours, transfers not paid within its days. Each is cancelled in its own store's context, so one failing leaves the others; one confirmed or paid in the meantime is left as it is.",
       "params": [
@@ -34019,7 +34023,7 @@
       "name": "cancelOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 787,
+      "line": 793,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, reason: string): Promise<StoreOrder>",
       "summary": "Cancels one of the store's orders with a reason; its reserved units go back on sale.",
       "params": [
@@ -34114,7 +34118,7 @@
       "name": "collectStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 423,
+      "line": 428,
       "signature": "(tx: TenantTransaction, orderId: string): Promise<StoreOrder>",
       "summary": "Reads an order with its lines and timeline (oldest event first).",
       "params": [
@@ -34153,7 +34157,7 @@
       "name": "confirmOrderManually",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 698,
+      "line": 704,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Confirms a cash-on-delivery order by hand, without the shopper's code (after a call), and drops the code it was waiting for.",
       "params": [
@@ -34563,7 +34567,7 @@
       "name": "findStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 581,
+      "line": 587,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Reads one of the store's orders with its lines and timeline (screen 17).",
       "params": [
@@ -34748,7 +34752,7 @@
       "name": "listStoreOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 330,
+      "line": 334,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: OrderListQuery = {}): Promise<OrderListPage>",
       "summary": "Lists the store's orders, newest first: a tab (all, to confirm, unpaid, cancelled), a search by number, name, phone or email, a way to pay and a date range, a page at a time, with each tab's count under the same search and filters.",
       "params": [
@@ -34872,7 +34876,7 @@
       "name": "markOrderPaid",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 666,
+      "line": 672,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Marks a bank-transfer order paid once the money arrived: it becomes paid and confirmed, and `order.paid` is recorded.",
       "params": [
@@ -35150,7 +35154,7 @@
       "name": "registerOrdersGraphql",
       "module": "orders",
       "file": "packages/core/src/modules/orders/graphql.ts",
-      "line": 250,
+      "line": 263,
       "signature": "(): void",
       "summary": "Adds the orders' queries and mutations to the schema.",
       "params": [],
@@ -35263,7 +35267,7 @@
       "name": "requireOrdersAccess",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 265,
+      "line": 269,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope['context']>",
       "summary": "Checks the person's access to the store's orders.",
       "params": [
@@ -35317,7 +35321,7 @@
       "name": "resolveOrderAreaScope",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 241,
+      "line": 245,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, area: 'orders' | 'refunds', required: RequiredAccess): Promise<StoreAreaScope>",
       "summary": "Checks the person's access to an area of the store's orders: the orders themselves, or their refunds (P4-07b), and returns it with the person's role limits.",
       "params": [
@@ -35482,7 +35486,7 @@
       "name": "startOrderExpiryChecker",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 881,
+      "line": 887,
       "signature": "(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>",
       "summary": "Runs `cancelExpiredOrders` now and then every minute until stopped; a failed run is logged and the next one tries again. Stopping waits for a run in progress.",
       "params": [
@@ -35548,11 +35552,90 @@
       ]
     },
     {
+      "id": "permissions.applyContactLimit",
+      "name": "applyContactLimit",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 948,
+      "signature": "(access: EffectiveAccess, contact: T): T",
+      "summary": "Masks a customer's contact for a role whose limits hide it (P4-11). The admin's reads call it; the worker and the storefront read the contact whole through their own services.",
+      "params": [
+        {
+          "name": "access",
+          "description": "The member's access in the store."
+        },
+        {
+          "name": "contact",
+          "description": "What holds the contact."
+        }
+      ],
+      "returns": "The same, masked when the limit applies.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isCustomerContactHidden",
+          "reason": "when it applies."
+        },
+        {
+          "target": "maskCustomerContact",
+          "reason": "the mask."
+        }
+      ],
+      "calls": [
+        "permissions.isCustomerContactHidden",
+        "permissions.maskCustomerContact"
+      ],
+      "calledBy": [
+        "cart.listStoreCartCheckouts",
+        "cart.sendCartReminderByHand"
+      ]
+    },
+    {
+      "id": "permissions.applyViewerContactLimit",
+      "name": "applyViewerContactLimit",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/graphql.ts",
+      "line": 91,
+      "signature": "(context: GraphqlContext, storeId: string, contact: T): Promise<T>",
+      "summary": "Masks a customer's contact for the member asking when their role hides it: the admin's order, return, customer and checkout fields resolve their phone and email through it, so every query and action answers the same way.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request."
+        },
+        {
+          "name": "storeId",
+          "description": "The store the record belongs to."
+        },
+        {
+          "name": "contact",
+          "description": "The record, or its address."
+        }
+      ],
+      "returns": "The same, masked when the limit applies.",
+      "throws": [],
+      "see": [
+        {
+          "target": "isViewerContactHidden",
+          "reason": "when it applies."
+        },
+        {
+          "target": "maskCustomerContact",
+          "reason": "the mask."
+        }
+      ],
+      "calls": [
+        "permissions.isViewerContactHidden",
+        "permissions.maskCustomerContact"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "permissions.assignStoreRole",
       "name": "assignStoreRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 579,
+      "line": 580,
       "signature": "(client: DatabaseClient, userId: string, { storeId, memberUserId, roleId }: StoreRoleAssignment): Promise<void>",
       "summary": "Gives a member a role in a store, replacing any role they held there.",
       "params": [
@@ -35590,7 +35673,7 @@
       "name": "checkRoleGrantable",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 540,
+      "line": 541,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, roleId: string): Promise<GrantableRole>",
       "summary": "Checks the person may hand out a role in a store: \"settings: edit\" there, the role is the account's, and it grants nothing beyond their own access there.",
       "params": [
@@ -35639,7 +35722,7 @@
       "name": "createAccessEvaluator",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 793,
+      "line": 794,
       "signature": "(client: DatabaseClient, userId: string): AccessEvaluator",
       "summary": "Creates the evaluator for one request (a new one per request, so role changes apply to the next request, never mid-way through one).",
       "params": [
@@ -35682,7 +35765,7 @@
       "name": "createRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 414,
+      "line": 415,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, input: RoleInput): Promise<Role>",
       "summary": "Creates a custom role (screen 85 \"New role\" and \"Duplicate\").",
       "params": [
@@ -35719,7 +35802,7 @@
       "name": "deleteRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 488,
+      "line": 489,
       "signature": "(client: DatabaseClient, userId: string, roleId: string): Promise<Role>",
       "summary": "Deletes a custom role that nobody holds.",
       "params": [
@@ -35751,7 +35834,7 @@
       "name": "filterVisibleStoreIds",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 831,
+      "line": 832,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, storeIds: readonly string[]): Promise<string[]>",
       "summary": "Lists the stores a person can see in an account: all for an owner, otherwise those where they hold a role.",
       "params": [
@@ -35811,7 +35894,7 @@
       "name": "findTemplateRoleId",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 740,
+      "line": 741,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, template: RoleTemplate): Promise<string>",
       "summary": "Finds an account's role made from a template, seeding the templates first if needed (ownership transfer gives the previous owner the Admin role everywhere).",
       "params": [
@@ -35884,11 +35967,59 @@
       ]
     },
     {
+      "id": "permissions.isCustomerContactHidden",
+      "name": "isCustomerContactHidden",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 917,
+      "signature": "(access: EffectiveAccess): boolean",
+      "summary": "Whether a member's role shows customers' contact masked (\"hide customer contact\", screen 85); never for the owner.",
+      "params": [
+        {
+          "name": "access",
+          "description": "The member's access in the store."
+        }
+      ],
+      "returns": "Whether to mask.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "permissions.applyContactLimit"
+      ]
+    },
+    {
+      "id": "permissions.isViewerContactHidden",
+      "name": "isViewerContactHidden",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/graphql.ts",
+      "line": 70,
+      "signature": "(context: GraphqlContext, storeId: string): Promise<boolean>",
+      "summary": "Whether the member asking sees a store's customers' phone and email masked: their role's \"hide customer contact\" limit, never the owner (P4-11). Read from the request's access, answered once per store. Masked when no access answer is found.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Whether to mask.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "permissions.applyViewerContactLimit"
+      ]
+    },
+    {
       "id": "permissions.listAccountRoleAssignments",
       "name": "listAccountRoleAssignments",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 689,
+      "line": 690,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<AccountRoleAssignment[]>",
       "summary": "Lists every store role held in an account. The caller checks the asker may see the team.",
       "params": [
@@ -35926,7 +36057,7 @@
       "name": "listAccountRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 355,
+      "line": 356,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<{ roles: RoleSummary[]; ownerCount: number }>",
       "summary": "Lists an account's roles (templates seeded on first use) with their member counts.",
       "params": [
@@ -35959,7 +36090,7 @@
       "name": "listAccountRolesById",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 715,
+      "line": 716,
       "signature": "(client: DatabaseClient, accountId: string, roleIds: readonly string[]): Promise<Role[]>",
       "summary": "Reads some of an account's roles in the account's context (an invitation's preview and email, before the reader is a member). The caller has proven the link to the account.",
       "params": [
@@ -35997,7 +36128,7 @@
       "name": "listAreaPermissions",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 65,
+      "line": 103,
       "signature": "(permissions: PermissionSet): (AreaGrant & { area: PermissionArea })[]",
       "summary": "Lists a permission set as matrix rows, in the catalog's order.",
       "params": [
@@ -36011,6 +36142,41 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "permissions.maskCustomerContact",
+      "name": "maskCustomerContact",
+      "module": "permissions",
+      "file": "packages/core/src/modules/permissions/service.ts",
+      "line": 930,
+      "signature": "(contact: T): T",
+      "summary": "Masks a customer's phone and email: `+962•••••4567`, `r•••@example.com`; the rest stays as it is.",
+      "params": [
+        {
+          "name": "contact",
+          "description": "What holds the contact (an order, a customer, an address…)."
+        }
+      ],
+      "returns": "The same, masked.",
+      "throws": [],
+      "see": [
+        {
+          "target": "maskPhoneNumber",
+          "reason": "the phone's mask."
+        },
+        {
+          "target": "maskEmailAddress",
+          "reason": "the email's mask."
+        }
+      ],
+      "calls": [
+        "notifications.maskEmailAddress",
+        "notifications.maskPhoneNumber"
+      ],
+      "calledBy": [
+        "permissions.applyContactLimit",
+        "permissions.applyViewerContactLimit"
+      ]
     },
     {
       "id": "permissions.mergePermissions",
@@ -36059,7 +36225,7 @@
       "name": "registerPermissionGraphql",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 261,
+      "line": 299,
       "signature": "(): readonly string[]",
       "summary": "Marks the permissions module's GraphQL types as registered (importing this file adds them).",
       "params": [],
@@ -36076,7 +36242,7 @@
       "name": "removeMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 662,
+      "line": 663,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>",
       "summary": "Takes away every store role a member holds in an account (removal from the team).",
       "params": [
@@ -36117,7 +36283,7 @@
       "name": "replaceMemberStoreRoles",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 622,
+      "line": 623,
       "signature": "(client: DatabaseClient, { accountId, actorUserId, memberUserId, storeIds, assignments }: MemberStoreRoles): Promise<void>",
       "summary": "Sets a member's roles in some stores of an account: listed ones are given (replacing the role held there), others among `storeIds` are taken away, stores outside are untouched. The caller has checked the right to do so (`checkRoleGrantable` per store).",
       "params": [
@@ -36153,7 +36319,7 @@
       "name": "resolveAccountAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 202,
+      "line": 203,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions across an account: everything for an owner, otherwise the most their store roles allow.",
       "params": [
@@ -36195,7 +36361,7 @@
       "name": "resolveStoreAccess",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 240,
+      "line": 241,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, readMember?: MemberLookup): Promise<EffectiveAccess | null>",
       "summary": "The person's effective permissions in one store: everything for an account owner, otherwise their role there. No role there means no access, and the store reads as missing.",
       "params": [
@@ -36240,7 +36406,7 @@
       "name": "resolveStoreAreaReach",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 878,
+      "line": 879,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, area: PermissionArea, required: RequiredAccess): Promise<StoreAreaReach | null>",
       "summary": "Lists the stores of an account where a person reaches an area at a level: every store for an owner, otherwise the stores whose role grants it. Account-wide screens (shared warehouses, P2-07) show and change a store's data only within this reach.",
       "params": [
@@ -36286,7 +36452,7 @@
       "name": "resolveStoreAreaScope",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 294,
+      "line": 295,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, area: PermissionArea, required: RequiredAccess): Promise<StoreAreaScope | StoreAreaRefusal>",
       "summary": "Checks the person may work in one area of a store, the shared first step of every store service (catalog, media…): the store is theirs, their role reaches the area, and a write is not to an archived store. Each module turns a refusal into its own error.",
       "params": [
@@ -36340,7 +36506,7 @@
       "name": "updateRole",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/service.ts",
-      "line": 449,
+      "line": 450,
       "signature": "(client: DatabaseClient, userId: string, roleId: string, input: RoleInput): Promise<Role>",
       "summary": "Saves a role's name, grants and limits (screen 85 \"Save role\"); applies to the next request of everyone holding it.",
       "params": [
@@ -44062,6 +44228,7 @@
       "db",
       "events",
       "online-store",
+      "permissions",
       "shipping",
       "stores"
     ],
@@ -44208,6 +44375,7 @@
       "accounts",
       "core",
       "db",
+      "notifications",
       "stores"
     ],
     "registry": [],

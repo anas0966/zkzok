@@ -123,7 +123,7 @@ The dialog to add or change one of a customer's addresses; the country decides w
 AddressDialog({ customer, address, pending, refusedField, onClose, onSubmit, }: CustomerDialogBase<CustomerAddressWrite> & { readonly customer: CustomerRecord; readonly address: CustomerAddressRecord | null; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/customer-dialogs.tsx:197`
+- **File:** `apps/admin/src/customer-dialogs.tsx:211`
 - **Param `props`:** The customer, the address to change (none to add one), and the save.
 - **Param `props.customer`:** The customer, for the new address's name and phone.
 - **Param `props.address`:** The address, or `null` to add one.
@@ -7179,7 +7179,7 @@ useCustomerMutation(storeId: string, onSaved: (customer: CustomerRecord) => void
 }
 ```
 
-- **File:** `apps/admin/src/customer-dialogs.tsx:364`
+- **File:** `apps/admin/src/customer-dialogs.tsx:387`
 - **Param `storeId`:** The store.
 - **Param `onSaved`:** Runs with the customer once saved (closes the dialog, opens the page).
 - **Returns:** The mutation, and the field a refusal named.

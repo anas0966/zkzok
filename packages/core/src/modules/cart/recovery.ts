@@ -10,6 +10,7 @@ import { and, count, desc, eq, gte, isNotNull, isNull, lt, or, sql, sum } from '
 import { z } from 'zod';
 import { parseServiceInput } from '../../errors.ts';
 import {
+  applyContactLimit,
   resolveStoreAreaScope,
   type PermissionArea,
   type RequiredAccess,
@@ -154,7 +155,7 @@ function describeStoreCartCheckout(
 
 /**
  * Lists a page of the store's started checkouts, newest first (screen 63). A role whose
- * limits hide customers' contact gets no email or phone.
+ * limits hide customers' contact gets the email and phone masked (P4-11).
  *
  * @param client - The database client.
  * @param userId - Who asks (orders: view).
@@ -185,13 +186,10 @@ export async function listStoreCartCheckouts(
       .orderBy(desc(cartCheckouts.createdAt), desc(cartCheckouts.number))
       .limit(CART_CHECKOUT_PAGE_SIZE)
       .offset((wanted - 1) * CART_CHECKOUT_PAGE_SIZE);
-    // A role that hides customers' contact sees names only.
-    const hidden = scope.access.limits.hideCustomerContact;
     return {
       items: rows.map((row) =>
         describeStoreCartCheckout({
-          ...row.checkout,
-          ...(hidden ? { email: null, phone: null } : {}),
+          ...applyContactLimit(scope.access, row.checkout),
           cartLive: row.cartLive,
         }),
       ),
@@ -327,7 +325,7 @@ export async function sendCartReminderByHand(
   return runInTenantContext(client, scope.context, async (tx) => {
     const [row] = await tx.select().from(cartCheckouts).where(eq(cartCheckouts.id, checkoutId));
     if (!row) throw new CartError('NOT_FOUND');
-    return describeStoreCartCheckout({ ...row, cartLive: true });
+    return describeStoreCartCheckout({ ...applyContactLimit(scope.access, row), cartLive: true });
   });
 }
 

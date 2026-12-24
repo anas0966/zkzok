@@ -27,7 +27,7 @@ export type CustomerListRow = CustomerListRecord['items'][number];
 const CUSTOMER_FIELDS = parseGraphql(`
   fragment CustomerFields on StoreCustomer {
     id firstName lastName phone email locale ordersCount totalSpent lastOrderAt
-    marketingConsent createdAt
+    marketingConsent createdAt contactHidden
     addresses {
       id label isDefault
       address {

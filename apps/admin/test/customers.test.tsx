@@ -120,6 +120,37 @@ describe('a customer (21)', () => {
     ]);
   });
 
+  it('locks the masked phone and email for a role that hides them, and saves without them', async () => {
+    fakeCustomers.customers = [
+      buildFakeCustomer(1, {
+        phone: '+962•••••0001',
+        email: 'a•••@example.com',
+        contactHidden: true,
+      }),
+    ];
+    renderAdmin(`${CUSTOMERS}/customer-1`);
+    expect(await screen.findByText('a•••@example.com')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const details = await screen.findByRole('dialog');
+    expect(within(details).getByLabelText('Phone')).toBeDisabled();
+    expect(within(details).getByLabelText('Email')).toBeDisabled();
+    expect(
+      within(details).getAllByText('Hidden for your role: it can’t be changed here.'),
+    ).toHaveLength(2);
+    const last = within(details).getByLabelText('Last name');
+    await userEvent.clear(last);
+    await userEvent.type(last, 'Odeh');
+    await userEvent.click(within(details).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('heading', { name: 'Ahmad Odeh' })).toBeInTheDocument();
+    const sent = fakeCustomers.inputs.at(-1) ?? {};
+    expect(sent).not.toHaveProperty('phone');
+    expect(sent).not.toHaveProperty('email');
+    // A new address does not copy the masked phone.
+    await userEvent.click(screen.getByRole('button', { name: 'Add address' }));
+    const address = await screen.findByRole('dialog');
+    expect(within(address).getByLabelText('Phone (optional)')).toHaveValue('');
+  });
+
   it('shows a viewer the customer without changes, and links an order to its customer', async () => {
     fakeCatalog.level = 'view';
     fakeCustomers.customers = [buildFakeCustomer(1)];

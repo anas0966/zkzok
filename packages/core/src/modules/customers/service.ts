@@ -11,7 +11,12 @@ import { and, asc, count, desc, eq, ilike, ne, or, sql, type SQL } from 'drizzle
 import { z } from 'zod';
 import { isUniqueViolation } from '../../errors.ts';
 import { matchSearchText } from '../catalog/index.ts';
-import { resolveStoreAreaScope, type RequiredAccess } from '../permissions/index.ts';
+import {
+  isCustomerContactHidden,
+  maskCustomerContact,
+  resolveStoreAreaScope,
+  type RequiredAccess,
+} from '../permissions/index.ts';
 import { CustomerError } from './errors.ts';
 import {
   MAX_ADDRESS_LABEL_LENGTH,
@@ -42,6 +47,8 @@ export type CustomerListQuery = z.input<typeof LIST_QUERY>;
 /** A customer row (screen 20). */
 export interface CustomerListItem {
   readonly id: string;
+  /** Its store (the admin's contact limit is read per store, P4-11). */
+  readonly storeId: string;
   readonly firstName: string;
   readonly lastName: string;
   /** None for a shopper who signed in by email only (P4-08c). */
@@ -118,12 +125,18 @@ async function requireCustomersAccess(
   userId: string,
   storeId: string,
   required: RequiredAccess,
-): Promise<{ readonly userId: string; readonly accountId: string; readonly storeId: string }> {
+): Promise<{
+  readonly userId: string;
+  readonly accountId: string;
+  readonly storeId: string;
+  /** Whether the member's role hides customers' contact (P4-11). */
+  readonly contactHidden: boolean;
+}> {
   const scope = await resolveStoreAreaScope(client, userId, storeId, 'customers', required);
   if (typeof scope === 'string') {
     throw new CustomerError(scope === 'ARCHIVED' ? 'INVALID_STATE' : scope);
   }
-  return scope.context;
+  return { ...scope.context, contactHidden: isCustomerContactHidden(scope.access) };
 }
 
 /**
@@ -197,6 +210,7 @@ export async function listStoreCustomers(
     return {
       items: rows.map(({ customer, address }) => ({
         id: customer.id,
+        storeId,
         firstName: customer.firstName,
         lastName: customer.lastName,
         phone: customer.phone,
@@ -244,6 +258,7 @@ export async function collectOwnCustomer(
     .orderBy(desc(customerAddresses.isDefault), asc(customerAddresses.createdAt));
   return {
     id: customer.id,
+    storeId: customer.storeId,
     firstName: customer.firstName,
     lastName: customer.lastName,
     phone: customer.phone,
@@ -331,7 +346,7 @@ async function runCustomerChange(
   member: CustomerMember,
   storeId: string,
   customerId: string | null,
-  change: (tx: TenantTransaction) => Promise<string>,
+  change: (tx: TenantTransaction, scope: { readonly contactHidden: boolean }) => Promise<string>,
 ): Promise<StoreCustomer> {
   const context = await requireCustomersAccess(client, member.userId, storeId, 'edit');
   if (customerId !== null && !z.uuid().safeParse(customerId).success) {
@@ -347,7 +362,7 @@ async function runCustomerChange(
           .for('update');
         if (!found) throw new CustomerError('NOT_FOUND');
       }
-      return collectStoreCustomer(tx, await change(tx));
+      return collectStoreCustomer(tx, await change(tx, context));
     });
   } catch (error) {
     if (isUniqueViolation(error, 'customers_store_phone_unique')) {
@@ -391,7 +406,9 @@ export async function createStoreCustomer(
 }
 
 /**
- * Changes a customer's details.
+ * Changes a customer's details. A member whose role hides customers' contact (P4-11) keeps
+ * the phone and email as they are: left out, or sent back as shown (masked), they stay; a
+ * different one is refused.
  *
  * @param client - The database client.
  * @param member - Who changes them (needs customers: edit).
@@ -399,7 +416,8 @@ export async function createStoreCustomer(
  * @param customerId - The customer.
  * @param input - The details.
  * @returns The customer.
- * @throws CustomerError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` naming the field.
+ * @throws CustomerError `NOT_FOUND`, `FORBIDDEN` (also naming `phone` or `email` changed under
+ *   the limit), `VALIDATION` naming the field.
  */
 export async function updateStoreCustomer(
   client: DatabaseClient,
@@ -408,14 +426,98 @@ export async function updateStoreCustomer(
   customerId: string,
   input: CustomerDetailsInput,
 ): Promise<StoreCustomer> {
-  const details = parseCustomerDetails(input);
-  return runCustomerChange(client, member, storeId, customerId, async (tx) => {
+  return runCustomerChange(client, member, storeId, customerId, async (tx, { contactHidden }) => {
+    const details = parseCustomerDetails(
+      contactHidden ? await applyHiddenCustomerContact(tx, customerId, input) : input,
+    );
     await tx
       .update(customers)
       .set({ ...details, updatedAt: new Date() })
       .where(eq(customers.id, customerId));
     return customerId;
   });
+}
+
+/**
+ * Reads the value a member whose role hides customers' contact may leave in a field: the
+ * stored one, when the field was left out or sent back as shown (masked) or unchanged.
+ *
+ * @param field - `phone` or `email`.
+ * @param sent - What was sent.
+ * @param kept - What is stored.
+ * @returns The stored value.
+ * @throws CustomerError `FORBIDDEN` naming the field, for a different value.
+ */
+function readUnchangedContact(
+  field: 'phone' | 'email',
+  sent: string | null | undefined,
+  kept: string | null,
+): string | null {
+  const shown = maskCustomerContact({ [field]: kept })[field] ?? null;
+  if (sent !== undefined && sent !== kept && sent !== shown) {
+    throw new CustomerError('FORBIDDEN', field);
+  }
+  return kept;
+}
+
+/**
+ * Keeps a customer's stored phone and email in a change by a member whose role hides them
+ * (P4-11).
+ *
+ * @param tx - The store's transaction (the customer locked).
+ * @param customerId - The customer.
+ * @param input - The details sent.
+ * @returns The details with the stored phone and email.
+ * @throws CustomerError `FORBIDDEN` naming `phone` or `email`.
+ * @see readUnchangedContact - each field.
+ */
+async function applyHiddenCustomerContact(
+  tx: TenantTransaction,
+  customerId: string,
+  input: CustomerDetailsInput,
+): Promise<CustomerDetailsInput> {
+  const [stored] = await tx
+    .select({ phone: customers.phone, email: customers.email })
+    .from(customers)
+    .where(eq(customers.id, customerId));
+  return {
+    ...input,
+    phone: readUnchangedContact('phone', input.phone, stored?.phone ?? null),
+    email: readUnchangedContact('email', input.email, stored?.email ?? null),
+  };
+}
+
+/**
+ * Keeps an address's stored phone in a change by a member whose role hides customers'
+ * contact (P4-11); a new address takes the phone typed.
+ *
+ * @param tx - The store's transaction (the customer locked).
+ * @param customerId - The customer.
+ * @param addressId - The address changed, or `null` for a new one.
+ * @param input - The address sent.
+ * @returns The address with its stored phone.
+ * @throws CustomerError `FORBIDDEN` naming `phone`.
+ * @see readUnchangedContact - the phone.
+ */
+async function applyHiddenAddressPhone(
+  tx: TenantTransaction,
+  customerId: string,
+  addressId: string | null,
+  input: CustomerAddressWrite,
+): Promise<CustomerAddressWrite> {
+  if (addressId === null) return input;
+  const [stored] = await tx
+    .select({ address: customerAddresses.address })
+    .from(customerAddresses)
+    .where(and(eq(customerAddresses.id, addressId), eq(customerAddresses.customerId, customerId)));
+  if (!stored) return input;
+  return {
+    ...input,
+    address: {
+      ...input.address,
+      phone: readUnchangedContact('phone', input.address.phone, stored.address.phone),
+    },
+  };
 }
 
 /**
@@ -504,7 +606,8 @@ export async function applyCustomerAddressDeletion(
 }
 
 /**
- * Saves one of a customer's addresses from the admin.
+ * Saves one of a customer's addresses from the admin. A member whose role hides customers'
+ * contact keeps a changed address's phone as stored (P4-11).
  *
  * @param client - The database client.
  * @param member - Who saves it (needs customers: edit).
@@ -527,8 +630,11 @@ export async function saveCustomerAddress(
   if (addressId !== null && !z.uuid().safeParse(addressId).success) {
     throw new CustomerError('NOT_FOUND');
   }
-  return runCustomerChange(client, member, storeId, customerId, async (tx) => {
-    await writeCustomerAddress(tx, storeId, customerId, addressId, input);
+  return runCustomerChange(client, member, storeId, customerId, async (tx, { contactHidden }) => {
+    const address = contactHidden
+      ? await applyHiddenAddressPhone(tx, customerId, addressId, input)
+      : input;
+    await writeCustomerAddress(tx, storeId, customerId, addressId, address);
     return customerId;
   });
 }

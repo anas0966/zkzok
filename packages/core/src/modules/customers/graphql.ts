@@ -11,6 +11,7 @@ import {
   rethrowAsGraphqlError,
   type GraphqlContext,
 } from '../../graphql/builder.ts';
+import { applyViewerContactLimit, isViewerContactHidden } from '../permissions/index.ts';
 import { runStoreAudited, type StoreAuditEntry } from '../stores/index.ts';
 import type { CustomerAddress, CustomerAddressInput, CustomerDetailsInput } from './rules.ts';
 import {
@@ -31,14 +32,33 @@ import {
 
 const CustomerSortEnum = builder.enumType('CustomerSort', { values: CUSTOMER_SORTS });
 
+/**
+ * Builds the resolver of a customer's phone or email for the member asking: masked when their
+ * role hides customers' contact (P4-11).
+ *
+ * @param field - `phone` or `email`.
+ * @returns The resolver.
+ * @see applyViewerContactLimit - the mask.
+ */
+function readViewerCustomerContact(
+  field: 'phone' | 'email',
+): (
+  row: Pick<CustomerListItem, 'storeId' | 'phone' | 'email'>,
+  args: unknown,
+  context: GraphqlContext,
+) => Promise<string | null> {
+  return async (row, _args, context) =>
+    (await applyViewerContactLimit(context, row.storeId, row))[field];
+}
+
 const CustomerListItemType = builder.objectRef<CustomerListItem>('CustomerListItem').implement({
   description: 'A customer in the store’s list (screen 20).',
   fields: (t) => ({
     id: t.exposeID('id'),
     firstName: t.exposeString('firstName'),
     lastName: t.exposeString('lastName'),
-    phone: t.exposeString('phone', { nullable: true }),
-    email: t.exposeString('email', { nullable: true }),
+    phone: t.string({ nullable: true, resolve: readViewerCustomerContact('phone') }),
+    email: t.string({ nullable: true, resolve: readViewerCustomerContact('email') }),
     city: t.exposeString('city', { nullable: true }),
     country: t.exposeString('country', { nullable: true }),
     ordersCount: t.exposeInt('ordersCount'),
@@ -108,15 +128,28 @@ const StoreCustomerType = builder.objectRef<StoreCustomer>('StoreCustomer').impl
     id: t.exposeID('id'),
     firstName: t.exposeString('firstName'),
     lastName: t.exposeString('lastName'),
-    phone: t.exposeString('phone', { nullable: true }),
-    email: t.exposeString('email', { nullable: true }),
+    phone: t.string({ nullable: true, resolve: readViewerCustomerContact('phone') }),
+    email: t.string({ nullable: true, resolve: readViewerCustomerContact('email') }),
     locale: t.exposeString('locale', { nullable: true }),
     ordersCount: t.exposeInt('ordersCount'),
     totalSpent: t.expose('totalSpent', { type: 'MinorAmount' }),
     lastOrderAt: t.expose('lastOrderAt', { type: 'DateTime', nullable: true }),
     marketingConsent: t.exposeBoolean('marketingConsent'),
     createdAt: t.expose('createdAt', { type: 'DateTime' }),
-    addresses: t.field({ type: [CustomerAddressType], resolve: (row) => [...row.addresses] }),
+    addresses: t.field({
+      type: [CustomerAddressType],
+      resolve: (row, _args, context) =>
+        Promise.all(
+          row.addresses.map(async (entry) => ({
+            ...entry,
+            address: await applyViewerContactLimit(context, row.storeId, entry.address),
+          })),
+        ),
+    }),
+    contactHidden: t.boolean({
+      description: 'Whether the member sees the phone and email masked, and cannot change them.',
+      resolve: (row, _args, context) => isViewerContactHidden(context, row.storeId),
+    }),
     notes: t.field({ type: [CustomerNoteType], resolve: (row) => [...row.notes] }),
   }),
 });

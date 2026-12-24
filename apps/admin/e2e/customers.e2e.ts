@@ -6,18 +6,14 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
 import { ADMIN_URL, TEXT, matchMessage } from './session.ts';
-import { findOrderLink, openSellingStore, placeShopperOrder } from './shop-orders.ts';
+import { findOrderLink, openStoreWithOrder } from './shop-orders.ts';
 
 test('an order makes a customer, whom the owner finds, notes and gives an address', async ({
   page,
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
-  const { storeId, variantId } = await openSellingStore(page);
-  const number = await placeShopperOrder(page, storeId, variantId, {
-    firstName: 'Rana',
-    paymentMethod: 'cod',
-  });
+  const { storeId, number } = await openStoreWithOrder(page);
 
   // The list (20): the order's customer, found by name.
   await page.goto(`${ADMIN_URL}/s/${storeId}/customers`);

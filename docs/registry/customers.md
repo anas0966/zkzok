@@ -12,7 +12,7 @@ Writes a team note on a customer.
 addCustomerNote(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, body: string): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:572`
+- **File:** `packages/core/src/modules/customers/service.ts:678`
 - **Param `client`:** The database client.
 - **Param `member`:** Who writes it (needs customers: edit).
 - **Param `storeId`:** The store.
@@ -31,7 +31,7 @@ Deletes one of a customer's addresses; the oldest left becomes the default when 
 applyCustomerAddressDeletion(tx: TenantTransaction, customerId: string, addressId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:480`
+- **File:** `packages/core/src/modules/customers/service.ts:582`
 - **Param `tx`:** The store's transaction (the customer locked).
 - **Param `customerId`:** The customer.
 - **Param `addressId`:** The address.
@@ -67,7 +67,7 @@ Reads a customer with their addresses (the default first), without the team's no
 collectOwnCustomer(tx: TenantTransaction, customerId: string): Promise<OwnCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:233`
+- **File:** `packages/core/src/modules/customers/service.ts:247`
 - **Param `tx`:** The store's transaction.
 - **Param `customerId`:** The customer.
 - **Returns:** The customer.
@@ -83,7 +83,7 @@ Reads a customer with their addresses (the default first) and the team's notes (
 collectStoreCustomer(tx: TenantTransaction, customerId: string): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:276`
+- **File:** `packages/core/src/modules/customers/service.ts:291`
 - **Param `tx`:** The store's transaction.
 - **Param `customerId`:** The customer.
 - **Returns:** The customer.
@@ -120,7 +120,7 @@ Adds a customer by hand (screen 20's "Add customer"), with a first address if gi
 createStoreCustomer(client: DatabaseClient, member: CustomerMember, storeId: string, input: CustomerDetailsInput & { readonly address?: CustomerAddressInput | null }): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:370`
+- **File:** `packages/core/src/modules/customers/service.ts:385`
 - **Param `client`:** The database client.
 - **Param `member`:** Who adds them (needs customers: edit).
 - **Param `storeId`:** The store.
@@ -138,7 +138,7 @@ Deletes one of a customer's addresses from the admin.
 deleteCustomerAddress(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, addressId: string): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:548`
+- **File:** `packages/core/src/modules/customers/service.ts:654`
 - **Param `client`:** The database client.
 - **Param `member`:** Who deletes it (needs customers: edit).
 - **Param `storeId`:** The store.
@@ -193,7 +193,7 @@ Reads one of the store's customers (screen 21).
 findStoreCustomer(client: DatabaseClient, userId: string, storeId: string, customerId: string): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:307`
+- **File:** `packages/core/src/modules/customers/service.ts:322`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs customers: view).
 - **Param `storeId`:** The store.
@@ -226,7 +226,7 @@ Lists the store's customers (screen 20): searched, sorted, a page at a time, wit
 listStoreCustomers(client: DatabaseClient, userId: string, storeId: string, query: CustomerListQuery = {}): Promise<CustomerListPage>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:166`
+- **File:** `packages/core/src/modules/customers/service.ts:179`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs customers: view).
 - **Param `storeId`:** The store.
@@ -372,7 +372,7 @@ Adds the customers' queries and mutations to the schema.
 registerCustomersGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/customers/graphql.ts:190`
+- **File:** `packages/core/src/modules/customers/graphql.ts:223`
 - **Returns:** Nothing.
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`customers.addCustomerNote`](customers.md#addcustomernote), [`customers.createStoreCustomer`](customers.md#createstorecustomer), [`customers.deleteCustomerAddress`](customers.md#deletecustomeraddress), [`customers.findStoreCustomer`](customers.md#findstorecustomer), [`customers.listStoreCustomers`](customers.md#liststorecustomers), [`customers.saveCustomerAddress`](customers.md#savecustomeraddress), [`customers.updateStoreCustomer`](customers.md#updatestorecustomer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
@@ -395,13 +395,13 @@ revokeCustomerSession(client: DatabaseClient, storeId: string, token: string): P
 
 ### `saveCustomerAddress`
 
-Saves one of a customer's addresses from the admin.
+Saves one of a customer's addresses from the admin. A member whose role hides customers' contact keeps a changed address's phone as stored (P4-11).
 
 ```ts
 saveCustomerAddress(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:519`
+- **File:** `packages/core/src/modules/customers/service.ts:622`
 - **Param `client`:** The database client.
 - **Param `member`:** Who saves it (needs customers: edit).
 - **Param `storeId`:** The store.
@@ -474,20 +474,20 @@ sendCustomerSignInCode(deps: CustomerAccountDependencies, storeId: string, input
 
 ### `updateStoreCustomer`
 
-Changes a customer's details.
+Changes a customer's details. A member whose role hides customers' contact (P4-11) keeps the phone and email as they are: left out, or sent back as shown (masked), they stay; a different one is refused.
 
 ```ts
 updateStoreCustomer(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, input: CustomerDetailsInput): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:404`
+- **File:** `packages/core/src/modules/customers/service.ts:422`
 - **Param `client`:** The database client.
 - **Param `member`:** Who changes them (needs customers: edit).
 - **Param `storeId`:** The store.
 - **Param `customerId`:** The customer.
 - **Param `input`:** The details.
 - **Returns:** The customer.
-- **Throws:** CustomerError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION` naming the field.
+- **Throws:** CustomerError `NOT_FOUND`, `FORBIDDEN` (also naming `phone` or `email` changed under the limit), `VALIDATION` naming the field.
 - **Calls:** [`customers.parseCustomerDetails`](customers.md#parsecustomerdetails)
 - **Called by:** [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql)
 
@@ -499,7 +499,7 @@ Saves one of a customer's addresses, new or changed: the default one stays alone
 writeCustomerAddress(tx: TenantTransaction, storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:435`
+- **File:** `packages/core/src/modules/customers/service.ts:537`
 - **Param `tx`:** The store's transaction (the customer locked).
 - **Param `storeId`:** The store.
 - **Param `customerId`:** The customer.

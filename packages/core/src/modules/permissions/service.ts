@@ -37,6 +37,7 @@ import {
   type RoleTemplate,
 } from './catalog.ts';
 import { roles, storeRoleAssignments } from './schema.ts';
+import { maskEmailAddress, maskPhoneNumber } from '../notifications/rules.ts';
 
 /** A role as the services return it. */
 export type Role = typeof roles.$inferSelect;
@@ -898,4 +899,55 @@ export async function resolveStoreAreaReach(
     held.filter((row) => hasAccess(row.permissions[area], required)).map((row) => row.storeId),
   );
   return storeIds.size === 0 ? null : { context, all: false, storeIds };
+}
+
+/** Contact a limit may mask: an email and a phone, either absent. */
+interface LimitedContact {
+  readonly email?: string | null;
+  readonly phone?: string | null;
+}
+
+/**
+ * Whether a member's role shows customers' contact masked ("hide customer contact", screen
+ * 85); never for the owner.
+ *
+ * @param access - The member's access in the store.
+ * @returns Whether to mask.
+ */
+export function isCustomerContactHidden(access: EffectiveAccess): boolean {
+  return !access.isOwner && access.limits.hideCustomerContact;
+}
+
+/**
+ * Masks a customer's phone and email: `+962•••••4567`, `r•••@example.com`; the rest stays
+ * as it is.
+ *
+ * @param contact - What holds the contact (an order, a customer, an address…).
+ * @returns The same, masked.
+ * @see maskPhoneNumber - the phone's mask.
+ * @see maskEmailAddress - the email's mask.
+ */
+export function maskCustomerContact<T extends LimitedContact>(contact: T): T {
+  return {
+    ...contact,
+    ...(contact.email ? { email: maskEmailAddress(contact.email) } : {}),
+    ...(contact.phone ? { phone: maskPhoneNumber(contact.phone) } : {}),
+  };
+}
+
+/**
+ * Masks a customer's contact for a role whose limits hide it (P4-11). The admin's reads call
+ * it; the worker and the storefront read the contact whole through their own services.
+ *
+ * @param access - The member's access in the store.
+ * @param contact - What holds the contact.
+ * @returns The same, masked when the limit applies.
+ * @see isCustomerContactHidden - when it applies.
+ * @see maskCustomerContact - the mask.
+ */
+export function applyContactLimit<T extends LimitedContact>(
+  access: EffectiveAccess,
+  contact: T,
+): T {
+  return isCustomerContactHidden(access) ? maskCustomerContact(contact) : contact;
 }

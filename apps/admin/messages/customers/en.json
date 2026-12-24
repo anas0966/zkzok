@@ -85,5 +85,6 @@
   "addressDialog.save": "Save address",
   "addressDialog.deleteTitle": "Delete this address?",
   "addressDialog.deleteBody": "Orders already placed keep their address.",
-  "addressDialog.delete": "Delete address"
+  "addressDialog.delete": "Delete address",
+  "customerDialog.contactHidden": "Hidden for your role: it can’t be changed here."
 }

@@ -218,3 +218,22 @@ export async function openSellingStore(
   await prepareStoreSales(page, storeId);
   return { storeId, variantId: variantIds[0] ?? '' };
 }
+
+/**
+ * Opens a selling store as a new owner and places one cash-on-delivery order in it, by Rana.
+ *
+ * @param page - The new owner's page.
+ * @returns The store, the shirt's variant, and the order's number.
+ * @see openSellingStore - the store.
+ * @see placeShopperOrder - the order.
+ */
+export async function openStoreWithOrder(
+  page: Page,
+): Promise<{ storeId: string; variantId: string; number: number }> {
+  const { storeId, variantId } = await openSellingStore(page);
+  const number = await placeShopperOrder(page, storeId, variantId, {
+    firstName: 'Rana',
+    paymentMethod: 'cod',
+  });
+  return { storeId, variantId, number };
+}

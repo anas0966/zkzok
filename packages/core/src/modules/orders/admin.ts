@@ -94,6 +94,8 @@ export type OrderListQuery = z.input<typeof LIST_QUERY>;
 /** An order in the list. */
 export interface OrderListItem {
   readonly id: string;
+  /** Its store (P4-11). */
+  readonly storeId: string;
   readonly number: number;
   readonly createdAt: Date;
   readonly customerName: string;
@@ -129,6 +131,8 @@ export interface StoreOrderEvent {
 /** An order as the admin shows it (screen 17). */
 export interface StoreOrder {
   readonly id: string;
+  /** Its store (the admin's contact limit is read per store, P4-11). */
+  readonly storeId: string;
   readonly number: number;
   readonly status: OrderStatus;
   readonly paymentMethod: PaymentMethod;
@@ -376,6 +380,7 @@ export async function listStoreOrders(
     return {
       items: rows.map((row) => ({
         id: row.id,
+        storeId,
         number: row.number,
         createdAt: row.createdAt,
         customerName: `${row.shippingAddress.firstName} ${row.shippingAddress.lastName}`,
@@ -509,6 +514,7 @@ export async function collectStoreOrder(
     .orderBy(asc(orderEvents.createdAt), asc(orderEvents.id));
   return {
     id: order.id,
+    storeId: order.storeId,
     number: order.number,
     status: order.status,
     paymentMethod: order.paymentMethod,

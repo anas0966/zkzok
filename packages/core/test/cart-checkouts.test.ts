@@ -313,12 +313,12 @@ describe('the admin’s started checkouts (screen 63)', () => {
       bestChannelRecovered: 1,
     });
 
-    // An accountant reads names, not contact; cannot send; nor change the settings.
+    // An accountant reads names and masked contact; cannot send; nor change the settings.
     const accountant = await addMemberWithRole(own.owner, own.accountId, own.storeId, 'accountant');
     const seen = await listStoreCartCheckouts(client, accountant, own.storeId);
     expect(seen.items.map((item) => [item.email, item.phone])).toEqual([
-      [null, null],
-      [null, null],
+      [null, '+962•••••0333'],
+      ['f•••@example.com', null],
     ]);
     expect(
       await catchCartError(sendCartReminderByHand(client, accountant, own.storeId, first ?? '')),

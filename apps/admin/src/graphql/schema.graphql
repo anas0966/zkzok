@@ -2449,6 +2449,11 @@ A customer with their totals, addresses and the team’s notes (screen 21).
 """
 type StoreCustomer {
   addresses: [CustomerAddress!]!
+
+  """
+  Whether the member sees the phone and email masked, and cannot change them.
+  """
+  contactHidden: Boolean!
   createdAt: DateTime!
   email: String
   firstName: String!

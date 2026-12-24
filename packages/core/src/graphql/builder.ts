@@ -52,9 +52,13 @@ export interface GraphqlAccessEvaluator {
    * Access in a store, or `null` when the store is not theirs to see.
    *
    * @param storeId - The store.
-   * @returns Their permissions there.
+   * @returns Their permissions there, whether they own it, and their role's limits.
    */
-  store(storeId: string): Promise<{ readonly permissions: PermissionSet } | null>;
+  store(storeId: string): Promise<{
+    readonly permissions: PermissionSet;
+    readonly isOwner?: boolean;
+    readonly limits?: { readonly hideCustomerContact: boolean };
+  } | null>;
   /**
    * Access across an account, or `null` when not a member.
    *

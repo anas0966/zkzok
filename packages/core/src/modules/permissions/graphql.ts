@@ -10,6 +10,7 @@ import {
   readAuditOrigin,
   requireViewer,
   rethrowAsGraphqlError,
+  type GraphqlContext,
 } from '../../graphql/builder.ts';
 import { runAudited, type AuditAction } from '../audit/index.ts';
 import { AccountType } from '../accounts/index.ts';
@@ -26,6 +27,7 @@ import {
 import {
   createRole,
   deleteRole,
+  maskCustomerContact,
   listAccountRoles,
   updateRole,
   type Role,
@@ -55,6 +57,42 @@ const RoleLimitsType = builder.objectRef<RoleLimits>('RoleLimits').implement({
     refundApprovalThresholdUsd: t.exposeFloat('refundApprovalThresholdUsd', { nullable: true }),
   }),
 });
+
+/**
+ * Whether the member asking sees a store's customers' phone and email masked: their role's
+ * "hide customer contact" limit, never the owner (P4-11). Read from the request's access,
+ * answered once per store. Masked when no access answer is found.
+ *
+ * @param context - The request.
+ * @param storeId - The store.
+ * @returns Whether to mask.
+ */
+export async function isViewerContactHidden(
+  context: GraphqlContext,
+  storeId: string,
+): Promise<boolean> {
+  const access = context.access ? await context.access.store(storeId) : null;
+  if (!access) return true;
+  return access.isOwner !== true && access.limits?.hideCustomerContact === true;
+}
+
+/**
+ * Masks a customer's contact for the member asking when their role hides it: the admin's
+ * order, return, customer and checkout fields resolve their phone and email through it, so
+ * every query and action answers the same way.
+ *
+ * @param context - The request.
+ * @param storeId - The store the record belongs to.
+ * @param contact - The record, or its address.
+ * @returns The same, masked when the limit applies.
+ * @see isViewerContactHidden - when it applies.
+ * @see maskCustomerContact - the mask.
+ */
+export async function applyViewerContactLimit<
+  T extends { readonly email?: string | null; readonly phone?: string | null },
+>(context: GraphqlContext, storeId: string, contact: T): Promise<T> {
+  return (await isViewerContactHidden(context, storeId)) ? maskCustomerContact(contact) : contact;
+}
 
 /**
  * Lists a permission set as matrix rows, in the catalog's order.

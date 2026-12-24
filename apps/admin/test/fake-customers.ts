@@ -20,6 +20,8 @@ export interface FakeCustomer {
   lastOrderAt: string | null;
   marketingConsent: boolean;
   createdAt: string;
+  /** The member's role masks the contact (P4-11). */
+  contactHidden: boolean;
   addresses: { id: string; label: string | null; isDefault: boolean; address: FakeAddress }[];
   notes: { id: string; body: string; authorName: string | null; createdAt: string }[];
 }
@@ -50,6 +52,7 @@ export function buildFakeCustomer(index: number, change: Partial<FakeCustomer> =
     lastOrderAt: '2026-12-23T10:24:00.000Z',
     marketingConsent: true,
     createdAt: '2026-03-01T10:00:00.000Z',
+    contactHidden: false,
     addresses: [
       {
         id: `address-${String(index)}`,
@@ -171,8 +174,9 @@ export function answerCustomersGraphql(
       Object.assign(each, {
         firstName: readFakeText(input['firstName']),
         lastName: readFakeText(input['lastName']),
-        phone: readFakeText(input['phone']),
-        email: readFakeText(input['email']) || null,
+        // Left out (a role that hides the contact), the phone and email stay.
+        phone: 'phone' in input ? readFakeText(input['phone']) : each.phone,
+        email: 'email' in input ? readFakeText(input['email']) || null : each.email,
         marketingConsent: input['marketingConsent'] === true,
       });
     });

@@ -262,7 +262,6 @@
   "abandoned.view": "View",
   "abandoned.viewLabel": "View {checkout}",
   "abandoned.noName": "No name",
-  "abandoned.hidden": "Hidden for your role",
   "abandoned.empty": "No abandoned checkouts yet",
   "abandoned.emptyBody": "When a shopper leaves their email or phone at the checkout and doesn’t order, they appear here with their reminder.",
   "abandoned.pagination.label": "Abandoned checkout pages",

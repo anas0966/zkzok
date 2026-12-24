@@ -12,6 +12,7 @@ import {
   requireViewer,
   rethrowAsGraphqlError,
 } from '../../graphql/builder.ts';
+import { applyViewerContactLimit } from '../permissions/index.ts';
 import { runStoreAudited } from '../stores/index.ts';
 import {
   ORDER_LIST_TABS,
@@ -64,7 +65,10 @@ const OrderListItemType = builder.objectRef<OrderListItem>('OrderListItem').impl
     number: t.exposeInt('number'),
     createdAt: t.expose('createdAt', { type: 'DateTime' }),
     customerName: t.exposeString('customerName'),
-    phone: t.exposeString('phone'),
+    phone: t.string({
+      resolve: async (row, _args, context) =>
+        (await applyViewerContactLimit(context, row.storeId, { phone: row.phone })).phone,
+    }),
     currency: t.exposeString('currency'),
     total: t.expose('total', { type: 'MinorAmount' }),
     paymentMethod: t.expose('paymentMethod', { type: PaymentMethodEnum }),
@@ -202,11 +206,20 @@ const StoreOrderType = builder.objectRef<StoreOrder>('StoreOrder').implement({
     paymentStatus: t.expose('paymentStatus', { type: PaymentStatusEnum }),
     currency: t.exposeString('currency'),
     totals: t.field({ type: OrderTotalsType, resolve: (order) => order.totals }),
-    email: t.exposeString('email', { nullable: true }),
-    phone: t.exposeString('phone'),
+    // The contact, masked for a role that hides customers' contact (P4-11).
+    email: t.string({
+      nullable: true,
+      resolve: async (order, _args, context) =>
+        (await applyViewerContactLimit(context, order.storeId, { email: order.email })).email,
+    }),
+    phone: t.string({
+      resolve: async (order, _args, context) =>
+        (await applyViewerContactLimit(context, order.storeId, { phone: order.phone })).phone,
+    }),
     shippingAddress: t.field({
       type: CustomerAddressValueType,
-      resolve: (order) => order.shippingAddress,
+      resolve: (order, _args, context) =>
+        applyViewerContactLimit(context, order.storeId, order.shippingAddress),
     }),
     shippingRate: t.field({ type: OrderShippingRateType, resolve: (order) => order.shippingRate }),
     note: t.exposeString('note', { nullable: true }),
