@@ -24,6 +24,7 @@ import {
   loadInventoryCatalog,
   loadOnlineStoreCatalog,
   loadDomainsCatalog,
+  loadNotificationsCatalog,
   loadCustomersCatalog,
   loadOrdersCatalog,
   loadSalesCatalog,
@@ -205,6 +206,10 @@ const TaxesPage = lazyRouteComponent(
 const DomainsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadDomainsCatalog, import('./domains-page.tsx')),
   'DomainsPage',
+);
+const NotificationsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadNotificationsCatalog, import('./notifications-page.tsx')),
+  'NotificationsPage',
 );
 const RedirectsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./redirects-page.tsx')),
@@ -605,6 +610,8 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('settings/shipping', ShippingPage),
       createStoreSectionRoute('settings/taxes', TaxesPage),
       createStoreSectionRoute('settings/domains', DomainsPage),
+      // Its notifications (P4-09b, screen 47).
+      createStoreSectionRoute('settings/notifications', NotificationsPage),
     ]),
     createPageRoute('/profile', ProfilePage),
     createPageRoute('/more', MorePage),

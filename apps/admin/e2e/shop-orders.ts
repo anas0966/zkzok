@@ -55,16 +55,21 @@ export async function prepareStoreSales(page: Page, storeId: string): Promise<vo
  * @param page - Any page (for its request context).
  * @param storeId - The store.
  * @param variantId - The variant sold.
- * @param shopper - The customer's name and way to pay.
+ * @param shopper - The customer's name, way to pay and email.
  * @param shopper.firstName - Their first name.
  * @param shopper.paymentMethod - How they pay.
+ * @param shopper.email - Their email (a shared one when not given).
  * @returns The order's number.
  */
 export async function placeShopperOrder(
   page: Page,
   storeId: string,
   variantId: string,
-  shopper: { readonly firstName: string; readonly paymentMethod: 'cod' | 'bank_transfer' },
+  shopper: {
+    readonly firstName: string;
+    readonly paymentMethod: 'cod' | 'bank_transfer';
+    readonly email?: string;
+  },
 ): Promise<number> {
   const headers = {
     authorization: `Bearer ${process.env['STOREFRONT_API_TOKEN'] ?? ''}`,
@@ -86,7 +91,7 @@ export async function placeShopperOrder(
     // eslint-disable-next-line id-denylist -- Playwright's request option name.
     data: {
       idempotencyKey: `e2e-${String(randomInt(1e9))}-order-key`,
-      email: 'shopper@example.com',
+      email: shopper.email ?? 'shopper@example.com',
       phone: `+96279${String(randomInt(1e7)).padStart(7, '0')}`,
       firstName: shopper.firstName,
       lastName: 'Saleh',

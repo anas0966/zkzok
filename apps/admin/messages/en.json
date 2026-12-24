@@ -494,5 +494,6 @@
   "admin.settingsNav.payments": "Payments",
   "admin.settingsNav.checkout": "Checkout",
   "admin.settingsNav.shipping": "Shipping & delivery",
-  "admin.settingsNav.taxes": "Taxes & duties"
+  "admin.settingsNav.taxes": "Taxes & duties",
+  "admin.settingsNav.notifications": "Notifications"
 }

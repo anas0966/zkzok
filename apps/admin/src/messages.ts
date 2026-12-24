@@ -10,6 +10,7 @@ import type adminEn from '../messages/en.json';
 import type inventoryEn from '../messages/inventory/en.json';
 import type onlineStoreEn from '../messages/online-store/en.json';
 import type domainsEn from '../messages/domains/en.json';
+import type notificationsEn from '../messages/notifications/en.json';
 import type customersEn from '../messages/customers/en.json';
 import type ordersEn from '../messages/orders/en.json';
 import type salesEn from '../messages/sales/en.json';
@@ -105,6 +106,26 @@ export async function loadDomainsCatalog(locale: SupportedLocale): Promise<typeo
     locale === 'ar'
       ? await import('../messages/domains/ar.json')
       : await import('../messages/domains/en.json');
+  return messages.default;
+}
+
+/** The notifications screen's keys (screen 47, P4-09b), on top of the admin's. */
+export type NotificationsCatalog = AdminCatalog & typeof notificationsEn;
+
+/**
+ * Loads one language's notifications messages, with the screen's route (not the first page).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadDomainsCatalog - the domains'.
+ */
+export async function loadNotificationsCatalog(
+  locale: SupportedLocale,
+): Promise<typeof notificationsEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/notifications/ar.json')
+      : await import('../messages/notifications/en.json');
   return messages.default;
 }
 

@@ -11,6 +11,7 @@ import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
 import { answerSalesGraphql } from './fake-sales.ts';
 import { answerCustomersGraphql } from './fake-customers.ts';
+import { answerNotificationsGraphql } from './fake-notifications.ts';
 import { answerOrdersGraphql } from './fake-orders.ts';
 import { answerReturnsGraphql } from './fake-returns.ts';
 import { answerShippingGraphql } from './fake-shipping.ts';
@@ -83,6 +84,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
   // The customers screens (P4-08b), against the fake customers.
   const customers = answerCustomersGraphql(query, variables);
   if (customers) return customers;
+  // The notifications screen (P4-09b), against the fake settings.
+  const notifications = answerNotificationsGraphql(query, variables);
+  if (notifications) return notifications;
   // Fulfilment, returns and refunds (P4-07c), on the fake orders.
   const returns = answerReturnsGraphql(query, variables);
   if (returns) return returns;

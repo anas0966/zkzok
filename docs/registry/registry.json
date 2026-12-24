@@ -1189,6 +1189,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildNotificationsQueryKey",
+      "name": "buildNotificationsQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/notifications-api.ts",
+      "line": 93,
+      "signature": "(storeId: string, part: 'messages' | 'alerts'): unknown[]",
+      "summary": "The query key of a store's notification settings.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "part",
+          "description": "The messages, or the member's alerts."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildOnlineStoreQueryKey",
       "name": "buildOnlineStoreQueryKey",
       "module": "admin",
@@ -1855,7 +1879,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 338,
+      "line": 343,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2763,7 +2787,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 653,
+      "line": 660,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -5490,7 +5514,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 158,
+      "line": 179,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -5515,7 +5539,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 28,
+      "line": 29,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -5540,7 +5564,7 @@
       "name": "loadCustomersCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 176,
+      "line": 197,
       "signature": "(locale: SupportedLocale): Promise<typeof customersEn>",
       "summary": "Loads one language's customers messages, with their routes (not the first page).",
       "params": [
@@ -5565,7 +5589,7 @@
       "name": "loadDomainsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 103,
+      "line": 104,
       "signature": "(locale: SupportedLocale): Promise<typeof domainsEn>",
       "summary": "Loads one language's domains messages, with the screen's route (not the first page).",
       "params": [
@@ -5620,7 +5644,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 65,
+      "line": 66,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -5641,11 +5665,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.loadNotificationsCatalog",
+      "name": "loadNotificationsCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 122,
+      "signature": "(locale: SupportedLocale): Promise<typeof notificationsEn>",
+      "summary": "Loads one language's notifications messages, with the screen's route (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadDomainsCatalog",
+          "reason": "the domains'."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.loadOnlineStoreCatalog",
       "name": "loadOnlineStoreCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 83,
+      "line": 84,
       "signature": "(locale: SupportedLocale): Promise<typeof onlineStoreEn>",
       "summary": "Loads one language's online store messages, with its routes (not the first page).",
       "params": [
@@ -5670,7 +5719,7 @@
       "name": "loadOrdersCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 139,
+      "line": 160,
       "signature": "(locale: SupportedLocale): Promise<typeof ordersEn>",
       "summary": "Loads one language's orders messages, with their routes (not the first page).",
       "params": [
@@ -5695,7 +5744,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 47,
+      "line": 48,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -5722,7 +5771,7 @@
       "name": "loadSalesCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 121,
+      "line": 142,
       "signature": "(locale: SupportedLocale): Promise<typeof salesEn>",
       "summary": "Loads one language's sales settings messages, with their routes (not the first page).",
       "params": [
@@ -6164,6 +6213,21 @@
       "calls": [
         "i18n.useI18n"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.NotificationsPage",
+      "name": "NotificationsPage",
+      "module": "admin",
+      "file": "apps/admin/src/notifications-page.tsx",
+      "line": 77,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 47 with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -8290,9 +8354,12 @@
         "admin.requestRedirects",
         "admin.requestSenderDomainCheck",
         "admin.requestShippingZones",
+        "admin.requestStoreAlertPreferences",
         "admin.requestStoreCustomer",
         "admin.requestStoreCustomers",
         "admin.requestStoreDomains",
+        "admin.requestStoreMessagePreview",
+        "admin.requestStoreMessageSettings",
         "admin.requestStoreOrder",
         "admin.requestStoreOrders",
         "admin.requestStorePreferences",
@@ -8346,7 +8413,9 @@
         "admin.submitShippingZone",
         "admin.submitShippingZoneCod",
         "admin.submitShippingZoneDeletion",
+        "admin.submitStoreAlertPreference",
         "admin.submitStoreDomain",
+        "admin.submitStoreMessageSetting",
         "admin.submitTaxRegion",
         "admin.submitTaxRegionDeletion",
         "admin.submitTaxSettings",
@@ -8509,6 +8578,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestStoreAlertPreferences",
+      "name": "requestStoreAlertPreferences",
+      "module": "admin",
+      "file": "apps/admin/src/notifications-api.ts",
+      "line": 149,
+      "signature": "(storeId: string): Promise<MemberAlertRecord[]>",
+      "summary": "Reads the store's alerts for the member asking.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The alerts.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestStoreCustomer",
       "name": "requestStoreCustomer",
       "module": "admin",
@@ -8577,6 +8668,54 @@
         }
       ],
       "returns": "The free address, the primary one, and the own domains.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreMessagePreview",
+      "name": "requestStoreMessagePreview",
+      "module": "admin",
+      "file": "apps/admin/src/notifications-api.ts",
+      "line": 136,
+      "signature": "(storeId: string, input: StoreMessagePreviewInput): Promise<{ readonly subject: string; readonly html: string }>",
+      "summary": "Renders a message for a sample order with the texts being written.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The message, the language and the texts."
+        }
+      ],
+      "returns": "The subject and the email's HTML.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreMessageSettings",
+      "name": "requestStoreMessageSettings",
+      "module": "admin",
+      "file": "apps/admin/src/notifications-api.ts",
+      "line": 106,
+      "signature": "(storeId: string): Promise<StoreMessageSettingRecord[]>",
+      "summary": "Reads the store's customer messages.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The messages, in the screen's order.",
       "throws": [],
       "see": [],
       "calls": [
@@ -10434,7 +10573,7 @@
       "name": "StoreSettingsLayout",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 75,
+      "line": 82,
       "signature": "({ storeId, children, }: { readonly storeId: string; readonly children: ReactNode; }): React.JSX.Element",
       "summary": "A settings page's layout: the side list, then the page (stacked on phones).",
       "params": [
@@ -10462,7 +10601,7 @@
       "name": "StoreSettingsNav",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 48,
+      "line": 55,
       "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
       "summary": "The store's settings navigation; the router marks the current page.",
       "params": [
@@ -11362,6 +11501,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitStoreAlertPreference",
+      "name": "submitStoreAlertPreference",
+      "module": "admin",
+      "file": "apps/admin/src/notifications-api.ts",
+      "line": 161,
+      "signature": "(storeId: string, alert: MemberAlertRecord['alert'], enabled: boolean): Promise<MemberAlertRecord[]>",
+      "summary": "Turns one of the store's alerts on or off for the member asking.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "alert",
+          "description": "The alert."
+        },
+        {
+          "name": "enabled",
+          "description": "On or off."
+        }
+      ],
+      "returns": "Their alerts.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitStoreDomain",
       "name": "submitStoreDomain",
       "module": "admin",
@@ -11383,6 +11552,36 @@
       "throws": [
         "GraphqlRequestError `VALIDATION` (`hostname.invalid|suffix|platform`), `DOMAIN_TAKEN` or `LIMIT_REACHED`."
       ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitStoreMessageSetting",
+      "name": "submitStoreMessageSetting",
+      "module": "admin",
+      "file": "apps/admin/src/notifications-api.ts",
+      "line": 120,
+      "signature": "(storeId: string, message: CustomerMessageName, input: StoreMessageSettingInput): Promise<StoreMessageSettingRecord>",
+      "summary": "Saves a customer message's channels, and its texts when given.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "message",
+          "description": "The message."
+        },
+        {
+          "name": "input",
+          "description": "The channels and texts."
+        }
+      ],
+      "returns": "The message after saving.",
+      "throws": [],
       "see": [],
       "calls": [
         "admin.requestGraphql"

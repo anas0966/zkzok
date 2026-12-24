@@ -494,5 +494,6 @@
   "admin.settingsNav.payments": "المدفوعات",
   "admin.settingsNav.checkout": "إتمام الشراء",
   "admin.settingsNav.shipping": "الشحن والتوصيل",
-  "admin.settingsNav.taxes": "الضرائب والرسوم"
+  "admin.settingsNav.taxes": "الضرائب والرسوم",
+  "admin.settingsNav.notifications": "الإشعارات"
 }
