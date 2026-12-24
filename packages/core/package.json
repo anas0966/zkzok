@@ -76,7 +76,7 @@
     "drizzle-orm": "0.45.4",
     "graphql": "17.1.0",
     "image-size": "2.4.0",
-    "nodemailer": "10.6.8",
+    "nodemailer": "10.6.9",
     "read-excel-file": "9.3.30",
     "sanitize-html": "2.19.0",
     "tldts": "7.6.10",
