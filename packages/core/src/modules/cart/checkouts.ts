@@ -484,6 +484,12 @@ export async function restoreCartFromReminder(
       .where(and(eq(carts.id, checkout.cartId), gt(carts.expiresAt, new Date())))
       .returning({ id: carts.id });
     if (restored.length === 0) return null;
+    if (!checkout.openedAt) {
+      await tx
+        .update(cartCheckouts)
+        .set({ openedAt: new Date() })
+        .where(eq(cartCheckouts.id, checkout.id));
+    }
     const [count] = await tx
       .select({ units: sum(cartLines.quantity) })
       .from(cartLines)

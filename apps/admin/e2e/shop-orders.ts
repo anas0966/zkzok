@@ -5,7 +5,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { createProductAsNewUser, requestGraphqlAsPage } from './session.ts';
 
 /** The API, as the storefront Worker calls it. */
-const API_URL = 'http://127.0.0.1:3000';
+/** The API the Worker's checkout routes answer at (e2e). */
+export const API_URL = 'http://127.0.0.1:3000';
 
 /**
  * Sets the store up to sell in Jordan: a zone with Standard (3 JOD) and cash on delivery,
@@ -48,46 +49,76 @@ export async function prepareStoreSales(page: Page, storeId: string): Promise<vo
   );
 }
 
+/** The shopper's details an e2e order or checkout uses. */
+interface E2eShopper {
+  readonly firstName: string;
+  readonly paymentMethod: 'cod' | 'bank_transfer';
+  readonly email?: string;
+}
+
 /**
- * Places an order the way the storefront does: a cart with one unit, the checkout's quote
- * for its rate, then the order.
+ * Builds the headers of a shopper's checkout request, as the Worker sends them: its token and
+ * an address of its own (so the write limits never meet).
+ *
+ * @param cartToken - The cart's token, if any.
+ * @returns The headers.
+ */
+export function buildShopperHeaders(cartToken?: string): Record<string, string> {
+  return {
+    authorization: `Bearer ${process.env['STOREFRONT_API_TOKEN'] ?? ''}`,
+    'x-client-address': `198.51.100.${String(randomInt(1, 250))}`,
+    ...(cartToken ? { 'x-cart-token': cartToken } : {}),
+  };
+}
+
+/**
+ * Starts a cart with one unit of a variant, as the storefront does.
  *
  * @param page - Any page (for its request context).
  * @param storeId - The store.
  * @param variantId - The variant sold.
- * @param shopper - The customer's name, way to pay and email.
- * @param shopper.firstName - Their first name.
- * @param shopper.paymentMethod - How they pay.
- * @param shopper.email - Their email (a shared one when not given).
- * @returns The order's number.
+ * @returns The cart's token.
  */
-export async function placeShopperOrder(
+export async function startShopperCart(
   page: Page,
   storeId: string,
   variantId: string,
-  shopper: {
-    readonly firstName: string;
-    readonly paymentMethod: 'cod' | 'bank_transfer';
-    readonly email?: string;
-  },
+): Promise<string> {
+  const added = await page.request.post(
+    `${API_URL}/checkout/v1/stores/${storeId}/cart/lines?locale=en`,
+    {
+      headers: buildShopperHeaders(),
+      // eslint-disable-next-line id-denylist -- Playwright's request option name.
+      data: { variantId, quantity: 1 },
+    },
+  );
+  return ((await added.json()) as { token: string }).token;
+}
+
+/**
+ * Places the order of a cart as the storefront does: the checkout's quote for its rate, then
+ * the order.
+ *
+ * @param page - Any page (for its request context).
+ * @param storeId - The store.
+ * @param cartToken - The cart's token.
+ * @param shopper - The customer's name, way to pay and email.
+ * @returns The order's number.
+ */
+export async function placeCartOrder(
+  page: Page,
+  storeId: string,
+  cartToken: string,
+  shopper: E2eShopper,
 ): Promise<number> {
-  const headers = {
-    authorization: `Bearer ${process.env['STOREFRONT_API_TOKEN'] ?? ''}`,
-    'x-client-address': `198.51.100.${String(randomInt(1, 250))}`,
-  };
   const base = `${API_URL}/checkout/v1/stores/${storeId}`;
-  const added = await page.request.post(`${base}/cart/lines?locale=en`, {
-    headers,
-    // eslint-disable-next-line id-denylist -- Playwright's request option name.
-    data: { variantId, quantity: 1 },
-  });
-  const cartToken = ((await added.json()) as { token: string }).token;
+  const headers = buildShopperHeaders(cartToken);
   const quote = await page.request.get(`${base}/checkout?country=JO&region=JO-AM&locale=en`, {
-    headers: { ...headers, 'x-cart-token': cartToken },
+    headers,
   });
   const rateId = ((await quote.json()) as { rateId: string }).rateId;
   const placed = await page.request.post(`${base}/orders?locale=en`, {
-    headers: { ...headers, 'x-cart-token': cartToken },
+    headers,
     // eslint-disable-next-line id-denylist -- Playwright's request option name.
     data: {
       idempotencyKey: `e2e-${String(randomInt(1e9))}-order-key`,
@@ -105,6 +136,25 @@ export async function placeShopperOrder(
   });
   expect(placed.status()).toBe(201);
   return ((await placed.json()) as { number: number }).number;
+}
+
+/**
+ * Places an order the way the storefront does: a cart with one unit, then its order.
+ *
+ * @param page - Any page (for its request context).
+ * @param storeId - The store.
+ * @param variantId - The variant sold.
+ * @param shopper - The customer's name, way to pay and email.
+ * @returns The order's number.
+ * @see placeCartOrder - the order of a cart.
+ */
+export async function placeShopperOrder(
+  page: Page,
+  storeId: string,
+  variantId: string,
+  shopper: E2eShopper,
+): Promise<number> {
+  return placeCartOrder(page, storeId, await startShopperCart(page, storeId, variantId), shopper);
 }
 
 /**

@@ -181,6 +181,9 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
     // An order's number (P4-06), as text: "1042", not "1,042".
     order: readDetailText(details, 'orderNumber'),
     customer: readDetailText(details, 'customerName'),
+    // A started checkout's number and the cart reminder's delay (P4-10).
+    checkout: readDetailText(details, 'checkoutNumber'),
+    hours: readDetailNumber(details, 'delayHours'),
     // A store message (P4-09), by its name.
     message: ACTIVITY_MESSAGE_NAMES.includes(readDetailText(details, 'message'))
       ? t(`admin.activity.messageName.${readDetailText(details, 'message') as ActivityMessageName}`)

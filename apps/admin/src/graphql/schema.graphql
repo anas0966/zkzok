@@ -166,6 +166,38 @@ enum BillingInterval {
   yearly
 }
 
+enum CartCheckoutRecovery {
+  notSent
+  opened
+  recovered
+  sent
+}
+
+"""
+A period’s started checkouts: left, recovered, and the recovered sales.
+"""
+type CartRecoveryPeriod {
+  abandoned: Int!
+  recovered: Int!
+  recoveredSales: MinorAmount!
+}
+
+"""
+The last 30 days of cart recovery and the 30 before (screen 63’s cards).
+"""
+type CartRecoverySummary {
+  bestChannel: CartReminderChannel
+  bestChannelRecovered: Int!
+  currency: String!
+  current: CartRecoveryPeriod!
+  previous: CartRecoveryPeriod!
+}
+
+enum CartReminderChannel {
+  email
+  whatsapp
+}
+
 type CatalogFacets {
   productTypes: [String!]!
   tags: [String!]!
@@ -1244,6 +1276,9 @@ type Mutation {
   """Turns one of the store’s alerts on or off for the member asking."""
   saveStoreAlertPreference(alert: StaffAlert!, enabled: Boolean!, storeId: ID!): [MemberAlertPreference!]!
 
+  """Turns the store’s cart reminder on or off and sets its delay."""
+  saveStoreCartRecovery(delayHours: Int!, enabled: Boolean!, storeId: ID!): StoreCartRecovery!
+
   """Saves how shoppers check out."""
   saveStoreCheckoutSettings(input: CheckoutSettingsInput!, storeId: ID!): CheckoutSettings!
   saveStoreInventorySettings(input: StoreInventorySettingsInput!, storeId: ID!): StoreInventorySettings!
@@ -1275,6 +1310,9 @@ type Mutation {
   Reads the uploaded file: its source, columns, samples and a suggested mapping.
   """
   scanProductImport(id: ID!, storeId: ID!): ProductImport!
+
+  """Sends a started checkout’s reminder now, once."""
+  sendCartReminder(checkoutId: ID!, storeId: ID!): StoreCartCheckout!
   sendTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
   """
@@ -1941,6 +1979,15 @@ type Query {
   """The store’s alerts for the member asking."""
   storeAlertPreferences(storeId: ID!): [MemberAlertPreference!]!
 
+  """A page of the store’s started checkouts (screen 63)."""
+  storeCartCheckouts(page: Int, storeId: ID!): StoreCartCheckoutPage!
+
+  """The store’s cart reminder settings."""
+  storeCartRecovery(storeId: ID!): StoreCartRecovery!
+
+  """The store’s cart recovery over the last 30 days and the 30 before."""
+  storeCartRecoverySummary(storeId: ID!): CartRecoverySummary!
+
   """How shoppers check out (screen 41)."""
   storeCheckoutSettings(storeId: ID!): CheckoutSettings!
 
@@ -2360,6 +2407,41 @@ type Store {
   storefrontUrl: String!
   subdomain: String!
   trialEndsAt: DateTime
+}
+
+"""A checkout a shopper started with a contact and left (screen 63)."""
+type StoreCartCheckout {
+  canSend: Boolean!
+  channel: CartReminderChannel!
+  createdAt: DateTime!
+  currency: String!
+  email: String
+  firstName: String!
+  id: ID!
+  itemCount: Int!
+  lastName: String!
+  number: Int!
+  orderId: ID
+  orderNumber: Int
+  phone: String
+  recovery: CartCheckoutRecovery!
+  reminderSentAt: DateTime
+  subtotal: MinorAmount!
+}
+
+"""A page of the store’s started checkouts, newest first."""
+type StoreCartCheckoutPage {
+  items: [StoreCartCheckout!]!
+  page: Int!
+  pageCount: Int!
+}
+
+"""
+The store’s cart reminder: on or off, and the hours it waits (1, 6 or 24).
+"""
+type StoreCartRecovery {
+  delayHours: Int!
+  enabled: Boolean!
 }
 
 """

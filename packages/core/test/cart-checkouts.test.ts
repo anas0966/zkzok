@@ -6,10 +6,16 @@ import { runInTenantContext } from '@zkzok/db';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  CartError,
   applyCartReminderOptOut,
   cartCheckouts,
   createCartRecoveryToken,
   listDueCartReminders,
+  listStoreCartCheckouts,
+  readStoreCartRecovery,
+  saveStoreCartRecovery,
+  sendCartReminderByHand,
+  sumStoreCartRecovery,
   readCart,
   requestCartReminder,
   restoreCartFromReminder,
@@ -27,7 +33,7 @@ import {
   fillShopCart,
   type OrderShop,
 } from './order-harness.ts';
-import { client } from './store-harness.ts';
+import { addMemberWithRole, client } from './store-harness.ts';
 
 const DEPS = { ...ORDER_DEPS, recoveryKey: MESSAGE_DEPS.recoveryKey };
 
@@ -226,5 +232,129 @@ describe('the reminder', () => {
     expect(await restoreCartFromReminder(client, elsewhere.storeId, token)).toBeNull();
     expect(await applyCartReminderOptOut(client, elsewhere.storeId, token)).toBe(false);
     expect(await listShopCheckouts(elsewhere.storeId)).toEqual([]);
+  });
+});
+
+/**
+ * Runs a call and returns the refusal's code.
+ *
+ * @param work - The call.
+ * @returns The code.
+ */
+async function catchCartError(work: Promise<unknown>): Promise<string> {
+  try {
+    await work;
+  } catch (error) {
+    if (error instanceof CartError) return error.code;
+    throw error;
+  }
+  throw new Error('expected a CartError');
+}
+
+describe('the admin’s started checkouts (screen 63)', () => {
+  it('lists them with their recovery, sums the 30 days, sends by hand once, and keeps contact from an accountant', async () => {
+    const own = await createOrderShop();
+    const saveIn = async (contact: Parameters<typeof saveCartCheckoutContact>[3]) => {
+      const cartToken = await fillShopCart(own, [[own.card, 1]]);
+      await saveCartCheckoutContact(DEPS, own.storeId, cartToken, contact, { locale: 'en' });
+      return cartToken;
+    };
+    await saveIn({ email: 'first@example.com', firstName: 'Rana' });
+    const recoveredToken = await saveIn({ phone: '+962790000333', firstName: 'Omar' });
+    const ordered = await saveIn({ email: 'ordered@example.com' });
+    await createOrder(ORDER_DEPS, own.storeId, ordered, buildShopOrderInput(own));
+    const [first, second] = (await listShopCheckouts(own.storeId)).map((row) => row.id);
+    // The second is reminded, its link opened, then ordered: recovered.
+    expect(
+      await sendCartReminderByHand(client, own.owner, own.storeId, second ?? ''),
+    ).toMatchObject({ recovery: 'sent', canSend: false });
+    expect(
+      await catchCartError(sendCartReminderByHand(client, own.owner, own.storeId, second ?? '')),
+    ).toBe('NOT_FOUND');
+    await runInTenantContext(client, { storeId: own.storeId }, (tx) =>
+      tx
+        .update(cartCheckouts)
+        .set({ reminderChannel: 'whatsapp' })
+        .where(eq(cartCheckouts.id, second ?? '')),
+    );
+    const restored = await restoreCartFromReminder(
+      client,
+      own.storeId,
+      createCartRecoveryToken(DEPS.recoveryKey, second ?? ''),
+    );
+    expect((await listStoreCartCheckouts(client, own.owner, own.storeId)).items[0]).toMatchObject({
+      recovery: 'opened',
+    });
+    await createOrder(
+      ORDER_DEPS,
+      own.storeId,
+      restored?.cartToken ?? null,
+      buildShopOrderInput(own),
+    );
+    expect(recoveredToken).not.toBe(restored?.cartToken);
+
+    const page = await listStoreCartCheckouts(client, own.owner, own.storeId);
+    // The one ordered before any reminder is not abandoned.
+    expect(page.items.map((item) => [item.id, item.recovery, item.canSend, item.channel])).toEqual([
+      [second, 'recovered', false, 'whatsapp'],
+      [first, 'notSent', true, 'email'],
+    ]);
+    expect(page.items[0]?.firstName).toBe('Omar');
+    expect(page.items[0]?.orderNumber).toBeGreaterThan(0);
+    expect(page).toMatchObject({ page: 1, pageCount: 1 });
+
+    const summary = await sumStoreCartRecovery(client, own.owner, own.storeId);
+    expect(summary.current).toMatchObject({ abandoned: 2, recovered: 1 });
+    expect(summary.current.recoveredSales).toBeGreaterThan(0);
+    expect(summary.previous).toEqual({ abandoned: 0, recovered: 0, recoveredSales: 0 });
+    expect(summary).toMatchObject({
+      currency: 'JOD',
+      bestChannel: 'whatsapp',
+      bestChannelRecovered: 1,
+    });
+
+    // An accountant reads names, not contact; cannot send; nor change the settings.
+    const accountant = await addMemberWithRole(own.owner, own.accountId, own.storeId, 'accountant');
+    const seen = await listStoreCartCheckouts(client, accountant, own.storeId);
+    expect(seen.items.map((item) => [item.email, item.phone])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    expect(
+      await catchCartError(sendCartReminderByHand(client, accountant, own.storeId, first ?? '')),
+    ).toBe('FORBIDDEN');
+    expect(
+      await catchCartError(
+        saveStoreCartRecovery(client, accountant, own.storeId, { enabled: false, delayHours: 6 }),
+      ),
+    ).toBe('FORBIDDEN');
+    // Another store's member sees none of it.
+    const elsewhere = await createOrderShop();
+    expect(await catchCartError(listStoreCartCheckouts(client, elsewhere.owner, own.storeId))).toBe(
+      'NOT_FOUND',
+    );
+  });
+
+  it('reads and saves the recovery settings, refusing a delay it does not offer', async () => {
+    const own = await createOrderShop();
+    expect(await readStoreCartRecovery(client, own.owner, own.storeId)).toEqual({
+      enabled: true,
+      delayHours: 1,
+    });
+    expect(
+      await saveStoreCartRecovery(client, own.owner, own.storeId, {
+        enabled: false,
+        delayHours: 24,
+      }),
+    ).toEqual({ enabled: false, delayHours: 24 });
+    expect(await readStoreCartRecovery(client, own.owner, own.storeId)).toEqual({
+      enabled: false,
+      delayHours: 24,
+    });
+    expect(
+      await catchCartError(
+        saveStoreCartRecovery(client, own.owner, own.storeId, { enabled: true, delayHours: 3 }),
+      ),
+    ).toBe('VALIDATION');
   });
 });

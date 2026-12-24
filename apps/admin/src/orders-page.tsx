@@ -443,6 +443,14 @@ function OrdersScreen(): React.JSX.Element {
           icon="cart"
           title={t('admin.orders.emptyTitle')}
           description={t('admin.orders.emptyBody')}
+          actions={
+            // Shoppers may have left checkouts before the first order (P4-10b).
+            <Button asChild variant="outline">
+              <Link to="/s/$storeId/orders/abandoned" params={{ storeId }}>
+                {t('orders.abandonedLink')}
+              </Link>
+            </Button>
+          }
         />
       </section>
     );
@@ -459,11 +467,18 @@ function OrdersScreen(): React.JSX.Element {
             </p>
           )}
         </div>
-        <Button asChild variant="outline">
-          <Link to="/s/$storeId/orders/returns" params={{ storeId }}>
-            {t('orders.returnsLink')}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/s/$storeId/orders/abandoned" params={{ storeId }}>
+              {t('orders.abandonedLink')}
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/s/$storeId/orders/returns" params={{ storeId }}>
+              {t('orders.returnsLink')}
+            </Link>
+          </Button>
+        </div>
       </header>
       <div className="max-w-full overflow-x-auto">
         <SegmentedChoice

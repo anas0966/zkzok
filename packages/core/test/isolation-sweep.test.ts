@@ -213,6 +213,7 @@ const target = {
   refundId: '',
   customerId: '',
   customerAddressId: '',
+  cartCheckoutId: '',
 };
 
 beforeAll(async () => {
@@ -410,8 +411,9 @@ beforeAll(async () => {
     // Its started checkout, an opt-out, and the store's cart recovery (P4-10): cart_checkouts,
     // cart_reminder_opt_outs, store_cart_recovery.
     await tx.insert(storeCartRecovery).values({ storeId });
+    target.cartCheckoutId = randomUUID();
     await tx.insert(cartCheckouts).values({
-      id: randomUUID(),
+      id: target.cartCheckoutId,
       storeId,
       number: 1001,
       cartId: cart?.id ?? null,
@@ -865,6 +867,14 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   storeAlertPreferences: () => `{ storeAlertPreferences(storeId: "${a.storeId}") { alert } }`,
   saveStoreMessageSetting: () =>
     `mutation { saveStoreMessageSetting(storeId: "${a.storeId}", message: orderConfirmation, input: { emailEnabled: false, whatsappEnabled: false }) { message } }`,
+  storeCartCheckouts: () => `{ storeCartCheckouts(storeId: "${a.storeId}") { page } }`,
+  storeCartRecoverySummary: () =>
+    `{ storeCartRecoverySummary(storeId: "${a.storeId}") { currency } }`,
+  storeCartRecovery: () => `{ storeCartRecovery(storeId: "${a.storeId}") { enabled } }`,
+  sendCartReminder: () =>
+    `mutation { sendCartReminder(storeId: "${a.storeId}", checkoutId: "${target.cartCheckoutId}") { id } }`,
+  saveStoreCartRecovery: () =>
+    `mutation { saveStoreCartRecovery(storeId: "${a.storeId}", enabled: false, delayHours: 6) { enabled } }`,
   saveStoreAlertPreference: () =>
     `mutation { saveStoreAlertPreference(storeId: "${a.storeId}", alert: newOrder, enabled: false) { alert } }`,
   storeReturn: () =>

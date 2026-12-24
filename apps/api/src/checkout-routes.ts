@@ -171,6 +171,8 @@ const CART_ERROR_STATUS = {
   VALIDATION: 400,
   OUT_OF_STOCK: 409,
   LIMIT_REACHED: 409,
+  FORBIDDEN: 403,
+  ARCHIVED: 409,
 } as const;
 
 /** The statuses of the account's refusals (P4-08c); a session that is not live is 401. */

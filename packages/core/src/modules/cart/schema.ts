@@ -99,6 +99,8 @@ export const cartCheckouts = pgTable(
     reminderSentAt: timestamp('reminder_sent_at', { withTimezone: true }),
     /** The channel the reminder reached: `email`, `whatsapp`, `sms`. */
     reminderChannel: text('reminder_channel'),
+    /** When the reminder's link first brought the cart back (screen 63: "opened, no order"). */
+    openedAt: timestamp('opened_at', { withTimezone: true }),
     orderId: uuid('order_id'),
     orderNumber: integer('order_number'),
     /** The order's total, in the checkout's currency (minor units). */

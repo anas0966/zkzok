@@ -43,3 +43,19 @@ export {
   type CartReminder,
   type RestoredCart,
 } from './checkouts.ts';
+export {
+  CART_CHECKOUT_PAGE_SIZE,
+  CART_REMINDER_DELAYS,
+  listStoreCartCheckouts,
+  readStoreCartRecovery,
+  saveStoreCartRecovery,
+  sendCartReminderByHand,
+  sumStoreCartRecovery,
+  type CartCheckoutRecovery,
+  type CartRecoveryPeriod,
+  type CartRecoverySummary,
+  type StoreCartCheckout,
+  type StoreCartCheckoutPage,
+  type StoreCartRecoverySettings,
+} from './recovery.ts';
+export { registerCartGraphql } from './graphql.ts';

@@ -540,6 +540,13 @@
       "when": 1798095149561,
       "tag": "0076_cart_checkouts_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798127788869,
+      "tag": "0077_cart_checkouts_opened",
+      "breakpoints": true
     }
   ]
 }

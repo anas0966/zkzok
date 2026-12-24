@@ -454,6 +454,21 @@
       ]
     },
     {
+      "id": "admin.AbandonedCheckoutsPage",
+      "name": "AbandonedCheckoutsPage",
+      "module": "admin",
+      "file": "apps/admin/src/abandoned-page.tsx",
+      "line": 76,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 63 with the orders' messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.AcceptInvitePage",
       "name": "AcceptInvitePage",
       "module": "admin",
@@ -543,7 +558,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 572,
+      "line": 575,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86 with the activity log's messages.",
       "params": [],
@@ -865,6 +880,34 @@
       "calls": [
         "i18n.useI18n"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.buildAbandonedQueryKey",
+      "name": "buildAbandonedQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/abandoned-api.ts",
+      "line": 83,
+      "signature": "(storeId: string, part: 'list' | 'summary' | 'settings', page?: number): unknown[]",
+      "summary": "The query key of a store's started checkouts.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "part",
+          "description": "The list, the figures, or the settings."
+        },
+        {
+          "name": "page",
+          "description": "The list's page."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -1879,7 +1922,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 343,
+      "line": 349,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2787,7 +2830,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 660,
+      "line": 672,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -4695,6 +4738,26 @@
         "admin.requestPasswordReset",
         "i18n.useI18n"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.formatCheckoutNumber",
+      "name": "formatCheckoutNumber",
+      "module": "admin",
+      "file": "apps/admin/src/abandoned-api.ts",
+      "line": 97,
+      "signature": "(number: number): string",
+      "summary": "Formats a checkout's number as the screen shows it.",
+      "params": [
+        {
+          "name": "number",
+          "description": "Its number."
+        }
+      ],
+      "returns": "E.g. `#C-1001`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -6888,6 +6951,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.readAbandonedSearch",
+      "name": "readAbandonedSearch",
+      "module": "admin",
+      "file": "apps/admin/src/abandoned-api.ts",
+      "line": 107,
+      "signature": "(search: unknown): { readonly page?: number }",
+      "summary": "Reads the screen's address query: its page.",
+      "params": [
+        {
+          "name": "search",
+          "description": "The address's query values."
+        }
+      ],
+      "returns": "The page, when past the first.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readAuthErrorMessageKey",
       "name": "readAuthErrorMessageKey",
       "module": "admin",
@@ -7871,7 +7954,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 585,
+      "line": 588,
       "signature": "(): React.JSX.Element",
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
@@ -8135,6 +8218,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestCartRecoverySummary",
+      "name": "requestCartRecoverySummary",
+      "module": "admin",
+      "file": "apps/admin/src/abandoned-api.ts",
+      "line": 132,
+      "signature": "(storeId: string): Promise<CartRecoverySummaryRecord>",
+      "summary": "Reads the store's 30 days of cart recovery and the 30 before.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The figures.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestCheckoutSettings",
       "name": "requestCheckoutSettings",
       "module": "admin",
@@ -8344,6 +8449,7 @@
         "admin.publishThemeDraft",
         "admin.removeTeamMemberAccess",
         "admin.removeWarehouseFromStore",
+        "admin.requestCartRecoverySummary",
         "admin.requestCheckoutSettings",
         "admin.requestContentPage",
         "admin.requestContentPages",
@@ -8355,6 +8461,8 @@
         "admin.requestSenderDomainCheck",
         "admin.requestShippingZones",
         "admin.requestStoreAlertPreferences",
+        "admin.requestStoreCartCheckouts",
+        "admin.requestStoreCartRecovery",
         "admin.requestStoreCustomer",
         "admin.requestStoreCustomers",
         "admin.requestStoreDomains",
@@ -8387,6 +8495,7 @@
         "admin.sendTeamInvitation",
         "admin.sortStoreLocationLinks",
         "admin.startImportJob",
+        "admin.submitCartReminder",
         "admin.submitCheckoutSettings",
         "admin.submitCustomerAddress",
         "admin.submitCustomerAddressDeletion",
@@ -8414,6 +8523,7 @@
         "admin.submitShippingZoneCod",
         "admin.submitShippingZoneDeletion",
         "admin.submitStoreAlertPreference",
+        "admin.submitStoreCartRecovery",
         "admin.submitStoreDomain",
         "admin.submitStoreMessageSetting",
         "admin.submitTaxRegion",
@@ -8592,6 +8702,54 @@
         }
       ],
       "returns": "The alerts.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreCartCheckouts",
+      "name": "requestStoreCartCheckouts",
+      "module": "admin",
+      "file": "apps/admin/src/abandoned-api.ts",
+      "line": 119,
+      "signature": "(storeId: string, page: number): Promise<StoreCartCheckoutPageRecord>",
+      "summary": "Reads a page of the store's started checkouts.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "page",
+          "description": "The page."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreCartRecovery",
+      "name": "requestStoreCartRecovery",
+      "module": "admin",
+      "file": "apps/admin/src/abandoned-api.ts",
+      "line": 158,
+      "signature": "(storeId: string): Promise<StoreCartRecoveryRecord>",
+      "summary": "Reads the store's recovery settings.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "On or off, and the delay.",
       "throws": [],
       "see": [],
       "calls": [
@@ -10670,6 +10828,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitCartReminder",
+      "name": "submitCartReminder",
+      "module": "admin",
+      "file": "apps/admin/src/abandoned-api.ts",
+      "line": 145,
+      "signature": "(storeId: string, checkoutId: string): Promise<StoreCartCheckoutRecord>",
+      "summary": "Sends a started checkout's reminder now.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "checkoutId",
+          "description": "The checkout."
+        }
+      ],
+      "returns": "The checkout, reminded.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitCheckedForm",
       "name": "submitCheckedForm",
       "module": "admin",
@@ -11523,6 +11707,32 @@
         }
       ],
       "returns": "Their alerts.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitStoreCartRecovery",
+      "name": "submitStoreCartRecovery",
+      "module": "admin",
+      "file": "apps/admin/src/abandoned-api.ts",
+      "line": 169,
+      "signature": "(storeId: string, settings: StoreCartRecoveryRecord): Promise<StoreCartRecoveryRecord>",
+      "summary": "Saves the store's recovery settings.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "settings",
+          "description": "On or off, and the delay (1, 6 or 24 hours)."
+        }
+      ],
+      "returns": "The settings saved.",
       "throws": [],
       "see": [],
       "calls": [
@@ -13857,7 +14067,7 @@
       "name": "registerCheckoutRoutes",
       "module": "api",
       "file": "apps/api/src/checkout-routes.ts",
-      "line": 276,
+      "line": 278,
       "signature": "(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit }: CheckoutRoutesDependencies): void",
       "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); keep the checkout's contact, bring a cart back from its reminder and stop the reminders (P4-10); quote the checkout, place an order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
       "params": [
@@ -14237,7 +14447,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 131,
+      "line": 133,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -14574,7 +14784,7 @@
       "name": "applyCartReminderOptOut",
       "module": "cart",
       "file": "packages/core/src/modules/cart/checkouts.ts",
-      "line": 504,
+      "line": 510,
       "signature": "(client: DatabaseClient, storeId: string, token: string): Promise<boolean>",
       "summary": "Stops the cart reminders of the email and phone a reminder link was sent to, in its store for good.",
       "params": [
@@ -15082,6 +15292,44 @@
       ]
     },
     {
+      "id": "cart.listStoreCartCheckouts",
+      "name": "listStoreCartCheckouts",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/recovery.ts",
+      "line": 166,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, page = 1): Promise<StoreCartCheckoutPage>",
+      "summary": "Lists a page of the store's started checkouts, newest first (screen 63). A role whose limits hide customers' contact gets no email or phone.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (orders: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "page",
+          "description": "The page, from 1."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "CartError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "cart.registerCartGraphql"
+      ]
+    },
+    {
       "id": "cart.readCart",
       "name": "readCart",
       "module": "cart",
@@ -15159,6 +15407,66 @@
       ]
     },
     {
+      "id": "cart.readStoreCartRecovery",
+      "name": "readStoreCartRecovery",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/recovery.ts",
+      "line": 343,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreCartRecoverySettings>",
+      "summary": "Reads the store's cart recovery settings: on, one hour, until changed.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (orders: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The settings.",
+      "throws": [
+        "CartError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "cart.registerCartGraphql"
+      ]
+    },
+    {
+      "id": "cart.registerCartGraphql",
+      "name": "registerCartGraphql",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/graphql.ts",
+      "line": 111,
+      "signature": "(): void",
+      "summary": "Adds the started checkouts' queries and mutations to the schema.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "cart.listStoreCartCheckouts",
+        "cart.readStoreCartRecovery",
+        "cart.saveStoreCartRecovery",
+        "cart.sendCartReminderByHand",
+        "cart.sumStoreCartRecovery",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
       "id": "cart.requestCartReminder",
       "name": "requestCartReminder",
       "module": "cart",
@@ -15193,7 +15501,8 @@
         "events.recordOutboxEvent"
       ],
       "calledBy": [
-        "cart.requestDueCartReminders"
+        "cart.requestDueCartReminders",
+        "cart.sendCartReminderByHand"
       ]
     },
     {
@@ -15400,6 +15709,89 @@
       ]
     },
     {
+      "id": "cart.saveStoreCartRecovery",
+      "name": "saveStoreCartRecovery",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/recovery.ts",
+      "line": 368,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: unknown): Promise<StoreCartRecoverySettings>",
+      "summary": "Saves the store's cart recovery settings (screen 63's \"Recovery settings\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "On or off, and the delay (1, 6 or 24 hours)."
+        }
+      ],
+      "returns": "The settings saved.",
+      "throws": [
+        "CartError `VALIDATION` naming the field, `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "cart.registerCartGraphql"
+      ]
+    },
+    {
+      "id": "cart.sendCartReminderByHand",
+      "name": "sendCartReminderByHand",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/recovery.ts",
+      "line": 308,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, checkoutId: string): Promise<StoreCartCheckout>",
+      "summary": "Sends a checkout's reminder by hand now (screen 63's \"Send\"), once: the worker sends it as the automatic one.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who sends (orders: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "checkoutId",
+          "description": "The checkout."
+        }
+      ],
+      "returns": "The checkout, reminded.",
+      "throws": [
+        "CartError `NOT_FOUND` (also for one already reminded, ordered or whose cart is gone), `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [
+        {
+          "target": "requestCartReminder",
+          "reason": "the same reminder as the worker's."
+        }
+      ],
+      "calls": [
+        "cart.requestCartReminder",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "cart.registerCartGraphql"
+      ]
+    },
+    {
       "id": "cart.startCartReminderChecker",
       "name": "startCartReminderChecker",
       "module": "cart",
@@ -15435,6 +15827,44 @@
       ],
       "calledBy": [
         "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "cart.sumStoreCartRecovery",
+      "name": "sumStoreCartRecovery",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/recovery.ts",
+      "line": 257,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<CartRecoverySummary>",
+      "summary": "Sums the store's cart recovery over the last 30 days and the 30 before (screen 63's cards), and finds the channel whose reminders recovered most in the last 30.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (orders: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The time to count back from (tests pass one)."
+        }
+      ],
+      "returns": "The figures.",
+      "throws": [
+        "CartError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "cart.registerCartGraphql"
       ]
     },
     {
@@ -18794,7 +19224,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 52,
+      "line": 53,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -18808,6 +19238,7 @@
       ],
       "calls": [
         "accounts.registerAccountGraphql",
+        "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
         "checkout.registerCheckoutGraphql",
         "checkout.registerTaxGraphql",
@@ -19092,6 +19523,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "cart.saveStoreCartRecovery",
         "catalog.parseCatalogInput",
         "checkout.parseCheckoutSettingsInput",
         "checkout.parsePaymentSettingsInput",
@@ -19280,6 +19712,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "cart.registerCartGraphql",
         "checkout.registerCheckoutGraphql",
         "checkout.registerTaxGraphql",
         "customers.registerCustomersGraphql",
@@ -19319,6 +19752,7 @@
       "calls": [],
       "calledBy": [
         "audit.runAccountAudited",
+        "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
         "catalog.registerCollectionGraphql",
         "catalog.registerProductLocalizationGraphql",
@@ -21111,13 +21545,18 @@
         "cart.addCartLine",
         "cart.applyCartReminderOptOut",
         "cart.describeCart",
+        "cart.listStoreCartCheckouts",
         "cart.readCart",
         "cart.readCartReminder",
+        "cart.readStoreCartRecovery",
         "cart.requestCartReminder",
         "cart.restoreCartFromReminder",
         "cart.saveCartCheckoutContact",
         "cart.saveCartNote",
         "cart.saveCartReminderChannel",
+        "cart.saveStoreCartRecovery",
+        "cart.sendCartReminderByHand",
+        "cart.sumStoreCartRecovery",
         "cart.updateCartLineQuantity",
         "catalog.createCollection",
         "catalog.createProduct",
@@ -40888,6 +41327,7 @@
         "stores.readStoreAuditTarget"
       ],
       "calledBy": [
+        "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
         "catalog.registerProductLocalizationGraphql",
         "catalog.runCatalogDeletion",
@@ -43622,7 +44062,8 @@
       "db",
       "events",
       "online-store",
-      "shipping"
+      "shipping",
+      "stores"
     ],
     "catalog": [
       "audit",
@@ -43642,6 +44083,7 @@
     "config": [],
     "core": [
       "accounts",
+      "cart",
       "catalog",
       "checkout",
       "config",

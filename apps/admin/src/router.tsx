@@ -30,6 +30,7 @@ import {
   loadSalesCatalog,
   loadProductCatalog,
 } from './messages.ts';
+import { readAbandonedSearch } from './abandoned-api.ts';
 import { readOrderListSearch } from './orders-api.ts';
 import { readReturnListSearch } from './returns-api.ts';
 import { HomePage, NotFoundPage, RouteErrorPage } from './pages.tsx';
@@ -190,6 +191,11 @@ const CustomerPage = lazyRouteComponent(
 const FulfillPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOrdersCatalog, import('./fulfill-page.tsx')),
   'FulfillPage',
+);
+// The abandoned checkouts (P4-10b), with the orders' messages.
+const AbandonedCheckoutsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOrdersCatalog, import('./abandoned-page.tsx')),
+  'AbandonedCheckoutsPage',
 );
 const ReturnsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOrdersCatalog, import('./returns-page.tsx')),
@@ -515,6 +521,12 @@ const routeTree = rootRoute.addChildren([
         path: 'orders/returns',
         component: ReturnsPage,
         validateSearch: readReturnListSearch,
+      }),
+      createRoute({
+        getParentRoute: () => storeRoute,
+        path: 'orders/abandoned',
+        component: AbandonedCheckoutsPage,
+        validateSearch: readAbandonedSearch,
       }),
       createStoreSectionRoute('orders/returns/$returnId', ReturnPage),
       createStoreSectionRoute('orders/$orderId', OrderPage),

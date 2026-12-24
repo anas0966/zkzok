@@ -61,7 +61,7 @@ Reads an action's category.
 readAuditCategory(action: AuditAction): AuditCategory
 ```
 
-- **File:** `packages/core/src/modules/audit/catalog.ts:131`
+- **File:** `packages/core/src/modules/audit/catalog.ts:133`
 - **Param `action`:** The action.
 - **Returns:** Its category.
 - **Calls:** —

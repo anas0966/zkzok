@@ -2,7 +2,7 @@
 
 # Module `cart`
 
-28 functions · calls into: checkout, core, db, events, online-store, shipping
+34 functions · calls into: checkout, core, db, events, online-store, shipping, stores
 
 ### `addCartLine`
 
@@ -51,7 +51,7 @@ Stops the cart reminders of the email and phone a reminder link was sent to, in 
 applyCartReminderOptOut(client: DatabaseClient, storeId: string, token: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/cart/checkouts.ts:504`
+- **File:** `packages/core/src/modules/cart/checkouts.ts:510`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `token`:** The link's token.
@@ -300,6 +300,24 @@ listDueCartReminders(client: DatabaseClient): Promise<{ readonly storeId: string
 - **Called by:** [`cart.requestDueCartReminders`](cart.md#requestduecartreminders)
 - **See:** `requestCartReminder` — sends each.
 
+### `listStoreCartCheckouts`
+
+Lists a page of the store's started checkouts, newest first (screen 63). A role whose limits hide customers' contact gets no email or phone.
+
+```ts
+listStoreCartCheckouts(client: DatabaseClient, userId: string, storeId: string, page = 1): Promise<StoreCartCheckoutPage>
+```
+
+- **File:** `packages/core/src/modules/cart/recovery.ts:166`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (orders: view).
+- **Param `storeId`:** The store.
+- **Param `page`:** The page, from 1.
+- **Returns:** The page.
+- **Throws:** CartError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`cart.registerCartGraphql`](cart.md#registercartgraphql)
+
 ### `readCart`
 
 Reads a shopper's cart priced in their market: an empty one without a token, or with one that opens no live cart of this store.
@@ -335,6 +353,36 @@ readCartReminder(deps: CartCheckoutDependencies, storeId: string, checkoutId: st
 - **Calls:** [`cart.createCartRecoveryToken`](cart.md#createcartrecoverytoken), [`cart.describeCart`](cart.md#describecart), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent)
 
+### `readStoreCartRecovery`
+
+Reads the store's cart recovery settings: on, one hour, until changed.
+
+```ts
+readStoreCartRecovery(client: DatabaseClient, userId: string, storeId: string): Promise<StoreCartRecoverySettings>
+```
+
+- **File:** `packages/core/src/modules/cart/recovery.ts:343`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (orders: view).
+- **Param `storeId`:** The store.
+- **Returns:** The settings.
+- **Throws:** CartError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`cart.registerCartGraphql`](cart.md#registercartgraphql)
+
+### `registerCartGraphql`
+
+Adds the started checkouts' queries and mutations to the schema.
+
+```ts
+registerCartGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/cart/graphql.ts:111`
+- **Returns:** Nothing.
+- **Calls:** [`cart.listStoreCartCheckouts`](cart.md#liststorecartcheckouts), [`cart.readStoreCartRecovery`](cart.md#readstorecartrecovery), [`cart.saveStoreCartRecovery`](cart.md#savestorecartrecovery), [`cart.sendCartReminderByHand`](cart.md#sendcartreminderbyhand), [`cart.sumStoreCartRecovery`](cart.md#sumstorecartrecovery), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+
 ### `requestCartReminder`
 
 Takes a checkout's one reminder: marks it sent and records `checkout.abandoned` for the worker's consumer, in the store's transaction. A checkout already reminded, ordered or whose cart is gone is left as it is.
@@ -349,7 +397,7 @@ requestCartReminder(client: DatabaseClient, storeId: string, checkoutId: string)
 - **Param `checkoutId`:** The checkout.
 - **Returns:** Whether the reminder was taken.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent)
-- **Called by:** [`cart.requestDueCartReminders`](cart.md#requestduecartreminders)
+- **Called by:** [`cart.requestDueCartReminders`](cart.md#requestduecartreminders), [`cart.sendCartReminderByHand`](cart.md#sendcartreminderbyhand)
 - **See:** `listDueCartReminders` — the automatic ones.
 
 ### `requestDueCartReminders`
@@ -440,6 +488,43 @@ saveCartReminderChannel(client: DatabaseClient, storeId: string, checkoutId: str
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent)
 
+### `saveStoreCartRecovery`
+
+Saves the store's cart recovery settings (screen 63's "Recovery settings").
+
+```ts
+saveStoreCartRecovery(client: DatabaseClient, userId: string, storeId: string, input: unknown): Promise<StoreCartRecoverySettings>
+```
+
+- **File:** `packages/core/src/modules/cart/recovery.ts:368`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves (settings: edit).
+- **Param `storeId`:** The store.
+- **Param `input`:** On or off, and the delay (1, 6 or 24 hours).
+- **Returns:** The settings saved.
+- **Throws:** CartError `VALIDATION` naming the field, `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`cart.registerCartGraphql`](cart.md#registercartgraphql)
+
+### `sendCartReminderByHand`
+
+Sends a checkout's reminder by hand now (screen 63's "Send"), once: the worker sends it as the automatic one.
+
+```ts
+sendCartReminderByHand(client: DatabaseClient, userId: string, storeId: string, checkoutId: string): Promise<StoreCartCheckout>
+```
+
+- **File:** `packages/core/src/modules/cart/recovery.ts:308`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who sends (orders: edit).
+- **Param `storeId`:** The store.
+- **Param `checkoutId`:** The checkout.
+- **Returns:** The checkout, reminded.
+- **Throws:** CartError `NOT_FOUND` (also for one already reminded, ordered or whose cart is gone), `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`cart.requestCartReminder`](cart.md#requestcartreminder), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`cart.registerCartGraphql`](cart.md#registercartgraphql)
+- **See:** `requestCartReminder` — the same reminder as the worker's.
+
 ### `startCartReminderChecker`
 
 Runs `requestDueCartReminders` now and then every minute until stopped; a failed run is logged and the next one tries again. Stopping waits for a run in progress.
@@ -456,6 +541,24 @@ startCartReminderChecker(client: DatabaseClient, log: (message: string) => void,
 - **Calls:** [`cart.requestDueCartReminders`](cart.md#requestduecartreminders), [`core.startRepeatingPass`](core.md#startrepeatingpass)
 - **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `requestDueCartReminders` — one run.
+
+### `sumStoreCartRecovery`
+
+Sums the store's cart recovery over the last 30 days and the 30 before (screen 63's cards), and finds the channel whose reminders recovered most in the last 30.
+
+```ts
+sumStoreCartRecovery(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<CartRecoverySummary>
+```
+
+- **File:** `packages/core/src/modules/cart/recovery.ts:257`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (orders: view).
+- **Param `storeId`:** The store.
+- **Param `now`:** The time to count back from (tests pass one).
+- **Returns:** The figures.
+- **Throws:** CartError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`cart.registerCartGraphql`](cart.md#registercartgraphql)
 
 ### `updateCartLineQuantity`
 

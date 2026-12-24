@@ -10,6 +10,7 @@ import { answerCatalogGraphql } from './fake-catalog.ts';
 import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
 import { answerSalesGraphql } from './fake-sales.ts';
+import { answerAbandonedGraphql } from './fake-abandoned.ts';
 import { answerCustomersGraphql } from './fake-customers.ts';
 import { answerNotificationsGraphql } from './fake-notifications.ts';
 import { answerOrdersGraphql } from './fake-orders.ts';
@@ -87,6 +88,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
   // The notifications screen (P4-09b), against the fake settings.
   const notifications = answerNotificationsGraphql(query, variables);
   if (notifications) return notifications;
+  // The abandoned checkouts screen (P4-10b), against the fake checkouts.
+  const abandoned = answerAbandonedGraphql(query, variables);
+  if (abandoned) return abandoned;
   // Fulfilment, returns and refunds (P4-07c), on the fake orders.
   const returns = answerReturnsGraphql(query, variables);
   if (returns) return returns;

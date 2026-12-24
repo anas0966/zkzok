@@ -3,6 +3,7 @@
  * @module graphql
  */
 import { registerCustomersGraphql } from '../modules/customers/index.ts';
+import { registerCartGraphql } from '../modules/cart/index.ts';
 import { registerMessagesGraphql } from '../modules/messages/index.ts';
 import type { GraphQLSchema } from 'graphql';
 import { registerAccountGraphql } from '../modules/accounts/index.ts';
@@ -66,6 +67,7 @@ export function createGraphqlSchema(): GraphQLSchema {
     registerOrdersGraphql();
     registerCustomersGraphql();
     registerMessagesGraphql();
+    registerCartGraphql();
     registerImportGraphql();
     schema = builder.toSchema();
   }

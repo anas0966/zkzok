@@ -1,0 +1,1 @@
+ALTER TABLE "cart_checkouts" ADD COLUMN "opened_at" timestamp with time zone;
