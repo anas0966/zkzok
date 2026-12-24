@@ -44,7 +44,13 @@ import {
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { sendNotification } from '../src/modules/notifications/index.ts';
 import { saveShippingZone } from '../src/modules/shipping/index.ts';
-import { cartLines, carts } from '../src/modules/cart/index.ts';
+import {
+  cartCheckouts,
+  cartLines,
+  cartReminderOptOuts,
+  carts,
+  storeCartRecovery,
+} from '../src/modules/cart/index.ts';
 import {
   memberAlertPreferences,
   messageDeliveries,
@@ -401,6 +407,21 @@ beforeAll(async () => {
     await tx
       .insert(cartLines)
       .values({ cartId: cart?.id ?? '', storeId, variantId: randomUUID(), quantity: 1 });
+    // Its started checkout, an opt-out, and the store's cart recovery (P4-10): cart_checkouts,
+    // cart_reminder_opt_outs, store_cart_recovery.
+    await tx.insert(storeCartRecovery).values({ storeId });
+    await tx.insert(cartCheckouts).values({
+      id: randomUUID(),
+      storeId,
+      number: 1001,
+      cartId: cart?.id ?? null,
+      email: 'sweep@example.com',
+      currency: 'JOD',
+      subtotal: 1_000,
+      itemCount: 1,
+      recoveryTokenHash: randomUUID(),
+    });
+    await tx.insert(cartReminderOptOuts).values({ storeId, contactHash: 'sweep' });
   });
   // An order with a line, an allocation and its code, and the store's counter (P4-05a):
   // orders, order_lines, order_allocations, order_confirmation_codes, store_order_counters,

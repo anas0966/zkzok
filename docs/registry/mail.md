@@ -31,7 +31,7 @@ readMailboxAddress(from: string): string
 - **Param `from`:** The header.
 - **Returns:** The address alone.
 - **Calls:** —
-- **Called by:** [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent)
+- **Called by:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent), [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent)
 
 ### `renderEmailDocument`
 
@@ -46,6 +46,6 @@ renderEmailDocument(blocks: readonly EmailBlock[], locale: SupportedLocale): Ren
 - **Param `locale`:** The recipient's language.
 - **Returns:** Plain text and HTML.
 - **Calls:** [`i18n.getTextDirection`](i18n.md#gettextdirection)
-- **Called by:** [`identity.renderIdentityEmail`](identity.md#renderidentityemail), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail), [`team.renderTeamEmail`](team.md#renderteamemail)
+- **Called by:** [`identity.renderIdentityEmail`](identity.md#renderidentityemail), [`messages.renderCartReminderEmail`](messages.md#rendercartreminderemail), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail), [`team.renderTeamEmail`](team.md#renderteamemail)
 - **See:** `renderIdentityEmail` — identity emails.
 - **See:** `renderTeamEmail` — the team invite (screen 171).

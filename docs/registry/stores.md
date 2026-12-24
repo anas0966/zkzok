@@ -201,7 +201,7 @@ formatMinorAmount(locale: SupportedLocale, minor: number, currency: StoreCurrenc
 - **Param `currency`:** Its currency (ISO 4217).
 - **Returns:** E.g. "JOD 34.750" or "‏34.750 د.أ.‏".
 - **Calls:** [`i18n.formatNumber`](i18n.md#formatnumber), [`stores.formatMinorUnits`](stores.md#formatminorunits)
-- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog), [`admin.describeRateCondition`](admin.md#describeratecondition), [`admin.formatOrderMoney`](admin.md#formatordermoney), [`stores.formatMinorRange`](stores.md#formatminorrange)
+- **Called by:** [`admin.PricingCard`](admin.md#pricingcard), [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog), [`admin.describeRateCondition`](admin.md#describeratecondition), [`admin.formatOrderMoney`](admin.md#formatordermoney), [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`stores.formatMinorRange`](stores.md#formatminorrange)
 - **See:** `formatMinorUnits` — the plain decimal form, for inputs.
 
 ### `formatMinorRange`

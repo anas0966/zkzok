@@ -12,7 +12,7 @@ Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shop
 createConfirmationCode(): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:83`
+- **File:** `packages/core/src/modules/notifications/rules.ts:85`
 - **Returns:** The code, sent to the shopper and never kept.
 - **Calls:** —
 - **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode)
@@ -85,7 +85,7 @@ Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact),
 hashConfirmationCode(key: Buffer, subject: string, code: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:96`
+- **File:** `packages/core/src/modules/notifications/rules.ts:98`
 - **Param `key`:** The server's code key.
 - **Param `subject`:** What the code is for (an order's id, a sign-in's contact).
 - **Param `code`:** The code (Arabic digits accepted).
@@ -101,7 +101,7 @@ Hashes a recipient for counting sends without keeping the address: the same addr
 hashNotificationRecipient(recipient: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:73`
+- **File:** `packages/core/src/modules/notifications/rules.ts:75`
 - **Param `recipient`:** An E.164 number or an email address.
 - **Returns:** 64 hexadecimal characters.
 - **Calls:** —
@@ -115,7 +115,7 @@ Tells, in constant time, whether a typed code is the one kept.
 isConfirmationCodeMatch(key: Buffer, subject: string, code: string, hash: string): boolean
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:111`
+- **File:** `packages/core/src/modules/notifications/rules.ts:113`
 - **Param `key`:** The server's code key.
 - **Param `subject`:** What the code is for (an order's id, a sign-in's contact).
 - **Param `code`:** The typed code.
@@ -196,7 +196,7 @@ Masks an email address for the log: the first letter and the domain.
 maskEmailAddress(email: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:61`
+- **File:** `packages/core/src/modules/notifications/rules.ts:63`
 - **Param `email`:** The address.
 - **Returns:** E.g. `r•••@example.com`.
 - **Calls:** —
@@ -210,7 +210,7 @@ Masks a phone number for the log: its country code (up to 3 digits) and last 4 d
 maskPhoneNumber(phone: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:51`
+- **File:** `packages/core/src/modules/notifications/rules.ts:53`
 - **Param `phone`:** An E.164 number.
 - **Returns:** E.g. `+962•••••4567`.
 - **Calls:** —
@@ -224,7 +224,7 @@ Reads an international phone number as typed: spaces, dashes, dots and brackets 
 normalizePhoneNumber(text: string): string | null
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:39`
+- **File:** `packages/core/src/modules/notifications/rules.ts:41`
 - **Param `text`:** The number as typed.
 - **Returns:** The E.164 number, or `null` when it is not one.
 - **Calls:** [`stores.convertEasternDigits`](stores.md#converteasterndigits)
@@ -239,7 +239,7 @@ Checks a merchant's texts for a message in one language: within their lengths, a
 parseMessageTexts(message: CustomerMessage, locale: SupportedLocale, texts: MessageTexts): MessageTexts
 ```
 
-- **File:** `packages/core/src/modules/notifications/messages.ts:78`
+- **File:** `packages/core/src/modules/notifications/messages.ts:84`
 - **Param `message`:** The message.
 - **Param `locale`:** The language.
 - **Param `texts`:** The texts written.
@@ -256,13 +256,13 @@ Reads a text of a message in a language: the merchant's when written, else the p
 readMessageText(key: keyof MessageCatalog, locale: SupportedLocale, written?: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/messages.ts:121`
+- **File:** `packages/core/src/modules/notifications/messages.ts:127`
 - **Param `key`:** The catalog key, e.g. `orderConfirmation.subject`.
 - **Param `locale`:** The language.
 - **Param `written`:** The merchant's text, if any.
 - **Returns:** The text, unfilled.
 - **Calls:** —
-- **Called by:** [`messages.buildOrderMessageText`](messages.md#buildordermessagetext), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail)
+- **Called by:** [`messages.buildCartReminderText`](messages.md#buildcartremindertext), [`messages.buildOrderMessageText`](messages.md#buildordermessagetext), [`messages.renderCartReminderEmail`](messages.md#rendercartreminderemail), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail)
 
 ### `readNotificationsConfig`
 
@@ -292,7 +292,7 @@ readStoreMessageSetting(tx: TenantTransaction, message: CustomerMessage): Promis
 - **Param `message`:** The message.
 - **Returns:** The settings, the defaults where none were saved.
 - **Calls:** —
-- **Called by:** [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent)
+- **Called by:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent), [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent)
 
 ### `renderMessageText`
 
@@ -302,12 +302,12 @@ Fills a text's `{name}` variables; one it has no value for stays as written.
 renderMessageText(text: string, values: Readonly<Record<string, string>>): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/messages.ts:109`
+- **File:** `packages/core/src/modules/notifications/messages.ts:115`
 - **Param `text`:** The text.
 - **Param `values`:** The values by variable.
 - **Returns:** The text filled.
 - **Calls:** —
-- **Called by:** [`messages.buildOrderMessageText`](messages.md#buildordermessagetext), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail)
+- **Called by:** [`messages.buildCartReminderText`](messages.md#buildcartremindertext), [`messages.buildOrderMessageText`](messages.md#buildordermessagetext), [`messages.renderCartReminderEmail`](messages.md#rendercartreminderemail), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail)
 
 ### `reserveMessageDelivery`
 

@@ -5,7 +5,13 @@
  * an unreachable or failing API throws, as for the store's reads.
  * @module storefront
  */
-import type { CartLineAdded, CartShippingEstimate, PricedCart } from '@zkzok/core/cart';
+import type {
+  CartCheckoutContactInput,
+  CartLineAdded,
+  CartShippingEstimate,
+  PricedCart,
+  RestoredCart,
+} from '@zkzok/core/cart';
 import {
   PlatformApiUnavailableError,
   sendInternalRequest,
@@ -89,6 +95,41 @@ export interface CartApiClient {
     shopper: CartShopper,
     destination: { readonly country: string; readonly region: string | null },
   ): Promise<CartAnswer<CartShippingEstimate>>;
+  /**
+   * Keeps the contact typed at the checkout with the cart, for its reminder (P4-10).
+   *
+   * @param storeId - The store.
+   * @param shopper - Who asks (their cart).
+   * @param contact - The email, phone and name typed.
+   * @returns Whether it was kept.
+   */
+  saveCheckoutContact(
+    storeId: string,
+    shopper: CartShopper,
+    contact: CartCheckoutContactInput,
+  ): Promise<boolean>;
+  /**
+   * Brings back the cart a reminder link names, under a new token.
+   *
+   * @param storeId - The store.
+   * @param shopper - Who asks (their address).
+   * @param token - The link's token.
+   * @returns The cart's new token and units, or `null` when the link opens none.
+   */
+  restoreFromReminder(
+    storeId: string,
+    shopper: CartShopper,
+    token: string,
+  ): Promise<RestoredCart | null>;
+  /**
+   * Stops the store's cart reminders for the contact a reminder link was sent to.
+   *
+   * @param storeId - The store.
+   * @param shopper - Who asks (their address).
+   * @param token - The link's token.
+   * @returns Whether the link named a checkout.
+   */
+  stopReminders(storeId: string, shopper: CartShopper, token: string): Promise<boolean>;
 }
 
 /** The refusals the API names, by their `error.code`. */
@@ -218,6 +259,30 @@ export function createCartApiClient(
       return readCartAnswer(
         await sendCartRequest(storeId, shopper, '/note', { method: 'PUT', body: { note } }),
       );
+    },
+    async saveCheckoutContact(storeId, shopper, contact) {
+      const answer = await readCartAnswer<{ saved: boolean }>(
+        await sendCartRequest(storeId, shopper, '/contact', { method: 'PUT', body: contact }),
+      );
+      return 'ok' in answer && answer.ok.saved;
+    },
+    async restoreFromReminder(storeId, shopper, token) {
+      const answer = await readCartAnswer<RestoredCart>(
+        await sendCartRequest(storeId, { ...shopper, token: null }, '/recover', {
+          method: 'POST',
+          body: { token },
+        }),
+      );
+      return 'ok' in answer ? answer.ok : null;
+    },
+    async stopReminders(storeId, shopper, token) {
+      const answer = await readCartAnswer<{ stopped: boolean }>(
+        await sendCartRequest(storeId, { ...shopper, token: null }, '/unsubscribe', {
+          method: 'POST',
+          body: { token },
+        }),
+      );
+      return 'ok' in answer && answer.ok.stopped;
     },
     async listShippingRates(storeId, shopper, destination) {
       return readCartAnswer(

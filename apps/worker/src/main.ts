@@ -6,7 +6,8 @@
  */
 import { loadConfig } from '@zkzok/config';
 import { readTemporalConfig } from '@zkzok/core/jobs';
-import { createS3MediaStorage, readMediaConfig } from '@zkzok/core/media';
+import { createCartRecoveryKey, startCartReminderChecker } from '@zkzok/core/cart';
+import { createImgproxyUrlBuilder, createS3MediaStorage, readMediaConfig } from '@zkzok/core/media';
 import { readDomainsConfig, startDomainChecker } from '@zkzok/core/domains';
 import {
   disableOutboxConsumersExcept,
@@ -25,8 +26,8 @@ import { z } from 'zod';
 /**
  * Starts the worker: reads the configuration, opens the database, connects to Temporal, starts
  * the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher
- * (P4-02a) with the store's messages and alerts (P4-09), and the cancellation of orders whose
- * time ran out (P4-06), and runs until a stop signal.
+ * (P4-02a) with the store's messages and alerts (P4-09), the cancellation of orders whose
+ * time ran out (P4-06) and the cart reminders (P4-10), and runs until a stop signal.
  *
  * @param environment - Usually `process.env`.
  * @returns Resolves once the worker has stopped and its clients are closed.
@@ -36,6 +37,7 @@ import { z } from 'zod';
  * @see startDomainChecker - the pending domains.
  * @see startOutboxDispatcher - the events' consumers.
  * @see startOrderExpiryChecker - the orders whose time ran out.
+ * @see startCartReminderChecker - the checkouts due their reminder.
  */
 export async function startJobWorker(
   environment: Readonly<Record<string, string | undefined>>,
@@ -55,7 +57,8 @@ export async function startJobWorker(
   );
   const database = createDatabaseClient(config.DATABASE_URL, { applicationName: 'worker' });
   const domains = readDomainsConfig(environment);
-  const storage = createS3MediaStorage(readMediaConfig(environment).storage);
+  const mediaConfig = readMediaConfig(environment);
+  const storage = createS3MediaStorage(mediaConfig.storage);
   const { worker, connection } = await createJobWorker(readTemporalConfig(environment), {
     database,
     storage,
@@ -79,7 +82,12 @@ export async function startJobWorker(
   const stopOrderExpiry = startOrderExpiryChecker(database, (message) => {
     console.error(message);
   });
-  // The events' consumers (P4-02a, ADR-0028): the store's messages and alerts (P4-09).
+  // Checkouts left with a contact get their one reminder after the store's delay (P4-10).
+  const stopCartReminders = startCartReminderChecker(database, (message) => {
+    console.error(message);
+  });
+  // The events' consumers (P4-02a, ADR-0028): the store's messages and alerts (P4-09), and
+  // the cart reminders (P4-10).
   const mailer = config.SMTP_URL
     ? createSmtpMailer({ url: config.SMTP_URL, from: config.MAIL_FROM })
     : null;
@@ -89,6 +97,8 @@ export async function startJobWorker(
           database,
           channels: createNotificationChannels(readNotificationsConfig(environment), mailer),
           trackingKey: createOrderKeys(config.AUTH_SECRET).trackingKey,
+          recoveryKey: createCartRecoveryKey(config.AUTH_SECRET),
+          urls: createImgproxyUrlBuilder(mediaConfig.imgproxy),
           buildStorefrontUrl: domains.buildStorefrontUrl,
           adminUrl: config.APP_URL,
           platformFrom: config.MAIL_FROM,
@@ -115,6 +125,7 @@ export async function startJobWorker(
     await dispatcher.stop();
     await stopDomainChecks();
     await stopOrderExpiry();
+    await stopCartReminders();
     mailer?.close();
     await Promise.allSettled([connection.close(), closeDatabaseClient(database)]);
   }

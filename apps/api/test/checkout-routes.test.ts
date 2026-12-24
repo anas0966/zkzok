@@ -58,6 +58,11 @@ function buildCheckoutServer() {
     updateCartLineQuantity: vi.fn(() => Promise.reject(new CartError('OUT_OF_STOCK', 'variantId'))),
     saveCartNote: vi.fn(() => Promise.reject(new CartError('VALIDATION', 'note'))),
     listCartShippingRates: vi.fn(() => Promise.resolve({ shipsThere: false, rates: [] })),
+    saveCartCheckoutContact: vi.fn(() => Promise.resolve(true)),
+    restoreCartFromReminder: vi.fn((_storeId: string, token: string) =>
+      Promise.resolve(token === CART_TOKEN ? { cartToken: 'b'.repeat(43), itemCount: 2 } : null),
+    ),
+    applyCartReminderOptOut: vi.fn(() => Promise.resolve(true)),
   } satisfies CartServices;
   const orders = {
     calculateCheckoutQuote: vi.fn(() => Promise.resolve({ blocked: null, rates: [] })),
@@ -226,6 +231,59 @@ describe('the checkout routes', () => {
       payload: { note: 'x'.repeat(20_000) },
     });
     expect(large.statusCode).toBe(413);
+  });
+
+  it('keeps the checkout’s contact, brings a cart back from its reminder, and stops reminders (P4-10)', async () => {
+    const { app, cart } = buildCheckoutServer();
+    const saved = await app.inject({
+      method: 'PUT',
+      url: `/checkout/v1/stores/${STORE}/cart/contact?locale=en&market=JO`,
+      headers: { ...AUTH, 'x-cart-token': CART_TOKEN, 'x-client-address': '198.51.100.9' },
+      payload: { email: 'rana@example.com', phone: null, firstName: 'Rana' },
+    });
+    expect(saved.json()).toEqual({ saved: true });
+    expect(cart.saveCartCheckoutContact).toHaveBeenCalledWith(
+      STORE,
+      CART_TOKEN,
+      { email: 'rana@example.com', phone: null, firstName: 'Rana' },
+      { locale: 'en', market: 'JO' },
+    );
+    const noCart = await app.inject({
+      method: 'PUT',
+      url: `/checkout/v1/stores/${STORE}/cart/contact`,
+      headers: { ...AUTH, 'x-client-address': '198.51.100.1' },
+      payload: { email: 'rana@example.com' },
+    });
+    expect(noCart.statusCode).toBe(404);
+    const restored = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/cart/recover`,
+      headers: { ...AUTH, 'x-client-address': '198.51.100.2' },
+      payload: { token: CART_TOKEN },
+    });
+    expect(restored.json()).toEqual({ cartToken: 'b'.repeat(43), itemCount: 2 });
+    expect(restored.headers['cache-control']).toBe('no-store');
+    const unknown = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/cart/recover`,
+      headers: { ...AUTH, 'x-client-address': '198.51.100.3' },
+      payload: { token: 'x'.repeat(43) },
+    });
+    expect(unknown.statusCode).toBe(404);
+    const stopped = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/cart/unsubscribe`,
+      headers: { ...AUTH, 'x-client-address': '198.51.100.4' },
+      payload: { token: CART_TOKEN },
+    });
+    expect(stopped.json()).toEqual({ stopped: true });
+    const long = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/cart/unsubscribe`,
+      headers: { ...AUTH, 'x-client-address': '198.51.100.5' },
+      payload: { token: 'x'.repeat(65) },
+    });
+    expect(long.statusCode).toBe(400);
   });
 
   it('estimates shipping for a country and governorate', async () => {

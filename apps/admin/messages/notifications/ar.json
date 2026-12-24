@@ -24,6 +24,8 @@
   "notifications.message.orderCancelled.when": "عند إلغاء الطلب",
   "notifications.message.orderRefunded": "تم الاسترداد",
   "notifications.message.orderRefunded.when": "عند اكتمال استرداد",
+  "notifications.message.abandonedCheckout": "تذكير السلة",
+  "notifications.message.abandonedCheckout.when": "عندما يغادر متسوق صفحة الدفع دون أن يطلب",
   "notifications.message.codConfirmation": "تأكيد الدفع عند الاستلام",
   "notifications.message.codConfirmation.when": "يطلب تأكيد الطلبات النقدية",
   "notifications.message.customerSignIn": "رمز الدخول",

@@ -274,3 +274,84 @@ export function renderStaffAlertEmail(
   ];
   return { subject: t(`${alert}.subject`), ...renderEmailDocument(blocks, facts.locale) };
 }
+
+/** What a cart reminder tells (email 170). */
+export interface CartReminderFacts {
+  readonly storeName: string;
+  readonly locale: SupportedLocale;
+  readonly customerName: string;
+  /** The link that brings the cart back. */
+  readonly cartUrl: string;
+  /** The link that stops the store's cart reminders for this shopper. */
+  readonly unsubscribeUrl: string;
+  /** The cart's lines, formatted. */
+  readonly items: readonly {
+    readonly title: string;
+    readonly detail: string;
+    readonly amount: string;
+  }[];
+  /** The cart's subtotal, formatted. */
+  readonly subtotal: string;
+}
+
+/**
+ * Builds the values a cart reminder's texts may use.
+ *
+ * @param facts - The reminder.
+ * @returns The values by variable.
+ */
+function buildCartReminderValues(facts: CartReminderFacts): Record<string, string> {
+  return {
+    customer_name: facts.customerName,
+    store_name: facts.storeName,
+    cart_url: facts.cartUrl,
+  };
+}
+
+/**
+ * Renders a cart reminder's email (170): the store, the heading and paragraph (the
+ * merchant's where written), the cart's lines and subtotal, the button back to the cart, and
+ * the footer with the link that stops these reminders.
+ *
+ * @param facts - The reminder.
+ * @param texts - The merchant's texts in the shopper's language.
+ * @returns The email.
+ * @see renderEmailDocument - the shared layout.
+ */
+export function renderCartReminderEmail(
+  facts: CartReminderFacts,
+  texts: MessageTexts,
+): RenderedMessageEmail {
+  const values = buildCartReminderValues(facts);
+  const t = (key: keyof MessageCatalog) =>
+    renderMessageText(readMessageText(key, facts.locale), values);
+  const readWrittenText = (field: 'subject' | 'heading' | 'body') =>
+    renderMessageText(
+      readMessageText(`abandonedCheckout.${field}`, facts.locale, texts[field]),
+      values,
+    );
+  const blocks: EmailBlock[] = [
+    { type: 'note', text: facts.storeName },
+    { type: 'heading', text: readWrittenText('heading') },
+    { type: 'paragraph', text: readWrittenText('body') },
+    { type: 'items', items: facts.items },
+    { type: 'rows', rows: [{ label: t('label.subtotal'), value: facts.subtotal }] },
+    { type: 'button', label: t('label.returnToCart'), url: facts.cartUrl },
+    { type: 'note', text: t('cartFooter') },
+    { type: 'link', label: t('label.unsubscribeCart'), url: facts.unsubscribeUrl },
+  ];
+  return { subject: readWrittenText('subject'), ...renderEmailDocument(blocks, facts.locale) };
+}
+
+/**
+ * Writes a cart reminder's short text, for SMS and the local WhatsApp inbox.
+ *
+ * @param facts - The reminder.
+ * @returns The text.
+ */
+export function buildCartReminderText(facts: CartReminderFacts): string {
+  return renderMessageText(
+    readMessageText('abandonedCheckout.short', facts.locale),
+    buildCartReminderValues(facts),
+  );
+}

@@ -8,15 +8,25 @@
  */
 import type { SupportedLocale } from '@zkzok/i18n';
 import { runInPublicStoreContext, runInTenantContext, type DatabaseClient } from '@zkzok/db';
+import {
+  CART_REMINDER_EVENT,
+  CartError,
+  readCartReminder,
+  saveCartReminderChannel,
+  type CartReminder,
+} from '../cart/index.ts';
 import { readStoreMessageOrigin } from '../domains/index.ts';
 import type { OutboxConsumer, OutboxDelivery } from '../events/index.ts';
 import { readMailboxAddress } from '../mail/index.ts';
+import type { MediaUrlBuilder } from '../media/index.ts';
 import {
   NotificationLimitError,
   STAFF_ALERT_AREAS,
   hashNotificationRecipient,
   listAlertOptOuts,
+  readMessageText,
   readStoreMessageSetting,
+  renderMessageText,
   reserveMessageDelivery,
   sendNotification,
   type CustomerMessage,
@@ -30,10 +40,13 @@ import { readPublicStore, type StoreCurrency } from '../stores/index.ts';
 import { formatMinorAmount } from '../stores/money.ts';
 import { listStoreAlertRecipients } from '../team/index.ts';
 import {
+  buildCartReminderText,
   buildMessageValues,
   buildOrderMessageText,
+  renderCartReminderEmail,
   renderOrderMessageEmail,
   renderStaffAlertEmail,
+  type CartReminderFacts,
   type OrderMessageFacts,
 } from './content.ts';
 
@@ -44,6 +57,10 @@ export interface MessageDependencies {
   readonly channels: readonly NotificationChannel[];
   /** The key order tracking links are made with (`createOrderKeys`). */
   readonly trackingKey: Buffer;
+  /** The key cart reminder links are made with (`createCartRecoveryKey`, P4-10). */
+  readonly recoveryKey: Buffer;
+  /** Image links, to price a reminder's cart (imgproxy). */
+  readonly urls: MediaUrlBuilder;
   /** A free address's URL from its subdomain (`readDomainsConfig`). */
   readonly buildStorefrontUrl: (subdomain: string) => string;
   /** The admin's address (`APP_URL`), for the staff alerts' buttons. */
@@ -67,6 +84,7 @@ const WHATSAPP_TEMPLATES: Readonly<Record<CustomerMessage, string>> = {
   shippingUpdate: 'order_shipped',
   orderCancelled: 'order_cancelled',
   orderRefunded: 'order_refunded',
+  abandonedCheckout: 'cart_reminder',
 };
 
 /**
@@ -361,11 +379,115 @@ export async function handleStaffAlertEvent(
 }
 
 /**
- * Builds the worker's two message consumers.
+ * Builds a cart reminder's facts: its links on the storefront (in the shopper's language),
+ * and the cart's lines and subtotal formatted.
+ *
+ * @param store - The store.
+ * @param reminder - The reminder.
+ * @returns The facts.
+ */
+function buildCartReminderFacts(store: MessageStore, reminder: CartReminder): CartReminderFacts {
+  const { locale, cart } = reminder;
+  const prefix = locale === store.defaultLanguage ? '' : `/${locale}`;
+  const base = `${store.storeUrl}${prefix}/cart`;
+  const formatAmount = (amount: { amountMinor: number; currency: string }) =>
+    formatMinorAmount(locale, amount.amountMinor, amount.currency as StoreCurrency);
+  return {
+    storeName: store.name,
+    locale,
+    customerName: reminder.firstName,
+    cartUrl: `${base}/recover/${reminder.recoveryToken}`,
+    unsubscribeUrl: `${base}/unsubscribe/${reminder.recoveryToken}`,
+    items: cart.lines.map((line) => ({
+      title: line.productTitle,
+      detail: [
+        line.title,
+        renderMessageText(readMessageText('label.quantity', locale), {
+          quantity: String(line.quantity),
+        }),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      amount: line.lineTotal ? formatAmount(line.lineTotal) : '',
+    })),
+    subtotal: formatAmount(cart.subtotal),
+  };
+}
+
+/**
+ * Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email and
+ * WhatsApp as the store left them on, unless they ordered meanwhile, the cart is gone, or they
+ * stopped the reminders. The first channel it reaches is kept for screen 63.
  *
  * @param deps - The dependencies.
- * @returns `order-messages` and `staff-alerts`.
+ * @param delivery - The event.
+ * @returns Resolves once handled.
+ * @throws What a failed send throws, to try again.
+ * @see requestCartReminder - records the event.
+ */
+export async function handleCartReminderEvent(
+  deps: MessageDependencies,
+  delivery: OutboxDelivery,
+): Promise<void> {
+  const checkoutId = delivery.payload['checkoutId'];
+  if (typeof checkoutId !== 'string') return;
+  const store = await readMessageStore(deps, delivery.storeId);
+  if (!store) return;
+  const reminder = await readCartReminder(deps, delivery.storeId, checkoutId).catch(
+    (error: unknown) => {
+      if (error instanceof CartError) return null;
+      throw error;
+    },
+  );
+  if (!reminder) return;
+  const setting = await runInTenantContext(deps.database, { storeId: delivery.storeId }, (tx) =>
+    readStoreMessageSetting(tx, 'abandonedCheckout'),
+  );
+  const facts = buildCartReminderFacts(store, reminder);
+  if (setting.emailEnabled && reminder.email) {
+    const email = renderCartReminderEmail(facts, setting.texts[reminder.locale]);
+    await sendStoreMessageOnce(deps, delivery, {
+      purpose: 'abandonedCheckout',
+      recipient: { email: reminder.email },
+      channels: ['email'],
+      message: {
+        locale: reminder.locale,
+        ...email,
+        from: {
+          name: store.name,
+          address: store.senderAddress ?? readMailboxAddress(deps.platformFrom),
+        },
+        replyTo: store.senderAddress ?? undefined,
+      },
+    });
+    await saveCartReminderChannel(deps.database, delivery.storeId, checkoutId, 'email');
+  }
+  if (setting.whatsappEnabled && reminder.phone) {
+    await sendStoreMessageOnce(deps, delivery, {
+      purpose: 'abandonedCheckout',
+      recipient: { phone: reminder.phone },
+      channels: ['whatsapp', 'sms'],
+      message: {
+        locale: reminder.locale,
+        text: buildCartReminderText(facts),
+        whatsappTemplate: {
+          name: WHATSAPP_TEMPLATES.abandonedCheckout,
+          language: reminder.locale,
+          parameters: [store.name, facts.cartUrl],
+        },
+      },
+    });
+    await saveCartReminderChannel(deps.database, delivery.storeId, checkoutId, 'whatsapp');
+  }
+}
+
+/**
+ * Builds the worker's message consumers.
+ *
+ * @param deps - The dependencies.
+ * @returns `order-messages`, `staff-alerts` and `cart-reminders`.
  * @see handleOrderMessageEvent - the shopper's messages.
+ * @see handleCartReminderEvent - the cart reminders.
  * @see handleStaffAlertEvent - the store's people's alerts.
  */
 export function createMessageConsumers(deps: MessageDependencies): OutboxConsumer[] {
@@ -379,6 +501,11 @@ export function createMessageConsumers(deps: MessageDependencies): OutboxConsume
       name: 'staff-alerts',
       kinds: ['order.placed', 'inventory.lowStock'],
       handle: (delivery) => handleStaffAlertEvent(deps, delivery),
+    },
+    {
+      name: 'cart-reminders',
+      kinds: [CART_REMINDER_EVENT],
+      handle: (delivery) => handleCartReminderEvent(deps, delivery),
     },
   ];
 }

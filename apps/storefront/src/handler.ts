@@ -32,7 +32,9 @@ import {
   describeCartEstimate,
   describeCartForTheme,
   handleCartAction,
+  handleCartReminderLink,
   isCartPath,
+  readCartReminderLink,
   isSameOriginPost,
   readCartDestination,
   readCartNotice,
@@ -359,6 +361,29 @@ export async function handleStorefrontRequest(
       }
     }
     const route = readStorefrontRoute(url.pathname, found);
+    // A cart reminder's link (P4-10): brings the cart back or stops the reminders, then moves on.
+    const reminderLink = readCartReminderLink(url.pathname);
+    if (reminderLink && !cartPost) {
+      if (found.locked) {
+        return buildResponse(null, { status: 303, headers: { Location: '/' } }, context);
+      }
+      const followed = await handleCartReminderLink({
+        link: reminderLink,
+        request,
+        locale: route.locale,
+        prefix: buildLocalePrefix(route.locale, found),
+        store: found,
+        cartApi: createCartApiClient(env, fetcher),
+        secure: context.secure,
+      });
+      const moved = buildResponse(
+        null,
+        { status: 303, headers: { Location: followed.location, 'Cache-Control': 'no-store' } },
+        context,
+      );
+      for (const cookie of followed.cookies) moved.headers.append('Set-Cookie', cookie);
+      return moved;
+    }
     // A cart form (P4-04): from the store's own pages only, never on a locked store.
     if (cartPost) {
       if (!isSameOriginPost(request, url) || !route.cartAction) {

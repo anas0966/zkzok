@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-81 functions · calls into: i18n, online-store, stores, ui
+83 functions · calls into: i18n, online-store, stores, ui
 
 ### `buildAccentStyle`
 
@@ -27,7 +27,7 @@ Turns a form's address fields into what the platform takes (an order's, a saved 
 buildAddressInput(values: Omit<AddressFormValues, 'phone'>): AddressInput
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:405`
+- **File:** `apps/storefront/src/checkout.ts:417`
 - **Param `values`:** The form's values.
 - **Returns:** The address.
 - **Calls:** —
@@ -55,13 +55,13 @@ Builds the cart's cookies: the token (when the cart was just created) and the un
 buildCartCookies(token: string | null, count: number, secure: boolean): string[]
 ```
 
-- **File:** `apps/storefront/src/cart.ts:117`
+- **File:** `apps/storefront/src/cart.ts:186`
 - **Param `token`:** A new cart's token, or `null` to leave the cookie as it is.
 - **Param `count`:** The cart's units.
 - **Param `secure`:** Whether the page is served over HTTPS.
 - **Returns:** The `Set-Cookie` values.
 - **Calls:** —
-- **Called by:** [`storefront.handleCartAction`](storefront.md#handlecartaction), [`storefront.handleCheckoutRequest`](storefront.md#handlecheckoutrequest), [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+- **Called by:** [`storefront.handleCartAction`](storefront.md#handlecartaction), [`storefront.handleCartReminderLink`](storefront.md#handlecartreminderlink), [`storefront.handleCheckoutRequest`](storefront.md#handlecheckoutrequest), [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `buildCustomerCookie`
 
@@ -294,7 +294,7 @@ Tells whether a cart may go to the checkout: it has lines and is priced in the s
 canCartCheckout(cart: PricedCart): boolean
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:623`
+- **File:** `apps/storefront/src/checkout.ts:635`
 - **Param `cart`:** The priced cart.
 - **Returns:** Whether its checkout button opens the checkout.
 - **Calls:** —
@@ -342,7 +342,7 @@ Creates the Worker's cart client.
 createCartApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): CartApiClient
 ```
 
-- **File:** `apps/storefront/src/cart-api.ts:154`
+- **File:** `apps/storefront/src/cart-api.ts:195`
 - **Param `env`:** Where the API is and its token.
 - **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
 - **Returns:** The client.
@@ -406,7 +406,7 @@ Describes an address for the theme, as a block reads it: the name, company, stre
 describeAddressForTheme(locale: SupportedLocale, address: Pick< OrderViewJson['shippingAddress'], | 'firstName' | 'lastName' | 'company' | 'address1' | 'address2' | 'city' | 'region' | 'postalCode' | 'country' > & { readonly phone: string | null }): ThemeAddress
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:462`
+- **File:** `apps/storefront/src/checkout.ts:474`
 - **Param `locale`:** The page's language.
 - **Param `address`:** The address.
 - **Returns:** The address's lines.
@@ -421,7 +421,7 @@ Describes the shipping estimate for the cart page: the destinations to choose fr
 describeCartEstimate(theme: Theme, locale: SupportedLocale, store: PlatformStore, destination: { readonly country: string; readonly region: string | null } | null, estimate: CartShippingEstimate | null): ThemeCartEstimate
 ```
 
-- **File:** `apps/storefront/src/cart.ts:297`
+- **File:** `apps/storefront/src/cart.ts:366`
 - **Param `theme`:** The theme, for the days' texts.
 - **Param `locale`:** The page's language.
 - **Param `store`:** The store.
@@ -441,7 +441,7 @@ Describes a priced cart for the theme: its lines with their addresses, its units
 describeCartForTheme(cart: PricedCart, prefix: string): ThemeCart
 ```
 
-- **File:** `apps/storefront/src/cart.ts:167`
+- **File:** `apps/storefront/src/cart.ts:236`
 - **Param `cart`:** The cart.
 - **Param `prefix`:** The language's path prefix (`''` or `/en`).
 - **Returns:** The `cart` object.
@@ -489,7 +489,7 @@ Describes an order's amounts for the theme's `order-totals` snippet (an order's 
 describeOrderTotalsForTheme(totals: OrderViewJson['totals'], currency: string): ThemeOrderTotals
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:427`
+- **File:** `apps/storefront/src/checkout.ts:439`
 - **Param `totals`:** The amounts.
 - **Param `currency`:** Their currency.
 - **Returns:** The totals.
@@ -504,7 +504,7 @@ Says how long a rate takes ("2–3 days"), in the page's language.
 describeRateDays(theme: Theme, locale: SupportedLocale, rate: { readonly minDays: number | null; readonly maxDays: number | null }): string | null
 ```
 
-- **File:** `apps/storefront/src/cart.ts:271`
+- **File:** `apps/storefront/src/cart.ts:340`
 - **Param `theme`:** The theme, for the texts.
 - **Param `locale`:** The page's language.
 - **Param `rate`:** Its days.
@@ -522,7 +522,7 @@ Describes countries to choose from, each with its governorates, named in the pag
 describeThemeDestinations(locale: SupportedLocale, countries: readonly string[], chosen: { readonly country: string; readonly region: string | null } | null, countryOnly = false): ThemeDestination[]
 ```
 
-- **File:** `apps/storefront/src/cart.ts:243`
+- **File:** `apps/storefront/src/cart.ts:312`
 - **Param `locale`:** The page's language.
 - **Param `countries`:** The countries, in order.
 - **Param `chosen`:** The chosen country and governorate, if any.
@@ -584,13 +584,36 @@ Handles a cart form: adds a line, changes a line or saves the note through the c
 handleCartAction(context: CartActionContext): Promise<CartActionResult>
 ```
 
-- **File:** `apps/storefront/src/cart.ts:379`
+- **File:** `apps/storefront/src/cart.ts:448`
 - **Param `context`:** The request, the form's action, the page's language, the store, the cart client and the theme.
 - **Returns:** Where to go, or the drawer, with the cart's cookies.
 - **Throws:** PlatformApiUnavailableError when the checkout's routes cannot answer.
 - **Calls:** [`i18n.getTextDirection`](i18n.md#gettextdirection), [`storefront.buildCartCookies`](storefront.md#buildcartcookies), [`storefront.describeCartForTheme`](storefront.md#describecartfortheme), [`storefront.readCartShopper`](storefront.md#readcartshopper), [`storefront.renderThemeSection`](storefront.md#renderthemesection)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 - **See:** `buildCartCookies` — the cookies.
+
+### `handleCartReminderLink`
+
+Follows a cart reminder's link: brings the cart back into this browser and opens the checkout, or stops the reminders and says so on the cart page. A link that opens no cart goes to the cart page saying it is gone.
+
+```ts
+handleCartReminderLink(context: { readonly link: CartReminderLink; readonly request: Request; readonly locale: SupportedLocale; readonly prefix: string; readonly store: PlatformStore; readonly cartApi: CartApiClient; readonly secure: boolean; }): Promise<{ readonly location: string; readonly cookies: readonly string[] }>
+```
+
+- **File:** `apps/storefront/src/cart.ts:152`
+- **Param `context`:** The link, the request, the page's language prefix, the store and the client.
+- **Param `context.link`:** The link.
+- **Param `context.request`:** The request (the shopper's address and cart).
+- **Param `context.locale`:** The page's language.
+- **Param `context.prefix`:** `''` or `/en`.
+- **Param `context.store`:** The store as read.
+- **Param `context.cartApi`:** The cart client.
+- **Param `context.secure`:** Whether over HTTPS.
+- **Returns:** Where to go, and the cart's cookies.
+- **Throws:** PlatformApiUnavailableError when the checkout's routes cannot answer.
+- **Calls:** [`storefront.buildCartCookies`](storefront.md#buildcartcookies), [`storefront.readCartShopper`](storefront.md#readcartshopper)
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+- **See:** `buildCartCookies` — the restored cart's cookies.
 
 ### `handleCheckoutRequest`
 
@@ -615,7 +638,7 @@ Handles an order's page and its forms: shows the order by its token (404 when it
 handleOrderRequest(context: CheckoutContext, token: string, action: OrderAction | undefined): Promise<CheckoutResult>
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:575`
+- **File:** `apps/storefront/src/checkout.ts:587`
 - **Param `context`:** The request, language, store, clients and theme.
 - **Param `token`:** The order's tracking token, from its address.
 - **Param `action`:** The form posted, if any.
@@ -632,13 +655,13 @@ Handles a storefront request. The store comes from the request URL's host alone;
 handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:213`
+- **File:** `apps/storefront/src/handler.ts:215`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
 - **Param `edge`:** The edge cache (P3-07, ADR-0025): pages everyone sees are kept there under the store's version. Without it every page is rendered.
 - **Returns:** The response.
-- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`online-store.listTrackerSources`](online-store.md#listtrackersources), [`storefront.buildCartCookies`](storefront.md#buildcartcookies), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildPageCacheKey`](storefront.md#buildpagecachekey), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.canCartCheckout`](storefront.md#cancartcheckout), [`storefront.createAccountApiClient`](storefront.md#createaccountapiclient), [`storefront.createCartApiClient`](storefront.md#createcartapiclient), [`storefront.createCheckoutApiClient`](storefront.md#createcheckoutapiclient), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.describeCartEstimate`](storefront.md#describecartestimate), [`storefront.describeCartForTheme`](storefront.md#describecartfortheme), [`storefront.handleAccountRequest`](storefront.md#handleaccountrequest), [`storefront.handleCartAction`](storefront.md#handlecartaction), [`storefront.handleCheckoutRequest`](storefront.md#handlecheckoutrequest), [`storefront.handleOrderRequest`](storefront.md#handleorderrequest), [`storefront.handleStoreUpdatesRequest`](storefront.md#handlestoreupdatesrequest), [`storefront.isAccountPath`](storefront.md#isaccountpath), [`storefront.isCartPath`](storefront.md#iscartpath), [`storefront.isCheckoutPath`](storefront.md#ischeckoutpath), [`storefront.isPageCacheable`](storefront.md#ispagecacheable), [`storefront.isSameOriginPost`](storefront.md#issameoriginpost), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readCachedPage`](storefront.md#readcachedpage), [`storefront.readCartDestination`](storefront.md#readcartdestination), [`storefront.readCartNotice`](storefront.md#readcartnotice), [`storefront.readCartShopper`](storefront.md#readcartshopper), [`storefront.readCustomerSessionCookie`](storefront.md#readcustomersessioncookie), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile), [`storefront.readSignedInCustomer`](storefront.md#readsignedincustomer), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStoreVersion`](storefront.md#readstoreversion), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage), [`storefront.savePageInCache`](storefront.md#savepageincache)
+- **Calls:** [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale), [`online-store.listTrackerSources`](online-store.md#listtrackersources), [`storefront.buildCartCookies`](storefront.md#buildcartcookies), [`storefront.buildLocalePrefix`](storefront.md#buildlocaleprefix), [`storefront.buildPageCacheKey`](storefront.md#buildpagecachekey), [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.buildStoreAccessCookie`](storefront.md#buildstoreaccesscookie), [`storefront.buildThemePreviewCookie`](storefront.md#buildthemepreviewcookie), [`storefront.canCartCheckout`](storefront.md#cancartcheckout), [`storefront.createAccountApiClient`](storefront.md#createaccountapiclient), [`storefront.createCartApiClient`](storefront.md#createcartapiclient), [`storefront.createCheckoutApiClient`](storefront.md#createcheckoutapiclient), [`storefront.createPlatformApiClient`](storefront.md#createplatformapiclient), [`storefront.describeCartEstimate`](storefront.md#describecartestimate), [`storefront.describeCartForTheme`](storefront.md#describecartfortheme), [`storefront.handleAccountRequest`](storefront.md#handleaccountrequest), [`storefront.handleCartAction`](storefront.md#handlecartaction), [`storefront.handleCartReminderLink`](storefront.md#handlecartreminderlink), [`storefront.handleCheckoutRequest`](storefront.md#handlecheckoutrequest), [`storefront.handleOrderRequest`](storefront.md#handleorderrequest), [`storefront.handleStoreUpdatesRequest`](storefront.md#handlestoreupdatesrequest), [`storefront.isAccountPath`](storefront.md#isaccountpath), [`storefront.isCartPath`](storefront.md#iscartpath), [`storefront.isCheckoutPath`](storefront.md#ischeckoutpath), [`storefront.isPageCacheable`](storefront.md#ispagecacheable), [`storefront.isSameOriginPost`](storefront.md#issameoriginpost), [`storefront.normalizeRequestHost`](storefront.md#normalizerequesthost), [`storefront.readCachedPage`](storefront.md#readcachedpage), [`storefront.readCartDestination`](storefront.md#readcartdestination), [`storefront.readCartNotice`](storefront.md#readcartnotice), [`storefront.readCartReminderLink`](storefront.md#readcartreminderlink), [`storefront.readCartShopper`](storefront.md#readcartshopper), [`storefront.readCustomerSessionCookie`](storefront.md#readcustomersessioncookie), [`storefront.readMarketChoice`](storefront.md#readmarketchoice), [`storefront.readMarketCookie`](storefront.md#readmarketcookie), [`storefront.readPathLocale`](storefront.md#readpathlocale), [`storefront.readSearchEngineFile`](storefront.md#readsearchenginefile), [`storefront.readSignedInCustomer`](storefront.md#readsignedincustomer), [`storefront.readStoreAccessToken`](storefront.md#readstoreaccesstoken), [`storefront.readStoreHost`](storefront.md#readstorehost), [`storefront.readStoreVersion`](storefront.md#readstoreversion), [`storefront.readStorefrontRoute`](storefront.md#readstorefrontroute), [`storefront.readThemePreviewToken`](storefront.md#readthemepreviewtoken), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage), [`storefront.savePageInCache`](storefront.md#savepageincache)
 - **Called by:** —
 - **See:** `createPlatformApiClient` — the store's read.
 - **See:** `normalizeRequestHost` — the host rules.
@@ -703,10 +726,10 @@ Tells whether a path is one of the cart's (`/cart`, `/en/cart/add`…), which th
 isCartPath(pathname: string): boolean
 ```
 
-- **File:** `apps/storefront/src/cart.ts:105`
+- **File:** `apps/storefront/src/cart.ts:108`
 - **Param `pathname`:** The request's path.
 - **Returns:** Whether it is.
-- **Calls:** —
+- **Calls:** [`storefront.readCartReminderLink`](storefront.md#readcartreminderlink)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `isCheckoutPath`
@@ -745,7 +768,7 @@ Tells whether a form post comes from the store's own pages: no `Origin` (not a b
 isSameOriginPost(request: Request, url: URL): boolean
 ```
 
-- **File:** `apps/storefront/src/cart.ts:133`
+- **File:** `apps/storefront/src/cart.ts:202`
 - **Param `request`:** The POST.
 - **Param `url`:** Its URL.
 - **Returns:** Whether it may change the cart.
@@ -790,7 +813,7 @@ Reads the destination the cart page's estimate asks for (`?destination=JO` or `J
 readCartDestination(url: URL, store: PlatformStore): { readonly country: string; readonly region: string | null } | null
 ```
 
-- **File:** `apps/storefront/src/cart.ts:207`
+- **File:** `apps/storefront/src/cart.ts:276`
 - **Param `url`:** The page's URL.
 - **Param `store`:** The store (its markets).
 - **Returns:** The country and governorate, or `null`.
@@ -805,11 +828,25 @@ Reads the cart page's notice from its address.
 readCartNotice(url: URL): CartNotice | null
 ```
 
-- **File:** `apps/storefront/src/cart.ts:328`
+- **File:** `apps/storefront/src/cart.ts:397`
 - **Param `url`:** The page's URL.
 - **Returns:** The notice, or `null`.
 - **Calls:** —
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
+### `readCartReminderLink`
+
+Reads a cart reminder's link from a path (`/cart/recover/<token>`, `/en/cart/unsubscribe/…`).
+
+```ts
+readCartReminderLink(pathname: string): CartReminderLink | null
+```
+
+- **File:** `apps/storefront/src/cart.ts:127`
+- **Param `pathname`:** The request's path.
+- **Returns:** The link, or `null` for any other path.
+- **Calls:** —
+- **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest), [`storefront.isCartPath`](storefront.md#iscartpath)
 
 ### `readCartShopper`
 
@@ -819,13 +856,13 @@ Reads who asks for the cart: the token from its cookie, their address, language 
 readCartShopper(request: Request, locale: SupportedLocale, store: PlatformStore): CartShopper
 ```
 
-- **File:** `apps/storefront/src/cart.ts:146`
+- **File:** `apps/storefront/src/cart.ts:215`
 - **Param `request`:** The request.
 - **Param `locale`:** The page's language.
 - **Param `store`:** The store as read for them (its market).
 - **Returns:** The shopper.
 - **Calls:** [`storefront.readRequestCookie`](storefront.md#readrequestcookie)
-- **Called by:** [`storefront.handleCartAction`](storefront.md#handlecartaction), [`storefront.handleCheckoutRequest`](storefront.md#handlecheckoutrequest), [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+- **Called by:** [`storefront.handleCartAction`](storefront.md#handlecartaction), [`storefront.handleCartReminderLink`](storefront.md#handlecartreminderlink), [`storefront.handleCheckoutRequest`](storefront.md#handlecheckoutrequest), [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `readCheckoutAnswer`
 
@@ -835,7 +872,7 @@ Reads a checkout route's answer: its body, or the refusal its error names (and i
 readCheckoutAnswer(response: Response, known: readonly R[], fallback: R): Promise<{ readonly ok: unknown } | { readonly refused: R; readonly field?: string }>
 ```
 
-- **File:** `apps/storefront/src/cart-api.ts:113`
+- **File:** `apps/storefront/src/cart-api.ts:154`
 - **Param `response`:** The API's response.
 - **Param `known`:** The refusals the caller handles.
 - **Param `fallback`:** The refusal for any other.
@@ -929,7 +966,7 @@ Reads a saved address as a form's first values, or a new one's (the shopper's na
 readSavedAddressValues(address: SavedAddress | undefined, customer: Pick<OwnCustomerJson, 'firstName' | 'lastName' | 'phone'>, country: string): AddressFormValues
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:379`
+- **File:** `apps/storefront/src/checkout.ts:391`
 - **Param `address`:** The saved address, if any.
 - **Param `customer`:** The shopper, for a new address's name and phone.
 - **Param `country`:** A new address's country.

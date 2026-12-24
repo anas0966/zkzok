@@ -15,6 +15,10 @@
   "orderRefunded.heading": "أعدنا إليك {refund_amount}",
   "orderRefunded.body": "المبلغ المسترد للطلب #{order_number} في طريقه إليك، وقد يستغرق ظهوره بضعة أيام.",
   "orderRefunded.short": "{store_name}: أعدنا {refund_amount} عن طلبك رقم {order_number}.",
+  "abandonedCheckout.subject": "سلتك في {store_name} بانتظارك",
+  "abandonedCheckout.heading": "ما زلت تفكر؟",
+  "abandonedCheckout.body": "حفظنا سلتك في {store_name}، وهي جاهزة متى شئت.",
+  "abandonedCheckout.short": "{store_name}: سلتك بانتظارك. أكمل من حيث توقفت: {cart_url}",
   "newOrder.subject": "طلب جديد #{order_number} — {order_total}",
   "newOrder.heading": "طلب جديد #{order_number}",
   "newOrder.body": "طلب {customer_name} بقيمة {order_total}.",
@@ -40,5 +44,8 @@
   "payment.cod": "الدفع عند الاستلام",
   "payment.bank_transfer": "تحويل بنكي",
   "footer": "{store_name} · أُرسلت عبر zkzok نيابةً عن المتجر",
-  "staffFooter": "تصلك هذه الرسالة بصفتك عضوًا في {store_name}، ويمكنك إيقافها من الإعدادات · الإشعارات."
+  "staffFooter": "تصلك هذه الرسالة بصفتك عضوًا في {store_name}، ويمكنك إيقافها من الإعدادات · الإشعارات.",
+  "label.returnToCart": "العودة إلى سلتك",
+  "label.unsubscribeCart": "إلغاء الاشتراك في تذكيرات السلة",
+  "cartFooter": "وصلتك هذه الرسالة لأنك بدأت الدفع في {store_name}."
 }

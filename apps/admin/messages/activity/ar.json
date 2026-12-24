@@ -121,5 +121,6 @@
   "admin.activity.messageName.orderConfirmation": "تأكيد الطلب",
   "admin.activity.messageName.shippingUpdate": "تحديث الشحن",
   "admin.activity.messageName.orderCancelled": "إلغاء الطلب",
-  "admin.activity.messageName.orderRefunded": "الاسترداد"
+  "admin.activity.messageName.orderRefunded": "الاسترداد",
+  "admin.activity.messageName.abandonedCheckout": "تذكير السلة"
 }

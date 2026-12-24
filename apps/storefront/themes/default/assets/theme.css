@@ -1647,7 +1647,8 @@ variant-picker:defined .variant-form__apply {
 }
 
 .notice--added,
-.notice--note_saved {
+.notice--note_saved,
+.notice--unsubscribed {
   color: var(--success);
 }
 
@@ -1655,7 +1656,8 @@ variant-picker:defined .variant-form__apply {
 .notice--limit_reached,
 .notice--not_found,
 .notice--validation,
-.notice--rate_limited {
+.notice--rate_limited,
+.notice--reminder_expired {
   color: var(--warning);
 }
 

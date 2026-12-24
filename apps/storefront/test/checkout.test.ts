@@ -11,7 +11,9 @@ import {
   buildFakeProduct,
   buildFakeStore,
   createFakePlatformApi,
+  FAKE_REMINDER_TOKEN,
   fakeCarts,
+  fakeCheckoutContacts,
   fakeOrders,
 } from './fake-platform-api.ts';
 
@@ -56,6 +58,7 @@ const FILLED = {
 beforeEach(() => {
   fakeCarts.clear();
   fakeOrders.clear();
+  fakeCheckoutContacts.length = 0;
 });
 
 describe('the checkout’s paths', () => {
@@ -116,6 +119,16 @@ describe('the checkout page', () => {
     expect(html).toContain('value="Rainbow St 12"');
     expect(html).toMatch(/name="payment_method" value="bank_transfer" checked/u);
     expect(fakeOrders.size).toBe(0);
+    // The contact typed is kept with the cart, for its reminder (P4-10).
+    expect(fakeCheckoutContacts).toEqual([
+      {
+        email: 'ahmad@example.com',
+        phone: '+962 79 000 0000',
+        firstName: 'Ahmad',
+        lastName: 'Saleh',
+        locale: 'ar',
+      },
+    ]);
   });
 
   it('shows a refusal with its field marked, then places the order and empties the cart', async () => {
@@ -209,5 +222,31 @@ describe('the order page', () => {
   it('answers 404 for a token that opens no order', async () => {
     const missing = await send(`/orders/${ORDER_TOKEN}`);
     expect(missing.status).toBe(404);
+  });
+});
+
+describe('a cart reminder’s links (P4-10)', () => {
+  it('brings the cart back into this browser and opens the checkout', async () => {
+    const followed = await send(`/en/cart/recover/${FAKE_REMINDER_TOKEN}`);
+    expect(followed.status).toBe(303);
+    expect(followed.headers.get('location')).toBe('/en/checkout');
+    expect(followed.headers.get('cache-control')).toBe('no-store');
+    const cookies = followed.headers.getSetCookie();
+    expect(cookies.find((value) => value.startsWith('cart='))).toMatch(
+      /^cart=fake-restored-token-0+; HttpOnly; Path=\//u,
+    );
+    expect(cookies).toContainEqual(expect.stringMatching(/^cart_count=2;/u));
+  });
+
+  it('says a cart is gone for a link that opens none, and stops the reminders', async () => {
+    const gone = await send(`/cart/recover/${'x'.repeat(43)}`);
+    expect(gone.headers.get('location')).toBe('/cart?notice=reminder_expired');
+    expect(gone.headers.getSetCookie()).toEqual([]);
+    const stopped = await send(`/cart/unsubscribe/${FAKE_REMINDER_TOKEN}`);
+    expect(stopped.headers.get('location')).toBe('/cart?notice=unsubscribed');
+    const page = await send('/cart?notice=unsubscribed');
+    expect(await page.text()).toContain('لن تصلك تذكيرات السلة من هذا المتجر بعد الآن.');
+    // A malformed token is no link: the page is not found.
+    expect((await send('/cart/recover/short')).status).toBe(404);
   });
 });

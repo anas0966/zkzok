@@ -132,6 +132,8 @@
   "cart.notice.validation": "That change could not be made.",
   "cart.notice.rate_limited": "Too many changes at once. Wait a moment and try again.",
   "cart.notice.note_saved": "Your note is saved.",
+  "cart.notice.reminder_expired": "This cart is no longer available.",
+  "cart.notice.unsubscribed": "You won’t get cart reminders from this store anymore.",
   "checkout.title": "Checkout",
   "checkout.secure": "Secure checkout",
   "checkout.contact": "Contact",

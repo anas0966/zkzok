@@ -2,24 +2,25 @@
 
 # Module `worker`
 
-1 functions · calls into: config, core, db, domains, events, jobs, mail, media, messages, notifications, online-store, orders
+1 functions · calls into: cart, config, core, db, domains, events, jobs, mail, media, messages, notifications, online-store, orders
 
 ### `startJobWorker`
 
-Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), and the cancellation of orders whose time ran out (P4-06), and runs until a stop signal.
+Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), the cancellation of orders whose time ran out (P4-06) and the cart reminders (P4-10), and runs until a stop signal.
 
 ```ts
 startJobWorker(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/worker/src/main.ts:40`
+- **File:** `apps/worker/src/main.ts:42`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once the worker has stopped and its clients are closed.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`config.loadConfig`](config.md#loadconfig), [`core.createJobWorker`](core.md#createjobworker), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`domains.startDomainChecker`](domains.md#startdomainchecker), [`events.disableOutboxConsumersExcept`](events.md#disableoutboxconsumersexcept), [`events.startOutboxDispatcher`](events.md#startoutboxdispatcher), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`messages.createMessageConsumers`](messages.md#createmessageconsumers), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.startStorefrontCachePublisher`](online-store.md#startstorefrontcachepublisher), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.startOrderExpiryChecker`](orders.md#startorderexpirychecker)
+- **Calls:** [`cart.createCartRecoveryKey`](cart.md#createcartrecoverykey), [`cart.startCartReminderChecker`](cart.md#startcartreminderchecker), [`config.loadConfig`](config.md#loadconfig), [`core.createJobWorker`](core.md#createjobworker), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`domains.startDomainChecker`](domains.md#startdomainchecker), [`events.disableOutboxConsumersExcept`](events.md#disableoutboxconsumersexcept), [`events.startOutboxDispatcher`](events.md#startoutboxdispatcher), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`messages.createMessageConsumers`](messages.md#createmessageconsumers), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.startStorefrontCachePublisher`](online-store.md#startstorefrontcachepublisher), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.startOrderExpiryChecker`](orders.md#startorderexpirychecker)
 - **Called by:** —
 - **See:** `createJobWorker` — the worker.
 - **See:** `startStorefrontCachePublisher` — the page-cache versions and hosts.
 - **See:** `startDomainChecker` — the pending domains.
 - **See:** `startOutboxDispatcher` — the events' consumers.
 - **See:** `startOrderExpiryChecker` — the orders whose time ran out.
+- **See:** `startCartReminderChecker` — the checkouts due their reminder.

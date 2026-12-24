@@ -5,7 +5,13 @@
  */
 export { CartError, type CartErrorCode } from './errors.ts';
 export * from './rules.ts';
-export { cartLines, carts } from './schema.ts';
+export {
+  cartCheckouts,
+  cartLines,
+  cartReminderOptOuts,
+  carts,
+  storeCartRecovery,
+} from './schema.ts';
 export {
   addCartLine,
   deleteCartByToken,
@@ -17,3 +23,23 @@ export {
   type CartShippingEstimate,
   type PricedCart,
 } from './service.ts';
+export {
+  CART_REMINDER_EVENT,
+  applyCartCheckoutOrder,
+  applyCartReminderOptOut,
+  createCartRecoveryKey,
+  createCartRecoveryToken,
+  hashCartReminderContact,
+  listDueCartReminders,
+  readCartReminder,
+  requestCartReminder,
+  requestDueCartReminders,
+  restoreCartFromReminder,
+  saveCartCheckoutContact,
+  saveCartReminderChannel,
+  startCartReminderChecker,
+  type CartCheckoutContactInput,
+  type CartCheckoutDependencies,
+  type CartReminder,
+  type RestoredCart,
+} from './checkouts.ts';

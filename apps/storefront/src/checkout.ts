@@ -295,6 +295,18 @@ export async function handleCheckoutRequest(context: CheckoutContext): Promise<C
       field: CHECKOUT_FIELDS.includes(field as CheckoutField) ? field : null,
     };
   }
+  // A form sent with a contact keeps it with the cart, for its reminder (P4-10); a failure
+  // to keep it never stops the checkout.
+  if (form && shopper.token && (values.email || values.phone)) {
+    await context.cartApi
+      .saveCheckoutContact(store.id, shopper, {
+        email: values.email || null,
+        phone: values.phone || null,
+        firstName: values.first_name,
+        lastName: values.last_name,
+      })
+      .catch(() => false);
+  }
   const quote = await checkoutApi.quoteCheckout(store.id, shopper, {
     country: values.country,
     region: values.region || null,

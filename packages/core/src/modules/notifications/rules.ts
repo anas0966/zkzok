@@ -21,6 +21,8 @@ export const NOTIFICATION_PURPOSES = [
   'orderRefunded',
   'newOrder',
   'lowStock',
+  // The cart reminder (P4-10).
+  'abandonedCheckout',
 ] as const;
 export type NotificationPurpose = (typeof NOTIFICATION_PURPOSES)[number];
 

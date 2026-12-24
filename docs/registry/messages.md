@@ -2,7 +2,21 @@
 
 # Module `messages`
 
-9 functions · calls into: core, db, mail, notifications, orders, permissions, stores, team
+12 functions · calls into: cart, core, db, mail, notifications, orders, permissions, stores, team
+
+### `buildCartReminderText`
+
+Writes a cart reminder's short text, for SMS and the local WhatsApp inbox.
+
+```ts
+buildCartReminderText(facts: CartReminderFacts): string
+```
+
+- **File:** `packages/core/src/modules/messages/content.ts:352`
+- **Param `facts`:** The reminder.
+- **Returns:** The text.
+- **Calls:** [`notifications.readMessageText`](notifications.md#readmessagetext), [`notifications.renderMessageText`](notifications.md#rendermessagetext)
+- **Called by:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent)
 
 ### `buildMessageValues`
 
@@ -35,19 +49,37 @@ buildOrderMessageText(message: CustomerMessage, facts: OrderMessageFacts): strin
 
 ### `createMessageConsumers`
 
-Builds the worker's two message consumers.
+Builds the worker's message consumers.
 
 ```ts
 createMessageConsumers(deps: MessageDependencies): OutboxConsumer[]
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:371`
+- **File:** `packages/core/src/modules/messages/consumers.ts:493`
 - **Param `deps`:** The dependencies.
-- **Returns:** `order-messages` and `staff-alerts`.
-- **Calls:** [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent), [`messages.handleStaffAlertEvent`](messages.md#handlestaffalertevent)
+- **Returns:** `order-messages`, `staff-alerts` and `cart-reminders`.
+- **Calls:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent), [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent), [`messages.handleStaffAlertEvent`](messages.md#handlestaffalertevent)
 - **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `handleOrderMessageEvent` — the shopper's messages.
+- **See:** `handleCartReminderEvent` — the cart reminders.
 - **See:** `handleStaffAlertEvent` — the store's people's alerts.
+
+### `handleCartReminderEvent`
+
+Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email and WhatsApp as the store left them on, unless they ordered meanwhile, the cart is gone, or they stopped the reminders. The first channel it reaches is kept for screen 63.
+
+```ts
+handleCartReminderEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/messages/consumers.ts:428`
+- **Param `deps`:** The dependencies.
+- **Param `delivery`:** The event.
+- **Returns:** Resolves once handled.
+- **Throws:** What a failed send throws, to try again.
+- **Calls:** [`cart.readCartReminder`](cart.md#readcartreminder), [`cart.saveCartReminderChannel`](cart.md#savecartreminderchannel), [`db.runInTenantContext`](db.md#runintenantcontext), [`mail.readMailboxAddress`](mail.md#readmailboxaddress), [`messages.buildCartReminderText`](messages.md#buildcartremindertext), [`messages.renderCartReminderEmail`](messages.md#rendercartreminderemail), [`notifications.readStoreMessageSetting`](notifications.md#readstoremessagesetting)
+- **Called by:** [`messages.createMessageConsumers`](messages.md#createmessageconsumers)
+- **See:** `requestCartReminder` — records the event.
 
 ### `handleOrderMessageEvent`
 
@@ -57,7 +89,7 @@ Handles an order event for its shopper: the message it means, on the channels th
 handleOrderMessageEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:209`
+- **File:** `packages/core/src/modules/messages/consumers.ts:227`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -73,7 +105,7 @@ Handles an event for the store's people: a new order or low stock, by email to e
 handleStaffAlertEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:330`
+- **File:** `packages/core/src/modules/messages/consumers.ts:348`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -93,6 +125,22 @@ registerMessagesGraphql(): void
 - **Returns:** Nothing.
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`notifications.listStoreMessageSettings`](notifications.md#liststoremessagesettings), [`notifications.saveMemberAlertPreference`](notifications.md#savememberalertpreference), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+
+### `renderCartReminderEmail`
+
+Renders a cart reminder's email (170): the store, the heading and paragraph (the merchant's where written), the cart's lines and subtotal, the button back to the cart, and the footer with the link that stops these reminders.
+
+```ts
+renderCartReminderEmail(facts: CartReminderFacts, texts: MessageTexts): RenderedMessageEmail
+```
+
+- **File:** `packages/core/src/modules/messages/content.ts:321`
+- **Param `facts`:** The reminder.
+- **Param `texts`:** The merchant's texts in the shopper's language.
+- **Returns:** The email.
+- **Calls:** [`mail.renderEmailDocument`](mail.md#renderemaildocument), [`notifications.readMessageText`](notifications.md#readmessagetext), [`notifications.renderMessageText`](notifications.md#rendermessagetext)
+- **Called by:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent), [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview)
+- **See:** `renderEmailDocument` — the shared layout.
 
 ### `renderOrderMessageEmail`
 
@@ -134,7 +182,7 @@ Renders a store message for a sample order with the texts given (empty parts kee
 renderStoreMessagePreview(client: DatabaseClient, userId: string, storeId: string, message: string, locale: SupportedLocale, texts: MessageTexts): Promise<RenderedMessageEmail>
 ```
 
-- **File:** `packages/core/src/modules/messages/preview.ts:34`
+- **File:** `packages/core/src/modules/messages/preview.ts:39`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (settings: view).
 - **Param `storeId`:** The store.
@@ -143,6 +191,6 @@ renderStoreMessagePreview(client: DatabaseClient, userId: string, storeId: strin
 - **Param `texts`:** The texts being written.
 - **Returns:** The email.
 - **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`; `VALIDATION` naming the message or the text's part.
-- **Calls:** [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`notifications.parseMessageTexts`](notifications.md#parsemessagetexts), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Calls:** [`messages.renderCartReminderEmail`](messages.md#rendercartreminderemail), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`notifications.parseMessageTexts`](notifications.md#parsemessagetexts), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope), [`stores.formatMinorAmount`](stores.md#formatminoramount)
 - **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
 - **See:** `renderOrderMessageEmail` — the same rendering as the sent email.

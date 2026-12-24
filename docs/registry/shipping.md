@@ -101,7 +101,7 @@ readCheckoutShippingZones(client: DatabaseClient, storeId: string): Promise<Ship
 - **Param `storeId`:** The store.
 - **Returns:** The zones, in order.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`cart.listCartShippingRates`](cart.md#listcartshippingrates)
+- **Called by:** [`cart.describeCart`](cart.md#describecart), [`cart.listCartShippingRates`](cart.md#listcartshippingrates)
 - **See:** `selectShippingZone` — the zone for an address.
 
 ### `registerShippingGraphql`

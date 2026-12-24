@@ -132,6 +132,8 @@
   "cart.notice.validation": "تعذّر هذا التغيير.",
   "cart.notice.rate_limited": "تغييرات كثيرة دفعة واحدة. انتظر قليلًا وحاول مجددًا.",
   "cart.notice.note_saved": "حُفظت ملاحظتك.",
+  "cart.notice.reminder_expired": "هذه السلة لم تعد متاحة.",
+  "cart.notice.unsubscribed": "لن تصلك تذكيرات السلة من هذا المتجر بعد الآن.",
   "checkout.title": "إتمام الشراء",
   "checkout.secure": "دفع آمن",
   "checkout.contact": "التواصل",

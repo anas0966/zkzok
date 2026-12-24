@@ -15,6 +15,10 @@
   "orderRefunded.heading": "We've refunded {refund_amount}",
   "orderRefunded.body": "Your refund for order #{order_number} is on its way. It can take a few days to show on your account.",
   "orderRefunded.short": "{store_name}: we refunded {refund_amount} for your order #{order_number}.",
+  "abandonedCheckout.subject": "Your cart at {store_name} is waiting",
+  "abandonedCheckout.heading": "Still thinking it over?",
+  "abandonedCheckout.body": "We saved your cart at {store_name}. It's ready whenever you are.",
+  "abandonedCheckout.short": "{store_name}: your cart is waiting. Pick up where you left off: {cart_url}",
   "newOrder.subject": "New order #{order_number} — {order_total}",
   "newOrder.heading": "New order #{order_number}",
   "newOrder.body": "{customer_name} placed an order of {order_total}.",
@@ -40,5 +44,8 @@
   "payment.cod": "Cash on delivery",
   "payment.bank_transfer": "Bank transfer",
   "footer": "{store_name} · Sent by zkzok for the store",
-  "staffFooter": "You receive this as a member of {store_name}. You can stop it in Settings · Notifications."
+  "staffFooter": "You receive this as a member of {store_name}. You can stop it in Settings · Notifications.",
+  "label.returnToCart": "Return to your cart",
+  "label.unsubscribeCart": "Unsubscribe from cart reminders",
+  "cartFooter": "You received this because you started checking out at {store_name}."
 }

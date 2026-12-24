@@ -24,6 +24,8 @@
   "notifications.message.orderCancelled.when": "When an order is cancelled",
   "notifications.message.orderRefunded": "Refund issued",
   "notifications.message.orderRefunded.when": "When a refund is completed",
+  "notifications.message.abandonedCheckout": "Cart reminder",
+  "notifications.message.abandonedCheckout.when": "When a shopper leaves the checkout without ordering",
   "notifications.message.codConfirmation": "Cash on delivery confirmation",
   "notifications.message.codConfirmation.when": "Asks to confirm cash orders",
   "notifications.message.customerSignIn": "Sign-in code",

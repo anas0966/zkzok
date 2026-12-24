@@ -447,6 +447,12 @@ function describeFakeCart(storeData: FakeStoreData, url: URL, cart: FakeCart | u
   }
 }
 
+/** The contacts the checkout sent (P4-10), oldest first. */
+export const fakeCheckoutContacts: Record<string, unknown>[] = [];
+
+/** The reminder link token the fake knows (P4-10); any other opens nothing. */
+export const FAKE_REMINDER_TOKEN = 'r'.repeat(43);
+
 /** The fake's carts, by token: their lines (variant → quantity) and note. */
 export const fakeCarts = new Map<string, FakeCart>();
 
@@ -509,6 +515,22 @@ function answerFakeCart(
     );
   }
   if (method === 'GET') return Response.json(describe(cart));
+  if (segments[0] === 'recover' || segments[0] === 'unsubscribe') {
+    const known = body['token'] === FAKE_REMINDER_TOKEN;
+    if (segments[0] === 'unsubscribe') return Response.json({ stopped: known });
+    if (!known) return Response.json({ error: { code: 'not_found' } }, { status: 404 });
+    const restoredToken = `fake-restored-token-${'0'.repeat(23)}`;
+    fakeCarts.set(restoredToken, {
+      lines: new Map([[variants[0]?.variant.id ?? '', 2]]),
+      note: null,
+    });
+    return Response.json({ cartToken: restoredToken, itemCount: 2 });
+  }
+  if (segments[0] === 'contact') {
+    if (!cart) return Response.json({ error: { code: 'not_found' } }, { status: 404 });
+    fakeCheckoutContacts.push({ ...body, locale: url.searchParams.get('locale') });
+    return Response.json({ saved: true });
+  }
   if (segments[0] === 'lines' && segments[1] === undefined) {
     const variantId = String(body['variantId']);
     if (!variants.some((entry) => entry.variant.id === variantId)) {

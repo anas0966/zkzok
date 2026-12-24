@@ -9,30 +9,21 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { productVariants } from '../src/modules/catalog/index.ts';
 import { accountMembers } from '../src/modules/accounts/index.ts';
-import {
-  registerOutboxConsumer,
-  reserveOutboxDeliveries,
-  type OutboxDelivery,
-} from '../src/modules/events/index.ts';
-import type { OutgoingEmail } from '../src/modules/mail/index.ts';
+import { registerOutboxConsumer } from '../src/modules/events/index.ts';
 import {
   handleOrderMessageEvent,
   handleStaffAlertEvent,
   renderOrderMessageEmail,
   renderStoreMessagePreview,
-  type MessageDependencies,
 } from '../src/modules/messages/index.ts';
 import {
   MESSAGE_CATALOGS,
   NotificationSettingsError,
-  createEmailChannel,
   listMemberAlertPreferences,
   listStoreMessageSettings,
   parseMessageTexts,
   saveMemberAlertPreference,
   saveStoreMessageSetting,
-  type NotificationChannel,
-  type NotificationMessage,
 } from '../src/modules/notifications/index.ts';
 import {
   cancelOrder,
@@ -51,38 +42,7 @@ import {
 } from './order-harness.ts';
 import { createOrder } from '../src/modules/orders/index.ts';
 import { addMemberWithRole, client } from './store-harness.ts';
-
-/** The emails the fake mailer was given. */
-const mailed: OutgoingEmail[] = [];
-
-/** The WhatsApp messages the fake channel was given. */
-const whatsapped: NotificationMessage[] = [];
-
-const whatsapp: NotificationChannel = {
-  name: 'whatsapp',
-  send: (message) => {
-    whatsapped.push(message);
-    return Promise.resolve({ providerMessageId: `wa-${String(whatsapped.length)}` });
-  },
-};
-
-const DEPS: MessageDependencies = {
-  database: client,
-  channels: [
-    whatsapp,
-    createEmailChannel({
-      sendMail: (email) => {
-        mailed.push(email);
-        return Promise.resolve();
-      },
-      close: () => undefined,
-    }),
-  ],
-  trackingKey: ORDER_DEPS.trackingKey,
-  buildStorefrontUrl: (subdomain) => `http://${subdomain}.localhost:4330`,
-  adminUrl: 'http://localhost:4320',
-  platformFrom: 'zkzok <no-reply@zkzok.local>',
-};
+import { MESSAGE_DEPS, mailed, takeStoreDeliveries, whatsapped } from './message-harness.ts';
 
 /** This file's consumers, registered before any event. */
 const ORDER_CONSUMER = `test-orders-${randomUUID().slice(0, 8)}`;
@@ -91,26 +51,14 @@ const STAFF_CONSUMER = `test-staff-${randomUUID().slice(0, 8)}`;
 let shop: OrderShop;
 
 /**
- * Takes the deliveries waiting for a consumer in a store.
- *
- * @param consumer - The consumer.
- * @param storeId - The store.
- * @returns Its deliveries there, oldest first.
- */
-async function takeDeliveries(consumer: string, storeId: string): Promise<OutboxDelivery[]> {
-  const all = await reserveOutboxDeliveries(client, consumer, 500);
-  return all.filter((delivery) => delivery.storeId === storeId);
-}
-
-/**
  * Runs the order messages over a store's waiting events.
  *
  * @param target - The shop.
  * @returns Resolves once handled.
  */
 async function runOrderMessages(target: OrderShop): Promise<void> {
-  for (const delivery of await takeDeliveries(ORDER_CONSUMER, target.storeId)) {
-    await handleOrderMessageEvent(DEPS, delivery);
+  for (const delivery of await takeStoreDeliveries(ORDER_CONSUMER, target.storeId)) {
+    await handleOrderMessageEvent(MESSAGE_DEPS, delivery);
   }
 }
 
@@ -218,6 +166,7 @@ describe('the settings (screen 47)', () => {
       ['shippingUpdate', true, true],
       ['orderCancelled', true, false],
       ['orderRefunded', true, false],
+      ['abandonedCheckout', true, true],
     ]);
     const viewer = await addMemberWithRole(owner, accountId, storeId, 'support');
     await expect(
@@ -271,11 +220,11 @@ describe('the shopper’s messages', () => {
       paymentMethod: 'bank_transfer',
       email: 'rana@example.com',
     });
-    const deliveries = await takeDeliveries(ORDER_CONSUMER, shop.storeId);
+    const deliveries = await takeStoreDeliveries(ORDER_CONSUMER, shop.storeId);
     const placed = deliveries.find((delivery) => delivery.payload['orderId'] === orderId);
     if (!placed) throw new Error('no order.placed delivery');
     expect(placed.kind).toBe('order.placed');
-    await handleOrderMessageEvent(DEPS, placed);
+    await handleOrderMessageEvent(MESSAGE_DEPS, placed);
     expect(mailed).toHaveLength(1);
     expect(mailed[0]).toMatchObject({
       to: 'rana@example.com',
@@ -291,7 +240,7 @@ describe('the shopper’s messages', () => {
       }),
     ]);
     // The same event again sends nothing.
-    await handleOrderMessageEvent(DEPS, placed);
+    await handleOrderMessageEvent(MESSAGE_DEPS, placed);
     expect(mailed).toHaveLength(1);
     expect(whatsapped).toHaveLength(1);
   });
@@ -352,8 +301,8 @@ describe('the store’s people', () => {
     );
     const token = await fillShopCart(staffShop, [[staffShop.shirt, 2]]);
     await createOrder(ORDER_DEPS, staffShop.storeId, token, buildShopOrderInput(staffShop));
-    for (const delivery of await takeDeliveries(STAFF_CONSUMER, staffShop.storeId)) {
-      await handleStaffAlertEvent(DEPS, delivery);
+    for (const delivery of await takeStoreDeliveries(STAFF_CONSUMER, staffShop.storeId)) {
+      await handleStaffAlertEvent(MESSAGE_DEPS, delivery);
     }
     expect(mailed.map((email) => email.to)).toEqual([person.email, person.email]);
     const newOrder = mailed.find((email) => email.subject.startsWith('طلب جديد'));
@@ -365,8 +314,8 @@ describe('the store’s people', () => {
     await saveMemberAlertPreference(client, person.userId, staffShop.storeId, 'newOrder', false);
     const again = await fillShopCart(staffShop, [[staffShop.shirt, 1]]);
     await createOrder(ORDER_DEPS, staffShop.storeId, again, buildShopOrderInput(staffShop));
-    for (const delivery of await takeDeliveries(STAFF_CONSUMER, staffShop.storeId)) {
-      await handleStaffAlertEvent(DEPS, delivery);
+    for (const delivery of await takeStoreDeliveries(STAFF_CONSUMER, staffShop.storeId)) {
+      await handleStaffAlertEvent(MESSAGE_DEPS, delivery);
     }
     expect(mailed).toEqual([]);
   });

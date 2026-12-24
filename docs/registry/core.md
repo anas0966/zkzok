@@ -2,7 +2,7 @@
 
 # Module `core`
 
-23 functions · calls into: accounts, catalog, checkout, config, customers, db, domains, imports, inventory, jobs, media, messages, online-store, orders, permissions, shipping, stores, team
+24 functions · calls into: accounts, catalog, checkout, config, customers, db, domains, imports, inventory, jobs, media, messages, online-store, orders, permissions, shipping, stores, team
 
 ### `createAliasLimitRule`
 
@@ -344,6 +344,24 @@ runProductImport(input: RunProductImportInput): Promise<void>
 - **Throws:** The cancellation, once recorded, so Temporal shows the workflow cancelled.
 - **Calls:** —
 - **Called by:** —
+
+### `startRepeatingPass`
+
+Starts a pass now and then every interval until stopped.
+
+```ts
+startRepeatingPass(runPass: () => Promise<unknown>, options: { readonly label: string; readonly log: (message: string) => void; readonly intervalMs: number; }): () => Promise<void>
+```
+
+- **File:** `packages/core/src/repeating-pass.ts:18`
+- **Param `runPass`:** One pass.
+- **Param `options`:** Its name in the log, where failures go, and how often.
+- **Param `options.label`:** The pass's name, e.g. `order expiry`.
+- **Param `options.log`:** Where a failure is reported.
+- **Param `options.intervalMs`:** How often, in milliseconds.
+- **Returns:** A function that stops it, waiting for the pass in progress.
+- **Calls:** —
+- **Called by:** [`cart.startCartReminderChecker`](cart.md#startcartreminderchecker), [`domains.startDomainChecker`](domains.md#startdomainchecker), [`orders.startOrderExpiryChecker`](orders.md#startorderexpirychecker)
 
 ### `writeGraphqlSchema`
 

@@ -2,7 +2,7 @@
 
 # Module `cart`
 
-12 functions · calls into: checkout, db, shipping
+28 functions · calls into: checkout, core, db, events, online-store, shipping
 
 ### `addCartLine`
 
@@ -20,8 +20,57 @@ addCartLine(dependencies: OnlineStoreDependencies, storeId: string, token: strin
 - **Param `choice`:** Language and market.
 - **Returns:** The units added, the new token if any, and the priced cart.
 - **Throws:** CartError `NOT_FOUND` (`variantId` for a variant not on sale), `OUT_OF_STOCK`, `LIMIT_REACHED`, `VALIDATION` naming the field.
-- **Calls:** [`cart.calculateLineQuantity`](cart.md#calculatelinequantity), [`cart.createCartToken`](cart.md#createcarttoken), [`cart.hashCartToken`](cart.md#hashcarttoken), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`cart.calculateCartExpiry`](cart.md#calculatecartexpiry), [`cart.calculateLineQuantity`](cart.md#calculatelinequantity), [`cart.createCartToken`](cart.md#createcarttoken), [`cart.describeCart`](cart.md#describecart), [`cart.findCartByToken`](cart.md#findcartbytoken), [`cart.hashCartToken`](cart.md#hashcarttoken), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
+### `applyCartCheckoutOrder`
+
+Closes the checkout of a cart that became an order, in the order's transaction: the order is kept on it, and it counts as recovered when its reminder went first.
+
+```ts
+applyCartCheckoutOrder(tx: TenantTransaction, cartToken: string, order: { readonly id: string; readonly number: number; readonly total: number }): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:246`
+- **Param `tx`:** The order's transaction, in the store's context.
+- **Param `cartToken`:** The cart's token.
+- **Param `order`:** The order's id, number and total.
+- **Param `order.id`:** Its id.
+- **Param `order.number`:** Its number.
+- **Param `order.total`:** Its total (minor units).
+- **Returns:** Whether a checkout was closed.
+- **Calls:** [`cart.hashCartToken`](cart.md#hashcarttoken), [`cart.isCartTokenShaped`](cart.md#iscarttokenshaped)
+- **Called by:** [`orders.createOrder`](orders.md#createorder)
+- **See:** `saveCartCheckoutContact` — opens it.
+
+### `applyCartReminderOptOut`
+
+Stops the cart reminders of the email and phone a reminder link was sent to, in its store for good.
+
+```ts
+applyCartReminderOptOut(client: DatabaseClient, storeId: string, token: string): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:504`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `token`:** The link's token.
+- **Returns:** Whether the link named a checkout (an unknown one stops nothing).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
+### `calculateCartExpiry`
+
+The date a cart changed now expires.
+
+```ts
+calculateCartExpiry(): Date
+```
+
+- **File:** `packages/core/src/modules/cart/service.ts:123`
+- **Returns:** 30 days from now.
+- **Calls:** —
+- **Called by:** [`cart.addCartLine`](cart.md#addcartline), [`cart.restoreCartFromReminder`](cart.md#restorecartfromreminder), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity)
 
 ### `calculateCartPrices`
 
@@ -42,7 +91,7 @@ calculateCartPrices(lines: readonly CartLineRow[], variants: readonly Storefront
 - **Param `currency`:** The market's currency (for an empty cart's subtotal).
 - **Returns:** The priced lines, the units counted, the subtotal, and the missing variants.
 - **Calls:** [`cart.calculateLineQuantity`](cart.md#calculatelinequantity)
-- **Called by:** —
+- **Called by:** [`cart.describeCart`](cart.md#describecart)
 - **See:** `calculateLineQuantity` — a line's quantity.
 
 ### `calculateFreeShippingProgress`
@@ -62,7 +111,7 @@ calculateFreeShippingProgress(input: { readonly zones: readonly Pick< ShippingZo
 - **Param `input.storeCurrency`:** The currency of shipping amounts.
 - **Returns:** The threshold and what is left (0 once reached), or `null` when there is none.
 - **Calls:** [`shipping.selectShippingZone`](shipping.md#selectshippingzone)
-- **Called by:** —
+- **Called by:** [`cart.describeCart`](cart.md#describecart)
 - **See:** `selectShippingZone` — the country's zone.
 
 ### `calculateLineQuantity`
@@ -80,6 +129,36 @@ calculateLineQuantity(requested: number, availableUnits: number | null): number
 - **Calls:** —
 - **Called by:** [`cart.addCartLine`](cart.md#addcartline), [`cart.calculateCartPrices`](cart.md#calculatecartprices), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity)
 
+### `createCartRecoveryKey`
+
+Makes the key reminder links are signed with, from the server's secret.
+
+```ts
+createCartRecoveryKey(secret: string): Buffer
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:74`
+- **Param `secret`:** `AUTH_SECRET`.
+- **Returns:** The key.
+- **Calls:** [`online-store.createStoreTokenKey`](online-store.md#createstoretokenkey)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
+- **See:** `createStoreTokenKey` — one key per purpose.
+
+### `createCartRecoveryToken`
+
+Makes a checkout's reminder link token: unguessable without the server's key, the same every time for the checkout, and shaped like a cart token.
+
+```ts
+createCartRecoveryToken(key: Buffer, checkoutId: string): string
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:86`
+- **Param `key`:** `createCartRecoveryKey`.
+- **Param `checkoutId`:** The checkout.
+- **Returns:** The token (43 characters).
+- **Calls:** —
+- **Called by:** [`cart.readCartReminder`](cart.md#readcartreminder), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact)
+
 ### `createCartToken`
 
 Makes a new cart token: 32 random bytes, 256 bits, in base64url.
@@ -91,7 +170,7 @@ createCartToken(): string
 - **File:** `packages/core/src/modules/cart/rules.ts:57`
 - **Returns:** The token, given to the shopper once.
 - **Calls:** —
-- **Called by:** [`cart.addCartLine`](cart.md#addcartline)
+- **Called by:** [`cart.addCartLine`](cart.md#addcartline), [`cart.restoreCartFromReminder`](cart.md#restorecartfromreminder)
 - **See:** `hashCartToken` — what is kept of it.
 
 ### `deleteCartByToken`
@@ -109,6 +188,55 @@ deleteCartByToken(tx: TenantTransaction, token: string): Promise<boolean>
 - **Calls:** [`cart.hashCartToken`](cart.md#hashcarttoken), [`cart.isCartTokenShaped`](cart.md#iscarttokenshaped)
 - **Called by:** [`orders.createOrder`](orders.md#createorder)
 
+### `describeCart`
+
+Prices a cart's lines for the shopper, and drops the lines whose variant is no longer on sale.
+
+```ts
+describeCart(dependencies: OnlineStoreDependencies, storeId: string, cart: CartRow | null, choice: ShopperChoice): Promise<PricedCart>
+```
+
+- **File:** `packages/core/src/modules/cart/service.ts:185`
+- **Param `dependencies`:** Database and image links.
+- **Param `storeId`:** The store.
+- **Param `cart`:** The cart, or `null` for an empty one.
+- **Param `choice`:** Language and market.
+- **Returns:** The priced cart.
+- **Throws:** CartError `NOT_FOUND` for a store that is not public.
+- **Calls:** [`cart.calculateCartPrices`](cart.md#calculatecartprices), [`cart.calculateFreeShippingProgress`](cart.md#calculatefreeshippingprogress), [`checkout.readShopperCheckoutSettings`](checkout.md#readshoppercheckoutsettings), [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.readCheckoutShippingZones`](shipping.md#readcheckoutshippingzones)
+- **Called by:** [`cart.addCartLine`](cart.md#addcartline), [`cart.readCart`](cart.md#readcart), [`cart.readCartReminder`](cart.md#readcartreminder), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity)
+- **See:** `calculateCartPrices` — the pricing.
+
+### `findCartByToken`
+
+Finds a live cart by its token, in the store's transaction.
+
+```ts
+findCartByToken(tx: TenantTransaction, token: string | null): Promise<CartRow | null>
+```
+
+- **File:** `packages/core/src/modules/cart/service.ts:134`
+- **Param `tx`:** The store's transaction.
+- **Param `token`:** The token sent, if any.
+- **Returns:** The cart, or `null` for no token, a malformed one, an unknown or expired cart.
+- **Calls:** [`cart.hashCartToken`](cart.md#hashcarttoken), [`cart.isCartTokenShaped`](cart.md#iscarttokenshaped)
+- **Called by:** [`cart.addCartLine`](cart.md#addcartline), [`cart.readCart`](cart.md#readcart), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity)
+
+### `hashCartReminderContact`
+
+Takes the fingerprint a reminder opt-out keeps of an email or a phone (the database's `list_due_cart_reminders` computes the same).
+
+```ts
+hashCartReminderContact(kind: 'email' | 'phone', value: string): string
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:98`
+- **Param `kind`:** `email` or `phone`.
+- **Param `value`:** The email (lower case) or the phone (E.164).
+- **Returns:** SHA-256 in hex.
+- **Calls:** —
+- **Called by:** —
+
 ### `hashCartToken`
 
 Takes a cart token's fingerprint (SHA-256), the only thing the database keeps of it.
@@ -121,7 +249,7 @@ hashCartToken(token: string): string
 - **Param `token`:** The token.
 - **Returns:** The fingerprint in hex.
 - **Calls:** —
-- **Called by:** [`cart.addCartLine`](cart.md#addcartline), [`cart.deleteCartByToken`](cart.md#deletecartbytoken)
+- **Called by:** [`cart.addCartLine`](cart.md#addcartline), [`cart.applyCartCheckoutOrder`](cart.md#applycartcheckoutorder), [`cart.deleteCartByToken`](cart.md#deletecartbytoken), [`cart.findCartByToken`](cart.md#findcartbytoken), [`cart.restoreCartFromReminder`](cart.md#restorecartfromreminder), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact)
 
 ### `isCartTokenShaped`
 
@@ -135,7 +263,7 @@ isCartTokenShaped(token: string): boolean
 - **Param `token`:** The token sent.
 - **Returns:** Whether it could be one.
 - **Calls:** —
-- **Called by:** [`cart.deleteCartByToken`](cart.md#deletecartbytoken)
+- **Called by:** [`cart.applyCartCheckoutOrder`](cart.md#applycartcheckoutorder), [`cart.deleteCartByToken`](cart.md#deletecartbytoken), [`cart.findCartByToken`](cart.md#findcartbytoken)
 
 ### `listCartShippingRates`
 
@@ -157,6 +285,21 @@ listCartShippingRates(dependencies: OnlineStoreDependencies, storeId: string, to
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `selectShippingZone` — the zone for the address.
 
+### `listDueCartReminders`
+
+Lists the checkouts due their reminder across stores: a contact, no order, no reminder, the store's delay passed, its recovery on, and the contact not opted out (a database function; ids only). At most 200 at a time.
+
+```ts
+listDueCartReminders(client: DatabaseClient): Promise<{ readonly storeId: string; readonly checkoutId: string }[]>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:280`
+- **Param `client`:** The database client (app role).
+- **Returns:** The stores and checkouts.
+- **Calls:** —
+- **Called by:** [`cart.requestDueCartReminders`](cart.md#requestduecartreminders)
+- **See:** `requestCartReminder` — sends each.
+
 ### `readCart`
 
 Reads a shopper's cart priced in their market: an empty one without a token, or with one that opens no live cart of this store.
@@ -172,8 +315,94 @@ readCart(dependencies: OnlineStoreDependencies, storeId: string, token: string |
 - **Param `choice`:** Language and market.
 - **Returns:** The priced cart.
 - **Throws:** CartError `NOT_FOUND` for a store that is not public.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`cart.describeCart`](cart.md#describecart), [`cart.findCartByToken`](cart.md#findcartbytoken), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`cart.listCartShippingRates`](cart.md#listcartshippingrates)
+
+### `readCartReminder`
+
+Reads a checkout's reminder for the worker: the contact, the language, the link's token and the cart priced again; `null` when it was ordered meanwhile, its cart is gone or empty, or the shopper stopped the reminders.
+
+```ts
+readCartReminder(deps: CartCheckoutDependencies, storeId: string, checkoutId: string): Promise<CartReminder | null>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:372`
+- **Param `deps`:** The store's reads and the recovery key.
+- **Param `storeId`:** The store.
+- **Param `checkoutId`:** The checkout.
+- **Returns:** The reminder, or `null` (nothing to send).
+- **Throws:** CartError `NOT_FOUND` for a store that is not public.
+- **Calls:** [`cart.createCartRecoveryToken`](cart.md#createcartrecoverytoken), [`cart.describeCart`](cart.md#describecart), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent)
+
+### `requestCartReminder`
+
+Takes a checkout's one reminder: marks it sent and records `checkout.abandoned` for the worker's consumer, in the store's transaction. A checkout already reminded, ordered or whose cart is gone is left as it is.
+
+```ts
+requestCartReminder(client: DatabaseClient, storeId: string, checkoutId: string): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:300`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `checkoutId`:** The checkout.
+- **Returns:** Whether the reminder was taken.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent)
+- **Called by:** [`cart.requestDueCartReminders`](cart.md#requestduecartreminders)
+- **See:** `listDueCartReminders` — the automatic ones.
+
+### `requestDueCartReminders`
+
+Sends the reminders due now, each in its own store's context; one failing leaves the others.
+
+```ts
+requestDueCartReminders(client: DatabaseClient): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:331`
+- **Param `client`:** The database client.
+- **Returns:** How many were taken.
+- **Calls:** [`cart.listDueCartReminders`](cart.md#listduecartreminders), [`cart.requestCartReminder`](cart.md#requestcartreminder)
+- **Called by:** [`cart.startCartReminderChecker`](cart.md#startcartreminderchecker)
+- **See:** `startCartReminderChecker` — runs it every minute in the worker.
+
+### `restoreCartFromReminder`
+
+Brings back the cart a reminder link names, for the browser that opens it: the cart gets a new token (the old one stops working) and 30 more days. A checkout already ordered, or whose cart is gone, brings nothing back.
+
+```ts
+restoreCartFromReminder(client: DatabaseClient, storeId: string, token: string): Promise<RestoredCart | null>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:467`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `token`:** The link's token.
+- **Returns:** The cart's new token and its item count, or `null`.
+- **Calls:** [`cart.calculateCartExpiry`](cart.md#calculatecartexpiry), [`cart.createCartToken`](cart.md#createcarttoken), [`cart.hashCartToken`](cart.md#hashcarttoken), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `createCartRecoveryToken` — the link's token.
+
+### `saveCartCheckoutContact`
+
+Keeps the contact a shopper typed at the checkout with their cart: the first time opens the store's checkout (with its number), later times update it and start its delay again. Nothing is kept without an email or a phone that read, nor for an empty cart.
+
+```ts
+saveCartCheckoutContact(deps: CartCheckoutDependencies, storeId: string, cartToken: string, input: CartCheckoutContactInput, choice: ShopperChoice = {}): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:186`
+- **Param `deps`:** The store's reads and the recovery key.
+- **Param `storeId`:** The store.
+- **Param `cartToken`:** The shopper's cart token.
+- **Param `input`:** The contact typed.
+- **Param `choice`:** The shopper's language and market.
+- **Returns:** Whether the checkout was saved.
+- **Throws:** CartError `NOT_FOUND` for a store that is not public.
+- **Calls:** [`cart.createCartRecoveryToken`](cart.md#createcartrecoverytoken), [`cart.describeCart`](cart.md#describecart), [`cart.findCartByToken`](cart.md#findcartbytoken), [`cart.hashCartToken`](cart.md#hashcarttoken), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `applyCartCheckoutOrder` — closes it when the cart becomes an order.
 
 ### `saveCartNote`
 
@@ -191,8 +420,42 @@ saveCartNote(dependencies: OnlineStoreDependencies, storeId: string, token: stri
 - **Param `choice`:** Language and market.
 - **Returns:** The priced cart.
 - **Throws:** CartError `NOT_FOUND` (no such cart), `VALIDATION` (`note`).
-- **Calls:** [`checkout.readShopperCheckoutSettings`](checkout.md#readshoppercheckoutsettings), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`cart.calculateCartExpiry`](cart.md#calculatecartexpiry), [`cart.describeCart`](cart.md#describecart), [`cart.findCartByToken`](cart.md#findcartbytoken), [`checkout.readShopperCheckoutSettings`](checkout.md#readshoppercheckoutsettings), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
+### `saveCartReminderChannel`
+
+Keeps the channel a checkout's reminder reached (screen 63's "how we reached them").
+
+```ts
+saveCartReminderChannel(client: DatabaseClient, storeId: string, checkoutId: string, channel: 'email' | 'whatsapp'): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:423`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `checkoutId`:** The checkout.
+- **Param `channel`:** `email` or `whatsapp`.
+- **Returns:** Resolves once kept.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent)
+
+### `startCartReminderChecker`
+
+Runs `requestDueCartReminders` now and then every minute until stopped; a failed run is logged and the next one tries again. Stopping waits for a run in progress.
+
+```ts
+startCartReminderChecker(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>
+```
+
+- **File:** `packages/core/src/modules/cart/checkouts.ts:349`
+- **Param `client`:** The database client.
+- **Param `log`:** Where a failure is reported.
+- **Param `intervalMs`:** How often (a minute by default).
+- **Returns:** A function that stops it.
+- **Calls:** [`cart.requestDueCartReminders`](cart.md#requestduecartreminders), [`core.startRepeatingPass`](core.md#startrepeatingpass)
+- **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
+- **See:** `requestDueCartReminders` — one run.
 
 ### `updateCartLineQuantity`
 
@@ -211,5 +474,5 @@ updateCartLineQuantity(dependencies: OnlineStoreDependencies, storeId: string, t
 - **Param `choice`:** Language and market.
 - **Returns:** The priced cart.
 - **Throws:** CartError `NOT_FOUND` (no such cart), `VALIDATION` naming the field.
-- **Calls:** [`cart.calculateLineQuantity`](cart.md#calculatelinequantity), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`cart.calculateCartExpiry`](cart.md#calculatecartexpiry), [`cart.calculateLineQuantity`](cart.md#calculatelinequantity), [`cart.describeCart`](cart.md#describecart), [`cart.findCartByToken`](cart.md#findcartbytoken), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)

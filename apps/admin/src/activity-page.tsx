@@ -200,15 +200,16 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
   });
 }
 
-/** The store messages an activity entry may name (P4-09). */
+/** The store messages an activity entry may name (P4-09, P4-10). */
 const ACTIVITY_MESSAGE_NAMES: readonly string[] = [
   'orderConfirmation',
   'shippingUpdate',
   'orderCancelled',
   'orderRefunded',
+  'abandonedCheckout',
 ] as const;
 type ActivityMessageName =
-  'orderConfirmation' | 'shippingUpdate' | 'orderCancelled' | 'orderRefunded';
+  'orderConfirmation' | 'shippingUpdate' | 'orderCancelled' | 'orderRefunded' | 'abandonedCheckout';
 
 /**
  * Formats when an event happened: "Today 10:41", "Yesterday 09:30", or "Nov 30, 14:05".

@@ -67,6 +67,7 @@ import {
   type OrderShippingRate,
 } from './schema.ts';
 import { recordOrderEvent, type OrderActor } from './timeline.ts';
+import { startRepeatingPass } from '../../repeating-pass.ts';
 
 /** The list's tabs (screen 14). */
 export const ORDER_LIST_TABS = ['all', 'toConfirm', 'unpaid', 'unfulfilled', 'cancelled'] as const;
@@ -882,23 +883,9 @@ export function startOrderExpiryChecker(
   log: (message: string) => void,
   intervalMs = 60_000,
 ): () => Promise<void> {
-  let running: Promise<unknown> = Promise.resolve();
-  let busy = false;
-  const runPass = (): void => {
-    if (busy) return;
-    busy = true;
-    running = cancelExpiredOrders(client)
-      .catch((error: unknown) => {
-        log(`order expiry: ${error instanceof Error ? error.message : String(error)}`);
-      })
-      .finally(() => {
-        busy = false;
-      });
-  };
-  runPass();
-  const timer = setInterval(runPass, intervalMs);
-  return async () => {
-    clearInterval(timer);
-    await running;
-  };
+  return startRepeatingPass(() => cancelExpiredOrders(client), {
+    label: 'order expiry',
+    log,
+    intervalMs,
+  });
 }

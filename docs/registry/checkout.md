@@ -173,7 +173,7 @@ readShopperCheckoutSettings(client: DatabaseClient, storeId: string): Promise<Ch
 - **Param `storeId`:** The store.
 - **Returns:** The settings; the defaults until a save.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`cart.saveCartNote`](cart.md#savecartnote)
+- **Called by:** [`cart.describeCart`](cart.md#describecart), [`cart.saveCartNote`](cart.md#savecartnote)
 - **See:** `readStoreCheckoutSettings` — the admin's read.
 
 ### `readShopperPaymentSettings`

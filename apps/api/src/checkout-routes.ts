@@ -12,6 +12,9 @@ import {
   type addCartLine,
   type listCartShippingRates,
   type readCart,
+  type applyCartReminderOptOut,
+  type restoreCartFromReminder,
+  type saveCartCheckoutContact,
   type saveCartNote,
   type updateCartLineQuantity,
 } from '@zkzok/core/cart';
@@ -66,6 +69,10 @@ export interface CartServices {
   readonly updateCartLineQuantity: WithoutDependencies<typeof updateCartLineQuantity>;
   readonly saveCartNote: WithoutDependencies<typeof saveCartNote>;
   readonly listCartShippingRates: WithoutDependencies<typeof listCartShippingRates>;
+  /** The started checkout's contact and its reminder's links (P4-10). */
+  readonly saveCartCheckoutContact: WithoutDependencies<typeof saveCartCheckoutContact>;
+  readonly restoreCartFromReminder: WithoutDependencies<typeof restoreCartFromReminder>;
+  readonly applyCartReminderOptOut: WithoutDependencies<typeof applyCartReminderOptOut>;
 }
 
 /** The orders' services (P4-05), with their dependencies already given. */
@@ -103,6 +110,17 @@ const QUANTITY_BODY = z.object({ quantity: z.number().int() });
 
 /** The order note. */
 const NOTE_BODY = z.object({ note: z.string().max(10_000) });
+
+/** The contact typed at the checkout (P4-10); the service drops what does not read. */
+const CONTACT_BODY = z.object({
+  email: z.string().max(320).nullish(),
+  phone: z.string().max(40).nullish(),
+  firstName: z.string().max(200).nullish(),
+  lastName: z.string().max(200).nullish(),
+});
+
+/** A reminder link's token. */
+const REMINDER_BODY = z.object({ token: z.string().max(64) });
 
 /** A shipping estimate's destination. */
 const ESTIMATE_QUERY = CHOICE_QUERY.extend({
@@ -244,7 +262,8 @@ function readCheckoutErrorStatus(error: unknown): number | null {
 
 /**
  * Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a
- * line's quantity, save the note, estimate shipping (P4-04); quote the checkout, place an
+ * line's quantity, save the note, estimate shipping (P4-04); keep the checkout's contact, bring
+ * a cart back from its reminder and stop the reminders (P4-10); quote the checkout, place an
  * order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's
  * token (401 before any service); every write counts against the store and shopper address.
  *
@@ -366,6 +385,44 @@ export function registerCheckoutRoutes(
               readShopperChoice(request.query),
             ),
           );
+        },
+      );
+      scope.put<CheckoutRequest>(
+        '/stores/:storeId/cart/contact',
+        LIMITED_BODY,
+        async (request, reply) => {
+          const body = await readCheckoutInput(CONTACT_BODY, request.body, reply);
+          if (!body) return reply;
+          const cartToken = readCartToken(request);
+          if (!cartToken) return reply.code(404).send({ error: { code: 'not_found' } });
+          const saved = await cart.saveCartCheckoutContact(
+            request.params.storeId,
+            cartToken,
+            body,
+            readShopperChoice(request.query),
+          );
+          return reply.send({ saved });
+        },
+      );
+      scope.post<CheckoutRequest>(
+        '/stores/:storeId/cart/recover',
+        LIMITED_BODY,
+        async (request, reply) => {
+          const body = await readCheckoutInput(REMINDER_BODY, request.body, reply);
+          if (!body) return reply;
+          const restored = await cart.restoreCartFromReminder(request.params.storeId, body.token);
+          if (!restored) return reply.code(404).send({ error: { code: 'not_found' } });
+          return reply.send(restored);
+        },
+      );
+      scope.post<CheckoutRequest>(
+        '/stores/:storeId/cart/unsubscribe',
+        LIMITED_BODY,
+        async (request, reply) => {
+          const body = await readCheckoutInput(REMINDER_BODY, request.body, reply);
+          if (!body) return reply;
+          const stopped = await cart.applyCartReminderOptOut(request.params.storeId, body.token);
+          return reply.send({ stopped });
         },
       );
       scope.get<CheckoutRequest>(

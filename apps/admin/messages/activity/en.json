@@ -121,5 +121,6 @@
   "admin.activity.messageName.orderConfirmation": "order confirmation",
   "admin.activity.messageName.shippingUpdate": "shipping update",
   "admin.activity.messageName.orderCancelled": "order cancelled",
-  "admin.activity.messageName.orderRefunded": "refund"
+  "admin.activity.messageName.orderRefunded": "refund",
+  "admin.activity.messageName.abandonedCheckout": "cart reminder"
 }

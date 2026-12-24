@@ -37,7 +37,7 @@ createImgproxyUrlBuilder(config: ImgproxyConfig): MediaUrlBuilder
 - **Returns:** The builder.
 - **Throws:** Error from `buildImageUrl` for a width not in `MEDIA_WIDTHS`.
 - **Calls:** —
-- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 
 ### `createS3MediaStorage`
 

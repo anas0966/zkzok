@@ -39,6 +39,7 @@ import {
   verifyStoreSenderDomainIn,
   type StoreSenderDomain,
 } from './sender-domains.ts';
+import { startRepeatingPass } from '../../repeating-pass.ts';
 
 /** What the domains service needs: the database, and the configured services. */
 export interface DomainsDependencies extends DomainServices {
@@ -533,24 +534,11 @@ export function startDomainChecker(
   deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing' | 'email' | 'senderDns'>,
   log: (message: string) => void = console.error,
 ): () => Promise<void> {
-  let running: Promise<unknown> = Promise.resolve();
-  let busy = false;
-  const runPass = (): void => {
-    if (busy) return;
-    busy = true;
-    running = checkPendingDomains(deps, log)
-      .then(() => checkPendingSenderDomains(deps, deps.database, log))
-      .catch((error: unknown) => {
-        log(`domain checks: ${error instanceof Error ? error.message : String(error)}`);
-      })
-      .finally(() => {
-        busy = false;
-      });
-  };
-  runPass();
-  const timer = setInterval(runPass, CHECK_SECONDS * 1000);
-  return async () => {
-    clearInterval(timer);
-    await running;
-  };
+  return startRepeatingPass(
+    () =>
+      checkPendingDomains(deps, log).then(() =>
+        checkPendingSenderDomains(deps, deps.database, log),
+      ),
+    { label: 'domain checks', log, intervalMs: CHECK_SECONDS * 1000 },
+  );
 }

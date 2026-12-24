@@ -4,10 +4,13 @@
  * @module messages
  */
 export {
+  buildCartReminderText,
   buildMessageValues,
   buildOrderMessageText,
+  renderCartReminderEmail,
   renderOrderMessageEmail,
   renderStaffAlertEmail,
+  type CartReminderFacts,
   type OrderMessageFacts,
   type OrderMessageOrder,
   type RenderedMessageEmail,
@@ -15,6 +18,7 @@ export {
 } from './content.ts';
 export {
   createMessageConsumers,
+  handleCartReminderEvent,
   handleOrderMessageEvent,
   handleStaffAlertEvent,
   type MessageDependencies,

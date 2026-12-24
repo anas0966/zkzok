@@ -14,7 +14,12 @@ import {
   type MessageTexts,
 } from '../notifications/index.ts';
 import { resolveStoreAreaScope } from '../permissions/index.ts';
-import { renderOrderMessageEmail, type RenderedMessageEmail } from './content.ts';
+import { formatMinorAmount } from '../stores/money.ts';
+import {
+  renderCartReminderEmail,
+  renderOrderMessageEmail,
+  type RenderedMessageEmail,
+} from './content.ts';
 
 /**
  * Renders a store message for a sample order with the texts given (empty parts keep the
@@ -48,6 +53,27 @@ export async function renderStoreMessagePreview(
   if (typeof scope === 'string') throw new NotificationSettingsError(scope);
   const currency = scope.store.defaultCurrency ?? 'JOD';
   const ar = locale === 'ar';
+  if (kind === 'abandonedCheckout') {
+    const formatAmount = (amount: number) => formatMinorAmount(locale, amount, currency);
+    return renderCartReminderEmail(
+      {
+        storeName: scope.store.name,
+        locale,
+        customerName: ar ? 'أحمد' : 'Ahmad',
+        cartUrl: 'https://example.com/cart/recover/sample',
+        unsubscribeUrl: 'https://example.com/cart/unsubscribe/sample',
+        items: [
+          {
+            title: ar ? 'قميص كتان واسع' : 'Linen shirt',
+            detail: ar ? 'M · الكمية 2' : 'M · Qty 2',
+            amount: formatAmount(98_000),
+          },
+        ],
+        subtotal: formatAmount(98_000),
+      },
+      written,
+    );
+  }
   return renderOrderMessageEmail(
     kind,
     {

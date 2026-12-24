@@ -526,6 +526,20 @@
       "when": 1798088992377,
       "tag": "0074_store_messages_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798095147166,
+      "tag": "0075_cart_checkouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798095149561,
+      "tag": "0076_cart_checkouts_functions",
+      "breakpoints": true
     }
   ]
 }

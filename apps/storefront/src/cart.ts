@@ -38,6 +38,9 @@ const CART_NOTICES = [
   'validation',
   'rate_limited',
   'note_saved',
+  // A reminder's links (P4-10).
+  'reminder_expired',
+  'unsubscribed',
 ] as const;
 type CartNotice = (typeof CART_NOTICES)[number];
 
@@ -103,7 +106,73 @@ export type CartActionResult =
  * @returns Whether it is.
  */
 export function isCartPath(pathname: string): boolean {
-  return /^(?:\/[a-z]{2})?\/cart(?:\/[a-z]+)?\/?$/u.test(pathname);
+  return (
+    /^(?:\/[a-z]{2})?\/cart(?:\/[a-z]+)?\/?$/u.test(pathname) ||
+    readCartReminderLink(pathname) !== null
+  );
+}
+
+/** A cart reminder's link (P4-10): bring the cart back, or stop the reminders. */
+export interface CartReminderLink {
+  readonly action: 'recover' | 'unsubscribe';
+  readonly token: string;
+}
+
+/**
+ * Reads a cart reminder's link from a path (`/cart/recover/<token>`, `/en/cart/unsubscribe/…`).
+ *
+ * @param pathname - The request's path.
+ * @returns The link, or `null` for any other path.
+ */
+export function readCartReminderLink(pathname: string): CartReminderLink | null {
+  const match = /^(?:\/[a-z]{2})?\/cart\/(recover|unsubscribe)\/([A-Za-z0-9_-]{43})$/u.exec(
+    pathname,
+  );
+  if (!match) return null;
+  return { action: match[1] === 'recover' ? 'recover' : 'unsubscribe', token: match[2] ?? '' };
+}
+
+/**
+ * Follows a cart reminder's link: brings the cart back into this browser and opens the
+ * checkout, or stops the reminders and says so on the cart page. A link that opens no cart
+ * goes to the cart page saying it is gone.
+ *
+ * @param context - The link, the request, the page's language prefix, the store and the client.
+ * @param context.link - The link.
+ * @param context.request - The request (the shopper's address and cart).
+ * @param context.locale - The page's language.
+ * @param context.prefix - `''` or `/en`.
+ * @param context.store - The store as read.
+ * @param context.cartApi - The cart client.
+ * @param context.secure - Whether over HTTPS.
+ * @returns Where to go, and the cart's cookies.
+ * @throws PlatformApiUnavailableError when the checkout's routes cannot answer.
+ * @see buildCartCookies - the restored cart's cookies.
+ */
+export async function handleCartReminderLink(context: {
+  readonly link: CartReminderLink;
+  readonly request: Request;
+  readonly locale: SupportedLocale;
+  readonly prefix: string;
+  readonly store: PlatformStore;
+  readonly cartApi: CartApiClient;
+  readonly secure: boolean;
+}): Promise<{ readonly location: string; readonly cookies: readonly string[] }> {
+  const { link, prefix, store, cartApi } = context;
+  const shopper = readCartShopper(context.request, context.locale, store);
+  if (link.action === 'unsubscribe') {
+    const stopped = await cartApi.stopReminders(store.id, shopper, link.token);
+    return {
+      location: `${prefix}/cart?notice=${stopped ? 'unsubscribed' : 'reminder_expired'}`,
+      cookies: [],
+    };
+  }
+  const restored = await cartApi.restoreFromReminder(store.id, shopper, link.token);
+  if (!restored) return { location: `${prefix}/cart?notice=reminder_expired`, cookies: [] };
+  return {
+    location: `${prefix}/checkout`,
+    cookies: buildCartCookies(restored.cartToken, restored.itemCount, context.secure),
+  };
 }
 
 /**

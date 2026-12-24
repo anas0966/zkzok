@@ -10,12 +10,16 @@ import { NotificationSettingsError } from './errors.ts';
 import ar from './messages/ar.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 
-/** The messages a shopper receives about an order, in the settings' order (screen 47). */
+/**
+ * The messages a shopper receives about an order, in the settings' order (screen 47), and the
+ * reminder of a checkout they left (P4-10).
+ */
 export const CUSTOMER_MESSAGES = [
   'orderConfirmation',
   'shippingUpdate',
   'orderCancelled',
   'orderRefunded',
+  'abandonedCheckout',
 ] as const;
 export type CustomerMessage = (typeof CUSTOMER_MESSAGES)[number];
 
@@ -40,6 +44,7 @@ export const MESSAGE_VARIABLES: Readonly<Record<CustomerMessage, readonly string
   shippingUpdate: ['customer_name', 'order_number', 'store_name', 'carrier', 'tracking_number'],
   orderCancelled: ['customer_name', 'order_number', 'store_name'],
   orderRefunded: ['customer_name', 'order_number', 'store_name', 'refund_amount'],
+  abandonedCheckout: ['customer_name', 'store_name'],
 };
 
 /** The channels a message goes on until the merchant changes them (the owner's decision). */
@@ -50,6 +55,7 @@ export const DEFAULT_MESSAGE_CHANNELS: Readonly<
   shippingUpdate: { email: true, whatsapp: true },
   orderCancelled: { email: true, whatsapp: false },
   orderRefunded: { email: true, whatsapp: false },
+  abandonedCheckout: { email: true, whatsapp: true },
 };
 
 /** The platform's texts of the store's messages; English is the reference. */

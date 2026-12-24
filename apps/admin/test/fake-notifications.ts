@@ -38,6 +38,7 @@ export function resetFakeNotifications(): void {
     ['shippingUpdate', true, true],
     ['orderCancelled', true, false],
     ['orderRefunded', true, false],
+    ['abandonedCheckout', true, true],
   ].map(([message, emailEnabled, whatsappEnabled]) => ({
     message: String(message),
     emailEnabled: emailEnabled === true,

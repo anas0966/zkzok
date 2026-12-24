@@ -4,7 +4,11 @@
  */
 import {
   addCartLine,
+  applyCartReminderOptOut,
+  createCartRecoveryKey,
   listCartShippingRates,
+  restoreCartFromReminder,
+  saveCartCheckoutContact,
   readCart,
   saveCartNote,
   updateCartLineQuantity,
@@ -183,6 +187,14 @@ export async function startApiServer(
               updateCartLineQuantity: (...args) => updateCartLineQuantity(onlineStore, ...args),
               saveCartNote: (...args) => saveCartNote(onlineStore, ...args),
               listCartShippingRates: (...args) => listCartShippingRates(onlineStore, ...args),
+              // The started checkouts and their reminder's links (P4-10).
+              saveCartCheckoutContact: (...args) =>
+                saveCartCheckoutContact(
+                  { ...onlineStore, recoveryKey: createCartRecoveryKey(config.AUTH_SECRET) },
+                  ...args,
+                ),
+              restoreCartFromReminder: (...args) => restoreCartFromReminder(database, ...args),
+              applyCartReminderOptOut: (...args) => applyCartReminderOptOut(database, ...args),
             },
             orders: {
               calculateCheckoutQuote: (...args) =>

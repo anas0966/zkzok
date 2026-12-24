@@ -543,7 +543,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 571,
+      "line": 572,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86 with the activity log's messages.",
       "params": [],
@@ -7871,7 +7871,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 584,
+      "line": 585,
       "signature": "(): React.JSX.Element",
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
@@ -13857,9 +13857,9 @@
       "name": "registerCheckoutRoutes",
       "module": "api",
       "file": "apps/api/src/checkout-routes.ts",
-      "line": 257,
+      "line": 276,
       "signature": "(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit }: CheckoutRoutesDependencies): void",
-      "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); quote the checkout, place an order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
+      "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); keep the checkout's contact, bring a cart back from its reminder and stop the reminders (P4-10); quote the checkout, place an order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
       "params": [
         {
           "name": "app",
@@ -14063,7 +14063,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 71,
+      "line": 75,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -14092,8 +14092,12 @@
         "api.readApiConfig",
         "audit.recordUserSecurityEvent",
         "cart.addCartLine",
+        "cart.applyCartReminderOptOut",
+        "cart.createCartRecoveryKey",
         "cart.listCartShippingRates",
         "cart.readCart",
+        "cart.restoreCartFromReminder",
+        "cart.saveCartCheckoutContact",
         "cart.saveCartNote",
         "cart.updateCartLineQuantity",
         "core.readFieldCipherConfig",
@@ -14503,13 +14507,118 @@
       ],
       "see": [],
       "calls": [
+        "cart.calculateCartExpiry",
         "cart.calculateLineQuantity",
         "cart.createCartToken",
+        "cart.describeCart",
+        "cart.findCartByToken",
         "cart.hashCartToken",
         "db.runInTenantContext"
       ],
       "calledBy": [
         "api.startApiServer"
+      ]
+    },
+    {
+      "id": "cart.applyCartCheckoutOrder",
+      "name": "applyCartCheckoutOrder",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 246,
+      "signature": "(tx: TenantTransaction, cartToken: string, order: { readonly id: string; readonly number: number; readonly total: number }): Promise<boolean>",
+      "summary": "Closes the checkout of a cart that became an order, in the order's transaction: the order is kept on it, and it counts as recovered when its reminder went first.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The order's transaction, in the store's context."
+        },
+        {
+          "name": "cartToken",
+          "description": "The cart's token."
+        },
+        {
+          "name": "order",
+          "description": "The order's id, number and total."
+        },
+        {
+          "name": "order.id",
+          "description": "Its id."
+        },
+        {
+          "name": "order.number",
+          "description": "Its number."
+        },
+        {
+          "name": "order.total",
+          "description": "Its total (minor units)."
+        }
+      ],
+      "returns": "Whether a checkout was closed.",
+      "throws": [],
+      "see": [
+        {
+          "target": "saveCartCheckoutContact",
+          "reason": "opens it."
+        }
+      ],
+      "calls": [
+        "cart.hashCartToken",
+        "cart.isCartTokenShaped"
+      ],
+      "calledBy": [
+        "orders.createOrder"
+      ]
+    },
+    {
+      "id": "cart.applyCartReminderOptOut",
+      "name": "applyCartReminderOptOut",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 504,
+      "signature": "(client: DatabaseClient, storeId: string, token: string): Promise<boolean>",
+      "summary": "Stops the cart reminders of the email and phone a reminder link was sent to, in its store for good.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The link's token."
+        }
+      ],
+      "returns": "Whether the link named a checkout (an unknown one stops nothing).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "cart.calculateCartExpiry",
+      "name": "calculateCartExpiry",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/service.ts",
+      "line": 123,
+      "signature": "(): Date",
+      "summary": "The date a cart changed now expires.",
+      "params": [],
+      "returns": "30 days from now.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "cart.addCartLine",
+        "cart.restoreCartFromReminder",
+        "cart.saveCartNote",
+        "cart.updateCartLineQuantity"
       ]
     },
     {
@@ -14545,7 +14654,9 @@
       "calls": [
         "cart.calculateLineQuantity"
       ],
-      "calledBy": []
+      "calledBy": [
+        "cart.describeCart"
+      ]
     },
     {
       "id": "cart.calculateFreeShippingProgress",
@@ -14592,7 +14703,9 @@
       "calls": [
         "shipping.selectShippingZone"
       ],
-      "calledBy": []
+      "calledBy": [
+        "cart.describeCart"
+      ]
     },
     {
       "id": "cart.calculateLineQuantity",
@@ -14623,6 +14736,63 @@
       ]
     },
     {
+      "id": "cart.createCartRecoveryKey",
+      "name": "createCartRecoveryKey",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 74,
+      "signature": "(secret: string): Buffer",
+      "summary": "Makes the key reminder links are signed with, from the server's secret.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "`AUTH_SECRET`."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStoreTokenKey",
+          "reason": "one key per purpose."
+        }
+      ],
+      "calls": [
+        "online-store.createStoreTokenKey"
+      ],
+      "calledBy": [
+        "api.startApiServer",
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "cart.createCartRecoveryToken",
+      "name": "createCartRecoveryToken",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 86,
+      "signature": "(key: Buffer, checkoutId: string): string",
+      "summary": "Makes a checkout's reminder link token: unguessable without the server's key, the same every time for the checkout, and shaped like a cart token.",
+      "params": [
+        {
+          "name": "key",
+          "description": "`createCartRecoveryKey`."
+        },
+        {
+          "name": "checkoutId",
+          "description": "The checkout."
+        }
+      ],
+      "returns": "The token (43 characters).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "cart.readCartReminder",
+        "cart.saveCartCheckoutContact"
+      ]
+    },
+    {
       "id": "cart.createCartToken",
       "name": "createCartToken",
       "module": "cart",
@@ -14641,7 +14811,8 @@
       ],
       "calls": [],
       "calledBy": [
-        "cart.addCartLine"
+        "cart.addCartLine",
+        "cart.restoreCartFromReminder"
       ]
     },
     {
@@ -14674,6 +14845,115 @@
       ]
     },
     {
+      "id": "cart.describeCart",
+      "name": "describeCart",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/service.ts",
+      "line": 185,
+      "signature": "(dependencies: OnlineStoreDependencies, storeId: string, cart: CartRow | null, choice: ShopperChoice): Promise<PricedCart>",
+      "summary": "Prices a cart's lines for the shopper, and drops the lines whose variant is no longer on sale.",
+      "params": [
+        {
+          "name": "dependencies",
+          "description": "Database and image links."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "cart",
+          "description": "The cart, or `null` for an empty one."
+        },
+        {
+          "name": "choice",
+          "description": "Language and market."
+        }
+      ],
+      "returns": "The priced cart.",
+      "throws": [
+        "CartError `NOT_FOUND` for a store that is not public."
+      ],
+      "see": [
+        {
+          "target": "calculateCartPrices",
+          "reason": "the pricing."
+        }
+      ],
+      "calls": [
+        "cart.calculateCartPrices",
+        "cart.calculateFreeShippingProgress",
+        "checkout.readShopperCheckoutSettings",
+        "db.runInTenantContext",
+        "shipping.readCheckoutShippingZones"
+      ],
+      "calledBy": [
+        "cart.addCartLine",
+        "cart.readCart",
+        "cart.readCartReminder",
+        "cart.saveCartCheckoutContact",
+        "cart.saveCartNote",
+        "cart.updateCartLineQuantity"
+      ]
+    },
+    {
+      "id": "cart.findCartByToken",
+      "name": "findCartByToken",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/service.ts",
+      "line": 134,
+      "signature": "(tx: TenantTransaction, token: string | null): Promise<CartRow | null>",
+      "summary": "Finds a live cart by its token, in the store's transaction.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "token",
+          "description": "The token sent, if any."
+        }
+      ],
+      "returns": "The cart, or `null` for no token, a malformed one, an unknown or expired cart.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "cart.hashCartToken",
+        "cart.isCartTokenShaped"
+      ],
+      "calledBy": [
+        "cart.addCartLine",
+        "cart.readCart",
+        "cart.saveCartCheckoutContact",
+        "cart.saveCartNote",
+        "cart.updateCartLineQuantity"
+      ]
+    },
+    {
+      "id": "cart.hashCartReminderContact",
+      "name": "hashCartReminderContact",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 98,
+      "signature": "(kind: 'email' | 'phone', value: string): string",
+      "summary": "Takes the fingerprint a reminder opt-out keeps of an email or a phone (the database's `list_due_cart_reminders` computes the same).",
+      "params": [
+        {
+          "name": "kind",
+          "description": "`email` or `phone`."
+        },
+        {
+          "name": "value",
+          "description": "The email (lower case) or the phone (E.164)."
+        }
+      ],
+      "returns": "SHA-256 in hex.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "cart.hashCartToken",
       "name": "hashCartToken",
       "module": "cart",
@@ -14693,7 +14973,11 @@
       "calls": [],
       "calledBy": [
         "cart.addCartLine",
-        "cart.deleteCartByToken"
+        "cart.applyCartCheckoutOrder",
+        "cart.deleteCartByToken",
+        "cart.findCartByToken",
+        "cart.restoreCartFromReminder",
+        "cart.saveCartCheckoutContact"
       ]
     },
     {
@@ -14715,7 +14999,9 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "cart.deleteCartByToken"
+        "cart.applyCartCheckoutOrder",
+        "cart.deleteCartByToken",
+        "cart.findCartByToken"
       ]
     },
     {
@@ -14769,6 +15055,33 @@
       ]
     },
     {
+      "id": "cart.listDueCartReminders",
+      "name": "listDueCartReminders",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 280,
+      "signature": "(client: DatabaseClient): Promise<{ readonly storeId: string; readonly checkoutId: string }[]>",
+      "summary": "Lists the checkouts due their reminder across stores: a contact, no order, no reminder, the store's delay passed, its recovery on, and the contact not opted out (a database function; ids only). At most 200 at a time.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (app role)."
+        }
+      ],
+      "returns": "The stores and checkouts.",
+      "throws": [],
+      "see": [
+        {
+          "target": "requestCartReminder",
+          "reason": "sends each."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "cart.requestDueCartReminders"
+      ]
+    },
+    {
       "id": "cart.readCart",
       "name": "readCart",
       "module": "cart",
@@ -14800,11 +15113,208 @@
       ],
       "see": [],
       "calls": [
+        "cart.describeCart",
+        "cart.findCartByToken",
         "db.runInTenantContext"
       ],
       "calledBy": [
         "api.startApiServer",
         "cart.listCartShippingRates"
+      ]
+    },
+    {
+      "id": "cart.readCartReminder",
+      "name": "readCartReminder",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 372,
+      "signature": "(deps: CartCheckoutDependencies, storeId: string, checkoutId: string): Promise<CartReminder | null>",
+      "summary": "Reads a checkout's reminder for the worker: the contact, the language, the link's token and the cart priced again; `null` when it was ordered meanwhile, its cart is gone or empty, or the shopper stopped the reminders.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The store's reads and the recovery key."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "checkoutId",
+          "description": "The checkout."
+        }
+      ],
+      "returns": "The reminder, or `null` (nothing to send).",
+      "throws": [
+        "CartError `NOT_FOUND` for a store that is not public."
+      ],
+      "see": [],
+      "calls": [
+        "cart.createCartRecoveryToken",
+        "cart.describeCart",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "messages.handleCartReminderEvent"
+      ]
+    },
+    {
+      "id": "cart.requestCartReminder",
+      "name": "requestCartReminder",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 300,
+      "signature": "(client: DatabaseClient, storeId: string, checkoutId: string): Promise<boolean>",
+      "summary": "Takes a checkout's one reminder: marks it sent and records `checkout.abandoned` for the worker's consumer, in the store's transaction. A checkout already reminded, ordered or whose cart is gone is left as it is.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "checkoutId",
+          "description": "The checkout."
+        }
+      ],
+      "returns": "Whether the reminder was taken.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listDueCartReminders",
+          "reason": "the automatic ones."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "events.recordOutboxEvent"
+      ],
+      "calledBy": [
+        "cart.requestDueCartReminders"
+      ]
+    },
+    {
+      "id": "cart.requestDueCartReminders",
+      "name": "requestDueCartReminders",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 331,
+      "signature": "(client: DatabaseClient): Promise<number>",
+      "summary": "Sends the reminders due now, each in its own store's context; one failing leaves the others.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        }
+      ],
+      "returns": "How many were taken.",
+      "throws": [],
+      "see": [
+        {
+          "target": "startCartReminderChecker",
+          "reason": "runs it every minute in the worker."
+        }
+      ],
+      "calls": [
+        "cart.listDueCartReminders",
+        "cart.requestCartReminder"
+      ],
+      "calledBy": [
+        "cart.startCartReminderChecker"
+      ]
+    },
+    {
+      "id": "cart.restoreCartFromReminder",
+      "name": "restoreCartFromReminder",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 467,
+      "signature": "(client: DatabaseClient, storeId: string, token: string): Promise<RestoredCart | null>",
+      "summary": "Brings back the cart a reminder link names, for the browser that opens it: the cart gets a new token (the old one stops working) and 30 more days. A checkout already ordered, or whose cart is gone, brings nothing back.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The link's token."
+        }
+      ],
+      "returns": "The cart's new token and its item count, or `null`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createCartRecoveryToken",
+          "reason": "the link's token."
+        }
+      ],
+      "calls": [
+        "cart.calculateCartExpiry",
+        "cart.createCartToken",
+        "cart.hashCartToken",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "cart.saveCartCheckoutContact",
+      "name": "saveCartCheckoutContact",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 186,
+      "signature": "(deps: CartCheckoutDependencies, storeId: string, cartToken: string, input: CartCheckoutContactInput, choice: ShopperChoice = {}): Promise<boolean>",
+      "summary": "Keeps the contact a shopper typed at the checkout with their cart: the first time opens the store's checkout (with its number), later times update it and start its delay again. Nothing is kept without an email or a phone that read, nor for an empty cart.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The store's reads and the recovery key."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "cartToken",
+          "description": "The shopper's cart token."
+        },
+        {
+          "name": "input",
+          "description": "The contact typed."
+        },
+        {
+          "name": "choice",
+          "description": "The shopper's language and market."
+        }
+      ],
+      "returns": "Whether the checkout was saved.",
+      "throws": [
+        "CartError `NOT_FOUND` for a store that is not public."
+      ],
+      "see": [
+        {
+          "target": "applyCartCheckoutOrder",
+          "reason": "closes it when the cart becomes an order."
+        }
+      ],
+      "calls": [
+        "cart.createCartRecoveryToken",
+        "cart.describeCart",
+        "cart.findCartByToken",
+        "cart.hashCartToken",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
       ]
     },
     {
@@ -14843,11 +15353,88 @@
       ],
       "see": [],
       "calls": [
+        "cart.calculateCartExpiry",
+        "cart.describeCart",
+        "cart.findCartByToken",
         "checkout.readShopperCheckoutSettings",
         "db.runInTenantContext"
       ],
       "calledBy": [
         "api.startApiServer"
+      ]
+    },
+    {
+      "id": "cart.saveCartReminderChannel",
+      "name": "saveCartReminderChannel",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 423,
+      "signature": "(client: DatabaseClient, storeId: string, checkoutId: string, channel: 'email' | 'whatsapp'): Promise<void>",
+      "summary": "Keeps the channel a checkout's reminder reached (screen 63's \"how we reached them\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "checkoutId",
+          "description": "The checkout."
+        },
+        {
+          "name": "channel",
+          "description": "`email` or `whatsapp`."
+        }
+      ],
+      "returns": "Resolves once kept.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "messages.handleCartReminderEvent"
+      ]
+    },
+    {
+      "id": "cart.startCartReminderChecker",
+      "name": "startCartReminderChecker",
+      "module": "cart",
+      "file": "packages/core/src/modules/cart/checkouts.ts",
+      "line": 349,
+      "signature": "(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>",
+      "summary": "Runs `requestDueCartReminders` now and then every minute until stopped; a failed run is logged and the next one tries again. Stopping waits for a run in progress.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "log",
+          "description": "Where a failure is reported."
+        },
+        {
+          "name": "intervalMs",
+          "description": "How often (a minute by default)."
+        }
+      ],
+      "returns": "A function that stops it.",
+      "throws": [],
+      "see": [
+        {
+          "target": "requestDueCartReminders",
+          "reason": "one run."
+        }
+      ],
+      "calls": [
+        "cart.requestDueCartReminders",
+        "core.startRepeatingPass"
+      ],
+      "calledBy": [
+        "worker.startJobWorker"
       ]
     },
     {
@@ -14890,7 +15477,10 @@
       ],
       "see": [],
       "calls": [
+        "cart.calculateCartExpiry",
         "cart.calculateLineQuantity",
+        "cart.describeCart",
+        "cart.findCartByToken",
         "db.runInTenantContext"
       ],
       "calledBy": [
@@ -17613,6 +18203,7 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
+        "cart.describeCart",
         "cart.saveCartNote"
       ]
     },
@@ -18792,6 +19383,46 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "core.startRepeatingPass",
+      "name": "startRepeatingPass",
+      "module": "core",
+      "file": "packages/core/src/repeating-pass.ts",
+      "line": 18,
+      "signature": "(runPass: () => Promise<unknown>, options: { readonly label: string; readonly log: (message: string) => void; readonly intervalMs: number; }): () => Promise<void>",
+      "summary": "Starts a pass now and then every interval until stopped.",
+      "params": [
+        {
+          "name": "runPass",
+          "description": "One pass."
+        },
+        {
+          "name": "options",
+          "description": "Its name in the log, where failures go, and how often."
+        },
+        {
+          "name": "options.label",
+          "description": "The pass's name, e.g. `order expiry`."
+        },
+        {
+          "name": "options.log",
+          "description": "Where a failure is reported."
+        },
+        {
+          "name": "options.intervalMs",
+          "description": "How often, in milliseconds."
+        }
+      ],
+      "returns": "A function that stops it, waiting for the pass in progress.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "cart.startCartReminderChecker",
+        "domains.startDomainChecker",
+        "orders.startOrderExpiryChecker"
+      ]
     },
     {
       "id": "core.writeGraphqlSchema",
@@ -20478,8 +21109,15 @@
         "audit.listAuditEvents",
         "audit.recordAuditEvent",
         "cart.addCartLine",
+        "cart.applyCartReminderOptOut",
+        "cart.describeCart",
         "cart.readCart",
+        "cart.readCartReminder",
+        "cart.requestCartReminder",
+        "cart.restoreCartFromReminder",
+        "cart.saveCartCheckoutContact",
         "cart.saveCartNote",
+        "cart.saveCartReminderChannel",
         "cart.updateCartLineQuantity",
         "catalog.createCollection",
         "catalog.createProduct",
@@ -20568,6 +21206,7 @@
         "media.deleteMedia",
         "media.importMediaFromUrl",
         "media.requestMediaUpload",
+        "messages.handleCartReminderEvent",
         "messages.handleOrderMessageEvent",
         "messages.handleStaffAlertEvent",
         "notifications.listMemberAlertPreferences",
@@ -21909,7 +22548,7 @@
       "name": "addStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 249,
+      "line": 250,
       "signature": "(deps: DomainsDependencies, userId: string, storeId: string, input: string): Promise<StoreDomain>",
       "summary": "Adds a domain to the store: normalized and checked, kept to this store across the platform, with a new verification token; then checked at once (the merchant may have added the records already).",
       "params": [
@@ -21948,7 +22587,7 @@
       "name": "checkPendingDomains",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 410,
+      "line": 411,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>, log: (message: string) => void = console.error): Promise<number>",
       "summary": "Checks every pending domain the worker still watches, across stores (P3-08a): the list comes from `list_pending_domains` (ids only), and each check runs in its store's context. A failed check is logged and tried again on the next pass.",
       "params": [
@@ -22229,7 +22868,7 @@
       "name": "listStoreDomains",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 216,
+      "line": 217,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'senderDns'>, userId: string, storeId: string): Promise<StoreDomainList>",
       "summary": "Lists the store's addresses: its free address, the primary one, and its own domains, oldest first.",
       "params": [
@@ -22265,7 +22904,7 @@
       "name": "listStoreHosts",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 441,
+      "line": 442,
       "signature": "(client: DatabaseClient, storeId: string, buildFreeHost: (subdomain: string) => string): Promise<StoreHostList>",
       "summary": "Lists the hosts the storefront serves for a store (ADR-0026): its free address and its active domains, with the primary one and the store's language. A store shoppers cannot see (still in setup, or archived) has none.",
       "params": [
@@ -22390,7 +23029,7 @@
       "name": "readStoreMessageOrigin",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 490,
+      "line": 491,
       "signature": "(client: DatabaseClient, storeId: string, buildStorefrontUrl: (subdomain: string) => string): Promise<StoreMessageOrigin | null>",
       "summary": "Reads where a store's messages lead (its primary host, as shoppers reach it) and the address they come from (the store's own once its sender domain is verified, P4-02c).",
       "params": [
@@ -22485,7 +23124,7 @@
       "name": "removeStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 381,
+      "line": 382,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'ssl' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string, domainId: string): Promise<string>",
       "summary": "Removes a domain from the store, the platform's registry and the SSL provider; when it was the primary address, the free address takes its place.",
       "params": [
@@ -22525,7 +23164,7 @@
       "name": "setPrimaryStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 327,
+      "line": 328,
       "signature": "(deps: Pick< DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'dns' | 'email' | 'senderDns' >, userId: string, storeId: string, domainId: string | null): Promise<StoreDomainList>",
       "summary": "Makes an active domain the store's primary address, or the free address again (null). Every other host of the store then leads to it.",
       "params": [
@@ -22566,7 +23205,7 @@
       "name": "startDomainChecker",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 532,
+      "line": 533,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing' | 'email' | 'senderDns'>, log: (message: string) => void = console.error): () => Promise<void>",
       "summary": "Starts the worker's domain checks: one pass now, then one every 3 minutes, over pending domains and pending sender email domains (P4-02c); passes never overlap.",
       "params": [
@@ -22588,6 +23227,7 @@
         }
       ],
       "calls": [
+        "core.startRepeatingPass",
         "domains.checkPendingDomains",
         "domains.checkPendingSenderDomains"
       ],
@@ -22642,7 +23282,7 @@
       "name": "verifyStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 300,
+      "line": 301,
       "signature": "(deps: DomainsDependencies, userId: string, storeId: string, domainId: string): Promise<StoreDomain>",
       "summary": "Checks a domain now (\"Verify now\"), and keeps the worker checking it for 7 more days.",
       "params": [
@@ -22680,7 +23320,7 @@
       "name": "verifyStoreSenderDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 359,
+      "line": 360,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string): Promise<StoreSenderDomain>",
       "summary": "Checks the store's sender email records now (\"Verify now\" on the card), and keeps the worker checking them for 7 more days.",
       "params": [
@@ -22947,6 +23587,7 @@
         "events.isOutboxEventKind"
       ],
       "calledBy": [
+        "cart.requestCartReminder",
         "orders.applyOrderReturn",
         "orders.confirmOrderManually",
         "orders.confirmOrderWithCode",
@@ -27544,6 +28185,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "messages.handleCartReminderEvent",
         "messages.handleOrderMessageEvent"
       ]
     },
@@ -27582,6 +28224,7 @@
       ],
       "calledBy": [
         "identity.renderIdentityEmail",
+        "messages.renderCartReminderEmail",
         "messages.renderOrderMessageEmail",
         "messages.renderStaffAlertEmail",
         "team.renderTeamEmail"
@@ -27655,7 +28298,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "api.startApiServer"
+        "api.startApiServer",
+        "worker.startJobWorker"
       ]
     },
     {
@@ -28053,6 +28697,31 @@
       ]
     },
     {
+      "id": "messages.buildCartReminderText",
+      "name": "buildCartReminderText",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/content.ts",
+      "line": 352,
+      "signature": "(facts: CartReminderFacts): string",
+      "summary": "Writes a cart reminder's short text, for SMS and the local WhatsApp inbox.",
+      "params": [
+        {
+          "name": "facts",
+          "description": "The reminder."
+        }
+      ],
+      "returns": "The text.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "notifications.readMessageText",
+        "notifications.renderMessageText"
+      ],
+      "calledBy": [
+        "messages.handleCartReminderEvent"
+      ]
+    },
+    {
       "id": "messages.buildMessageValues",
       "name": "buildMessageValues",
       "module": "messages",
@@ -28111,16 +28780,16 @@
       "name": "createMessageConsumers",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 371,
+      "line": 493,
       "signature": "(deps: MessageDependencies): OutboxConsumer[]",
-      "summary": "Builds the worker's two message consumers.",
+      "summary": "Builds the worker's message consumers.",
       "params": [
         {
           "name": "deps",
           "description": "The dependencies."
         }
       ],
-      "returns": "`order-messages` and `staff-alerts`.",
+      "returns": "`order-messages`, `staff-alerts` and `cart-reminders`.",
       "throws": [],
       "see": [
         {
@@ -28128,11 +28797,16 @@
           "reason": "the shopper's messages."
         },
         {
+          "target": "handleCartReminderEvent",
+          "reason": "the cart reminders."
+        },
+        {
           "target": "handleStaffAlertEvent",
           "reason": "the store's people's alerts."
         }
       ],
       "calls": [
+        "messages.handleCartReminderEvent",
         "messages.handleOrderMessageEvent",
         "messages.handleStaffAlertEvent"
       ],
@@ -28141,11 +28815,52 @@
       ]
     },
     {
+      "id": "messages.handleCartReminderEvent",
+      "name": "handleCartReminderEvent",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/consumers.ts",
+      "line": 428,
+      "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
+      "summary": "Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email and WhatsApp as the store left them on, unless they ordered meanwhile, the cart is gone, or they stopped the reminders. The first channel it reaches is kept for screen 63.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "delivery",
+          "description": "The event."
+        }
+      ],
+      "returns": "Resolves once handled.",
+      "throws": [
+        "What a failed send throws, to try again."
+      ],
+      "see": [
+        {
+          "target": "requestCartReminder",
+          "reason": "records the event."
+        }
+      ],
+      "calls": [
+        "cart.readCartReminder",
+        "cart.saveCartReminderChannel",
+        "db.runInTenantContext",
+        "mail.readMailboxAddress",
+        "messages.buildCartReminderText",
+        "messages.renderCartReminderEmail",
+        "notifications.readStoreMessageSetting"
+      ],
+      "calledBy": [
+        "messages.createMessageConsumers"
+      ]
+    },
+    {
       "id": "messages.handleOrderMessageEvent",
       "name": "handleOrderMessageEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 209,
+      "line": 227,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an order event for its shopper: the message it means, on the channels the store left on, to the order's email and phone. A cash-on-delivery order waiting for its code is confirmed later (`order.confirmed`), so its placing sends nothing yet.",
       "params": [
@@ -28181,7 +28896,7 @@
       "name": "handleStaffAlertEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 330,
+      "line": 348,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an event for the store's people: a new order or low stock, by email to each member whose role reaches the area and who did not stop the alert, in the store's language.",
       "params": [
@@ -28233,6 +28948,42 @@
       ],
       "calledBy": [
         "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "messages.renderCartReminderEmail",
+      "name": "renderCartReminderEmail",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/content.ts",
+      "line": 321,
+      "signature": "(facts: CartReminderFacts, texts: MessageTexts): RenderedMessageEmail",
+      "summary": "Renders a cart reminder's email (170): the store, the heading and paragraph (the merchant's where written), the cart's lines and subtotal, the button back to the cart, and the footer with the link that stops these reminders.",
+      "params": [
+        {
+          "name": "facts",
+          "description": "The reminder."
+        },
+        {
+          "name": "texts",
+          "description": "The merchant's texts in the shopper's language."
+        }
+      ],
+      "returns": "The email.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderEmailDocument",
+          "reason": "the shared layout."
+        }
+      ],
+      "calls": [
+        "mail.renderEmailDocument",
+        "notifications.readMessageText",
+        "notifications.renderMessageText"
+      ],
+      "calledBy": [
+        "messages.handleCartReminderEvent",
+        "messages.renderStoreMessagePreview"
       ]
     },
     {
@@ -28311,7 +29062,7 @@
       "name": "renderStoreMessagePreview",
       "module": "messages",
       "file": "packages/core/src/modules/messages/preview.ts",
-      "line": 34,
+      "line": 39,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, message: string, locale: SupportedLocale, texts: MessageTexts): Promise<RenderedMessageEmail>",
       "summary": "Renders a store message for a sample order with the texts given (empty parts keep the platform's).",
       "params": [
@@ -28351,9 +29102,11 @@
         }
       ],
       "calls": [
+        "messages.renderCartReminderEmail",
         "messages.renderOrderMessageEmail",
         "notifications.parseMessageTexts",
-        "permissions.resolveStoreAreaScope"
+        "permissions.resolveStoreAreaScope",
+        "stores.formatMinorAmount"
       ],
       "calledBy": [
         "messages.registerMessagesGraphql"
@@ -28364,7 +29117,7 @@
       "name": "createConfirmationCode",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 83,
+      "line": 85,
       "signature": "(): string",
       "summary": "Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shopper's sign-in code).",
       "params": [],
@@ -28489,7 +29242,7 @@
       "name": "hashConfirmationCode",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 96,
+      "line": 98,
       "signature": "(key: Buffer, subject: string, code: string): string",
       "summary": "Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact), under the server's key.",
       "params": [
@@ -28522,7 +29275,7 @@
       "name": "hashNotificationRecipient",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 73,
+      "line": 75,
       "signature": "(recipient: string): string",
       "summary": "Hashes a recipient for counting sends without keeping the address: the same address, in any letter case, gives the same hash.",
       "params": [
@@ -28544,7 +29297,7 @@
       "name": "isConfirmationCodeMatch",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 111,
+      "line": 113,
       "signature": "(key: Buffer, subject: string, code: string, hash: string): boolean",
       "summary": "Tells, in constant time, whether a typed code is the one kept.",
       "params": [
@@ -28703,7 +29456,7 @@
       "name": "maskEmailAddress",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 61,
+      "line": 63,
       "signature": "(email: string): string",
       "summary": "Masks an email address for the log: the first letter and the domain.",
       "params": [
@@ -28725,7 +29478,7 @@
       "name": "maskPhoneNumber",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 51,
+      "line": 53,
       "signature": "(phone: string): string",
       "summary": "Masks a phone number for the log: its country code (up to 3 digits) and last 4 digits.",
       "params": [
@@ -28748,7 +29501,7 @@
       "name": "normalizePhoneNumber",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 39,
+      "line": 41,
       "signature": "(text: string): string | null",
       "summary": "Reads an international phone number as typed: spaces, dashes, dots and brackets are dropped, Arabic digits become Western, and a leading `00` becomes `+`. Local formats (a leading 0) need the country and are refused here.",
       "params": [
@@ -28778,7 +29531,7 @@
       "name": "parseMessageTexts",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/messages.ts",
-      "line": 78,
+      "line": 84,
       "signature": "(message: CustomerMessage, locale: SupportedLocale, texts: MessageTexts): MessageTexts",
       "summary": "Checks a merchant's texts for a message in one language: within their lengths, a subject and heading on one line, and only the message's variables. An empty part keeps the platform's text.",
       "params": [
@@ -28811,7 +29564,7 @@
       "name": "readMessageText",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/messages.ts",
-      "line": 121,
+      "line": 127,
       "signature": "(key: keyof MessageCatalog, locale: SupportedLocale, written?: string): string",
       "summary": "Reads a text of a message in a language: the merchant's when written, else the platform's.",
       "params": [
@@ -28833,7 +29586,9 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "messages.buildCartReminderText",
         "messages.buildOrderMessageText",
+        "messages.renderCartReminderEmail",
         "messages.renderOrderMessageEmail",
         "messages.renderStaffAlertEmail"
       ]
@@ -28888,6 +29643,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "messages.handleCartReminderEvent",
         "messages.handleOrderMessageEvent"
       ]
     },
@@ -28896,7 +29652,7 @@
       "name": "renderMessageText",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/messages.ts",
-      "line": 109,
+      "line": 115,
       "signature": "(text: string, values: Readonly<Record<string, string>>): string",
       "summary": "Fills a text's `{name}` variables; one it has no value for stays as written.",
       "params": [
@@ -28914,7 +29670,9 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "messages.buildCartReminderText",
         "messages.buildOrderMessageText",
+        "messages.renderCartReminderEmail",
         "messages.renderOrderMessageEmail",
         "messages.renderStaffAlertEmail"
       ]
@@ -29857,6 +30615,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "cart.createCartRecoveryKey",
         "online-store.createStoreAccessKey",
         "online-store.createThemePreviewKey",
         "orders.createOrderKeys"
@@ -32535,7 +33294,7 @@
       "name": "addOrderNote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 813,
+      "line": 814,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, note: string): Promise<StoreOrder>",
       "summary": "Writes a team note in an order's timeline; the shopper never sees it.",
       "params": [
@@ -32672,7 +33431,7 @@
       "name": "calculateCheckoutQuote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 372,
+      "line": 377,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>",
       "summary": "Quotes the checkout: the cart delivered to a country (and governorate), its rates, the ways to pay there and, once both are chosen, the totals. Writes nothing.",
       "params": [
@@ -32794,7 +33553,7 @@
       "name": "cancelExpiredOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 847,
+      "line": 848,
       "signature": "(client: DatabaseClient): Promise<number>",
       "summary": "Cancels the orders whose time ran out, across stores (P4-06): cash-on-delivery orders not confirmed within the store's hours, transfers not paid within its days. Each is cancelled in its own store's context, so one failing leaves the others; one confirmed or paid in the meantime is left as it is.",
       "params": [
@@ -32821,7 +33580,7 @@
       "name": "cancelOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 786,
+      "line": 787,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, reason: string): Promise<StoreOrder>",
       "summary": "Cancels one of the store's orders with a reason; its reserved units go back on sale.",
       "params": [
@@ -32916,7 +33675,7 @@
       "name": "collectStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 422,
+      "line": 423,
       "signature": "(tx: TenantTransaction, orderId: string): Promise<StoreOrder>",
       "summary": "Reads an order with its lines and timeline (oldest event first).",
       "params": [
@@ -32955,7 +33714,7 @@
       "name": "confirmOrderManually",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 697,
+      "line": 698,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Confirms a cash-on-delivery order by hand, without the shopper's code (after a call), and drops the code it was waiting for.",
       "params": [
@@ -32994,7 +33753,7 @@
       "name": "confirmOrderWithCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 771,
+      "line": 783,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>",
       "summary": "Confirms a cash-on-delivery order with its code, compared in constant time. Five wrong tries lock the code; it lasts ten minutes; a new one starts afresh. An order already confirmed answers as confirmed.",
       "params": [
@@ -33035,7 +33794,7 @@
       "name": "createOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 442,
+      "line": 447,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>",
       "summary": "Places the shopper's order: everything is checked and priced again from the database (never from the form), then in one transaction the store's next number is taken, the counted units are reserved, the order is written with its fixed snapshot, the cart is deleted and `order.placed` is recorded. A cash-on-delivery order the store confirms by code waits (`unconfirmed`) and its code is sent once the order is saved; a transfer waits for its payment. The same idempotency key answers the same order, never a second one.",
       "params": [
@@ -33071,6 +33830,7 @@
         }
       ],
       "calls": [
+        "cart.applyCartCheckoutOrder",
         "cart.deleteCartByToken",
         "core.isUniqueViolation",
         "customers.applyCustomerOrderTotals",
@@ -33142,7 +33902,7 @@
       "name": "createOrderKeys",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 99,
+      "line": 104,
       "signature": "(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>",
       "summary": "Derives the checkout's keys from the server's secret: one for cash-on-delivery codes, one for tracking tokens, each good for nothing else.",
       "params": [
@@ -33364,7 +34124,7 @@
       "name": "findStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 580,
+      "line": 581,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Reads one of the store's orders with its lines and timeline (screen 17).",
       "params": [
@@ -33549,7 +34309,7 @@
       "name": "listStoreOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 329,
+      "line": 330,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: OrderListQuery = {}): Promise<OrderListPage>",
       "summary": "Lists the store's orders, newest first: a tab (all, to confirm, unpaid, cancelled), a search by number, name, phone or email, a way to pay and a date range, a page at a time, with each tab's count under the same search and filters.",
       "params": [
@@ -33673,7 +34433,7 @@
       "name": "markOrderPaid",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 665,
+      "line": 666,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Marks a bank-transfer order paid once the money arrived: it becomes paid and confirmed, and `order.paid` is recorded.",
       "params": [
@@ -33829,7 +34589,7 @@
       "name": "readOrderByTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 832,
+      "line": 844,
       "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>",
       "summary": "Reads an order for its page (screen 31) by its tracking token: its amounts, address and lines as sold, the transfer's whole details while it waits for its payment, and where its code went while it waits for one.",
       "params": [
@@ -34064,7 +34824,7 @@
       "name": "requireOrdersAccess",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 264,
+      "line": 265,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope['context']>",
       "summary": "Checks the person's access to the store's orders.",
       "params": [
@@ -34118,7 +34878,7 @@
       "name": "resolveOrderAreaScope",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 240,
+      "line": 241,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, area: 'orders' | 'refunds', required: RequiredAccess): Promise<StoreAreaScope>",
       "summary": "Checks the person's access to an area of the store's orders: the orders themselves, or their refunds (P4-07b), and returns it with the person's role limits.",
       "params": [
@@ -34247,7 +35007,7 @@
       "name": "sendOrderConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 747,
+      "line": 759,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>",
       "summary": "Sends a new cash-on-delivery code for an order waiting for one (screen 148's \"Resend code\" and \"Send by SMS instead\").",
       "params": [
@@ -34283,7 +35043,7 @@
       "name": "startOrderExpiryChecker",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 880,
+      "line": 881,
       "signature": "(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>",
       "summary": "Runs `cancelExpiredOrders` now and then every minute until stopped; a failed run is logged and the next one tries again. Stopping waits for a run in progress.",
       "params": [
@@ -34309,6 +35069,7 @@
         }
       ],
       "calls": [
+        "core.startRepeatingPass",
         "orders.cancelExpiredOrders"
       ],
       "calledBy": [
@@ -36346,6 +37107,7 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
+        "cart.describeCart",
         "cart.listCartShippingRates"
       ]
     },
@@ -36529,7 +37291,7 @@
       "name": "buildAddressInput",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 405,
+      "line": 417,
       "signature": "(values: Omit<AddressFormValues, 'phone'>): AddressInput",
       "summary": "Turns a form's address fields into what the platform takes (an order's, a saved address): empty optional fields as `null`.",
       "params": [
@@ -36573,7 +37335,7 @@
       "name": "buildCartCookies",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 117,
+      "line": 186,
       "signature": "(token: string | null, count: number, secure: boolean): string[]",
       "summary": "Builds the cart's cookies: the token (when the cart was just created) and the units.",
       "params": [
@@ -36596,6 +37358,7 @@
       "calls": [],
       "calledBy": [
         "storefront.handleCartAction",
+        "storefront.handleCartReminderLink",
         "storefront.handleCheckoutRequest",
         "storefront.handleStorefrontRequest"
       ]
@@ -37035,7 +37798,7 @@
       "name": "canCartCheckout",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 623,
+      "line": 635,
       "signature": "(cart: PricedCart): boolean",
       "summary": "Tells whether a cart may go to the checkout: it has lines and is priced in the store's currency (the owner's decision for P4-05).",
       "params": [
@@ -37130,7 +37893,7 @@
       "name": "createCartApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/cart-api.ts",
-      "line": 154,
+      "line": 195,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): CartApiClient",
       "summary": "Creates the Worker's cart client.",
       "params": [
@@ -37257,7 +38020,7 @@
       "name": "describeAddressForTheme",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 462,
+      "line": 474,
       "signature": "(locale: SupportedLocale, address: Pick< OrderViewJson['shippingAddress'], | 'firstName' | 'lastName' | 'company' | 'address1' | 'address2' | 'city' | 'region' | 'postalCode' | 'country' > & { readonly phone: string | null }): ThemeAddress",
       "summary": "Describes an address for the theme, as a block reads it: the name, company, street lines, the city with its governorate and postal code, the country, and the phone. Shared by an order's page and the shopper's account (P4-08c).",
       "params": [
@@ -37284,7 +38047,7 @@
       "name": "describeCartEstimate",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 297,
+      "line": 366,
       "signature": "(theme: Theme, locale: SupportedLocale, store: PlatformStore, destination: { readonly country: string; readonly region: string | null } | null, estimate: CartShippingEstimate | null): ThemeCartEstimate",
       "summary": "Describes the shipping estimate for the cart page: the destinations to choose from (the store's markets and their governorates) and, once asked, the rates there.",
       "params": [
@@ -37334,7 +38097,7 @@
       "name": "describeCartForTheme",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 167,
+      "line": 236,
       "signature": "(cart: PricedCart, prefix: string): ThemeCart",
       "summary": "Describes a priced cart for the theme: its lines with their addresses, its units, subtotal and note, and how far it is from free shipping.",
       "params": [
@@ -37425,7 +38188,7 @@
       "name": "describeOrderTotalsForTheme",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 427,
+      "line": 439,
       "signature": "(totals: OrderViewJson['totals'], currency: string): ThemeOrderTotals",
       "summary": "Describes an order's amounts for the theme's `order-totals` snippet (an order's page, the account's order).",
       "params": [
@@ -37449,7 +38212,7 @@
       "name": "describeRateDays",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 271,
+      "line": 340,
       "signature": "(theme: Theme, locale: SupportedLocale, rate: { readonly minDays: number | null; readonly maxDays: number | null }): string | null",
       "summary": "Says how long a rate takes (\"2–3 days\"), in the page's language.",
       "params": [
@@ -37489,7 +38252,7 @@
       "name": "describeThemeDestinations",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 243,
+      "line": 312,
       "signature": "(locale: SupportedLocale, countries: readonly string[], chosen: { readonly country: string; readonly region: string | null } | null, countryOnly = false): ThemeDestination[]",
       "summary": "Describes countries to choose from, each with its governorates, named in the page's language, the chosen ones marked.",
       "params": [
@@ -37607,7 +38370,7 @@
       "name": "handleCartAction",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 379,
+      "line": 448,
       "signature": "(context: CartActionContext): Promise<CartActionResult>",
       "summary": "Handles a cart form: adds a line, changes a line or saves the note through the checkout's routes, then goes back to the cart page (with a notice when refused), or answers the drawer when the `cart-drawer` island asked for it.",
       "params": [
@@ -37632,6 +38395,66 @@
         "storefront.describeCartForTheme",
         "storefront.readCartShopper",
         "storefront.renderThemeSection"
+      ],
+      "calledBy": [
+        "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.handleCartReminderLink",
+      "name": "handleCartReminderLink",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 152,
+      "signature": "(context: { readonly link: CartReminderLink; readonly request: Request; readonly locale: SupportedLocale; readonly prefix: string; readonly store: PlatformStore; readonly cartApi: CartApiClient; readonly secure: boolean; }): Promise<{ readonly location: string; readonly cookies: readonly string[] }>",
+      "summary": "Follows a cart reminder's link: brings the cart back into this browser and opens the checkout, or stops the reminders and says so on the cart page. A link that opens no cart goes to the cart page saying it is gone.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The link, the request, the page's language prefix, the store and the client."
+        },
+        {
+          "name": "context.link",
+          "description": "The link."
+        },
+        {
+          "name": "context.request",
+          "description": "The request (the shopper's address and cart)."
+        },
+        {
+          "name": "context.locale",
+          "description": "The page's language."
+        },
+        {
+          "name": "context.prefix",
+          "description": "`''` or `/en`."
+        },
+        {
+          "name": "context.store",
+          "description": "The store as read."
+        },
+        {
+          "name": "context.cartApi",
+          "description": "The cart client."
+        },
+        {
+          "name": "context.secure",
+          "description": "Whether over HTTPS."
+        }
+      ],
+      "returns": "Where to go, and the cart's cookies.",
+      "throws": [
+        "PlatformApiUnavailableError when the checkout's routes cannot answer."
+      ],
+      "see": [
+        {
+          "target": "buildCartCookies",
+          "reason": "the restored cart's cookies."
+        }
+      ],
+      "calls": [
+        "storefront.buildCartCookies",
+        "storefront.readCartShopper"
       ],
       "calledBy": [
         "storefront.handleStorefrontRequest"
@@ -37670,7 +38493,7 @@
       "name": "handleOrderRequest",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 575,
+      "line": 587,
       "signature": "(context: CheckoutContext, token: string, action: OrderAction | undefined): Promise<CheckoutResult>",
       "summary": "Handles an order's page and its forms: shows the order by its token (404 when it opens none), or confirms it with the typed code, or sends a new one, and goes back to its page saying how it went.",
       "params": [
@@ -37702,7 +38525,7 @@
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 213,
+      "line": 215,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>",
       "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a). Pages everyone sees come from the edge cache when kept (P3-07).",
       "params": [
@@ -37774,6 +38597,7 @@
         "storefront.describeCartForTheme",
         "storefront.handleAccountRequest",
         "storefront.handleCartAction",
+        "storefront.handleCartReminderLink",
         "storefront.handleCheckoutRequest",
         "storefront.handleOrderRequest",
         "storefront.handleStoreUpdatesRequest",
@@ -37786,6 +38610,7 @@
         "storefront.readCachedPage",
         "storefront.readCartDestination",
         "storefront.readCartNotice",
+        "storefront.readCartReminderLink",
         "storefront.readCartShopper",
         "storefront.readCustomerSessionCookie",
         "storefront.readMarketChoice",
@@ -37899,7 +38724,7 @@
       "name": "isCartPath",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 105,
+      "line": 108,
       "signature": "(pathname: string): boolean",
       "summary": "Tells whether a path is one of the cart's (`/cart`, `/en/cart/add`…), which the page cache never keeps.",
       "params": [
@@ -37911,7 +38736,9 @@
       "returns": "Whether it is.",
       "throws": [],
       "see": [],
-      "calls": [],
+      "calls": [
+        "storefront.readCartReminderLink"
+      ],
       "calledBy": [
         "storefront.handleStorefrontRequest"
       ]
@@ -37965,7 +38792,7 @@
       "name": "isSameOriginPost",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 133,
+      "line": 202,
       "signature": "(request: Request, url: URL): boolean",
       "summary": "Tells whether a form post comes from the store's own pages: no `Origin` (not a browser) or this one. With the cookie's SameSite=Lax, another site cannot change a shopper's cart.",
       "params": [
@@ -38043,7 +38870,7 @@
       "name": "readCartDestination",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 207,
+      "line": 276,
       "signature": "(url: URL, store: PlatformStore): { readonly country: string; readonly region: string | null } | null",
       "summary": "Reads the destination the cart page's estimate asks for (`?destination=JO` or `JO-AM`): one of the store's markets, or one of its governorates.",
       "params": [
@@ -38071,7 +38898,7 @@
       "name": "readCartNotice",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 328,
+      "line": 397,
       "signature": "(url: URL): CartNotice | null",
       "summary": "Reads the cart page's notice from its address.",
       "params": [
@@ -38089,11 +38916,34 @@
       ]
     },
     {
+      "id": "storefront.readCartReminderLink",
+      "name": "readCartReminderLink",
+      "module": "storefront",
+      "file": "apps/storefront/src/cart.ts",
+      "line": 127,
+      "signature": "(pathname: string): CartReminderLink | null",
+      "summary": "Reads a cart reminder's link from a path (`/cart/recover/<token>`, `/en/cart/unsubscribe/…`).",
+      "params": [
+        {
+          "name": "pathname",
+          "description": "The request's path."
+        }
+      ],
+      "returns": "The link, or `null` for any other path.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleStorefrontRequest",
+        "storefront.isCartPath"
+      ]
+    },
+    {
       "id": "storefront.readCartShopper",
       "name": "readCartShopper",
       "module": "storefront",
       "file": "apps/storefront/src/cart.ts",
-      "line": 146,
+      "line": 215,
       "signature": "(request: Request, locale: SupportedLocale, store: PlatformStore): CartShopper",
       "summary": "Reads who asks for the cart: the token from its cookie, their address, language and market.",
       "params": [
@@ -38118,6 +38968,7 @@
       ],
       "calledBy": [
         "storefront.handleCartAction",
+        "storefront.handleCartReminderLink",
         "storefront.handleCheckoutRequest",
         "storefront.handleStorefrontRequest"
       ]
@@ -38127,7 +38978,7 @@
       "name": "readCheckoutAnswer",
       "module": "storefront",
       "file": "apps/storefront/src/cart-api.ts",
-      "line": 113,
+      "line": 154,
       "signature": "(response: Response, known: readonly R[], fallback: R): Promise<{ readonly ok: unknown } | { readonly refused: R; readonly field?: string }>",
       "summary": "Reads a checkout route's answer: its body, or the refusal its error names (and its field), one of those the caller knows, else `fallback`.",
       "params": [
@@ -38302,7 +39153,7 @@
       "name": "readSavedAddressValues",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 379,
+      "line": 391,
       "signature": "(address: SavedAddress | undefined, customer: Pick<OwnCustomerJson, 'firstName' | 'lastName' | 'phone'>, country: string): AddressFormValues",
       "summary": "Reads a saved address as a form's first values, or a new one's (the shopper's name and phone, a country) without one. Shared by the checkout and the account's address form.",
       "params": [
@@ -39499,6 +40350,7 @@
         "admin.ShippingZoneDialog",
         "admin.describeRateCondition",
         "admin.formatOrderMoney",
+        "messages.renderStoreMessagePreview",
         "stores.formatMinorRange"
       ]
     },
@@ -42659,9 +43511,9 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 40,
+      "line": 42,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
-      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), and the cancellation of orders whose time ran out (P4-06), and runs until a stop signal.",
+      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), the cancellation of orders whose time ran out (P4-06) and the cart reminders (P4-10), and runs until a stop signal.",
       "params": [
         {
           "name": "environment",
@@ -42692,9 +43544,15 @@
         {
           "target": "startOrderExpiryChecker",
           "reason": "the orders whose time ran out."
+        },
+        {
+          "target": "startCartReminderChecker",
+          "reason": "the checkouts due their reminder."
         }
       ],
       "calls": [
+        "cart.createCartRecoveryKey",
+        "cart.startCartReminderChecker",
         "config.loadConfig",
         "core.createJobWorker",
         "db.closeDatabaseClient",
@@ -42705,6 +43563,7 @@
         "events.startOutboxDispatcher",
         "jobs.readTemporalConfig",
         "mail.createSmtpMailer",
+        "media.createImgproxyUrlBuilder",
         "media.createS3MediaStorage",
         "media.readMediaConfig",
         "messages.createMessageConsumers",
@@ -42759,7 +43618,10 @@
     "bundle-budget": [],
     "cart": [
       "checkout",
+      "core",
       "db",
+      "events",
+      "online-store",
       "shipping"
     ],
     "catalog": [
@@ -42859,6 +43721,7 @@
       "db"
     ],
     "messages": [
+      "cart",
       "core",
       "db",
       "mail",
@@ -42936,6 +43799,7 @@
     "testing": [],
     "ui": [],
     "worker": [
+      "cart",
       "config",
       "core",
       "db",

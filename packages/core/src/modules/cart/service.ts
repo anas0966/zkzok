@@ -101,7 +101,7 @@ const DESTINATION_INPUT = z.object({
     .nullable(),
 });
 
-type CartRow = typeof carts.$inferSelect;
+export type CartRow = typeof carts.$inferSelect;
 
 /**
  * Reads an input or refuses naming the field.
@@ -120,7 +120,7 @@ function parseCartInput<T extends z.ZodType>(schema: T, input: unknown): z.outpu
  *
  * @returns 30 days from now.
  */
-function calculateCartExpiry(): Date {
+export function calculateCartExpiry(): Date {
   return new Date(Date.now() + CART_LIFETIME_DAYS * 86_400_000);
 }
 
@@ -131,7 +131,7 @@ function calculateCartExpiry(): Date {
  * @param token - The token sent, if any.
  * @returns The cart, or `null` for no token, a malformed one, an unknown or expired cart.
  */
-async function findCartByToken(
+export async function findCartByToken(
   tx: TenantTransaction,
   token: string | null,
 ): Promise<CartRow | null> {
@@ -182,7 +182,7 @@ async function requireCartVariants(
  * @throws CartError `NOT_FOUND` for a store that is not public.
  * @see calculateCartPrices - the pricing.
  */
-async function describeCart(
+export async function describeCart(
   dependencies: OnlineStoreDependencies,
   storeId: string,
   cart: CartRow | null,

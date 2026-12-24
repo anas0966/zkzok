@@ -16,7 +16,12 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { isUniqueViolation } from '../../errors.ts';
 import type { FieldCipher } from '../../field-cipher.ts';
-import { deleteCartByToken, readCart, type PricedCart } from '../cart/index.ts';
+import {
+  applyCartCheckoutOrder,
+  deleteCartByToken,
+  readCart,
+  type PricedCart,
+} from '../cart/index.ts';
 import {
   readShopperCheckoutSettings,
   readShopperPaymentSettings,
@@ -597,7 +602,14 @@ export async function createOrder(
             })),
           );
         }
-        if (cartToken) await deleteCartByToken(tx, cartToken);
+        if (cartToken) {
+          await applyCartCheckoutOrder(tx, cartToken, {
+            id: orderId,
+            number: order.number,
+            total: order.total,
+          });
+          await deleteCartByToken(tx, cartToken);
+        }
         await recordOrderEvent(tx, {
           orderId,
           storeId,
