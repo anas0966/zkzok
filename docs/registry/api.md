@@ -2,7 +2,7 @@
 
 # Module `api`
 
-21 functions · calls into: audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, permissions, team
+22 functions · calls into: audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, permissions, team
 
 ### `buildServer`
 
@@ -198,6 +198,20 @@ readCheckoutInput(schema: T, value: unknown, reply: FastifyReply): Promise<z.out
 - **Calls:** —
 - **Called by:** [`api.registerAccountRoutes`](api.md#registeraccountroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes)
 
+### `readCustomerTokenHeader`
+
+Reads the session's token from its header (the account's routes, and an order placed by a signed-in shopper).
+
+```ts
+readCustomerTokenHeader(request: FastifyRequest): string
+```
+
+- **File:** `apps/api/src/account-routes.ts:125`
+- **Param `request`:** The request.
+- **Returns:** The token, or `''` (which opens no session).
+- **Calls:** —
+- **Called by:** [`api.registerAccountRoutes`](api.md#registeraccountroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes)
+
 ### `registerAccountRoutes`
 
 Registers the shopper's account routes in the checkout's scope (its token check, limits, error statuses and `no-store` apply): send a code, sign in and out, read and save the shopper, their addresses, their orders, one order, and a return request.
@@ -206,12 +220,12 @@ Registers the shopper's account routes in the checkout's scope (its token check,
 registerAccountRoutes(scope: FastifyInstance, account: AccountServices, consume: (key: string, rule: RateLimitRule) => Promise<RateLimitDecision>): void
 ```
 
-- **File:** `apps/api/src/account-routes.ts:173`
+- **File:** `apps/api/src/account-routes.ts:174`
 - **Param `scope`:** The checkout's scope.
 - **Param `account`:** The account's services.
 - **Param `consume`:** The limiter.
 - **Returns:** Nothing.
-- **Calls:** [`api.checkCheckoutLimit`](api.md#checkcheckoutlimit), [`api.readCheckoutInput`](api.md#readcheckoutinput)
+- **Calls:** [`api.checkCheckoutLimit`](api.md#checkcheckoutlimit), [`api.readCheckoutInput`](api.md#readcheckoutinput), [`api.readCustomerTokenHeader`](api.md#readcustomertokenheader)
 - **Called by:** [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes)
 - **See:** `registerCheckoutRoutes` — the group it belongs to.
 
@@ -240,11 +254,11 @@ Registers the checkout's routes under `/checkout/v1`: read the cart, add a line,
 registerCheckoutRoutes(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit }: CheckoutRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/checkout-routes.ts:253`
+- **File:** `apps/api/src/checkout-routes.ts:257`
 - **Param `app`:** The Fastify server.
 - **Param `dependencies`:** The token, the cart's and orders' services and the limiter.
 - **Returns:** Nothing; the routes are registered in their own scope.
-- **Calls:** [`api.checkCheckoutLimit`](api.md#checkcheckoutlimit), [`api.isStorefrontTokenValid`](api.md#isstorefronttokenvalid), [`api.readCheckoutInput`](api.md#readcheckoutinput), [`api.registerAccountRoutes`](api.md#registeraccountroutes)
+- **Calls:** [`api.checkCheckoutLimit`](api.md#checkcheckoutlimit), [`api.isStorefrontTokenValid`](api.md#isstorefronttokenvalid), [`api.readCheckoutInput`](api.md#readcheckoutinput), [`api.readCustomerTokenHeader`](api.md#readcustomertokenheader), [`api.registerAccountRoutes`](api.md#registeraccountroutes)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `isStorefrontTokenValid` — the token check.
 - **See:** `registerAccountRoutes` — the shopper's account routes.

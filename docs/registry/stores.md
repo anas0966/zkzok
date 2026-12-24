@@ -387,7 +387,7 @@ readRegionName(code: string, locale: 'ar' | 'en'): string | null
 - **Param `locale`:** `ar` or `en`.
 - **Returns:** The name, or `null` for an unknown code.
 - **Calls:** —
-- **Called by:** [`admin.AddressDialog`](admin.md#addressdialog), [`admin.OrderAddressBlock`](admin.md#orderaddressblock), [`admin.describeRateCondition`](admin.md#describeratecondition), [`storefront.describeThemeDestinations`](storefront.md#describethemedestinations)
+- **Called by:** [`admin.AddressDialog`](admin.md#addressdialog), [`admin.OrderAddressBlock`](admin.md#orderaddressblock), [`admin.describeRateCondition`](admin.md#describeratecondition), [`storefront.describeAddressForTheme`](storefront.md#describeaddressfortheme), [`storefront.describeThemeDestinations`](storefront.md#describethemedestinations)
 
 ### `readStoreAuditTarget`
 

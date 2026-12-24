@@ -1,0 +1,340 @@
+{%- comment -%}
+  The shopper's account (P4-08c): signing in with a code (32), then, signed in, a side menu
+  beside the overview (33), the orders (124), an order with its return form (34), or the
+  addresses with the form to add or change one (35). Every form works without JavaScript.
+  Owner's decision: the basics only (no points, credit, wishlist or social sign-in). Never
+  indexed nor kept in the page cache.
+{%- endcomment -%}
+{%- if account.view == 'login' -%}
+{%- assign login = account.login -%}
+<div class="page-width account-login">
+  <section class="account-card" aria-labelledby="account-login-title">
+    {%- if login.step == 'contact' -%}
+    <p class="account-step">{{ 'account.login.step' | t: step: 1 }}</p>
+    <h1 class="heading-2" id="account-login-title">{{ 'account.login.title' | t }}</h1>
+    <p class="muted">{{ 'account.login.intro' | t }}</p>
+    {%- else -%}
+    <p class="account-step">{{ 'account.login.step' | t: step: 2 }}</p>
+    <h1 class="heading-2" id="account-login-title">{{ 'account.login.code_title' | t }}</h1>
+    {%- if login.recipient_mask -%}<p class="muted">{{ login.channel | prepend: 'account.login.sent.' | t: to: login.recipient_mask }}</p>{%- endif -%}
+    {%- endif -%}
+    {%- if login.error -%}
+    <p class="notice notice--error" role="alert" id="account-login-error">{{ login.error.code | prepend: 'account.error.' | t }}</p>
+    {%- endif -%}
+    <form class="account-form" method="post" action="{{ login.action }}">
+      <input type="hidden" name="return_to" value="{{ login.return_to }}">
+      {%- if login.step == 'contact' -%}
+      <div class="field">
+        <label for="account-contact">{{ 'account.login.contact' | t }}</label>
+        <input class="input" id="account-contact" name="contact" autocomplete="username" dir="ltr" maxlength="200" required value="{{ login.contact }}"{% if login.error %} aria-invalid="true" aria-describedby="account-login-error"{% endif %}>
+        <p class="muted field__hint">{{ 'account.login.contact_hint' | t }}</p>
+      </div>
+      <label class="check"><input type="checkbox" name="remember"{% if login.remember %} checked{% endif %}><span>{{ 'account.login.remember' | t }}</span></label>
+      <button class="button button--primary" type="submit" name="intent" value="send">{{ 'account.login.continue' | t }}</button>
+      {%- else -%}
+      <input type="hidden" name="contact" value="{{ login.contact }}">
+      {%- if login.remember %}<input type="hidden" name="remember" value="on">{% endif -%}
+      <div class="field">
+        <label for="account-code">{{ 'account.login.code' | t }}</label>
+        <input class="input account-code" id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="6" required{% if login.error %} aria-invalid="true" aria-describedby="account-login-error"{% endif %}>
+      </div>
+      <button class="button button--primary" type="submit" name="intent" value="verify">{{ 'account.login.submit' | t }}</button>
+      <button class="button" type="submit" name="intent" value="send" formnovalidate>{{ 'account.login.resend' | t }}</button>
+      {%- endif -%}
+    </form>
+    <p class="muted account-note">{{ 'account.login.track_note' | t }}</p>
+  </section>
+</div>
+{%- else -%}
+<div class="page-width account">
+  <nav class="account-nav" aria-label="{{ 'account.nav' | t }}">
+    <div class="account-nav__who">
+      <span class="account-avatar" aria-hidden="true">{{ account.customer.initials }}</span>
+      <div>
+        {%- if account.customer.name != blank -%}
+        <p class="account-nav__name">{{ account.customer.name }}</p>
+        {%- endif -%}
+        {%- if account.customer.email -%}<p class="muted account-nav__contact" dir="ltr">{{ account.customer.email }}</p>{%- elsif account.customer.phone -%}<p class="muted account-nav__contact" dir="ltr">{{ account.customer.phone }}</p>{%- endif -%}
+      </div>
+    </div>
+    <ul role="list">
+      {%- for item in account.nav -%}
+      <li><a class="account-nav__link"{% if item.current %} aria-current="page"{% endif %} href="{{ item.url }}">{% render 'snippets/icon', name: item.icon %}{{ item.name | prepend: 'account.title.' | t }}</a></li>
+      {%- endfor -%}
+    </ul>
+    <form method="post" action="{{ account.logout_url }}">
+      <button class="account-nav__link account-nav__logout" type="submit">{% render 'snippets/icon', name: 'logout', directional: true %}{{ 'account.logout' | t }}</button>
+    </form>
+  </nav>
+  <div class="account__main">
+    {%- if account.notice -%}
+    <p class="notice" role="status">{{ account.notice | prepend: 'account.notice.' | t }}</p>
+    {%- endif -%}
+    {%- case account.view -%}
+    {%- when 'overview' -%}
+    <h1 class="heading-1">{% if account.customer.first_name != blank %}{{ 'account.hello' | t: name: account.customer.first_name }}{% else %}{{ 'account.hello_anonymous' | t }}{% endif %}</h1>
+    <p class="muted">{{ 'account.since' | t: date: account.customer.since }}</p>
+    <div class="account-stats">
+      <div class="account-card account-stat">
+        <p class="muted">{{ 'account.title.orders' | t }}</p>
+        <p class="account-stat__value">{{ account.customer.orders_count }}</p>
+      </div>
+    </div>
+    <section class="account-card" aria-labelledby="account-recent">
+      <div class="account-card__head">
+        <h2 class="heading-3" id="account-recent">{{ 'account.recent_orders' | t }}</h2>
+        <a href="{{ account.orders_url }}">{{ 'general.view_all' | t }}</a>
+      </div>
+      {%- if account.recent_orders.size > 0 -%}
+      {%- render 'snippets/account-orders', orders: account.recent_orders -%}
+      {%- else -%}
+      <p class="muted">{{ 'account.no_orders' | t }} <a href="{{ routes.root }}">{{ 'cart.continue' | t }}</a></p>
+      {%- endif -%}
+    </section>
+    <div class="account-grid">
+      <section class="account-card" aria-labelledby="account-default-address">
+        <div class="account-card__head">
+          <h2 class="heading-3" id="account-default-address">{{ 'account.default_address' | t }}</h2>
+          <a href="{{ account.addresses_url }}">{{ 'account.manage' | t: count: account.address_count }}</a>
+        </div>
+        {%- if account.default_address -%}
+        {% render 'snippets/address', address: account.default_address.address %}
+        {%- else -%}
+        <p class="muted">{{ 'account.no_addresses' | t }}</p>
+        {%- endif -%}
+      </section>
+      <section class="account-card" aria-labelledby="account-profile">
+        <h2 class="heading-3" id="account-profile">{{ 'account.profile' | t }}</h2>
+        {%- assign profile_error = account.profile.error -%}
+        {%- if profile_error -%}
+        <p class="notice notice--error" role="alert" id="account-profile-error">{{ profile_error.code | prepend: 'account.error.' | t }}{% if profile_error.field %} {{ profile_error.field | prepend: 'checkout.field.' | t }}{% endif %}</p>
+        {%- endif -%}
+        <form class="account-form" method="post" action="{{ account.profile.action }}">
+          <div class="field-row">
+            <div class="field">
+              <label for="account-first-name">{{ 'checkout.field.first_name' | t }}</label>
+              <input class="input" id="account-first-name" name="first_name" autocomplete="given-name" maxlength="200" required value="{{ account.customer.first_name }}"{% if profile_error.field == 'first_name' %} aria-invalid="true" aria-describedby="account-profile-error"{% endif %}>
+            </div>
+            <div class="field">
+              <label for="account-last-name">{{ 'checkout.field.last_name' | t }}</label>
+              <input class="input" id="account-last-name" name="last_name" autocomplete="family-name" maxlength="200" value="{{ account.customer.last_name }}">
+            </div>
+          </div>
+          <div class="field">
+            <label for="account-locale">{{ 'account.language' | t }}</label>
+            <select class="input" id="account-locale" name="locale">
+              {%- for language in routes.languages -%}
+              <option value="{{ language.locale }}"{% if language.locale == account.customer.locale %} selected{% endif %}>{{ language.name }}</option>
+              {%- endfor -%}
+            </select>
+          </div>
+          <label class="check"><input type="checkbox" name="marketing"{% if account.customer.marketing %} checked{% endif %}><span>{{ 'checkout.marketing' | t }}</span></label>
+          <button class="button" type="submit">{{ 'account.save' | t }}</button>
+        </form>
+      </section>
+    </div>
+    {%- when 'orders' -%}
+    <h1 class="heading-1">{{ 'account.title.orders' | t }}</h1>
+    {%- if account.orders.size > 0 -%}
+    <section class="account-card">{%- render 'snippets/account-orders', orders: account.orders -%}</section>
+    {%- if account.pagination.count > 1 -%}
+    <nav class="account-pages" aria-label="{{ 'account.pages' | t }}">
+      {%- if account.pagination.previous_url %}<a class="button" href="{{ account.pagination.previous_url }}">{{ 'account.previous' | t }}</a>{% endif -%}
+      <span class="muted">{{ 'account.page_of' | t: page: account.pagination.page, count: account.pagination.count }}</span>
+      {%- if account.pagination.next_url %}<a class="button" href="{{ account.pagination.next_url }}">{{ 'account.next' | t }}</a>{% endif -%}
+    </nav>
+    {%- endif -%}
+    {%- else -%}
+    <p class="muted">{{ 'account.no_orders' | t }} <a href="{{ routes.root }}">{{ 'cart.continue' | t }}</a></p>
+    {%- endif -%}
+    {%- when 'order' -%}
+    {%- assign order = account.order -%}
+    <p><a href="{{ routes.account }}/orders">{% render 'snippets/icon', name: 'arrow', directional: true %}{{ 'account.title.orders' | t }}</a></p>
+    <h1 class="heading-1">{{ 'account.order_number' | t: number: order.number }} <span class="badge badge--{{ order.stage }}">{{ order.stage | prepend: 'account.status.' | t }}</span></h1>
+    <p class="muted">{{ 'account.ordered_on' | t: date: order.date }} · {{ order.totals.total | money }} · {{ order.payment_method | prepend: 'checkout.method.' | t }}</p>
+    <div class="account-order">
+      <div class="account-order__main">
+        {%- if order.can_return -%}
+        <section class="account-card" aria-labelledby="account-return">
+          <h2 class="heading-3" id="account-return">{% render 'snippets/icon', name: 'return' %}{{ 'account.return.title' | t }}</h2>
+          {%- if order.error -%}
+          <p class="notice notice--error" role="alert" id="account-return-error">{{ order.error.code | prepend: 'account.error.' | t }}{% if order.error.field %} {{ order.error.field | prepend: 'account.return.field.' | t }}{% endif %}</p>
+          {%- endif -%}
+          <form class="account-form" method="post" action="{{ order.return_url }}">
+            <fieldset class="account-return__lines">
+              <legend>{{ 'account.return.items' | t }}</legend>
+              {%- for line in order.lines -%}
+              <div class="account-return__line">
+                <span class="summary-line__info"><span>{{ line.title }}</span>{% if line.variant_title != blank %}<span class="muted">{{ line.variant_title }}</span>{% endif %}</span>
+                {%- if line.returnable > 0 -%}
+                <label class="account-return__quantity"><span>{{ 'account.return.quantity' | t: title: line.title }}</span>
+                  <input class="input" type="number" name="quantity_{{ line.id }}" min="0" max="{{ line.returnable }}" value="0" inputmode="numeric">
+                </label>
+                {%- else -%}
+                <span class="badge">{{ 'account.return.not_returnable' | t }}</span>
+                {%- endif -%}
+              </div>
+              {%- endfor -%}
+            </fieldset>
+            <div class="field">
+              <label for="account-return-reason">{{ 'account.return.reason' | t }}</label>
+              <select class="input" id="account-return-reason" name="reason" required>
+                <option value="">{{ 'account.return.reason_choose' | t }}</option>
+                {%- for reason in order.reasons -%}
+                <option value="{{ reason }}">{{ reason | prepend: 'account.reason.' | t }}</option>
+                {%- endfor -%}
+              </select>
+            </div>
+            <div class="field">
+              <label for="account-return-note">{{ 'account.return.note' | t }} <span class="muted">{{ 'checkout.optional' | t }}</span></label>
+              <textarea class="input" id="account-return-note" name="note" rows="3" maxlength="1000"></textarea>
+            </div>
+            <button class="button button--primary" type="submit">{{ 'account.return.submit' | t }}</button>
+          </form>
+        </section>
+        {%- endif -%}
+        {%- if order.returns.size > 0 -%}
+        <section class="account-card" aria-labelledby="account-returns">
+          <h2 class="heading-3" id="account-returns">{{ 'account.return.list' | t }}</h2>
+          <ul class="account-list" role="list">
+            {%- for entry in order.returns -%}
+            <li>
+              <p><strong dir="ltr">{{ entry.number }}</strong> <span class="badge">{{ entry.status | prepend: 'account.return.status.' | t }}</span> <span class="muted">{{ entry.date }}</span></p>
+              <p class="muted">{% for item in entry.items %}{{ item.title }} × {{ item.quantity }}{% unless forloop.last %}، {% endunless %}{% endfor %} · {{ entry.reason }}</p>
+            </li>
+            {%- endfor -%}
+          </ul>
+        </section>
+        {%- endif -%}
+        <section class="account-card" aria-labelledby="account-items">
+          <h2 class="heading-3" id="account-items">{{ 'order.items' | t }}</h2>
+          <ul class="summary-lines" role="list">
+            {%- for line in order.lines -%}
+            <li class="summary-line summary-line--plain">
+              <span class="summary-line__info"><span>{{ line.title }} × {{ line.quantity }}</span>{% if line.variant_title != blank %}<span class="muted">{{ line.variant_title }}</span>{% endif %}</span>
+              <span>{{ line.line_total | money }}</span>
+            </li>
+            {%- endfor -%}
+          </ul>
+          {%- render 'snippets/order-totals', totals: order.totals, subtotal: order.totals.subtotal, item_count: order.item_count -%}
+          {%- if order.refunded -%}<p class="muted">{{ 'account.refunded' | t }} {{ order.refunded | money }}</p>{%- endif -%}
+        </section>
+      </div>
+      <div class="account-order__side">
+        <section class="account-card" aria-labelledby="account-delivery">
+          <h2 class="heading-3" id="account-delivery">{% render 'snippets/icon', name: 'truck' %}{{ 'account.delivery' | t }}</h2>
+          {%- if order.shipments.size > 0 -%}
+          <ul class="account-list" role="list">
+            {%- for shipment in order.shipments -%}
+            <li>
+              <p><strong>{{ shipment.status | prepend: 'account.shipment.' | t }}</strong> <span class="muted">{{ shipment.date }}</span></p>
+              {%- if shipment.carrier or shipment.tracking_number -%}<p class="muted">{{ shipment.carrier }}{% if shipment.tracking_number %} · <span dir="ltr">{{ shipment.tracking_number }}</span>{% endif %}</p>{%- endif -%}
+            </li>
+            {%- endfor -%}
+          </ul>
+          {%- else -%}
+          <p class="muted">{{ 'account.not_shipped' | t }}</p>
+          {%- endif -%}
+          {% render 'snippets/address', address: order.address %}
+          {%- if order.rate %}<p class="muted">{{ order.rate }}</p>{% endif -%}
+        </section>
+      </div>
+    </div>
+    {%- when 'addresses' -%}
+    <div class="account-card__head">
+      <h1 class="heading-1">{{ 'account.title.addresses' | t }}</h1>
+      {%- unless account.address_form %}<a class="button button--primary" href="{{ account.add_url }}">{% render 'snippets/icon', name: 'plus' %}{{ 'account.address.add' | t }}</a>{% endunless -%}
+    </div>
+    <p class="muted">{{ 'account.address.intro' | t }}</p>
+    {%- if account.addresses.size > 0 -%}
+    <ul class="account-addresses" role="list">
+      {%- for entry in account.addresses -%}
+      <li class="account-card account-address{% if entry.is_default %} account-address--default{% endif %}">
+        <p class="account-address__label"><strong>{{ entry.label | default: entry.address.name }}</strong>{% if entry.is_default %} <span class="badge">{{ 'account.address.default' | t }}</span>{% endif %}</p>
+        {% render 'snippets/address', address: entry.address %}
+        <div class="account-address__actions">
+          <a class="button" href="{{ entry.edit_url }}">{{ 'account.address.edit' | t }}<span class="visually-hidden"> {{ entry.label | default: entry.address.name }}</span></a>
+          <form method="post" action="{{ entry.delete_url }}"><button class="button" type="submit">{{ 'account.address.delete' | t }}<span class="visually-hidden"> {{ entry.label | default: entry.address.name }}</span></button></form>
+        </div>
+      </li>
+      {%- endfor -%}
+    </ul>
+    {%- endif -%}
+    {%- if account.address_form -%}
+    {%- assign form = account.address_form -%}
+    {%- assign values = form.values -%}
+    {%- assign error_field = form.error.field -%}
+    <section class="account-card" aria-labelledby="account-address-form">
+      <h2 class="heading-3" id="account-address-form">{% if form.address_id %}{{ 'account.address.edit_title' | t }}{% else %}{{ 'account.address.add' | t }}{% endif %}</h2>
+      {%- if form.error -%}
+      <p class="notice notice--error" role="alert" id="account-address-error">{{ form.error.code | prepend: 'account.error.' | t }}{% if error_field %} {{ error_field | prepend: 'checkout.field.' | t }}{% endif %}</p>
+      {%- endif -%}
+      <form class="account-form" method="post" action="{{ form.action }}">
+        {%- if form.address_id %}<input type="hidden" name="address_id" value="{{ form.address_id }}">{% endif -%}
+        <div class="field-row">
+          <div class="field">
+            <label for="address-country">{{ 'checkout.field.country' | t }}</label>
+            <select class="input" id="address-country" name="country" autocomplete="country">
+              {%- for country in form.countries -%}<option value="{{ country.code }}"{% if country.selected %} selected{% endif %}>{{ country.name }}</option>{%- endfor -%}
+            </select>
+          </div>
+          <div class="field">
+            <label for="address-label">{{ 'account.address.label' | t }} <span class="muted">{{ 'checkout.optional' | t }}</span></label>
+            <input class="input" id="address-label" name="label" maxlength="40" value="{{ values.label }}">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="address-first-name">{{ 'checkout.field.first_name' | t }}</label>
+            <input class="input" id="address-first-name" name="first_name" autocomplete="given-name" maxlength="200" required value="{{ values.first_name }}"{% if error_field == 'first_name' %} aria-invalid="true" aria-describedby="account-address-error"{% endif %}>
+          </div>
+          <div class="field">
+            <label for="address-last-name">{{ 'checkout.field.last_name' | t }}</label>
+            <input class="input" id="address-last-name" name="last_name" autocomplete="family-name" maxlength="200" required value="{{ values.last_name }}"{% if error_field == 'last_name' %} aria-invalid="true" aria-describedby="account-address-error"{% endif %}>
+          </div>
+        </div>
+        <div class="field">
+          <label for="address-address1">{{ 'checkout.field.address1' | t }}</label>
+          <input class="input" id="address-address1" name="address1" autocomplete="address-line1" maxlength="200" required value="{{ values.address1 }}"{% if error_field == 'address1' %} aria-invalid="true" aria-describedby="account-address-error"{% endif %}>
+        </div>
+        <div class="field">
+          <label for="address-address2">{{ 'checkout.field.address2' | t }} <span class="muted">{{ 'checkout.optional' | t }}</span></label>
+          <input class="input" id="address-address2" name="address2" autocomplete="address-line2" maxlength="200" value="{{ values.address2 }}">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="address-city">{{ 'checkout.field.city' | t }}</label>
+            <input class="input" id="address-city" name="city" autocomplete="address-level2" maxlength="200" required value="{{ values.city }}"{% if error_field == 'city' %} aria-invalid="true" aria-describedby="account-address-error"{% endif %}>
+          </div>
+          {%- if form.regions.size > 0 -%}
+          <div class="field">
+            <label for="address-region">{{ 'checkout.field.region' | t }}</label>
+            <select class="input" id="address-region" name="region" autocomplete="address-level1"{% if error_field == 'region' %} aria-invalid="true" aria-describedby="account-address-error"{% endif %}>
+              <option value="">{{ 'checkout.region_choose' | t }}</option>
+              {%- for region in form.regions -%}<option value="{{ region.code }}"{% if region.selected %} selected{% endif %}>{{ region.name }}</option>{%- endfor -%}
+            </select>
+          </div>
+          {%- endif -%}
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="address-phone">{{ 'checkout.field.phone' | t }}</label>
+            <input class="input" id="address-phone" name="phone" type="tel" autocomplete="tel" dir="ltr" maxlength="40" value="{{ values.phone }}"{% if error_field == 'phone' %} aria-invalid="true" aria-describedby="account-address-error"{% endif %}>
+          </div>
+          <div class="field">
+            <label for="address-postal-code">{{ 'checkout.field.postal_code' | t }} <span class="muted">{{ 'checkout.optional' | t }}</span></label>
+            <input class="input" id="address-postal-code" name="postal_code" autocomplete="postal-code" maxlength="20" value="{{ values.postal_code }}">
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" name="is_default"{% if values.is_default %} checked{% endif %}><span>{{ 'account.address.make_default' | t }}</span></label>
+        <div class="account-form__actions">
+          <button class="button button--primary" type="submit">{{ 'account.address.save' | t }}</button>
+          {%- if account.addresses.size > 0 %}<a class="button" href="{{ form.cancel_url }}">{{ 'account.cancel' | t }}</a>{% endif -%}
+        </div>
+      </form>
+    </section>
+    {%- endif -%}
+    {%- endcase -%}
+  </div>
+</div>
+{%- endif -%}

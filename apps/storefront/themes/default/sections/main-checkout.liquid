@@ -28,6 +28,11 @@
       <input type="hidden" name="key" value="{{ checkout.key }}">
       <section class="checkout-section" aria-labelledby="checkout-contact">
         <h2 class="heading-3" id="checkout-contact">{{ 'checkout.contact' | t }}</h2>
+        {%- if checkout.customer_name -%}
+        <p class="muted">{{ 'checkout.signed_in_as' | t: name: checkout.customer_name }}</p>
+        {%- else -%}
+        <p><a href="{{ checkout.login_url }}">{{ 'checkout.sign_in' | t }}</a></p>
+        {%- endif -%}
         <div class="field">
           <label for="checkout-email">{{ 'checkout.field.email' | t }}{% if checkout.fields.email == 'optional' %} <span class="muted">{{ 'checkout.optional' | t }}</span>{% endif %}</label>
           <input class="input" id="checkout-email" name="email" type="email" autocomplete="email" maxlength="200" value="{{ values.email }}"{% if checkout.fields.email == 'required' %} required{% endif %}{% if error_field == 'email' %} aria-invalid="true" aria-describedby="checkout-error"{% endif %}>

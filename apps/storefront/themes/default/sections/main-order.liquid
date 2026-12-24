@@ -63,14 +63,7 @@
   <div class="order-page__cards">
     <section class="order-card" aria-labelledby="order-address-title">
       <h2 class="heading-3" id="order-address-title">{% render 'snippets/icon', name: 'truck' %}{{ 'order.address' | t }}</h2>
-      <address>
-        {{ order.address.name }}<br>
-        {%- if order.address.company %}{{ order.address.company }}<br>{% endif -%}
-        {%- for line in order.address.lines %}{{ line }}<br>{% endfor -%}
-        {{ order.address.city }}<br>
-        {{ order.address.country }}<br>
-        <span dir="ltr">{{ order.address.phone }}</span>
-      </address>
+      {% render 'snippets/address', address: order.address %}
     </section>
     <section class="order-card" aria-labelledby="order-payment-title">
       <h2 class="heading-3" id="order-payment-title">{% render 'snippets/icon', name: 'cash' %}{{ 'order.payment' | t }}</h2>

@@ -26,7 +26,11 @@ import {
 } from '@zkzok/core/orders';
 import { CustomerError } from '@zkzok/core/customers';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { registerAccountRoutes, type AccountServices } from './account-routes.ts';
+import {
+  readCustomerTokenHeader,
+  registerAccountRoutes,
+  type AccountServices,
+} from './account-routes.ts';
 import { z } from 'zod';
 import {
   checkCheckoutLimit,
@@ -413,16 +417,15 @@ export function registerCheckoutRoutes(
           }
           const body = await readCheckoutInput(ORDER_BODY, request.body, reply);
           if (!body) return reply;
-          return reply
-            .code(201)
-            .send(
-              await orders.createOrder(
-                request.params.storeId,
-                readCartToken(request),
-                body,
-                readShopperChoice(request.query),
-              ),
-            );
+          return reply.code(201).send(
+            await orders.createOrder(
+              request.params.storeId,
+              readCartToken(request),
+              // A signed-in shopper's order joins their account (P4-08c).
+              { ...body, customerToken: readCustomerTokenHeader(request) || null },
+              readShopperChoice(request.query),
+            ),
+          );
         },
       );
       scope.get<CheckoutRequest>('/stores/:storeId/order', async (request, reply) =>

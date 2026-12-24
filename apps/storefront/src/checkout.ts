@@ -19,6 +19,7 @@ import {
   describeThemeDestinations,
   readCartShopper,
 } from './cart.ts';
+import type { OwnCustomerJson } from './account-api.ts';
 import type { CheckoutApiClient, CheckoutRefusal, OrderViewJson } from './checkout-api.ts';
 import type { PlatformStore } from './platform-api.ts';
 import type { OrderAction } from './routes.ts';
@@ -80,6 +81,10 @@ export interface CheckoutContext {
   readonly checkoutApi: CheckoutApiClient;
   readonly theme: Theme;
   readonly secure: boolean;
+  /** The signed-in shopper, if any (P4-08c): their default address fills the form. */
+  readonly readSignedInCustomer?: () => Promise<OwnCustomerJson | null>;
+  /** The signed-in shopper's session token, if any: their order joins their account. */
+  readonly customerToken?: string | undefined;
 }
 
 /** What a checkout or order request led to: another page, or this one with its objects. */
@@ -198,18 +203,43 @@ function describeCheckoutForTheme(
  *
  * @param form - The posted form, or `null` on a first visit.
  * @param store - The store (the shopper's market).
+ * @param customer - The signed-in shopper, whose saved details fill a first visit.
  * @returns The values.
  */
 function readCheckoutValues(
   form: FormData | null,
   store: PlatformStore,
+  customer: OwnCustomerJson | null = null,
 ): Readonly<Record<CheckoutField, string>> & { readonly marketing: boolean } {
+  if (!form && customer) return readSavedCheckoutValues(customer, store);
   const values = Object.fromEntries(
     CHECKOUT_FIELDS.map((field) => [field, form ? readFormValue(form, field) : '']),
   ) as Record<CheckoutField, string>;
   values.country = (values.country || store.market.country).toUpperCase().slice(0, 2);
   values.region = values.region.toUpperCase();
   return { ...values, marketing: form?.get('marketing') === 'on' };
+}
+
+/**
+ * Reads a signed-in shopper's saved details as the checkout's first values (P4-08c): their
+ * email, phone and name, and their default address (or the first one).
+ *
+ * @param customer - The shopper.
+ * @param store - The store (the shopper's market, without an address).
+ * @returns The values.
+ */
+function readSavedCheckoutValues(
+  customer: OwnCustomerJson,
+  store: PlatformStore,
+): Readonly<Record<CheckoutField, string>> & { readonly marketing: boolean } {
+  const address = (customer.addresses.find((entry) => entry.isDefault) ?? customer.addresses[0])
+    ?.address;
+  return {
+    email: customer.email ?? '',
+    ...readSavedAddressValues(address, customer, store.market.country),
+    note: '',
+    marketing: customer.marketingConsent,
+  };
 }
 
 /**
@@ -226,7 +256,8 @@ export async function handleCheckoutRequest(context: CheckoutContext): Promise<C
   const shopper = readCartShopper(request, context.locale, store);
   const form =
     request.method === 'POST' ? await request.formData().catch(() => new FormData()) : null;
-  const values = readCheckoutValues(form, store);
+  const customer = context.readSignedInCustomer ? await context.readSignedInCustomer() : null;
+  const values = readCheckoutValues(form, store, customer);
   const postedKey = form ? readFormValue(form, 'key', 64) : '';
   const key = /^[\w-]{16,64}$/u.test(postedKey) ? postedKey : crypto.randomUUID();
   const rateId = form ? readFormValue(form, 'rate_id', 64) : '';
@@ -239,22 +270,14 @@ export async function handleCheckoutRequest(context: CheckoutContext): Promise<C
     const input: PlaceOrderInput = {
       idempotencyKey: key,
       email: values.email || null,
+      ...buildAddressInput(values),
       phone: values.phone,
-      firstName: values.first_name,
-      lastName: values.last_name,
-      company: values.company || null,
-      address1: values.address1,
-      address2: values.address2 || null,
-      city: values.city,
-      region: values.region || null,
-      postalCode: values.postal_code || null,
-      country: values.country,
       note: values.note || null,
       marketingConsent: values.marketing,
       rateId,
       paymentMethod: paymentText as PaymentMethod,
     };
-    const answer = await checkoutApi.createOrder(store.id, shopper, input);
+    const answer = await checkoutApi.createOrder(store.id, shopper, input, context.customerToken);
     if ('ok' in answer) {
       return {
         kind: 'redirect',
@@ -285,8 +308,185 @@ export async function handleCheckoutRequest(context: CheckoutContext): Promise<C
   return {
     kind: 'page',
     status: error ? 422 : 200,
-    objects: { checkout: describeCheckoutForTheme(context, quote, values, key, error) },
+    objects: {
+      checkout: {
+        ...describeCheckoutForTheme(context, quote, values, key, error),
+        // Who is signed in, or where to sign in and come back (P4-08c).
+        customer_name: customer
+          ? ([
+              `${customer.firstName} ${customer.lastName}`.trim(),
+              customer.email,
+              customer.phone,
+            ].find(Boolean) ?? null)
+          : null,
+        login_url: `${context.prefix}/account/login?return_to=${encodeURIComponent(`${context.prefix}/checkout`)}`,
+      },
+    },
     cartCount: quote.cart.itemCount,
+  };
+}
+
+/** An address's fields as the store's forms name them (checkout, account). */
+export interface AddressFormValues {
+  readonly first_name: string;
+  readonly last_name: string;
+  readonly company: string;
+  readonly address1: string;
+  readonly address2: string;
+  readonly city: string;
+  readonly region: string;
+  readonly postal_code: string;
+  readonly country: string;
+  readonly phone: string;
+}
+
+/** An address as the platform takes it, without its phone. */
+export interface AddressInput {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly company: string | null;
+  readonly address1: string;
+  readonly address2: string | null;
+  readonly city: string;
+  readonly region: string | null;
+  readonly postalCode: string | null;
+  readonly country: string;
+}
+
+/** An order's amounts as the theme's `order-totals` snippet reads them. */
+export interface ThemeOrderTotals {
+  readonly subtotal: ThemeMoney;
+  readonly shipping: ThemeMoney;
+  readonly shipping_free: boolean;
+  readonly cod_fee: ThemeMoney | null;
+  readonly tax: ThemeMoney | null;
+  readonly tax_included: boolean;
+  readonly total: ThemeMoney;
+}
+
+/** A saved address, as the account reads it. */
+type SavedAddress = OwnCustomerJson['addresses'][number]['address'];
+
+/**
+ * Reads a saved address as a form's first values, or a new one's (the shopper's name and
+ * phone, a country) without one. Shared by the checkout and the account's address form.
+ *
+ * @param address - The saved address, if any.
+ * @param customer - The shopper, for a new address's name and phone.
+ * @param country - A new address's country.
+ * @returns The form's values.
+ */
+export function readSavedAddressValues(
+  address: SavedAddress | undefined,
+  customer: Pick<OwnCustomerJson, 'firstName' | 'lastName' | 'phone'>,
+  country: string,
+): AddressFormValues {
+  return {
+    first_name: address?.firstName ?? customer.firstName,
+    last_name: address?.lastName ?? customer.lastName,
+    company: address?.company ?? '',
+    address1: address?.address1 ?? '',
+    address2: address?.address2 ?? '',
+    city: address?.city ?? '',
+    region: address?.region ?? '',
+    postal_code: address?.postalCode ?? '',
+    country: address?.country ?? country,
+    phone: address?.phone ?? customer.phone ?? '',
+  };
+}
+
+/**
+ * Turns a form's address fields into what the platform takes (an order's, a saved address):
+ * empty optional fields as `null`.
+ *
+ * @param values - The form's values.
+ * @returns The address.
+ */
+export function buildAddressInput(values: Omit<AddressFormValues, 'phone'>): AddressInput {
+  return {
+    firstName: values.first_name,
+    lastName: values.last_name,
+    company: values.company || null,
+    address1: values.address1,
+    address2: values.address2 || null,
+    city: values.city,
+    region: values.region || null,
+    postalCode: values.postal_code || null,
+    country: values.country,
+  };
+}
+
+/**
+ * Describes an order's amounts for the theme's `order-totals` snippet (an order's page, the
+ * account's order).
+ *
+ * @param totals - The amounts.
+ * @param currency - Their currency.
+ * @returns The totals.
+ */
+export function describeOrderTotalsForTheme(
+  totals: OrderViewJson['totals'],
+  currency: string,
+): ThemeOrderTotals {
+  const buildMoney = (amountMinor: number): ThemeMoney => ({ amountMinor, currency });
+  return {
+    subtotal: buildMoney(totals.subtotal),
+    shipping: buildMoney(totals.shipping),
+    shipping_free: totals.shipping === 0,
+    cod_fee: totals.codFee > 0 ? buildMoney(totals.codFee) : null,
+    tax: totals.tax > 0 ? buildMoney(totals.tax) : null,
+    tax_included: totals.taxIncluded,
+    total: buildMoney(totals.total),
+  };
+}
+
+/** An address as the theme's `address` snippet reads it. */
+export interface ThemeAddress {
+  readonly name: string;
+  readonly company: string | null;
+  readonly lines: readonly string[];
+  readonly city: string;
+  readonly country: string;
+  readonly phone: string | null;
+}
+
+/**
+ * Describes an address for the theme, as a block reads it: the name, company, street lines,
+ * the city with its governorate and postal code, the country, and the phone. Shared by an
+ * order's page and the shopper's account (P4-08c).
+ *
+ * @param locale - The page's language.
+ * @param address - The address.
+ * @returns The address's lines.
+ */
+export function describeAddressForTheme(
+  locale: SupportedLocale,
+  address: Pick<
+    OrderViewJson['shippingAddress'],
+    | 'firstName'
+    | 'lastName'
+    | 'company'
+    | 'address1'
+    | 'address2'
+    | 'city'
+    | 'region'
+    | 'postalCode'
+    | 'country'
+  > & { readonly phone: string | null },
+): ThemeAddress {
+  return {
+    name: `${address.firstName} ${address.lastName}`.trim(),
+    company: address.company,
+    lines: [address.address1, address.address2].filter((line): line is string => Boolean(line)),
+    city: [
+      address.city,
+      address.region ? (readRegionName(address.region, locale) ?? address.region) : null,
+      address.postalCode,
+    ]
+      .filter(Boolean)
+      .join(locale === 'ar' ? '، ' : ', '),
+    country: formatRegionName(locale, address.country),
+    phone: address.phone,
   };
 }
 
@@ -300,6 +500,7 @@ export async function handleCheckoutRequest(context: CheckoutContext): Promise<C
  * @param token - Its tracking token, for its forms.
  * @param now - The current time.
  * @returns The `order` object.
+ * @see describeAddressForTheme - its address.
  */
 function describeOrderForTheme(
   context: Pick<CheckoutContext, 'locale' | 'prefix' | 'theme'>,
@@ -332,29 +533,8 @@ function describeOrderForTheme(
       quantity: line.quantity,
       line_total: buildMoney(line.lineTotal),
     })),
-    totals: {
-      subtotal: buildMoney(order.totals.subtotal),
-      shipping: buildMoney(order.totals.shipping),
-      shipping_free: order.totals.shipping === 0,
-      cod_fee: order.totals.codFee > 0 ? buildMoney(order.totals.codFee) : null,
-      tax: order.totals.tax > 0 ? buildMoney(order.totals.tax) : null,
-      tax_included: order.totals.taxIncluded,
-      total: buildMoney(order.totals.total),
-    },
-    address: {
-      name: `${address.firstName} ${address.lastName}`,
-      company: address.company,
-      lines: [address.address1, address.address2].filter(Boolean),
-      city: [
-        address.city,
-        address.region ? (readRegionName(address.region, locale) ?? address.region) : null,
-        address.postalCode,
-      ]
-        .filter(Boolean)
-        .join(locale === 'ar' ? '، ' : ', '),
-      country: formatRegionName(locale, address.country),
-      phone: address.phone,
-    },
+    totals: describeOrderTotalsForTheme(order.totals, order.currency),
+    address: describeAddressForTheme(locale, address),
     rate: {
       name: order.shippingRate.name,
       days: describeRateDays(context.theme, locale, order.shippingRate),

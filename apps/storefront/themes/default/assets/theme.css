@@ -2345,3 +2345,302 @@ checkout-form:defined .checkout__update {
     inset-block-start: 1.5rem;
   }
 }
+
+/* The shopper's account (P4-08c; 32–35, 124). */
+.account-login {
+  display: grid;
+  justify-items: center;
+  padding-block: 3rem;
+}
+
+.account-login .account-card {
+  inline-size: min(100%, 28rem);
+}
+
+.account,
+.account__main,
+.account-order__main,
+.account-order__side,
+.account-form {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}
+
+.account {
+  padding-block: 2rem 3rem;
+}
+
+.account-card {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+}
+
+.account-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.account-card p,
+.account-card address,
+.account__main h1,
+.account__main > p {
+  margin: 0;
+  font-style: normal;
+}
+
+.account-card__head,
+.account-address__actions,
+.account-form__actions,
+.account-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.account-step {
+  justify-self: start;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+}
+
+.account-code {
+  max-inline-size: 12rem;
+  font-size: var(--font-size-xl);
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.account-note {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.account-nav {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.account-nav ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-nav__who {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding-block-end: 1rem;
+}
+
+.account-nav__who p {
+  margin: 0;
+}
+
+.account-nav__name {
+  font-weight: 600;
+}
+
+.account-nav__contact {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 999px;
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.account-nav__link {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  inline-size: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-nav__link[aria-current='page'] {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.account-nav__logout {
+  margin-block-start: 0.5rem;
+  border-block-start: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.account-stats,
+.account-grid,
+.account-addresses {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-stat__value {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+}
+
+.account-orders,
+.account-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-orders__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0.875rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.account-orders__row:last-child,
+.account-list li:last-child {
+  border-block-end: 0;
+}
+
+.account-orders__row p,
+.account-list p {
+  margin: 0;
+}
+
+.account-orders__link {
+  font-weight: 600;
+}
+
+.account-list li {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.625rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.account .badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.account .badge--processing,
+.account .badge--partial {
+  border-color: var(--warning-border);
+  background: var(--warning-subtle);
+  color: var(--warning);
+}
+
+.account .badge--shipped {
+  border-color: var(--success-border);
+  background: var(--success-subtle);
+  color: var(--success);
+}
+
+.account .badge--cancelled {
+  border-color: var(--destructive-border);
+  background: var(--destructive-subtle);
+  color: var(--destructive);
+}
+
+.account-address--default {
+  border-color: var(--foreground);
+}
+
+.account-return__lines {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.account-return__lines legend {
+  margin-block-end: 0.5rem;
+  font-weight: 600;
+}
+
+.account-return__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.account-return__quantity {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.account-return__quantity span {
+  font-size: var(--font-size-sm);
+}
+
+.account-return__quantity .input {
+  inline-size: 5rem;
+}
+
+@media (min-width: 40rem) {
+  .account-grid,
+  .account-addresses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .account {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 3rem;
+  }
+
+  .account-order {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: 1.25rem;
+    align-items: start;
+  }
+}

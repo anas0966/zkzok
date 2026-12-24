@@ -116,12 +116,13 @@ interface AccountRequest extends CheckoutRequest {
 }
 
 /**
- * Reads the session's token from its header.
+ * Reads the session's token from its header (the account's routes, and an order placed by a
+ * signed-in shopper).
  *
  * @param request - The request.
  * @returns The token, or `''` (which opens no session).
  */
-function readCustomerToken(request: FastifyRequest): string {
+export function readCustomerTokenHeader(request: FastifyRequest): string {
   const header = request.headers['x-customer-token'];
   return typeof header === 'string' && header.length <= 100 ? header : '';
 }
@@ -141,7 +142,7 @@ async function requireSessionCustomer(
 ): Promise<string | null> {
   const customerId = await account.readCustomerSession(
     request.params.storeId,
-    readCustomerToken(request),
+    readCustomerTokenHeader(request),
   );
   if (customerId) return customerId;
   await reply.code(401).send({ error: { code: 'signed_out' } });
@@ -202,11 +203,13 @@ export function registerAccountRoutes(
     },
   );
   scope.delete<AccountRequest>('/stores/:storeId/account/session', async (request, reply) => {
-    await account.revokeCustomerSession(request.params.storeId, readCustomerToken(request));
+    await account.revokeCustomerSession(request.params.storeId, readCustomerTokenHeader(request));
     return reply.code(204).send();
   });
   scope.get<AccountRequest>('/stores/:storeId/account', async (request, reply) =>
-    reply.send(await account.readOwnCustomer(request.params.storeId, readCustomerToken(request))),
+    reply.send(
+      await account.readOwnCustomer(request.params.storeId, readCustomerTokenHeader(request)),
+    ),
   );
   scope.put<AccountRequest>('/stores/:storeId/account', SMALL_BODY, async (request, reply) => {
     const body = await readCheckoutInput(DETAILS_BODY, request.body, reply);
@@ -214,7 +217,7 @@ export function registerAccountRoutes(
     return reply.send(
       await account.saveOwnCustomerDetails(
         request.params.storeId,
-        readCustomerToken(request),
+        readCustomerTokenHeader(request),
         body,
       ),
     );
@@ -228,7 +231,7 @@ export function registerAccountRoutes(
       return reply.send(
         await account.saveOwnCustomerAddress(
           request.params.storeId,
-          readCustomerToken(request),
+          readCustomerTokenHeader(request),
           null,
           body,
         ),
@@ -244,7 +247,7 @@ export function registerAccountRoutes(
       return reply.send(
         await account.saveOwnCustomerAddress(
           request.params.storeId,
-          readCustomerToken(request),
+          readCustomerTokenHeader(request),
           request.params.addressId ?? '',
           body,
         ),
@@ -257,7 +260,7 @@ export function registerAccountRoutes(
       reply.send(
         await account.deleteOwnCustomerAddress(
           request.params.storeId,
-          readCustomerToken(request),
+          readCustomerTokenHeader(request),
           request.params.addressId ?? '',
         ),
       ),

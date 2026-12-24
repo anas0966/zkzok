@@ -83,6 +83,7 @@
         units from the `cart_count` cookie (pages stay the same for every shopper in the cache)
         and opens the drawer when a product is added.
       {%- endcomment -%}
+      <a class="header__account-link" href="{{ routes.account }}">{% render 'snippets/icon', name: 'user' %}<span class="visually-hidden">{{ 'header.account' | t }}</span></a>
       <cart-drawer class="header__cart">
         <a class="header__cart-link" href="{{ routes.cart }}">{% render 'snippets/icon', name: 'bag' %}<span class="visually-hidden">{{ 'header.cart' | t }}</span><span class="header__cart-count" data-cart-count hidden></span></a>
         <dialog class="cart-drawer" aria-labelledby="cart-drawer-title" data-drawer></dialog>

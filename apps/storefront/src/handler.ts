@@ -38,6 +38,13 @@ import {
   readCartNotice,
   readCartShopper,
 } from './cart.ts';
+import { createAccountApiClient } from './account-api.ts';
+import {
+  handleAccountRequest,
+  isAccountPath,
+  readCustomerSessionCookie,
+  readSignedInCustomer,
+} from './account.ts';
 import { createCheckoutApiClient } from './checkout-api.ts';
 import {
   canCartCheckout,
@@ -223,9 +230,11 @@ export async function handleStorefrontRequest(
   // pages are a shopper's own, never kept in the page cache.
   const cartPath = isCartPath(url.pathname);
   const checkoutPath = isCheckoutPath(url.pathname);
-  const shopperPath = cartPath || checkoutPath;
+  // The shopper's account (P4-08c): their own pages and forms, signed in by a cookie.
+  const accountPath = isAccountPath(url.pathname);
+  const shopperPath = cartPath || checkoutPath || accountPath;
   const cartPost = request.method === 'POST' && cartPath;
-  const checkoutPost = request.method === 'POST' && checkoutPath;
+  const checkoutPost = request.method === 'POST' && (checkoutPath || accountPath);
   if (
     request.method !== 'GET' &&
     request.method !== 'HEAD' &&
@@ -390,18 +399,22 @@ export async function handleStorefrontRequest(
       for (const cookie of result.cookies) answer.headers.append('Set-Cookie', cookie);
       return answer;
     }
-    // The checkout and an order's page and forms (P4-05): from the store's own pages only,
-    // never on a locked store.
+    // The checkout, an order's page, and the shopper's account (P4-05, P4-08c), with their
+    // forms: from the store's own pages only, never on a locked store.
     let shopperObjects: Readonly<Record<string, unknown>> | undefined;
     let shopperStatus: number | undefined;
     let cartCount: number | null = null;
-    if ((route.page === 'checkout' || route.page === 'order') && checkoutPath) {
+    if (
+      ((route.page === 'checkout' || route.page === 'order') && checkoutPath) ||
+      (route.page === 'account' && accountPath)
+    ) {
       if (checkoutPost && !isSameOriginPost(request, url)) {
         return buildResponse(null, { status: 403 }, context);
       }
       if (found.locked) {
         return buildResponse(null, { status: 303, headers: { Location: '/' } }, context);
       }
+      const accountApi = createAccountApiClient(env, fetcher);
       const checkoutContext = {
         request,
         locale: route.locale,
@@ -409,13 +422,18 @@ export async function handleStorefrontRequest(
         store: found,
         cartApi: createCartApiClient(env, fetcher),
         checkoutApi: createCheckoutApiClient(env, fetcher),
+        accountApi,
         theme: DEFAULT_THEME,
         secure: context.secure,
+        readSignedInCustomer: () => readSignedInCustomer(request, accountApi, found.id),
+        customerToken: readCustomerSessionCookie(request),
       };
       const result =
-        route.page === 'checkout'
-          ? await handleCheckoutRequest(checkoutContext)
-          : await handleOrderRequest(checkoutContext, route.handle ?? '', route.orderAction);
+        route.page === 'account'
+          ? await handleAccountRequest(checkoutContext, route)
+          : route.page === 'checkout'
+            ? await handleCheckoutRequest(checkoutContext)
+            : await handleOrderRequest(checkoutContext, route.handle ?? '', route.orderAction);
       if (result.kind === 'redirect') {
         const moved = buildResponse(
           null,
@@ -527,7 +545,7 @@ export async function handleStorefrontRequest(
       // An order's address holds its token: no other site learns it from a link (P4-05).
       // `same-origin`, not `no-referrer`: with no referrer a browser sends `Origin: null` on
       // the page's own form posts, which the same-origin check refuses.
-      if (checkoutPath) pageResponse.headers.set('Referrer-Policy', 'same-origin');
+      if (checkoutPath || accountPath) pageResponse.headers.set('Referrer-Policy', 'same-origin');
       if (cartCount !== null) {
         for (const cookie of buildCartCookies(null, cartCount, context.secure)) {
           pageResponse.headers.append('Set-Cookie', cookie);

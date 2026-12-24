@@ -16,6 +16,7 @@ export type ThemePageName =
   | 'cart'
   | 'checkout'
   | 'order'
+  | 'account'
   | 'password'
   | '404';
 
@@ -26,6 +27,26 @@ export type CartAction = (typeof CART_ACTIONS)[number];
 /** What an order page's forms post (P4-05): its cash-on-delivery code, or a new one. */
 export const ORDER_ACTIONS = ['confirm', 'code'] as const;
 export type OrderAction = (typeof ORDER_ACTIONS)[number];
+
+/**
+ * The shopper's account pages (P4-08c; screens 32–35, 124): sign in, the overview, the
+ * orders, one order, the addresses.
+ */
+export const ACCOUNT_VIEWS = ['login', 'overview', 'orders', 'order', 'addresses'] as const;
+export type AccountView = (typeof ACCOUNT_VIEWS)[number];
+
+/**
+ * What the account's forms post (P4-08c): signing in (send, resend, verify the code), out,
+ * the profile, an address saved or deleted, a return asked for.
+ */
+export const ACCOUNT_ACTIONS = ['login', 'logout', 'profile', 'save', 'delete', 'return'] as const;
+export type AccountAction = (typeof ACCOUNT_ACTIONS)[number];
+
+/** An order's number in an account path. */
+const ORDER_NUMBER = /^[1-9]\d{0,9}$/u;
+
+/** An address's id in an account path. */
+const ADDRESS_ID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 
 /** An order's tracking token in its address: 43 characters of base64url. */
 const ORDER_TOKEN = /^[\w-]{43}$/u;
@@ -44,6 +65,10 @@ export interface StorefrontRoute {
   readonly cartAction?: CartAction;
   /** For an order page's form paths (`/orders/<token>/confirm`, P4-05). */
   readonly orderAction?: OrderAction;
+  /** For the account's pages (P4-08c): which one. */
+  readonly accountView?: AccountView;
+  /** For the account's form paths (`/account/addresses/save`…). */
+  readonly accountAction?: AccountAction;
 }
 
 /** The languages a store offers. */
@@ -88,6 +113,42 @@ export function readPathLocale(pathname: string): SupportedLocale | undefined {
 }
 
 /**
+ * Reads an account path after `/account` (P4-08c): its page, the order's number or the
+ * address's id it names, and the form it posts to.
+ *
+ * @param segments - The segments after `account`.
+ * @returns The account's part of the route, or null for no account path.
+ */
+function readAccountRoute(
+  segments: readonly string[],
+): Pick<StorefrontRoute, 'accountView' | 'accountAction' | 'handle'> | null {
+  const [first, second, third, fourth] = segments;
+  if (fourth !== undefined) return null;
+  if (first === undefined) return { accountView: 'overview' };
+  if (second === undefined) {
+    if (first === 'login') return { accountView: 'login', accountAction: 'login' };
+    if (first === 'logout') return { accountView: 'overview', accountAction: 'logout' };
+    if (first === 'profile') return { accountView: 'overview', accountAction: 'profile' };
+    if (first === 'orders') return { accountView: 'orders' };
+    if (first === 'addresses') return { accountView: 'addresses' };
+    return null;
+  }
+  if (first === 'orders' && ORDER_NUMBER.test(second)) {
+    if (third === undefined) return { accountView: 'order', handle: second };
+    if (third === 'return')
+      return { accountView: 'order', handle: second, accountAction: 'return' };
+    return null;
+  }
+  if (first === 'addresses' && third === undefined && second === 'save') {
+    return { accountView: 'addresses', accountAction: 'save' };
+  }
+  if (first === 'addresses' && ADDRESS_ID.test(second) && third === 'delete') {
+    return { accountView: 'addresses', handle: second, accountAction: 'delete' };
+  }
+  return null;
+}
+
+/**
  * Reads the page and language of a storefront path. Anything else (an unknown path, a prefix
  * the store does not offer, the default language's own prefix, a malformed handle) is the
  * not-found page.
@@ -123,6 +184,10 @@ export function readStorefrontRoute(pathname: string, store: StoreLanguages): St
     if (rest.length === 3 && ORDER_ACTIONS.includes(extra as OrderAction)) {
       return { locale, page: 'order', handle: segment, path, orderAction: extra as OrderAction };
     }
+  }
+  if (kind === 'account') {
+    const account = readAccountRoute(rest.slice(1));
+    return account ? { locale, page: 'account', path, ...account } : notFound;
   }
   if (kind === 'search' && segment === 'suggest' && extra === undefined) {
     return { locale, page: 'suggest', path };

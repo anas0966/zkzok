@@ -288,7 +288,12 @@ describe('the order routes (P4-05b)', () => {
     });
     expect(placed.statusCode).toBe(201);
     expect(placed.json()).toMatchObject({ number: 1001, trackingToken: ORDER_TOKEN });
-    expect(orders.createOrder).toHaveBeenCalledWith(STORE, CART_TOKEN, ORDER, { locale: 'ar' });
+    expect(orders.createOrder).toHaveBeenCalledWith(
+      STORE,
+      CART_TOKEN,
+      { ...ORDER, customerToken: null },
+      { locale: 'ar' },
+    );
     const malformed = await app.inject({
       method: 'POST',
       url: `/checkout/v1/stores/${STORE}/orders`,

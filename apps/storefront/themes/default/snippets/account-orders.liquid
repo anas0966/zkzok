@@ -1,0 +1,12 @@
+{%- comment -%} The shopper's orders as rows (33, 124; P4-08c): number, stage, date, units and total, each opening its page. {%- endcomment -%}
+<ul class="account-orders" role="list">
+  {%- for order in orders -%}
+  <li class="account-orders__row">
+    <div>
+      <p><a class="account-orders__link" href="{{ order.url }}">{{ 'account.order_number' | t: number: order.number }}</a> <span class="badge badge--{{ order.stage }}">{{ order.stage | prepend: 'account.status.' | t }}</span></p>
+      <p class="muted">{{ order.date }} · {{ 'account.item_count' | t: count: order.item_count }}</p>
+    </div>
+    <strong>{{ order.total | money }}</strong>
+  </li>
+  {%- endfor -%}
+</ul>

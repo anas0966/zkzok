@@ -68,12 +68,14 @@ export interface CheckoutApiClient {
    * @param storeId - The store.
    * @param shopper - Who orders.
    * @param input - The form's details and choices, and the page's key.
+   * @param customerToken - The signed-in shopper's session (P4-08c), if any.
    * @returns The order, or the refusal.
    */
   createOrder(
     storeId: string,
     shopper: CartShopper,
     input: PlaceOrderInput,
+    customerToken?: string,
   ): Promise<CheckoutAnswer<PlacedOrder>>;
   /**
    * Reads an order by its tracking token.
@@ -201,13 +203,16 @@ export function createCheckoutApiClient(
       );
       return 'ok' in answer ? answer.ok : null;
     },
-    async createOrder(storeId, shopper, input) {
+    async createOrder(storeId, shopper, input, customerToken) {
       const query = new URLSearchParams({ locale: shopper.locale, market: shopper.market });
       return read(
         await sendOrderRequest(storeId, `/orders?${query.toString()}`, {
           method: 'POST',
           body: input,
-          headers: buildShopperHeaders(shopper),
+          headers: {
+            ...buildShopperHeaders(shopper),
+            ...(customerToken ? { 'X-Customer-Token': customerToken } : {}),
+          },
         }),
       );
     },

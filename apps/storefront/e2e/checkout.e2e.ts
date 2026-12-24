@@ -7,16 +7,13 @@
 import { randomInt } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix, waitForEmail } from '@zkzok/testing';
-import themeAr from '../themes/default/locales/ar.json' with { type: 'json' };
-import themeEn from '../themes/default/locales/en.json' with { type: 'json' };
-import { prepareStoreCheckout, seedStore, type SeededStore } from './seed-store.ts';
-import { openStore } from './store-browser.ts';
+import { seedCheckoutStore, type SeededStore } from './seed-store.ts';
+import { THEME_TEXT, openStore } from './store-browser.ts';
 
 let store: SeededStore;
 
 test.beforeAll(async () => {
-  store = await seedStore();
-  await prepareStoreCheckout(store);
+  store = await seedCheckoutStore();
 });
 
 /**
@@ -56,7 +53,7 @@ test('checks out with cash on delivery and confirms the order with its WhatsApp 
   page,
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
-  const text = locale === 'en' ? themeEn : themeAr;
+  const text = THEME_TEXT[locale];
   const prefix = locale === 'en' ? '/en' : '';
   const readViolations = await openStore(page, store.host);
   await page.goto(
@@ -101,7 +98,7 @@ test('pays by transfer without JavaScript and sees the whole IBAN', async ({
   browser,
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
-  const text = locale === 'en' ? themeEn : themeAr;
+  const text = THEME_TEXT[locale];
   const prefix = locale === 'en' ? '/en' : '';
   const plain = await browser.newContext({ javaScriptEnabled: false });
   const page = await plain.newPage();

@@ -523,6 +523,19 @@ export async function renderStorefrontPage(
           objects,
         };
       }
+      // The shopper's account (P4-08c), read by the handler; its form paths are not pages.
+      case 'account': {
+        const objects = options.shopperObjects;
+        if (!objects || !('account' in objects)) return buildNotFoundPage();
+        const view = route.accountView ?? 'overview';
+        return {
+          page: 'account',
+          status: options.shopperStatus ?? 200,
+          noindex: true,
+          title: translateTitle(`account.title.${view === 'order' ? 'orders' : view}`),
+          objects,
+        };
+      }
       case 'search': {
         const query = (url.searchParams.get('q') ?? '').trim().slice(0, MAX_QUERY_LENGTH);
         const { sort, page } = readListingQuery(url, SEARCH_SORTS);
@@ -605,8 +618,10 @@ export async function renderStorefrontPage(
         cart_add: `${links.prefix}/cart/add`,
         cart_change: `${links.prefix}/cart/change`,
         cart_note: `${links.prefix}/cart/note`,
-        // The checkout (P4-05).
+        // The checkout (P4-05), and the shopper's account (P4-08c).
         checkout: `${links.prefix}/checkout`,
+        account: `${links.prefix}/account`,
+        account_login: `${links.prefix}/account/login`,
         languages: store.locales.map((language) => ({
           locale: language,
           // Each language named in itself: "العربية", "English".

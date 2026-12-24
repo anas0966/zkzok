@@ -253,3 +253,15 @@ export async function prepareStoreCheckout(store: SeededStore): Promise<void> {
     await closeDatabaseClient(client);
   }
 }
+
+/**
+ * Seeds a store that sells and checks out (P4-05, P4-08c): `seedStore` then
+ * `prepareStoreCheckout`.
+ *
+ * @returns The store.
+ */
+export async function seedCheckoutStore(): Promise<SeededStore> {
+  const store = await seedStore();
+  await prepareStoreCheckout(store);
+  return store;
+}

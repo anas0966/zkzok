@@ -23,6 +23,7 @@ import main404 from './sections/main-404.liquid';
 import mainCart from './sections/main-cart.liquid';
 import mainCheckout from './sections/main-checkout.liquid';
 import mainCollection from './sections/main-collection.liquid';
+import mainAccount from './sections/main-account.liquid';
 import mainOrder from './sections/main-order.liquid';
 import mainPage from './sections/main-page.liquid';
 import mainPassword from './sections/main-password.liquid';
@@ -31,6 +32,8 @@ import mainSearch from './sections/main-search.liquid';
 import relatedProducts from './sections/related-products.liquid';
 import story from './sections/story.liquid';
 import values from './sections/values.liquid';
+import accountOrders from './snippets/account-orders.liquid';
+import address from './snippets/address.liquid';
 import breadcrumbs from './snippets/breadcrumbs.liquid';
 import cartLines from './snippets/cart-lines.liquid';
 import consentBanner from './snippets/consent-banner.liquid';
@@ -50,6 +53,7 @@ import cartTemplate from './templates/cart.json' with { type: 'json' };
 import checkoutTemplate from './templates/checkout.json' with { type: 'json' };
 import collectionTemplate from './templates/collection.json' with { type: 'json' };
 import indexTemplate from './templates/index.json' with { type: 'json' };
+import accountTemplate from './templates/account.json' with { type: 'json' };
 import orderTemplate from './templates/order.json' with { type: 'json' };
 import pageTemplate from './templates/page.json' with { type: 'json' };
 import passwordTemplate from './templates/password.json' with { type: 'json' };
@@ -101,8 +105,11 @@ export const DEFAULT_THEME: Theme = {
     'sections/main-cart.liquid': mainCart,
     'sections/main-checkout.liquid': mainCheckout,
     'sections/main-order.liquid': mainOrder,
+    'sections/main-account.liquid': mainAccount,
     'sections/cart-drawer.liquid': cartDrawer,
     'sections/related-products.liquid': relatedProducts,
+    'snippets/account-orders.liquid': accountOrders,
+    'snippets/address.liquid': address,
     'snippets/breadcrumbs.liquid': breadcrumbs,
     'snippets/cart-lines.liquid': cartLines,
     'snippets/free-shipping.liquid': freeShipping,
@@ -128,6 +135,7 @@ export const DEFAULT_THEME: Theme = {
     cart: cartTemplate,
     checkout: checkoutTemplate,
     order: orderTemplate,
+    account: accountTemplate,
     '404': notFoundTemplate,
   },
   groups: { header: headerGroup, footer: footerGroup },

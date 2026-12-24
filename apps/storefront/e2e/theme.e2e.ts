@@ -9,10 +9,8 @@ import {
   expectNoAccessibilityViolations,
   readTestMatrix,
 } from '@zkzok/testing';
-import themeAr from '../themes/default/locales/ar.json' with { type: 'json' };
-import themeEn from '../themes/default/locales/en.json' with { type: 'json' };
 import { seedStore, type SeededStore } from './seed-store.ts';
-import { WORKER, openStore } from './store-browser.ts';
+import { THEME_TEXT, WORKER, openStore } from './store-browser.ts';
 
 let store: SeededStore;
 
@@ -301,7 +299,7 @@ test('adds to the cart in a drawer, changes it on the cart page, and works witho
   browser,
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
-  const text = locale === 'en' ? themeEn : themeAr;
+  const text = THEME_TEXT[locale];
   const prefix = locale === 'en' ? '/en' : '';
   const readViolations = await openStore(page, store.host);
   const productUrl = `http://${store.host}${prefix}/products/${encodeURIComponent(store.products.shirt)}`;

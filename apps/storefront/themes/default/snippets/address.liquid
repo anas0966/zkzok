@@ -1,0 +1,9 @@
+{%- comment -%} An address as a block (an order's, a shopper's; P4-05, P4-08c): `address` from `describeAddressForTheme`. {%- endcomment -%}
+<address>
+  {{ address.name }}<br>
+  {%- if address.company %}{{ address.company }}<br>{% endif -%}
+  {%- for line in address.lines %}{{ line }}<br>{% endfor -%}
+  {{ address.city }}<br>
+  {{ address.country }}
+  {%- if address.phone %}<br><span dir="ltr">{{ address.phone }}</span>{% endif %}
+</address>

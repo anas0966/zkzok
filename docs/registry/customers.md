@@ -48,7 +48,7 @@ Changes a customer's order totals: an order placed (+1 and its total), cancelled
 applyCustomerOrderTotals(tx: TenantTransaction, customerId: string, change: { readonly orders: number; readonly spent: number; readonly orderedAt?: Date }): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/customers/order-link.ts:92`
+- **File:** `packages/core/src/modules/customers/order-link.ts:148`
 - **Param `tx`:** The order's transaction.
 - **Param `customerId`:** The customer.
 - **Param `change`:** The change.
@@ -171,13 +171,13 @@ deleteOwnCustomerAddress(client: DatabaseClient, storeId: string, token: string,
 
 ### `findOrCreateOrderCustomer`
 
-Finds the customer of an order's phone, or creates one: the latest name, the email when given, consent to marketing once given kept; the address added when the customer has no such address (the first becomes the default). Two orders from a new phone at once make one customer.
+Finds the customer of an order: the signed-in shopper's own (P4-08c; their phone saved when they had none and no other customer has it), else the customer of the order's phone, or a new one. The latest name, the email when given, consent to marketing once given kept; the address added when the customer has no such address (the first becomes the default). Two orders from a new phone at once make one customer.
 
 ```ts
 findOrCreateOrderCustomer(tx: TenantTransaction, storeId: string, contact: OrderCustomerContact): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/customers/order-link.ts:35`
+- **File:** `packages/core/src/modules/customers/order-link.ts:39`
 - **Param `tx`:** The order's transaction.
 - **Param `storeId`:** The store.
 - **Param `contact`:** The order's contact and address.
@@ -328,7 +328,7 @@ readCustomerSession(client: DatabaseClient, storeId: string, token: string): Pro
 - **Param `token`:** The token from the shopper's cookie.
 - **Returns:** The customer's id, or `null`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`orders.createOrder`](orders.md#createorder)
 
 ### `readOptionalCustomerText`
 

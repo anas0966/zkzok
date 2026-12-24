@@ -5,7 +5,11 @@
  * every call runs in the store's context, from the checkout's routes (ADR-0027).
  * @module orders
  */
-import { applyCustomerOrderTotals, findOrCreateOrderCustomer } from '../customers/index.ts';
+import {
+  applyCustomerOrderTotals,
+  findOrCreateOrderCustomer,
+  readCustomerSession,
+} from '../customers/index.ts';
 import { randomUUID } from 'node:crypto';
 import { runInPublicStoreContext, runInTenantContext, type TenantTransaction } from '@zkzok/db';
 import { and, asc, eq, sql } from 'drizzle-orm';
@@ -155,6 +159,11 @@ export interface PlaceOrderInput extends CheckoutDetailsInput {
   readonly idempotencyKey: string;
   readonly rateId: string;
   readonly paymentMethod: PaymentMethod;
+  /**
+   * The shopper's session token when signed in (P4-08c), from its header, never the form:
+   * the order joins their account's customer.
+   */
+  readonly customerToken?: string | null | undefined;
 }
 
 /** A placed order, as the checkout answers it. */
@@ -441,6 +450,9 @@ export async function createOrder(
     throw new OrderError('VALIDATION', 'idempotencyKey');
   }
   if (!z.uuid().safeParse(storeId).success) throw new OrderError('NOT_FOUND');
+  const signedInCustomerId = input.customerToken
+    ? await readCustomerSession(deps.database, storeId, input.customerToken)
+    : null;
   const earlier = await runInTenantContext(deps.database, { storeId }, (tx) =>
     findOrderByIdempotencyKey(tx, input.idempotencyKey),
   );
@@ -511,8 +523,10 @@ export async function createOrder(
           phone: details.phone,
         };
         const locale = choice.locale === 'en' ? 'en' : 'ar';
-        // The order joins its phone's customer, or a new one (P4-08).
+        // The order joins the signed-in shopper's customer (P4-08c), else its phone's, or a
+        // new one (P4-08).
         const customerId = await findOrCreateOrderCustomer(tx, storeId, {
+          signedInCustomerId,
           phone: details.phone,
           email: details.email,
           firstName: details.firstName,

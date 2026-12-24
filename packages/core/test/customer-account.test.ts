@@ -21,6 +21,7 @@ import type {
   NotificationMessage,
 } from '../src/modules/notifications/index.ts';
 import {
+  createOrder,
   createOrderFulfillment,
   listCustomerOrders,
   readCustomerOrder,
@@ -29,7 +30,9 @@ import {
 } from '../src/modules/orders/index.ts';
 import {
   ORDER_DEPS,
+  buildShopOrderInput,
   createOrderShop,
+  fillShopCart,
   placeShopConfirmedOrder,
   readShopOwner,
   type OrderShop,
@@ -249,6 +252,37 @@ describe('signing in with a code', () => {
 });
 
 describe('the signed-in shopper', () => {
+  it("joins their order to their account, saving the order's phone when they had none", async () => {
+    const email = `buyer-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const token = await signShopperIn(shop, email);
+    const me = await readOwnCustomer(client, shop.storeId, token);
+    const phone = buildTestPhone();
+    const cart = await fillShopCart(shop, [[shop.card, 1]]);
+    const placed = await createOrder(
+      ORDER_DEPS,
+      shop.storeId,
+      cart,
+      buildShopOrderInput(shop, { phone, email: null, customerToken: token }),
+    );
+    const page = await listCustomerOrders(client, shop.storeId, me.id, 1);
+    expect(page.items.map((item) => item.number)).toEqual([placed.number]);
+    expect(await readOwnCustomer(client, shop.storeId, token)).toMatchObject({
+      email,
+      phone,
+      ordersCount: 1,
+      addresses: [expect.objectContaining({ isDefault: true })],
+    });
+    // A forged token is no session: the order goes to its phone's customer.
+    const other = await createOrder(
+      ORDER_DEPS,
+      shop.storeId,
+      await fillShopCart(shop, [[shop.card, 1]]),
+      buildShopOrderInput(shop, { customerToken: 'f'.repeat(43) }),
+    );
+    expect((await listCustomerOrders(client, shop.storeId, me.id, 1)).items).toHaveLength(1);
+    expect(other.number).toBeGreaterThan(placed.number);
+  });
+
   it('adds, changes and deletes only their own addresses', async () => {
     const token = await signShopperIn(shop, buildTestPhone());
     const place = {

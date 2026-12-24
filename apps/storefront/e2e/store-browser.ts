@@ -6,6 +6,11 @@
  */
 import type { APIResponse, Page, Route } from '@playwright/test';
 import { collectPolicyViolations } from '@zkzok/testing';
+import themeAr from '../themes/default/locales/ar.json' with { type: 'json' };
+import themeEn from '../themes/default/locales/en.json' with { type: 'json' };
+
+/** The theme's texts by language, for the tests to find what a shopper reads. */
+export const THEME_TEXT = { ar: themeAr, en: themeEn } as const;
 
 /** Where `wrangler dev` serves the storefront. */
 export const WORKER = 'http://127.0.0.1:4330';

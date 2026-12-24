@@ -1,5 +1,6 @@
 // A stand-in for the platform's internal storefront routes (P3-03), for the Worker's tests:
 // stores with products, collections, content pages, redirects and passwords, answered like the real API (token, 404, pages).
+import { answerFakeAccount } from './fake-account.ts';
 import type {
   PublicThemeSettings,
   StorefrontMenus,
@@ -229,6 +230,7 @@ export function createFakePlatformApi(
     const body =
       typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, string>) : {};
     if (url.pathname.startsWith('/checkout/v1/')) {
+      if (url.pathname.split('/')[5] === 'account') return answerFakeAccount(url, init, body);
       return url.pathname.split('/')[5] === 'cart'
         ? answerFakeCart(storeData, url, init, body)
         : answerFakeCheckout(storeData, url, init, body);
