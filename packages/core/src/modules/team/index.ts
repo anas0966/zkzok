@@ -32,3 +32,4 @@ export {
   type TeamMember,
   type TransferInput,
 } from './service.ts';
+export { listStoreAlertRecipients, type StoreAlertRecipient } from './alerts.ts';

@@ -611,7 +611,7 @@ Gives back an order's reserved units (a cancelled order, P4-06): each reservatio
 releaseOrderStock(tx: TenantTransaction, storeId: string, reservations: readonly StockReservation[]): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/inventory/reservations.ts:119`
+- **File:** `packages/core/src/modules/inventory/reservations.ts:168`
 - **Param `tx`:** The order's transaction, in the store's and its account's context.
 - **Param `storeId`:** The store.
 - **Param `reservations`:** The units reserved, by variant and location.
@@ -701,13 +701,13 @@ Reserves an order's units: for each variant, at the store's locations that fulfi
 reserveOrderStock(tx: TenantTransaction, storeId: string, lines: readonly { readonly variantId: string; readonly quantity: number }[]): Promise<StockReservation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/reservations.ts:32`
+- **File:** `packages/core/src/modules/inventory/reservations.ts:34`
 - **Param `tx`:** The order's transaction, in the store's and its account's context.
 - **Param `storeId`:** The store.
 - **Param `lines`:** The variants that count their stock, and the units each needs.
 - **Returns:** The units reserved, by variant and location.
 - **Throws:** InventoryError `INSUFFICIENT_STOCK` naming, as its field, the first variant whose units are not all available; nothing is reserved then (the transaction rolls back).
-- **Calls:** —
+- **Calls:** [`catalog.listVariantSummaries`](catalog.md#listvariantsummaries)
 - **Called by:** [`orders.createOrder`](orders.md#createorder)
 
 ### `saveStoreInventorySettings`

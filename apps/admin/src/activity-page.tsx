@@ -181,6 +181,10 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
     // An order's number (P4-06), as text: "1042", not "1,042".
     order: readDetailText(details, 'orderNumber'),
     customer: readDetailText(details, 'customerName'),
+    // A store message (P4-09), by its name.
+    message: ACTIVITY_MESSAGE_NAMES.includes(readDetailText(details, 'message'))
+      ? t(`admin.activity.messageName.${readDetailText(details, 'message') as ActivityMessageName}`)
+      : '',
     // A tax region's country (P4-03d), by its name.
     country: readDetailText(details, 'country')
       ? formatRegionName(locale, readDetailText(details, 'country'))
@@ -195,6 +199,16 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
     roles: describeStoreRoles(t, locale, details),
   });
 }
+
+/** The store messages an activity entry may name (P4-09). */
+const ACTIVITY_MESSAGE_NAMES: readonly string[] = [
+  'orderConfirmation',
+  'shippingUpdate',
+  'orderCancelled',
+  'orderRefunded',
+] as const;
+type ActivityMessageName =
+  'orderConfirmation' | 'shippingUpdate' | 'orderCancelled' | 'orderRefunded';
 
 /**
  * Formats when an event happened: "Today 10:41", "Yesterday 09:30", or "Nov 30, 14:05".

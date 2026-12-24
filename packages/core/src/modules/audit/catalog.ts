@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = [
   'store.taxRegionSaved',
   'store.taxRegionDeleted',
   'store.taxSettingsChanged',
+  'store.messageChanged',
   'order.markedPaid',
   'order.confirmed',
   'order.cancelled',

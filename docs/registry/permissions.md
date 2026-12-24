@@ -158,7 +158,7 @@ hasAccess(grant: AreaGrant | undefined, required: RequiredAccess): boolean
 - **Param `required`:** What the field needs.
 - **Returns:** True when allowed.
 - **Calls:** —
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.describeSharedWarehouseAccess`](admin.md#describesharedwarehouseaccess), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`admin.useInventoryAccount`](admin.md#useinventoryaccount), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.describeSharedWarehouseAccess`](admin.md#describesharedwarehouseaccess), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`admin.useInventoryAccount`](admin.md#useinventoryaccount), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
 
 ### `listAccountRoleAssignments`
 
@@ -333,7 +333,7 @@ resolveStoreAccess(client: DatabaseClient, userId: string, storeId: string, read
 - **Param `readMember`:** How to read the membership (a per-request list; one query when omitted).
 - **Returns:** Their access, or `null` when the store is not theirs to see.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`stores.findUserStoreAccount`](stores.md#finduserstoreaccount)
-- **Called by:** [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.createAccessEvaluator`](permissions.md#createaccessevaluator), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.createAccessEvaluator`](permissions.md#createaccessevaluator), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
 - **See:** `resolveAccountAccess` — across the account.
 
 ### `resolveStoreAreaReach`
@@ -371,7 +371,7 @@ resolveStoreAreaScope(client: DatabaseClient, userId: string, storeId: string, a
 - **Param `required`:** View to read; edit or export otherwise (refused in archived stores).
 - **Returns:** The scope, or why it was refused.
 - **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.findUserStore`](stores.md#finduserstore)
-- **Called by:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`imports.requireImportAccess`](imports.md#requireimportaccess), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess), [`jobs.scheduleMediaExpiry`](jobs.md#schedulemediaexpiry), [`online-store.resolveOnlineStoreScope`](online-store.md#resolveonlinestorescope), [`orders.resolveOrderAreaScope`](orders.md#resolveorderareascope)
+- **Called by:** [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`imports.requireImportAccess`](imports.md#requireimportaccess), [`inventory.requireStoreInventoryAccess`](inventory.md#requirestoreinventoryaccess), [`jobs.scheduleMediaExpiry`](jobs.md#schedulemediaexpiry), [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`online-store.resolveOnlineStoreScope`](online-store.md#resolveonlinestorescope), [`orders.resolveOrderAreaScope`](orders.md#resolveorderareascope)
 - **See:** `resolveStoreAccess` — the permissions it reads.
 
 ### `updateRole`

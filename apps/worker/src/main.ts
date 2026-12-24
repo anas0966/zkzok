@@ -14,7 +14,10 @@ import {
   type OutboxConsumer,
 } from '@zkzok/core/events';
 import { startStorefrontCachePublisher } from '@zkzok/core/online-store';
-import { startOrderExpiryChecker } from '@zkzok/core/orders';
+import { createSmtpMailer } from '@zkzok/core/mail';
+import { createMessageConsumers } from '@zkzok/core/messages';
+import { createNotificationChannels, readNotificationsConfig } from '@zkzok/core/notifications';
+import { createOrderKeys, startOrderExpiryChecker } from '@zkzok/core/orders';
 import { createJobWorker } from '@zkzok/core/worker';
 import { POSTGRES_URL, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { z } from 'zod';
@@ -22,8 +25,8 @@ import { z } from 'zod';
 /**
  * Starts the worker: reads the configuration, opens the database, connects to Temporal, starts
  * the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher
- * (P4-02a) and the cancellation of orders whose time ran out (P4-06), and runs until a stop
- * signal.
+ * (P4-02a) with the store's messages and alerts (P4-09), and the cancellation of orders whose
+ * time ran out (P4-06), and runs until a stop signal.
  *
  * @param environment - Usually `process.env`.
  * @returns Resolves once the worker has stopped and its clients are closed.
@@ -42,6 +45,11 @@ export async function startJobWorker(
       DATABASE_URL: POSTGRES_URL,
       STOREFRONT_ORIGIN: z.url().optional(),
       STOREFRONT_CACHE_TOKEN: z.string().min(32).optional(),
+      // The store's messages (P4-09): the mailer, the admin's address, and the tracking key.
+      SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+      MAIL_FROM: z.string().min(3).default('zkzok <no-reply@zkzok.local>'),
+      APP_URL: z.url({ protocol: /^https?$/ }).optional(),
+      AUTH_SECRET: z.string().min(32).optional(),
     }),
     environment,
   );
@@ -71,8 +79,25 @@ export async function startJobWorker(
   const stopOrderExpiry = startOrderExpiryChecker(database, (message) => {
     console.error(message);
   });
-  // The events' consumers (P4-02a, ADR-0028); the order and notification ones join in P4-05/09.
-  const consumers: OutboxConsumer[] = [];
+  // The events' consumers (P4-02a, ADR-0028): the store's messages and alerts (P4-09).
+  const mailer = config.SMTP_URL
+    ? createSmtpMailer({ url: config.SMTP_URL, from: config.MAIL_FROM })
+    : null;
+  const consumers: OutboxConsumer[] =
+    mailer && config.APP_URL && config.AUTH_SECRET
+      ? createMessageConsumers({
+          database,
+          channels: createNotificationChannels(readNotificationsConfig(environment), mailer),
+          trackingKey: createOrderKeys(config.AUTH_SECRET).trackingKey,
+          buildStorefrontUrl: domains.buildStorefrontUrl,
+          adminUrl: config.APP_URL,
+          platformFrom: config.MAIL_FROM,
+        })
+      : [];
+  if (consumers.length === 0)
+    console.warn(
+      'SMTP_URL, APP_URL or AUTH_SECRET is not set: the stores send no order messages or alerts.',
+    );
   await disableOutboxConsumersExcept(
     database,
     consumers.map((consumer) => consumer.name),
@@ -90,6 +115,7 @@ export async function startJobWorker(
     await dispatcher.stop();
     await stopDomainChecks();
     await stopOrderExpiry();
+    mailer?.close();
     await Promise.allSettled([connection.close(), closeDatabaseClient(database)]);
   }
 }

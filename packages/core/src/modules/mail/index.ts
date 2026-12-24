@@ -4,6 +4,8 @@
  */
 export {
   createSmtpMailer,
+  readMailboxAddress,
+  type MailSender,
   type Mailer,
   type OutgoingEmail,
   type SmtpMailerOptions,

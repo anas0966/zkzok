@@ -11,7 +11,17 @@ export const NOTIFICATION_CHANNEL_NAMES = ['whatsapp', 'sms', 'email'] as const;
 export type NotificationChannelName = (typeof NOTIFICATION_CHANNEL_NAMES)[number];
 
 /** Why a notification is sent; each later task adds its own (order updates, abandoned carts). */
-export const NOTIFICATION_PURPOSES = ['codConfirmation', 'customerSignIn'] as const;
+export const NOTIFICATION_PURPOSES = [
+  'codConfirmation',
+  'customerSignIn',
+  // The store's messages (P4-09).
+  'orderConfirmation',
+  'shippingUpdate',
+  'orderCancelled',
+  'orderRefunded',
+  'newOrder',
+  'lowStock',
+] as const;
 export type NotificationPurpose = (typeof NOTIFICATION_PURPOSES)[number];
 
 /** E.164: a plus, a country code that does not start with 0, 8 to 15 digits in all. */

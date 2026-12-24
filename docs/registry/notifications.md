@@ -2,7 +2,7 @@
 
 # Module `notifications`
 
-14 functions · calls into: config, db, stores
+24 functions · calls into: config, db, permissions, stores
 
 ### `createConfirmationCode`
 
@@ -12,7 +12,7 @@ Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shop
 createConfirmationCode(): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:73`
+- **File:** `packages/core/src/modules/notifications/rules.ts:83`
 - **Returns:** The code, sent to the shopper and never kept.
 - **Calls:** —
 - **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode)
@@ -25,7 +25,7 @@ Builds the email channel over the platform's mailer (Mailpit locally, SES at lau
 createEmailChannel(mailer: Mailer): NotificationChannel
 ```
 
-- **File:** `packages/core/src/modules/notifications/channels.ts:113`
+- **File:** `packages/core/src/modules/notifications/channels.ts:119`
 - **Param `mailer`:** The SMTP mailer.
 - **Returns:** The channel.
 - **Calls:** —
@@ -39,7 +39,7 @@ Builds the local WhatsApp or SMS channel: each message becomes an email to Mailp
 createLocalMessageChannel(mailer: Mailer, name: 'whatsapp' | 'sms'): NotificationChannel
 ```
 
-- **File:** `packages/core/src/modules/notifications/channels.ts:84`
+- **File:** `packages/core/src/modules/notifications/channels.ts:90`
 - **Param `mailer`:** The SMTP mailer pointing at Mailpit.
 - **Param `name`:** `whatsapp` or `sms`.
 - **Returns:** The channel.
@@ -75,7 +75,7 @@ createNotificationChannels(config: NotificationsConfig, mailer: Mailer): Notific
 - **Param `mailer`:** The platform's mailer (email, and the local inbox).
 - **Returns:** The channels, for `sendNotification`.
 - **Calls:** [`notifications.createEmailChannel`](notifications.md#createemailchannel), [`notifications.createLocalMessageChannel`](notifications.md#createlocalmessagechannel), [`notifications.createMetaWhatsappChannel`](notifications.md#createmetawhatsappchannel)
-- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 
 ### `hashConfirmationCode`
 
@@ -85,7 +85,7 @@ Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact),
 hashConfirmationCode(key: Buffer, subject: string, code: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:86`
+- **File:** `packages/core/src/modules/notifications/rules.ts:96`
 - **Param `key`:** The server's code key.
 - **Param `subject`:** What the code is for (an order's id, a sign-in's contact).
 - **Param `code`:** The code (Arabic digits accepted).
@@ -101,7 +101,7 @@ Hashes a recipient for counting sends without keeping the address: the same addr
 hashNotificationRecipient(recipient: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:63`
+- **File:** `packages/core/src/modules/notifications/rules.ts:73`
 - **Param `recipient`:** An E.164 number or an email address.
 - **Returns:** 64 hexadecimal characters.
 - **Calls:** —
@@ -115,7 +115,7 @@ Tells, in constant time, whether a typed code is the one kept.
 isConfirmationCodeMatch(key: Buffer, subject: string, code: string, hash: string): boolean
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:101`
+- **File:** `packages/core/src/modules/notifications/rules.ts:111`
 - **Param `key`:** The server's code key.
 - **Param `subject`:** What the code is for (an order's id, a sign-in's contact).
 - **Param `code`:** The typed code.
@@ -123,6 +123,38 @@ isConfirmationCodeMatch(key: Buffer, subject: string, code: string, hash: string
 - **Returns:** Whether they match.
 - **Calls:** [`notifications.hashConfirmationCode`](notifications.md#hashconfirmationcode)
 - **Called by:** [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode)
+
+### `listAlertOptOuts`
+
+Lists the members who stopped one of the store's alerts.
+
+```ts
+listAlertOptOuts(tx: TenantTransaction, alert: StaffAlert): Promise<Set<string>>
+```
+
+- **File:** `packages/core/src/modules/notifications/settings.ts:297`
+- **Param `tx`:** The store's transaction.
+- **Param `alert`:** The alert.
+- **Returns:** Their ids.
+- **Calls:** —
+- **Called by:** [`messages.handleStaffAlertEvent`](messages.md#handlestaffalertevent)
+
+### `listMemberAlertPreferences`
+
+Lists the store's alerts for the member asking: on unless they stopped it, and whether their role reaches it.
+
+```ts
+listMemberAlertPreferences(client: DatabaseClient, userId: string, storeId: string): Promise<MemberAlertPreference[]>
+```
+
+- **File:** `packages/core/src/modules/notifications/settings.ts:208`
+- **Param `client`:** The database client.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Returns:** The alerts.
+- **Throws:** NotificationSettingsError `NOT_FOUND` for a store they cannot see.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`permissions.hasAccess`](permissions.md#hasaccess)
+- **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql), [`notifications.saveMemberAlertPreference`](notifications.md#savememberalertpreference)
 
 ### `listNotificationSends`
 
@@ -132,12 +164,29 @@ Lists a store's latest sends (at most 100), newest first.
 listNotificationSends(client: DatabaseClient, storeId: string): Promise<NotificationSendEntry[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/router.ts:209`
+- **File:** `packages/core/src/modules/notifications/router.ts:212`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Returns:** Its log.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
+
+### `listStoreMessageSettings`
+
+Lists the store's customer messages with their settings (screen 47).
+
+```ts
+listStoreMessageSettings(client: DatabaseClient, userId: string, storeId: string): Promise<StoreMessageSetting[]>
+```
+
+- **File:** `packages/core/src/modules/notifications/settings.ts:130`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The messages, in the screen's order.
+- **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
 
 ### `maskEmailAddress`
 
@@ -147,7 +196,7 @@ Masks an email address for the log: the first letter and the domain.
 maskEmailAddress(email: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:51`
+- **File:** `packages/core/src/modules/notifications/rules.ts:61`
 - **Param `email`:** The address.
 - **Returns:** E.g. `r•••@example.com`.
 - **Calls:** —
@@ -161,7 +210,7 @@ Masks a phone number for the log: its country code (up to 3 digits) and last 4 d
 maskPhoneNumber(phone: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:41`
+- **File:** `packages/core/src/modules/notifications/rules.ts:51`
 - **Param `phone`:** An E.164 number.
 - **Returns:** E.g. `+962•••••4567`.
 - **Calls:** —
@@ -175,12 +224,45 @@ Reads an international phone number as typed: spaces, dashes, dots and brackets 
 normalizePhoneNumber(text: string): string | null
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:29`
+- **File:** `packages/core/src/modules/notifications/rules.ts:39`
 - **Param `text`:** The number as typed.
 - **Returns:** The E.164 number, or `null` when it is not one.
 - **Calls:** [`stores.convertEasternDigits`](stores.md#converteasterndigits)
 - **Called by:** [`customers.parseCustomerPhone`](customers.md#parsecustomerphone), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails)
 - **See:** `convertEasternDigits` — Arabic digits.
+
+### `parseMessageTexts`
+
+Checks a merchant's texts for a message in one language: within their lengths, a subject and heading on one line, and only the message's variables. An empty part keeps the platform's text.
+
+```ts
+parseMessageTexts(message: CustomerMessage, locale: SupportedLocale, texts: MessageTexts): MessageTexts
+```
+
+- **File:** `packages/core/src/modules/notifications/messages.ts:78`
+- **Param `message`:** The message.
+- **Param `locale`:** The language.
+- **Param `texts`:** The texts written.
+- **Returns:** The texts kept (empty parts left out).
+- **Throws:** NotificationSettingsError `VALIDATION` naming the part (`ar.subject`).
+- **Calls:** —
+- **Called by:** [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting)
+
+### `readMessageText`
+
+Reads a text of a message in a language: the merchant's when written, else the platform's.
+
+```ts
+readMessageText(key: keyof MessageCatalog, locale: SupportedLocale, written?: string): string
+```
+
+- **File:** `packages/core/src/modules/notifications/messages.ts:121`
+- **Param `key`:** The catalog key, e.g. `orderConfirmation.subject`.
+- **Param `locale`:** The language.
+- **Param `written`:** The merchant's text, if any.
+- **Returns:** The text, unfilled.
+- **Calls:** —
+- **Called by:** [`messages.buildOrderMessageText`](messages.md#buildordermessagetext), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail)
 
 ### `readNotificationsConfig`
 
@@ -195,7 +277,95 @@ readNotificationsConfig(environment: Readonly<Record<string, string | undefined>
 - **Returns:** The settings.
 - **Throws:** ConfigError when they are invalid or Meta's are incomplete.
 - **Calls:** [`config.loadConfig`](config.md#loadconfig)
-- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
+
+### `readStoreMessageSetting`
+
+Reads a customer message's settings in the store's transaction (the worker's sending).
+
+```ts
+readStoreMessageSetting(tx: TenantTransaction, message: CustomerMessage): Promise<StoreMessageSetting>
+```
+
+- **File:** `packages/core/src/modules/notifications/settings.ts:110`
+- **Param `tx`:** The store's transaction.
+- **Param `message`:** The message.
+- **Returns:** The settings, the defaults where none were saved.
+- **Calls:** —
+- **Called by:** [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent)
+
+### `renderMessageText`
+
+Fills a text's `{name}` variables; one it has no value for stays as written.
+
+```ts
+renderMessageText(text: string, values: Readonly<Record<string, string>>): string
+```
+
+- **File:** `packages/core/src/modules/notifications/messages.ts:109`
+- **Param `text`:** The text.
+- **Param `values`:** The values by variable.
+- **Returns:** The text filled.
+- **Calls:** —
+- **Called by:** [`messages.buildOrderMessageText`](messages.md#buildordermessagetext), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail)
+
+### `reserveMessageDelivery`
+
+Takes the sending of a message for an event to a recipient, before it is sent: `false` when it was taken already (the event handled again), so nothing is sent twice.
+
+```ts
+reserveMessageDelivery(tx: TenantTransaction, delivery: { readonly storeId: string; readonly eventId: number; readonly message: string; readonly recipientHash: string; }): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/notifications/settings.ts:320`
+- **Param `tx`:** The store's transaction.
+- **Param `delivery`:** The store, the event, the message and the recipient's hash.
+- **Param `delivery.storeId`:** The store.
+- **Param `delivery.eventId`:** The outbox event.
+- **Param `delivery.message`:** The message or alert.
+- **Param `delivery.recipientHash`:** The recipient's hash.
+- **Returns:** Whether this sending is the first.
+- **Calls:** —
+- **Called by:** —
+
+### `saveMemberAlertPreference`
+
+Turns one of the store's alerts on or off for the member asking.
+
+```ts
+saveMemberAlertPreference(client: DatabaseClient, userId: string, storeId: string, alert: string, enabled: boolean): Promise<MemberAlertPreference[]>
+```
+
+- **File:** `packages/core/src/modules/notifications/settings.ts:246`
+- **Param `client`:** The database client.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `alert`:** The alert.
+- **Param `enabled`:** On or off.
+- **Returns:** Their alerts.
+- **Throws:** NotificationSettingsError `NOT_FOUND`; `VALIDATION` (`alert`).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences)
+- **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
+
+### `saveStoreMessageSetting`
+
+Saves a customer message's channels and texts (screen 47). Texts left empty keep the platform's; `texts` absent keeps the merchant's earlier ones.
+
+```ts
+saveStoreMessageSetting(client: DatabaseClient, userId: string, storeId: string, message: string, input: StoreMessageSettingInput): Promise<StoreMessageSetting>
+```
+
+- **File:** `packages/core/src/modules/notifications/settings.ts:161`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves (settings: edit).
+- **Param `storeId`:** The store.
+- **Param `message`:** The message.
+- **Param `input`:** The channels, and the texts per language.
+- **Returns:** The message's settings.
+- **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`; `VALIDATION` naming the message or the text's part (`ar.subject`).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.parseMessageTexts`](notifications.md#parsemessagetexts)
+- **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
+- **See:** `parseMessageTexts` — the texts' checks.
 
 ### `sendNotification`
 
@@ -205,7 +375,7 @@ Sends a notification on the first requested channel that delivers. Every attempt
 sendNotification(deps: NotificationRouterDeps, request: NotificationRequest): Promise<NotificationResult>
 ```
 
-- **File:** `packages/core/src/modules/notifications/router.ts:128`
+- **File:** `packages/core/src/modules/notifications/router.ts:131`
 - **Param `deps`:** Database and channels.
 - **Param `request`:** Store, purpose, recipient, channels in order, message and limit.
 - **Returns:** The channel that delivered, and the provider's id.

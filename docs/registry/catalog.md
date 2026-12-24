@@ -701,7 +701,7 @@ listVariantSummaries(tx: TenantTransaction, variantIds: readonly string[]): Prom
 - **Param `variantIds`:** The variants (others' are not seen).
 - **Returns:** Their summaries, by product title then position.
 - **Calls:** —
-- **Called by:** [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.readStoreStock`](inventory.md#readstorestock)
+- **Called by:** [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.readStoreStock`](inventory.md#readstorestock), [`inventory.reserveOrderStock`](inventory.md#reserveorderstock)
 - **See:** `findVariantsBySku` — the same store's variants by SKU.
 
 ### `listVisibleCollectionPaths`

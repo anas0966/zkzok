@@ -2,7 +2,7 @@
 
 # Module `team`
 
-15 functions · calls into: accounts, db, i18n, identity, mail, permissions, stores
+16 functions · calls into: accounts, db, i18n, identity, mail, permissions, stores
 
 ### `acceptInvitation`
 
@@ -92,6 +92,23 @@ listPendingInvitations(client: DatabaseClient, userId: string, accountId: string
 - **Throws:** TeamError `NOT_FOUND` or `FORBIDDEN`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** —
+
+### `listStoreAlertRecipients`
+
+Lists the people of a store who see an area: the recipients of its alerts.
+
+```ts
+listStoreAlertRecipients(client: DatabaseClient, storeId: string, area: PermissionArea): Promise<StoreAlertRecipient[]>
+```
+
+- **File:** `packages/core/src/modules/team/alerts.ts:29`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `area`:** The area the alert is about (`orders`, `products`).
+- **Returns:** The recipients, or none for a store shoppers cannot see.
+- **Calls:** [`accounts.listAccountMemberRoles`](accounts.md#listaccountmemberroles), [`db.runInPublicStoreContext`](db.md#runinpublicstorecontext), [`identity.listUserProfiles`](identity.md#listuserprofiles), [`permissions.hasAccess`](permissions.md#hasaccess), [`permissions.resolveStoreAccess`](permissions.md#resolvestoreaccess), [`stores.readPublicStoreAccount`](stores.md#readpublicstoreaccount)
+- **Called by:** [`messages.handleStaffAlertEvent`](messages.md#handlestaffalertevent)
+- **See:** `resolveStoreAccess` — each member's access, as the admin checks it.
 
 ### `listTeamMembers`
 

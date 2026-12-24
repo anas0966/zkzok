@@ -522,6 +522,13 @@ type CustomerListPage {
   total: Int!
 }
 
+enum CustomerMessage {
+  orderCancelled
+  orderConfirmation
+  orderRefunded
+  shippingUpdate
+}
+
 """A team note on a customer."""
 type CustomerNote {
   authorName: String
@@ -941,6 +948,15 @@ input MediaUploadInput {
   fileName: String!
 }
 
+"""
+A store alert for the member asking: on or off, and whether it reaches them.
+"""
+type MemberAlertPreference {
+  alert: StaffAlert!
+  available: Boolean!
+  enabled: Boolean!
+}
+
 """A navigation menu of the online store (screen 96)."""
 type Menu {
   createdAt: DateTime!
@@ -986,6 +1002,32 @@ type MenuTarget {
 
   """`collection`, `product` or `page`."""
   type: String!
+}
+
+enum MessageLocale {
+  ar
+  en
+}
+
+"""A message’s email for a sample order."""
+type MessagePreview {
+  html: String!
+  subject: String!
+}
+
+"""
+A message’s texts in one language; an absent part keeps the platform’s.
+"""
+type MessageTexts {
+  body: String
+  heading: String
+  subject: String
+}
+
+input MessageTextsInput {
+  body: String
+  heading: String
+  subject: String
 }
 
 """
@@ -1198,9 +1240,15 @@ type Mutation {
   """Saves a zone with its rates; a new one without `zoneId`."""
   saveShippingZone(input: ShippingZoneInput!, storeId: ID!, zoneId: ID): ShippingZone!
 
+  """Turns one of the store’s alerts on or off for the member asking."""
+  saveStoreAlertPreference(alert: StaffAlert!, enabled: Boolean!, storeId: ID!): [MemberAlertPreference!]!
+
   """Saves how shoppers check out."""
   saveStoreCheckoutSettings(input: CheckoutSettingsInput!, storeId: ID!): CheckoutSettings!
   saveStoreInventorySettings(input: StoreInventorySettingsInput!, storeId: ID!): StoreInventorySettings!
+
+  """Saves a customer message’s channels and texts."""
+  saveStoreMessageSetting(input: StoreMessageSettingInput!, message: CustomerMessage!, storeId: ID!): StoreMessageSetting!
 
   """Saves the payment methods; refused bank details name their field."""
   saveStorePaymentSettings(input: PaymentSettingsInput!, storeId: ID!): PaymentSettings!
@@ -1889,6 +1937,9 @@ type Query {
   setupOptions: SetupOptions!
   store(id: ID!): Store
 
+  """The store’s alerts for the member asking."""
+  storeAlertPreferences(storeId: ID!): [MemberAlertPreference!]!
+
   """How shoppers check out (screen 41)."""
   storeCheckoutSettings(storeId: ID!): CheckoutSettings!
 
@@ -1904,6 +1955,14 @@ type Query {
 
   """Screen 44: a store’s locations in priority order."""
   storeLocations(storeId: ID!): [StoreLocation!]!
+
+  """A customer message’s email for a sample order, with the texts given."""
+  storeMessagePreview(locale: MessageLocale!, message: CustomerMessage!, storeId: ID!, texts: MessageTextsInput): MessagePreview!
+
+  """
+  The store’s customer messages with their channels and texts (screen 47).
+  """
+  storeMessageSettings(storeId: ID!): [StoreMessageSetting!]!
 
   """An order with its lines and timeline (screen 17)."""
   storeOrder(orderId: ID!, storeId: ID!): StoreOrder!
@@ -2251,6 +2310,11 @@ enum SslStatus {
   pending
 }
 
+enum StaffAlert {
+  lowStock
+  newOrder
+}
+
 enum StockStatus {
   in
   low
@@ -2382,6 +2446,22 @@ input StoreMarketsInput {
   languages: [StorefrontLanguage!]!
   otherMarkets: [Country!]!
   primaryMarket: Country!
+}
+
+"""A customer message’s channels and texts (screen 47)."""
+type StoreMessageSetting {
+  ar: MessageTexts!
+  emailEnabled: Boolean!
+  en: MessageTexts!
+  message: CustomerMessage!
+  whatsappEnabled: Boolean!
+}
+
+input StoreMessageSettingInput {
+  ar: MessageTextsInput
+  emailEnabled: Boolean!
+  en: MessageTextsInput
+  whatsappEnabled: Boolean!
 }
 
 """An order with its lines and timeline (screen 17)."""

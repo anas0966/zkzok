@@ -10,6 +10,7 @@ export {
   findAccountMember,
   findAccountMemberRole,
   findAccountName,
+  listAccountMemberRoles,
   listAccountMembers,
   listUserAccountIds,
   listUserAccounts,

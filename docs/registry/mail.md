@@ -2,7 +2,7 @@
 
 # Module `mail`
 
-2 functions · calls into: i18n
+3 functions · calls into: i18n
 
 ### `createSmtpMailer`
 
@@ -12,12 +12,26 @@ Creates a mailer over a pooled SMTP connection.
 createSmtpMailer({ url, from }: SmtpMailerOptions): Mailer
 ```
 
-- **File:** `packages/core/src/modules/mail/mailer.ts:48`
+- **File:** `packages/core/src/modules/mail/mailer.ts:58`
 - **Param `options`:** Server URL and sender.
 - **Returns:** The mailer.
 - **Calls:** —
-- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `renderIdentityEmail` — builds the emails it sends.
+
+### `readMailboxAddress`
+
+Reads the address of a `From` header such as `zkzok <no-reply@zkzok.com>`.
+
+```ts
+readMailboxAddress(from: string): string
+```
+
+- **File:** `packages/core/src/modules/mail/mailer.ts:86`
+- **Param `from`:** The header.
+- **Returns:** The address alone.
+- **Calls:** —
+- **Called by:** [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent)
 
 ### `renderEmailDocument`
 
@@ -27,11 +41,11 @@ Renders an email body as plain text (one paragraph per block) and as an HTML doc
 renderEmailDocument(blocks: readonly EmailBlock[], locale: SupportedLocale): RenderedEmailBody
 ```
 
-- **File:** `packages/core/src/modules/mail/render.ts:96`
+- **File:** `packages/core/src/modules/mail/render.ts:132`
 - **Param `blocks`:** The body, already translated.
 - **Param `locale`:** The recipient's language.
 - **Returns:** Plain text and HTML.
 - **Calls:** [`i18n.getTextDirection`](i18n.md#gettextdirection)
-- **Called by:** [`identity.renderIdentityEmail`](identity.md#renderidentityemail), [`team.renderTeamEmail`](team.md#renderteamemail)
+- **Called by:** [`identity.renderIdentityEmail`](identity.md#renderidentityemail), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail), [`team.renderTeamEmail`](team.md#renderteamemail)
 - **See:** `renderIdentityEmail` — identity emails.
 - **See:** `renderTeamEmail` — the team invite (screen 171).

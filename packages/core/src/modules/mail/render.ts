@@ -15,6 +15,23 @@ export type EmailBlock =
   | {
       readonly type: 'rows';
       readonly rows: readonly { readonly label: string; readonly value: string }[];
+      /** The last row stands out (an order's total, P4-09). */
+      readonly strongLast?: boolean;
+    }
+  /** The email's title line (order emails 167–168). */
+  | { readonly type: 'heading'; readonly text: string }
+  /** A small note: the store's line, the footer. */
+  | { readonly type: 'note'; readonly text: string }
+  /** The main action, as a dark button. */
+  | { readonly type: 'button'; readonly label: string; readonly url: string }
+  /** What was ordered: each item's title, its details and its amount. */
+  | {
+      readonly type: 'items';
+      readonly items: readonly {
+        readonly title: string;
+        readonly detail: string;
+        readonly amount: string;
+      }[];
     };
 
 /** An email body in both formats. */
@@ -51,7 +68,12 @@ function encodeHtmlEntities(text: string): string {
 function renderTextBlock(block: EmailBlock): string {
   switch (block.type) {
     case 'link':
+    case 'button':
       return `${block.label}: ${block.url}`;
+    case 'items':
+      return block.items
+        .map((item) => `${item.title}${item.detail ? ` (${item.detail})` : ''}: ${item.amount}`)
+        .join('\n');
     case 'rows':
       return block.rows.map((row) => `${row.label}: ${row.value}`).join('\n');
     default:
@@ -73,9 +95,23 @@ function renderHtmlBlock(block: EmailBlock): string {
       return `<p style="margin:16px 0"><a href="${encodeHtmlEntities(block.url)}" style="font-weight:600">${encodeHtmlEntities(block.label)}</a></p>`;
     case 'rows':
       return `<table role="presentation" style="width:100%;border-collapse:collapse;background:#f4f4f5;margin:16px 0">${block.rows
+        .map((row, index) => {
+          const strong = block.strongLast === true && index === block.rows.length - 1;
+          const cell = `padding:6px 12px${strong ? ';border-top:1px solid #e4e4e7;font-weight:700' : ''}`;
+          return `<tr><td style="${cell}">${encodeHtmlEntities(row.label)}</td><td style="${cell};font-weight:${strong ? '700' : '600'};text-align:end">${encodeHtmlEntities(row.value)}</td></tr>`;
+        })
+        .join('')}</table>`;
+    case 'heading':
+      return `<h1 style="font-size:24px;margin:16px 0 8px">${encodeHtmlEntities(block.text)}</h1>`;
+    case 'note':
+      return `<p style="margin:8px 0;font-size:13px;color:#52525b">${encodeHtmlEntities(block.text)}</p>`;
+    case 'button':
+      return `<p style="margin:20px 0"><a href="${encodeHtmlEntities(block.url)}" style="display:inline-block;background:#18181b;color:#fafafa;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${encodeHtmlEntities(block.label)}</a></p>`;
+    case 'items':
+      return `<table role="presentation" style="width:100%;border-collapse:collapse;margin:16px 0">${block.items
         .map(
-          (row) =>
-            `<tr><td style="padding:6px 12px">${encodeHtmlEntities(row.label)}</td><td style="padding:6px 12px;font-weight:600;text-align:end">${encodeHtmlEntities(row.value)}</td></tr>`,
+          (item) =>
+            `<tr><td style="padding:8px 0"><strong>${encodeHtmlEntities(item.title)}</strong>${item.detail ? `<br><span style="font-size:13px;color:#52525b">${encodeHtmlEntities(item.detail)}</span>` : ''}</td><td style="padding:8px 0;text-align:end;white-space:nowrap">${encodeHtmlEntities(item.amount)}</td></tr>`,
         )
         .join('')}</table>`;
     default:

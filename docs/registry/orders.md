@@ -198,7 +198,7 @@ collectStoreOrder(tx: TenantTransaction, orderId: string): Promise<StoreOrder>
 - **Returns:** The order.
 - **Throws:** OrderError `NOT_FOUND`.
 - **Calls:** [`orders.describeOrderTotals`](orders.md#describeordertotals), [`orders.sumOrderLineUnits`](orders.md#sumorderlineunits)
-- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.readCustomerOrder`](orders.md#readcustomerorder), [`orders.runLockedOrderChange`](orders.md#runlockedorderchange)
+- **Called by:** [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent), [`orders.addOrderNote`](orders.md#addordernote), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.readCustomerOrder`](orders.md#readcustomerorder), [`orders.runLockedOrderChange`](orders.md#runlockedorderchange)
 
 ### `confirmOrderManually`
 
@@ -287,7 +287,7 @@ createOrderKeys(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKe
 - **Param `secret`:** The server's secret (`AUTH_SECRET`).
 - **Returns:** The two keys, for `OrderDependencies`.
 - **Calls:** [`online-store.createStoreTokenKey`](online-store.md#createstoretokenkey)
-- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `createStoreTokenKey` — the derivation.
 
 ### `createOrderRefund`

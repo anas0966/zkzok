@@ -5,7 +5,7 @@
       "name": "addAccountMember",
       "module": "accounts",
       "file": "packages/core/src/modules/accounts/service.ts",
-      "line": 161,
+      "line": 182,
       "signature": "(client: DatabaseClient, { accountId, userId, role, twoFactorRequired }: NewAccountMember): Promise<boolean>",
       "summary": "Adds a person to an account (accepting an invitation). The caller has checked the invitation; nothing changes when they are already a member.",
       "params": [
@@ -38,7 +38,7 @@
       "name": "countAccountOwners",
       "module": "accounts",
       "file": "packages/core/src/modules/accounts/service.ts",
-      "line": 251,
+      "line": 272,
       "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<number>",
       "summary": "Counts an account's owners (screen 85 shows it next to the Owner role).",
       "params": [
@@ -183,7 +183,7 @@
       "name": "findAccountName",
       "module": "accounts",
       "file": "packages/core/src/modules/accounts/service.ts",
-      "line": 233,
+      "line": 254,
       "signature": "(client: DatabaseClient, accountId: string): Promise<string | null>",
       "summary": "Reads an account's name in its own context, for someone who is not a member yet (an invitation's preview and email). The caller has proven the link to the account.",
       "params": [
@@ -210,6 +210,39 @@
       "calledBy": [
         "team.describeInvitation",
         "team.transferAccountOwnership"
+      ]
+    },
+    {
+      "id": "accounts.listAccountMemberRoles",
+      "name": "listAccountMemberRoles",
+      "module": "accounts",
+      "file": "packages/core/src/modules/accounts/service.ts",
+      "line": 153,
+      "signature": "(client: DatabaseClient, accountId: string): Promise<{ readonly userId: string; readonly role: AccountRole }[]>",
+      "summary": "Lists an account's members for the platform's own use (the store alerts' recipients, P4-09), without a person asking.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (app role)."
+        },
+        {
+          "name": "accountId",
+          "description": "The account."
+        }
+      ],
+      "returns": "Each member's person and role.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listAccountMembers",
+          "reason": "the same, for a member asking."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "team.listStoreAlertRecipients"
       ]
     },
     {
@@ -289,7 +322,7 @@
       "name": "listUserAccounts",
       "module": "accounts",
       "file": "packages/core/src/modules/accounts/service.ts",
-      "line": 285,
+      "line": 306,
       "signature": "(client: DatabaseClient, userId: string): Promise<AccountSummary[]>",
       "summary": "Lists the accounts a person belongs to, with their names and the person's role, oldest membership first, in one query (P2-01): the members' read policy on `accounts` lets the person read them without choosing one.",
       "params": [
@@ -339,7 +372,7 @@
       "name": "removeAccountMember",
       "module": "accounts",
       "file": "packages/core/src/modules/accounts/service.ts",
-      "line": 185,
+      "line": 206,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>",
       "summary": "Removes a person from an account. The caller checks the right to do so.",
       "params": [
@@ -380,7 +413,7 @@
       "name": "setAccountMemberRole",
       "module": "accounts",
       "file": "packages/core/src/modules/accounts/service.ts",
-      "line": 209,
+      "line": 230,
       "signature": "(client: DatabaseClient, userId: string, accountId: string, memberUserId: string, role: AccountRole): Promise<void>",
       "summary": "Changes a person's role on an account (ownership transfer). The caller checks the right.",
       "params": [
@@ -510,7 +543,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 557,
+      "line": 571,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86 with the activity log's messages.",
       "params": [],
@@ -7774,7 +7807,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 570,
+      "line": 584,
       "signature": "(): React.JSX.Element",
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
@@ -14001,7 +14034,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 130,
+      "line": 131,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -16074,7 +16107,8 @@
       "calledBy": [
         "inventory.createTransfer",
         "inventory.listInventoryMovements",
-        "inventory.readStoreStock"
+        "inventory.readStoreStock",
+        "inventory.reserveOrderStock"
       ]
     },
     {
@@ -17970,7 +18004,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 51,
+      "line": 52,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -17992,6 +18026,7 @@
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
+        "messages.registerMessagesGraphql",
         "online-store.registerOnlineStoreGraphql",
         "orders.registerOrdersGraphql",
         "permissions.registerPermissionGraphql",
@@ -18462,6 +18497,7 @@
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
+        "messages.registerMessagesGraphql",
         "online-store.registerContentPageGraphql",
         "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql",
@@ -18504,6 +18540,7 @@
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
         "jobs.registerJobGraphql",
+        "messages.registerMessagesGraphql",
         "online-store.registerContentPageGraphql",
         "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql",
@@ -20186,7 +20223,8 @@
       ],
       "calls": [],
       "calledBy": [
-        "domains.listStoreHosts"
+        "domains.listStoreHosts",
+        "team.listStoreAlertRecipients"
       ]
     },
     {
@@ -20232,6 +20270,7 @@
         "accounts.createAccountForOwner",
         "accounts.findAccountMember",
         "accounts.findAccountName",
+        "accounts.listAccountMemberRoles",
         "accounts.listAccountMembers",
         "accounts.listUserAccountIds",
         "accounts.listUserAccounts",
@@ -20286,6 +20325,7 @@
         "domains.checkPendingDomains",
         "domains.checkPendingSenderDomains",
         "domains.listStoreDomains",
+        "domains.readStoreMessageOrigin",
         "domains.removeStoreDomain",
         "domains.setPrimaryStoreDomain",
         "domains.verifyStoreDomain",
@@ -20329,7 +20369,13 @@
         "media.deleteMedia",
         "media.importMediaFromUrl",
         "media.requestMediaUpload",
+        "messages.handleOrderMessageEvent",
+        "messages.handleStaffAlertEvent",
+        "notifications.listMemberAlertPreferences",
         "notifications.listNotificationSends",
+        "notifications.listStoreMessageSettings",
+        "notifications.saveMemberAlertPreference",
+        "notifications.saveStoreMessageSetting",
         "notifications.sendNotification",
         "online-store.createContentPage",
         "online-store.createMenu",
@@ -21664,7 +21710,7 @@
       "name": "addStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 242,
+      "line": 249,
       "signature": "(deps: DomainsDependencies, userId: string, storeId: string, input: string): Promise<StoreDomain>",
       "summary": "Adds a domain to the store: normalized and checked, kept to this store across the platform, with a new verification token; then checked at once (the merchant may have added the records already).",
       "params": [
@@ -21703,7 +21749,7 @@
       "name": "checkPendingDomains",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 403,
+      "line": 410,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>, log: (message: string) => void = console.error): Promise<number>",
       "summary": "Checks every pending domain the worker still watches, across stores (P3-08a): the list comes from `list_pending_domains` (ids only), and each check runs in its store's context. A failed check is logged and tried again on the next pass.",
       "params": [
@@ -21984,7 +22030,7 @@
       "name": "listStoreDomains",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 209,
+      "line": 216,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'senderDns'>, userId: string, storeId: string): Promise<StoreDomainList>",
       "summary": "Lists the store's addresses: its free address, the primary one, and its own domains, oldest first.",
       "params": [
@@ -22020,7 +22066,7 @@
       "name": "listStoreHosts",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 434,
+      "line": 441,
       "signature": "(client: DatabaseClient, storeId: string, buildFreeHost: (subdomain: string) => string): Promise<StoreHostList>",
       "summary": "Lists the hosts the storefront serves for a store (ADR-0026): its free address and its active domains, with the primary one and the store's language. A store shoppers cannot see (still in setup, or archived) has none.",
       "params": [
@@ -22044,6 +22090,7 @@
         "db.runInPublicStoreContext"
       ],
       "calledBy": [
+        "domains.readStoreMessageOrigin",
         "online-store.publishStorefrontVersions"
       ]
     },
@@ -22140,6 +22187,42 @@
       ]
     },
     {
+      "id": "domains.readStoreMessageOrigin",
+      "name": "readStoreMessageOrigin",
+      "module": "domains",
+      "file": "packages/core/src/modules/domains/service.ts",
+      "line": 490,
+      "signature": "(client: DatabaseClient, storeId: string, buildStorefrontUrl: (subdomain: string) => string): Promise<StoreMessageOrigin | null>",
+      "summary": "Reads where a store's messages lead (its primary host, as shoppers reach it) and the address they come from (the store's own once its sender domain is verified, P4-02c).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "buildStorefrontUrl",
+          "description": "A free address's URL from its subdomain (its scheme and port)."
+        }
+      ],
+      "returns": "The origin, or `null` for a store shoppers cannot see.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listStoreHosts",
+          "reason": "the primary host."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "domains.listStoreHosts"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "domains.readStoreSenderDomain",
       "name": "readStoreSenderDomain",
       "module": "domains",
@@ -22203,7 +22286,7 @@
       "name": "removeStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 374,
+      "line": 381,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'ssl' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string, domainId: string): Promise<string>",
       "summary": "Removes a domain from the store, the platform's registry and the SSL provider; when it was the primary address, the free address takes its place.",
       "params": [
@@ -22243,7 +22326,7 @@
       "name": "setPrimaryStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 320,
+      "line": 327,
       "signature": "(deps: Pick< DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'dns' | 'email' | 'senderDns' >, userId: string, storeId: string, domainId: string | null): Promise<StoreDomainList>",
       "summary": "Makes an active domain the store's primary address, or the free address again (null). Every other host of the store then leads to it.",
       "params": [
@@ -22284,7 +22367,7 @@
       "name": "startDomainChecker",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 477,
+      "line": 532,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing' | 'email' | 'senderDns'>, log: (message: string) => void = console.error): () => Promise<void>",
       "summary": "Starts the worker's domain checks: one pass now, then one every 3 minutes, over pending domains and pending sender email domains (P4-02c); passes never overlap.",
       "params": [
@@ -22360,7 +22443,7 @@
       "name": "verifyStoreDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 293,
+      "line": 300,
       "signature": "(deps: DomainsDependencies, userId: string, storeId: string, domainId: string): Promise<StoreDomain>",
       "summary": "Checks a domain now (\"Verify now\"), and keeps the worker checking it for 7 more days.",
       "params": [
@@ -22398,7 +22481,7 @@
       "name": "verifyStoreSenderDomain",
       "module": "domains",
       "file": "packages/core/src/modules/domains/service.ts",
-      "line": 352,
+      "line": 359,
       "signature": "(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string): Promise<StoreSenderDomain>",
       "summary": "Checks the store's sender email records now (\"Verify now\" on the card), and keeps the worker checking them for 7 more days.",
       "params": [
@@ -23908,6 +23991,7 @@
         "team.acceptInvitation",
         "team.describeInvitation",
         "team.isTwoFactorSetupRequired",
+        "team.listStoreAlertRecipients",
         "team.listTeamMembers",
         "team.transferAccountOwnership"
       ]
@@ -26209,7 +26293,7 @@
       "name": "releaseOrderStock",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/reservations.ts",
-      "line": 119,
+      "line": 168,
       "signature": "(tx: TenantTransaction, storeId: string, reservations: readonly StockReservation[]): Promise<void>",
       "summary": "Gives back an order's reserved units (a cancelled order, P4-06): each reservation lowers its level's reserved units, never below zero (a level counted down in the meantime keeps what is left).",
       "params": [
@@ -26420,7 +26504,7 @@
       "name": "reserveOrderStock",
       "module": "inventory",
       "file": "packages/core/src/modules/inventory/reservations.ts",
-      "line": 32,
+      "line": 34,
       "signature": "(tx: TenantTransaction, storeId: string, lines: readonly { readonly variantId: string; readonly quantity: number }[]): Promise<StockReservation[]>",
       "summary": "Reserves an order's units: for each variant, at the store's locations that fulfil online orders (enabled, not archived), first by priority, as many as each still has available. Variants are taken in id order, so concurrent orders lock levels in the same order.",
       "params": [
@@ -26442,7 +26526,9 @@
         "InventoryError `INSUFFICIENT_STOCK` naming, as its field, the first variant whose units are not all available; nothing is reserved then (the transaction rolls back)."
       ],
       "see": [],
-      "calls": [],
+      "calls": [
+        "catalog.listVariantSummaries"
+      ],
       "calledBy": [
         "orders.createOrder"
       ]
@@ -27217,7 +27303,7 @@
       "name": "createSmtpMailer",
       "module": "mail",
       "file": "packages/core/src/modules/mail/mailer.ts",
-      "line": 48,
+      "line": 58,
       "signature": "({ url, from }: SmtpMailerOptions): Mailer",
       "summary": "Creates a mailer over a pooled SMTP connection.",
       "params": [
@@ -27236,7 +27322,30 @@
       ],
       "calls": [],
       "calledBy": [
-        "api.startApiServer"
+        "api.startApiServer",
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "mail.readMailboxAddress",
+      "name": "readMailboxAddress",
+      "module": "mail",
+      "file": "packages/core/src/modules/mail/mailer.ts",
+      "line": 86,
+      "signature": "(from: string): string",
+      "summary": "Reads the address of a `From` header such as `zkzok <no-reply@zkzok.com>`.",
+      "params": [
+        {
+          "name": "from",
+          "description": "The header."
+        }
+      ],
+      "returns": "The address alone.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "messages.handleOrderMessageEvent"
       ]
     },
     {
@@ -27244,7 +27353,7 @@
       "name": "renderEmailDocument",
       "module": "mail",
       "file": "packages/core/src/modules/mail/render.ts",
-      "line": 96,
+      "line": 132,
       "signature": "(blocks: readonly EmailBlock[], locale: SupportedLocale): RenderedEmailBody",
       "summary": "Renders an email body as plain text (one paragraph per block) and as an HTML document whose `lang` and `dir` follow the recipient's language.",
       "params": [
@@ -27274,6 +27383,8 @@
       ],
       "calledBy": [
         "identity.renderIdentityEmail",
+        "messages.renderOrderMessageEmail",
+        "messages.renderStaffAlertEmail",
         "team.renderTeamEmail"
       ]
     },
@@ -27743,11 +27854,318 @@
       ]
     },
     {
+      "id": "messages.buildMessageValues",
+      "name": "buildMessageValues",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/content.ts",
+      "line": 91,
+      "signature": "(facts: OrderMessageFacts): Record<string, string>",
+      "summary": "Builds the values a customer message's texts may use.",
+      "params": [
+        {
+          "name": "facts",
+          "description": "The order and what the message is about."
+        }
+      ],
+      "returns": "The values by variable.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "messages.buildOrderMessageText",
+        "messages.handleOrderMessageEvent",
+        "messages.renderOrderMessageEmail"
+      ]
+    },
+    {
+      "id": "messages.buildOrderMessageText",
+      "name": "buildOrderMessageText",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/content.ts",
+      "line": 237,
+      "signature": "(message: CustomerMessage, facts: OrderMessageFacts): string",
+      "summary": "Writes a customer message's short text: the SMS itself, and what the local WhatsApp inbox shows (Meta's approved template carries the same facts as its variables).",
+      "params": [
+        {
+          "name": "message",
+          "description": "The message."
+        },
+        {
+          "name": "facts",
+          "description": "The order and what the message is about."
+        }
+      ],
+      "returns": "The text.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "messages.buildMessageValues",
+        "notifications.readMessageText",
+        "notifications.renderMessageText"
+      ],
+      "calledBy": [
+        "messages.handleOrderMessageEvent"
+      ]
+    },
+    {
+      "id": "messages.createMessageConsumers",
+      "name": "createMessageConsumers",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/consumers.ts",
+      "line": 371,
+      "signature": "(deps: MessageDependencies): OutboxConsumer[]",
+      "summary": "Builds the worker's two message consumers.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        }
+      ],
+      "returns": "`order-messages` and `staff-alerts`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "handleOrderMessageEvent",
+          "reason": "the shopper's messages."
+        },
+        {
+          "target": "handleStaffAlertEvent",
+          "reason": "the store's people's alerts."
+        }
+      ],
+      "calls": [
+        "messages.handleOrderMessageEvent",
+        "messages.handleStaffAlertEvent"
+      ],
+      "calledBy": [
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "messages.handleOrderMessageEvent",
+      "name": "handleOrderMessageEvent",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/consumers.ts",
+      "line": 209,
+      "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
+      "summary": "Handles an order event for its shopper: the message it means, on the channels the store left on, to the order's email and phone. A cash-on-delivery order waiting for its code is confirmed later (`order.confirmed`), so its placing sends nothing yet.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "delivery",
+          "description": "The event."
+        }
+      ],
+      "returns": "Resolves once handled.",
+      "throws": [
+        "What a failed send throws, to try again."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "mail.readMailboxAddress",
+        "messages.buildMessageValues",
+        "messages.buildOrderMessageText",
+        "messages.renderOrderMessageEmail",
+        "notifications.readStoreMessageSetting",
+        "orders.collectStoreOrder"
+      ],
+      "calledBy": [
+        "messages.createMessageConsumers"
+      ]
+    },
+    {
+      "id": "messages.handleStaffAlertEvent",
+      "name": "handleStaffAlertEvent",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/consumers.ts",
+      "line": 330,
+      "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
+      "summary": "Handles an event for the store's people: a new order or low stock, by email to each member whose role reaches the area and who did not stop the alert, in the store's language.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "delivery",
+          "description": "The event."
+        }
+      ],
+      "returns": "Resolves once handled.",
+      "throws": [
+        "What a failed send throws, to try again."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "messages.renderStaffAlertEmail",
+        "notifications.listAlertOptOuts",
+        "team.listStoreAlertRecipients"
+      ],
+      "calledBy": [
+        "messages.createMessageConsumers"
+      ]
+    },
+    {
+      "id": "messages.registerMessagesGraphql",
+      "name": "registerMessagesGraphql",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/graphql.ts",
+      "line": 118,
+      "signature": "(): void",
+      "summary": "Adds the store messages' queries and mutations to the schema.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "messages.renderStoreMessagePreview",
+        "notifications.listMemberAlertPreferences",
+        "notifications.listStoreMessageSettings",
+        "notifications.saveMemberAlertPreference",
+        "notifications.saveStoreMessageSetting",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "messages.renderOrderMessageEmail",
+      "name": "renderOrderMessageEmail",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/content.ts",
+      "line": 193,
+      "signature": "(message: CustomerMessage, facts: OrderMessageFacts, texts: MessageTexts): RenderedMessageEmail",
+      "summary": "Renders a customer message's email (167, 168…): the store and order number, the heading and paragraph (the merchant's where written), the button to the order's page, the shipment for a shipping update, the lines, amounts, delivery and payment, and the footer.",
+      "params": [
+        {
+          "name": "message",
+          "description": "The message."
+        },
+        {
+          "name": "facts",
+          "description": "The order and what the message is about."
+        },
+        {
+          "name": "texts",
+          "description": "The merchant's texts in the order's language."
+        }
+      ],
+      "returns": "The email.",
+      "throws": [],
+      "see": [
+        {
+          "target": "renderEmailDocument",
+          "reason": "the shared layout."
+        }
+      ],
+      "calls": [
+        "mail.renderEmailDocument",
+        "messages.buildMessageValues",
+        "notifications.readMessageText",
+        "notifications.renderMessageText"
+      ],
+      "calledBy": [
+        "messages.handleOrderMessageEvent",
+        "messages.renderStoreMessagePreview"
+      ]
+    },
+    {
+      "id": "messages.renderStaffAlertEmail",
+      "name": "renderStaffAlertEmail",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/content.ts",
+      "line": 261,
+      "signature": "(alert: StaffAlert, facts: StaffAlertFacts): RenderedMessageEmail",
+      "summary": "Renders a staff alert's email: the heading, the line, the button to the admin, and the footer saying how to stop it.",
+      "params": [
+        {
+          "name": "alert",
+          "description": "The alert."
+        },
+        {
+          "name": "facts",
+          "description": "The store, the language, the admin's page and the values."
+        }
+      ],
+      "returns": "The email.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "mail.renderEmailDocument",
+        "notifications.readMessageText",
+        "notifications.renderMessageText"
+      ],
+      "calledBy": [
+        "messages.handleStaffAlertEvent"
+      ]
+    },
+    {
+      "id": "messages.renderStoreMessagePreview",
+      "name": "renderStoreMessagePreview",
+      "module": "messages",
+      "file": "packages/core/src/modules/messages/preview.ts",
+      "line": 34,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, message: string, locale: SupportedLocale, texts: MessageTexts): Promise<RenderedMessageEmail>",
+      "summary": "Renders a store message for a sample order with the texts given (empty parts keep the platform's).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "message",
+          "description": "The message."
+        },
+        {
+          "name": "locale",
+          "description": "The language shown."
+        },
+        {
+          "name": "texts",
+          "description": "The texts being written."
+        }
+      ],
+      "returns": "The email.",
+      "throws": [
+        "NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`; `VALIDATION` naming the message or the text's part."
+      ],
+      "see": [
+        {
+          "target": "renderOrderMessageEmail",
+          "reason": "the same rendering as the sent email."
+        }
+      ],
+      "calls": [
+        "messages.renderOrderMessageEmail",
+        "notifications.parseMessageTexts",
+        "permissions.resolveStoreAreaScope"
+      ],
+      "calledBy": [
+        "messages.registerMessagesGraphql"
+      ]
+    },
+    {
       "id": "notifications.createConfirmationCode",
       "name": "createConfirmationCode",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 73,
+      "line": 83,
       "signature": "(): string",
       "summary": "Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shopper's sign-in code).",
       "params": [],
@@ -27764,7 +28182,7 @@
       "name": "createEmailChannel",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/channels.ts",
-      "line": 113,
+      "line": 119,
       "signature": "(mailer: Mailer): NotificationChannel",
       "summary": "Builds the email channel over the platform's mailer (Mailpit locally, SES at launch).",
       "params": [
@@ -27786,7 +28204,7 @@
       "name": "createLocalMessageChannel",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/channels.ts",
-      "line": 84,
+      "line": 90,
       "signature": "(mailer: Mailer, name: 'whatsapp' | 'sms'): NotificationChannel",
       "summary": "Builds the local WhatsApp or SMS channel: each message becomes an email to Mailpit at `<number>@whatsapp.local` (or `sms.local`), its text the message's text, so development and tests read it like any other email. Never used in production.",
       "params": [
@@ -27863,7 +28281,8 @@
         "notifications.createMetaWhatsappChannel"
       ],
       "calledBy": [
-        "api.startApiServer"
+        "api.startApiServer",
+        "worker.startJobWorker"
       ]
     },
     {
@@ -27871,7 +28290,7 @@
       "name": "hashConfirmationCode",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 86,
+      "line": 96,
       "signature": "(key: Buffer, subject: string, code: string): string",
       "summary": "Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact), under the server's key.",
       "params": [
@@ -27904,7 +28323,7 @@
       "name": "hashNotificationRecipient",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 63,
+      "line": 73,
       "signature": "(recipient: string): string",
       "summary": "Hashes a recipient for counting sends without keeping the address: the same address, in any letter case, gives the same hash.",
       "params": [
@@ -27926,7 +28345,7 @@
       "name": "isConfirmationCodeMatch",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 101,
+      "line": 111,
       "signature": "(key: Buffer, subject: string, code: string, hash: string): boolean",
       "summary": "Tells, in constant time, whether a typed code is the one kept.",
       "params": [
@@ -27959,11 +28378,73 @@
       ]
     },
     {
+      "id": "notifications.listAlertOptOuts",
+      "name": "listAlertOptOuts",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/settings.ts",
+      "line": 297,
+      "signature": "(tx: TenantTransaction, alert: StaffAlert): Promise<Set<string>>",
+      "summary": "Lists the members who stopped one of the store's alerts.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "alert",
+          "description": "The alert."
+        }
+      ],
+      "returns": "Their ids.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "messages.handleStaffAlertEvent"
+      ]
+    },
+    {
+      "id": "notifications.listMemberAlertPreferences",
+      "name": "listMemberAlertPreferences",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/settings.ts",
+      "line": 208,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<MemberAlertPreference[]>",
+      "summary": "Lists the store's alerts for the member asking: on unless they stopped it, and whether their role reaches it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The alerts.",
+      "throws": [
+        "NotificationSettingsError `NOT_FOUND` for a store they cannot see."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "permissions.hasAccess"
+      ],
+      "calledBy": [
+        "messages.registerMessagesGraphql",
+        "notifications.saveMemberAlertPreference"
+      ]
+    },
+    {
       "id": "notifications.listNotificationSends",
       "name": "listNotificationSends",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/router.ts",
-      "line": 209,
+      "line": 212,
       "signature": "(client: DatabaseClient, storeId: string): Promise<NotificationSendEntry[]>",
       "summary": "Lists a store's latest sends (at most 100), newest first.",
       "params": [
@@ -27985,11 +28466,45 @@
       "calledBy": []
     },
     {
+      "id": "notifications.listStoreMessageSettings",
+      "name": "listStoreMessageSettings",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/settings.ts",
+      "line": 130,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreMessageSetting[]>",
+      "summary": "Lists the store's customer messages with their settings (screen 47).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The messages, in the screen's order.",
+      "throws": [
+        "NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "messages.registerMessagesGraphql"
+      ]
+    },
+    {
       "id": "notifications.maskEmailAddress",
       "name": "maskEmailAddress",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 51,
+      "line": 61,
       "signature": "(email: string): string",
       "summary": "Masks an email address for the log: the first letter and the domain.",
       "params": [
@@ -28011,7 +28526,7 @@
       "name": "maskPhoneNumber",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 41,
+      "line": 51,
       "signature": "(phone: string): string",
       "summary": "Masks a phone number for the log: its country code (up to 3 digits) and last 4 digits.",
       "params": [
@@ -28034,7 +28549,7 @@
       "name": "normalizePhoneNumber",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 29,
+      "line": 39,
       "signature": "(text: string): string | null",
       "summary": "Reads an international phone number as typed: spaces, dashes, dots and brackets are dropped, Arabic digits become Western, and a leading `00` becomes `+`. Local formats (a leading 0) need the country and are refused here.",
       "params": [
@@ -28060,6 +28575,71 @@
       ]
     },
     {
+      "id": "notifications.parseMessageTexts",
+      "name": "parseMessageTexts",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/messages.ts",
+      "line": 78,
+      "signature": "(message: CustomerMessage, locale: SupportedLocale, texts: MessageTexts): MessageTexts",
+      "summary": "Checks a merchant's texts for a message in one language: within their lengths, a subject and heading on one line, and only the message's variables. An empty part keeps the platform's text.",
+      "params": [
+        {
+          "name": "message",
+          "description": "The message."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "texts",
+          "description": "The texts written."
+        }
+      ],
+      "returns": "The texts kept (empty parts left out).",
+      "throws": [
+        "NotificationSettingsError `VALIDATION` naming the part (`ar.subject`)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "messages.renderStoreMessagePreview",
+        "notifications.saveStoreMessageSetting"
+      ]
+    },
+    {
+      "id": "notifications.readMessageText",
+      "name": "readMessageText",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/messages.ts",
+      "line": 121,
+      "signature": "(key: keyof MessageCatalog, locale: SupportedLocale, written?: string): string",
+      "summary": "Reads a text of a message in a language: the merchant's when written, else the platform's.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The catalog key, e.g. `orderConfirmation.subject`."
+        },
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "written",
+          "description": "The merchant's text, if any."
+        }
+      ],
+      "returns": "The text, unfilled.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "messages.buildOrderMessageText",
+        "messages.renderOrderMessageEmail",
+        "messages.renderStaffAlertEmail"
+      ]
+    },
+    {
       "id": "notifications.readNotificationsConfig",
       "name": "readNotificationsConfig",
       "module": "notifications",
@@ -28082,7 +28662,193 @@
         "config.loadConfig"
       ],
       "calledBy": [
-        "api.startApiServer"
+        "api.startApiServer",
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "notifications.readStoreMessageSetting",
+      "name": "readStoreMessageSetting",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/settings.ts",
+      "line": 110,
+      "signature": "(tx: TenantTransaction, message: CustomerMessage): Promise<StoreMessageSetting>",
+      "summary": "Reads a customer message's settings in the store's transaction (the worker's sending).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "message",
+          "description": "The message."
+        }
+      ],
+      "returns": "The settings, the defaults where none were saved.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "messages.handleOrderMessageEvent"
+      ]
+    },
+    {
+      "id": "notifications.renderMessageText",
+      "name": "renderMessageText",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/messages.ts",
+      "line": 109,
+      "signature": "(text: string, values: Readonly<Record<string, string>>): string",
+      "summary": "Fills a text's `{name}` variables; one it has no value for stays as written.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The text."
+        },
+        {
+          "name": "values",
+          "description": "The values by variable."
+        }
+      ],
+      "returns": "The text filled.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "messages.buildOrderMessageText",
+        "messages.renderOrderMessageEmail",
+        "messages.renderStaffAlertEmail"
+      ]
+    },
+    {
+      "id": "notifications.reserveMessageDelivery",
+      "name": "reserveMessageDelivery",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/settings.ts",
+      "line": 320,
+      "signature": "(tx: TenantTransaction, delivery: { readonly storeId: string; readonly eventId: number; readonly message: string; readonly recipientHash: string; }): Promise<boolean>",
+      "summary": "Takes the sending of a message for an event to a recipient, before it is sent: `false` when it was taken already (the event handled again), so nothing is sent twice.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "delivery",
+          "description": "The store, the event, the message and the recipient's hash."
+        },
+        {
+          "name": "delivery.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "delivery.eventId",
+          "description": "The outbox event."
+        },
+        {
+          "name": "delivery.message",
+          "description": "The message or alert."
+        },
+        {
+          "name": "delivery.recipientHash",
+          "description": "The recipient's hash."
+        }
+      ],
+      "returns": "Whether this sending is the first.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "notifications.saveMemberAlertPreference",
+      "name": "saveMemberAlertPreference",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/settings.ts",
+      "line": 246,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, alert: string, enabled: boolean): Promise<MemberAlertPreference[]>",
+      "summary": "Turns one of the store's alerts on or off for the member asking.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "alert",
+          "description": "The alert."
+        },
+        {
+          "name": "enabled",
+          "description": "On or off."
+        }
+      ],
+      "returns": "Their alerts.",
+      "throws": [
+        "NotificationSettingsError `NOT_FOUND`; `VALIDATION` (`alert`)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "notifications.listMemberAlertPreferences"
+      ],
+      "calledBy": [
+        "messages.registerMessagesGraphql"
+      ]
+    },
+    {
+      "id": "notifications.saveStoreMessageSetting",
+      "name": "saveStoreMessageSetting",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/settings.ts",
+      "line": 161,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, message: string, input: StoreMessageSettingInput): Promise<StoreMessageSetting>",
+      "summary": "Saves a customer message's channels and texts (screen 47). Texts left empty keep the platform's; `texts` absent keeps the merchant's earlier ones.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "message",
+          "description": "The message."
+        },
+        {
+          "name": "input",
+          "description": "The channels, and the texts per language."
+        }
+      ],
+      "returns": "The message's settings.",
+      "throws": [
+        "NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`; `VALIDATION` naming the message or the text's part (`ar.subject`)."
+      ],
+      "see": [
+        {
+          "target": "parseMessageTexts",
+          "reason": "the texts' checks."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "notifications.parseMessageTexts"
+      ],
+      "calledBy": [
+        "messages.registerMessagesGraphql"
       ]
     },
     {
@@ -28090,7 +28856,7 @@
       "name": "sendNotification",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/router.ts",
-      "line": 128,
+      "line": 131,
       "signature": "(deps: NotificationRouterDeps, request: NotificationRequest): Promise<NotificationResult>",
       "summary": "Sends a notification on the first requested channel that delivers. Every attempt, failed or not, is logged masked; the message itself is never stored.",
       "params": [
@@ -31974,6 +32740,7 @@
         "orders.sumOrderLineUnits"
       ],
       "calledBy": [
+        "messages.handleOrderMessageEvent",
         "orders.addOrderNote",
         "orders.createOrderFulfillment",
         "orders.findStoreOrder",
@@ -32197,7 +32964,8 @@
         "online-store.createStoreTokenKey"
       ],
       "calledBy": [
-        "api.startApiServer"
+        "api.startApiServer",
+        "worker.startJobWorker"
       ]
     },
     {
@@ -33709,9 +34477,11 @@
         "admin.useCatalogStoreAccess",
         "admin.useInventoryAccount",
         "admin.useOnlineStoreAccess",
+        "notifications.listMemberAlertPreferences",
         "permissions.checkRoleGrantable",
         "permissions.resolveStoreAreaReach",
-        "permissions.resolveStoreAreaScope"
+        "permissions.resolveStoreAreaScope",
+        "team.listStoreAlertRecipients"
       ]
     },
     {
@@ -34062,7 +34832,8 @@
       "calledBy": [
         "permissions.checkRoleGrantable",
         "permissions.createAccessEvaluator",
-        "permissions.resolveStoreAreaScope"
+        "permissions.resolveStoreAreaScope",
+        "team.listStoreAlertRecipients"
       ]
     },
     {
@@ -34160,6 +34931,7 @@
         "imports.requireImportAccess",
         "inventory.requireStoreInventoryAccess",
         "jobs.scheduleMediaExpiry",
+        "messages.renderStoreMessagePreview",
         "online-store.resolveOnlineStoreScope",
         "orders.resolveOrderAreaScope"
       ]
@@ -38868,7 +39640,9 @@
         }
       ],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "team.listStoreAlertRecipients"
+      ]
     },
     {
       "id": "stores.readRegionName",
@@ -39072,6 +39846,7 @@
         "domains.registerDomainGraphql",
         "imports.registerImportGraphql",
         "inventory.registerInventoryGraphql",
+        "messages.registerMessagesGraphql",
         "online-store.registerContentPageGraphql",
         "online-store.registerMenuGraphql",
         "online-store.registerOnlineStoreGraphql",
@@ -39423,6 +40198,48 @@
         "db.runInTenantContext"
       ],
       "calledBy": []
+    },
+    {
+      "id": "team.listStoreAlertRecipients",
+      "name": "listStoreAlertRecipients",
+      "module": "team",
+      "file": "packages/core/src/modules/team/alerts.ts",
+      "line": 29,
+      "signature": "(client: DatabaseClient, storeId: string, area: PermissionArea): Promise<StoreAlertRecipient[]>",
+      "summary": "Lists the people of a store who see an area: the recipients of its alerts.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "area",
+          "description": "The area the alert is about (`orders`, `products`)."
+        }
+      ],
+      "returns": "The recipients, or none for a store shoppers cannot see.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveStoreAccess",
+          "reason": "each member's access, as the admin checks it."
+        }
+      ],
+      "calls": [
+        "accounts.listAccountMemberRoles",
+        "db.runInPublicStoreContext",
+        "identity.listUserProfiles",
+        "permissions.hasAccess",
+        "permissions.resolveStoreAccess",
+        "stores.readPublicStoreAccount"
+      ],
+      "calledBy": [
+        "messages.handleStaffAlertEvent"
+      ]
     },
     {
       "id": "team.listTeamMembers",
@@ -41643,9 +42460,9 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 37,
+      "line": 40,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
-      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) and the cancellation of orders whose time ran out (P4-06), and runs until a stop signal.",
+      "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), and the cancellation of orders whose time ran out (P4-06), and runs until a stop signal.",
       "params": [
         {
           "name": "environment",
@@ -41688,9 +42505,14 @@
         "events.disableOutboxConsumersExcept",
         "events.startOutboxDispatcher",
         "jobs.readTemporalConfig",
+        "mail.createSmtpMailer",
         "media.createS3MediaStorage",
         "media.readMediaConfig",
+        "messages.createMessageConsumers",
+        "notifications.createNotificationChannels",
+        "notifications.readNotificationsConfig",
         "online-store.startStorefrontCachePublisher",
+        "orders.createOrderKeys",
         "orders.startOrderExpiryChecker"
       ],
       "calledBy": []
@@ -41769,6 +42591,7 @@
       "inventory",
       "jobs",
       "media",
+      "messages",
       "online-store",
       "orders",
       "permissions",
@@ -41836,9 +42659,20 @@
       "core",
       "db"
     ],
+    "messages": [
+      "core",
+      "db",
+      "mail",
+      "notifications",
+      "orders",
+      "permissions",
+      "stores",
+      "team"
+    ],
     "notifications": [
       "config",
       "db",
+      "permissions",
       "stores"
     ],
     "online-store": [
@@ -41909,7 +42743,10 @@
       "domains",
       "events",
       "jobs",
+      "mail",
       "media",
+      "messages",
+      "notifications",
       "online-store",
       "orders"
     ]

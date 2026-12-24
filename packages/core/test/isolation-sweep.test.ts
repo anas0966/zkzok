@@ -46,6 +46,11 @@ import { sendNotification } from '../src/modules/notifications/index.ts';
 import { saveShippingZone } from '../src/modules/shipping/index.ts';
 import { cartLines, carts } from '../src/modules/cart/index.ts';
 import {
+  memberAlertPreferences,
+  messageDeliveries,
+  storeMessageSettings,
+} from '../src/modules/notifications/index.ts';
+import {
   customerAddresses,
   customerNotes,
   customerSessions,
@@ -538,6 +543,23 @@ beforeAll(async () => {
     await tx
       .insert(customerSignInCodes)
       .values({ storeId, contactHash: 'sweep', codeHash: 'sweep', expiresAt: later });
+    // The store's messages (P4-09): store_message_settings, member_alert_preferences,
+    // message_deliveries.
+    await tx.insert(storeMessageSettings).values({
+      storeId,
+      message: 'orderConfirmation',
+      emailEnabled: true,
+      whatsappEnabled: false,
+    });
+    await tx
+      .insert(memberAlertPreferences)
+      .values({ storeId, userId: tenantA.person.userId, alert: 'newOrder', enabled: false });
+    await tx.insert(messageDeliveries).values({
+      storeId,
+      eventId: 1,
+      message: 'orderConfirmation',
+      recipientHash: `sweep-${crypto.randomUUID()}`,
+    });
     await tx.insert(customerSessions).values({
       tokenHash: `sweep-${crypto.randomUUID()}`,
       customerId: buyer?.id ?? '',
@@ -816,6 +838,14 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { deleteCustomerAddress(storeId: "${a.storeId}", customerId: "${target.customerId}", addressId: "${target.customerAddressId}") { id } }`,
   addCustomerNote: () =>
     `mutation { addCustomerNote(storeId: "${a.storeId}", customerId: "${target.customerId}", body: "x") { id } }`,
+  storeMessageSettings: () => `{ storeMessageSettings(storeId: "${a.storeId}") { message } }`,
+  storeMessagePreview: () =>
+    `{ storeMessagePreview(storeId: "${a.storeId}", message: orderConfirmation, locale: ar) { subject } }`,
+  storeAlertPreferences: () => `{ storeAlertPreferences(storeId: "${a.storeId}") { alert } }`,
+  saveStoreMessageSetting: () =>
+    `mutation { saveStoreMessageSetting(storeId: "${a.storeId}", message: orderConfirmation, input: { emailEnabled: false, whatsappEnabled: false }) { message } }`,
+  saveStoreAlertPreference: () =>
+    `mutation { saveStoreAlertPreference(storeId: "${a.storeId}", alert: newOrder, enabled: false) { alert } }`,
   storeReturn: () =>
     `{ storeReturn(storeId: "${a.storeId}", returnId: "${target.returnId}") { order { id } } }`,
   orderFulfillmentLocations: () =>

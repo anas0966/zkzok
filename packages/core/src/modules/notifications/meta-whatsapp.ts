@@ -45,7 +45,25 @@ export function createMetaWhatsappChannel(options: MetaWhatsappOptions): Notific
     async send(message) {
       const template = message.whatsappTemplate;
       if (!template) throw new NotificationSendError('whatsapp_template_missing', true);
-      const codeParameter = [{ type: 'text', text: template.code }];
+      // An authentication template carries its code in the body and the copy button; any
+      // other carries its body's variables (P4-09).
+      const components =
+        template.code === undefined
+          ? [
+              {
+                type: 'body',
+                parameters: (template.parameters ?? []).map((text) => ({ type: 'text', text })),
+              },
+            ]
+          : [
+              { type: 'body', parameters: [{ type: 'text', text: template.code }] },
+              {
+                type: 'button',
+                sub_type: 'url',
+                index: '0',
+                parameters: [{ type: 'text', text: template.code }],
+              },
+            ];
       let response: Response;
       try {
         response = await (options.fetcher ?? fetch)(url, {
@@ -62,10 +80,7 @@ export function createMetaWhatsappChannel(options: MetaWhatsappOptions): Notific
             template: {
               name: template.name,
               language: { code: template.language },
-              components: [
-                { type: 'body', parameters: codeParameter },
-                { type: 'button', sub_type: 'url', index: '0', parameters: codeParameter },
-              ],
+              components,
             },
           }),
           signal: AbortSignal.timeout(10_000),

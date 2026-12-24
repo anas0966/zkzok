@@ -101,6 +101,7 @@
   "admin.activity.action.store.taxRegionSaved": "حفظ منطقة الضريبة {country} في {store}",
   "admin.activity.action.store.taxRegionDeleted": "حذف منطقة الضريبة {country} من {store}",
   "admin.activity.action.store.taxSettingsChanged": "غيّر حساب الضريبة في {store}",
+  "admin.activity.action.store.messageChanged": "غيّر رسالة {message} في {store}",
   "admin.activity.action.order.markedPaid": "أكّد استلام تحويل الطلب {order} في {store}",
   "admin.activity.action.order.confirmed": "أكّد الطلب {order} يدويًا في {store}",
   "admin.activity.action.order.cancelled": "ألغى الطلب {order} في {store}",
@@ -116,5 +117,9 @@
   "admin.activity.action.order.refundApproved": "وافق على استرداد من الطلب {order} في {store}",
   "admin.activity.action.order.refundDeclined": "رفض استردادًا من الطلب {order} في {store}",
   "admin.activity.action.customer.created": "أضاف العميل {customer} في {store}",
-  "admin.activity.action.customer.updated": "عدّل العميل {customer} في {store}"
+  "admin.activity.action.customer.updated": "عدّل العميل {customer} في {store}",
+  "admin.activity.messageName.orderConfirmation": "تأكيد الطلب",
+  "admin.activity.messageName.shippingUpdate": "تحديث الشحن",
+  "admin.activity.messageName.orderCancelled": "إلغاء الطلب",
+  "admin.activity.messageName.orderRefunded": "الاسترداد"
 }

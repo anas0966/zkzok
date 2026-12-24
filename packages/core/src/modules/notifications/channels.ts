@@ -5,7 +5,7 @@
  * @module notifications
  */
 import { randomUUID } from 'node:crypto';
-import type { Mailer } from '../mail/index.ts';
+import type { MailSender, Mailer } from '../mail/index.ts';
 import type { NotificationChannelName, NotificationPurpose } from './rules.ts';
 
 /** A WhatsApp template and its one parameter (a code for authentication templates). */
@@ -15,7 +15,9 @@ export interface WhatsappTemplateMessage {
   /** Its language code, e.g. `ar`. */
   readonly language: string;
   /** The code the template's body and copy button carry (15 characters at most). */
-  readonly code: string;
+  readonly code?: string;
+  /** Without a code: the body's variables in order (an order's message, P4-09). */
+  readonly parameters?: readonly string[];
 }
 
 /** One message to one recipient, ready for any channel. */
@@ -32,6 +34,10 @@ export interface NotificationMessage {
   readonly html?: string;
   /** WhatsApp needs an approved template for messages the business starts. */
   readonly whatsappTemplate?: WhatsappTemplateMessage;
+  /** The email's sender, when the store's (P4-09); the platform's otherwise. */
+  readonly from?: MailSender | undefined;
+  /** Where email replies go. */
+  readonly replyTo?: string | undefined;
 }
 
 /** A channel's provider. */
@@ -120,6 +126,8 @@ export function createEmailChannel(mailer: Mailer): NotificationChannel {
           subject: message.subject ?? message.text.slice(0, 80),
           text: message.text,
           html: message.html ?? '',
+          from: message.from,
+          replyTo: message.replyTo,
         });
       } catch {
         throw new NotificationSendError('smtp_failed', false);

@@ -512,6 +512,20 @@
       "when": 1798076686678,
       "tag": "0072_customer_sign_in_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1798088990428,
+      "tag": "0073_store_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798088992377,
+      "tag": "0074_store_messages_rls",
+      "breakpoints": true
     }
   ]
 }

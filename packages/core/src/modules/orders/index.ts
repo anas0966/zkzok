@@ -8,6 +8,7 @@ export {
   addOrderNote,
   cancelExpiredOrders,
   cancelOrder,
+  collectStoreOrder,
   confirmOrderManually,
   findStoreOrder,
   listStoreOrders,
@@ -66,6 +67,7 @@ export {
   type OrderStatus,
   type OrderTotals,
   type PaymentMethod,
+  createTrackingToken,
 } from './rules.ts';
 export {
   orderAllocations,

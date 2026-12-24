@@ -53,6 +53,8 @@ export {
 export {
   addStoreDomain,
   checkPendingDomains,
+  readStoreMessageOrigin,
+  type StoreMessageOrigin,
   listStoreDomains,
   listStoreHosts,
   removeStoreDomain,

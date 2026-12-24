@@ -2,7 +2,7 @@
 
 # Module `accounts`
 
-12 functions · calls into: db
+13 functions · calls into: db
 
 ### `addAccountMember`
 
@@ -12,7 +12,7 @@ Adds a person to an account (accepting an invitation). The caller has checked th
 addAccountMember(client: DatabaseClient, { accountId, userId, role, twoFactorRequired }: NewAccountMember): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/accounts/service.ts:161`
+- **File:** `packages/core/src/modules/accounts/service.ts:182`
 - **Param `client`:** The database client (app role).
 - **Param `member`:** Account, person, role and the two-factor condition.
 - **Returns:** True when they were added, false when they already belonged.
@@ -28,7 +28,7 @@ Counts an account's owners (screen 85 shows it next to the Owner role).
 countAccountOwners(client: DatabaseClient, userId: string, accountId: string): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/accounts/service.ts:251`
+- **File:** `packages/core/src/modules/accounts/service.ts:272`
 - **Param `client`:** The database client (app role).
 - **Param `userId`:** Who is asking (a member of the account).
 - **Param `accountId`:** The account.
@@ -95,13 +95,29 @@ Reads an account's name in its own context, for someone who is not a member yet 
 findAccountName(client: DatabaseClient, accountId: string): Promise<string | null>
 ```
 
-- **File:** `packages/core/src/modules/accounts/service.ts:233`
+- **File:** `packages/core/src/modules/accounts/service.ts:254`
 - **Param `client`:** The database client (app role).
 - **Param `accountId`:** The account.
 - **Returns:** Its name, or `null` when it does not exist.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`team.describeInvitation`](team.md#describeinvitation), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `listUserAccounts` — for members.
+
+### `listAccountMemberRoles`
+
+Lists an account's members for the platform's own use (the store alerts' recipients, P4-09), without a person asking.
+
+```ts
+listAccountMemberRoles(client: DatabaseClient, accountId: string): Promise<{ readonly userId: string; readonly role: AccountRole }[]>
+```
+
+- **File:** `packages/core/src/modules/accounts/service.ts:153`
+- **Param `client`:** The database client (app role).
+- **Param `accountId`:** The account.
+- **Returns:** Each member's person and role.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
+- **See:** `listAccountMembers` — the same, for a member asking.
 
 ### `listAccountMembers`
 
@@ -144,7 +160,7 @@ Lists the accounts a person belongs to, with their names and the person's role, 
 listUserAccounts(client: DatabaseClient, userId: string): Promise<AccountSummary[]>
 ```
 
-- **File:** `packages/core/src/modules/accounts/service.ts:285`
+- **File:** `packages/core/src/modules/accounts/service.ts:306`
 - **Param `client`:** The database client (app role).
 - **Param `userId`:** The person.
 - **Returns:** The accounts.
@@ -173,7 +189,7 @@ Removes a person from an account. The caller checks the right to do so.
 removeAccountMember(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/accounts/service.ts:185`
+- **File:** `packages/core/src/modules/accounts/service.ts:206`
 - **Param `client`:** The database client (app role).
 - **Param `userId`:** Who removes them.
 - **Param `accountId`:** The account.
@@ -191,7 +207,7 @@ Changes a person's role on an account (ownership transfer). The caller checks th
 setAccountMemberRole(client: DatabaseClient, userId: string, accountId: string, memberUserId: string, role: AccountRole): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/accounts/service.ts:209`
+- **File:** `packages/core/src/modules/accounts/service.ts:230`
 - **Param `client`:** The database client (app role).
 - **Param `userId`:** Who changes it.
 - **Param `accountId`:** The account.

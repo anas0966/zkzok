@@ -126,7 +126,7 @@ listUserProfiles(database: PostgresJsDatabase, userIds: readonly string[]): Prom
 - **Param `userIds`:** The people.
 - **Returns:** Their profiles, in no particular order; unknown ids are left out.
 - **Calls:** —
-- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.describeInvitation`](team.md#describeinvitation), [`team.isTwoFactorSetupRequired`](team.md#istwofactorsetuprequired), [`team.listTeamMembers`](team.md#listteammembers), [`team.transferAccountOwnership`](team.md#transferaccountownership)
+- **Called by:** [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`team.acceptInvitation`](team.md#acceptinvitation), [`team.describeInvitation`](team.md#describeinvitation), [`team.isTwoFactorSetupRequired`](team.md#istwofactorsetuprequired), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients), [`team.listTeamMembers`](team.md#listteammembers), [`team.transferAccountOwnership`](team.md#transferaccountownership)
 - **See:** `findUserIdByEmail` — by address.
 
 ### `recordUsedTotpCode`

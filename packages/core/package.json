@@ -34,6 +34,7 @@
     "./jobs": "./src/modules/jobs/index.ts",
     "./jobs/rules": "./src/modules/jobs/rules.ts",
     "./mail": "./src/modules/mail/index.ts",
+    "./messages": "./src/modules/messages/index.ts",
     "./media": "./src/modules/media/index.ts",
     "./media/rules": "./src/modules/media/rules.ts",
     "./online-store": "./src/modules/online-store/index.ts",

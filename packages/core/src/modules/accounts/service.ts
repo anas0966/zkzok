@@ -141,6 +141,27 @@ export async function listAccountMembers(
   );
 }
 
+/**
+ * Lists an account's members for the platform's own use (the store alerts' recipients,
+ * P4-09), without a person asking.
+ *
+ * @param client - The database client (app role).
+ * @param accountId - The account.
+ * @returns Each member's person and role.
+ * @see listAccountMembers - the same, for a member asking.
+ */
+export async function listAccountMemberRoles(
+  client: DatabaseClient,
+  accountId: string,
+): Promise<{ readonly userId: string; readonly role: AccountRole }[]> {
+  return runInTenantContext(client, { accountId }, (tx) =>
+    tx
+      .select({ userId: accountMembers.userId, role: accountMembers.role })
+      .from(accountMembers)
+      .where(eq(accountMembers.accountId, accountId)),
+  );
+}
+
 /** What `addAccountMember` needs. */
 export interface NewAccountMember {
   readonly accountId: string;

@@ -371,7 +371,7 @@ readPublicStoreAccount(tx: TenantTransaction): Promise<{ readonly accountId: str
 - **Param `tx`:** A public store transaction.
 - **Returns:** The account and the store's currency, or `null` when the store is not public.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
 - **See:** `readPublicStore` — what shoppers may know.
 
 ### `readRegionName`
@@ -470,7 +470,7 @@ runStoreAudited(context: GraphqlContext, storeId: string, work: (client: Databas
 - **Returns:** What the action returned.
 - **Throws:** GraphQLError when the action is refused; nothing is recorded then.
 - **Calls:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`stores.readStoreAuditTarget`](stores.md#readstoreaudittarget)
-- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
 - **See:** `runAccountAudited` — the transaction.
 - **See:** `readStoreAuditTarget` — the account, the store and its name.
 

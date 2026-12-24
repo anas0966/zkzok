@@ -24,7 +24,14 @@ import {
   normalizeDomainHost,
   type DomainRecord,
 } from './rules.ts';
-import { domainHostnames, storeDomains, type DomainStatus, type SslStatus } from './schema.ts';
+import {
+  domainHostnames,
+  storeDomains,
+  storeSenderDomains,
+  type DomainStatus,
+  type SslStatus,
+} from './schema.ts';
+import { DEFAULT_SENDER_LOCAL_PART } from './sender-rules.ts';
 import {
   checkPendingSenderDomains,
   readStoreSenderDomain,
@@ -460,6 +467,54 @@ export async function listStoreHosts(
       hosts: [freeHost, ...active],
     };
   });
+}
+
+/** Where a store's messages lead and who sends them (P4-09). */
+export interface StoreMessageOrigin {
+  /** The storefront's address on its primary host (no trailing slash). */
+  readonly storeUrl: string;
+  /** `hello@<domain>` once the store's sender domain is verified; else the platform sends. */
+  readonly senderAddress: string | null;
+}
+
+/**
+ * Reads where a store's messages lead (its primary host, as shoppers reach it) and the
+ * address they come from (the store's own once its sender domain is verified, P4-02c).
+ *
+ * @param client - The database client.
+ * @param storeId - The store.
+ * @param buildStorefrontUrl - A free address's URL from its subdomain (its scheme and port).
+ * @returns The origin, or `null` for a store shoppers cannot see.
+ * @see listStoreHosts - the primary host.
+ */
+export async function readStoreMessageOrigin(
+  client: DatabaseClient,
+  storeId: string,
+  buildStorefrontUrl: (subdomain: string) => string,
+): Promise<StoreMessageOrigin | null> {
+  const sample = new URL(buildStorefrontUrl('store'));
+  const hosts = await listStoreHosts(
+    client,
+    storeId,
+    (subdomain) => new URL(buildStorefrontUrl(subdomain)).hostname,
+  );
+  if (!hosts.primaryHost) return null;
+  // The free address keeps the platform's scheme and port; a store's own domain is HTTPS.
+  const storeUrl =
+    hosts.primaryHost === hosts.hosts[0]
+      ? `${sample.protocol}//${hosts.primaryHost}${sample.port ? `:${sample.port}` : ''}`
+      : `https://${hosts.primaryHost}`;
+  const [sender] = await runInTenantContext(client, { storeId }, (tx) =>
+    tx
+      .select({ domain: storeSenderDomains.domain, status: storeSenderDomains.status })
+      .from(storeSenderDomains)
+      .where(eq(storeSenderDomains.storeId, storeId)),
+  );
+  return {
+    storeUrl,
+    senderAddress:
+      sender?.status === 'verified' ? `${DEFAULT_SENDER_LOCAL_PART}@${sender.domain}` : null,
+  };
 }
 
 /** Seconds between the worker's passes over pending domains ("we check every few minutes"). */

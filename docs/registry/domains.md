@@ -2,7 +2,7 @@
 
 # Module `domains`
 
-26 functions · calls into: config, core, db, stores
+27 functions · calls into: config, core, db, stores
 
 ### `addStoreDomain`
 
@@ -12,7 +12,7 @@ Adds a domain to the store: normalized and checked, kept to this store across th
 addStoreDomain(deps: DomainsDependencies, userId: string, storeId: string, input: string): Promise<StoreDomain>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:242`
+- **File:** `packages/core/src/modules/domains/service.ts:249`
 - **Param `deps`:** The domains service's dependencies.
 - **Param `userId`:** Who adds it (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -30,7 +30,7 @@ Checks every pending domain the worker still watches, across stores (P3-08a): th
 checkPendingDomains(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing'>, log: (message: string) => void = console.error): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:403`
+- **File:** `packages/core/src/modules/domains/service.ts:410`
 - **Param `deps`:** The domains service's dependencies.
 - **Param `log`:** Where failures go.
 - **Returns:** How many domains became active.
@@ -192,7 +192,7 @@ Lists the store's addresses: its free address, the primary one, and its own doma
 listStoreDomains(deps: Pick<DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'senderDns'>, userId: string, storeId: string): Promise<StoreDomainList>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:209`
+- **File:** `packages/core/src/modules/domains/service.ts:216`
 - **Param `deps`:** The database, the routing targets and the free address.
 - **Param `userId`:** Who asks (needs settings: view).
 - **Param `storeId`:** The store.
@@ -209,13 +209,13 @@ Lists the hosts the storefront serves for a store (ADR-0026): its free address a
 listStoreHosts(client: DatabaseClient, storeId: string, buildFreeHost: (subdomain: string) => string): Promise<StoreHostList>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:434`
+- **File:** `packages/core/src/modules/domains/service.ts:441`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `buildFreeHost`:** The store's free address host, from its subdomain.
 - **Returns:** The hosts, empty for a store not public.
 - **Calls:** [`db.runInPublicStoreContext`](db.md#runinpublicstorecontext)
-- **Called by:** [`online-store.publishStorefrontVersions`](online-store.md#publishstorefrontversions)
+- **Called by:** [`domains.readStoreMessageOrigin`](domains.md#readstoremessageorigin), [`online-store.publishStorefrontVersions`](online-store.md#publishstorefrontversions)
 
 ### `normalizeDomainHost`
 
@@ -264,6 +264,23 @@ readSenderDomain(primaryHost: string): string
 - **Calls:** —
 - **Called by:** [`domains.syncStoreSenderDomain`](domains.md#syncstoresenderdomain)
 
+### `readStoreMessageOrigin`
+
+Reads where a store's messages lead (its primary host, as shoppers reach it) and the address they come from (the store's own once its sender domain is verified, P4-02c).
+
+```ts
+readStoreMessageOrigin(client: DatabaseClient, storeId: string, buildStorefrontUrl: (subdomain: string) => string): Promise<StoreMessageOrigin | null>
+```
+
+- **File:** `packages/core/src/modules/domains/service.ts:490`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `buildStorefrontUrl`:** A free address's URL from its subdomain (its scheme and port).
+- **Returns:** The origin, or `null` for a store shoppers cannot see.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`domains.listStoreHosts`](domains.md#liststorehosts)
+- **Called by:** —
+- **See:** `listStoreHosts` — the primary host.
+
 ### `readStoreSenderDomain`
 
 Reads a store's sender domain in its transaction.
@@ -301,7 +318,7 @@ Removes a domain from the store, the platform's registry and the SSL provider; w
 removeStoreDomain(deps: Pick<DomainsDependencies, 'database' | 'ssl' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string, domainId: string): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:374`
+- **File:** `packages/core/src/modules/domains/service.ts:381`
 - **Param `deps`:** The database and the SSL provider.
 - **Param `userId`:** Who removes it (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -319,7 +336,7 @@ Makes an active domain the store's primary address, or the free address again (n
 setPrimaryStoreDomain(deps: Pick< DomainsDependencies, 'database' | 'routing' | 'buildFreeHost' | 'dns' | 'email' | 'senderDns' >, userId: string, storeId: string, domainId: string | null): Promise<StoreDomainList>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:320`
+- **File:** `packages/core/src/modules/domains/service.ts:327`
 - **Param `deps`:** The database, the routing targets and the free address.
 - **Param `userId`:** Who changes it (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -337,7 +354,7 @@ Starts the worker's domain checks: one pass now, then one every 3 minutes, over 
 startDomainChecker(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'ssl' | 'routing' | 'email' | 'senderDns'>, log: (message: string) => void = console.error): () => Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:477`
+- **File:** `packages/core/src/modules/domains/service.ts:532`
 - **Param `deps`:** The domains service's dependencies.
 - **Param `log`:** Where failures go.
 - **Returns:** Stops the checks, waiting for the pass in progress.
@@ -371,7 +388,7 @@ Checks a domain now ("Verify now"), and keeps the worker checking it for 7 more 
 verifyStoreDomain(deps: DomainsDependencies, userId: string, storeId: string, domainId: string): Promise<StoreDomain>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:293`
+- **File:** `packages/core/src/modules/domains/service.ts:300`
 - **Param `deps`:** The domains service's dependencies.
 - **Param `userId`:** Who asks (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -389,7 +406,7 @@ Checks the store's sender email records now ("Verify now" on the card), and keep
 verifyStoreSenderDomain(deps: Pick<DomainsDependencies, 'database' | 'dns' | 'email' | 'senderDns'>, userId: string, storeId: string): Promise<StoreSenderDomain>
 ```
 
-- **File:** `packages/core/src/modules/domains/service.ts:352`
+- **File:** `packages/core/src/modules/domains/service.ts:359`
 - **Param `deps`:** The domains service's dependencies.
 - **Param `userId`:** Who asks (needs settings: edit).
 - **Param `storeId`:** The store.

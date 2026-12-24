@@ -7,6 +7,8 @@
  */
 import type { TenantTransaction } from '@zkzok/db';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { listVariantSummaries, type VariantSummary } from '../catalog/index.ts';
+import { recordOutboxEvent } from '../events/index.ts';
 import { InventoryError } from './access.ts';
 import { inventoryLevels, locations, locationStores } from './schema.ts';
 
@@ -50,6 +52,14 @@ export async function reserveOrderStock(
     .orderBy(asc(locationStores.priority));
   const priority = new Map(selling.map((row, index) => [row.locationId, index]));
   const reservations: StockReservation[] = [];
+  const summaries = new Map(
+    (
+      await listVariantSummaries(
+        tx,
+        lines.map((line) => line.variantId),
+      )
+    ).map((variant) => [variant.id, variant]),
+  );
   const ordered = [...lines].sort((a, b) => a.variantId.localeCompare(b.variantId));
   for (const line of ordered) {
     const levels =
@@ -75,6 +85,7 @@ export async function reserveOrderStock(
             .orderBy(asc(inventoryLevels.locationId))
             .for('update');
     levels.sort((a, b) => (priority.get(a.locationId) ?? 0) - (priority.get(b.locationId) ?? 0));
+    const availableBefore = levels.reduce((sum, level) => sum + level.onHand - level.reserved, 0);
     let remaining = line.quantity;
     for (const level of levels) {
       const take = Math.min(remaining, level.onHand - level.reserved);
@@ -101,8 +112,46 @@ export async function reserveOrderStock(
       if (remaining === 0) break;
     }
     if (remaining > 0) throw new InventoryError('INSUFFICIENT_STOCK', line.variantId);
+    const variant = summaries.get(line.variantId);
+    if (variant) {
+      await recordLowStockCrossing(tx, storeId, variant, availableBefore, line.quantity);
+    }
   }
   return reservations;
+}
+
+/**
+ * Records `inventory.lowStock` when a sale takes a counted variant's stock for sale from above
+ * its alert level to at or below it (P4-09): once per crossing, never on each sale below.
+ *
+ * @param tx - The order's transaction.
+ * @param storeId - The store.
+ * @param variant - The variant, its title and alert level.
+ * @param before - The units for sale before the sale.
+ * @param sold - The units the sale takes.
+ * @returns Resolves once recorded (or nothing crossed).
+ */
+async function recordLowStockCrossing(
+  tx: TenantTransaction,
+  storeId: string,
+  variant: VariantSummary,
+  before: number,
+  sold: number,
+): Promise<void> {
+  const after = before - sold;
+  if (!variant.trackQuantity || before <= variant.lowStockThreshold) return;
+  if (after > variant.lowStockThreshold) return;
+  await recordOutboxEvent(tx, storeId, {
+    kind: 'inventory.lowStock',
+    payload: {
+      variantId: variant.id,
+      productId: variant.productId,
+      productTitle: variant.productTitle,
+      optionValues: variant.optionValues,
+      available: after,
+      threshold: variant.lowStockThreshold,
+    },
+  });
 }
 
 /**

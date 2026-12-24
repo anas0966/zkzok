@@ -4,6 +4,7 @@
  * them), logs each attempt masked, and refuses a recipient asked too often.
  * @module notifications
  */
+import type { MailSender } from '../mail/index.ts';
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import {
@@ -41,6 +42,8 @@ export interface NotificationRequest {
     readonly subject?: string;
     readonly html?: string;
     readonly whatsappTemplate?: WhatsappTemplateMessage;
+    readonly from?: MailSender | undefined;
+    readonly replyTo?: string | undefined;
   };
   /** At most this many sent messages of this purpose to this person, per store and window. */
   readonly limit?: { readonly count: number; readonly minutes: number };
