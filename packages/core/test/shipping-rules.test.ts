@@ -159,6 +159,14 @@ describe('selectShippingZone and listAvailableShippingRates', () => {
     expect(selectShippingZone(zones, { country: 'JO', region: 'JO-AM' })?.id).toBe('jordan');
     expect(selectShippingZone(zones, { country: 'EG', region: null })?.id).toBe('rest');
     expect(selectShippingZone(zones.slice(1), { country: 'EG', region: null })).toBeNull();
+    // A zone naming a country and one of its governorates serves that governorate only.
+    const mixed = {
+      id: 'mixed',
+      ...parseShippingZoneInput(buildZoneInput({ countries: ['JO'], regions: ['JO-AQ'] })),
+    };
+    expect(
+      selectShippingZone([mixed, ...zones.slice(0, 1)], { country: 'JO', region: 'JO-AM' })?.id,
+    ).toBe('rest');
   });
 
   it('keeps the rates whose condition and regions the order meets', () => {

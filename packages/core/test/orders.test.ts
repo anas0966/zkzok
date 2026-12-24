@@ -6,6 +6,7 @@ import { runInTenantContext } from '@zkzok/db';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readCart } from '../src/modules/cart/index.ts';
+import { productVariants, products } from '../src/modules/catalog/index.ts';
 import { saveStoreCheckoutSettings } from '../src/modules/checkout/index.ts';
 import {
   applyInventoryAdjustment,
@@ -155,6 +156,48 @@ describe('createOrder', () => {
     ]);
     expect(JSON.stringify(rows)).not.toContain(placed.trackingToken);
     expect(JSON.stringify(rows)).not.toContain(`"${readLastCode()}"`);
+  });
+
+  it('keeps the order as sold when the catalog changes after it (P4-12)', async () => {
+    const token = await fillCart([[shop.card, 1]]);
+    const placed = await createOrder(deps, shop.storeId, token, buildOrderInput());
+    const before = await readOrderByTrackingToken(deps, shop.storeId, placed.trackingToken);
+    /**
+     * Sets the gift card's price and its product's title, as the catalog would.
+     *
+     * @param price - The price (minor units), or `null` to keep it.
+     * @param title - The title, or `null` to keep it.
+     * @returns The price and title before.
+     */
+    const changeCard = (price: number | null, title: string | null) =>
+      runInTenantContext(client, { storeId: shop.storeId }, async (tx) => {
+        const [found] = await tx
+          .select({
+            price: productVariants.priceMinor,
+            productId: products.id,
+            title: products.title,
+          })
+          .from(productVariants)
+          .innerJoin(products, eq(products.id, productVariants.productId))
+          .where(eq(productVariants.id, shop.card));
+        if (!found) throw new Error('no gift card');
+        if (price !== null) {
+          await tx
+            .update(productVariants)
+            .set({ priceMinor: price })
+            .where(eq(productVariants.id, shop.card));
+        }
+        if (title !== null) {
+          await tx.update(products).set({ title }).where(eq(products.id, found.productId));
+        }
+        return found;
+      });
+    const kept = await changeCard(999_000, 'Renamed after the order');
+    const after = await readOrderByTrackingToken(deps, shop.storeId, placed.trackingToken);
+    expect(after.lines).toEqual(before.lines);
+    expect(after.totals).toEqual(before.totals);
+    expect(JSON.stringify(after)).not.toContain('Renamed after the order');
+    await changeCard(kept.price, kept.title);
   });
 
   it('numbers orders in turn and makes a transfer wait for its payment', async () => {

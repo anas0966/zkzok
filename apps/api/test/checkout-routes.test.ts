@@ -402,6 +402,44 @@ describe('the order routes (P4-05b)', () => {
     expect(wrong.statusCode).toBe(422);
     expect(wrong.json()).toEqual({ error: { code: 'code_invalid' } });
   });
+
+  it('drops any amount sent with an order, and limits code tries per address (P4-12)', async () => {
+    const { app, orders, consumeRateLimit } = buildCheckoutServer();
+    await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/orders`,
+      headers: { ...AUTH, 'x-cart-token': CART_TOKEN, 'x-client-address': '203.0.113.40' },
+      payload: {
+        ...ORDER,
+        total: 1,
+        subtotal: 1,
+        price: 1,
+        currency: 'USD',
+        lines: [{ variantId: VARIANT, quantity: 1, price: 1 }],
+        shippingAmount: 0,
+      },
+    });
+    expect(orders.createOrder).toHaveBeenCalledWith(
+      STORE,
+      CART_TOKEN,
+      { ...ORDER, customerToken: null },
+      {},
+    );
+    const confirm = () =>
+      app.inject({
+        method: 'POST',
+        url: `/checkout/v1/stores/${STORE}/order/confirm`,
+        headers: { ...AUTH, 'x-order-token': ORDER_TOKEN, 'x-client-address': '203.0.113.41' },
+        payload: { code: '000000' },
+      });
+    expect((await confirm()).statusCode).toBe(422);
+    expect((await confirm()).statusCode).toBe(422);
+    expect((await confirm()).statusCode).toBe(429);
+    expect(consumeRateLimit).toHaveBeenCalledWith(
+      expect.stringMatching(/^checkout-code:.*203\.0\.113\.41/u),
+      { window: 600, max: 20 },
+    );
+  });
 });
 
 describe('the account routes (P4-08c)', () => {

@@ -182,9 +182,11 @@ export function calculateFreeShippingProgress(input: {
 }): { readonly thresholdMinor: number; readonly remainingMinor: number } | null {
   if (input.marketCurrency !== input.storeCurrency) return null;
   const zone = selectShippingZone(input.zones, { country: input.country, region: null });
-  const thresholds = (zone?.rates ?? [])
-    .filter((rate) => rate.price === 0 && rate.minSubtotal !== null && rate.regions.length === 0)
-    .map((rate) => rate.minSubtotal ?? 0);
+  const thresholds = (zone?.rates ?? []).flatMap((rate) =>
+    rate.price === 0 && rate.minSubtotal !== null && rate.regions.length === 0
+      ? [rate.minSubtotal]
+      : [],
+  );
   if (thresholds.length === 0) return null;
   const thresholdMinor = Math.min(...thresholds);
   return { thresholdMinor, remainingMinor: Math.max(0, thresholdMinor - input.subtotalMinor) };

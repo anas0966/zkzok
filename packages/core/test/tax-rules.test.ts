@@ -26,6 +26,12 @@ function readRefusedField(input: Parameters<typeof parseTaxRegionInput>[0]): str
 }
 
 describe('parseTaxRegionInput', () => {
+  it('keeps a region sent without a registration number as none', () => {
+    expect(
+      parseTaxRegionInput({ country: 'JO', taxName: 'GST', rateBasisPoints: 1600 }),
+    ).toMatchObject({ registrationNumber: null });
+  });
+
   it('trims and upper-cases, and keeps an empty registration as none', () => {
     expect(
       parseTaxRegionInput({

@@ -224,6 +224,36 @@ describe('the reminder', () => {
     expect(await isCheckoutDue(other.checkout.id)).toBe(true);
   });
 
+  it('sends one reminder a day to a recipient however many carts name them (P4-12)', async () => {
+    const own = await createOrderShop();
+    const target = `target-${randomUUID().slice(0, 8)}@example.com`;
+    const ids: string[] = [];
+    for (let made = 0; made < 3; made += 1) {
+      const cartToken = await fillShopCart(own, [[own.card, 1]]);
+      await saveCartCheckoutContact(
+        DEPS,
+        own.storeId,
+        cartToken,
+        { email: target },
+        { locale: 'en' },
+      );
+    }
+    for (const row of await listShopCheckouts(own.storeId)) {
+      ids.push(row.id);
+      await ageCheckout(own.storeId, row.id, 2);
+      expect(await requestCartReminder(client, own.storeId, row.id)).toBe(true);
+    }
+    const before = mailed.filter((sent) => sent.to === target).length;
+    for (const delivery of await takeStoreDeliveries(CONSUMER, own.storeId)) {
+      await handleCartReminderEvent(MESSAGE_DEPS, delivery);
+    }
+    expect(mailed.filter((sent) => sent.to === target).length - before).toBe(1);
+    // Only the one sent shows its channel.
+    const channels = (await listShopCheckouts(own.storeId)).map((row) => row.reminderChannel);
+    expect(channels.filter((channel) => channel === 'email')).toHaveLength(1);
+    expect(ids).toHaveLength(3);
+  });
+
   it('keeps one store’s checkouts from another', async () => {
     const { checkout } = await startShopCheckout({ email: 'sara@example.com' });
     const elsewhere = await createOrderShop();

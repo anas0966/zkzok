@@ -78,6 +78,12 @@ const ORDER_EVENT_MESSAGES: Readonly<Record<string, CustomerMessage>> = {
   'order.refunded': 'orderRefunded',
 };
 
+/**
+ * One cart reminder a day per recipient and store (P4-12): anyone can type someone else's
+ * email or phone at a checkout, so many carts must not mean many reminders.
+ */
+const CART_REMINDER_LIMIT = { count: 1, minutes: 24 * 60 } as const;
+
 /** Each message's approved WhatsApp template (store name, order number, order link). */
 const WHATSAPP_TEMPLATES: Readonly<Record<CustomerMessage, string>> = {
   orderConfirmation: 'order_confirmed',
@@ -139,7 +145,8 @@ async function readMessageStore(
  * @param send.recipient - Their email or phone.
  * @param send.channels - The channels, in order.
  * @param send.message - The content.
- * @returns Resolves once sent, skipped or found sent.
+ * @param send.limit - The recipient's limit, when not the platform's.
+ * @returns Whether it went (now or for this event before); `false` when over the limit.
  * @throws What a failed send throws, to try again.
  */
 async function sendStoreMessageOnce(
@@ -150,17 +157,19 @@ async function sendStoreMessageOnce(
     readonly recipient: { readonly phone?: string; readonly email?: string };
     readonly channels: readonly NotificationChannelName[];
     readonly message: Parameters<typeof sendNotification>[1]['message'];
+    /** At most this many to the recipient per store and window; the platform's by default. */
+    readonly limit?: Parameters<typeof sendNotification>[1]['limit'];
   },
-): Promise<void> {
+): Promise<boolean> {
   const address = send.recipient.email ?? send.recipient.phone ?? '';
-  await runInTenantContext(deps.database, { storeId: delivery.storeId }, async (tx) => {
+  return runInTenantContext(deps.database, { storeId: delivery.storeId }, async (tx) => {
     const first = await reserveMessageDelivery(tx, {
       storeId: delivery.storeId,
       eventId: delivery.eventId,
       message: send.purpose,
       recipientHash: hashNotificationRecipient(`${send.channels.join('+')}:${address}`),
     });
-    if (!first) return;
+    if (!first) return true;
     try {
       await sendNotification(
         { client: deps.database, channels: deps.channels },
@@ -170,11 +179,14 @@ async function sendStoreMessageOnce(
           recipient: send.recipient,
           channels: send.channels,
           message: send.message,
+          ...(send.limit ? { limit: send.limit } : {}),
         },
       );
+      return true;
     } catch (error) {
       // Over the recipient's limit: nothing to try again.
       if (!(error instanceof NotificationLimitError)) throw error;
+      return false;
     }
   });
 }
@@ -446,9 +458,10 @@ export async function handleCartReminderEvent(
   const facts = buildCartReminderFacts(store, reminder);
   if (setting.emailEnabled && reminder.email) {
     const email = renderCartReminderEmail(facts, setting.texts[reminder.locale]);
-    await sendStoreMessageOnce(deps, delivery, {
+    const sent = await sendStoreMessageOnce(deps, delivery, {
       purpose: 'abandonedCheckout',
       recipient: { email: reminder.email },
+      limit: CART_REMINDER_LIMIT,
       channels: ['email'],
       message: {
         locale: reminder.locale,
@@ -460,12 +473,13 @@ export async function handleCartReminderEvent(
         replyTo: store.senderAddress ?? undefined,
       },
     });
-    await saveCartReminderChannel(deps.database, delivery.storeId, checkoutId, 'email');
+    if (sent) await saveCartReminderChannel(deps.database, delivery.storeId, checkoutId, 'email');
   }
   if (setting.whatsappEnabled && reminder.phone) {
-    await sendStoreMessageOnce(deps, delivery, {
+    const sent = await sendStoreMessageOnce(deps, delivery, {
       purpose: 'abandonedCheckout',
       recipient: { phone: reminder.phone },
+      limit: CART_REMINDER_LIMIT,
       channels: ['whatsapp', 'sms'],
       message: {
         locale: reminder.locale,
@@ -477,7 +491,9 @@ export async function handleCartReminderEvent(
         },
       },
     });
-    await saveCartReminderChannel(deps.database, delivery.storeId, checkoutId, 'whatsapp');
+    if (sent) {
+      await saveCartReminderChannel(deps.database, delivery.storeId, checkoutId, 'whatsapp');
+    }
   }
 }
 

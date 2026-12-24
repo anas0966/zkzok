@@ -29221,7 +29221,7 @@
       "name": "createMessageConsumers",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 493,
+      "line": 509,
       "signature": "(deps: MessageDependencies): OutboxConsumer[]",
       "summary": "Builds the worker's message consumers.",
       "params": [
@@ -29260,7 +29260,7 @@
       "name": "handleCartReminderEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 428,
+      "line": 440,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email and WhatsApp as the store left them on, unless they ordered meanwhile, the cart is gone, or they stopped the reminders. The first channel it reaches is kept for screen 63.",
       "params": [
@@ -29301,7 +29301,7 @@
       "name": "handleOrderMessageEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 227,
+      "line": 239,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an order event for its shopper: the message it means, on the channels the store left on, to the order's email and phone. A cash-on-delivery order waiting for its code is confirmed later (`order.confirmed`), so its placing sends nothing yet.",
       "params": [
@@ -29337,7 +29337,7 @@
       "name": "handleStaffAlertEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 348,
+      "line": 360,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an event for the store's people: a new order or low stock, by email to each member whose role reaches the area and who did not stop the alert, in the store's language.",
       "params": [

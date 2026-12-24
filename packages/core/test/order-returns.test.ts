@@ -3,6 +3,7 @@
 // refused (more than shipped, the wrong step, a location not the store's); refunds from lines,
 // shipping or an amount typed, up to what was paid; a member with a refund limit records it
 // awaiting approval, which only a member without one answers.
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   applyInventoryAdjustment,
@@ -296,6 +297,27 @@ describe('refunds', () => {
     });
     expect(whole).toMatchObject({ paymentStatus: 'refunded', refunded: order.totals.total });
     expect(whole.events.at(-1)).toMatchObject({ kind: 'refunded', note: 'The rest' });
+  });
+
+  it('refuses a refund that does not read, of a return not its own, or of more units than left (P4-12)', async () => {
+    const order = await placePaidOrder();
+    const shirt = order.lines.find((line) => line.variantId === shop.shirt);
+    const refuse = (input: Parameters<typeof createOrderRefund>[4]) =>
+      catchOrderError(createOrderRefund(client, owner, shop.storeId, order.id, input));
+    expect(await refuse({ amount: 100, method: 'card' as 'cash', reason: 'Card' })).toEqual([
+      'VALIDATION',
+      'method',
+    ]);
+    expect(
+      await refuse({ amount: 100, method: 'cash', reason: 'Other', returnId: randomUUID() }),
+    ).toEqual(['VALIDATION', 'returnId']);
+    expect(
+      await refuse({
+        lines: [{ orderLineId: shirt?.id ?? '', quantity: (shirt?.quantity ?? 1) + 1 }],
+        method: 'cash',
+        reason: 'Too many',
+      }),
+    ).toEqual(['VALIDATION', 'lines']);
   });
 
   it('keeps a limited member’s refund awaiting an answer from a member without a limit', async () => {
