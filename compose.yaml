@@ -106,7 +106,7 @@ services:
 
   # Signed resizing and format conversion of stored images (P2-03); Cloudflare Images at launch.
   imgproxy:
-    image: darthsim/imgproxy:v4.0.27
+    image: darthsim/imgproxy:v4.0.28
     environment:
       IMGPROXY_KEY: ${MEDIA_IMGPROXY_KEY:?set in .env}
       IMGPROXY_SALT: ${MEDIA_IMGPROXY_SALT:?set in .env}
