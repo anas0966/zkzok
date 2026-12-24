@@ -62,7 +62,7 @@
     "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
     "eslint-plugin-jsdoc": "65.9.1",
-    "globals": "^17.15.0",
+    "globals": "17.15.1",
     "jscpd": "5.4.4",
     "knip": "6.57.0",
     "lefthook": "2.3.3",
