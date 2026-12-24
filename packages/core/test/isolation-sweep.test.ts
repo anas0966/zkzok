@@ -45,7 +45,13 @@ import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/ind
 import { sendNotification } from '../src/modules/notifications/index.ts';
 import { saveShippingZone } from '../src/modules/shipping/index.ts';
 import { cartLines, carts } from '../src/modules/cart/index.ts';
-import { customerAddresses, customerNotes, customers } from '../src/modules/customers/index.ts';
+import {
+  customerAddresses,
+  customerNotes,
+  customerSessions,
+  customerSignInCodes,
+  customers,
+} from '../src/modules/customers/index.ts';
 import {
   orderAllocations,
   orderConfirmationCodes,
@@ -527,6 +533,17 @@ beforeAll(async () => {
     target.customerAddressId =
       (await tx.select({ id: customerAddresses.id }).from(customerAddresses).limit(1))[0]?.id ?? '';
     await tx.insert(customerNotes).values({ customerId: buyer?.id ?? '', storeId, body: 'Sweep' });
+    // The shopper's sign-in code and session (P4-08c): customer_sign_in_codes, customer_sessions.
+    const later = new Date(Date.now() + 600_000);
+    await tx
+      .insert(customerSignInCodes)
+      .values({ storeId, contactHash: 'sweep', codeHash: 'sweep', expiresAt: later });
+    await tx.insert(customerSessions).values({
+      tokenHash: `sweep-${crypto.randomUUID()}`,
+      customerId: buyer?.id ?? '',
+      storeId,
+      expiresAt: later,
+    });
   });
   // A tax region and the tax settings (P4-03d): store_tax_regions, store_tax_settings.
   const taxRegion = await saveStoreTaxRegion(client, tenantA.person.userId, storeId, null, {

@@ -42,6 +42,8 @@ const UNWATCHED_TABLES = [
   'customers',
   'customer_addresses',
   'customer_notes',
+  'customer_sign_in_codes',
+  'customer_sessions',
   'store_order_counters',
   'store_checkout_settings',
   'store_payment_settings',

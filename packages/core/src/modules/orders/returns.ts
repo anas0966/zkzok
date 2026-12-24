@@ -5,7 +5,12 @@
  * back more than shipped.
  * @module orders
  */
-import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
+import {
+  runInTenantContext,
+  type DatabaseClient,
+  type TenantContext,
+  type TenantTransaction,
+} from '@zkzok/db';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordOutboxEvent } from '../events/index.ts';
@@ -19,7 +24,7 @@ import {
 import { OrderError } from './errors.ts';
 import { MAX_RETURN_REASON_LENGTH, type OrderEventKind, type ReturnStatus } from './rules.ts';
 import { orderReturnLines, orderReturns, orders, storeOrderCounters } from './schema.ts';
-import { recordOrderEvent } from './timeline.ts';
+import { recordOrderEvent, type OrderActor } from './timeline.ts';
 
 /** Units of order lines, as the admin sends them for a return or a refund. */
 export const ORDER_PART_LINES = z
@@ -54,7 +59,7 @@ export function collectRequestedUnits(
  * change given it, and the order read again after.
  *
  * @param client - The database client.
- * @param context - The store's tenant context.
+ * @param context - The store's tenant context (a member's, or the store's alone for a shopper).
  * @param orderId - The order.
  * @param change - The change, given the transaction and the order as it stands.
  * @returns The order after the change.
@@ -62,7 +67,7 @@ export function collectRequestedUnits(
  */
 export async function runLockedOrderChange(
   client: DatabaseClient,
-  context: { readonly userId: string; readonly accountId: string; readonly storeId: string },
+  context: TenantContext,
   orderId: string,
   change: (tx: TenantTransaction, order: StoreOrder) => Promise<void>,
 ): Promise<StoreOrder> {
@@ -104,47 +109,89 @@ export async function createOrderReturn(
     throw new OrderError('VALIDATION', String(parsed.error.issues[0]?.path[0] ?? 'input'));
   }
   const context = await requireOrdersAccess(client, member.userId, storeId, 'edit');
-  return runLockedOrderChange(client, context, orderId, async (tx, order) => {
-    if (order.status !== 'confirmed' || order.fulfillmentStatus === 'unfulfilled') {
-      throw new OrderError('INVALID_STATE');
-    }
-    const requested = collectRequestedUnits(parsed.data.lines);
-    for (const [lineId, units] of requested) {
-      const line = order.lines.find((candidate) => candidate.id === lineId);
-      if (!line || units > line.fulfilledQuantity - line.returnedQuantity) {
-        throw new OrderError('VALIDATION', 'lines');
-      }
-    }
-    const [counter] = await tx
-      .update(storeOrderCounters)
-      .set({ lastReturnNumber: sql`${storeOrderCounters.lastReturnNumber} + 1` })
-      .where(eq(storeOrderCounters.storeId, storeId))
-      .returning({ number: storeOrderCounters.lastReturnNumber });
-    if (!counter) throw new Error('No return number was taken.');
-    const [created] = await tx
-      .insert(orderReturns)
-      .values({ orderId, storeId, number: counter.number, reason: parsed.data.reason })
-      .returning({ id: orderReturns.id });
-    if (!created) throw new Error('The return was not saved.');
-    await tx.insert(orderReturnLines).values(
-      [...requested].map(([orderLineId, quantity]) => ({
-        returnId: created.id,
-        orderLineId,
-        storeId,
-        quantity,
-      })),
-    );
-    await recordOrderEvent(tx, {
-      orderId,
-      storeId,
-      kind: 'returnCreated',
+  return runLockedOrderChange(client, context, orderId, (tx, order) =>
+    applyOrderReturn(tx, storeId, order, {
+      lines: parsed.data.lines,
+      reason: parsed.data.reason,
+      customerNote: null,
       actor: { type: 'member', ...member },
-      note: parsed.data.reason,
-    });
-    await recordOutboxEvent(tx, storeId, {
-      kind: 'order.returnCreated',
-      payload: { orderId, number: order.number, returnId: created.id },
-    });
+    }),
+  );
+}
+
+/**
+ * Writes a return of an order locked as it stands (the merchant's, or the shopper's request
+ * from their account): only shipped units not already in a return, the next return number,
+ * the timeline event and `order.returnCreated`.
+ *
+ * @param tx - The store's transaction, the order locked.
+ * @param storeId - The store.
+ * @param order - The order as it stands.
+ * @param input - The units per line, the reason, the shopper's note, and who asked.
+ * @param input.lines - The units per line.
+ * @param input.reason - The reason.
+ * @param input.customerNote - The shopper's note, if any.
+ * @param input.actor - Who records it.
+ * @returns Resolves once written.
+ * @throws OrderError `INVALID_STATE` (not confirmed, or nothing shipped); `VALIDATION`
+ *   (`lines`) for more than may come back.
+ */
+export async function applyOrderReturn(
+  tx: TenantTransaction,
+  storeId: string,
+  order: StoreOrder,
+  input: {
+    readonly lines: readonly { readonly orderLineId: string; readonly quantity: number }[];
+    readonly reason: string;
+    readonly customerNote: string | null;
+    readonly actor: OrderActor;
+  },
+): Promise<void> {
+  if (order.status !== 'confirmed' || order.fulfillmentStatus === 'unfulfilled') {
+    throw new OrderError('INVALID_STATE');
+  }
+  const requested = collectRequestedUnits(input.lines);
+  for (const [lineId, units] of requested) {
+    const line = order.lines.find((candidate) => candidate.id === lineId);
+    if (!line || units > line.fulfilledQuantity - line.returnedQuantity) {
+      throw new OrderError('VALIDATION', 'lines');
+    }
+  }
+  const [counter] = await tx
+    .update(storeOrderCounters)
+    .set({ lastReturnNumber: sql`${storeOrderCounters.lastReturnNumber} + 1` })
+    .where(eq(storeOrderCounters.storeId, storeId))
+    .returning({ number: storeOrderCounters.lastReturnNumber });
+  if (!counter) throw new Error('No return number was taken.');
+  const [created] = await tx
+    .insert(orderReturns)
+    .values({
+      orderId: order.id,
+      storeId,
+      number: counter.number,
+      reason: input.reason,
+      customerNote: input.customerNote,
+    })
+    .returning({ id: orderReturns.id });
+  if (!created) throw new Error('The return was not saved.');
+  await tx.insert(orderReturnLines).values(
+    [...requested].map(([orderLineId, quantity]) => ({
+      returnId: created.id,
+      orderLineId,
+      storeId,
+      quantity,
+    })),
+  );
+  await recordOrderEvent(tx, {
+    orderId: order.id,
+    storeId,
+    kind: 'returnCreated',
+    actor: input.actor,
+    note: input.reason,
+  });
+  await recordOutboxEvent(tx, storeId, {
+    kind: 'order.returnCreated',
+    payload: { orderId: order.id, number: order.number, returnId: created.id },
   });
 }
 

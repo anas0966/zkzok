@@ -15,6 +15,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -33,8 +34,8 @@ export const customers = pgTable(
       .references(() => stores.id, { onDelete: 'cascade' }),
     firstName: text('first_name').notNull(),
     lastName: text('last_name').notNull().default(''),
-    /** E.164; the store's key for a customer. */
-    phone: text('phone').notNull(),
+    /** E.164; the store's key for a customer. None for one who signed in by email only. */
+    phone: text('phone'),
     email: text('email'),
     marketingConsent: boolean('marketing_consent').notNull().default(false),
     locale: text('locale').$type<'ar' | 'en'>(),
@@ -109,6 +110,49 @@ export const customerNotes = pgTable(
   },
   (table) => [
     index('customer_notes_customer_idx').on(table.customerId),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/**
+ * A shopper's one-time sign-in code (P4-08c): one per store and contact (an email or a phone,
+ * kept only as a hash), with its own hash, tries and life.
+ */
+export const customerSignInCodes = pgTable(
+  'customer_sign_in_codes',
+  {
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => stores.id, { onDelete: 'cascade' }),
+    /** SHA-256 of the normalized email or phone. */
+    contactHash: text('contact_hash').notNull(),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.storeId, table.contactHash] }),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/**
+ * A shopper's signed-in session (P4-08c): the token lives only in the shopper's cookie, the
+ * server keeps its SHA-256.
+ */
+export const customerSessions = pgTable(
+  'customer_sessions',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    ...createCustomerRowColumns(),
+    /** "Keep me signed in": a lasting cookie, else one for the browser's session. */
+    persistent: boolean('persistent').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index('customer_sessions_customer_idx').on(table.customerId),
     ...createStoreScopedPolicies(table.storeId),
   ],
 ).enableRLS();

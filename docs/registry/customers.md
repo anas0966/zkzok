@@ -2,7 +2,7 @@
 
 # Module `customers`
 
-19 functions · calls into: core, db, notifications, stores
+29 functions · calls into: core, db, notifications, stores
 
 ### `addCustomerNote`
 
@@ -12,7 +12,7 @@ Writes a team note on a customer.
 addCustomerNote(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, body: string): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:547`
+- **File:** `packages/core/src/modules/customers/service.ts:572`
 - **Param `client`:** The database client.
 - **Param `member`:** Who writes it (needs customers: edit).
 - **Param `storeId`:** The store.
@@ -31,14 +31,14 @@ Deletes one of a customer's addresses; the oldest left becomes the default when 
 applyCustomerAddressDeletion(tx: TenantTransaction, customerId: string, addressId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:455`
+- **File:** `packages/core/src/modules/customers/service.ts:480`
 - **Param `tx`:** The store's transaction (the customer locked).
 - **Param `customerId`:** The customer.
 - **Param `addressId`:** The address.
 - **Returns:** Resolves once deleted.
 - **Throws:** CustomerError `NOT_FOUND` (an address not theirs).
 - **Calls:** —
-- **Called by:** [`customers.deleteCustomerAddress`](customers.md#deletecustomeraddress)
+- **Called by:** [`customers.deleteCustomerAddress`](customers.md#deletecustomeraddress), [`customers.deleteOwnCustomerAddress`](customers.md#deleteowncustomeraddress)
 
 ### `applyCustomerOrderTotals`
 
@@ -59,21 +59,58 @@ applyCustomerOrderTotals(tx: TenantTransaction, customerId: string, change: { re
 - **Calls:** —
 - **Called by:** [`orders.createOrder`](orders.md#createorder)
 
-### `collectStoreCustomer`
+### `collectOwnCustomer`
 
-Reads a customer with their addresses (the default first) and notes (newest first).
+Reads a customer with their addresses (the default first), without the team's notes: what the shopper's own account shows.
 
 ```ts
-collectStoreCustomer(tx: TenantTransaction, customerId: string): Promise<StoreCustomer>
+collectOwnCustomer(tx: TenantTransaction, customerId: string): Promise<OwnCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:228`
+- **File:** `packages/core/src/modules/customers/service.ts:233`
 - **Param `tx`:** The store's transaction.
 - **Param `customerId`:** The customer.
 - **Returns:** The customer.
 - **Throws:** CustomerError `NOT_FOUND`.
 - **Calls:** —
+- **Called by:** [`customers.collectStoreCustomer`](customers.md#collectstorecustomer)
+
+### `collectStoreCustomer`
+
+Reads a customer with their addresses (the default first) and the team's notes (newest first), as the admin shows them.
+
+```ts
+collectStoreCustomer(tx: TenantTransaction, customerId: string): Promise<StoreCustomer>
+```
+
+- **File:** `packages/core/src/modules/customers/service.ts:276`
+- **Param `tx`:** The store's transaction.
+- **Param `customerId`:** The customer.
+- **Returns:** The customer.
+- **Throws:** CustomerError `NOT_FOUND`.
+- **Calls:** [`customers.collectOwnCustomer`](customers.md#collectowncustomer)
 - **Called by:** [`customers.findStoreCustomer`](customers.md#findstorecustomer)
+- **See:** `collectOwnCustomer` — the customer without the notes.
+
+### `confirmCustomerSignIn`
+
+Signs a shopper in with their code (screen 32, step 2): the code is used once; a wrong one counts against its tries. The session is kept by its hash only.
+
+```ts
+confirmCustomerSignIn(deps: CustomerAccountDependencies, storeId: string, input: { readonly contact: string; readonly code: string; readonly remember: boolean }): Promise<CustomerSessionStarted>
+```
+
+- **File:** `packages/core/src/modules/customers/account.ts:265`
+- **Param `deps`:** The dependencies.
+- **Param `storeId`:** The store.
+- **Param `input`:** The email or phone, the code, and whether to stay signed in.
+- **Param `input.contact`:** The email or phone typed.
+- **Param `input.code`:** The code typed (Arabic digits accepted).
+- **Param `input.remember`:** "Keep me signed in on this device".
+- **Returns:** The session.
+- **Throws:** CustomerError `VALIDATION` (`contact`), `CODE_INVALID`, `CODE_EXPIRED`, `CODE_LOCKED`.
+- **Calls:** [`customers.parseSignInContact`](customers.md#parsesignincontact), [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.isConfirmationCodeMatch`](notifications.md#isconfirmationcodematch)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `createStoreCustomer`
 
@@ -83,7 +120,7 @@ Adds a customer by hand (screen 20's "Add customer"), with a first address if gi
 createStoreCustomer(client: DatabaseClient, member: CustomerMember, storeId: string, input: CustomerDetailsInput & { readonly address?: CustomerAddressInput | null }): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:345`
+- **File:** `packages/core/src/modules/customers/service.ts:370`
 - **Param `client`:** The database client.
 - **Param `member`:** Who adds them (needs customers: edit).
 - **Param `storeId`:** The store.
@@ -101,7 +138,7 @@ Deletes one of a customer's addresses from the admin.
 deleteCustomerAddress(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, addressId: string): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:523`
+- **File:** `packages/core/src/modules/customers/service.ts:548`
 - **Param `client`:** The database client.
 - **Param `member`:** Who deletes it (needs customers: edit).
 - **Param `storeId`:** The store.
@@ -112,6 +149,25 @@ deleteCustomerAddress(client: DatabaseClient, member: CustomerMember, storeId: s
 - **Calls:** [`customers.applyCustomerAddressDeletion`](customers.md#applycustomeraddressdeletion)
 - **Called by:** [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql)
 - **See:** `applyCustomerAddressDeletion` — the delete.
+
+### `deleteOwnCustomerAddress`
+
+Deletes one of the signed-in shopper's addresses (screen 35).
+
+```ts
+deleteOwnCustomerAddress(client: DatabaseClient, storeId: string, token: string, addressId: string): Promise<OwnCustomer>
+```
+
+- **File:** `packages/core/src/modules/customers/account.ts:442`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `token`:** The session token.
+- **Param `addressId`:** The address.
+- **Returns:** The customer.
+- **Throws:** CustomerError `FORBIDDEN`, `NOT_FOUND` (an address not theirs).
+- **Calls:** [`customers.applyCustomerAddressDeletion`](customers.md#applycustomeraddressdeletion)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `applyCustomerAddressDeletion` — the delete, shared with the admin.
 
 ### `findOrCreateOrderCustomer`
 
@@ -137,7 +193,7 @@ Reads one of the store's customers (screen 21).
 findStoreCustomer(client: DatabaseClient, userId: string, storeId: string, customerId: string): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:282`
+- **File:** `packages/core/src/modules/customers/service.ts:307`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs customers: view).
 - **Param `storeId`:** The store.
@@ -155,7 +211,7 @@ Tells whether two addresses are the same place (names and case aside), so an ord
 isSameCustomerAddress(a: CustomerAddress, b: CustomerAddress): boolean
 ```
 
-- **File:** `packages/core/src/modules/customers/rules.ts:231`
+- **File:** `packages/core/src/modules/customers/rules.ts:233`
 - **Param `a`:** One address.
 - **Param `b`:** The other.
 - **Returns:** Whether they are the same.
@@ -170,7 +226,7 @@ Lists the store's customers (screen 20): searched, sorted, a page at a time, wit
 listStoreCustomers(client: DatabaseClient, userId: string, storeId: string, query: CustomerListQuery = {}): Promise<CustomerListPage>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:165`
+- **File:** `packages/core/src/modules/customers/service.ts:166`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs customers: view).
 - **Param `storeId`:** The store.
@@ -200,18 +256,18 @@ parseCustomerAddress(input: CustomerAddressInput, fields: { readonly company?: F
 
 ### `parseCustomerDetails`
 
-Checks a customer's details: a name, a phone (the store's key for them), an optional email, consent to marketing and a language.
+Checks a customer's details: a name, a phone (the store's key for them) or at least an email, consent to marketing and a language.
 
 ```ts
 parseCustomerDetails(input: CustomerDetailsInput): CustomerDetails
 ```
 
-- **File:** `packages/core/src/modules/customers/rules.ts:206`
+- **File:** `packages/core/src/modules/customers/rules.ts:207`
 - **Param `input`:** The form's details.
 - **Returns:** The details.
 - **Throws:** CustomerError `VALIDATION` naming the field.
 - **Calls:** [`customers.parseCustomerEmail`](customers.md#parsecustomeremail), [`customers.parseCustomerPhone`](customers.md#parsecustomerphone), [`customers.readOptionalCustomerText`](customers.md#readoptionalcustomertext)
-- **Called by:** [`customers.createStoreCustomer`](customers.md#createstorecustomer), [`customers.updateStoreCustomer`](customers.md#updatestorecustomer)
+- **Called by:** [`customers.createStoreCustomer`](customers.md#createstorecustomer), [`customers.saveOwnCustomerDetails`](customers.md#saveowncustomerdetails), [`customers.updateStoreCustomer`](customers.md#updatestorecustomer)
 
 ### `parseCustomerEmail`
 
@@ -226,7 +282,7 @@ parseCustomerEmail(value: string | null | undefined): string | null
 - **Returns:** The address, or `null` when empty.
 - **Throws:** CustomerError `VALIDATION` (`email`) for one that is not an address.
 - **Calls:** [`customers.readOptionalCustomerText`](customers.md#readoptionalcustomertext)
-- **Called by:** [`customers.parseCustomerDetails`](customers.md#parsecustomerdetails)
+- **Called by:** [`customers.parseCustomerDetails`](customers.md#parsecustomerdetails), [`customers.parseSignInContact`](customers.md#parsesignincontact)
 
 ### `parseCustomerPhone`
 
@@ -241,7 +297,38 @@ parseCustomerPhone(value: string | null | undefined): string | null
 - **Returns:** The number, or `null` when empty.
 - **Throws:** CustomerError `VALIDATION` (`phone`) for one that is not a number.
 - **Calls:** [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber)
-- **Called by:** [`customers.parseCustomerAddress`](customers.md#parsecustomeraddress), [`customers.parseCustomerDetails`](customers.md#parsecustomerdetails)
+- **Called by:** [`customers.parseCustomerAddress`](customers.md#parsecustomeraddress), [`customers.parseCustomerDetails`](customers.md#parsecustomerdetails), [`customers.parseSignInContact`](customers.md#parsesignincontact)
+
+### `parseSignInContact`
+
+Reads what the shopper typed as their email or phone.
+
+```ts
+parseSignInContact(text: string): SignInContact
+```
+
+- **File:** `packages/core/src/modules/customers/account.ts:77`
+- **Param `text`:** The email or phone.
+- **Returns:** The contact.
+- **Throws:** CustomerError `VALIDATION` (`contact`).
+- **Calls:** [`customers.parseCustomerEmail`](customers.md#parsecustomeremail), [`customers.parseCustomerPhone`](customers.md#parsecustomerphone)
+- **Called by:** [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode)
+
+### `readCustomerSession`
+
+Reads the customer of a session token, if it is the store's and still alive.
+
+```ts
+readCustomerSession(client: DatabaseClient, storeId: string, token: string): Promise<string | null>
+```
+
+- **File:** `packages/core/src/modules/customers/account.ts:317`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `token`:** The token from the shopper's cookie.
+- **Returns:** The customer's id, or `null`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
 ### `readOptionalCustomerText`
 
@@ -260,6 +347,23 @@ readOptionalCustomerText(value: string | null | undefined, field: string, max = 
 - **Calls:** —
 - **Called by:** [`customers.addCustomerNote`](customers.md#addcustomernote), [`customers.parseCustomerAddress`](customers.md#parsecustomeraddress), [`customers.parseCustomerDetails`](customers.md#parsecustomerdetails), [`customers.parseCustomerEmail`](customers.md#parsecustomeremail), [`customers.writeCustomerAddress`](customers.md#writecustomeraddress)
 
+### `readOwnCustomer`
+
+Reads the signed-in shopper as a customer (screens 33, 35).
+
+```ts
+readOwnCustomer(client: DatabaseClient, storeId: string, token: string): Promise<OwnCustomer>
+```
+
+- **File:** `packages/core/src/modules/customers/account.ts:396`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `token`:** The session token.
+- **Returns:** The customer with their addresses (their notes are the team's, left out).
+- **Throws:** CustomerError `FORBIDDEN` for no live session.
+- **Calls:** —
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
 ### `registerCustomersGraphql`
 
 Adds the customers' queries and mutations to the schema.
@@ -273,6 +377,22 @@ registerCustomersGraphql(): void
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`customers.addCustomerNote`](customers.md#addcustomernote), [`customers.createStoreCustomer`](customers.md#createstorecustomer), [`customers.deleteCustomerAddress`](customers.md#deletecustomeraddress), [`customers.findStoreCustomer`](customers.md#findstorecustomer), [`customers.listStoreCustomers`](customers.md#liststorecustomers), [`customers.saveCustomerAddress`](customers.md#savecustomeraddress), [`customers.updateStoreCustomer`](customers.md#updatestorecustomer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
+### `revokeCustomerSession`
+
+Revokes a session (signing out).
+
+```ts
+revokeCustomerSession(client: DatabaseClient, storeId: string, token: string): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/customers/account.ts:345`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `token`:** The token from the shopper's cookie.
+- **Returns:** Resolves once ended (also for an unknown token).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
 ### `saveCustomerAddress`
 
 Saves one of a customer's addresses from the admin.
@@ -281,7 +401,7 @@ Saves one of a customer's addresses from the admin.
 saveCustomerAddress(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:494`
+- **File:** `packages/core/src/modules/customers/service.ts:519`
 - **Param `client`:** The database client.
 - **Param `member`:** Who saves it (needs customers: edit).
 - **Param `storeId`:** The store.
@@ -294,6 +414,64 @@ saveCustomerAddress(client: DatabaseClient, member: CustomerMember, storeId: str
 - **Called by:** [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql)
 - **See:** `writeCustomerAddress` — the write.
 
+### `saveOwnCustomerAddress`
+
+Saves one of the signed-in shopper's addresses (screen 35).
+
+```ts
+saveOwnCustomerAddress(client: DatabaseClient, storeId: string, token: string, addressId: string | null, input: CustomerAddressWrite): Promise<OwnCustomer>
+```
+
+- **File:** `packages/core/src/modules/customers/account.ts:416`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `token`:** The session token.
+- **Param `addressId`:** The address to change, or `null` to add one.
+- **Param `input`:** The label, the address, and whether it is the default.
+- **Returns:** The customer.
+- **Throws:** CustomerError `FORBIDDEN`, `NOT_FOUND` (an address not theirs), `VALIDATION`.
+- **Calls:** [`customers.writeCustomerAddress`](customers.md#writecustomeraddress)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `writeCustomerAddress` — the write, shared with the admin.
+
+### `saveOwnCustomerDetails`
+
+Saves the signed-in shopper's name, language and marketing consent (screen 35); their phone and email stay as they signed in with.
+
+```ts
+saveOwnCustomerDetails(client: DatabaseClient, storeId: string, token: string, input: Pick<CustomerDetailsInput, 'firstName' | 'lastName' | 'locale' | 'marketingConsent'>): Promise<OwnCustomer>
+```
+
+- **File:** `packages/core/src/modules/customers/account.ts:465`
+- **Param `client`:** The database client.
+- **Param `storeId`:** The store.
+- **Param `token`:** The session token.
+- **Param `input`:** The name, the language and the consent.
+- **Returns:** The customer.
+- **Throws:** CustomerError `FORBIDDEN`, `VALIDATION` naming the field.
+- **Calls:** [`customers.parseCustomerDetails`](customers.md#parsecustomerdetails)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `parseCustomerDetails` — the same checks as the admin's.
+
+### `sendCustomerSignInCode`
+
+Sends a sign-in code (screen 32, step 1): by email, or by WhatsApp then SMS. The answer is the same whether or not the store has a customer with that contact.
+
+```ts
+sendCustomerSignInCode(deps: CustomerAccountDependencies, storeId: string, input: { readonly contact: string; readonly locale: 'ar' | 'en' }): Promise<SignInCodeSent>
+```
+
+- **File:** `packages/core/src/modules/customers/account.ts:132`
+- **Param `deps`:** The dependencies.
+- **Param `storeId`:** The store.
+- **Param `input`:** The email or phone, and the shopper's language.
+- **Param `input.contact`:** The email or phone typed.
+- **Param `input.locale`:** The language of the message.
+- **Returns:** Where it went and when another may be asked for.
+- **Throws:** CustomerError `VALIDATION` (`contact`), `TOO_SOON`, `LIMIT_REACHED`, `SEND_FAILED`.
+- **Calls:** [`customers.parseSignInContact`](customers.md#parsesignincontact), [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.createConfirmationCode`](notifications.md#createconfirmationcode), [`notifications.hashConfirmationCode`](notifications.md#hashconfirmationcode), [`notifications.maskEmailAddress`](notifications.md#maskemailaddress), [`notifications.maskPhoneNumber`](notifications.md#maskphonenumber), [`notifications.sendNotification`](notifications.md#sendnotification)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
 ### `updateStoreCustomer`
 
 Changes a customer's details.
@@ -302,7 +480,7 @@ Changes a customer's details.
 updateStoreCustomer(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, input: CustomerDetailsInput): Promise<StoreCustomer>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:379`
+- **File:** `packages/core/src/modules/customers/service.ts:404`
 - **Param `client`:** The database client.
 - **Param `member`:** Who changes them (needs customers: edit).
 - **Param `storeId`:** The store.
@@ -321,7 +499,7 @@ Saves one of a customer's addresses, new or changed: the default one stays alone
 writeCustomerAddress(tx: TenantTransaction, storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/customers/service.ts:410`
+- **File:** `packages/core/src/modules/customers/service.ts:435`
 - **Param `tx`:** The store's transaction (the customer locked).
 - **Param `storeId`:** The store.
 - **Param `customerId`:** The customer.
@@ -330,4 +508,4 @@ writeCustomerAddress(tx: TenantTransaction, storeId: string, customerId: string,
 - **Returns:** Resolves once saved.
 - **Throws:** CustomerError `NOT_FOUND` (an address not theirs), `VALIDATION` naming the field (`addresses` when they have the most already).
 - **Calls:** [`customers.parseCustomerAddress`](customers.md#parsecustomeraddress), [`customers.readOptionalCustomerText`](customers.md#readoptionalcustomertext)
-- **Called by:** [`customers.saveCustomerAddress`](customers.md#savecustomeraddress)
+- **Called by:** [`customers.saveCustomerAddress`](customers.md#savecustomeraddress), [`customers.saveOwnCustomerAddress`](customers.md#saveowncustomeraddress)

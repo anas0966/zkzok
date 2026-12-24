@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import { expect } from 'vitest';
 import { createLocalFieldCipher } from '../src/field-cipher.ts';
 import { addCartLine } from '../src/modules/cart/index.ts';
+import { CustomerError } from '../src/modules/customers/index.ts';
 import { saveStorePaymentSettings, saveStoreTaxRegion } from '../src/modules/checkout/index.ts';
 import { inventoryLevels } from '../src/modules/inventory/index.ts';
 import type {
@@ -68,6 +69,24 @@ export async function catchOrderError(
     throw error;
   }
   throw new Error('expected an OrderError');
+}
+
+/**
+ * Runs a customers call and returns the refusal's code and field (P4-08).
+ *
+ * @param work - The call.
+ * @returns The code and field.
+ */
+export async function catchCustomerError(
+  work: Promise<unknown>,
+): Promise<[string, string | undefined]> {
+  try {
+    await work;
+  } catch (error) {
+    if (error instanceof CustomerError) return [error.code, error.field];
+    throw error;
+  }
+  throw new Error('expected a CustomerError');
 }
 
 /**

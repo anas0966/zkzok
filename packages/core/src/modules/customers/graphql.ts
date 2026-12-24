@@ -37,7 +37,7 @@ const CustomerListItemType = builder.objectRef<CustomerListItem>('CustomerListIt
     id: t.exposeID('id'),
     firstName: t.exposeString('firstName'),
     lastName: t.exposeString('lastName'),
-    phone: t.exposeString('phone'),
+    phone: t.exposeString('phone', { nullable: true }),
     email: t.exposeString('email', { nullable: true }),
     city: t.exposeString('city', { nullable: true }),
     country: t.exposeString('country', { nullable: true }),
@@ -108,7 +108,7 @@ const StoreCustomerType = builder.objectRef<StoreCustomer>('StoreCustomer').impl
     id: t.exposeID('id'),
     firstName: t.exposeString('firstName'),
     lastName: t.exposeString('lastName'),
-    phone: t.exposeString('phone'),
+    phone: t.exposeString('phone', { nullable: true }),
     email: t.exposeString('email', { nullable: true }),
     locale: t.exposeString('locale', { nullable: true }),
     ordersCount: t.exposeInt('ordersCount'),
@@ -140,7 +140,7 @@ const CustomerInputType = builder.inputType('CustomerInput', {
   fields: (t) => ({
     firstName: t.string({ required: true }),
     lastName: t.string(),
-    phone: t.string({ required: true }),
+    phone: t.string(),
     email: t.string(),
     marketingConsent: t.boolean(),
     locale: t.string(),
@@ -290,11 +290,7 @@ export function registerCustomersGraphql(): void {
               storeId,
               customerId,
               addressId ?? null,
-              input as {
-                label?: string | null;
-                address: CustomerAddressInput;
-                isDefault?: boolean | null;
-              },
+              input,
             ),
           buildCustomerAudit('customer.updated'),
         ),

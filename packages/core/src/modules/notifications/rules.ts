@@ -3,7 +3,7 @@
  * typed turned into E.164, and recipients masked for the log and hashed for the limits.
  * @module notifications
  */
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { convertEasternDigits } from '../stores/money.ts';
 
 /** The channels a notification can go through, in no particular order. */
@@ -11,7 +11,7 @@ export const NOTIFICATION_CHANNEL_NAMES = ['whatsapp', 'sms', 'email'] as const;
 export type NotificationChannelName = (typeof NOTIFICATION_CHANNEL_NAMES)[number];
 
 /** Why a notification is sent; each later task adds its own (order updates, abandoned carts). */
-export const NOTIFICATION_PURPOSES = ['codConfirmation'] as const;
+export const NOTIFICATION_PURPOSES = ['codConfirmation', 'customerSignIn'] as const;
 export type NotificationPurpose = (typeof NOTIFICATION_PURPOSES)[number];
 
 /** E.164: a plus, a country code that does not start with 0, 8 to 15 digits in all. */
@@ -62,4 +62,49 @@ export function maskEmailAddress(email: string): string {
  */
 export function hashNotificationRecipient(recipient: string): string {
   return createHash('sha256').update(recipient.trim().toLowerCase()).digest('hex');
+}
+
+/**
+ * Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shopper's
+ * sign-in code).
+ *
+ * @returns The code, sent to the shopper and never kept.
+ */
+export function createConfirmationCode(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, '0');
+}
+
+/**
+ * Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact), under the
+ * server's key.
+ *
+ * @param key - The server's code key.
+ * @param subject - What the code is for (an order's id, a sign-in's contact).
+ * @param code - The code (Arabic digits accepted).
+ * @returns The HMAC in hex.
+ */
+export function hashConfirmationCode(key: Buffer, subject: string, code: string): string {
+  return createHmac('sha256', key)
+    .update(`${subject}:${convertEasternDigits(code.trim())}`)
+    .digest('hex');
+}
+
+/**
+ * Tells, in constant time, whether a typed code is the one kept.
+ *
+ * @param key - The server's code key.
+ * @param subject - What the code is for (an order's id, a sign-in's contact).
+ * @param code - The typed code.
+ * @param hash - The kept HMAC.
+ * @returns Whether they match.
+ */
+export function isConfirmationCodeMatch(
+  key: Buffer,
+  subject: string,
+  code: string,
+  hash: string,
+): boolean {
+  const typed = Buffer.from(hashConfirmationCode(key, subject, code), 'hex');
+  const kept = Buffer.from(hash, 'hex');
+  return typed.length === kept.length && timingSafeEqual(typed, kept);
 }

@@ -15,6 +15,7 @@
     "./checkout": "./src/modules/checkout/index.ts",
     "./checkout/rules": "./src/modules/checkout/rules.ts",
     "./checkout/tax-rules": "./src/modules/checkout/tax-rules.ts",
+    "./customers": "./src/modules/customers/index.ts",
     "./shipping": "./src/modules/shipping/index.ts",
     "./shipping/rules": "./src/modules/shipping/rules.ts",
     "./field-cipher": "./src/field-cipher.ts",

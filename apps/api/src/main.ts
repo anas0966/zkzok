@@ -38,9 +38,22 @@ import {
   confirmOrderWithCode,
   createOrder,
   createOrderKeys,
+  listCustomerOrders,
+  readCustomerOrder,
   readOrderByTrackingToken,
+  requestCustomerOrderReturn,
   sendOrderConfirmationCode,
 } from '@zkzok/core/orders';
+import {
+  confirmCustomerSignIn,
+  deleteOwnCustomerAddress,
+  readCustomerSession,
+  readOwnCustomer,
+  revokeCustomerSession,
+  saveOwnCustomerAddress,
+  saveOwnCustomerDetails,
+  sendCustomerSignInCode,
+} from '@zkzok/core/customers';
 import { readMediaConfig } from '@zkzok/core/media';
 import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
 import { buildServer } from './server.ts';
@@ -180,6 +193,22 @@ export async function startApiServer(
               sendOrderConfirmationCode: (...args) =>
                 sendOrderConfirmationCode(orderDependencies, ...args),
               confirmOrderWithCode: (...args) => confirmOrderWithCode(orderDependencies, ...args),
+            },
+            // The shopper's account (P4-08c): its code goes by the order code's channels.
+            account: {
+              sendCustomerSignInCode: (...args) =>
+                sendCustomerSignInCode(orderDependencies, ...args),
+              confirmCustomerSignIn: (...args) => confirmCustomerSignIn(orderDependencies, ...args),
+              readCustomerSession: (...args) => readCustomerSession(database, ...args),
+              revokeCustomerSession: (...args) => revokeCustomerSession(database, ...args),
+              readOwnCustomer: (...args) => readOwnCustomer(database, ...args),
+              saveOwnCustomerDetails: (...args) => saveOwnCustomerDetails(database, ...args),
+              saveOwnCustomerAddress: (...args) => saveOwnCustomerAddress(database, ...args),
+              deleteOwnCustomerAddress: (...args) => deleteOwnCustomerAddress(database, ...args),
+              listCustomerOrders: (...args) => listCustomerOrders(database, ...args),
+              readCustomerOrder: (...args) => readCustomerOrder(database, ...args),
+              requestCustomerOrderReturn: (...args) =>
+                requestCustomerOrderReturn(database, ...args),
             },
             consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
           },

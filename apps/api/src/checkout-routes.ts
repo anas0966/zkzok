@@ -24,8 +24,16 @@ import {
   type readOrderByTrackingToken,
   type sendOrderConfirmationCode,
 } from '@zkzok/core/orders';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { CustomerError } from '@zkzok/core/customers';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { registerAccountRoutes, type AccountServices } from './account-routes.ts';
 import { z } from 'zod';
+import {
+  checkCheckoutLimit,
+  readCheckoutInput,
+  type CheckoutRequest,
+  type WithoutDependencies,
+} from './checkout-input.ts';
 import type { RateLimitDecision, RateLimitRule } from './rate-limit.ts';
 import { isStorefrontTokenValid } from './storefront-routes.ts';
 
@@ -46,11 +54,6 @@ const ORDER_WRITES: RateLimitRule = { window: 600, max: 10 };
 
 /** Codes typed per store and shopper address: 20 in 10 minutes (each code allows 5). */
 const CODE_TRIES: RateLimitRule = { window: 600, max: 20 };
-
-/** Drops the first argument (the dependencies) of a service. */
-type WithoutDependencies<F> = F extends (dependencies: never, ...rest: infer A) => infer R
-  ? (...args: A) => R
-  : never;
 
 /** The cart's services, with their dependencies already given. */
 export interface CartServices {
@@ -76,6 +79,8 @@ export interface CheckoutRoutesDependencies {
   readonly token: string;
   readonly cart: CartServices;
   readonly orders: OrderServices;
+  /** The shopper's account (P4-08c). */
+  readonly account: AccountServices;
   /** Counts a write; every write is counted. */
   readonly consumeRateLimit: (key: string, rule: RateLimitRule) => Promise<RateLimitDecision>;
 }
@@ -146,6 +151,20 @@ const CART_ERROR_STATUS = {
   LIMIT_REACHED: 409,
 } as const;
 
+/** The statuses of the account's refusals (P4-08c); a session that is not live is 401. */
+const CUSTOMER_ERROR_STATUS = {
+  NOT_FOUND: 404,
+  FORBIDDEN: 401,
+  INVALID_STATE: 409,
+  VALIDATION: 400,
+  TOO_SOON: 429,
+  LIMIT_REACHED: 429,
+  SEND_FAILED: 503,
+  CODE_INVALID: 422,
+  CODE_EXPIRED: 422,
+  CODE_LOCKED: 422,
+} as const;
+
 /** The statuses of the orders' refusals. */
 const ORDER_ERROR_STATUS = {
   NOT_FOUND: 404,
@@ -165,32 +184,6 @@ const ORDER_ERROR_STATUS = {
   LIMIT_REACHED: 429,
   SEND_FAILED: 503,
 } as const;
-
-/** A request's path parameters. */
-interface CheckoutRequest {
-  Params: { storeId: string; variantId?: string };
-  Querystring: Record<string, string | undefined>;
-}
-
-/**
- * Reads a request part or answers 400 naming the first field at fault.
- *
- * @param schema - The part's schema.
- * @param value - The part.
- * @param reply - The reply, for the refusal.
- * @returns The parsed part, or `null` once refused.
- */
-async function readCheckoutInput<T extends z.ZodType>(
-  schema: T,
-  value: unknown,
-  reply: FastifyReply,
-): Promise<z.output<T> | null> {
-  const parsed = schema.safeParse(value ?? {});
-  if (parsed.success) return parsed.data;
-  const field = String(parsed.error.issues[0]?.path[0] ?? 'body');
-  await reply.code(400).send({ error: { code: 'validation', field } });
-  return null;
-}
 
 /**
  * Reads the shopper's language and market from the query, without the absent ones.
@@ -233,49 +226,33 @@ function readOrderToken(request: FastifyRequest): string {
 }
 
 /**
- * Counts a request against a stricter limit of its own, answering 429 when it is spent.
+ * Reads the status of a refusal of the cart, the orders or the account.
  *
- * @param request - The request (its store and shopper address).
- * @param reply - The reply, for the refusal.
- * @param consume - The limiter.
- * @param name - The limit's name.
- * @param rule - The limit.
- * @returns Whether the request may go on.
+ * @param error - What was thrown.
+ * @returns The status, or `null` for an error none of them refused with.
  */
-async function checkCheckoutLimit(
-  request: FastifyRequest<CheckoutRequest>,
-  reply: FastifyReply,
-  consume: CheckoutRoutesDependencies['consumeRateLimit'],
-  name: string,
-  rule: RateLimitRule,
-): Promise<boolean> {
-  const address = request.headers['x-client-address'];
-  const decision = await consume(
-    `${name}:${request.params.storeId}:${typeof address === 'string' ? address.slice(0, 64) : 'unknown'}`,
-    rule,
-  );
-  if (decision.allowed) return true;
-  await reply
-    .code(429)
-    .header('retry-after', String(decision.retryAfter ?? rule.window))
-    .send({ error: { code: 'rate_limited' } });
-  return false;
+function readCheckoutErrorStatus(error: unknown): number | null {
+  if (error instanceof CartError) return CART_ERROR_STATUS[error.code];
+  if (error instanceof OrderError) return ORDER_ERROR_STATUS[error.code];
+  if (error instanceof CustomerError) return CUSTOMER_ERROR_STATUS[error.code];
+  return null;
 }
 
 /**
  * Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a
  * line's quantity, save the note, estimate shipping (P4-04); quote the checkout, place an
- * order, read it, send its code again and confirm it (P4-05). Every request needs the Worker's
+ * order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's
  * token (401 before any service); every write counts against the store and shopper address.
  *
  * @param app - The Fastify server.
  * @param dependencies - The token, the cart's and orders' services and the limiter.
  * @returns Nothing; the routes are registered in their own scope.
  * @see isStorefrontTokenValid - the token check.
+ * @see registerAccountRoutes - the shopper's account routes.
  */
 export function registerCheckoutRoutes(
   app: FastifyInstance,
-  { token, cart, orders, consumeRateLimit }: CheckoutRoutesDependencies,
+  { token, cart, orders, account, consumeRateLimit }: CheckoutRoutesDependencies,
 ): void {
   void app.register(
     (scope, _options, done) => {
@@ -303,21 +280,24 @@ export function registerCheckoutRoutes(
         next(null, payload);
       });
       scope.setErrorHandler((error, request, reply) => {
-        if (error instanceof CartError || error instanceof OrderError) {
-          const status =
-            error instanceof CartError
-              ? CART_ERROR_STATUS[error.code]
-              : ORDER_ERROR_STATUS[error.code];
+        const status = readCheckoutErrorStatus(error);
+        if (status !== null) {
+          const known = error as CartError | OrderError | CustomerError;
+          // A customer refused for no live session reads as signed out.
+          const code =
+            known instanceof CustomerError && known.code === 'FORBIDDEN'
+              ? 'signed_out'
+              : known.code.toLowerCase();
           return reply.code(status).send({
             error: {
-              code: error.code.toLowerCase(),
-              ...(error.field ? { field: error.field } : {}),
+              code,
+              ...(known.field ? { field: known.field } : {}),
             },
           });
         }
-        const status = (error as { statusCode?: number }).statusCode ?? 500;
-        if (status < 500) {
-          return reply.code(status).send({ error: { code: 'bad_request' } });
+        const given = (error as { statusCode?: number }).statusCode ?? 500;
+        if (given < 500) {
+          return reply.code(given).send({ error: { code: 'bad_request' } });
         }
         request.log.error({ err: error }, 'checkout request failed');
         return reply.code(500).send({ error: { code: 'internal_error', requestId: request.id } });
@@ -490,6 +470,7 @@ export function registerCheckoutRoutes(
           return reply.send({ status });
         },
       );
+      registerAccountRoutes(scope, account, consumeRateLimit);
       done();
     },
     { prefix: CHECKOUT_PREFIX },

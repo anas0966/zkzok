@@ -1,9 +1,11 @@
 // The checkout's routes (docs/tasks/P4-04-cart.md, P4-04a; ADR-0027): the Worker's token, the
 // cart's token from its header, refusals mapped to statuses, a write limit per store and
-// shopper address, small bodies, and no caching.
+// shopper address, small bodies, and no caching; the shopper's account (P4-08c).
 import { CartError } from '@zkzok/core/cart';
+import { CustomerError } from '@zkzok/core/customers';
 import { OrderError } from '@zkzok/core/orders';
 import { describe, expect, it, vi } from 'vitest';
+import type { AccountServices } from '../src/account-routes.ts';
 import type { CartServices, OrderServices } from '../src/checkout-routes.ts';
 import { readApiConfig } from '../src/config.ts';
 import { buildServer } from '../src/server.ts';
@@ -13,6 +15,8 @@ const STORE = '01a28069-8da3-74ed-bb1d-28ca6d8faf66';
 const VARIANT = '01a28069-8da3-74ed-bb1d-28ca6d8faf77';
 const CART_TOKEN = 'a'.repeat(43);
 const ORDER_TOKEN = 'o'.repeat(43);
+const SESSION = 's'.repeat(43);
+const CUSTOMER = '01a28069-8da3-74ed-bb1d-28ca6d8faf88';
 const config = readApiConfig({
   DATABASE_URL: 'postgres://zkzok_app:x@127.0.0.1:5432/zkzok',
   REDIS_URL: 'redis://127.0.0.1:6379',
@@ -74,6 +78,37 @@ function buildCheckoutServer() {
     sendOrderConfirmationCode: vi.fn(() => Promise.reject(new OrderError('TOO_SOON'))),
     confirmOrderWithCode: vi.fn(() => Promise.reject(new OrderError('CODE_INVALID'))),
   } as unknown as OrderServices;
+  const account = {
+    sendCustomerSignInCode: vi.fn(() =>
+      Promise.resolve({
+        channel: 'email',
+        recipientMask: 'r•••@example.com',
+        resendAt: new Date(),
+      }),
+    ),
+    confirmCustomerSignIn: vi.fn((_storeId: string, input: { code: string }) =>
+      input.code === '123456'
+        ? Promise.resolve({ token: SESSION, expiresAt: new Date(), persistent: true })
+        : Promise.reject(new CustomerError('CODE_INVALID')),
+    ),
+    readCustomerSession: vi.fn((_storeId: string, token: string) =>
+      Promise.resolve(token === SESSION ? CUSTOMER : null),
+    ),
+    revokeCustomerSession: vi.fn(() => Promise.resolve()),
+    readOwnCustomer: vi.fn((_storeId: string, token: string) =>
+      token === SESSION
+        ? Promise.resolve({ id: CUSTOMER, firstName: 'Rana' })
+        : Promise.reject(new CustomerError('FORBIDDEN')),
+    ),
+    saveOwnCustomerDetails: vi.fn(() =>
+      Promise.reject(new CustomerError('VALIDATION', 'firstName')),
+    ),
+    saveOwnCustomerAddress: vi.fn(() => Promise.resolve({ id: CUSTOMER, addresses: [] })),
+    deleteOwnCustomerAddress: vi.fn(() => Promise.reject(new CustomerError('NOT_FOUND'))),
+    listCustomerOrders: vi.fn(() => Promise.resolve({ items: [], page: 2, pageCount: 1 })),
+    readCustomerOrder: vi.fn(() => Promise.reject(new OrderError('NOT_FOUND'))),
+    requestCustomerOrderReturn: vi.fn(() => Promise.resolve({ number: 1001, returns: [] })),
+  } as unknown as AccountServices;
   const used = new Map<string, number>();
   const consumeRateLimit = vi.fn((key: string) => {
     const count = (used.get(key) ?? 0) + 1;
@@ -83,9 +118,9 @@ function buildCheckoutServer() {
   const app = buildServer({
     config,
     probes: {},
-    checkout: { token: TOKEN, cart, orders, consumeRateLimit },
+    checkout: { token: TOKEN, cart, orders, account, consumeRateLimit },
   });
-  return { app, cart, orders, consumeRateLimit };
+  return { app, cart, orders, account, consumeRateLimit };
 }
 
 const AUTH = { authorization: `Bearer ${TOKEN}` };
@@ -303,5 +338,115 @@ describe('the order routes (P4-05b)', () => {
     });
     expect(wrong.statusCode).toBe(422);
     expect(wrong.json()).toEqual({ error: { code: 'code_invalid' } });
+  });
+});
+
+describe('the account routes (P4-08c)', () => {
+  const SESSION_HEADERS = { ...AUTH, 'x-customer-token': SESSION };
+
+  it('sends a code and signs in (201), mapping a wrong code to 422', async () => {
+    const { app, account } = buildCheckoutServer();
+    const sent = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/account/code`,
+      headers: AUTH,
+      payload: { contact: 'rana@example.com', locale: 'ar' },
+    });
+    expect(sent.statusCode).toBe(200);
+    expect(account.sendCustomerSignInCode).toHaveBeenCalledWith(STORE, {
+      contact: 'rana@example.com',
+      locale: 'ar',
+    });
+    const wrong = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/account/session`,
+      headers: { ...AUTH, 'x-client-address': '203.0.113.20' },
+      payload: { contact: 'rana@example.com', code: '000000' },
+    });
+    expect(wrong.statusCode).toBe(422);
+    expect(wrong.json()).toEqual({ error: { code: 'code_invalid' } });
+    const signed = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/account/session`,
+      headers: { ...AUTH, 'x-client-address': '203.0.113.21' },
+      payload: { contact: 'rana@example.com', code: '123456', remember: true },
+    });
+    expect(signed.statusCode).toBe(201);
+    expect(signed.json()).toMatchObject({ token: SESSION, persistent: true });
+    expect(signed.headers['cache-control']).toBe('no-store');
+  });
+
+  it('reads the session customer from its header only; without it, signed out', async () => {
+    const { app, account } = buildCheckoutServer();
+    const me = await app.inject({
+      url: `/checkout/v1/stores/${STORE}/account`,
+      headers: SESSION_HEADERS,
+    });
+    expect(me.statusCode).toBe(200);
+    expect(me.json()).toEqual({ id: CUSTOMER, firstName: 'Rana' });
+    const out = await app.inject({
+      url: `/checkout/v1/stores/${STORE}/account?token=${SESSION}`,
+      headers: AUTH,
+    });
+    expect(out.statusCode).toBe(401);
+    expect(out.json()).toEqual({ error: { code: 'signed_out' } });
+    const orders = await app.inject({
+      url: `/checkout/v1/stores/${STORE}/account/orders?page=2`,
+      headers: AUTH,
+    });
+    expect(orders.statusCode).toBe(401);
+    expect(account.listCustomerOrders).not.toHaveBeenCalled();
+  });
+
+  it("lists and reads the session customer's orders, and asks for a return", async () => {
+    const { app, account } = buildCheckoutServer();
+    const list = await app.inject({
+      url: `/checkout/v1/stores/${STORE}/account/orders?page=2`,
+      headers: SESSION_HEADERS,
+    });
+    expect(list.statusCode).toBe(200);
+    expect(account.listCustomerOrders).toHaveBeenCalledWith(STORE, CUSTOMER, 2);
+    const missing = await app.inject({
+      url: `/checkout/v1/stores/${STORE}/account/orders/abc`,
+      headers: SESSION_HEADERS,
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(account.readCustomerOrder).toHaveBeenCalledWith(STORE, CUSTOMER, 0);
+    const asked = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/account/orders/1001/returns`,
+      headers: { ...SESSION_HEADERS, 'x-client-address': '203.0.113.22' },
+      payload: { lines: [{ orderLineId: CUSTOMER, quantity: 1 }], reason: 'Too small' },
+    });
+    expect(asked.statusCode).toBe(201);
+    expect(account.requestCustomerOrderReturn).toHaveBeenCalledWith(STORE, CUSTOMER, 1001, {
+      lines: [{ orderLineId: CUSTOMER, quantity: 1 }],
+      reason: 'Too small',
+    });
+  });
+
+  it('maps refusals of details and addresses, and signs out with 204', async () => {
+    const { app, account } = buildCheckoutServer();
+    const details = await app.inject({
+      method: 'PUT',
+      url: `/checkout/v1/stores/${STORE}/account`,
+      headers: SESSION_HEADERS,
+      payload: { firstName: '' },
+    });
+    expect(details.statusCode).toBe(400);
+    expect(details.json()).toEqual({ error: { code: 'validation', field: 'firstName' } });
+    const gone = await app.inject({
+      method: 'DELETE',
+      url: `/checkout/v1/stores/${STORE}/account/addresses/${CUSTOMER}`,
+      headers: { ...SESSION_HEADERS, 'x-client-address': '203.0.113.23' },
+    });
+    expect(gone.statusCode).toBe(404);
+    const out = await app.inject({
+      method: 'DELETE',
+      url: `/checkout/v1/stores/${STORE}/account/session`,
+      headers: { ...SESSION_HEADERS, 'x-client-address': '203.0.113.24' },
+    });
+    expect(out.statusCode).toBe(204);
+    expect(account.revokeCustomerSession).toHaveBeenCalledWith(STORE, SESSION);
   });
 });

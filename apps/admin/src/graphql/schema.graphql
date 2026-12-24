@@ -493,7 +493,7 @@ input CustomerInput {
   lastName: String
   locale: String
   marketingConsent: Boolean
-  phone: String!
+  phone: String
 }
 
 """A customer in the store’s list (screen 20)."""
@@ -508,7 +508,7 @@ type CustomerListItem {
   lastOrderAt: DateTime
   marketingConsent: Boolean!
   ordersCount: Int!
-  phone: String!
+  phone: String
   totalSpent: MinorAmount!
 }
 
@@ -2312,7 +2312,7 @@ type StoreCustomer {
   marketingConsent: Boolean!
   notes: [CustomerNote!]!
   ordersCount: Int!
-  phone: String!
+  phone: String
   totalSpent: MinorAmount!
 }
 

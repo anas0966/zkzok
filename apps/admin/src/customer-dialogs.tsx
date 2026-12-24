@@ -115,7 +115,11 @@ export function CustomerDialog({
             </Button>
             <Button
               type="button"
-              disabled={pending || form.firstName.trim() === '' || form.phone.trim() === ''}
+              disabled={
+                pending ||
+                form.firstName.trim() === '' ||
+                (form.phone.trim() === '' && form.email.trim() === '')
+              }
               onClick={() => {
                 onSubmit({
                   firstName: form.firstName,
@@ -214,7 +218,7 @@ export function AddressDialog({
     region: current?.region ?? '',
     postalCode: current?.postalCode ?? '',
     country: current?.country ?? 'JO',
-    phone: current?.phone ?? customer.phone,
+    phone: current?.phone ?? customer.phone ?? '',
     isDefault: address?.isDefault ?? customer.addresses.length === 0,
   });
   const handleChange =

@@ -189,14 +189,15 @@ export interface CustomerDetailsInput {
 export interface CustomerDetails {
   readonly firstName: string;
   readonly lastName: string;
-  readonly phone: string;
+  /** None only for one with an email (signed in by email, P4-08c). */
+  readonly phone: string | null;
   readonly email: string | null;
   readonly marketingConsent: boolean;
   readonly locale: 'ar' | 'en' | null;
 }
 
 /**
- * Checks a customer's details: a name, a phone (the store's key for them), an optional email,
+ * Checks a customer's details: a name, a phone (the store's key for them) or at least an email,
  * consent to marketing and a language.
  *
  * @param input - The form's details.
@@ -205,7 +206,8 @@ export interface CustomerDetails {
  */
 export function parseCustomerDetails(input: CustomerDetailsInput): CustomerDetails {
   const phone = parseCustomerPhone(input.phone);
-  if (phone === null) throw new CustomerError('VALIDATION', 'phone');
+  const email = parseCustomerEmail(input.email);
+  if (phone === null && email === null) throw new CustomerError('VALIDATION', 'phone');
   const locale = input.locale ?? null;
   if (locale !== null && locale !== 'ar' && locale !== 'en') {
     throw new CustomerError('VALIDATION', 'locale');
@@ -214,7 +216,7 @@ export function parseCustomerDetails(input: CustomerDetailsInput): CustomerDetai
     firstName: readRequiredCustomerText(input.firstName, 'firstName'),
     lastName: readOptionalCustomerText(input.lastName, 'lastName') ?? '',
     phone,
-    email: parseCustomerEmail(input.email),
+    email,
     marketingConsent: input.marketingConsent === true,
     locale,
   };

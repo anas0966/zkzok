@@ -5,10 +5,9 @@
  * store currency's minor unit (ADR-0016).
  * @module orders
  */
-import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { calculateTaxAmount } from '../checkout/tax-rules.ts';
 import { normalizePhoneNumber } from '../notifications/rules.ts';
-import { convertEasternDigits } from '../stores/money.ts';
 import { CustomerError, parseCustomerAddress, type CustomerAddress } from '../customers/index.ts';
 import { OrderError } from './errors.ts';
 
@@ -314,48 +313,13 @@ export function calculateOrderTotals(input: {
   };
 }
 
-/**
- * Makes a cash-on-delivery code: 6 random digits.
- *
- * @returns The code, sent to the shopper and never kept.
- */
-export function createConfirmationCode(): string {
-  return String(randomInt(0, 1_000_000)).padStart(6, '0');
-}
-
-/**
- * Keeps a code as an HMAC bound to its order, under the server's key.
- *
- * @param key - The server's code key.
- * @param orderId - The order.
- * @param code - The code (Arabic digits accepted).
- * @returns The HMAC in hex.
- */
-export function hashConfirmationCode(key: Buffer, orderId: string, code: string): string {
-  return createHmac('sha256', key)
-    .update(`${orderId}:${convertEasternDigits(code.trim())}`)
-    .digest('hex');
-}
-
-/**
- * Tells, in constant time, whether a typed code is the order's.
- *
- * @param key - The server's code key.
- * @param orderId - The order.
- * @param code - The typed code.
- * @param hash - The kept HMAC.
- * @returns Whether they match.
- */
-export function isConfirmationCodeMatch(
-  key: Buffer,
-  orderId: string,
-  code: string,
-  hash: string,
-): boolean {
-  const typed = Buffer.from(hashConfirmationCode(key, orderId, code), 'hex');
-  const kept = Buffer.from(hash, 'hex');
-  return typed.length === kept.length && timingSafeEqual(typed, kept);
-}
+// The one-time code's rules live with the notifications that send it (shared with the shopper's
+// sign-in code, P4-08c).
+export {
+  createConfirmationCode,
+  hashConfirmationCode,
+  isConfirmationCodeMatch,
+} from '../notifications/rules.ts';
 
 /**
  * Makes an order's tracking token: an HMAC of its id under the server's key, so the same

@@ -30,6 +30,7 @@ import {
   fillShopCart,
   readShopOwner,
   type OrderShop,
+  catchCustomerError,
 } from './order-harness.ts';
 import { addMemberWithRole, client } from './store-harness.ts';
 
@@ -56,22 +57,6 @@ async function placeCardOrder(
     buildShopOrderInput(target, change),
   );
   return placed.orderId;
-}
-
-/**
- * Reads the refusal of a customers call.
- *
- * @param work - The call.
- * @returns Its code and field.
- */
-async function catchCustomerError(work: Promise<unknown>): Promise<[string, string | undefined]> {
-  try {
-    await work;
-  } catch (error) {
-    if (error instanceof CustomerError) return [error.code, error.field];
-    throw error;
-  }
-  throw new Error('The call was not refused.');
 }
 
 /**

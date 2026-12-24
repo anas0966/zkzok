@@ -347,6 +347,8 @@ export const orderReturns = pgTable(
     number: integer('number').notNull(),
     status: text('status').$type<ReturnStatus>().notNull().default('requested'),
     reason: text('reason').notNull(),
+    /** The shopper's note when they asked for it from their account (P4-08c). */
+    customerNote: text('customer_note'),
     /** Where its units went back to stock; none when they did not (damaged). */
     restockLocationId: uuid('restock_location_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

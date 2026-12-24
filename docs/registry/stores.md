@@ -100,7 +100,7 @@ convertEasternDigits(text: string): string
 - **Param `text`:** Text as typed.
 - **Returns:** The same text with Western digits.
 - **Calls:** —
-- **Called by:** [`checkout.normalizeIban`](checkout.md#normalizeiban), [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber), [`orders.hashConfirmationCode`](orders.md#hashconfirmationcode), [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
+- **Called by:** [`checkout.normalizeIban`](checkout.md#normalizeiban), [`notifications.hashConfirmationCode`](notifications.md#hashconfirmationcode), [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber), [`stores.parseDecimalUnits`](stores.md#parsedecimalunits)
 - **See:** `parseDecimalUnits` — numbers.
 - **See:** `normalizePhoneNumber` — phone numbers.
 

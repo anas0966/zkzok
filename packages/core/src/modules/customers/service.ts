@@ -44,7 +44,8 @@ export interface CustomerListItem {
   readonly id: string;
   readonly firstName: string;
   readonly lastName: string;
-  readonly phone: string;
+  /** None for a shopper who signed in by email only (P4-08c). */
+  readonly phone: string | null;
   readonly email: string | null;
   /** The default address's city and country, if any. */
   readonly city: string | null;
@@ -96,9 +97,9 @@ export interface CustomerMember {
 
 /** An address as saved: its label, the address, and whether it is the default. */
 export interface CustomerAddressWrite {
-  readonly label?: string | null;
+  readonly label?: string | null | undefined;
   readonly address: CustomerAddressInput;
-  readonly isDefault?: boolean | null;
+  readonly isDefault?: boolean | null | undefined;
 }
 
 /**
@@ -217,18 +218,22 @@ export async function listStoreCustomers(
   });
 }
 
+/** A customer as the shopper sees themselves: without the team's notes (P4-08c). */
+export type OwnCustomer = Omit<StoreCustomer, 'notes'>;
+
 /**
- * Reads a customer with their addresses (the default first) and notes (newest first).
+ * Reads a customer with their addresses (the default first), without the team's notes: what
+ * the shopper's own account shows.
  *
  * @param tx - The store's transaction.
  * @param customerId - The customer.
  * @returns The customer.
  * @throws CustomerError `NOT_FOUND`.
  */
-export async function collectStoreCustomer(
+export async function collectOwnCustomer(
   tx: TenantTransaction,
   customerId: string,
-): Promise<StoreCustomer> {
+): Promise<OwnCustomer> {
   if (!z.uuid().safeParse(customerId).success) throw new CustomerError('NOT_FOUND');
   const [customer] = await tx.select().from(customers).where(eq(customers.id, customerId));
   if (!customer) throw new CustomerError('NOT_FOUND');
@@ -237,11 +242,6 @@ export async function collectStoreCustomer(
     .from(customerAddresses)
     .where(eq(customerAddresses.customerId, customerId))
     .orderBy(desc(customerAddresses.isDefault), asc(customerAddresses.createdAt));
-  const notes = await tx
-    .select()
-    .from(customerNotes)
-    .where(eq(customerNotes.customerId, customerId))
-    .orderBy(desc(customerNotes.createdAt), desc(customerNotes.id));
   return {
     id: customer.id,
     firstName: customer.firstName,
@@ -260,6 +260,31 @@ export async function collectStoreCustomer(
       address: row.address,
       isDefault: row.isDefault,
     })),
+  };
+}
+
+/**
+ * Reads a customer with their addresses (the default first) and the team's notes (newest
+ * first), as the admin shows them.
+ *
+ * @param tx - The store's transaction.
+ * @param customerId - The customer.
+ * @returns The customer.
+ * @throws CustomerError `NOT_FOUND`.
+ * @see collectOwnCustomer - the customer without the notes.
+ */
+export async function collectStoreCustomer(
+  tx: TenantTransaction,
+  customerId: string,
+): Promise<StoreCustomer> {
+  const customer = await collectOwnCustomer(tx, customerId);
+  const notes = await tx
+    .select()
+    .from(customerNotes)
+    .where(eq(customerNotes.customerId, customerId))
+    .orderBy(desc(customerNotes.createdAt), desc(customerNotes.id));
+  return {
+    ...customer,
     notes: notes.map((row) => ({
       id: row.id,
       body: row.body,

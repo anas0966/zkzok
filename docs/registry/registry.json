@@ -573,7 +573,7 @@
       "name": "AddressDialog",
       "module": "admin",
       "file": "apps/admin/src/customer-dialogs.tsx",
-      "line": 193,
+      "line": 197,
       "signature": "({ customer, address, pending, refusedField, onClose, onSubmit, }: CustomerDialogBase<CustomerAddressWrite> & { readonly customer: CustomerRecord; readonly address: CustomerAddressRecord | null; }): React.JSX.Element",
       "summary": "The dialog to add or change one of a customer's addresses; the country decides whether a governorate is chosen.",
       "params": [
@@ -12449,7 +12449,7 @@
       "name": "useCustomerMutation",
       "module": "admin",
       "file": "apps/admin/src/customer-dialogs.tsx",
-      "line": 360,
+      "line": 364,
       "signature": "(storeId: string, onSaved: (customer: CustomerRecord) => void): {\n  readonly mutation: UseMutationResult<CustomerRecord, Error, CustomerChange>;\n  readonly refusedField: string | null;\n  readonly clearRefusal: () => void;\n}",
       "summary": "Saves a change of a customer from a dialog or the page (20, 21): the answer replaces the customer in the cache, the list is read again, and a toast tells it; a refusal naming a field keeps the dialog open with the field marked.",
       "params": [
@@ -13196,6 +13196,45 @@
       ]
     },
     {
+      "id": "api.checkCheckoutLimit",
+      "name": "checkCheckoutLimit",
+      "module": "api",
+      "file": "apps/api/src/checkout-input.ts",
+      "line": 51,
+      "signature": "(request: FastifyRequest<CheckoutRequest>, reply: FastifyReply, consume: (key: string, rule: RateLimitRule) => Promise<RateLimitDecision>, name: string, rule: RateLimitRule): Promise<boolean>",
+      "summary": "Counts a request against a stricter limit of its own, answering 429 when it is spent.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The request (its store and shopper address)."
+        },
+        {
+          "name": "reply",
+          "description": "The reply, for the refusal."
+        },
+        {
+          "name": "consume",
+          "description": "The limiter."
+        },
+        {
+          "name": "name",
+          "description": "The limit's name."
+        },
+        {
+          "name": "rule",
+          "description": "The limit."
+        }
+      ],
+      "returns": "Whether the request may go on.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerAccountRoutes",
+        "api.registerCheckoutRoutes"
+      ]
+    },
+    {
       "id": "api.checkDependencyHealth",
       "name": "checkDependencyHealth",
       "module": "api",
@@ -13454,6 +13493,75 @@
       ]
     },
     {
+      "id": "api.readCheckoutInput",
+      "name": "readCheckoutInput",
+      "module": "api",
+      "file": "apps/api/src/checkout-input.ts",
+      "line": 29,
+      "signature": "(schema: T, value: unknown, reply: FastifyReply): Promise<z.output<T> | null>",
+      "summary": "Reads a request part or answers 400 naming the first field at fault.",
+      "params": [
+        {
+          "name": "schema",
+          "description": "The part's schema."
+        },
+        {
+          "name": "value",
+          "description": "The part."
+        },
+        {
+          "name": "reply",
+          "description": "The reply, for the refusal."
+        }
+      ],
+      "returns": "The parsed part, or `null` once refused.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerAccountRoutes",
+        "api.registerCheckoutRoutes"
+      ]
+    },
+    {
+      "id": "api.registerAccountRoutes",
+      "name": "registerAccountRoutes",
+      "module": "api",
+      "file": "apps/api/src/account-routes.ts",
+      "line": 173,
+      "signature": "(scope: FastifyInstance, account: AccountServices, consume: (key: string, rule: RateLimitRule) => Promise<RateLimitDecision>): void",
+      "summary": "Registers the shopper's account routes in the checkout's scope (its token check, limits, error statuses and `no-store` apply): send a code, sign in and out, read and save the shopper, their addresses, their orders, one order, and a return request.",
+      "params": [
+        {
+          "name": "scope",
+          "description": "The checkout's scope."
+        },
+        {
+          "name": "account",
+          "description": "The account's services."
+        },
+        {
+          "name": "consume",
+          "description": "The limiter."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "registerCheckoutRoutes",
+          "reason": "the group it belongs to."
+        }
+      ],
+      "calls": [
+        "api.checkCheckoutLimit",
+        "api.readCheckoutInput"
+      ],
+      "calledBy": [
+        "api.registerCheckoutRoutes"
+      ]
+    },
+    {
       "id": "api.registerAuthRoutes",
       "name": "registerAuthRoutes",
       "module": "api",
@@ -13493,9 +13601,9 @@
       "name": "registerCheckoutRoutes",
       "module": "api",
       "file": "apps/api/src/checkout-routes.ts",
-      "line": 276,
-      "signature": "(app: FastifyInstance, { token, cart, orders, consumeRateLimit }: CheckoutRoutesDependencies): void",
-      "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); quote the checkout, place an order, read it, send its code again and confirm it (P4-05). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
+      "line": 253,
+      "signature": "(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit }: CheckoutRoutesDependencies): void",
+      "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); quote the checkout, place an order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
       "params": [
         {
           "name": "app",
@@ -13512,10 +13620,17 @@
         {
           "target": "isStorefrontTokenValid",
           "reason": "the token check."
+        },
+        {
+          "target": "registerAccountRoutes",
+          "reason": "the shopper's account routes."
         }
       ],
       "calls": [
-        "api.isStorefrontTokenValid"
+        "api.checkCheckoutLimit",
+        "api.isStorefrontTokenValid",
+        "api.readCheckoutInput",
+        "api.registerAccountRoutes"
       ],
       "calledBy": [
         "api.buildServer"
@@ -13691,7 +13806,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 58,
+      "line": 71,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -13725,6 +13840,14 @@
         "cart.saveCartNote",
         "cart.updateCartLineQuantity",
         "core.readFieldCipherConfig",
+        "customers.confirmCustomerSignIn",
+        "customers.deleteOwnCustomerAddress",
+        "customers.readCustomerSession",
+        "customers.readOwnCustomer",
+        "customers.revokeCustomerSession",
+        "customers.saveOwnCustomerAddress",
+        "customers.saveOwnCustomerDetails",
+        "customers.sendCustomerSignInCode",
         "db.checkDatabaseConnection",
         "db.closeDatabaseClient",
         "db.createDatabaseClient",
@@ -13753,7 +13876,10 @@
         "orders.confirmOrderWithCode",
         "orders.createOrder",
         "orders.createOrderKeys",
+        "orders.listCustomerOrders",
+        "orders.readCustomerOrder",
         "orders.readOrderByTrackingToken",
+        "orders.requestCustomerOrderReturn",
         "orders.sendOrderConfirmationCode",
         "team.readInvitedEmail"
       ],
@@ -18499,7 +18625,7 @@
       "name": "addCustomerNote",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 547,
+      "line": 572,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, body: string): Promise<StoreCustomer>",
       "summary": "Writes a team note on a customer.",
       "params": [
@@ -18541,7 +18667,7 @@
       "name": "applyCustomerAddressDeletion",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 455,
+      "line": 480,
       "signature": "(tx: TenantTransaction, customerId: string, addressId: string): Promise<void>",
       "summary": "Deletes one of a customer's addresses; the oldest left becomes the default when it was.",
       "params": [
@@ -18565,7 +18691,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "customers.deleteCustomerAddress"
+        "customers.deleteCustomerAddress",
+        "customers.deleteOwnCustomerAddress"
       ]
     },
     {
@@ -18611,13 +18738,13 @@
       ]
     },
     {
-      "id": "customers.collectStoreCustomer",
-      "name": "collectStoreCustomer",
+      "id": "customers.collectOwnCustomer",
+      "name": "collectOwnCustomer",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 228,
-      "signature": "(tx: TenantTransaction, customerId: string): Promise<StoreCustomer>",
-      "summary": "Reads a customer with their addresses (the default first) and notes (newest first).",
+      "line": 233,
+      "signature": "(tx: TenantTransaction, customerId: string): Promise<OwnCustomer>",
+      "summary": "Reads a customer with their addresses (the default first), without the team's notes: what the shopper's own account shows.",
       "params": [
         {
           "name": "tx",
@@ -18635,7 +18762,90 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "customers.collectStoreCustomer"
+      ]
+    },
+    {
+      "id": "customers.collectStoreCustomer",
+      "name": "collectStoreCustomer",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/service.ts",
+      "line": 276,
+      "signature": "(tx: TenantTransaction, customerId: string): Promise<StoreCustomer>",
+      "summary": "Reads a customer with their addresses (the default first) and the team's notes (newest first), as the admin shows them.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "customerId",
+          "description": "The customer."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [
+        "CustomerError `NOT_FOUND`."
+      ],
+      "see": [
+        {
+          "target": "collectOwnCustomer",
+          "reason": "the customer without the notes."
+        }
+      ],
+      "calls": [
+        "customers.collectOwnCustomer"
+      ],
+      "calledBy": [
         "customers.findStoreCustomer"
+      ]
+    },
+    {
+      "id": "customers.confirmCustomerSignIn",
+      "name": "confirmCustomerSignIn",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/account.ts",
+      "line": 265,
+      "signature": "(deps: CustomerAccountDependencies, storeId: string, input: { readonly contact: string; readonly code: string; readonly remember: boolean }): Promise<CustomerSessionStarted>",
+      "summary": "Signs a shopper in with their code (screen 32, step 2): the code is used once; a wrong one counts against its tries. The session is kept by its hash only.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The email or phone, the code, and whether to stay signed in."
+        },
+        {
+          "name": "input.contact",
+          "description": "The email or phone typed."
+        },
+        {
+          "name": "input.code",
+          "description": "The code typed (Arabic digits accepted)."
+        },
+        {
+          "name": "input.remember",
+          "description": "\"Keep me signed in on this device\"."
+        }
+      ],
+      "returns": "The session.",
+      "throws": [
+        "CustomerError `VALIDATION` (`contact`), `CODE_INVALID`, `CODE_EXPIRED`, `CODE_LOCKED`."
+      ],
+      "see": [],
+      "calls": [
+        "customers.parseSignInContact",
+        "db.runInTenantContext",
+        "notifications.isConfirmationCodeMatch"
+      ],
+      "calledBy": [
+        "api.startApiServer"
       ]
     },
     {
@@ -18643,7 +18853,7 @@
       "name": "createStoreCustomer",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 345,
+      "line": 370,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, input: CustomerDetailsInput & { readonly address?: CustomerAddressInput | null }): Promise<StoreCustomer>",
       "summary": "Adds a customer by hand (screen 20's \"Add customer\"), with a first address if given.",
       "params": [
@@ -18682,7 +18892,7 @@
       "name": "deleteCustomerAddress",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 523,
+      "line": 548,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, addressId: string): Promise<StoreCustomer>",
       "summary": "Deletes one of a customer's addresses from the admin.",
       "params": [
@@ -18725,6 +18935,49 @@
       ]
     },
     {
+      "id": "customers.deleteOwnCustomerAddress",
+      "name": "deleteOwnCustomerAddress",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/account.ts",
+      "line": 442,
+      "signature": "(client: DatabaseClient, storeId: string, token: string, addressId: string): Promise<OwnCustomer>",
+      "summary": "Deletes one of the signed-in shopper's addresses (screen 35).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The session token."
+        },
+        {
+          "name": "addressId",
+          "description": "The address."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [
+        "CustomerError `FORBIDDEN`, `NOT_FOUND` (an address not theirs)."
+      ],
+      "see": [
+        {
+          "target": "applyCustomerAddressDeletion",
+          "reason": "the delete, shared with the admin."
+        }
+      ],
+      "calls": [
+        "customers.applyCustomerAddressDeletion"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "customers.findOrCreateOrderCustomer",
       "name": "findOrCreateOrderCustomer",
       "module": "customers",
@@ -18761,7 +19014,7 @@
       "name": "findStoreCustomer",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 282,
+      "line": 307,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, customerId: string): Promise<StoreCustomer>",
       "summary": "Reads one of the store's customers (screen 21).",
       "params": [
@@ -18800,7 +19053,7 @@
       "name": "isSameCustomerAddress",
       "module": "customers",
       "file": "packages/core/src/modules/customers/rules.ts",
-      "line": 231,
+      "line": 233,
       "signature": "(a: CustomerAddress, b: CustomerAddress): boolean",
       "summary": "Tells whether two addresses are the same place (names and case aside), so an order's address already kept is not added again.",
       "params": [
@@ -18826,7 +19079,7 @@
       "name": "listStoreCustomers",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 165,
+      "line": 166,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: CustomerListQuery = {}): Promise<CustomerListPage>",
       "summary": "Lists the store's customers (screen 20): searched, sorted, a page at a time, with how many match and how many the store has.",
       "params": [
@@ -18907,9 +19160,9 @@
       "name": "parseCustomerDetails",
       "module": "customers",
       "file": "packages/core/src/modules/customers/rules.ts",
-      "line": 206,
+      "line": 207,
       "signature": "(input: CustomerDetailsInput): CustomerDetails",
-      "summary": "Checks a customer's details: a name, a phone (the store's key for them), an optional email, consent to marketing and a language.",
+      "summary": "Checks a customer's details: a name, a phone (the store's key for them) or at least an email, consent to marketing and a language.",
       "params": [
         {
           "name": "input",
@@ -18928,6 +19181,7 @@
       ],
       "calledBy": [
         "customers.createStoreCustomer",
+        "customers.saveOwnCustomerDetails",
         "customers.updateStoreCustomer"
       ]
     },
@@ -18954,7 +19208,8 @@
         "customers.readOptionalCustomerText"
       ],
       "calledBy": [
-        "customers.parseCustomerDetails"
+        "customers.parseCustomerDetails",
+        "customers.parseSignInContact"
       ]
     },
     {
@@ -18981,7 +19236,68 @@
       ],
       "calledBy": [
         "customers.parseCustomerAddress",
-        "customers.parseCustomerDetails"
+        "customers.parseCustomerDetails",
+        "customers.parseSignInContact"
+      ]
+    },
+    {
+      "id": "customers.parseSignInContact",
+      "name": "parseSignInContact",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/account.ts",
+      "line": 77,
+      "signature": "(text: string): SignInContact",
+      "summary": "Reads what the shopper typed as their email or phone.",
+      "params": [
+        {
+          "name": "text",
+          "description": "The email or phone."
+        }
+      ],
+      "returns": "The contact.",
+      "throws": [
+        "CustomerError `VALIDATION` (`contact`)."
+      ],
+      "see": [],
+      "calls": [
+        "customers.parseCustomerEmail",
+        "customers.parseCustomerPhone"
+      ],
+      "calledBy": [
+        "customers.confirmCustomerSignIn",
+        "customers.sendCustomerSignInCode"
+      ]
+    },
+    {
+      "id": "customers.readCustomerSession",
+      "name": "readCustomerSession",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/account.ts",
+      "line": 317,
+      "signature": "(client: DatabaseClient, storeId: string, token: string): Promise<string | null>",
+      "summary": "Reads the customer of a session token, if it is the store's and still alive.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The token from the shopper's cookie."
+        }
+      ],
+      "returns": "The customer's id, or `null`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
       ]
     },
     {
@@ -19021,6 +19337,38 @@
       ]
     },
     {
+      "id": "customers.readOwnCustomer",
+      "name": "readOwnCustomer",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/account.ts",
+      "line": 396,
+      "signature": "(client: DatabaseClient, storeId: string, token: string): Promise<OwnCustomer>",
+      "summary": "Reads the signed-in shopper as a customer (screens 33, 35).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The session token."
+        }
+      ],
+      "returns": "The customer with their addresses (their notes are the team's, left out).",
+      "throws": [
+        "CustomerError `FORBIDDEN` for no live session."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "customers.registerCustomersGraphql",
       "name": "registerCustomersGraphql",
       "module": "customers",
@@ -19049,11 +19397,43 @@
       ]
     },
     {
+      "id": "customers.revokeCustomerSession",
+      "name": "revokeCustomerSession",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/account.ts",
+      "line": 345,
+      "signature": "(client: DatabaseClient, storeId: string, token: string): Promise<void>",
+      "summary": "Revokes a session (signing out).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The token from the shopper's cookie."
+        }
+      ],
+      "returns": "Resolves once ended (also for an unknown token).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "customers.saveCustomerAddress",
       "name": "saveCustomerAddress",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 494,
+      "line": 519,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<StoreCustomer>",
       "summary": "Saves one of a customer's addresses from the admin.",
       "params": [
@@ -19100,11 +19480,149 @@
       ]
     },
     {
+      "id": "customers.saveOwnCustomerAddress",
+      "name": "saveOwnCustomerAddress",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/account.ts",
+      "line": 416,
+      "signature": "(client: DatabaseClient, storeId: string, token: string, addressId: string | null, input: CustomerAddressWrite): Promise<OwnCustomer>",
+      "summary": "Saves one of the signed-in shopper's addresses (screen 35).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The session token."
+        },
+        {
+          "name": "addressId",
+          "description": "The address to change, or `null` to add one."
+        },
+        {
+          "name": "input",
+          "description": "The label, the address, and whether it is the default."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [
+        "CustomerError `FORBIDDEN`, `NOT_FOUND` (an address not theirs), `VALIDATION`."
+      ],
+      "see": [
+        {
+          "target": "writeCustomerAddress",
+          "reason": "the write, shared with the admin."
+        }
+      ],
+      "calls": [
+        "customers.writeCustomerAddress"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "customers.saveOwnCustomerDetails",
+      "name": "saveOwnCustomerDetails",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/account.ts",
+      "line": 465,
+      "signature": "(client: DatabaseClient, storeId: string, token: string, input: Pick<CustomerDetailsInput, 'firstName' | 'lastName' | 'locale' | 'marketingConsent'>): Promise<OwnCustomer>",
+      "summary": "Saves the signed-in shopper's name, language and marketing consent (screen 35); their phone and email stay as they signed in with.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The session token."
+        },
+        {
+          "name": "input",
+          "description": "The name, the language and the consent."
+        }
+      ],
+      "returns": "The customer.",
+      "throws": [
+        "CustomerError `FORBIDDEN`, `VALIDATION` naming the field."
+      ],
+      "see": [
+        {
+          "target": "parseCustomerDetails",
+          "reason": "the same checks as the admin's."
+        }
+      ],
+      "calls": [
+        "customers.parseCustomerDetails"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "customers.sendCustomerSignInCode",
+      "name": "sendCustomerSignInCode",
+      "module": "customers",
+      "file": "packages/core/src/modules/customers/account.ts",
+      "line": 132,
+      "signature": "(deps: CustomerAccountDependencies, storeId: string, input: { readonly contact: string; readonly locale: 'ar' | 'en' }): Promise<SignInCodeSent>",
+      "summary": "Sends a sign-in code (screen 32, step 1): by email, or by WhatsApp then SMS. The answer is the same whether or not the store has a customer with that contact.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The email or phone, and the shopper's language."
+        },
+        {
+          "name": "input.contact",
+          "description": "The email or phone typed."
+        },
+        {
+          "name": "input.locale",
+          "description": "The language of the message."
+        }
+      ],
+      "returns": "Where it went and when another may be asked for.",
+      "throws": [
+        "CustomerError `VALIDATION` (`contact`), `TOO_SOON`, `LIMIT_REACHED`, `SEND_FAILED`."
+      ],
+      "see": [],
+      "calls": [
+        "customers.parseSignInContact",
+        "db.runInTenantContext",
+        "notifications.createConfirmationCode",
+        "notifications.hashConfirmationCode",
+        "notifications.maskEmailAddress",
+        "notifications.maskPhoneNumber",
+        "notifications.sendNotification"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "customers.updateStoreCustomer",
       "name": "updateStoreCustomer",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 379,
+      "line": 404,
       "signature": "(client: DatabaseClient, member: CustomerMember, storeId: string, customerId: string, input: CustomerDetailsInput): Promise<StoreCustomer>",
       "summary": "Changes a customer's details.",
       "params": [
@@ -19146,7 +19664,7 @@
       "name": "writeCustomerAddress",
       "module": "customers",
       "file": "packages/core/src/modules/customers/service.ts",
-      "line": 410,
+      "line": 435,
       "signature": "(tx: TenantTransaction, storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<void>",
       "summary": "Saves one of a customer's addresses, new or changed: the default one stays alone as the default, and a customer's first address is the default. Shared by the admin and the shopper's own account.",
       "params": [
@@ -19181,7 +19699,8 @@
         "customers.readOptionalCustomerText"
       ],
       "calledBy": [
-        "customers.saveCustomerAddress"
+        "customers.saveCustomerAddress",
+        "customers.saveOwnCustomerAddress"
       ]
     },
     {
@@ -19730,8 +20249,12 @@
         "checkout.saveStoreTaxRegion",
         "checkout.saveStoreTaxSettings",
         "core.createJobActivities",
+        "customers.confirmCustomerSignIn",
         "customers.findStoreCustomer",
         "customers.listStoreCustomers",
+        "customers.readCustomerSession",
+        "customers.revokeCustomerSession",
+        "customers.sendCustomerSignInCode",
         "db.assertTenantIsolation",
         "domains.addStoreDomain",
         "domains.checkPendingDomains",
@@ -19814,10 +20337,12 @@
         "orders.createOrderFulfillment",
         "orders.findStoreOrder",
         "orders.findStoreReturn",
+        "orders.listCustomerOrders",
         "orders.listOrderFulfillmentLocations",
         "orders.listStoreOrders",
         "orders.listStoreReturns",
         "orders.markFulfillmentDelivered",
+        "orders.readCustomerOrder",
         "orders.readOrderByTrackingToken",
         "orders.runLockedOrderChange",
         "permissions.checkRoleGrantable",
@@ -22114,11 +22639,11 @@
         "events.isOutboxEventKind"
       ],
       "calledBy": [
+        "orders.applyOrderReturn",
         "orders.confirmOrderManually",
         "orders.confirmOrderWithCode",
         "orders.createOrder",
         "orders.createOrderFulfillment",
-        "orders.createOrderReturn",
         "orders.markFulfillmentDelivered",
         "orders.markOrderPaid"
       ]
@@ -27191,6 +27716,23 @@
       ]
     },
     {
+      "id": "notifications.createConfirmationCode",
+      "name": "createConfirmationCode",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/rules.ts",
+      "line": 73,
+      "signature": "(): string",
+      "summary": "Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shopper's sign-in code).",
+      "params": [],
+      "returns": "The code, sent to the shopper and never kept.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "customers.sendCustomerSignInCode"
+      ]
+    },
+    {
       "id": "notifications.createEmailChannel",
       "name": "createEmailChannel",
       "module": "notifications",
@@ -27298,6 +27840,39 @@
       ]
     },
     {
+      "id": "notifications.hashConfirmationCode",
+      "name": "hashConfirmationCode",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/rules.ts",
+      "line": 86,
+      "signature": "(key: Buffer, subject: string, code: string): string",
+      "summary": "Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact), under the server's key.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The server's code key."
+        },
+        {
+          "name": "subject",
+          "description": "What the code is for (an order's id, a sign-in's contact)."
+        },
+        {
+          "name": "code",
+          "description": "The code (Arabic digits accepted)."
+        }
+      ],
+      "returns": "The HMAC in hex.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "stores.convertEasternDigits"
+      ],
+      "calledBy": [
+        "customers.sendCustomerSignInCode",
+        "notifications.isConfirmationCodeMatch"
+      ]
+    },
+    {
       "id": "notifications.hashNotificationRecipient",
       "name": "hashNotificationRecipient",
       "module": "notifications",
@@ -27317,6 +27892,43 @@
       "calls": [],
       "calledBy": [
         "notifications.sendNotification"
+      ]
+    },
+    {
+      "id": "notifications.isConfirmationCodeMatch",
+      "name": "isConfirmationCodeMatch",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/rules.ts",
+      "line": 101,
+      "signature": "(key: Buffer, subject: string, code: string, hash: string): boolean",
+      "summary": "Tells, in constant time, whether a typed code is the one kept.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The server's code key."
+        },
+        {
+          "name": "subject",
+          "description": "What the code is for (an order's id, a sign-in's contact)."
+        },
+        {
+          "name": "code",
+          "description": "The typed code."
+        },
+        {
+          "name": "hash",
+          "description": "The kept HMAC."
+        }
+      ],
+      "returns": "Whether they match.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "notifications.hashConfirmationCode"
+      ],
+      "calledBy": [
+        "customers.confirmCustomerSignIn",
+        "orders.confirmOrderWithCode"
       ]
     },
     {
@@ -27363,7 +27975,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "customers.sendCustomerSignInCode"
+      ]
     },
     {
       "id": "notifications.maskPhoneNumber",
@@ -27384,6 +27998,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "customers.sendCustomerSignInCode",
         "orders.readOrderByTrackingToken"
       ]
     },
@@ -27471,7 +28086,9 @@
         "db.runInTenantContext",
         "notifications.hashNotificationRecipient"
       ],
-      "calledBy": []
+      "calledBy": [
+        "customers.sendCustomerSignInCode"
+      ]
     },
     {
       "id": "online-store.buildImageSources",
@@ -30967,11 +31584,68 @@
       ]
     },
     {
+      "id": "orders.applyOrderReturn",
+      "name": "applyOrderReturn",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/returns.ts",
+      "line": 139,
+      "signature": "(tx: TenantTransaction, storeId: string, order: StoreOrder, input: { readonly lines: readonly { readonly orderLineId: string; readonly quantity: number }[]; readonly reason: string; readonly customerNote: string | null; readonly actor: OrderActor; }): Promise<void>",
+      "summary": "Writes a return of an order locked as it stands (the merchant's, or the shopper's request from their account): only shipped units not already in a return, the next return number, the timeline event and `order.returnCreated`.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction, the order locked."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "order",
+          "description": "The order as it stands."
+        },
+        {
+          "name": "input",
+          "description": "The units per line, the reason, the shopper's note, and who asked."
+        },
+        {
+          "name": "input.lines",
+          "description": "The units per line."
+        },
+        {
+          "name": "input.reason",
+          "description": "The reason."
+        },
+        {
+          "name": "input.customerNote",
+          "description": "The shopper's note, if any."
+        },
+        {
+          "name": "input.actor",
+          "description": "Who records it."
+        }
+      ],
+      "returns": "Resolves once written.",
+      "throws": [
+        "OrderError `INVALID_STATE` (not confirmed, or nothing shipped); `VALIDATION` (`lines`) for more than may come back."
+      ],
+      "see": [],
+      "calls": [
+        "events.recordOutboxEvent",
+        "orders.collectRequestedUnits",
+        "orders.recordOrderEvent"
+      ],
+      "calledBy": [
+        "orders.createOrderReturn",
+        "orders.requestCustomerOrderReturn"
+      ]
+    },
+    {
       "id": "orders.approveOrderReturn",
       "name": "approveOrderReturn",
       "module": "orders",
       "file": "packages/core/src/modules/orders/returns.ts",
-      "line": 212,
+      "line": 259,
       "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly returnId: string }): Promise<StoreOrder>",
       "summary": "Approves a requested return.",
       "params": [
@@ -31046,7 +31720,7 @@
       "name": "calculateOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 288,
+      "line": 287,
       "signature": "(input: { readonly subtotal: number; readonly shipping: number; readonly codFee: number; readonly taxRateBasisPoints: number | null; readonly pricesIncludeTax: boolean; readonly chargeTaxOnShipping: boolean; }): OrderTotals",
       "summary": "Calculates an order's amounts: the tax at the region's rate, taken out of prices that include it or added to them, on shipping and the cash-on-delivery fee too when the store charges tax on shipping.",
       "params": [
@@ -31197,7 +31871,7 @@
       "name": "closeOrderReturn",
       "module": "orders",
       "file": "packages/core/src/modules/orders/returns.ts",
-      "line": 309,
+      "line": 356,
       "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly returnId: string }): Promise<StoreOrder>",
       "summary": "Closes a received return.",
       "params": [
@@ -31227,7 +31901,7 @@
       "name": "collectRequestedUnits",
       "module": "orders",
       "file": "packages/core/src/modules/orders/returns.ts",
-      "line": 42,
+      "line": 47,
       "signature": "(lines: readonly { readonly orderLineId: string; readonly quantity: number }[]): Map<string, number>",
       "summary": "Adds up the units asked per line, a line named twice counting once with both.",
       "params": [
@@ -31241,8 +31915,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "orders.createOrderRefund",
-        "orders.createOrderReturn"
+        "orders.applyOrderReturn",
+        "orders.createOrderRefund"
       ]
     },
     {
@@ -31279,6 +31953,7 @@
         "orders.findStoreReturn",
         "orders.listOrderFulfillmentLocations",
         "orders.markFulfillmentDelivered",
+        "orders.readCustomerOrder",
         "orders.runLockedOrderChange"
       ]
     },
@@ -31355,27 +32030,12 @@
       "calls": [
         "db.runInTenantContext",
         "events.recordOutboxEvent",
-        "orders.isConfirmationCodeMatch",
+        "notifications.isConfirmationCodeMatch",
         "orders.recordOrderEvent"
       ],
       "calledBy": [
         "api.startApiServer"
       ]
-    },
-    {
-      "id": "orders.createConfirmationCode",
-      "name": "createConfirmationCode",
-      "module": "orders",
-      "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 322,
-      "signature": "(): string",
-      "summary": "Makes a cash-on-delivery code: 6 random digits.",
-      "params": [],
-      "returns": "The code, sent to the shopper and never kept.",
-      "throws": [],
-      "see": [],
-      "calls": [],
-      "calledBy": []
     },
     {
       "id": "orders.createOrder",
@@ -31564,7 +32224,7 @@
       "name": "createOrderReturn",
       "module": "orders",
       "file": "packages/core/src/modules/orders/returns.ts",
-      "line": 95,
+      "line": 100,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, input: OrderReturnInput): Promise<StoreOrder>",
       "summary": "Records a return of a confirmed order's shipped units, each line up to what shipped less what other returns (not declined) take back; `order.returnCreated` follows.",
       "params": [
@@ -31595,9 +32255,7 @@
       ],
       "see": [],
       "calls": [
-        "events.recordOutboxEvent",
-        "orders.collectRequestedUnits",
-        "orders.recordOrderEvent",
+        "orders.applyOrderReturn",
         "orders.requireOrdersAccess",
         "orders.runLockedOrderChange"
       ],
@@ -31610,7 +32268,7 @@
       "name": "createTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 370,
+      "line": 334,
       "signature": "(key: Buffer, orderId: string): string",
       "summary": "Makes an order's tracking token: an HMAC of its id under the server's key, so the same order always has the same token (a repeated checkout answers it again) and nobody can make one without the key.",
       "params": [
@@ -31641,7 +32299,7 @@
       "name": "describeFulfillmentStatus",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 98,
+      "line": 97,
       "signature": "(lines: readonly { readonly quantity: number; readonly fulfilledQuantity: number }[]): FulfillmentStatus",
       "summary": "Tells how much of an order has shipped, from each line's ordered and shipped units.",
       "params": [
@@ -31663,7 +32321,7 @@
       "name": "describeOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 390,
+      "line": 354,
       "signature": "(order: OrderTotals): OrderTotals",
       "summary": "Reads an order's amounts from its row.",
       "params": [
@@ -31678,6 +32336,7 @@
       "calls": [],
       "calledBy": [
         "orders.collectStoreOrder",
+        "orders.listCustomerOrders",
         "orders.readOrderByTrackingToken"
       ]
     },
@@ -31686,7 +32345,7 @@
       "name": "describeRefundedPaymentStatus",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 77,
+      "line": 76,
       "signature": "(total: number, refunded: number): PaymentStatus",
       "summary": "Tells an order's payment status once refunds have paid back an amount.",
       "params": [
@@ -31786,43 +32445,11 @@
       ]
     },
     {
-      "id": "orders.hashConfirmationCode",
-      "name": "hashConfirmationCode",
-      "module": "orders",
-      "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 334,
-      "signature": "(key: Buffer, orderId: string, code: string): string",
-      "summary": "Keeps a code as an HMAC bound to its order, under the server's key.",
-      "params": [
-        {
-          "name": "key",
-          "description": "The server's code key."
-        },
-        {
-          "name": "orderId",
-          "description": "The order."
-        },
-        {
-          "name": "code",
-          "description": "The code (Arabic digits accepted)."
-        }
-      ],
-      "returns": "The HMAC in hex.",
-      "throws": [],
-      "see": [],
-      "calls": [
-        "stores.convertEasternDigits"
-      ],
-      "calledBy": [
-        "orders.isConfirmationCodeMatch"
-      ]
-    },
-    {
       "id": "orders.hashTrackingToken",
       "name": "hashTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 380,
+      "line": 344,
       "signature": "(token: string): string",
       "summary": "Takes a tracking token's fingerprint, by which the order is found.",
       "params": [
@@ -31840,39 +32467,40 @@
       ]
     },
     {
-      "id": "orders.isConfirmationCodeMatch",
-      "name": "isConfirmationCodeMatch",
+      "id": "orders.listCustomerOrders",
+      "name": "listCustomerOrders",
       "module": "orders",
-      "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 349,
-      "signature": "(key: Buffer, orderId: string, code: string, hash: string): boolean",
-      "summary": "Tells, in constant time, whether a typed code is the order's.",
+      "file": "packages/core/src/modules/orders/customer-orders.ts",
+      "line": 61,
+      "signature": "(client: DatabaseClient, storeId: string, customerId: string, page: number): Promise<CustomerOrderPage>",
+      "summary": "Lists the orders of a customer, newest first (screen 124).",
       "params": [
         {
-          "name": "key",
-          "description": "The server's code key."
+          "name": "client",
+          "description": "The database client."
         },
         {
-          "name": "orderId",
-          "description": "The order."
+          "name": "storeId",
+          "description": "The store."
         },
         {
-          "name": "code",
-          "description": "The typed code."
+          "name": "customerId",
+          "description": "The customer of the shopper's session."
         },
         {
-          "name": "hash",
-          "description": "The kept HMAC."
+          "name": "page",
+          "description": "The page, from 1."
         }
       ],
-      "returns": "Whether they match.",
+      "returns": "The page.",
       "throws": [],
       "see": [],
       "calls": [
-        "orders.hashConfirmationCode"
+        "db.runInTenantContext",
+        "orders.describeOrderTotals"
       ],
       "calledBy": [
-        "orders.confirmOrderWithCode"
+        "api.startApiServer"
       ]
     },
     {
@@ -32089,7 +32717,7 @@
       "name": "markOrderReturnReceived",
       "module": "orders",
       "file": "packages/core/src/modules/orders/returns.ts",
-      "line": 259,
+      "line": 306,
       "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly returnId: string }, restockLocationId: string | null): Promise<StoreOrder>",
       "summary": "Receives an approved return. With a location, its counted units go back to that location's stock (a `returned` movement); without one they do not (damaged).",
       "params": [
@@ -32128,7 +32756,7 @@
       "name": "parseCheckoutDetails",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 229,
+      "line": 228,
       "signature": "(input: CheckoutDetailsInput, context: { readonly settings: CheckoutFormSettings; readonly countries: readonly string[] }): CheckoutDetails",
       "summary": "Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits accepted), an email when the store asks for one, the address in one of the store's markets with a governorate where the country has them, and the fields the checkout settings require.",
       "params": [
@@ -32160,6 +32788,45 @@
       ],
       "calledBy": [
         "orders.createOrder"
+      ]
+    },
+    {
+      "id": "orders.readCustomerOrder",
+      "name": "readCustomerOrder",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/customer-orders.ts",
+      "line": 243,
+      "signature": "(client: DatabaseClient, storeId: string, customerId: string, number: number): Promise<CustomerOrder>",
+      "summary": "Reads one of the shopper's orders by its number (screen 34).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "customerId",
+          "description": "The customer of the shopper's session."
+        },
+        {
+          "name": "number",
+          "description": "The order's number."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND` for no such order of this customer."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "orders.collectStoreOrder"
+      ],
+      "calledBy": [
+        "api.startApiServer"
       ]
     },
     {
@@ -32243,11 +32910,11 @@
       "calls": [],
       "calledBy": [
         "orders.addOrderNote",
+        "orders.applyOrderReturn",
         "orders.confirmOrderWithCode",
         "orders.createOrder",
         "orders.createOrderFulfillment",
         "orders.createOrderRefund",
-        "orders.createOrderReturn",
         "orders.markFulfillmentDelivered",
         "orders.resolveOrderRefund"
       ]
@@ -32319,7 +32986,7 @@
       "name": "rejectOrderReturn",
       "module": "orders",
       "file": "packages/core/src/modules/orders/returns.ts",
-      "line": 234,
+      "line": 281,
       "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly returnId: string }): Promise<StoreOrder>",
       "summary": "Declines a requested return: its units may be asked back again.",
       "params": [
@@ -32348,6 +33015,54 @@
       ],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "orders.requestCustomerOrderReturn",
+      "name": "requestCustomerOrderReturn",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/customer-orders.ts",
+      "line": 282,
+      "signature": "(client: DatabaseClient, storeId: string, customerId: string, number: number, input: CustomerReturnInput): Promise<CustomerOrder>",
+      "summary": "Asks for a return of one of the shopper's orders (screen 34): the units per line, a reason and a note. It waits for the merchant's approval like any return.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "customerId",
+          "description": "The customer of the shopper's session."
+        },
+        {
+          "name": "number",
+          "description": "The order's number."
+        },
+        {
+          "name": "input",
+          "description": "The units per line, the reason, and the note."
+        }
+      ],
+      "returns": "The order.",
+      "throws": [
+        "OrderError `NOT_FOUND`; `VALIDATION` naming the field; `INVALID_STATE`."
+      ],
+      "see": [
+        {
+          "target": "applyOrderReturn",
+          "reason": "the write, shared with the merchant's return."
+        }
+      ],
+      "calls": [
+        "orders.applyOrderReturn",
+        "orders.runLockedOrderChange"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "orders.requireOrdersAccess",
@@ -32495,8 +33210,8 @@
       "name": "runLockedOrderChange",
       "module": "orders",
       "file": "packages/core/src/modules/orders/returns.ts",
-      "line": 63,
-      "signature": "(client: DatabaseClient, context: { readonly userId: string; readonly accountId: string; readonly storeId: string }, orderId: string, change: (tx: TenantTransaction, order: StoreOrder) => Promise<void>): Promise<StoreOrder>",
+      "line": 68,
+      "signature": "(client: DatabaseClient, context: TenantContext, orderId: string, change: (tx: TenantTransaction, order: StoreOrder) => Promise<void>): Promise<StoreOrder>",
       "summary": "Runs a change of one of the store's orders under its lock: the order read whole first, the change given it, and the order read again after.",
       "params": [
         {
@@ -32505,7 +33220,7 @@
         },
         {
           "name": "context",
-          "description": "The store's tenant context."
+          "description": "The store's tenant context (a member's, or the store's alone for a shopper)."
         },
         {
           "name": "orderId",
@@ -32528,6 +33243,7 @@
       "calledBy": [
         "orders.createOrderRefund",
         "orders.createOrderReturn",
+        "orders.requestCustomerOrderReturn",
         "orders.resolveOrderRefund"
       ]
     },
@@ -37281,8 +37997,8 @@
       "calls": [],
       "calledBy": [
         "checkout.normalizeIban",
+        "notifications.hashConfirmationCode",
         "notifications.normalizePhoneNumber",
-        "orders.hashConfirmationCode",
         "stores.parseDecimalUnits"
       ]
     },
@@ -40682,6 +41398,7 @@
       "cart",
       "config",
       "core",
+      "customers",
       "db",
       "domains",
       "i18n",

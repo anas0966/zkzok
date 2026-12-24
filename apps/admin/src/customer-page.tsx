@@ -340,10 +340,12 @@ function CustomerScreen(): React.JSX.Element {
                   {current.email}
                 </p>
               )}
-              <p className="flex items-center gap-2">
-                <Icon name="phone" size={16} />
-                <span dir="ltr">{current.phone}</span>
-              </p>
+              {current.phone && (
+                <p className="flex items-center gap-2">
+                  <Icon name="phone" size={16} />
+                  <span dir="ltr">{current.phone}</span>
+                </p>
+              )}
               {current.locale && (
                 <p className="text-body-small text-muted-foreground">
                   {t('customer.language')} ·{' '}

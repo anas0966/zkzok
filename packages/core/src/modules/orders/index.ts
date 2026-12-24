@@ -102,3 +102,13 @@ export {
   type PlacedOrder,
 } from './service.ts';
 export { registerOrdersGraphql } from './graphql.ts';
+export {
+  CUSTOMER_ORDERS_PAGE_SIZE,
+  listCustomerOrders,
+  readCustomerOrder,
+  requestCustomerOrderReturn,
+  type CustomerOrder,
+  type CustomerOrderListItem,
+  type CustomerOrderPage,
+  type CustomerReturnInput,
+} from './customer-orders.ts';

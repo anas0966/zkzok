@@ -2,7 +2,20 @@
 
 # Module `notifications`
 
-11 functions · calls into: config, db, stores
+14 functions · calls into: config, db, stores
+
+### `createConfirmationCode`
+
+Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shopper's sign-in code).
+
+```ts
+createConfirmationCode(): string
+```
+
+- **File:** `packages/core/src/modules/notifications/rules.ts:73`
+- **Returns:** The code, sent to the shopper and never kept.
+- **Calls:** —
+- **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode)
 
 ### `createEmailChannel`
 
@@ -64,6 +77,22 @@ createNotificationChannels(config: NotificationsConfig, mailer: Mailer): Notific
 - **Calls:** [`notifications.createEmailChannel`](notifications.md#createemailchannel), [`notifications.createLocalMessageChannel`](notifications.md#createlocalmessagechannel), [`notifications.createMetaWhatsappChannel`](notifications.md#createmetawhatsappchannel)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
+### `hashConfirmationCode`
+
+Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact), under the server's key.
+
+```ts
+hashConfirmationCode(key: Buffer, subject: string, code: string): string
+```
+
+- **File:** `packages/core/src/modules/notifications/rules.ts:86`
+- **Param `key`:** The server's code key.
+- **Param `subject`:** What the code is for (an order's id, a sign-in's contact).
+- **Param `code`:** The code (Arabic digits accepted).
+- **Returns:** The HMAC in hex.
+- **Calls:** [`stores.convertEasternDigits`](stores.md#converteasterndigits)
+- **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`notifications.isConfirmationCodeMatch`](notifications.md#isconfirmationcodematch)
+
 ### `hashNotificationRecipient`
 
 Hashes a recipient for counting sends without keeping the address: the same address, in any letter case, gives the same hash.
@@ -77,6 +106,23 @@ hashNotificationRecipient(recipient: string): string
 - **Returns:** 64 hexadecimal characters.
 - **Calls:** —
 - **Called by:** [`notifications.sendNotification`](notifications.md#sendnotification)
+
+### `isConfirmationCodeMatch`
+
+Tells, in constant time, whether a typed code is the one kept.
+
+```ts
+isConfirmationCodeMatch(key: Buffer, subject: string, code: string, hash: string): boolean
+```
+
+- **File:** `packages/core/src/modules/notifications/rules.ts:101`
+- **Param `key`:** The server's code key.
+- **Param `subject`:** What the code is for (an order's id, a sign-in's contact).
+- **Param `code`:** The typed code.
+- **Param `hash`:** The kept HMAC.
+- **Returns:** Whether they match.
+- **Calls:** [`notifications.hashConfirmationCode`](notifications.md#hashconfirmationcode)
+- **Called by:** [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode)
 
 ### `listNotificationSends`
 
@@ -105,7 +151,7 @@ maskEmailAddress(email: string): string
 - **Param `email`:** The address.
 - **Returns:** E.g. `r•••@example.com`.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode)
 
 ### `maskPhoneNumber`
 
@@ -119,7 +165,7 @@ maskPhoneNumber(phone: string): string
 - **Param `phone`:** An E.164 number.
 - **Returns:** E.g. `+962•••••4567`.
 - **Calls:** —
-- **Called by:** [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken)
+- **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken)
 
 ### `normalizePhoneNumber`
 
@@ -166,4 +212,4 @@ sendNotification(deps: NotificationRouterDeps, request: NotificationRequest): Pr
 - **Throws:** NotificationLimitError when the person was sent this purpose too often.
 - **Throws:** NotificationSendError when no channel delivered (`permanent` when none could).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.hashNotificationRecipient`](notifications.md#hashnotificationrecipient)
-- **Called by:** —
+- **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode)

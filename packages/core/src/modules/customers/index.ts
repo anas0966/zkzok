@@ -6,7 +6,13 @@
 export { CustomerError, type CustomerErrorCode } from './errors.ts';
 export { CustomerAddressValueType, registerCustomersGraphql } from './graphql.ts';
 export * from './rules.ts';
-export { customerAddresses, customerNotes, customers } from './schema.ts';
+export {
+  customerAddresses,
+  customerNotes,
+  customerSessions,
+  customerSignInCodes,
+  customers,
+} from './schema.ts';
 export {
   applyCustomerOrderTotals,
   findOrCreateOrderCustomer,
@@ -15,6 +21,7 @@ export {
 export {
   CUSTOMER_SORTS,
   addCustomerNote,
+  collectOwnCustomer,
   collectStoreCustomer,
   createStoreCustomer,
   deleteCustomerAddress,
@@ -31,5 +38,23 @@ export {
   type CustomerMember,
   type CustomerSort,
   type StoreCustomer,
+  type OwnCustomer,
   type StoreCustomerAddress,
 } from './service.ts';
+export {
+  SESSION_DAYS,
+  SIGN_IN_CODE_ATTEMPTS,
+  confirmCustomerSignIn,
+  deleteOwnCustomerAddress,
+  revokeCustomerSession,
+  parseSignInContact,
+  readCustomerSession,
+  readOwnCustomer,
+  saveOwnCustomerAddress,
+  saveOwnCustomerDetails,
+  sendCustomerSignInCode,
+  type CustomerAccountDependencies,
+  type CustomerSessionStarted,
+  type SignInCodeSent,
+  type SignInContact,
+} from './account.ts';
