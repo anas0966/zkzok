@@ -484,6 +484,20 @@
       "when": 1798064467873,
       "tag": "0068_return_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798069690798,
+      "tag": "0069_customers",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798069692904,
+      "tag": "0070_customers_rls_backfill",
+      "breakpoints": true
     }
   ]
 }

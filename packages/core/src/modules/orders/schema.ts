@@ -22,6 +22,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { customers } from '../customers/index.ts';
 import { stores } from '../stores/index.ts';
 import type {
   FulfillmentStatus,
@@ -64,6 +65,8 @@ export const orders = pgTable(
     storeId: uuid('store_id')
       .notNull()
       .references(() => stores.id, { onDelete: 'restrict' }),
+    /** The customer of its phone (P4-08); kept when the customer goes. */
+    customerId: uuid('customer_id').references(() => customers.id, { onDelete: 'set null' }),
     /** The store's order number, from 1001. */
     number: integer('number').notNull(),
     /** From the checkout page: the same key answers the same order. */
@@ -102,6 +105,7 @@ export const orders = pgTable(
     unique('orders_store_number_unique').on(table.storeId, table.number),
     unique('orders_store_idempotency_unique').on(table.storeId, table.idempotencyKey),
     index('orders_store_created_idx').on(table.storeId, table.createdAt),
+    index('orders_customer_idx').on(table.customerId),
     check(
       'orders_status_check',
       sql`${table.status} in ('unconfirmed', 'awaiting_payment', 'confirmed', 'cancelled')`,

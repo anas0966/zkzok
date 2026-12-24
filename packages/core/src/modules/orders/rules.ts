@@ -8,8 +8,8 @@
 import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { calculateTaxAmount } from '../checkout/tax-rules.ts';
 import { normalizePhoneNumber } from '../notifications/rules.ts';
-import { isCountryRegion, listCountryRegions } from '../stores/regions.ts';
 import { convertEasternDigits } from '../stores/money.ts';
+import { CustomerError, parseCustomerAddress, type CustomerAddress } from '../customers/index.ts';
 import { OrderError } from './errors.ts';
 
 /** Where an order stands (P4-06 adds fulfilment and refunds). */
@@ -215,40 +215,6 @@ function readOptionalText(
 }
 
 /**
- * Reads a required text.
- *
- * @param value - The text.
- * @param field - The field to name.
- * @returns The text.
- * @throws OrderError `VALIDATION` on the field.
- */
-function readRequiredText(value: string | null | undefined, field: string): string {
-  const text = readOptionalText(value, field);
-  if (text === null) throw new OrderError('VALIDATION', field);
-  return text;
-}
-
-/**
- * Reads a field the checkout settings show, hide or require.
- *
- * @param value - The text.
- * @param field - The field to name.
- * @param requirement - What the settings say.
- * @returns The text, or `null` when hidden or empty.
- * @throws OrderError `VALIDATION` when required and empty, or too long.
- */
-function readSettingField(
-  value: string | null | undefined,
-  field: string,
-  requirement: 'hidden' | 'optional' | 'required',
-): string | null {
-  if (requirement === 'hidden') return null;
-  return requirement === 'required'
-    ? readRequiredText(value, field)
-    : readOptionalText(value, field);
-}
-
-/**
  * Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits accepted),
  * an email when the store asks for one, the address in one of the store's markets with a
  * governorate where the country has them, and the fields the checkout settings require.
@@ -276,22 +242,27 @@ export function parseCheckoutDetails(
   }
   const country = input.country.trim().toUpperCase();
   if (!context.countries.includes(country)) throw new OrderError('VALIDATION', 'country');
-  const region = readOptionalText(input.region, 'region')?.toUpperCase() ?? null;
-  const hasRegions = listCountryRegions(country).length > 0;
-  if (hasRegions ? region === null || !isCountryRegion(country, region) : region !== null) {
-    throw new OrderError('VALIDATION', 'region');
+  let address: CustomerAddress;
+  try {
+    address = parseCustomerAddress(
+      { ...input, phone: null },
+      { company: settings.companyField, postalCode: settings.postalCodeField },
+    );
+  } catch (error) {
+    if (error instanceof CustomerError) throw new OrderError('VALIDATION', error.field);
+    throw error;
   }
   const details: CheckoutDetails = {
     email,
     phone,
-    firstName: readRequiredText(input.firstName, 'firstName'),
-    lastName: readRequiredText(input.lastName, 'lastName'),
-    company: readSettingField(input.company, 'company', settings.companyField),
-    address1: readRequiredText(input.address1, 'address1'),
-    address2: readOptionalText(input.address2, 'address2'),
-    city: readRequiredText(input.city, 'city'),
-    region,
-    postalCode: readSettingField(input.postalCode, 'postalCode', settings.postalCodeField),
+    firstName: address.firstName,
+    lastName: address.lastName,
+    company: address.company,
+    address1: address.address1,
+    address2: address.address2,
+    city: address.city,
+    region: address.region,
+    postalCode: address.postalCode,
     country,
     note: settings.orderNotes ? readOptionalText(input.note, 'note', MAX_NOTE_LENGTH) : null,
     marketingConsent: input.marketingConsent === true,

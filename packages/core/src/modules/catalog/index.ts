@@ -9,6 +9,7 @@ export { listLinkTargets, type LinkTarget, type LinkTargets } from './link-targe
 export {
   escapeLikePattern,
   findFreeHandle,
+  matchSearchText,
   registerHandleChangeListener,
   type HandleChange,
   type HandleChangeListener,

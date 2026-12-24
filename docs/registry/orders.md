@@ -2,7 +2,7 @@
 
 # Module `orders`
 
-46 functions · calls into: cart, checkout, core, db, events, inventory, notifications, online-store, permissions, stores
+46 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, stores
 
 ### `addOrderNote`
 
@@ -12,7 +12,7 @@ Writes a team note in an order's timeline; the shopper never sees it.
 addOrderNote(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, note: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:799`
+- **File:** `packages/core/src/modules/orders/admin.ts:813`
 - **Param `client`:** The database client.
 - **Param `member`:** Who writes it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -49,7 +49,7 @@ Quotes the checkout: the cart delivered to a country (and governorate), its rate
 calculateCheckoutQuote(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:362`
+- **File:** `packages/core/src/modules/orders/service.ts:363`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `cartToken`:** The cart's token.
@@ -68,7 +68,7 @@ Calculates an order's amounts: the tax at the region's rate, taken out of prices
 calculateOrderTotals(input: { readonly subtotal: number; readonly shipping: number; readonly codFee: number; readonly taxRateBasisPoints: number | null; readonly pricesIncludeTax: boolean; readonly chargeTaxOnShipping: boolean; }): OrderTotals
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:317`
+- **File:** `packages/core/src/modules/orders/rules.ts:288`
 - **Param `input`:** The amounts and the tax settings.
 - **Param `input.subtotal`:** The lines' total.
 - **Param `input.shipping`:** The chosen rate's price.
@@ -105,7 +105,7 @@ Cancels the orders whose time ran out, across stores (P4-06): cash-on-delivery o
 cancelExpiredOrders(client: DatabaseClient): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:833`
+- **File:** `packages/core/src/modules/orders/admin.ts:847`
 - **Param `client`:** The database client (app role).
 - **Returns:** How many orders were cancelled.
 - **Calls:** —
@@ -120,7 +120,7 @@ Cancels one of the store's orders with a reason; its reserved units go back on s
 cancelOrder(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, reason: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:772`
+- **File:** `packages/core/src/modules/orders/admin.ts:786`
 - **Param `client`:** The database client.
 - **Param `member`:** Who cancels it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -170,7 +170,7 @@ Reads an order with its lines and timeline (oldest event first).
 collectStoreOrder(tx: TenantTransaction, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:415`
+- **File:** `packages/core/src/modules/orders/admin.ts:422`
 - **Param `tx`:** The store's transaction.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -186,7 +186,7 @@ Confirms a cash-on-delivery order by hand, without the shopper's code (after a c
 confirmOrderManually(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:689`
+- **File:** `packages/core/src/modules/orders/admin.ts:697`
 - **Param `client`:** The database client.
 - **Param `member`:** Who confirms it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -204,7 +204,7 @@ Confirms a cash-on-delivery order with its code, compared in constant time. Five
 confirmOrderWithCode(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:738`
+- **File:** `packages/core/src/modules/orders/service.ts:757`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -222,7 +222,7 @@ Makes a cash-on-delivery code: 6 random digits.
 createConfirmationCode(): string
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:351`
+- **File:** `packages/core/src/modules/orders/rules.ts:322`
 - **Returns:** The code, sent to the shopper and never kept.
 - **Calls:** —
 - **Called by:** —
@@ -235,7 +235,7 @@ Places the shopper's order: everything is checked and priced again from the data
 createOrder(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:432`
+- **File:** `packages/core/src/modules/orders/service.ts:433`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `cartToken`:** The cart's token.
@@ -243,7 +243,7 @@ createOrder(deps: OrderDependencies, storeId: string, cartToken: string | null, 
 - **Param `choice`:** Language and market.
 - **Returns:** The order.
 - **Throws:** OrderError `NOT_FOUND`; `VALIDATION` naming the field; `EMPTY_CART`; `CURRENCY_UNSUPPORTED`; `OUT_OF_STOCK` naming the variant; `SHIPPING_UNAVAILABLE` (`rateId`); `PAYMENT_UNAVAILABLE` (`paymentMethod`).
-- **Calls:** [`cart.deleteCartByToken`](cart.md#deletecartbytoken), [`core.isUniqueViolation`](core.md#isuniqueviolation), [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`inventory.reserveOrderStock`](inventory.md#reserveorderstock), [`orders.createTrackingToken`](orders.md#createtrackingtoken), [`orders.hashTrackingToken`](orders.md#hashtrackingtoken), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`orders.recordOrderEvent`](orders.md#recordorderevent)
+- **Calls:** [`cart.deleteCartByToken`](cart.md#deletecartbytoken), [`core.isUniqueViolation`](core.md#isuniqueviolation), [`customers.applyCustomerOrderTotals`](customers.md#applycustomerordertotals), [`customers.findOrCreateOrderCustomer`](customers.md#findorcreateordercustomer), [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`inventory.reserveOrderStock`](inventory.md#reserveorderstock), [`orders.createTrackingToken`](orders.md#createtrackingtoken), [`orders.hashTrackingToken`](orders.md#hashtrackingtoken), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`orders.recordOrderEvent`](orders.md#recordorderevent)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `calculateCheckoutQuote` — the same plan, shown before.
 
@@ -274,7 +274,7 @@ Derives the checkout's keys from the server's secret: one for cash-on-delivery c
 createOrderKeys(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:94`
+- **File:** `packages/core/src/modules/orders/service.ts:95`
 - **Param `secret`:** The server's secret (`AUTH_SECRET`).
 - **Returns:** The two keys, for `OrderDependencies`.
 - **Calls:** [`online-store.createStoreTokenKey`](online-store.md#createstoretokenkey)
@@ -289,7 +289,7 @@ Records a refund of a paid order: from its lines' units (each up to what is left
 createOrderRefund(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, input: OrderRefundInput): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/refunds.ts:115`
+- **File:** `packages/core/src/modules/orders/refunds.ts:119`
 - **Param `client`:** The database client.
 - **Param `member`:** Who records it (needs refunds: edit).
 - **Param `storeId`:** The store.
@@ -327,7 +327,7 @@ Makes an order's tracking token: an HMAC of its id under the server's key, so th
 createTrackingToken(key: Buffer, orderId: string): string
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:399`
+- **File:** `packages/core/src/modules/orders/rules.ts:370`
 - **Param `key`:** The server's tracking key.
 - **Param `orderId`:** The order.
 - **Returns:** The token, 43 characters of base64url.
@@ -357,7 +357,7 @@ Reads an order's amounts from its row.
 describeOrderTotals(order: OrderTotals): OrderTotals
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:419`
+- **File:** `packages/core/src/modules/orders/rules.ts:390`
 - **Param `order`:** The order's amounts as saved.
 - **Returns:** The totals.
 - **Calls:** —
@@ -386,7 +386,7 @@ Reads one of the store's orders with its lines and timeline (screen 17).
 findStoreOrder(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:572`
+- **File:** `packages/core/src/modules/orders/admin.ts:580`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs orders: view).
 - **Param `storeId`:** The store.
@@ -422,7 +422,7 @@ Keeps a code as an HMAC bound to its order, under the server's key.
 hashConfirmationCode(key: Buffer, orderId: string, code: string): string
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:363`
+- **File:** `packages/core/src/modules/orders/rules.ts:334`
 - **Param `key`:** The server's code key.
 - **Param `orderId`:** The order.
 - **Param `code`:** The code (Arabic digits accepted).
@@ -438,7 +438,7 @@ Takes a tracking token's fingerprint, by which the order is found.
 hashTrackingToken(token: string): string
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:409`
+- **File:** `packages/core/src/modules/orders/rules.ts:380`
 - **Param `token`:** The token.
 - **Returns:** SHA-256 in hex.
 - **Calls:** —
@@ -452,7 +452,7 @@ Tells, in constant time, whether a typed code is the order's.
 isConfirmationCodeMatch(key: Buffer, orderId: string, code: string, hash: string): boolean
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:378`
+- **File:** `packages/core/src/modules/orders/rules.ts:349`
 - **Param `key`:** The server's code key.
 - **Param `orderId`:** The order.
 - **Param `code`:** The typed code.
@@ -488,7 +488,7 @@ Lists the store's orders, newest first: a tab (all, to confirm, unpaid, cancelle
 listStoreOrders(client: DatabaseClient, userId: string, storeId: string, query: OrderListQuery = {}): Promise<OrderListPage>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:324`
+- **File:** `packages/core/src/modules/orders/admin.ts:329`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs orders: view).
 - **Param `storeId`:** The store.
@@ -543,7 +543,7 @@ Marks a bank-transfer order paid once the money arrived: it becomes paid and con
 markOrderPaid(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:657`
+- **File:** `packages/core/src/modules/orders/admin.ts:665`
 - **Param `client`:** The database client.
 - **Param `member`:** Who marks it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -579,14 +579,14 @@ Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits acc
 parseCheckoutDetails(input: CheckoutDetailsInput, context: { readonly settings: CheckoutFormSettings; readonly countries: readonly string[] }): CheckoutDetails
 ```
 
-- **File:** `packages/core/src/modules/orders/rules.ts:263`
+- **File:** `packages/core/src/modules/orders/rules.ts:229`
 - **Param `input`:** The form's details.
 - **Param `context`:** The checkout settings and the store's market countries.
 - **Param `context.settings`:** The settings.
 - **Param `context.countries`:** The countries the store sells in.
 - **Returns:** The details.
 - **Throws:** OrderError `VALIDATION` naming the field.
-- **Calls:** [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber), [`stores.isCountryRegion`](stores.md#iscountryregion), [`stores.listCountryRegions`](stores.md#listcountryregions)
+- **Calls:** [`customers.parseCustomerAddress`](customers.md#parsecustomeraddress), [`notifications.normalizePhoneNumber`](notifications.md#normalizephonenumber)
 - **Called by:** [`orders.createOrder`](orders.md#createorder)
 
 ### `readOrderByTrackingToken`
@@ -597,7 +597,7 @@ Reads an order for its page (screen 31) by its tracking token: its amounts, addr
 readOrderByTrackingToken(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:799`
+- **File:** `packages/core/src/modules/orders/service.ts:818`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -648,7 +648,7 @@ Adds the orders' queries and mutations to the schema.
 registerOrdersGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/orders/graphql.ts:260`
+- **File:** `packages/core/src/modules/orders/graphql.ts:250`
 - **Returns:** Nothing.
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
@@ -679,7 +679,7 @@ Checks the person's access to the store's orders.
 requireOrdersAccess(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope['context']>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:259`
+- **File:** `packages/core/src/modules/orders/admin.ts:264`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -698,7 +698,7 @@ Checks the person's access to an area of the store's orders: the orders themselv
 resolveOrderAreaScope(client: DatabaseClient, userId: string, storeId: string, area: 'orders' | 'refunds', required: RequiredAccess): Promise<StoreAreaScope>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:235`
+- **File:** `packages/core/src/modules/orders/admin.ts:240`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -718,7 +718,7 @@ Answers a refund awaiting approval: approved, it completes; declined, its units 
 resolveOrderRefund(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly refundId: string }, approve: boolean): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/refunds.ts:215`
+- **File:** `packages/core/src/modules/orders/refunds.ts:219`
 - **Param `client`:** The database client.
 - **Param `member`:** Who answers (needs refunds: edit, without a limit).
 - **Param `target`:** The store, the order and the refund.
@@ -754,7 +754,7 @@ Sends a new cash-on-delivery code for an order waiting for one (screen 148's "Re
 sendOrderConfirmationCode(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:714`
+- **File:** `packages/core/src/modules/orders/service.ts:733`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -772,7 +772,7 @@ Runs `cancelExpiredOrders` now and then every minute until stopped; a failed run
 startOrderExpiryChecker(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:866`
+- **File:** `packages/core/src/modules/orders/admin.ts:880`
 - **Param `client`:** The database client.
 - **Param `log`:** Where a failure is reported.
 - **Param `intervalMs`:** How often (a minute by default).

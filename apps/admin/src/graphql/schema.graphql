@@ -67,6 +67,7 @@ input AreaPermissionInput {
 }
 
 enum AuditCategory {
+  customer
   inventory
   onlineStore
   order
@@ -442,6 +443,98 @@ enum CustomerAccountMode {
   guest
   optional
   required
+}
+
+"""One of a customer’s addresses."""
+type CustomerAddress {
+  address: CustomerAddressValue!
+  id: ID!
+  isDefault: Boolean!
+  label: String
+}
+
+input CustomerAddressInput {
+  address1: String!
+  address2: String
+  city: String!
+  company: String
+  country: String!
+  firstName: String!
+  lastName: String!
+  phone: String
+  postalCode: String
+  region: String
+}
+
+"""An address, as kept and as an order ships to it."""
+type CustomerAddressValue {
+  address1: String!
+  address2: String
+  city: String!
+  company: String
+  country: String!
+  firstName: String!
+  lastName: String!
+  phone: String
+  postalCode: String
+  region: String
+}
+
+input CustomerAddressWriteInput {
+  address: CustomerAddressInput!
+  isDefault: Boolean
+  label: String
+}
+
+input CustomerInput {
+  address: CustomerAddressInput
+  email: String
+  firstName: String!
+  lastName: String
+  locale: String
+  marketingConsent: Boolean
+  phone: String!
+}
+
+"""A customer in the store’s list (screen 20)."""
+type CustomerListItem {
+  city: String
+  country: String
+  createdAt: DateTime!
+  email: String
+  firstName: String!
+  id: ID!
+  lastName: String!
+  lastOrderAt: DateTime
+  marketingConsent: Boolean!
+  ordersCount: Int!
+  phone: String!
+  totalSpent: MinorAmount!
+}
+
+"""A page of the store’s customers."""
+type CustomerListPage {
+  items: [CustomerListItem!]!
+  page: Int!
+  pageCount: Int!
+  pageSize: Int!
+  storeTotal: Int!
+  total: Int!
+}
+
+"""A team note on a customer."""
+type CustomerNote {
+  authorName: String
+  body: String!
+  createdAt: DateTime!
+  id: ID!
+}
+
+enum CustomerSort {
+  lastOrder
+  newest
+  orders
+  spent
 }
 
 """A moment in time, as an ISO 8601 string in UTC."""
@@ -917,6 +1010,9 @@ enum MovementReason {
 type Mutation {
   acceptInvitation(token: String!): AcceptedInvitation!
 
+  """Writes a team note on a customer."""
+  addCustomerNote(body: String!, customerId: ID!, storeId: ID!): StoreCustomer!
+
   """Writes a team note in an order’s timeline; the shopper never sees it."""
   addOrderNote(note: String!, orderId: ID!, storeId: ID!): StoreOrder!
 
@@ -968,6 +1064,9 @@ type Mutation {
 
   """Creates a page; a taken address gets a number appended."""
   createContentPage(input: ContentPageInput!, storeId: ID!): ContentPage!
+
+  """Adds a customer by hand, with a first address if given."""
+  createCustomer(input: CustomerInput!, storeId: ID!): StoreCustomer!
   createLocation(accountId: ID!, input: LocationInput!): Location!
 
   """Creates a menu; a header menu takes the header from any other."""
@@ -1012,6 +1111,9 @@ type Mutation {
 
   """Deletes pages; returns how many. Recorded in the activity log."""
   deleteContentPages(ids: [ID!]!, storeId: ID!): Int!
+
+  """Deletes one of a customer’s addresses."""
+  deleteCustomerAddress(addressId: ID!, customerId: ID!, storeId: ID!): StoreCustomer!
 
   """Deletes an image and takes it off every product."""
   deleteMedia(mediaId: ID!, storeId: ID!): Boolean!
@@ -1085,6 +1187,9 @@ type Mutation {
   restoreStore(storeId: ID!): Store!
   revokeInvitation(invitationId: ID!): Boolean!
 
+  """Adds or changes one of a customer’s addresses."""
+  saveCustomerAddress(addressId: ID, customerId: ID!, input: CustomerAddressWriteInput!, storeId: ID!): StoreCustomer!
+
   """
   Screen 18b: replaces a product’s texts in one of the store’s languages.
   """
@@ -1151,6 +1256,9 @@ type Mutation {
 
   """Saves a page as sent; a taken address is refused (`HANDLE_TAKEN`)."""
   updateContentPage(id: ID!, input: ContentPageInput!, storeId: ID!): ContentPage!
+
+  """Changes a customer’s details."""
+  updateCustomer(customerId: ID!, input: CustomerInput!, storeId: ID!): StoreCustomer!
   updateLocation(accountId: ID!, id: ID!, input: LocationInput!): Location!
 
   """Saves a menu as sent; the store shows it at once."""
@@ -1201,20 +1309,6 @@ type OptionValueTranslation {
 input OptionValueTranslationInput {
   translation: String!
   value: String!
-}
-
-"""Where an order ships, as the shopper typed it."""
-type OrderAddress {
-  address1: String!
-  address2: String
-  city: String!
-  company: String
-  country: String!
-  firstName: String!
-  lastName: String!
-  phone: String!
-  postalCode: String
-  region: String
 }
 
 """An event of an order’s timeline, or a team note."""
@@ -1317,6 +1411,7 @@ type OrderLine {
 input OrderListInput {
   createdBefore: DateTime
   createdFrom: DateTime
+  customerId: ID
   page: Int
   pageSize: Int
   paymentMethod: PaymentMethod
@@ -1797,6 +1892,12 @@ type Query {
   """How shoppers check out (screen 41)."""
   storeCheckoutSettings(storeId: ID!): CheckoutSettings!
 
+  """A customer with their addresses and notes (screen 21)."""
+  storeCustomer(customerId: ID!, storeId: ID!): StoreCustomer!
+
+  """A page of the store’s customers (screen 20)."""
+  storeCustomers(page: Int, search: String, sort: CustomerSort, storeId: ID!): CustomerListPage!
+
   """The store’s addresses and own domains (screen 46)."""
   storeDomains(storeId: ID!): StoreDomainList!
   storeInventorySettings(storeId: ID!): StoreInventorySettings!
@@ -2196,6 +2297,25 @@ type Store {
   trialEndsAt: DateTime
 }
 
+"""
+A customer with their totals, addresses and the team’s notes (screen 21).
+"""
+type StoreCustomer {
+  addresses: [CustomerAddress!]!
+  createdAt: DateTime!
+  email: String
+  firstName: String!
+  id: ID!
+  lastName: String!
+  lastOrderAt: DateTime
+  locale: String
+  marketingConsent: Boolean!
+  notes: [CustomerNote!]!
+  ordersCount: Int!
+  phone: String!
+  totalSpent: MinorAmount!
+}
+
 input StoreDetailsInput {
   country: Country!
   industry: Industry!
@@ -2270,6 +2390,7 @@ type StoreOrder {
   confirmedAt: DateTime
   createdAt: DateTime!
   currency: String!
+  customerId: ID
   email: String
   events: [OrderEvent!]!
   fulfillmentStatus: FulfillmentStatus!
@@ -2286,7 +2407,7 @@ type StoreOrder {
   refunded: MinorAmount!
   refunds: [OrderRefund!]!
   returns: [OrderReturn!]!
-  shippingAddress: OrderAddress!
+  shippingAddress: CustomerAddressValue!
   shippingRate: OrderShippingRate!
   status: OrderStatus!
   totals: OrderTotals!

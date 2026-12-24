@@ -7,6 +7,7 @@
  * once cannot both apply.
  * @module orders
  */
+import { applyCustomerOrderTotals } from '../customers/index.ts';
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import {
   and,
@@ -81,6 +82,8 @@ const LIST_QUERY = z.object({
   paymentMethod: z.enum(PAYMENT_METHODS).optional(),
   createdFrom: z.coerce.date().optional(),
   createdBefore: z.coerce.date().optional(),
+  /** One customer's orders (screen 21, P4-08). */
+  customerId: z.uuid().optional(),
   page: z.number().int().min(1).max(10_000).default(1),
   pageSize: z.number().int().min(1).max(MAX_PAGE_SIZE).default(25),
 });
@@ -155,6 +158,8 @@ export interface StoreOrder {
     /** Whether the variant counted stock when ordered. */
     readonly countsStock: boolean;
   }[];
+  /** The customer of its phone (P4-08). */
+  readonly customerId: string | null;
   readonly fulfillmentStatus: FulfillmentStatus;
   /** Its shipments, oldest first (P4-07). */
   readonly fulfillments: readonly StoreOrderFulfillment[];
@@ -332,8 +337,10 @@ export async function listStoreOrders(
   if (!parsed.success) {
     throw new OrderError('VALIDATION', String(parsed.error.issues[0]?.path[0] ?? 'query'));
   }
-  const { tab, search, paymentMethod, createdFrom, createdBefore, page, pageSize } = parsed.data;
+  const { tab, search, paymentMethod, createdFrom, createdBefore, customerId, page, pageSize } =
+    parsed.data;
   const filters = and(
+    customerId ? eq(orders.customerId, customerId) : undefined,
     buildSearchCondition(search),
     paymentMethod ? eq(orders.paymentMethod, paymentMethod) : undefined,
     createdFrom ? gte(orders.createdAt, createdFrom) : undefined,
@@ -529,6 +536,7 @@ export async function collectStoreOrder(
       refundedQuantity: sumOrderLineUnits(refunds, line.id, (part) => part.status === 'completed'),
       countsStock: line.countsStock,
     })),
+    customerId: order.customerId,
     fulfillmentStatus: order.fulfillmentStatus,
     fulfillments: shipments.map((shipment) => ({
       id: shipment.id,
@@ -746,6 +754,12 @@ async function applyOrderCancellation(
         .where(eq(orderLines.orderId, order.id));
       await releaseOrderStock(tx, context.storeId, held);
       await tx.delete(orderConfirmationCodes).where(eq(orderConfirmationCodes.orderId, order.id));
+      if (order.customerId) {
+        await applyCustomerOrderTotals(tx, order.customerId, {
+          orders: -1,
+          spent: -(order.total - order.refunded),
+        });
+      }
       await recordOutboxEvent(tx, context.storeId, {
         kind: 'order.cancelled',
         payload: {

@@ -9,6 +9,7 @@
  * limit's amount in USD is compared once exchange rates exist).
  * @module orders
  */
+import { applyCustomerOrderTotals } from '../customers/index.ts';
 import type { DatabaseClient, TenantTransaction } from '@zkzok/db';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -79,6 +80,9 @@ async function applyRefundCompletion(
       paymentStatus: describeRefundedPaymentStatus(order.totals.total, refunded),
     })
     .where(eq(orders.id, order.id));
+  if (order.customerId) {
+    await applyCustomerOrderTotals(tx, order.customerId, { orders: 0, spent: -refund.amount });
+  }
   await recordOrderEvent(tx, {
     orderId: order.id,
     storeId: refund.storeId,

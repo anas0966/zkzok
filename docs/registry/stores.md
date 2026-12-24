@@ -250,7 +250,7 @@ isCountryRegion(country: string, code: string): boolean
 - **Param `code`:** ISO 3166-2.
 - **Returns:** Whether it is.
 - **Calls:** —
-- **Called by:** [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`shipping.parseShippingZoneInput`](shipping.md#parseshippingzoneinput)
+- **Called by:** [`customers.parseCustomerAddress`](customers.md#parsecustomeraddress), [`shipping.parseShippingZoneInput`](shipping.md#parseshippingzoneinput)
 
 ### `listAccountStoreNames`
 
@@ -280,7 +280,7 @@ listCountryRegions(country: string): readonly CountryRegion[]
 - **Param `country`:** ISO 3166-1 alpha-2.
 - **Returns:** Its regions; none for a country outside the Arab world.
 - **Calls:** —
-- **Called by:** [`admin.describeZoneDestinations`](admin.md#describezonedestinations), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`storefront.describeThemeDestinations`](storefront.md#describethemedestinations), [`storefront.readCartDestination`](storefront.md#readcartdestination)
+- **Called by:** [`admin.describeZoneDestinations`](admin.md#describezonedestinations), [`customers.parseCustomerAddress`](customers.md#parsecustomeraddress), [`storefront.describeThemeDestinations`](storefront.md#describethemedestinations), [`storefront.readCartDestination`](storefront.md#readcartdestination)
 
 ### `listUserStores`
 
@@ -470,7 +470,7 @@ runStoreAudited(context: GraphqlContext, storeId: string, work: (client: Databas
 - **Returns:** What the action returned.
 - **Throws:** GraphQLError when the action is refused; nothing is recorded then.
 - **Calls:** [`audit.runAccountAudited`](audit.md#runaccountaudited), [`stores.readStoreAuditTarget`](stores.md#readstoreaudittarget)
-- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
+- **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
 - **See:** `runAccountAudited` — the transaction.
 - **See:** `readStoreAuditTarget` — the account, the store and its name.
 

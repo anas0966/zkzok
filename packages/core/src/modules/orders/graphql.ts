@@ -5,6 +5,7 @@
  * by order number.
  * @module orders
  */
+import { CustomerAddressValueType } from '../customers/index.ts';
 import {
   builder,
   requireStoreArea,
@@ -41,7 +42,7 @@ import {
   SHIPMENT_STATUSES,
   type OrderTotals,
 } from './rules.ts';
-import type { OrderAddress, OrderShippingRate } from './schema.ts';
+import type { OrderShippingRate } from './schema.ts';
 
 const OrderStatusEnum = builder.enumType('OrderStatus', { values: ORDER_STATUSES });
 const PaymentMethodEnum = builder.enumType('PaymentMethod', { values: PAYMENT_METHODS });
@@ -105,22 +106,6 @@ const OrderTotalsType = builder.objectRef<OrderTotals>('OrderTotals').implement(
     tax: t.expose('tax', { type: 'MinorAmount' }),
     taxIncluded: t.exposeBoolean('taxIncluded'),
     total: t.expose('total', { type: 'MinorAmount' }),
-  }),
-});
-
-const OrderAddressType = builder.objectRef<OrderAddress>('OrderAddress').implement({
-  description: 'Where an order ships, as the shopper typed it.',
-  fields: (t) => ({
-    firstName: t.exposeString('firstName'),
-    lastName: t.exposeString('lastName'),
-    company: t.exposeString('company', { nullable: true }),
-    address1: t.exposeString('address1'),
-    address2: t.exposeString('address2', { nullable: true }),
-    city: t.exposeString('city'),
-    region: t.exposeString('region', { nullable: true }),
-    postalCode: t.exposeString('postalCode', { nullable: true }),
-    country: t.exposeString('country'),
-    phone: t.exposeString('phone'),
   }),
 });
 
@@ -219,12 +204,16 @@ const StoreOrderType = builder.objectRef<StoreOrder>('StoreOrder').implement({
     totals: t.field({ type: OrderTotalsType, resolve: (order) => order.totals }),
     email: t.exposeString('email', { nullable: true }),
     phone: t.exposeString('phone'),
-    shippingAddress: t.field({ type: OrderAddressType, resolve: (order) => order.shippingAddress }),
+    shippingAddress: t.field({
+      type: CustomerAddressValueType,
+      resolve: (order) => order.shippingAddress,
+    }),
     shippingRate: t.field({ type: OrderShippingRateType, resolve: (order) => order.shippingRate }),
     note: t.exposeString('note', { nullable: true }),
     marketingConsent: t.exposeBoolean('marketingConsent'),
     locale: t.exposeString('locale'),
     lines: t.field({ type: [OrderLineType], resolve: (order) => [...order.lines] }),
+    customerId: t.exposeID('customerId', { nullable: true }),
     fulfillmentStatus: t.expose('fulfillmentStatus', { type: FulfillmentStatusEnum }),
     fulfillments: t.field({
       type: [OrderFulfillmentType],
@@ -247,6 +236,7 @@ const OrderListInputType = builder.inputType('OrderListInput', {
     paymentMethod: t.field({ type: PaymentMethodEnum }),
     createdFrom: t.field({ type: 'DateTime' }),
     createdBefore: t.field({ type: 'DateTime' }),
+    customerId: t.id(),
     page: t.int(),
     pageSize: t.int(),
   }),
@@ -277,6 +267,7 @@ export function registerOrdersGraphql(): void {
           ...(input?.paymentMethod ? { paymentMethod: input.paymentMethod } : {}),
           ...(input?.createdFrom ? { createdFrom: input.createdFrom } : {}),
           ...(input?.createdBefore ? { createdBefore: input.createdBefore } : {}),
+          ...(input?.customerId ? { customerId: input.customerId } : {}),
           ...(input?.page ? { page: input.page } : {}),
           ...(input?.pageSize ? { pageSize: input.pageSize } : {}),
         }).catch(rethrowAsGraphqlError),

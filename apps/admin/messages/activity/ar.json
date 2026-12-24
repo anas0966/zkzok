@@ -16,6 +16,7 @@
   "admin.activity.type.inventory": "المخزون",
   "admin.activity.type.onlineStore": "المتجر الإلكتروني",
   "admin.activity.type.order": "الطلبات",
+  "admin.activity.type.customer": "العملاء",
   "admin.activity.period.1": "اليوم",
   "admin.activity.period.7": "آخر 7 أيام",
   "admin.activity.period.30": "آخر 30 يومًا",
@@ -113,5 +114,7 @@
   "admin.activity.action.order.refunded": "سجّل استردادًا من الطلب {order} في {store}",
   "admin.activity.action.order.refundRequested": "سجّل استردادًا من الطلب {order} بانتظار الموافقة في {store}",
   "admin.activity.action.order.refundApproved": "وافق على استرداد من الطلب {order} في {store}",
-  "admin.activity.action.order.refundDeclined": "رفض استردادًا من الطلب {order} في {store}"
+  "admin.activity.action.order.refundDeclined": "رفض استردادًا من الطلب {order} في {store}",
+  "admin.activity.action.customer.created": "أضاف العميل {customer} في {store}",
+  "admin.activity.action.customer.updated": "عدّل العميل {customer} في {store}"
 }

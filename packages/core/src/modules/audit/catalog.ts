@@ -36,6 +36,8 @@ export const AUDIT_ACTIONS = [
   'order.refundRequested',
   'order.refundApproved',
   'order.refundDeclined',
+  'customer.created',
+  'customer.updated',
   'role.created',
   'role.updated',
   'role.deleted',
@@ -95,6 +97,7 @@ export const AUDIT_CATEGORIES = [
   'inventory',
   'onlineStore',
   'order',
+  'customer',
 ] as const;
 
 /** One filter type. */

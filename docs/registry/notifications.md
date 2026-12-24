@@ -133,7 +133,7 @@ normalizePhoneNumber(text: string): string | null
 - **Param `text`:** The number as typed.
 - **Returns:** The E.164 number, or `null` when it is not one.
 - **Calls:** [`stores.convertEasternDigits`](stores.md#converteasterndigits)
-- **Called by:** [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails)
+- **Called by:** [`customers.parseCustomerPhone`](customers.md#parsecustomerphone), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails)
 - **See:** `convertEasternDigits` — Arabic digits.
 
 ### `readNotificationsConfig`

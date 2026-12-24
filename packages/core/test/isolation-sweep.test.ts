@@ -45,6 +45,7 @@ import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/ind
 import { sendNotification } from '../src/modules/notifications/index.ts';
 import { saveShippingZone } from '../src/modules/shipping/index.ts';
 import { cartLines, carts } from '../src/modules/cart/index.ts';
+import { customerAddresses, customerNotes, customers } from '../src/modules/customers/index.ts';
 import {
   orderAllocations,
   orderConfirmationCodes,
@@ -193,6 +194,8 @@ const target = {
   fulfillmentId: '',
   returnId: '',
   refundId: '',
+  customerId: '',
+  customerAddressId: '',
 };
 
 beforeAll(async () => {
@@ -497,6 +500,33 @@ beforeAll(async () => {
       storeId,
       quantity: 1,
     });
+    // A customer with an address and a note (P4-08a): customers, customer_addresses,
+    // customer_notes.
+    const [buyer] = await tx
+      .insert(customers)
+      .values({ storeId, firstName: 'Sweep', phone: '+962790001234' })
+      .returning();
+    target.customerId = buyer?.id ?? '';
+    await tx.insert(customerAddresses).values({
+      customerId: buyer?.id ?? '',
+      storeId,
+      address: {
+        firstName: 'Sweep',
+        lastName: 'Test',
+        company: null,
+        address1: 'Rainbow St 12',
+        address2: null,
+        city: 'Amman',
+        region: 'JO-AM',
+        postalCode: null,
+        country: 'JO',
+        phone: null,
+      },
+      isDefault: true,
+    });
+    target.customerAddressId =
+      (await tx.select({ id: customerAddresses.id }).from(customerAddresses).limit(1))[0]?.id ?? '';
+    await tx.insert(customerNotes).values({ customerId: buyer?.id ?? '', storeId, body: 'Sweep' });
   });
   // A tax region and the tax settings (P4-03d): store_tax_regions, store_tax_settings.
   const taxRegion = await saveStoreTaxRegion(client, tenantA.person.userId, storeId, null, {
@@ -756,6 +786,19 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   storeOrders: () => `{ storeOrders(storeId: "${a.storeId}") { total } }`,
   storeOrder: () => `{ storeOrder(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
   storeReturns: () => `{ storeReturns(storeId: "${a.storeId}") { page } }`,
+  storeCustomers: () => `{ storeCustomers(storeId: "${a.storeId}") { total } }`,
+  storeCustomer: () =>
+    `{ storeCustomer(storeId: "${a.storeId}", customerId: "${target.customerId}") { id } }`,
+  createCustomer: () =>
+    `mutation { createCustomer(storeId: "${a.storeId}", input: { firstName: "x", phone: "+962790009999" }) { id } }`,
+  updateCustomer: () =>
+    `mutation { updateCustomer(storeId: "${a.storeId}", customerId: "${target.customerId}", input: { firstName: "x", phone: "+962790009998" }) { id } }`,
+  saveCustomerAddress: () =>
+    `mutation { saveCustomerAddress(storeId: "${a.storeId}", customerId: "${target.customerId}", input: { address: { firstName: "x", lastName: "y", address1: "z", city: "Amman", region: "JO-AM", country: "JO" } }) { id } }`,
+  deleteCustomerAddress: () =>
+    `mutation { deleteCustomerAddress(storeId: "${a.storeId}", customerId: "${target.customerId}", addressId: "${target.customerAddressId}") { id } }`,
+  addCustomerNote: () =>
+    `mutation { addCustomerNote(storeId: "${a.storeId}", customerId: "${target.customerId}", body: "x") { id } }`,
   storeReturn: () =>
     `{ storeReturn(storeId: "${a.storeId}", returnId: "${target.returnId}") { order { id } } }`,
   orderFulfillmentLocations: () =>

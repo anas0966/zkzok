@@ -5,6 +5,7 @@
  * every call runs in the store's context, from the checkout's routes (ADR-0027).
  * @module orders
  */
+import { applyCustomerOrderTotals, findOrCreateOrderCustomer } from '../customers/index.ts';
 import { randomUUID } from 'node:crypto';
 import { runInPublicStoreContext, runInTenantContext, type TenantTransaction } from '@zkzok/db';
 import { and, asc, eq, sql } from 'drizzle-orm';
@@ -497,11 +498,35 @@ export async function createOrder(
             .filter((line) => line.countsStock)
             .map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
         );
+        const shippingAddress = {
+          firstName: details.firstName,
+          lastName: details.lastName,
+          company: details.company,
+          address1: details.address1,
+          address2: details.address2,
+          city: details.city,
+          region: details.region,
+          postalCode: details.postalCode,
+          country: details.country,
+          phone: details.phone,
+        };
+        const locale = choice.locale === 'en' ? 'en' : 'ar';
+        // The order joins its phone's customer, or a new one (P4-08).
+        const customerId = await findOrCreateOrderCustomer(tx, storeId, {
+          phone: details.phone,
+          email: details.email,
+          firstName: details.firstName,
+          lastName: details.lastName,
+          marketingConsent: details.marketingConsent,
+          locale,
+          address: shippingAddress,
+        });
         const [order] = await tx
           .insert(orders)
           .values({
             id: orderId,
             storeId,
+            customerId,
             number: counter.lastNumber,
             idempotencyKey: input.idempotencyKey,
             status,
@@ -510,18 +535,7 @@ export async function createOrder(
             ...totals,
             email: details.email,
             phone: details.phone,
-            shippingAddress: {
-              firstName: details.firstName,
-              lastName: details.lastName,
-              company: details.company,
-              address1: details.address1,
-              address2: details.address2,
-              city: details.city,
-              region: details.region,
-              postalCode: details.postalCode,
-              country: details.country,
-              phone: details.phone,
-            },
+            shippingAddress,
             shippingRate: {
               rateId: rate.id,
               name: rate.name,
@@ -530,12 +544,17 @@ export async function createOrder(
             },
             note: details.note,
             marketingConsent: details.marketingConsent,
-            locale: choice.locale === 'en' ? 'en' : 'ar',
+            locale,
             trackingTokenHash: hashTrackingToken(createTrackingToken(deps.trackingKey, orderId)),
             confirmedAt: status === 'confirmed' ? new Date() : null,
           })
           .returning();
         if (!order) throw new Error('The order was not saved.');
+        await applyCustomerOrderTotals(tx, customerId, {
+          orders: 1,
+          spent: order.total,
+          orderedAt: order.createdAt,
+        });
         const saved = await tx
           .insert(orderLines)
           .values(

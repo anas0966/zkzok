@@ -2,6 +2,7 @@
  * Assembles the admin GraphQL schema from the shared builder and every module's part.
  * @module graphql
  */
+import { registerCustomersGraphql } from '../modules/customers/index.ts';
 import type { GraphQLSchema } from 'graphql';
 import { registerAccountGraphql } from '../modules/accounts/index.ts';
 import { registerCatalogGraphql } from '../modules/catalog/index.ts';
@@ -62,6 +63,7 @@ export function createGraphqlSchema(): GraphQLSchema {
     registerShippingGraphql();
     registerTaxGraphql();
     registerOrdersGraphql();
+    registerCustomersGraphql();
     registerImportGraphql();
     schema = builder.toSchema();
   }

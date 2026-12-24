@@ -16,6 +16,7 @@
   "admin.activity.type.inventory": "Inventory",
   "admin.activity.type.onlineStore": "Online store",
   "admin.activity.type.order": "Orders",
+  "admin.activity.type.customer": "Customers",
   "admin.activity.period.1": "Today",
   "admin.activity.period.7": "Last 7 days",
   "admin.activity.period.30": "Last 30 days",
@@ -113,5 +114,7 @@
   "admin.activity.action.order.refunded": "Recorded a refund of order #{order} in {store}",
   "admin.activity.action.order.refundRequested": "Recorded a refund of order #{order} awaiting approval in {store}",
   "admin.activity.action.order.refundApproved": "Approved a refund of order #{order} in {store}",
-  "admin.activity.action.order.refundDeclined": "Declined a refund of order #{order} in {store}"
+  "admin.activity.action.order.refundDeclined": "Declined a refund of order #{order} in {store}",
+  "admin.activity.action.customer.created": "Added customer {customer} in {store}",
+  "admin.activity.action.customer.updated": "Changed customer {customer} in {store}"
 }
