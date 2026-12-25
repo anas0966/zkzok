@@ -48,7 +48,7 @@ import {
 } from './product-editor/editor-chrome.tsx';
 import { ProductMessages } from './product-messages.tsx';
 import { uploadProductImage } from './products-api.ts';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import {
   buildPreferencesQueryKey,
   requestStorePreferences,

@@ -67,7 +67,7 @@ import {
   useLeaveGuard,
 } from './product-editor/editor-chrome.tsx';
 import type { ProductFormErrors } from './product-editor/form.ts';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import { SegmentedChoice } from './segmented-choice.tsx';
 
 /** The places a menu may show, in the order the editor offers them. */

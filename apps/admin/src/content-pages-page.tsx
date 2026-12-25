@@ -42,7 +42,7 @@ import {
   OnlineStoreMessages,
   useOnlineStoreAccess,
 } from './online-store-pages.tsx';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 
 /** Where a page stands for shoppers. */
 type PageVisibility = 'visible' | 'scheduled' | 'hidden';

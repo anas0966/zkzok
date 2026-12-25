@@ -13,7 +13,8 @@ import { Badge, Button, Card, CardContent, CardHeader, Input, Textarea, useToast
 import { useState } from 'react';
 import { GraphqlRequestError } from './graphql-client.ts';
 import type { OrdersCatalog } from './messages.ts';
-import { buildOrderListQueryKey, type StoreOrderRecord } from './orders-api.ts';
+import { type StoreOrderRecord } from './orders-api.ts';
+import { buildOrderListQueryKey } from './orders-list-api.ts';
 import { formatOrderMoney, formatOrderTime } from './orders-page.tsx';
 import {
   buildStoreReturnsQueryKey,

@@ -33,7 +33,7 @@ import { RETURN_STATUS_VARIANTS, useOrderChange } from './order-parts.tsx';
 import { buildStoreOrderQueryKey, type StoreOrderRecord } from './orders-api.ts';
 import { formatOrderMoney, formatOrderTime } from './orders-page.tsx';
 import { EditorLoadState } from './product-editor/editor-chrome.tsx';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import {
   formatReturnNumber,
   requestFulfillmentLocations,

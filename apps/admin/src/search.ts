@@ -1,8 +1,10 @@
 /**
- * Search parameters of the guest screens: one reader per screen, used by the router to
- * validate the URL and by the page to read it.
+ * Search parameters of the screens: one reader per screen, used by the router to validate the
+ * URL and by the page to read it. Kept apart from the screens' GraphQL documents, which the
+ * router would otherwise carry into the first load (P5-01).
  * @module admin
  */
+import type { ReturnStatus } from './returns-api.ts';
 
 /** `/sign-in`: where to go afterwards, and whether a password was just changed. */
 export interface SignInSearch {
@@ -123,4 +125,76 @@ export interface ImportSearch {
 export function readImportSearch(search: Record<string, unknown>): ImportSearch {
   const id = readOptionalText(search['id']);
   return id && /^[0-9a-f-]{36}$/i.test(id) ? { id } : {};
+}
+
+/** The returns list's statuses, in its tabs' order (59). */
+export const RETURN_TABS = ['requested', 'approved', 'received', 'closed', 'declined'] as const;
+
+/** The returns list's parameters in the address (`?status=approved&page=2`). */
+export interface ReturnListSearch {
+  readonly status?: Exclude<ReturnStatus, 'requested'>;
+  readonly page?: number;
+}
+
+/**
+ * Reads the returns list's parameters from the address, dropping anything that is not one.
+ *
+ * @param search - The address's parameters.
+ * @returns The parameters.
+ */
+export function readReturnListSearch(search: Readonly<Record<string, unknown>>): ReturnListSearch {
+  const { status, page } = search;
+  const number = typeof page === 'number' ? page : Number(page);
+  return {
+    ...(typeof status === 'string' &&
+    status !== 'requested' &&
+    (RETURN_TABS as readonly string[]).includes(status)
+      ? { status: status as Exclude<ReturnStatus, 'requested'> }
+      : {}),
+    ...(Number.isInteger(number) && number > 1 && number <= 10_000 ? { page: number } : {}),
+  };
+}
+
+/** How the list sorts (screen 20). */
+export const CUSTOMER_SORTS = ['newest', 'spent', 'orders', 'lastOrder'] as const;
+export type CustomerSort = (typeof CUSTOMER_SORTS)[number];
+
+/** The list's parameters in the address (`?q=rana&sort=spent&page=2`). */
+export interface CustomerListSearch {
+  readonly q?: string;
+  readonly sort?: Exclude<CustomerSort, 'newest'>;
+  readonly page?: number;
+}
+
+/**
+ * Reads the list's parameters from the address, dropping anything that is not one.
+ *
+ * @param search - The address's parameters.
+ * @returns The parameters.
+ */
+export function readCustomerListSearch(
+  search: Readonly<Record<string, unknown>>,
+): CustomerListSearch {
+  const { q, sort, page } = search;
+  const number = typeof page === 'number' ? page : Number(page);
+  return {
+    ...(typeof q === 'string' && q.trim() !== '' ? { q: q.trim().slice(0, 100) } : {}),
+    ...(typeof sort === 'string' &&
+    sort !== 'newest' &&
+    (CUSTOMER_SORTS as readonly string[]).includes(sort)
+      ? { sort: sort as Exclude<CustomerSort, 'newest'> }
+      : {}),
+    ...(Number.isInteger(number) && number > 1 && number <= 10_000 ? { page: number } : {}),
+  };
+}
+
+/**
+ * Reads the screen's address query: its page.
+ *
+ * @param search - The address's query values.
+ * @returns The page, when past the first.
+ */
+export function readAbandonedSearch(search: unknown): { readonly page?: number } {
+  const page = Number((search as { page?: unknown } | null)?.page);
+  return Number.isInteger(page) && page > 1 ? { page } : {};
 }

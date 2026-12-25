@@ -43,10 +43,10 @@ import { CustomerAvatar } from './customers-page.tsx';
 import { GraphqlRequestError } from './graphql-client.ts';
 import { loadCustomersCatalog, loadOrdersCatalog, type CustomersCatalog } from './messages.ts';
 import { OrderAddressBlock, TeamNoteForm, TimelineEntry } from './order-parts.tsx';
-import { buildOrderListQueryKey, requestStoreOrders } from './orders-api.ts';
+import { buildOrderListQueryKey, requestStoreOrders } from './orders-list-api.ts';
 import { OrderBadges, formatOrderTime } from './orders-page.tsx';
 import { EditorLoadState } from './product-editor/editor-chrome.tsx';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 
 /** The longest team note (as the API). */
 const MAX_NOTE = 2000;

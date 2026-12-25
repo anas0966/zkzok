@@ -5,6 +5,7 @@
  */
 import { requestGraphql } from './graphql-client.ts';
 import { parseGraphql, type ResultOf, type VariablesOf } from './graphql/tada.ts';
+import type { CustomerListSearch } from './search.ts';
 
 const STORE_CUSTOMERS = parseGraphql(`
   query StoreCustomers($storeId: ID!, $search: String, $sort: CustomerSort, $page: Int) {
@@ -97,39 +98,6 @@ const ADD_NOTE = parseGraphql(
   }`,
   [CUSTOMER_FIELDS],
 );
-
-/** How the list sorts (screen 20). */
-export const CUSTOMER_SORTS = ['newest', 'spent', 'orders', 'lastOrder'] as const;
-export type CustomerSort = (typeof CUSTOMER_SORTS)[number];
-
-/** The list's parameters in the address (`?q=rana&sort=spent&page=2`). */
-export interface CustomerListSearch {
-  readonly q?: string;
-  readonly sort?: Exclude<CustomerSort, 'newest'>;
-  readonly page?: number;
-}
-
-/**
- * Reads the list's parameters from the address, dropping anything that is not one.
- *
- * @param search - The address's parameters.
- * @returns The parameters.
- */
-export function readCustomerListSearch(
-  search: Readonly<Record<string, unknown>>,
-): CustomerListSearch {
-  const { q, sort, page } = search;
-  const number = typeof page === 'number' ? page : Number(page);
-  return {
-    ...(typeof q === 'string' && q.trim() !== '' ? { q: q.trim().slice(0, 100) } : {}),
-    ...(typeof sort === 'string' &&
-    sort !== 'newest' &&
-    (CUSTOMER_SORTS as readonly string[]).includes(sort)
-      ? { sort: sort as Exclude<CustomerSort, 'newest'> }
-      : {}),
-    ...(Number.isInteger(number) && number > 1 && number <= 10_000 ? { page: number } : {}),
-  };
-}
 
 /**
  * The query key of a store's customer list (every page and search under it).

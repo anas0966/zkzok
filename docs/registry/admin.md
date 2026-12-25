@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-504 functions · calls into: catalog, i18n, identity, orders, permissions, stores, ui
+508 functions · calls into: catalog, i18n, identity, orders, permissions, stores, ui
 
 ### `AbandonedCheckoutsPage`
 
@@ -378,7 +378,7 @@ The query key of a store's customer list (every page and search under it).
 buildCustomerListQueryKey(storeId: string, search?: CustomerListSearch): unknown[]
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:141`
+- **File:** `apps/admin/src/customers-api.ts:109`
 - **Param `storeId`:** The store.
 - **Param `search`:** The search, sort and page, if one page.
 - **Returns:** The key.
@@ -393,7 +393,7 @@ The query key of one customer.
 buildCustomerQueryKey(storeId: string, customerId: string): unknown[]
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:152`
+- **File:** `apps/admin/src/customers-api.ts:120`
 - **Param `storeId`:** The store.
 - **Param `customerId`:** The customer.
 - **Returns:** The key.
@@ -504,6 +504,41 @@ buildOnlineStoreQueryKey(storeId: string, ...parts: readonly unknown[]): unknown
 - **Calls:** —
 - **Called by:** [`admin.buildContentPageQueryKey`](admin.md#buildcontentpagequerykey), [`admin.buildMenuQueryKey`](admin.md#buildmenuquerykey), [`admin.buildPreferencesQueryKey`](admin.md#buildpreferencesquerykey), [`admin.buildRedirectQueryKey`](admin.md#buildredirectquerykey), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess)
 
+### `buildOrderListInput`
+
+The list query's input for the address's parameters: what the page and the early read both send, so the early answer matches the page's request exactly (P5-01).
+
+```ts
+buildOrderListInput(search: OrderListSearch): OrderListInput
+```
+
+- **File:** `apps/admin/src/orders-list-api.ts:109`
+- **Param `search`:** The address's parameters.
+- **Returns:** The tab, search, filter, page and page size.
+- **Calls:** —
+- **Called by:** [`admin.buildOrderListQuery`](admin.md#buildorderlistquery), [`admin.startOrdersPageReadsEarly`](admin.md#startorderspagereadsearly)
+- **See:** `readOrderListSearch` — the parameters.
+
+### `buildOrderListQuery`
+
+A page of the orders list for the address's parameters.
+
+```ts
+buildOrderListQuery(storeId: string, search: OrderListSearch): {
+  readonly queryKey: unknown[];
+  readonly queryFn: () => Promise<OrderListRecord>;
+  readonly staleTime: number;
+}
+```
+
+- **File:** `apps/admin/src/orders-list-api.ts:127`
+- **Param `storeId`:** The store.
+- **Param `search`:** The address's parameters.
+- **Returns:** The query's key and function.
+- **Calls:** [`admin.buildOrderListInput`](admin.md#buildorderlistinput), [`admin.buildOrderListQueryKey`](admin.md#buildorderlistquerykey), [`admin.requestStoreOrders`](admin.md#requeststoreorders)
+- **Called by:** [`admin.startOrdersPageReads`](admin.md#startorderspagereads)
+- **See:** `requestStoreOrders` — the request.
+
 ### `buildOrderListQueryKey`
 
 The query key of a store's order list (every page and filter under it).
@@ -512,12 +547,12 @@ The query key of a store's order list (every page and filter under it).
 buildOrderListQueryKey(storeId: string, input?: OrderListInput): unknown[]
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:109`
+- **File:** `apps/admin/src/orders-list-api.ts:41`
 - **Param `storeId`:** The store.
 - **Param `input`:** The tab, search, filters and page, if one page.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** [`admin.useOrderChange`](admin.md#useorderchange)
+- **Called by:** [`admin.buildOrderListQuery`](admin.md#buildorderlistquery), [`admin.useOrderChange`](admin.md#useorderchange)
 
 ### `buildPreferencesQueryKey`
 
@@ -658,7 +693,7 @@ The query key of one order.
 buildStoreOrderQueryKey(storeId: string, orderId: string): unknown[]
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:120`
+- **File:** `apps/admin/src/orders-api.ts:87`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The key.
@@ -881,7 +916,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:349`
+- **File:** `apps/admin/src/router.tsx:353`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -1392,7 +1427,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:672`
+- **File:** `apps/admin/src/router.tsx:695`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -1559,7 +1594,7 @@ A customer's avatar: their initials in a circle.
 CustomerAvatar({ customer, }: { readonly customer: { readonly firstName: string; readonly lastName: string }; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/customers-page.tsx:89`
+- **File:** `apps/admin/src/customers-page.tsx:87`
 - **Param `props`:** The customer.
 - **Param `props.customer`:** Their names.
 - **Returns:** The avatar.
@@ -1602,7 +1637,7 @@ Screen 20 with the orders' and customers' messages.
 CustomersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/customers-page.tsx:54`
+- **File:** `apps/admin/src/customers-page.tsx:52`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -1740,7 +1775,7 @@ Names a part's items: "title × units", one after another.
 describeOrderPartItems(order: StoreOrderRecord, lines: readonly { readonly orderLineId: string; readonly quantity: number }[], locale: string): string
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:104`
+- **File:** `apps/admin/src/order-parts.tsx:105`
 - **Param `order`:** The order, for its lines' titles.
 - **Param `lines`:** The part's lines.
 - **Param `locale`:** The language, for the separator.
@@ -1756,7 +1791,7 @@ Reads a product's status label, saying "Scheduled" for an active product whose p
 describeProductStatus(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:104`
+- **File:** `apps/admin/src/products-page.tsx:94`
 - **Param `t`:** The admin translator.
 - **Param `row`:** The product's status and publishing time.
 - **Returns:** The label and badge variant.
@@ -2539,7 +2574,7 @@ A customer's initials, for their avatar.
 formatCustomerInitials(customer: { readonly firstName: string; readonly lastName: string; }): string
 ```
 
-- **File:** `apps/admin/src/customers-page.tsx:72`
+- **File:** `apps/admin/src/customers-page.tsx:70`
 - **Param `customer`:** Their names.
 - **Param `customer.firstName`:** The first name.
 - **Param `customer.lastName`:** The last name.
@@ -2600,7 +2635,7 @@ Formats an order's amount in its currency.
 formatOrderMoney(locale: SupportedLocale, amount: number, currency: string): string
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:89`
+- **File:** `apps/admin/src/orders-page.tsx:84`
 - **Param `locale`:** The admin's language.
 - **Param `amount`:** In minor units.
 - **Param `currency`:** The order's currency, as the API gives it.
@@ -2616,7 +2651,7 @@ Formats when an order was placed, in the admin's language: day, month and time.
 formatOrderTime(locale: SupportedLocale, value: string | Date): string
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:104`
+- **File:** `apps/admin/src/orders-page.tsx:99`
 - **Param `locale`:** The admin's language.
 - **Param `value`:** The time (ISO text or date).
 - **Returns:** The text.
@@ -2631,7 +2666,7 @@ Formats a return's number as the store shows it.
 formatReturnNumber(number: number): string
 ```
 
-- **File:** `apps/admin/src/returns-api.ts:348`
+- **File:** `apps/admin/src/returns-api.ts:320`
 - **Param `number`:** The number.
 - **Returns:** `R-1001`.
 - **Calls:** —
@@ -2660,7 +2695,7 @@ The inventory cell's text (screen 15): "412 in stock · 3 locations", "3 in stoc
 formatStockSummary(t: Translate, locale: SupportedLocale, stock: ProductStockRecord | undefined): { readonly text: string; readonly detail: string | null; readonly warning: boolean }
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:205`
+- **File:** `apps/admin/src/products-page.tsx:175`
 - **Param `t`:** The admin translator.
 - **Param `locale`:** The admin's language.
 - **Param `stock`:** The product's stock, if loaded.
@@ -2707,7 +2742,7 @@ Screen 57 with the orders' messages.
 FulfillPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/fulfill-page.tsx:50`
+- **File:** `apps/admin/src/fulfill-page.tsx:46`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -2864,7 +2899,7 @@ Units of a line to take: a number field with "of N" beside it.
 LineUnitsField({ label, value, max, onChange, }: { readonly label: string; readonly value: number; readonly max: number; readonly onChange: (units: number) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:62`
+- **File:** `apps/admin/src/order-parts.tsx:63`
 - **Param `props`:** The field's name, value, most allowed and change handler.
 - **Param `props.label`:** Names the field for assistive technology.
 - **Param `props.value`:** The units.
@@ -2913,7 +2948,7 @@ The pages of a list (orders 14, returns 59): "Page N of M" with previous and nex
 ListPageNav({ label, page, pages, onPage, }: { readonly label: string; readonly page: number; readonly pages: number; readonly onPage: (page: number) => void; }): React.JSX.Element | null
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:219`
+- **File:** `apps/admin/src/orders-page.tsx:214`
 - **Param `props`:** The navigation's name, the page, how many there are, and the change.
 - **Param `props.label`:** Names the navigation.
 - **Param `props.page`:** The page shown.
@@ -2945,7 +2980,7 @@ A list's search box (orders 14, customers 20): a search field with its icon.
 ListSearchField({ label, placeholder, value, onChange, }: { readonly label: string; readonly placeholder: string; readonly value: string; readonly onChange: (value: string) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:176`
+- **File:** `apps/admin/src/orders-page.tsx:171`
 - **Param `props`:** The field's name, placeholder, value and change handler.
 - **Param `props.label`:** Names the field.
 - **Param `props.placeholder`:** What it searches.
@@ -3145,7 +3180,7 @@ loadProductCatalog(locale: SupportedLocale): Promise<typeof productsEn>
 - **Param `locale`:** The language.
 - **Returns:** The section's messages.
 - **Calls:** —
-- **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
+- **Called by:** —
 - **See:** `I18nScope` — adds them to the translator under the product routes.
 
 ### `loadSalesCatalog`
@@ -3463,7 +3498,7 @@ An address: name, company, street, place and country (an order's, or a customer'
 OrderAddressBlock({ address, }: { readonly address: ShownAddress; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:319`
+- **File:** `apps/admin/src/order-parts.tsx:320`
 - **Param `props`:** The address.
 - **Param `props.address`:** The address.
 - **Returns:** The address.
@@ -3478,7 +3513,7 @@ An order's payment and status badges.
 OrderBadges({ order, }: { readonly order: Pick<OrderListRow, 'paymentStatus' | 'status' | 'fulfillmentStatus'>; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:120`
+- **File:** `apps/admin/src/orders-page.tsx:115`
 - **Param `props`:** The order.
 - **Param `props.order`:** Its payment status and status.
 - **Returns:** The badges.
@@ -3506,7 +3541,7 @@ The returns and refunds card: each return (to its page) and each refund, a refun
 OrderReturnsCard({ order, storeId, canRefund, pending, onRefundStep, }: { readonly order: StoreOrderRecord; readonly storeId: string; readonly canRefund: boolean; readonly pending: boolean; readonly onRefundStep: (step: OrderPartStep, refundId: string) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:209`
+- **File:** `apps/admin/src/order-parts.tsx:210`
 - **Param `props`:** The order, the store, and the refund answer.
 - **Param `props.order`:** The order's returns and refunds.
 - **Param `props.storeId`:** The store, for the returns' links.
@@ -3525,7 +3560,7 @@ The shipments card (17 after P4-07): each shipment's location, items, carrier an
 OrderShipmentsCard({ order, locationNames, canEdit, pending, onDelivered, }: { readonly order: StoreOrderRecord; readonly locationNames: ReadonlyMap<string, string>; readonly canEdit: boolean; readonly pending: boolean; readonly onDelivered: (fulfillmentId: string) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:129`
+- **File:** `apps/admin/src/order-parts.tsx:130`
 - **Param `props`:** The order, the locations' names, and the delivery action.
 - **Param `props.order`:** The order's shipments.
 - **Param `props.locationNames`:** Each location's name by id.
@@ -3544,7 +3579,7 @@ Screen 14 with the orders' messages.
 OrdersPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:265`
+- **File:** `apps/admin/src/orders-page.tsx:260`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -3784,7 +3819,7 @@ Screen 15 with the products section's messages.
 ProductsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:510`
+- **File:** `apps/admin/src/products-page.tsx:480`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -3824,7 +3859,7 @@ Reads the screen's address query: its page.
 readAbandonedSearch(search: unknown): { readonly page?: number }
 ```
 
-- **File:** `apps/admin/src/abandoned-api.ts:107`
+- **File:** `apps/admin/src/search.ts:197`
 - **Param `search`:** The address's query values.
 - **Returns:** The page, when past the first.
 - **Calls:** —
@@ -3961,7 +3996,7 @@ Reads the list's parameters from the address, dropping anything that is not one.
 readCustomerListSearch(search: Readonly<Record<string, unknown>>): CustomerListSearch
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:118`
+- **File:** `apps/admin/src/search.ts:175`
 - **Param `search`:** The address's parameters.
 - **Returns:** The parameters.
 - **Calls:** —
@@ -4049,7 +4084,7 @@ Reads the import screen's parameters (a UUID, as the API issues them).
 readImportSearch(search: Record<string, unknown>): ImportSearch
 ```
 
-- **File:** `apps/admin/src/search.ts:123`
+- **File:** `apps/admin/src/search.ts:125`
 - **Param `search`:** Raw search parameters.
 - **Returns:** Only the valid ones.
 - **Calls:** —
@@ -4165,7 +4200,7 @@ Reads the list's parameters from the address, dropping anything that is not one.
 readOrderListSearch(search: Readonly<Record<string, unknown>>): OrderListSearch
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:238`
+- **File:** `apps/admin/src/orders-list-api.ts:80`
 - **Param `search`:** The address's parameters.
 - **Returns:** The parameters.
 - **Calls:** —
@@ -4224,11 +4259,11 @@ Reads the products list parameters, keeping only valid ones (defaults are left o
 readProductListSearch(search: Record<string, unknown>): ProductListSearch
 ```
 
-- **File:** `apps/admin/src/search.ts:94`
+- **File:** `apps/admin/src/search.ts:96`
 - **Param `search`:** Raw search parameters.
 - **Returns:** Only the valid ones.
 - **Calls:** —
-- **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
+- **Called by:** —
 
 ### `readRedirectCsv`
 
@@ -4268,7 +4303,7 @@ Reads the new-password screen's parameters.
 readResetPasswordSearch(search: Record<string, unknown>): ResetPasswordSearch
 ```
 
-- **File:** `apps/admin/src/search.ts:64`
+- **File:** `apps/admin/src/search.ts:66`
 - **Param `search`:** Raw search parameters.
 - **Returns:** Only the valid ones.
 - **Calls:** —
@@ -4282,7 +4317,7 @@ Reads the returns list's parameters from the address, dropping anything that is 
 readReturnListSearch(search: Readonly<Record<string, unknown>>): ReturnListSearch
 ```
 
-- **File:** `apps/admin/src/returns-api.ts:329`
+- **File:** `apps/admin/src/search.ts:145`
 - **Param `search`:** The address's parameters.
 - **Returns:** The parameters.
 - **Calls:** —
@@ -4326,7 +4361,7 @@ Reads the sign-in parameters.
 readSignInSearch(search: Record<string, unknown>): SignInSearch
 ```
 
-- **File:** `apps/admin/src/search.ts:39`
+- **File:** `apps/admin/src/search.ts:41`
 - **Param `search`:** Raw search parameters.
 - **Returns:** Only the valid ones.
 - **Calls:** —
@@ -4354,7 +4389,7 @@ Reads the store id from the route's parameters.
 readStoreIdParam(params: unknown): string
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:91`
+- **File:** `apps/admin/src/store-route.ts:14`
 - **Param `params`:** The route's parameters.
 - **Returns:** The store id (empty when missing, which the API reads as "not found").
 - **Calls:** —
@@ -4410,7 +4445,7 @@ Reads units typed in a field: a whole number from 0 to the most allowed.
 readUnitsInput(text: string, max: number): number
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:47`
+- **File:** `apps/admin/src/order-parts.tsx:48`
 - **Param `text`:** What was typed.
 - **Param `max`:** The most allowed.
 - **Returns:** The units.
@@ -4439,7 +4474,7 @@ Reads the code screen's parameters.
 readVerifyEmailSearch(search: Record<string, unknown>): VerifyEmailSearch
 ```
 
-- **File:** `apps/admin/src/search.ts:53`
+- **File:** `apps/admin/src/search.ts:55`
 - **Param `search`:** Raw search parameters.
 - **Returns:** Only the valid ones.
 - **Calls:** —
@@ -4615,7 +4650,7 @@ Reads the store's 30 days of cart recovery and the 30 before.
 requestCartRecoverySummary(storeId: string): Promise<CartRecoverySummaryRecord>
 ```
 
-- **File:** `apps/admin/src/abandoned-api.ts:132`
+- **File:** `apps/admin/src/abandoned-api.ts:121`
 - **Param `storeId`:** The store.
 - **Returns:** The figures.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -4824,7 +4859,7 @@ Reads a page of the store's started checkouts.
 requestStoreCartCheckouts(storeId: string, page: number): Promise<StoreCartCheckoutPageRecord>
 ```
 
-- **File:** `apps/admin/src/abandoned-api.ts:119`
+- **File:** `apps/admin/src/abandoned-api.ts:108`
 - **Param `storeId`:** The store.
 - **Param `page`:** The page.
 - **Returns:** The page.
@@ -4839,7 +4874,7 @@ Reads the store's recovery settings.
 requestStoreCartRecovery(storeId: string): Promise<StoreCartRecoveryRecord>
 ```
 
-- **File:** `apps/admin/src/abandoned-api.ts:158`
+- **File:** `apps/admin/src/abandoned-api.ts:147`
 - **Param `storeId`:** The store.
 - **Returns:** On or off, and the delay.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -4853,7 +4888,7 @@ Reads a customer with their addresses and notes (21).
 requestStoreCustomer(storeId: string, customerId: string): Promise<CustomerRecord>
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:185`
+- **File:** `apps/admin/src/customers-api.ts:153`
 - **Param `storeId`:** The store.
 - **Param `customerId`:** The customer.
 - **Returns:** The customer.
@@ -4869,7 +4904,7 @@ Reads a page of the store's customers (20).
 requestStoreCustomers(storeId: string, search: CustomerListSearch): Promise<CustomerListRecord>
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:163`
+- **File:** `apps/admin/src/customers-api.ts:131`
 - **Param `storeId`:** The store.
 - **Param `search`:** The search, sort and page.
 - **Returns:** The page.
@@ -4927,7 +4962,7 @@ Reads an order with its lines and timeline (17).
 requestStoreOrder(storeId: string, orderId: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:146`
+- **File:** `apps/admin/src/orders-api.ts:99`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -4943,12 +4978,12 @@ Reads a page of the store's orders (14).
 requestStoreOrders(storeId: string, input: OrderListInput): Promise<OrderListRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:131`
+- **File:** `apps/admin/src/orders-list-api.ts:52`
 - **Param `storeId`:** The store.
 - **Param `input`:** The tab, search, filters and page.
 - **Returns:** The page with each tab's count.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** —
+- **Called by:** [`admin.buildOrderListQuery`](admin.md#buildorderlistquery)
 
 ### `requestStorePreferences`
 
@@ -5132,7 +5167,7 @@ Screen 59 with the orders' messages.
 ReturnsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/returns-page.tsx:41`
+- **File:** `apps/admin/src/returns-page.tsx:40`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -5754,15 +5789,16 @@ Starts the first screen's reads, section messages and page code, when the addres
 startFirstScreenLoads(address: { readonly pathname: string; readonly search: string }, locale: SupportedLocale): boolean
 ```
 
-- **File:** `apps/admin/src/first-screen.ts:52`
+- **File:** `apps/admin/src/first-screen.ts:85`
 - **Param `address`:** The page's path and query string.
 - **Param `address.pathname`:** The path.
 - **Param `address.search`:** The query string.
 - **Param `locale`:** The starting language.
 - **Returns:** Whether the address matched a screen.
-- **Calls:** [`admin.loadProductCatalog`](admin.md#loadproductcatalog), [`admin.readProductListSearch`](admin.md#readproductlistsearch), [`admin.startMyAccountsReadEarly`](admin.md#startmyaccountsreadearly), [`admin.startMyStoresReadEarly`](admin.md#startmystoresreadearly), [`admin.startProductsPageReadsEarly`](admin.md#startproductspagereadsearly), [`admin.startSessionReadEarly`](admin.md#startsessionreadearly)
+- **Calls:** [`admin.startMyAccountsReadEarly`](admin.md#startmyaccountsreadearly), [`admin.startMyStoresReadEarly`](admin.md#startmystoresreadearly), [`admin.startSessionReadEarly`](admin.md#startsessionreadearly)
 - **Called by:** —
 - **See:** `startProductsPageReadsEarly` — the products list's reads.
+- **See:** `startOrdersPageReadsEarly` — the orders list's read.
 - **See:** `startSessionReadEarly` — the session check.
 
 ### `startGraphqlRequestEarly`
@@ -5778,7 +5814,7 @@ startGraphqlRequestEarly(operation: TadaDocumentNode<T, V>, ...[variables]: Reco
 - **Param `variables`:** Its variables, typed from the document.
 - **Returns:** Nothing; the answer waits for its request.
 - **Calls:** —
-- **Called by:** [`admin.startMyAccountsReadEarly`](admin.md#startmyaccountsreadearly), [`admin.startMyStoresReadEarly`](admin.md#startmystoresreadearly), [`admin.startProductsPageReadsEarly`](admin.md#startproductspagereadsearly)
+- **Called by:** [`admin.startMyAccountsReadEarly`](admin.md#startmyaccountsreadearly), [`admin.startMyStoresReadEarly`](admin.md#startmystoresreadearly), [`admin.startOrdersPageReadsEarly`](admin.md#startorderspagereadsearly), [`admin.startProductsPageReadsEarly`](admin.md#startproductspagereadsearly)
 - **See:** `requestGraphql` — uses the answer.
 
 ### `startImportJob`
@@ -5824,6 +5860,39 @@ startMyStoresReadEarly(): void
 - **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
 - **See:** `fetchMyStores` — the same read.
 
+### `startOrdersPageReads`
+
+Starts the orders list's read as soon as its route is chosen: it travels while the page's code and messages load, instead of after the page renders (P5-01).
+
+```ts
+startOrdersPageReads(queryClient: QueryClient, storeId: string, search: OrderListSearch): void
+```
+
+- **File:** `apps/admin/src/orders-list-api.ts:153`
+- **Param `queryClient`:** The app's query client.
+- **Param `storeId`:** The store.
+- **Param `search`:** The address's parameters.
+- **Returns:** Nothing; the page reads the result from the cache.
+- **Calls:** [`admin.buildOrderListQuery`](admin.md#buildorderlistquery)
+- **Called by:** —
+- **See:** `buildOrderListQuery` — the list.
+
+### `startOrdersPageReadsEarly`
+
+Sends the orders list's read from the early entry, before the app's code arrives (P5-01). The page's request takes the answer when it matches exactly.
+
+```ts
+startOrdersPageReadsEarly(storeId: string, search: OrderListSearch): void
+```
+
+- **File:** `apps/admin/src/orders-list-api.ts:171`
+- **Param `storeId`:** The store.
+- **Param `search`:** The address's parameters.
+- **Returns:** Nothing; the answer waits for the page.
+- **Calls:** [`admin.buildOrderListInput`](admin.md#buildorderlistinput), [`admin.startGraphqlRequestEarly`](admin.md#startgraphqlrequestearly)
+- **Called by:** —
+- **See:** `startOrdersPageReads` — the same read once the app runs.
+
 ### `startProductsPageReads`
 
 Starts the products page's reads, the store and the list, as soon as its route is chosen: they travel while the page's code and messages load, instead of after it renders.
@@ -5854,7 +5923,7 @@ startProductsPageReadsEarly(storeId: string, search: ProductListSearch): void
 - **Param `search`:** The address's parameters.
 - **Returns:** Nothing; the answers wait for the page.
 - **Calls:** [`admin.startGraphqlRequestEarly`](admin.md#startgraphqlrequestearly)
-- **Called by:** [`admin.startFirstScreenLoads`](admin.md#startfirstscreenloads)
+- **Called by:** —
 - **See:** `startProductsPageReads` — the same reads once the app runs.
 
 ### `startSessionReadEarly`
@@ -6049,7 +6118,7 @@ Sends a started checkout's reminder now.
 submitCartReminder(storeId: string, checkoutId: string): Promise<StoreCartCheckoutRecord>
 ```
 
-- **File:** `apps/admin/src/abandoned-api.ts:145`
+- **File:** `apps/admin/src/abandoned-api.ts:134`
 - **Param `storeId`:** The store.
 - **Param `checkoutId`:** The checkout.
 - **Returns:** The checkout, reminded.
@@ -6095,7 +6164,7 @@ Adds or changes one of a customer's addresses.
 submitCustomerAddress(storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<CustomerRecord>
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:234`
+- **File:** `apps/admin/src/customers-api.ts:202`
 - **Param `storeId`:** The store.
 - **Param `customerId`:** The customer.
 - **Param `addressId`:** The address to change, or `null` to add one.
@@ -6113,7 +6182,7 @@ Deletes one of a customer's addresses.
 submitCustomerAddressDeletion(storeId: string, customerId: string, addressId: string): Promise<CustomerRecord>
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:252`
+- **File:** `apps/admin/src/customers-api.ts:220`
 - **Param `storeId`:** The store.
 - **Param `customerId`:** The customer.
 - **Param `addressId`:** The address.
@@ -6129,7 +6198,7 @@ Changes a customer's details.
 submitCustomerDetails(storeId: string, customerId: string, input: CustomerInput): Promise<CustomerRecord>
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:216`
+- **File:** `apps/admin/src/customers-api.ts:184`
 - **Param `storeId`:** The store.
 - **Param `customerId`:** The customer.
 - **Param `input`:** Their details.
@@ -6146,7 +6215,7 @@ Writes a team note on a customer.
 submitCustomerNote(storeId: string, customerId: string, body: string): Promise<CustomerRecord>
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:269`
+- **File:** `apps/admin/src/customers-api.ts:237`
 - **Param `storeId`:** The store.
 - **Param `customerId`:** The customer.
 - **Param `body`:** The note.
@@ -6240,7 +6309,7 @@ Adds a customer by hand.
 submitNewCustomer(storeId: string, input: CustomerInput): Promise<CustomerRecord>
 ```
 
-- **File:** `apps/admin/src/customers-api.ts:200`
+- **File:** `apps/admin/src/customers-api.ts:168`
 - **Param `storeId`:** The store.
 - **Param `input`:** Their details.
 - **Returns:** The customer.
@@ -6256,7 +6325,7 @@ Cancels an order with a reason.
 submitOrderCancellation(storeId: string, orderId: string, reason: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:192`
+- **File:** `apps/admin/src/orders-api.ts:145`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Param `reason`:** Why (may be empty).
@@ -6273,7 +6342,7 @@ Confirms a cash-on-delivery order by hand.
 submitOrderConfirmation(storeId: string, orderId: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:176`
+- **File:** `apps/admin/src/orders-api.ts:129`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -6306,7 +6375,7 @@ Writes a team note on an order.
 submitOrderNote(storeId: string, orderId: string, note: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:209`
+- **File:** `apps/admin/src/orders-api.ts:162`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Param `note`:** The note.
@@ -6341,7 +6410,7 @@ Marks a bank-transfer order paid.
 submitOrderPayment(storeId: string, orderId: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:161`
+- **File:** `apps/admin/src/orders-api.ts:114`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -6523,7 +6592,7 @@ Saves the store's recovery settings.
 submitStoreCartRecovery(storeId: string, settings: StoreCartRecoveryRecord): Promise<StoreCartRecoveryRecord>
 ```
 
-- **File:** `apps/admin/src/abandoned-api.ts:169`
+- **File:** `apps/admin/src/abandoned-api.ts:158`
 - **Param `storeId`:** The store.
 - **Param `settings`:** On or off, and the delay (1, 6 or 24 hours).
 - **Returns:** The settings saved.
@@ -6702,7 +6771,7 @@ The team's note box (orders 17, customers 21): a note and "Post"; cleared once s
 TeamNoteForm({ label, placeholder, postLabel, maxLength, pending, onNote, }: { readonly label: string; readonly placeholder: string; readonly postLabel: string; readonly maxLength: number; readonly pending: boolean; readonly onNote: (note: string) => Promise<boolean>; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:431`
+- **File:** `apps/admin/src/order-parts.tsx:432`
 - **Param `props`:** The box's name, placeholder and button, the longest note, and the save.
 - **Param `props.label`:** Names the box.
 - **Param `props.placeholder`:** What to write.
@@ -6761,7 +6830,7 @@ One entry of a timeline: what happened, its note, and when.
 TimelineEntry({ text, note, at, strong, }: { readonly text: string; readonly note: string | null; readonly at: string; readonly strong: boolean; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:485`
+- **File:** `apps/admin/src/order-parts.tsx:486`
 - **Param `props`:** The text, the note, the time, and whether the text stands out.
 - **Param `props.text`:** What happened (or who wrote the note).
 - **Param `props.note`:** The note, if any.
@@ -7194,7 +7263,7 @@ Keeps a typed value until typing pauses, so each keystroke does not query the se
 useDebouncedValue(value: string, delay: number): string
 ```
 
-- **File:** `apps/admin/src/products-page.tsx:121`
+- **File:** `apps/admin/src/store-route.ts:26`
 - **Param `value`:** The value as typed.
 - **Param `delay`:** The pause, in milliseconds.
 - **Returns:** The value after the pause.
@@ -7251,7 +7320,7 @@ Changes an order from its page or a return's (17, 60): the answer replaces the o
 useOrderChange(storeId: string, keys: readonly unknown[][], onSettled: () => void): UseMutationResult<{ changed: StoreOrderRecord; done: string }, Error, OrderChange>
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:375`
+- **File:** `apps/admin/src/order-parts.tsx:376`
 - **Param `storeId`:** The store.
 - **Param `keys`:** The query keys holding the order.
 - **Param `onSettled`:** Closes what opened the change (a dialog).
@@ -7294,7 +7363,7 @@ The text typed in a list's search box (orders 14, customers 20): once typing res
 useSearchedText(current: string | undefined, onSettled: (text: string | undefined) => void): [string, (text: string) => void]
 ```
 
-- **File:** `apps/admin/src/orders-page.tsx:153`
+- **File:** `apps/admin/src/orders-page.tsx:148`
 - **Param `current`:** The search the list shows now.
 - **Param `onSettled`:** Takes the settled text (`undefined` when empty).
 - **Returns:** The typed text and its setter.

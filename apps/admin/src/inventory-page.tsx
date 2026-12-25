@@ -41,7 +41,7 @@ import { downloadCsvFile } from './csv.ts';
 import { buildStockCsv, calculateAdjustmentDelta, formatVariantLabel } from './inventory-form.ts';
 import { InventoryMessages, StockStatusBadge } from './inventory-parts.tsx';
 import type { InventoryCatalog } from './messages.ts';
-import { readStoreIdParam, useDebouncedValue } from './products-page.tsx';
+import { readStoreIdParam, useDebouncedValue } from './store-route.ts';
 import {
   buildInventoryQueryKey,
   fetchAllStoreStock,

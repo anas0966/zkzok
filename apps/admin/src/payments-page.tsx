@@ -30,7 +30,7 @@ import { GraphqlRequestError } from './graphql-client.ts';
 import { loadSalesCatalog, type SalesCatalog } from './messages.ts';
 import { EditorLoadState } from './product-editor/editor-chrome.tsx';
 import { fetchProductStore } from './products-api.ts';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import {
   buildSalesSettingsQueryKey,
   requestPaymentSettings,

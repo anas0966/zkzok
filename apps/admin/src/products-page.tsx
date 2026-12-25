@@ -33,6 +33,7 @@ import {
   WIDE_SCREEN_QUERY,
 } from '@zkzok/ui';
 import { useEffect, useState } from 'react';
+import { readStoreIdParam, useDebouncedValue } from './store-route.ts';
 import {
   LoadErrorAlert,
   buildProductQueryKey,
@@ -83,17 +84,6 @@ const STATUS_BADGES = {
 } as const satisfies Record<ProductStatus, 'success' | 'outline' | 'secondary'>;
 
 /**
- * Reads the store id from the route's parameters.
- *
- * @param params - The route's parameters.
- * @returns The store id (empty when missing, which the API reads as "not found").
- */
-export function readStoreIdParam(params: unknown): string {
-  const value = (params as Record<string, unknown> | null)?.['storeId'];
-  return typeof value === 'string' ? value : '';
-}
-
-/**
  * Reads a product's status label, saying "Scheduled" for an active product whose publishing
  * time is still ahead.
  *
@@ -109,26 +99,6 @@ export function describeProductStatus(
     return { label: t('admin.products.status.scheduled'), variant: 'info' };
   }
   return { label: t(`admin.products.status.${row.status}`), variant: STATUS_BADGES[row.status] };
-}
-
-/**
- * Keeps a typed value until typing pauses, so each keystroke does not query the server.
- *
- * @param value - The value as typed.
- * @param delay - The pause, in milliseconds.
- * @returns The value after the pause.
- */
-export function useDebouncedValue(value: string, delay: number): string {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSettled(value);
-    }, delay);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [value, delay]);
-  return settled;
 }
 
 /** Props of the list's views. */

@@ -44,7 +44,7 @@ import {
   OnlineStoreMessages,
   useOnlineStoreAccess,
 } from './online-store-pages.tsx';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import {
   buildPreferencesQueryKey,
   buildRedirectQueryKey,

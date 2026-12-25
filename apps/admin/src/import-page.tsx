@@ -62,7 +62,7 @@ import {
 import type { ProductCatalog } from './messages.ts';
 import { SwitchRow } from './product-editor/cards.tsx';
 import { ProductMessages } from './product-messages.tsx';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import { readImportSearch } from './search.ts';
 import { buildInventoryQueryKey, fetchStockLocationList } from './stock-api.ts';
 

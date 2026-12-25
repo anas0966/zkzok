@@ -19,7 +19,7 @@ import {
   requestThemeDraft,
   type OnlineStoreContext,
 } from './online-store-api.ts';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import { SectionNav } from './section-nav.tsx';
 
 /**

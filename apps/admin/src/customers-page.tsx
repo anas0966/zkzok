@@ -32,19 +32,17 @@ import { buildProductQueryKey, LoadErrorAlert } from './catalog-shared.tsx';
 import { fetchProductStore } from './catalog-reads.ts';
 import { CustomerDialog, useCustomerMutation } from './customer-dialogs.tsx';
 import {
-  CUSTOMER_SORTS,
   buildCustomerListQueryKey,
-  readCustomerListSearch,
   requestStoreCustomers,
   submitNewCustomer,
   type CustomerListRecord,
   type CustomerListRow,
-  type CustomerListSearch,
 } from './customers-api.ts';
+import { CUSTOMER_SORTS, readCustomerListSearch, type CustomerListSearch } from './search.ts';
 import { FilterSelect } from './filter-select.tsx';
 import { loadCustomersCatalog, loadOrdersCatalog, type CustomersCatalog } from './messages.ts';
 import { ListPageNav, ListSearchField, useSearchedText } from './orders-page.tsx';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 
 /**
  * Screen 20 with the orders' and customers' messages.

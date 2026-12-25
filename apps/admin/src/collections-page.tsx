@@ -47,7 +47,7 @@ import type { ProductCatalog } from './messages.ts';
 import { formatMinorAmount } from '@zkzok/core/stores/money';
 import { ProductMessages } from './product-messages.tsx';
 
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 
 /** The admin translator. */
 type Translate = ReturnType<typeof useI18n<ProductCatalog>>['t'];

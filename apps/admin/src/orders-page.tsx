@@ -35,22 +35,17 @@ import { loadOrdersCatalog, type OrdersCatalog } from './messages.ts';
 import {
   ORDER_PAYMENT_METHODS,
   ORDER_TABS,
-  buildOrderListQueryKey,
+  buildOrderListQuery,
   readOrderListSearch,
-  requestStoreOrders,
-  type OrderListInput,
   type OrderListRecord,
   type OrderListRow,
   type OrderListSearch,
-} from './orders-api.ts';
-import { readStoreIdParam, useDebouncedValue } from './products-page.tsx';
+} from './orders-list-api.ts';
+import { readStoreIdParam, useDebouncedValue } from './store-route.ts';
 import { SegmentedChoice } from './segmented-choice.tsx';
 
 /** How long typing rests before the list searches. */
 export const SEARCH_DELAY_MS = 300;
-
-/** Orders a page lists. */
-const ORDERS_PAGE_SIZE = 25;
 
 /** The filter value that means "any". */
 const ANY_PAYMENT = 'any';
@@ -402,17 +397,7 @@ function OrdersScreen(): React.JSX.Element {
   const storeId = readStoreIdParam(useParams({ strict: false }) as unknown);
   const search = readOrderListSearch(useSearch({ strict: false }));
   const navigate = useNavigate();
-  const input: OrderListInput = {
-    tab: search.tab ?? 'all',
-    ...(search.q ? { search: search.q } : {}),
-    ...(search.payment ? { paymentMethod: search.payment } : {}),
-    page: search.page ?? 1,
-    pageSize: ORDERS_PAGE_SIZE,
-  };
-  const list = useQuery({
-    queryKey: buildOrderListQueryKey(storeId, input),
-    queryFn: () => requestStoreOrders(storeId, input),
-  });
+  const list = useQuery(buildOrderListQuery(storeId, search));
 
   /**
    * Changes the address's list parameters, back to the first page unless one is given.

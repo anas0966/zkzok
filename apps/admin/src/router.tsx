@@ -30,14 +30,18 @@ import {
   loadSalesCatalog,
   loadProductCatalog,
 } from './messages.ts';
-import { readAbandonedSearch } from './abandoned-api.ts';
-import { readOrderListSearch } from './orders-api.ts';
-import { readReturnListSearch } from './returns-api.ts';
+import {
+  readOrderListSearch,
+  startOrdersPageReads,
+  type OrderListSearch,
+} from './orders-list-api.ts';
 import { HomePage, NotFoundPage, RouteErrorPage } from './pages.tsx';
-import { readCustomerListSearch } from './customers-api.ts';
 
 import {
+  readAbandonedSearch,
+  readCustomerListSearch,
   readImportSearch,
+  readReturnListSearch,
   readProductListSearch,
   type ProductListSearch,
   readResetPasswordSearch,
@@ -515,6 +519,25 @@ const routeTree = rootRoute.addChildren([
         path: 'orders',
         component: OrdersPage,
         validateSearch: readOrderListSearch,
+        // The list leaves with the page's code, not after it renders (P5-01).
+        staticData: {
+          startEarlyReads: (queryClient, params, search) => {
+            const storeId = params['storeId'];
+            if (storeId) startOrdersPageReads(queryClient, storeId, readOrderListSearch(search));
+          },
+        },
+        loaderDeps: ({ search }) => search,
+        loader: ({
+          context,
+          params,
+          deps,
+        }: {
+          context: AdminRouterContext;
+          params: { storeId: string };
+          deps: OrderListSearch;
+        }) => {
+          startOrdersPageReads(context.queryClient, params.storeId, deps);
+        },
       }),
       createRoute({
         getParentRoute: () => storeRoute,

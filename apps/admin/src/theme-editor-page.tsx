@@ -44,7 +44,7 @@ import {
   saveThemeDraftSettings,
 } from './online-store-api.ts';
 import { OnlineStoreMessages, useOnlineStoreAccess } from './online-store-pages.tsx';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import { SegmentedChoice } from './segmented-choice.tsx';
 import { uploadProductImage, type ProductImage } from './products-api.ts';
 import {

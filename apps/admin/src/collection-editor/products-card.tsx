@@ -22,7 +22,7 @@ import type { ProductCatalog } from '../messages.ts';
 import { formatMinorAmount } from '@zkzok/core/stores/money';
 import { moveListItem } from '../product-editor/media-card.tsx';
 import { fetchProductList } from '../products-api.ts';
-import { useDebouncedValue } from '../products-page.tsx';
+import { useDebouncedValue } from '../store-route.ts';
 import type { CollectionForm } from './form.ts';
 
 /** How many matching products the card shows before "+ N more". */

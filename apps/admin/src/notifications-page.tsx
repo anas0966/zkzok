@@ -49,7 +49,7 @@ import {
 } from './notifications-api.ts';
 import { EditorLoadState } from './product-editor/editor-chrome.tsx';
 import { fetchProductStore } from './products-api.ts';
-import { readStoreIdParam, useDebouncedValue } from './products-page.tsx';
+import { readStoreIdParam, useDebouncedValue } from './store-route.ts';
 import { SegmentedChoice } from './segmented-choice.tsx';
 import { StoreSettingsLayout } from './store-settings-nav.tsx';
 

@@ -311,34 +311,6 @@ export async function requestStoreReturn(
   return (await requestGraphql(STORE_RETURN, { storeId, returnId })).storeReturn.order;
 }
 
-/** The returns list's statuses, in its tabs' order (59). */
-export const RETURN_TABS = ['requested', 'approved', 'received', 'closed', 'declined'] as const;
-
-/** The returns list's parameters in the address (`?status=approved&page=2`). */
-export interface ReturnListSearch {
-  readonly status?: Exclude<ReturnStatus, 'requested'>;
-  readonly page?: number;
-}
-
-/**
- * Reads the returns list's parameters from the address, dropping anything that is not one.
- *
- * @param search - The address's parameters.
- * @returns The parameters.
- */
-export function readReturnListSearch(search: Readonly<Record<string, unknown>>): ReturnListSearch {
-  const { status, page } = search;
-  const number = typeof page === 'number' ? page : Number(page);
-  return {
-    ...(typeof status === 'string' &&
-    status !== 'requested' &&
-    (RETURN_TABS as readonly string[]).includes(status)
-      ? { status: status as Exclude<ReturnStatus, 'requested'> }
-      : {}),
-    ...(Number.isInteger(number) && number > 1 && number <= 10_000 ? { page: number } : {}),
-  };
-}
-
 /**
  * Formats a return's number as the store shows it.
  *

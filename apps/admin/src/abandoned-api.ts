@@ -99,17 +99,6 @@ export function formatCheckoutNumber(number: number): string {
 }
 
 /**
- * Reads the screen's address query: its page.
- *
- * @param search - The address's query values.
- * @returns The page, when past the first.
- */
-export function readAbandonedSearch(search: unknown): { readonly page?: number } {
-  const page = Number((search as { page?: unknown } | null)?.page);
-  return Number.isInteger(page) && page > 1 ? { page } : {};
-}
-
-/**
  * Reads a page of the store's started checkouts.
  *
  * @param storeId - The store.

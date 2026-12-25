@@ -59,7 +59,7 @@ import { ListStates } from './list-screen.tsx';
 import { loadDomainsCatalog, type DomainsCatalog } from './messages.ts';
 import { ConfirmDialog } from './product-editor/editor-chrome.tsx';
 import { fetchProductStore } from './products-api.ts';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import { StoreSettingsLayout } from './store-settings-nav.tsx';
 
 /** What a row of the table is: the store's free address, or one of its own domains. */

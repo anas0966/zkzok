@@ -1059,7 +1059,7 @@
       "name": "buildCustomerListQueryKey",
       "module": "admin",
       "file": "apps/admin/src/customers-api.ts",
-      "line": 141,
+      "line": 109,
       "signature": "(storeId: string, search?: CustomerListSearch): unknown[]",
       "summary": "The query key of a store's customer list (every page and search under it).",
       "params": [
@@ -1085,7 +1085,7 @@
       "name": "buildCustomerQueryKey",
       "module": "admin",
       "file": "apps/admin/src/customers-api.ts",
-      "line": 152,
+      "line": 120,
       "signature": "(storeId: string, customerId: string): unknown[]",
       "summary": "The query key of one customer.",
       "params": [
@@ -1286,11 +1286,74 @@
       ]
     },
     {
+      "id": "admin.buildOrderListInput",
+      "name": "buildOrderListInput",
+      "module": "admin",
+      "file": "apps/admin/src/orders-list-api.ts",
+      "line": 109,
+      "signature": "(search: OrderListSearch): OrderListInput",
+      "summary": "The list query's input for the address's parameters: what the page and the early read both send, so the early answer matches the page's request exactly (P5-01).",
+      "params": [
+        {
+          "name": "search",
+          "description": "The address's parameters."
+        }
+      ],
+      "returns": "The tab, search, filter, page and page size.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readOrderListSearch",
+          "reason": "the parameters."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "admin.buildOrderListQuery",
+        "admin.startOrdersPageReadsEarly"
+      ]
+    },
+    {
+      "id": "admin.buildOrderListQuery",
+      "name": "buildOrderListQuery",
+      "module": "admin",
+      "file": "apps/admin/src/orders-list-api.ts",
+      "line": 127,
+      "signature": "(storeId: string, search: OrderListSearch): {\n  readonly queryKey: unknown[];\n  readonly queryFn: () => Promise<OrderListRecord>;\n  readonly staleTime: number;\n}",
+      "summary": "A page of the orders list for the address's parameters.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "The address's parameters."
+        }
+      ],
+      "returns": "The query's key and function.",
+      "throws": [],
+      "see": [
+        {
+          "target": "requestStoreOrders",
+          "reason": "the request."
+        }
+      ],
+      "calls": [
+        "admin.buildOrderListInput",
+        "admin.buildOrderListQueryKey",
+        "admin.requestStoreOrders"
+      ],
+      "calledBy": [
+        "admin.startOrdersPageReads"
+      ]
+    },
+    {
       "id": "admin.buildOrderListQueryKey",
       "name": "buildOrderListQueryKey",
       "module": "admin",
-      "file": "apps/admin/src/orders-api.ts",
-      "line": 109,
+      "file": "apps/admin/src/orders-list-api.ts",
+      "line": 41,
       "signature": "(storeId: string, input?: OrderListInput): unknown[]",
       "summary": "The query key of a store's order list (every page and filter under it).",
       "params": [
@@ -1308,6 +1371,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.buildOrderListQuery",
         "admin.useOrderChange"
       ]
     },
@@ -1552,7 +1616,7 @@
       "name": "buildStoreOrderQueryKey",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 120,
+      "line": 87,
       "signature": "(storeId: string, orderId: string): unknown[]",
       "summary": "The query key of one order.",
       "params": [
@@ -1922,7 +1986,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 349,
+      "line": 353,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2830,7 +2894,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 672,
+      "line": 695,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -3090,7 +3154,7 @@
       "name": "CustomerAvatar",
       "module": "admin",
       "file": "apps/admin/src/customers-page.tsx",
-      "line": 89,
+      "line": 87,
       "signature": "({ customer, }: { readonly customer: { readonly firstName: string; readonly lastName: string }; }): React.JSX.Element",
       "summary": "A customer's avatar: their initials in a circle.",
       "params": [
@@ -3157,7 +3221,7 @@
       "name": "CustomersPage",
       "module": "admin",
       "file": "apps/admin/src/customers-page.tsx",
-      "line": 54,
+      "line": 52,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 20 with the orders' and customers' messages.",
       "params": [],
@@ -3397,7 +3461,7 @@
       "name": "describeOrderPartItems",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 104,
+      "line": 105,
       "signature": "(order: StoreOrderRecord, lines: readonly { readonly orderLineId: string; readonly quantity: number }[], locale: string): string",
       "summary": "Names a part's items: \"title × units\", one after another.",
       "params": [
@@ -3428,7 +3492,7 @@
       "name": "describeProductStatus",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 104,
+      "line": 94,
       "signature": "(t: Translate, row: { readonly status: ProductStatus; readonly publishAt: string | null }): { label: string; variant: 'success' | 'outline' | 'secondary' | 'info' }",
       "summary": "Reads a product's status label, saying \"Scheduled\" for an active product whose publishing time is still ahead.",
       "params": [
@@ -4765,7 +4829,7 @@
       "name": "formatCustomerInitials",
       "module": "admin",
       "file": "apps/admin/src/customers-page.tsx",
-      "line": 72,
+      "line": 70,
       "signature": "(customer: { readonly firstName: string; readonly lastName: string; }): string",
       "summary": "A customer's initials, for their avatar.",
       "params": [
@@ -4880,7 +4944,7 @@
       "name": "formatOrderMoney",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 89,
+      "line": 84,
       "signature": "(locale: SupportedLocale, amount: number, currency: string): string",
       "summary": "Formats an order's amount in its currency.",
       "params": [
@@ -4914,7 +4978,7 @@
       "name": "formatOrderTime",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 104,
+      "line": 99,
       "signature": "(locale: SupportedLocale, value: string | Date): string",
       "summary": "Formats when an order was placed, in the admin's language: day, month and time.",
       "params": [
@@ -4943,7 +5007,7 @@
       "name": "formatReturnNumber",
       "module": "admin",
       "file": "apps/admin/src/returns-api.ts",
-      "line": 348,
+      "line": 320,
       "signature": "(number: number): string",
       "summary": "Formats a return's number as the store shows it.",
       "params": [
@@ -4991,7 +5055,7 @@
       "name": "formatStockSummary",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 205,
+      "line": 175,
       "signature": "(t: Translate, locale: SupportedLocale, stock: ProductStockRecord | undefined): { readonly text: string; readonly detail: string | null; readonly warning: boolean }",
       "summary": "The inventory cell's text (screen 15): \"412 in stock · 3 locations\", \"3 in stock · low\", \"Not tracked\", or a dash while stock is loading.",
       "params": [
@@ -5077,7 +5141,7 @@
       "name": "FulfillPage",
       "module": "admin",
       "file": "apps/admin/src/fulfill-page.tsx",
-      "line": 50,
+      "line": 46,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 57 with the orders' messages.",
       "params": [],
@@ -5326,7 +5390,7 @@
       "name": "LineUnitsField",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 62,
+      "line": 63,
       "signature": "({ label, value, max, onChange, }: { readonly label: string; readonly value: number; readonly max: number; readonly onChange: (units: number) => void; }): React.JSX.Element",
       "summary": "Units of a line to take: a number field with \"of N\" beside it.",
       "params": [
@@ -5419,7 +5483,7 @@
       "name": "ListPageNav",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 219,
+      "line": 214,
       "signature": "({ label, page, pages, onPage, }: { readonly label: string; readonly page: number; readonly pages: number; readonly onPage: (page: number) => void; }): React.JSX.Element | null",
       "summary": "The pages of a list (orders 14, returns 59): \"Page N of M\" with previous and next, shown when there is more than one page.",
       "params": [
@@ -5474,7 +5538,7 @@
       "name": "ListSearchField",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 176,
+      "line": 171,
       "signature": "({ label, placeholder, value, onChange, }: { readonly label: string; readonly placeholder: string; readonly value: string; readonly onChange: (value: string) => void; }): React.JSX.Element",
       "summary": "A list's search box (orders 14, customers 20): a search field with its icon.",
       "params": [
@@ -5825,9 +5889,7 @@
         }
       ],
       "calls": [],
-      "calledBy": [
-        "admin.startFirstScreenLoads"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.loadSalesCatalog",
@@ -6361,7 +6423,7 @@
       "name": "OrderAddressBlock",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 319,
+      "line": 320,
       "signature": "({ address, }: { readonly address: ShownAddress; }): React.JSX.Element",
       "summary": "An address: name, company, street, place and country (an order's, or a customer's).",
       "params": [
@@ -6389,7 +6451,7 @@
       "name": "OrderBadges",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 120,
+      "line": 115,
       "signature": "({ order, }: { readonly order: Pick<OrderListRow, 'paymentStatus' | 'status' | 'fulfillmentStatus'>; }): React.JSX.Element",
       "summary": "An order's payment and status badges.",
       "params": [
@@ -6430,7 +6492,7 @@
       "name": "OrderReturnsCard",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 209,
+      "line": 210,
       "signature": "({ order, storeId, canRefund, pending, onRefundStep, }: { readonly order: StoreOrderRecord; readonly storeId: string; readonly canRefund: boolean; readonly pending: boolean; readonly onRefundStep: (step: OrderPartStep, refundId: string) => void; }): React.JSX.Element",
       "summary": "The returns and refunds card: each return (to its page) and each refund, a refund awaiting approval with \"Approve\" and \"Decline\".",
       "params": [
@@ -6475,7 +6537,7 @@
       "name": "OrderShipmentsCard",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 129,
+      "line": 130,
       "signature": "({ order, locationNames, canEdit, pending, onDelivered, }: { readonly order: StoreOrderRecord; readonly locationNames: ReadonlyMap<string, string>; readonly canEdit: boolean; readonly pending: boolean; readonly onDelivered: (fulfillmentId: string) => void; }): React.JSX.Element",
       "summary": "The shipments card (17 after P4-07): each shipment's location, items, carrier and tracking number, and \"Mark delivered\" until it is.",
       "params": [
@@ -6519,7 +6581,7 @@
       "name": "OrdersPage",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 265,
+      "line": 260,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 14 with the orders' messages.",
       "params": [],
@@ -6901,7 +6963,7 @@
       "name": "ProductsPage",
       "module": "admin",
       "file": "apps/admin/src/products-page.tsx",
-      "line": 510,
+      "line": 480,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 15 with the products section's messages.",
       "params": [],
@@ -6954,8 +7016,8 @@
       "id": "admin.readAbandonedSearch",
       "name": "readAbandonedSearch",
       "module": "admin",
-      "file": "apps/admin/src/abandoned-api.ts",
-      "line": 107,
+      "file": "apps/admin/src/search.ts",
+      "line": 197,
       "signature": "(search: unknown): { readonly page?: number }",
       "summary": "Reads the screen's address query: its page.",
       "params": [
@@ -7162,8 +7224,8 @@
       "id": "admin.readCustomerListSearch",
       "name": "readCustomerListSearch",
       "module": "admin",
-      "file": "apps/admin/src/customers-api.ts",
-      "line": 118,
+      "file": "apps/admin/src/search.ts",
+      "line": 175,
       "signature": "(search: Readonly<Record<string, unknown>>): CustomerListSearch",
       "summary": "Reads the list's parameters from the address, dropping anything that is not one.",
       "params": [
@@ -7301,7 +7363,7 @@
       "name": "readImportSearch",
       "module": "admin",
       "file": "apps/admin/src/search.ts",
-      "line": 123,
+      "line": 125,
       "signature": "(search: Record<string, unknown>): ImportSearch",
       "summary": "Reads the import screen's parameters (a UUID, as the API issues them).",
       "params": [
@@ -7480,8 +7542,8 @@
       "id": "admin.readOrderListSearch",
       "name": "readOrderListSearch",
       "module": "admin",
-      "file": "apps/admin/src/orders-api.ts",
-      "line": 238,
+      "file": "apps/admin/src/orders-list-api.ts",
+      "line": 80,
       "signature": "(search: Readonly<Record<string, unknown>>): OrderListSearch",
       "summary": "Reads the list's parameters from the address, dropping anything that is not one.",
       "params": [
@@ -7582,7 +7644,7 @@
       "name": "readProductListSearch",
       "module": "admin",
       "file": "apps/admin/src/search.ts",
-      "line": 94,
+      "line": 96,
       "signature": "(search: Record<string, unknown>): ProductListSearch",
       "summary": "Reads the products list parameters, keeping only valid ones (defaults are left out, so the plain address is the default list).",
       "params": [
@@ -7595,9 +7657,7 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": [
-        "admin.startFirstScreenLoads"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.readRedirectCsv",
@@ -7655,7 +7715,7 @@
       "name": "readResetPasswordSearch",
       "module": "admin",
       "file": "apps/admin/src/search.ts",
-      "line": 64,
+      "line": 66,
       "signature": "(search: Record<string, unknown>): ResetPasswordSearch",
       "summary": "Reads the new-password screen's parameters.",
       "params": [
@@ -7676,8 +7736,8 @@
       "id": "admin.readReturnListSearch",
       "name": "readReturnListSearch",
       "module": "admin",
-      "file": "apps/admin/src/returns-api.ts",
-      "line": 329,
+      "file": "apps/admin/src/search.ts",
+      "line": 145,
       "signature": "(search: Readonly<Record<string, unknown>>): ReturnListSearch",
       "summary": "Reads the returns list's parameters from the address, dropping anything that is not one.",
       "params": [
@@ -7750,7 +7810,7 @@
       "name": "readSignInSearch",
       "module": "admin",
       "file": "apps/admin/src/search.ts",
-      "line": 39,
+      "line": 41,
       "signature": "(search: Record<string, unknown>): SignInSearch",
       "summary": "Reads the sign-in parameters.",
       "params": [
@@ -7792,8 +7852,8 @@
       "id": "admin.readStoreIdParam",
       "name": "readStoreIdParam",
       "module": "admin",
-      "file": "apps/admin/src/products-page.tsx",
-      "line": 91,
+      "file": "apps/admin/src/store-route.ts",
+      "line": 14,
       "signature": "(params: unknown): string",
       "summary": "Reads the store id from the route's parameters.",
       "params": [
@@ -7883,7 +7943,7 @@
       "name": "readUnitsInput",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 47,
+      "line": 48,
       "signature": "(text: string, max: number): number",
       "summary": "Reads units typed in a field: a whole number from 0 to the most allowed.",
       "params": [
@@ -7932,7 +7992,7 @@
       "name": "readVerifyEmailSearch",
       "module": "admin",
       "file": "apps/admin/src/search.ts",
-      "line": 53,
+      "line": 55,
       "signature": "(search: Record<string, unknown>): VerifyEmailSearch",
       "summary": "Reads the code screen's parameters.",
       "params": [
@@ -8222,7 +8282,7 @@
       "name": "requestCartRecoverySummary",
       "module": "admin",
       "file": "apps/admin/src/abandoned-api.ts",
-      "line": 132,
+      "line": 121,
       "signature": "(storeId: string): Promise<CartRecoverySummaryRecord>",
       "summary": "Reads the store's 30 days of cart recovery and the 30 before.",
       "params": [
@@ -8714,7 +8774,7 @@
       "name": "requestStoreCartCheckouts",
       "module": "admin",
       "file": "apps/admin/src/abandoned-api.ts",
-      "line": 119,
+      "line": 108,
       "signature": "(storeId: string, page: number): Promise<StoreCartCheckoutPageRecord>",
       "summary": "Reads a page of the store's started checkouts.",
       "params": [
@@ -8740,7 +8800,7 @@
       "name": "requestStoreCartRecovery",
       "module": "admin",
       "file": "apps/admin/src/abandoned-api.ts",
-      "line": 158,
+      "line": 147,
       "signature": "(storeId: string): Promise<StoreCartRecoveryRecord>",
       "summary": "Reads the store's recovery settings.",
       "params": [
@@ -8762,7 +8822,7 @@
       "name": "requestStoreCustomer",
       "module": "admin",
       "file": "apps/admin/src/customers-api.ts",
-      "line": 185,
+      "line": 153,
       "signature": "(storeId: string, customerId: string): Promise<CustomerRecord>",
       "summary": "Reads a customer with their addresses and notes (21).",
       "params": [
@@ -8790,7 +8850,7 @@
       "name": "requestStoreCustomers",
       "module": "admin",
       "file": "apps/admin/src/customers-api.ts",
-      "line": 163,
+      "line": 131,
       "signature": "(storeId: string, search: CustomerListSearch): Promise<CustomerListRecord>",
       "summary": "Reads a page of the store's customers (20).",
       "params": [
@@ -8886,7 +8946,7 @@
       "name": "requestStoreOrder",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 146,
+      "line": 99,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Reads an order with its lines and timeline (17).",
       "params": [
@@ -8913,8 +8973,8 @@
       "id": "admin.requestStoreOrders",
       "name": "requestStoreOrders",
       "module": "admin",
-      "file": "apps/admin/src/orders-api.ts",
-      "line": 131,
+      "file": "apps/admin/src/orders-list-api.ts",
+      "line": 52,
       "signature": "(storeId: string, input: OrderListInput): Promise<OrderListRecord>",
       "summary": "Reads a page of the store's orders (14).",
       "params": [
@@ -8933,7 +8993,9 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.buildOrderListQuery"
+      ]
     },
     {
       "id": "admin.requestStorePreferences",
@@ -9219,7 +9281,7 @@
       "name": "ReturnsPage",
       "module": "admin",
       "file": "apps/admin/src/returns-page.tsx",
-      "line": 41,
+      "line": 40,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 59 with the orders' messages.",
       "params": [],
@@ -10319,7 +10381,7 @@
       "name": "startFirstScreenLoads",
       "module": "admin",
       "file": "apps/admin/src/first-screen.ts",
-      "line": 52,
+      "line": 85,
       "signature": "(address: { readonly pathname: string; readonly search: string }, locale: SupportedLocale): boolean",
       "summary": "Starts the first screen's reads, section messages and page code, when the address is a screen that has them. Failures are left to the app, which asks again.",
       "params": [
@@ -10348,16 +10410,17 @@
           "reason": "the products list's reads."
         },
         {
+          "target": "startOrdersPageReadsEarly",
+          "reason": "the orders list's read."
+        },
+        {
           "target": "startSessionReadEarly",
           "reason": "the session check."
         }
       ],
       "calls": [
-        "admin.loadProductCatalog",
-        "admin.readProductListSearch",
         "admin.startMyAccountsReadEarly",
         "admin.startMyStoresReadEarly",
-        "admin.startProductsPageReadsEarly",
         "admin.startSessionReadEarly"
       ],
       "calledBy": []
@@ -10392,6 +10455,7 @@
       "calledBy": [
         "admin.startMyAccountsReadEarly",
         "admin.startMyStoresReadEarly",
+        "admin.startOrdersPageReadsEarly",
         "admin.startProductsPageReadsEarly"
       ]
     },
@@ -10470,6 +10534,73 @@
       ]
     },
     {
+      "id": "admin.startOrdersPageReads",
+      "name": "startOrdersPageReads",
+      "module": "admin",
+      "file": "apps/admin/src/orders-list-api.ts",
+      "line": 153,
+      "signature": "(queryClient: QueryClient, storeId: string, search: OrderListSearch): void",
+      "summary": "Starts the orders list's read as soon as its route is chosen: it travels while the page's code and messages load, instead of after the page renders (P5-01).",
+      "params": [
+        {
+          "name": "queryClient",
+          "description": "The app's query client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "The address's parameters."
+        }
+      ],
+      "returns": "Nothing; the page reads the result from the cache.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildOrderListQuery",
+          "reason": "the list."
+        }
+      ],
+      "calls": [
+        "admin.buildOrderListQuery"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.startOrdersPageReadsEarly",
+      "name": "startOrdersPageReadsEarly",
+      "module": "admin",
+      "file": "apps/admin/src/orders-list-api.ts",
+      "line": 171,
+      "signature": "(storeId: string, search: OrderListSearch): void",
+      "summary": "Sends the orders list's read from the early entry, before the app's code arrives (P5-01). The page's request takes the answer when it matches exactly.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "The address's parameters."
+        }
+      ],
+      "returns": "Nothing; the answer waits for the page.",
+      "throws": [],
+      "see": [
+        {
+          "target": "startOrdersPageReads",
+          "reason": "the same read once the app runs."
+        }
+      ],
+      "calls": [
+        "admin.buildOrderListInput",
+        "admin.startGraphqlRequestEarly"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.startProductsPageReads",
       "name": "startProductsPageReads",
       "module": "admin",
@@ -10534,9 +10665,7 @@
       "calls": [
         "admin.startGraphqlRequestEarly"
       ],
-      "calledBy": [
-        "admin.startFirstScreenLoads"
-      ]
+      "calledBy": []
     },
     {
       "id": "admin.startSessionReadEarly",
@@ -10832,7 +10961,7 @@
       "name": "submitCartReminder",
       "module": "admin",
       "file": "apps/admin/src/abandoned-api.ts",
-      "line": 145,
+      "line": 134,
       "signature": "(storeId: string, checkoutId: string): Promise<StoreCartCheckoutRecord>",
       "summary": "Sends a started checkout's reminder now.",
       "params": [
@@ -10916,7 +11045,7 @@
       "name": "submitCustomerAddress",
       "module": "admin",
       "file": "apps/admin/src/customers-api.ts",
-      "line": 234,
+      "line": 202,
       "signature": "(storeId: string, customerId: string, addressId: string | null, input: CustomerAddressWrite): Promise<CustomerRecord>",
       "summary": "Adds or changes one of a customer's addresses.",
       "params": [
@@ -10952,7 +11081,7 @@
       "name": "submitCustomerAddressDeletion",
       "module": "admin",
       "file": "apps/admin/src/customers-api.ts",
-      "line": 252,
+      "line": 220,
       "signature": "(storeId: string, customerId: string, addressId: string): Promise<CustomerRecord>",
       "summary": "Deletes one of a customer's addresses.",
       "params": [
@@ -10982,7 +11111,7 @@
       "name": "submitCustomerDetails",
       "module": "admin",
       "file": "apps/admin/src/customers-api.ts",
-      "line": 216,
+      "line": 184,
       "signature": "(storeId: string, customerId: string, input: CustomerInput): Promise<CustomerRecord>",
       "summary": "Changes a customer's details.",
       "params": [
@@ -11014,7 +11143,7 @@
       "name": "submitCustomerNote",
       "module": "admin",
       "file": "apps/admin/src/customers-api.ts",
-      "line": 269,
+      "line": 237,
       "signature": "(storeId: string, customerId: string, body: string): Promise<CustomerRecord>",
       "summary": "Writes a team note on a customer.",
       "params": [
@@ -11184,7 +11313,7 @@
       "name": "submitNewCustomer",
       "module": "admin",
       "file": "apps/admin/src/customers-api.ts",
-      "line": 200,
+      "line": 168,
       "signature": "(storeId: string, input: CustomerInput): Promise<CustomerRecord>",
       "summary": "Adds a customer by hand.",
       "params": [
@@ -11212,7 +11341,7 @@
       "name": "submitOrderCancellation",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 192,
+      "line": 145,
       "signature": "(storeId: string, orderId: string, reason: string): Promise<StoreOrderRecord>",
       "summary": "Cancels an order with a reason.",
       "params": [
@@ -11244,7 +11373,7 @@
       "name": "submitOrderConfirmation",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 176,
+      "line": 129,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Confirms a cash-on-delivery order by hand.",
       "params": [
@@ -11304,7 +11433,7 @@
       "name": "submitOrderNote",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 209,
+      "line": 162,
       "signature": "(storeId: string, orderId: string, note: string): Promise<StoreOrderRecord>",
       "summary": "Writes a team note on an order.",
       "params": [
@@ -11372,7 +11501,7 @@
       "name": "submitOrderPayment",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 161,
+      "line": 114,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Marks a bank-transfer order paid.",
       "params": [
@@ -11719,7 +11848,7 @@
       "name": "submitStoreCartRecovery",
       "module": "admin",
       "file": "apps/admin/src/abandoned-api.ts",
-      "line": 169,
+      "line": 158,
       "signature": "(storeId: string, settings: StoreCartRecoveryRecord): Promise<StoreCartRecoveryRecord>",
       "summary": "Saves the store's recovery settings.",
       "params": [
@@ -12026,7 +12155,7 @@
       "name": "TeamNoteForm",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 431,
+      "line": 432,
       "signature": "({ label, placeholder, postLabel, maxLength, pending, onNote, }: { readonly label: string; readonly placeholder: string; readonly postLabel: string; readonly maxLength: number; readonly pending: boolean; readonly onNote: (note: string) => Promise<boolean>; }): React.JSX.Element",
       "summary": "The team's note box (orders 17, customers 21): a note and \"Post\"; cleared once saved.",
       "params": [
@@ -12125,7 +12254,7 @@
       "name": "TimelineEntry",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 485,
+      "line": 486,
       "signature": "({ text, note, at, strong, }: { readonly text: string; readonly note: string | null; readonly at: string; readonly strong: boolean; }): React.JSX.Element",
       "summary": "One entry of a timeline: what happened, its note, and when.",
       "params": [
@@ -12919,8 +13048,8 @@
       "id": "admin.useDebouncedValue",
       "name": "useDebouncedValue",
       "module": "admin",
-      "file": "apps/admin/src/products-page.tsx",
-      "line": 121,
+      "file": "apps/admin/src/store-route.ts",
+      "line": 26,
       "signature": "(value: string, delay: number): string",
       "summary": "Keeps a typed value until typing pauses, so each keystroke does not query the server.",
       "params": [
@@ -13013,7 +13142,7 @@
       "name": "useOrderChange",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 375,
+      "line": 376,
       "signature": "(storeId: string, keys: readonly unknown[][], onSettled: () => void): UseMutationResult<{ changed: StoreOrderRecord; done: string }, Error, OrderChange>",
       "summary": "Changes an order from its page or a return's (17, 60): the answer replaces the order under the page's keys, a toast tells what happened, and the lists are read again. A change refused because the order moved on (`INVALID_STATE`) reads it again as it now is.",
       "params": [
@@ -13085,7 +13214,7 @@
       "name": "useSearchedText",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 153,
+      "line": 148,
       "signature": "(current: string | undefined, onSettled: (text: string | undefined) => void): [string, (text: string) => void]",
       "summary": "The text typed in a list's search box (orders 14, customers 20): once typing rests, a change is handed on (to the address's search).",
       "params": [

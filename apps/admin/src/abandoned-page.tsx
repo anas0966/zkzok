@@ -37,7 +37,6 @@ import {
   CART_REMINDER_DELAY_CHOICES,
   buildAbandonedQueryKey,
   formatCheckoutNumber,
-  readAbandonedSearch,
   requestCartRecoverySummary,
   requestStoreCartCheckouts,
   requestStoreCartRecovery,
@@ -47,12 +46,13 @@ import {
   type StoreCartCheckoutRecord,
   type StoreCartRecoveryRecord,
 } from './abandoned-api.ts';
+import { readAbandonedSearch } from './search.ts';
 import { buildProductQueryKey, LoadErrorAlert } from './catalog-shared.tsx';
 import { FilterSelect } from './filter-select.tsx';
 import { loadOrdersCatalog, type OrdersCatalog } from './messages.ts';
 import { ListPageNav, formatOrderMoney, formatOrderTime } from './orders-page.tsx';
 import { fetchProductStore } from './products-api.ts';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 
 /** Each channel's icon. */
 const CHANNEL_ICONS: Readonly<Record<'email' | 'whatsapp', IconName>> = {

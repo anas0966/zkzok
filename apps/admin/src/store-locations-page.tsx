@@ -57,7 +57,7 @@ import {
 import type { InventoryCatalog } from './messages.ts';
 import { moveListItem } from './product-editor/media-card.tsx';
 import { fetchProductStore } from './products-api.ts';
-import { readStoreIdParam } from './products-page.tsx';
+import { readStoreIdParam } from './store-route.ts';
 import { StoreSettingsLayout } from './store-settings-nav.tsx';
 
 /**
