@@ -9,7 +9,7 @@ import { matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { fakeCatalog, stubUploads } from './fake-catalog.ts';
 import { fakeSales, resetFakeSales } from './fake-sales.ts';
 import { buildFakeDocument, fakeVerification, resetFakeVerification } from './fake-verification.ts';
-import { listVerificationStepStates } from '../src/verification-page.tsx';
+import { listVerificationStepStates } from '../src/verification-api.ts';
 
 const PAGE = '/s/store-done/settings/verification';
 

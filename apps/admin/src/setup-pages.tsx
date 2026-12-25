@@ -61,6 +61,7 @@ import {
   type StoreDetails,
 } from './setup-api.ts';
 import { STORES_QUERY_KEY } from './session.ts';
+import { WizardHeader } from './wizard-chrome.tsx';
 
 /** Cache key of the wizard's options. */
 const SETUP_OPTIONS_QUERY_KEY = ['setup-options'] as const;
@@ -171,55 +172,34 @@ export function SetupLayout(): React.JSX.Element {
   const [leaving, setLeaving] = useState(false);
   return (
     <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-3">
-        <span className="flex items-center gap-2 text-heading-h5">
-          <Icon name="store" size={20} />
-          {t('admin.appName')}
-        </span>
-        <div
-          className="flex items-center gap-3"
-          aria-label={t('admin.setup.progress')}
-          role="group"
-        >
-          <ol className="flex items-center gap-1.5" aria-hidden="true">
-            {[1, 2, 3, 4].map((dot) => (
-              <li
-                key={dot}
-                className={
-                  dot === step
-                    ? 'h-1.5 w-5 rounded-full bg-foreground'
-                    : dot < step
-                      ? 'size-1.5 rounded-full bg-foreground'
-                      : 'size-1.5 rounded-full bg-border'
-                }
-              />
-            ))}
-          </ol>
-          <span className="text-body-small text-muted-foreground">
-            {t('admin.setup.step', { step })}
-          </span>
-        </div>
-        {step < 4 ? (
-          <Button
-            variant="ghost"
-            disabled={leaving}
-            onClick={() => {
-              setLeaving(true);
-              const save = slot.current ?? (() => Promise.resolve());
-              save()
-                .then(() => navigate({ to: '/' }))
-                .catch(() => undefined)
-                .finally(() => {
-                  setLeaving(false);
-                });
-            }}
-          >
-            {t('admin.setup.saveExit')}
-          </Button>
-        ) : (
-          <span />
-        )}
-      </header>
+      <WizardHeader
+        step={step}
+        total={4}
+        label={t('admin.setup.progress')}
+        stepText={t('admin.setup.step', { step })}
+        exit={
+          step < 4 ? (
+            <Button
+              variant="ghost"
+              disabled={leaving}
+              onClick={() => {
+                setLeaving(true);
+                const save = slot.current ?? (() => Promise.resolve());
+                save()
+                  .then(() => navigate({ to: '/' }))
+                  .catch(() => undefined)
+                  .finally(() => {
+                    setLeaving(false);
+                  });
+              }}
+            >
+              {t('admin.setup.saveExit')}
+            </Button>
+          ) : (
+            <span />
+          )
+        }
+      />
       <main className="flex flex-1 justify-center px-4 py-10">
         <SaveAndExitContext.Provider value={slot}>
           <Outlet />

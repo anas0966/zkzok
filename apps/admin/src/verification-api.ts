@@ -126,3 +126,141 @@ export async function submitVerificationDocument(
   await sendFileToStorage(form, file, onProgress);
   await requestGraphql(CONFIRM_DOCUMENT, { storeId, kind });
 }
+
+/** The wizard's steps, in order (151–155). */
+export const VERIFICATION_STEPS = ['business', 'owners', 'documents', 'bank', 'review'] as const;
+
+/** One of the wizard's steps. */
+export type VerificationStep = (typeof VERIFICATION_STEPS)[number];
+
+const SAVE_BUSINESS = parseGraphql(
+  `mutation SaveVerificationBusiness($storeId: ID!, $input: VerificationBusinessInput!) {
+    saveVerificationBusiness(storeId: $storeId, input: $input) { ...StoreVerificationFields }
+  }`,
+  [VERIFICATION_FIELDS],
+);
+
+/** Step 1's input (151). */
+export type VerificationBusinessInput = VariablesOf<typeof SAVE_BUSINESS>['input'];
+
+const SAVE_OWNER = parseGraphql(`
+  mutation SaveVerificationOwner($storeId: ID!, $ownerId: ID, $input: VerificationOwnerInput!) {
+    saveVerificationOwner(storeId: $storeId, ownerId: $ownerId, input: $input) { id }
+  }
+`);
+
+/** An owner's input (152). */
+export type VerificationOwnerInput = VariablesOf<typeof SAVE_OWNER>['input'];
+
+const DELETE_OWNER = parseGraphql(`
+  mutation DeleteVerificationOwner($storeId: ID!, $ownerId: ID!) {
+    deleteVerificationOwner(storeId: $storeId, ownerId: $ownerId)
+  }
+`);
+
+const START_IDENTITY_CHECK = parseGraphql(`
+  mutation StartOwnerIdentityCheck($storeId: ID!, $ownerId: ID!) {
+    startOwnerIdentityCheck(storeId: $storeId, ownerId: $ownerId)
+  }
+`);
+
+const SUBMIT_VERIFICATION = parseGraphql(
+  `mutation SubmitStoreVerification($storeId: ID!) {
+    submitStoreVerification(storeId: $storeId) { ...StoreVerificationFields }
+  }`,
+  [VERIFICATION_FIELDS],
+);
+
+/**
+ * Saves step 1: the business as registered (151).
+ *
+ * @param storeId - The store.
+ * @param input - The business.
+ * @returns The verification.
+ * @throws GraphqlRequestError `VALIDATION` naming the field, `LOCKED`.
+ */
+export async function submitVerificationBusiness(
+  storeId: string,
+  input: VerificationBusinessInput,
+): Promise<StoreVerificationRecord> {
+  return (await requestGraphql(SAVE_BUSINESS, { storeId, input })).saveVerificationBusiness;
+}
+
+/**
+ * Saves an owner or the manager (152): a new one without `ownerId`.
+ *
+ * @param storeId - The store.
+ * @param ownerId - The owner to change, or `null`.
+ * @param input - The owner.
+ * @returns The owner's id.
+ * @throws GraphqlRequestError `VALIDATION` (`ownershipPercent` past 100% or under 25% for a
+ *   shareholder, `owners` past ten), `LOCKED`.
+ */
+export async function submitVerificationOwner(
+  storeId: string,
+  ownerId: string | null,
+  input: VerificationOwnerInput,
+): Promise<string> {
+  return (await requestGraphql(SAVE_OWNER, { storeId, ownerId, input })).saveVerificationOwner.id;
+}
+
+/**
+ * Removes an owner (152).
+ *
+ * @param storeId - The store.
+ * @param ownerId - The owner.
+ * @returns Resolves once removed.
+ */
+export async function requestOwnerRemoval(storeId: string, ownerId: string): Promise<void> {
+  await requestGraphql(DELETE_OWNER, { storeId, ownerId });
+}
+
+/**
+ * Starts an owner's identity check: the link the owner opens on a phone (152).
+ *
+ * @param storeId - The store.
+ * @param ownerId - The owner.
+ * @returns The link.
+ * @throws GraphqlRequestError `INVALID_STATE` when already verified.
+ */
+export async function requestIdentityCheck(storeId: string, ownerId: string): Promise<string> {
+  return (await requestGraphql(START_IDENTITY_CHECK, { storeId, ownerId })).startOwnerIdentityCheck;
+}
+
+/**
+ * Sends the verification for review (155).
+ *
+ * @param storeId - The store.
+ * @returns The verification, submitted.
+ * @throws GraphqlRequestError `INCOMPLETE` naming the first missing item, `LOCKED`.
+ */
+export async function requestVerificationSubmission(
+  storeId: string,
+): Promise<StoreVerificationRecord> {
+  return (await requestGraphql(SUBMIT_VERIFICATION, { storeId })).submitStoreVerification;
+}
+
+/**
+ * Tells which of the wizard's steps are done, from what a submission still lacks
+ * (`missing`: `business`, `owners`, `identity`, `documents.<kind>`, `bank`). The review step is
+ * done once nothing is missing and the verification was sent.
+ *
+ * @param missing - What is missing.
+ * @param sent - Whether the verification was sent.
+ * @returns Each step with whether it is done.
+ */
+export function listVerificationStepStates(
+  missing: readonly string[],
+  sent: boolean,
+): { readonly step: VerificationStep; readonly done: boolean }[] {
+  const isMissing = (prefix: string) => missing.some((item) => item.startsWith(prefix));
+  return VERIFICATION_STEPS.map((step) => ({
+    step,
+    done:
+      step === 'owners'
+        ? !isMissing('owners') && !isMissing('identity')
+        : step === 'review'
+          ? sent && missing.length === 0
+          : !isMissing(step),
+  }));
+}

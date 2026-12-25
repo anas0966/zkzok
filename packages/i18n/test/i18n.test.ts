@@ -5,6 +5,7 @@ import { compareCatalogs, compileMessageCatalog } from '../src/catalog.ts';
 import {
   formatCurrency,
   formatDate,
+  formatFileSize,
   formatLanguageName,
   formatList,
   formatNumber,
@@ -131,6 +132,12 @@ describe('wrapBidiIsolate', () => {
 
 describe('formatters', () => {
   const day = new Date(Date.UTC(2026, 11, 7, 12));
+
+  it('gives a file size in megabytes from a million bytes, else in whole kilobytes', () => {
+    expect(formatFileSize('en', 1_234_567)).toBe('1.2 MB');
+    expect(formatFileSize('ar', 380_000)).toBe('380 KB');
+    expect(formatFileSize('en', 12)).toBe('1 KB');
+  });
 
   it('uses Western digits for Arabic numbers, including Saudi and Iraqi regions', () => {
     expect(formatNumber('ar', 1234567.5)).toBe('1,234,567.5');

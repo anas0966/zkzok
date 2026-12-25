@@ -532,7 +532,7 @@
       "name": "AccountSwitcher",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 60,
+      "line": 63,
       "signature": "(): React.JSX.Element | null",
       "summary": "The account switcher (top of the sidebar): the current account and its store count; with several accounts, a menu to change it.",
       "params": [],
@@ -704,7 +704,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 392,
+      "line": 395,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page. Below 768px the sidebar and header give way to a top bar and a tab bar (Figma 213, 224b).",
       "params": [],
@@ -753,7 +753,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 194,
+      "line": 197,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -909,6 +909,48 @@
       "see": [],
       "calls": [
         "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.BankDetailsDialog",
+      "name": "BankDetailsDialog",
+      "module": "admin",
+      "file": "apps/admin/src/payments-page.tsx",
+      "line": 324,
+      "signature": "({ storeId, settings, enable, onClose, }: { readonly storeId: string; readonly settings: PaymentSettingsRecord; readonly enable: boolean; readonly onClose: () => void; }): React.JSX.Element",
+      "summary": "The bank transfer details dialog: bank, holder, IBAN (written only), CliQ alias and the cancel window. Saving with `enable` turns bank transfer on too.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, its settings, whether the save turns it on, and closing."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.settings",
+          "description": "The saved settings."
+        },
+        {
+          "name": "props.enable",
+          "description": "Whether bank transfer is on after the save."
+        },
+        {
+          "name": "props.onClose",
+          "description": "Closes the dialog."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildSalesSettingsQueryKey",
+        "admin.convertBankDetailsToInput",
+        "admin.submitPaymentSettings",
+        "i18n.useI18n",
+        "ui.useToast"
       ],
       "calledBy": []
     },
@@ -1577,7 +1619,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.BankDetailsDialog"
+      ]
     },
     {
       "id": "admin.buildShippingZonesQueryKey",
@@ -1757,7 +1801,10 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.VerificationDocumentRow",
+        "admin.VerificationOwnersStep"
+      ]
     },
     {
       "id": "admin.BulkVisibilityBar",
@@ -2060,7 +2107,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 372,
+      "line": 376,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2311,6 +2358,28 @@
         }
       ],
       "returns": "The input's `bankTransfer`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.BankDetailsDialog"
+      ]
+    },
+    {
+      "id": "admin.convertBusinessForm",
+      "name": "convertBusinessForm",
+      "module": "admin",
+      "file": "apps/admin/src/verification-wizard.tsx",
+      "line": 105,
+      "signature": "(form: BusinessForm): VerificationBusinessInput | { readonly missing: keyof BusinessForm }",
+      "summary": "Turns the business form into step 1's input, or names the first empty field.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        }
+      ],
+      "returns": "The input, or the empty field.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -2671,6 +2740,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.convertOwnerForm",
+      "name": "convertOwnerForm",
+      "module": "admin",
+      "file": "apps/admin/src/verification-owners.tsx",
+      "line": 66,
+      "signature": "(form: OwnerForm): VerificationOwnerInput | { readonly missing: keyof OwnerForm }",
+      "summary": "Turns the owner form into the save's input, or names the field that is not filled.",
+      "params": [
+        {
+          "name": "form",
+          "description": "The form."
+        }
+      ],
+      "returns": "The input, or the empty field.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.convertPreferencesFormToInput",
       "name": "convertPreferencesFormToInput",
       "module": "admin",
@@ -2968,7 +3057,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 718,
+      "line": 724,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -4837,6 +4926,26 @@
       ]
     },
     {
+      "id": "admin.findMissingItemStep",
+      "name": "findMissingItemStep",
+      "module": "admin",
+      "file": "apps/admin/src/verification-wizard.tsx",
+      "line": 625,
+      "signature": "(item: string): VerificationStep",
+      "summary": "Tells which step a missing item belongs to (`identity` to the owners, `documents.bankLetter` to the bank).",
+      "params": [
+        {
+          "name": "item",
+          "description": "The missing item."
+        }
+      ],
+      "returns": "The step.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.findPreferencesProblem",
       "name": "findPreferencesProblem",
       "module": "admin",
@@ -4855,6 +4964,30 @@
         }
       ],
       "returns": "The field at fault (`password`), or null.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.findVerificationDocument",
+      "name": "findVerificationDocument",
+      "module": "admin",
+      "file": "apps/admin/src/verification-documents.tsx",
+      "line": 32,
+      "signature": "(documents: readonly VerificationDocumentRecord[], kind: VerificationDocumentKind): VerificationDocumentRecord | null",
+      "summary": "Finds a verification's document of a kind, once its upload was confirmed (one still uploading counts as none).",
+      "params": [
+        {
+          "name": "documents",
+          "description": "The verification's documents."
+        },
+        {
+          "name": "kind",
+          "description": "The kind."
+        }
+      ],
+      "returns": "The document, or `null`.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -5681,6 +5814,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.listStepDocuments",
+      "name": "listStepDocuments",
+      "module": "admin",
+      "file": "apps/admin/src/verification-wizard.tsx",
+      "line": 86,
+      "signature": "(businessType: string | null): { readonly kind: VerificationDocumentKind; readonly optional: boolean }[]",
+      "summary": "Lists the documents a business uploads in step 3: the articles of association only for a company, and the VAT certificate as an option. The bank letter belongs to step 4.",
+      "params": [
+        {
+          "name": "businessType",
+          "description": "The business's kind, or `null` before step 1."
+        }
+      ],
+      "returns": "Each document's kind and whether it is optional.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.listThemeValues",
       "name": "listThemeValues",
       "module": "admin",
@@ -5729,8 +5882,8 @@
       "id": "admin.listVerificationStepStates",
       "name": "listVerificationStepStates",
       "module": "admin",
-      "file": "apps/admin/src/verification-page.tsx",
-      "line": 67,
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 252,
       "signature": "(missing: readonly string[], sent: boolean): { readonly step: VerificationStep; readonly done: boolean }[]",
       "summary": "Tells which of the wizard's steps are done, from what a submission still lacks (`missing`: `business`, `owners`, `identity`, `documents.<kind>`, `bank`). The review step is done once nothing is missing and the verification was sent.",
       "params": [
@@ -6435,7 +6588,7 @@
       "name": "NewStoreDetailsPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 328,
+      "line": 308,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 03 for a new store (`/setup`).",
       "params": [],
@@ -7082,7 +7235,7 @@
       "name": "ProductImportPage",
       "module": "admin",
       "file": "apps/admin/src/import-page.tsx",
-      "line": 1133,
+      "line": 1120,
       "signature": "(): React.JSX.Element",
       "summary": "The import screen (66) with the products section's messages.",
       "params": [],
@@ -8707,7 +8860,9 @@
         "admin.requestContentPages",
         "admin.requestDomainCheck",
         "admin.requestFulfillmentLocations",
+        "admin.requestIdentityCheck",
         "admin.requestMenus",
+        "admin.requestOwnerRemoval",
         "admin.requestPaymentSettings",
         "admin.requestRedirects",
         "admin.requestSenderDomainCheck",
@@ -8731,6 +8886,7 @@
         "admin.requestStoreVerification",
         "admin.requestThemeDraft",
         "admin.requestThemeVersions",
+        "admin.requestVerificationSubmission",
         "admin.resendTeamInvitation",
         "admin.restoreAccountStore",
         "admin.revokeTeamInvitation",
@@ -8788,7 +8944,9 @@
         "admin.submitTaxRegionDeletion",
         "admin.submitTaxSettings",
         "admin.submitTransfer",
+        "admin.submitVerificationBusiness",
         "admin.submitVerificationDocument",
+        "admin.submitVerificationOwner",
         "admin.transferOwnership",
         "admin.updateAccountRole",
         "admin.updateCollectionsPublished",
@@ -8800,6 +8958,36 @@
         "admin.uploadImportFile",
         "admin.uploadProductImage",
         "admin.writeStorePreferences"
+      ]
+    },
+    {
+      "id": "admin.requestIdentityCheck",
+      "name": "requestIdentityCheck",
+      "module": "admin",
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 226,
+      "signature": "(storeId: string, ownerId: string): Promise<string>",
+      "summary": "Starts an owner's identity check: the link the owner opens on a phone (152).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ownerId",
+          "description": "The owner."
+        }
+      ],
+      "returns": "The link.",
+      "throws": [
+        "GraphqlRequestError `INVALID_STATE` when already verified."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.VerificationOwnersStep"
       ]
     },
     {
@@ -8823,6 +9011,34 @@
         "admin.requestGraphql"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.requestOwnerRemoval",
+      "name": "requestOwnerRemoval",
+      "module": "admin",
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 214,
+      "signature": "(storeId: string, ownerId: string): Promise<void>",
+      "summary": "Removes an owner (152).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ownerId",
+          "description": "The owner."
+        }
+      ],
+      "returns": "Resolves once removed.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.VerificationOwnersStep"
+      ]
     },
     {
       "id": "admin.requestPasswordReset",
@@ -9402,6 +9618,30 @@
       ],
       "returns": "The versions.",
       "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestVerificationSubmission",
+      "name": "requestVerificationSubmission",
+      "module": "admin",
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 237,
+      "signature": "(storeId: string): Promise<StoreVerificationRecord>",
+      "summary": "Sends the verification for review (155).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The verification, submitted.",
+      "throws": [
+        "GraphqlRequestError `INCOMPLETE` naming the first missing item, `LOCKED`."
+      ],
       "see": [],
       "calls": [
         "admin.requestGraphql"
@@ -10286,7 +10526,7 @@
       "name": "SetupLayout",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 165,
+      "line": 166,
       "signature": "(): React.JSX.Element",
       "summary": "The wizard's full-screen layout (Figma 03–06): brand, step dots, \"Save & exit\".",
       "params": [],
@@ -11049,7 +11289,7 @@
       "name": "StoreDetailsPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 337,
+      "line": 317,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 03 for an existing store (`/setup/$storeId/details`, from \"Back\").",
       "params": [],
@@ -11079,7 +11319,7 @@
       "name": "StoreMarketsPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 598,
+      "line": 578,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 04 (`/setup/$storeId/markets`).",
       "params": [],
@@ -11094,7 +11334,7 @@
       "name": "StorePlanPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 849,
+      "line": 829,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 05 (`/setup/$storeId/plan`).",
       "params": [],
@@ -11109,7 +11349,7 @@
       "name": "StoreReadyPage",
       "module": "admin",
       "file": "apps/admin/src/setup-pages.tsx",
-      "line": 1018,
+      "line": 998,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 06 (`/setup/$storeId/ready`): the store's address and trial, an honest checklist, and the way into the admin. AI setup and the storefront preview arrive in later phases.",
       "params": [],
@@ -11962,7 +12202,9 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.BankDetailsDialog"
+      ]
     },
     {
       "id": "admin.submitPrimaryDomain",
@@ -12390,6 +12632,34 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitVerificationBusiness",
+      "name": "submitVerificationBusiness",
+      "module": "admin",
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 182,
+      "signature": "(storeId: string, input: VerificationBusinessInput): Promise<StoreVerificationRecord>",
+      "summary": "Saves step 1: the business as registered (151).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The business."
+        }
+      ],
+      "returns": "The verification.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming the field, `LOCKED`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitVerificationDocument",
       "name": "submitVerificationDocument",
       "module": "admin",
@@ -12428,6 +12698,40 @@
       "calls": [
         "admin.requestGraphql",
         "admin.sendFileToStorage"
+      ],
+      "calledBy": [
+        "admin.VerificationDocumentRow"
+      ]
+    },
+    {
+      "id": "admin.submitVerificationOwner",
+      "name": "submitVerificationOwner",
+      "module": "admin",
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 199,
+      "signature": "(storeId: string, ownerId: string | null, input: VerificationOwnerInput): Promise<string>",
+      "summary": "Saves an owner or the manager (152): a new one without `ownerId`.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ownerId",
+          "description": "The owner to change, or `null`."
+        },
+        {
+          "name": "input",
+          "description": "The owner."
+        }
+      ],
+      "returns": "The owner's id.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` (`ownershipPercent` past 100% or under 25% for a shareholder, `owners` past ten), `LOCKED`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
       ],
       "calledBy": []
     },
@@ -13730,15 +14034,117 @@
       "calledBy": []
     },
     {
+      "id": "admin.VerificationDocumentRow",
+      "name": "VerificationDocumentRow",
+      "module": "admin",
+      "file": "apps/admin/src/verification-documents.tsx",
+      "line": 52,
+      "signature": "({ storeId, kind, document, canEdit, optional = false, }: { readonly storeId: string; readonly kind: VerificationDocumentKind; readonly document: VerificationDocumentRecord | null; readonly canEdit: boolean; readonly optional?: boolean; }): React.JSX.Element",
+      "summary": "A document's row: its state and its upload. An approved document stays as it is.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, the kind, its document, and how it shows."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.kind",
+          "description": "The document's kind."
+        },
+        {
+          "name": "props.document",
+          "description": "Its confirmed document, or `null` before any."
+        },
+        {
+          "name": "props.canEdit",
+          "description": "Whether the member has settings: edit."
+        },
+        {
+          "name": "props.optional",
+          "description": "Whether the verification goes without it."
+        }
+      ],
+      "returns": "The row.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildVerificationQueryKey",
+        "admin.submitVerificationDocument",
+        "i18n.formatFileSize",
+        "i18n.useI18n",
+        "ui.mergeClassNames",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.VerificationOwnersStep",
+      "name": "VerificationOwnersStep",
+      "module": "admin",
+      "file": "apps/admin/src/verification-owners.tsx",
+      "line": 92,
+      "signature": "({ storeId, storeName, record, }: { readonly storeId: string; readonly storeName: string; readonly record: StoreVerificationRecord; }): React.JSX.Element",
+      "summary": "The owners step: the list, the total, an owner's dialog, and a started identity check.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, its name and verification, and the step's way on."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.storeName",
+          "description": "The store's name, in the title."
+        },
+        {
+          "name": "props.record",
+          "description": "The verification."
+        }
+      ],
+      "returns": "The step.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildVerificationQueryKey",
+        "admin.requestIdentityCheck",
+        "admin.requestOwnerRemoval",
+        "i18n.formatRegionName",
+        "i18n.useI18n",
+        "ui.readInitials",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.VerificationPage",
       "name": "VerificationPage",
       "module": "admin",
       "file": "apps/admin/src/verification-page.tsx",
-      "line": 88,
+      "line": 51,
       "signature": "(): React.JSX.Element",
       "summary": "The verification page, with its messages.",
       "params": [],
       "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.VerificationWizardPage",
+      "name": "VerificationWizardPage",
+      "module": "admin",
+      "file": "apps/admin/src/verification-wizard.tsx",
+      "line": 128,
+      "signature": "(): React.JSX.Element",
+      "summary": "The wizard, with its messages.",
+      "params": [],
+      "returns": "The wizard.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -13896,6 +14302,48 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.WizardHeader",
+      "name": "WizardHeader",
+      "module": "admin",
+      "file": "apps/admin/src/wizard-chrome.tsx",
+      "line": 23,
+      "signature": "({ step, total, label, stepText, exit, }: { readonly step: number; readonly total: number; readonly label: string; readonly stepText: string; readonly exit: ReactNode; }): React.JSX.Element",
+      "summary": "A wizard's header: the brand, the dots of its steps (done, current, next) with the step's text, and `exit` (e.g. \"Save & exit\").",
+      "params": [
+        {
+          "name": "props",
+          "description": "The step, how many there are, their texts, and the way out."
+        },
+        {
+          "name": "props.step",
+          "description": "The current step, from 1."
+        },
+        {
+          "name": "props.total",
+          "description": "How many steps."
+        },
+        {
+          "name": "props.label",
+          "description": "The progress group's name for assistive technology."
+        },
+        {
+          "name": "props.stepText",
+          "description": "\"Step n of m\" as the wizard words it."
+        },
+        {
+          "name": "props.exit",
+          "description": "The way out, or an empty slot."
+        }
+      ],
+      "returns": "The header.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -25175,7 +25623,7 @@
       "name": "formatCurrency",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 129,
+      "line": 144,
       "signature": "(locale: SupportedLocale, amount: number, currency: string, region?: string): string",
       "summary": "Formats an amount of money with the currency's own number of decimals (from CLDR): none for SYP and IQD, two for SAR, three for JOD and KWD.",
       "params": [
@@ -25216,7 +25664,7 @@
       "name": "formatDate",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 149,
+      "line": 164,
       "signature": "(locale: SupportedLocale, date: Date, options?: Intl.DateTimeFormatOptions, region?: string): string",
       "summary": "Formats a date (and optionally time) in the Gregorian calendar with Western digits.",
       "params": [
@@ -25262,11 +25710,44 @@
       ]
     },
     {
+      "id": "i18n.formatFileSize",
+      "name": "formatFileSize",
+      "module": "i18n",
+      "file": "packages/i18n/src/format.ts",
+      "line": 127,
+      "signature": "(locale: SupportedLocale, bytes: number): string",
+      "summary": "Formats a byte count for a file (\"1.2 MB\", \"380 KB\"): megabytes to one decimal from a million bytes, else whole kilobytes (at least 1).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        },
+        {
+          "name": "bytes",
+          "description": "The size."
+        }
+      ],
+      "returns": "The size with its unit.",
+      "throws": [],
+      "see": [
+        {
+          "target": "formatNumber",
+          "reason": "the number."
+        }
+      ],
+      "calls": [
+        "i18n.formatNumber"
+      ],
+      "calledBy": [
+        "admin.VerificationDocumentRow"
+      ]
+    },
+    {
       "id": "i18n.formatLanguageName",
       "name": "formatLanguageName",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 199,
+      "line": 214,
       "signature": "(locale: SupportedLocale, code: string): string",
       "summary": "Names a language in the language shown (Intl).",
       "params": [
@@ -25300,7 +25781,7 @@
       "name": "formatList",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 166,
+      "line": 181,
       "signature": "(locale: SupportedLocale, items: readonly string[], options?: Intl.ListFormatOptions): string",
       "summary": "Joins items into a sentence-style list: \"a, b, and c\" or \"أ وب\".",
       "params": [
@@ -25377,6 +25858,7 @@
         "admin.formatTaxRate",
         "i18n.I18nProvider",
         "i18n.formatCurrency",
+        "i18n.formatFileSize",
         "stores.formatMinorAmount"
       ]
     },
@@ -25385,7 +25867,7 @@
       "name": "formatRegionName",
       "module": "i18n",
       "file": "packages/i18n/src/format.ts",
-      "line": 187,
+      "line": 202,
       "signature": "(locale: SupportedLocale, code: string): string",
       "summary": "Names a country or region in the language (Intl, so there is no list to translate).",
       "params": [
@@ -25410,6 +25892,7 @@
         "admin.MarketPricesPanel",
         "admin.OrderAddressBlock",
         "admin.StoresPage",
+        "admin.VerificationOwnersStep",
         "admin.describeZoneDestinations",
         "admin.formatLocationPlace",
         "storefront.describeAddressForTheme",
@@ -25784,6 +26267,7 @@
         "admin.AuthErrorAlert",
         "admin.AuthLayout",
         "admin.BackupCodeList",
+        "admin.BankDetailsDialog",
         "admin.CatalogNav",
         "admin.CollectionProductsCard",
         "admin.CollectionRulesCard",
@@ -25851,7 +26335,10 @@
         "admin.UnsavedChangesBar",
         "admin.UsdAmount",
         "admin.VariantsCard",
+        "admin.VerificationDocumentRow",
+        "admin.VerificationOwnersStep",
         "admin.VerifyEmailPage",
+        "admin.WizardHeader",
         "admin.useCustomerMutation",
         "admin.useOrderChange"
       ]
@@ -44219,6 +44706,7 @@
         "admin.RichTextEditor",
         "admin.SegmentedChoice",
         "admin.VariantsCard",
+        "admin.VerificationDocumentRow",
         "ui.Alert",
         "ui.Avatar",
         "ui.Badge",
@@ -44359,7 +44847,8 @@
       "calls": [],
       "calledBy": [
         "admin.AccountSwitcher",
-        "admin.MorePage"
+        "admin.MorePage",
+        "admin.VerificationOwnersStep"
       ]
     },
     {
@@ -45082,6 +45571,7 @@
       ],
       "calls": [],
       "calledBy": [
+        "admin.BankDetailsDialog",
         "admin.InviteMemberDialog",
         "admin.MarketPricesPanel",
         "admin.MemberAccessDialog",
@@ -45090,6 +45580,8 @@
         "admin.ShippingZoneDialog",
         "admin.TransferOwnershipDialog",
         "admin.TranslationsPanel",
+        "admin.VerificationDocumentRow",
+        "admin.VerificationOwnersStep",
         "admin.useCustomerMutation",
         "admin.useOrderChange"
       ]

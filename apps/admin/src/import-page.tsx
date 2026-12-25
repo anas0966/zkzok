@@ -14,7 +14,7 @@ import {
   type ImportField,
   type ImportIssueCode,
 } from '@zkzok/core/imports/rules';
-import { formatNumber } from '@zkzok/i18n';
+import { formatFileSize, formatNumber } from '@zkzok/i18n';
 import { useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
@@ -101,19 +101,6 @@ function describeImportError(t: Translate, error: unknown, fallback: string): st
     return t(key as Parameters<Translate>[0]);
   }
   return fallback;
-}
-
-/**
- * Formats a byte count for the file card ("1.2 MB").
- *
- * @param locale - The admin's language.
- * @param bytes - The size.
- * @returns The size with its unit.
- */
-function formatFileSize(locale: Parameters<typeof formatNumber>[0], bytes: number): string {
-  return bytes >= 1_000_000
-    ? `${formatNumber(locale, Math.round(bytes / 100_000) / 10)} MB`
-    : `${formatNumber(locale, Math.max(1, Math.round(bytes / 1_000)))} KB`;
 }
 
 /**

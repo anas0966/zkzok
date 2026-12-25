@@ -121,15 +121,54 @@ export function answerVerificationGraphql(
       },
     });
   }
+  if (query.includes('mutation SaveVerificationBusiness')) {
+    const input = variables['input'] as Record<string, unknown>;
+    if (input['legalName'] === 'refused') return buildGraphqlRefusal('VALIDATION', 'legalName');
+    Object.assign(record, input);
+    record.missing = record.missing.filter((item) => item !== 'business');
+    return buildGraphqlReply({ saveVerificationBusiness: record });
+  }
+  if (query.includes('mutation SaveVerificationOwner')) {
+    const input = variables['input'] as Record<string, unknown>;
+    const ownerId = variables['ownerId'] as string | null;
+    const others = record.owners.filter((owner) => owner['id'] !== ownerId);
+    const total =
+      others.reduce((sum, owner) => sum + Number(owner['ownershipPercent']), 0) +
+      Number(input['ownershipPercent']);
+    if (total > 100) return buildGraphqlRefusal('VALIDATION', 'ownershipPercent');
+    const id = ownerId ?? `owner-${String(record.owners.length + 1)}`;
+    record.owners = [...others, { id, ...input, identityStatus: 'notStarted' }];
+    record.missing = record.missing.filter((item) => item !== 'owners');
+    return buildGraphqlReply({ saveVerificationOwner: { id } });
+  }
+  if (query.includes('mutation DeleteVerificationOwner')) {
+    record.owners = record.owners.filter((owner) => owner['id'] !== variables['ownerId']);
+    return buildGraphqlReply({ deleteVerificationOwner: variables['ownerId'] });
+  }
+  if (query.includes('mutation StartOwnerIdentityCheck')) {
+    const owner = record.owners.find((row) => row['id'] === variables['ownerId']);
+    if (owner) owner['identityStatus'] = 'pending';
+    return buildGraphqlReply({
+      startOwnerIdentityCheck: `http://localhost:4320/api/identity-checks/sim_${String(variables['ownerId'])}?reference=x`,
+    });
+  }
+  if (query.includes('mutation SubmitStoreVerification')) {
+    if (record.missing.length > 0) return buildGraphqlRefusal('INCOMPLETE', record.missing[0]);
+    record.status = 'submitted';
+    record.submittedAt = '2026-12-25T10:00:00.000Z';
+    return buildGraphqlReply({ submitStoreVerification: record });
+  }
   if (query.includes('mutation ConfirmVerificationDocument')) {
     const kind = String(variables['kind']);
     if (fakeVerification.refuseConfirmation) {
       return buildGraphqlRefusal(fakeVerification.refuseConfirmation);
     }
     fakeVerification.confirmed.push(kind);
-    record.documents = record.documents.map((document) =>
-      document.kind === kind ? buildFakeDocument(kind) : document,
-    );
+    record.documents = [
+      ...record.documents.filter((document) => document.kind !== kind),
+      buildFakeDocument(kind),
+    ];
+    record.missing = record.missing.filter((item) => item !== `documents.${kind}`);
     if (
       record.status === 'actionNeeded' &&
       record.documents.every((document) => document.status !== 'rejected')

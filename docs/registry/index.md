@@ -8,7 +8,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | Module | Functions | Files | Calls into |
 | --- | --- | --- | --- |
 | [accounts](accounts.md) | 13 | 2 | [db](db.md) |
-| [admin](admin.md) | 525 | 130 | [catalog](catalog.md), [i18n](i18n.md), [identity](identity.md), [orders](orders.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
+| [admin](admin.md) | 540 | 134 | [catalog](catalog.md), [i18n](i18n.md), [identity](identity.md), [orders](orders.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
 | [api](api.md) | 23 | 14 | [audit](audit.md), [cart](cart.md), [config](config.md), [core](core.md), [customers](customers.md), [db](db.md), [domains](domains.md), [i18n](i18n.md), [identity](identity.md), [inventory](inventory.md), [jobs](jobs.md), [mail](mail.md), [media](media.md), [notifications](notifications.md), [online-store](online-store.md), [orders](orders.md), [permissions](permissions.md), [team](team.md), [verification](verification.md) |
 | [apps](apps.md) | 7 | 3 | [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md), [verification](verification.md) |
 | [audit](audit.md) | 8 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [identity](identity.md) |
@@ -25,7 +25,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [design-tokens](design-tokens.md) | 23 | 5 | — |
 | [domains](domains.md) | 27 | 7 | [config](config.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [events](events.md) | 11 | 3 | [db](db.md) |
-| [i18n](i18n.md) | 23 | 6 | — |
+| [i18n](i18n.md) | 24 | 6 | — |
 | [identity](identity.md) | 11 | 7 | [i18n](i18n.md), [mail](mail.md) |
 | [imports](imports.md) | 25 | 8 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [inventory](inventory.md), [jobs](jobs.md), [permissions](permissions.md), [stores](stores.md) |
 | [inventory](inventory.md) | 46 | 8 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |

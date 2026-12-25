@@ -321,7 +321,7 @@ function VerificationStatusCard({
  * @param props.onClose - Closes the dialog.
  * @returns The dialog.
  */
-function BankDetailsDialog({
+export function BankDetailsDialog({
   storeId,
   settings,
   enable,

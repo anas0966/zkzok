@@ -116,6 +116,21 @@ export function formatNumber(
 }
 
 /**
+ * Formats a byte count for a file ("1.2 MB", "380 KB"): megabytes to one decimal from a
+ * million bytes, else whole kilobytes (at least 1).
+ *
+ * @param locale - The language.
+ * @param bytes - The size.
+ * @returns The size with its unit.
+ * @see formatNumber - the number.
+ */
+export function formatFileSize(locale: SupportedLocale, bytes: number): string {
+  return bytes >= 1_000_000
+    ? `${formatNumber(locale, Math.round(bytes / 100_000) / 10)} MB`
+    : `${formatNumber(locale, Math.max(1, Math.round(bytes / 1_000)))} KB`;
+}
+
+/**
  * Formats an amount of money with the currency's own number of decimals (from CLDR):
  * none for SYP and IQD, two for SAR, three for JOD and KWD.
  *

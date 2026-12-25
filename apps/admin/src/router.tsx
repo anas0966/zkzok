@@ -171,6 +171,10 @@ const VerificationPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadVerificationCatalog, import('./verification-page.tsx')),
   'VerificationPage',
 );
+const VerificationWizardPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadVerificationCatalog, import('./verification-wizard.tsx')),
+  'VerificationWizardPage',
+);
 const CheckoutSettingsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadSalesCatalog, import('./checkout-settings-page.tsx')),
   'CheckoutSettingsPage',
@@ -661,6 +665,8 @@ const routeTree = rootRoute.addChildren([
       // Its domains (P3-08b, screen 46).
       createStoreSectionRoute('settings/payments', PaymentsPage),
       createStoreSectionRoute('settings/verification', VerificationPage),
+      // The verification wizard (151–155, P5-03b), full screen.
+      createStoreSectionRoute('verification/$step', VerificationWizardPage),
       createStoreSectionRoute('settings/checkout', CheckoutSettingsPage),
       createStoreSectionRoute('settings/shipping', ShippingPage),
       createStoreSectionRoute('settings/taxes', TaxesPage),

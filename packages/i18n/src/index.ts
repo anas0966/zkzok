@@ -28,6 +28,7 @@ export {
   formatDate,
   formatLanguageName,
   formatList,
+  formatFileSize,
   formatNumber,
   formatRegionName,
 } from './format.ts';

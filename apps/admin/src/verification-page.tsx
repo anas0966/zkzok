@@ -7,7 +7,7 @@
  * themselves are the full-screen wizard (151–155).
  * @module admin
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { hasAccess } from '@zkzok/core/permissions/catalog';
 import { formatDate } from '@zkzok/i18n';
@@ -21,11 +21,8 @@ import {
   CardHeader,
   Icon,
   type IconName,
-  useToast,
 } from '@zkzok/ui';
-import { useRef, useState } from 'react';
 import { buildProductQueryKey } from './catalog-shared.tsx';
-import { GraphqlRequestError } from './graphql-client.ts';
 import { loadVerificationCatalog, type VerificationCatalog } from './messages.ts';
 import { EditorLoadState } from './product-editor/editor-chrome.tsx';
 import { fetchProductStore } from './products-api.ts';
@@ -36,49 +33,15 @@ import {
   buildVerificationQueryKey,
   requestStoreOrderUsage,
   requestStoreVerification,
-  submitVerificationDocument,
   type StoreOrderUsageRecord,
   type StoreVerificationRecord,
-  type VerificationDocumentKind,
-  type VerificationDocumentRecord,
+  listVerificationStepStates,
+  type VerificationStep,
 } from './verification-api.ts';
-
-/** The wizard's steps, in order (151–155). */
-export const VERIFICATION_STEPS = ['business', 'owners', 'documents', 'bank', 'review'] as const;
-
-/** One of the wizard's steps. */
-export type VerificationStep = (typeof VERIFICATION_STEPS)[number];
+import { VerificationDocumentRow } from './verification-documents.tsx';
 
 /** The monthly order limit before verification, as the platform sets it (P5-03). */
 const MONTHLY_ORDER_LIMIT = 50;
-
-/** The files a document may be. */
-const DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
-
-/**
- * Tells which of the wizard's steps are done, from what a submission still lacks
- * (`missing`: `business`, `owners`, `identity`, `documents.<kind>`, `bank`). The review step is
- * done once nothing is missing and the verification was sent.
- *
- * @param missing - What is missing.
- * @param sent - Whether the verification was sent.
- * @returns Each step with whether it is done.
- */
-export function listVerificationStepStates(
-  missing: readonly string[],
-  sent: boolean,
-): { readonly step: VerificationStep; readonly done: boolean }[] {
-  const isMissing = (prefix: string) => missing.some((item) => item.startsWith(prefix));
-  return VERIFICATION_STEPS.map((step) => ({
-    step,
-    done:
-      step === 'owners'
-        ? !isMissing('owners') && !isMissing('identity')
-        : step === 'review'
-          ? sent && missing.length === 0
-          : !isMissing(step),
-  }));
-}
 
 /**
  * The verification page, with its messages.
@@ -148,7 +111,9 @@ function VerificationScreen(): React.JSX.Element {
       </header>
       <VerificationAlert record={record} storeName={store.data.name} formatDay={formatDay} />
       <VerificationStats record={record} usage={usage.data ?? null} formatDay={formatDay} />
-      {record.status === 'draft' && <VerificationStepsCard record={record} />}
+      {record.status === 'draft' && (
+        <VerificationStepsCard storeId={storeId} record={record} canEdit={canEdit} />
+      )}
       {(record.status === 'submitted' || record.status === 'inReview') && (
         <VerificationProgressCard record={record} formatDay={formatDay} />
       )}
@@ -348,18 +313,28 @@ const STEP_ICONS: Readonly<Record<VerificationStep, IconName>> = {
 };
 
 /**
- * The five steps and where each stands (150).
+ * The five steps and where each stands, with the way into the wizard (150).
  *
- * @param props - The verification.
+ * @param props - The store, its verification, and whether the member may change it.
+ * @param props.storeId - The store.
  * @param props.record - The verification.
+ * @param props.canEdit - Whether the member has settings: edit.
  * @returns The card.
  */
 function VerificationStepsCard({
+  storeId,
   record,
+  canEdit,
 }: {
+  readonly storeId: string;
   readonly record: StoreVerificationRecord;
+  readonly canEdit: boolean;
 }): React.JSX.Element {
   const { t } = useI18n<VerificationCatalog>();
+  const states = listVerificationStepStates(record.missing, false);
+  // The first step not done, or the review once the others are.
+  const nextStep = states.find((state) => !state.done)?.step ?? 'review';
+  const started = states.some((state) => state.done);
   return (
     <Card>
       <CardHeader
@@ -372,7 +347,7 @@ function VerificationStepsCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <ol className="flex flex-col gap-4">
-          {listVerificationStepStates(record.missing, false).map(({ step, done }) => (
+          {states.map(({ step, done }) => (
             <li key={step} className="flex items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
                 <Icon name={STEP_ICONS[step]} size={16} />
@@ -389,7 +364,16 @@ function VerificationStepsCard({
             </li>
           ))}
         </ol>
-        <p className="text-body-small text-muted-foreground">{t('verification.steps.footer')}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-body-small text-muted-foreground">{t('verification.steps.footer')}</p>
+          {canEdit && (
+            <Button icon="arrowR" asChild>
+              <Link to="/s/$storeId/verification/$step" params={{ storeId, step: nextStep }}>
+                {t(started ? 'verification.steps.continue' : 'verification.steps.start')}
+              </Link>
+            </Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
@@ -499,113 +483,31 @@ function VerificationFixCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {rejected.map((document) => (
-          <RejectedDocumentRow
+          <VerificationDocumentRow
             key={document.id}
             storeId={storeId}
+            kind={document.kind}
             document={document}
             canEdit={canEdit}
           />
         ))}
         {failed.map((owner) => (
           <Alert key={owner.id} variant="destructive" icon="user" title={owner.fullName}>
-            {t('verification.fix.identity', { name: owner.fullName })}
+            <span className="flex flex-col items-start gap-2">
+              {t('verification.fix.identity', { name: owner.fullName })}
+              {canEdit && (
+                <Button variant="outline" asChild>
+                  <Link to="/s/$storeId/verification/$step" params={{ storeId, step: 'owners' }}>
+                    {t('verification.fix.goToOwners')}
+                  </Link>
+                </Button>
+              )}
+            </span>
           </Alert>
         ))}
         <p className="text-body-small text-muted-foreground">{t('verification.fix.note')}</p>
       </CardContent>
     </Card>
-  );
-}
-
-/**
- * A rejected document with the reviewer's reason and its replacement (157).
- *
- * @param props - The store, the document, and whether the member may replace it.
- * @param props.storeId - The store.
- * @param props.document - The rejected document.
- * @param props.canEdit - Whether the member has settings: edit.
- * @returns The row.
- */
-function RejectedDocumentRow({
-  storeId,
-  document,
-  canEdit,
-}: {
-  readonly storeId: string;
-  readonly document: VerificationDocumentRecord;
-  readonly canEdit: boolean;
-}): React.JSX.Element {
-  const { t, locale } = useI18n<VerificationCatalog>();
-  const queryClient = useQueryClient();
-  const { showToast } = useToast();
-  const input = useRef<HTMLInputElement>(null);
-  const [share, setShare] = useState(0);
-  const title = t(`verification.document.${document.kind}`);
-  const upload = useMutation({
-    mutationFn: (file: File) =>
-      submitVerificationDocument(
-        storeId,
-        document.kind satisfies VerificationDocumentKind,
-        file,
-        setShare,
-      ),
-    onSuccess: async () => {
-      showToast({ variant: 'success', title: t('verification.fix.replaced') });
-      await queryClient.invalidateQueries({
-        queryKey: buildVerificationQueryKey(storeId, 'verification'),
-      });
-    },
-    onError: (error) => {
-      const invalid =
-        error instanceof GraphqlRequestError &&
-        (error.code === 'INVALID_FILE' || error.code === 'VALIDATION');
-      showToast({
-        variant: 'error',
-        title: t(invalid ? 'verification.error.invalidFile' : 'verification.error.upload'),
-      });
-    },
-  });
-  return (
-    <div className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
-      <Icon name="file" size={18} className="shrink-0" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-body-semibold">{title}</span>
-        <span className="text-body-small text-destructive" dir="auto">
-          {t('verification.fix.rejected', { reason: document.rejectionReason ?? '' })}
-        </span>
-        <span className="text-body-small text-muted-foreground">
-          {upload.isPending
-            ? t('verification.fix.replacing', {
-                percent: new Intl.NumberFormat(locale, { style: 'percent' }).format(share),
-              })
-            : t('verification.fix.formats')}
-        </span>
-      </div>
-      {canEdit && (
-        <>
-          <input
-            ref={input}
-            type="file"
-            accept={DOCUMENT_ACCEPT}
-            className="hidden"
-            aria-label={`${t('verification.fix.replace')} ${title}`}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) upload.mutate(file);
-              event.target.value = '';
-            }}
-          />
-          <Button
-            variant="outline"
-            icon="upload"
-            disabled={upload.isPending}
-            onClick={() => input.current?.click()}
-          >
-            {t('verification.fix.replace')}
-          </Button>
-        </>
-      )}
-    </div>
   );
 }
 
