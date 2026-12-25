@@ -91,6 +91,7 @@ const QUERY_SCOPES: Record<string, string> = {
   storeVerification: 'store:settings:view',
   storeTaxRegions: 'store:settings:view',
   storeOrders: 'store:orders:view',
+  storeOrderUsage: 'store:orders:view',
   storeOrder: 'store:orders:view',
   storeReturns: 'store:orders:view',
   storeCustomers: 'store:customers:view',

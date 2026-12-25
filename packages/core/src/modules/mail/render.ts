@@ -55,7 +55,7 @@ const HTML_ESCAPES: Readonly<Record<string, string>> = {
  * @param text - Untrusted text, e.g. a user's name.
  * @returns The text with `& < > " '` escaped.
  */
-function encodeHtmlEntities(text: string): string {
+export function encodeHtmlEntities(text: string): string {
   return text.replaceAll(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
 }
 

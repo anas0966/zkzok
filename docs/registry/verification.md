@@ -20,7 +20,7 @@ applyIdentityCheckResult(client: DatabaseClient, result: { readonly reference: s
 - **Param `result.status`:** Verified or failed.
 - **Returns:** Whether an owner took the result (an unknown or stale check is ignored).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.parseIdentityCheckReference`](verification.md#parseidentitycheckreference)
-- **Called by:** —
+- **Called by:** [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes)
 
 ### `approveStoreVerification`
 
@@ -63,7 +63,7 @@ Checks that the owners' shares add up to 100% at most.
 checkOwnershipTotal(shares: readonly number[]): void
 ```
 
-- **File:** `packages/core/src/modules/verification/rules.ts:116`
+- **File:** `packages/core/src/modules/verification/rules.ts:121`
 - **Param `shares`:** Every owner's share, in percent.
 - **Throws:** VerificationError `VALIDATION` on `ownershipPercent` when over 100%.
 - **Calls:** —
@@ -77,7 +77,7 @@ Confirms an uploaded document: its real type from its first bytes (PDF, JPEG or 
 confirmVerificationDocument(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, kind: DocumentKind): Promise<VerificationDocumentRecord>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:438`
+- **File:** `packages/core/src/modules/verification/service.ts:442`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who uploaded (needs settings: edit).
@@ -110,7 +110,7 @@ Removes an owner from the verification.
 deleteVerificationOwner(client: DatabaseClient, userId: string, storeId: string, ownerId: string): Promise<OwnerRow>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:299`
+- **File:** `packages/core/src/modules/verification/service.ts:303`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who removes (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -142,7 +142,7 @@ Lists what a verification still lacks before it can be sent: the business detail
 listMissingVerificationItems(progress: VerificationProgress): string[]
 ```
 
-- **File:** `packages/core/src/modules/verification/rules.ts:151`
+- **File:** `packages/core/src/modules/verification/rules.ts:156`
 - **Param `progress`:** What the merchant has done.
 - **Returns:** The missing items (`business`, `owners`, `identity`, `documents.<kind>`, `bank`); empty when it can be sent.
 - **Calls:** [`verification.listRequiredDocuments`](verification.md#listrequireddocuments)
@@ -156,7 +156,7 @@ The documents a business must upload: the commercial registration, a proof of ad
 listRequiredDocuments(businessType: BusinessType): DocumentKind[]
 ```
 
-- **File:** `packages/core/src/modules/verification/rules.ts:129`
+- **File:** `packages/core/src/modules/verification/rules.ts:134`
 - **Param `businessType`:** The business's kind.
 - **Returns:** The required kinds.
 - **Calls:** —
@@ -203,7 +203,7 @@ Parses step 1's input.
 parseVerificationBusiness(input: unknown): z.output<typeof BUSINESS_INPUT>
 ```
 
-- **File:** `packages/core/src/modules/verification/rules.ts:64`
+- **File:** `packages/core/src/modules/verification/rules.ts:69`
 - **Param `input`:** The business details.
 - **Returns:** The details, trimmed; no tax number becomes `null`.
 - **Throws:** VerificationError `VALIDATION` naming the field.
@@ -218,7 +218,7 @@ Parses a document about to be uploaded.
 parseVerificationDocument(input: unknown): z.output<typeof DOCUMENT_INPUT>
 ```
 
-- **File:** `packages/core/src/modules/verification/rules.ts:102`
+- **File:** `packages/core/src/modules/verification/rules.ts:107`
 - **Param `input`:** Its kind, name and size.
 - **Returns:** The document.
 - **Throws:** VerificationError `VALIDATION` naming the field (`byteSize` over 10 MB).
@@ -233,7 +233,7 @@ Parses an owner's input. Shareholders own at least 25% (others need not be liste
 parseVerificationOwner(input: unknown): z.output<typeof OWNER_INPUT>
 ```
 
-- **File:** `packages/core/src/modules/verification/rules.ts:80`
+- **File:** `packages/core/src/modules/verification/rules.ts:85`
 - **Param `input`:** The owner.
 - **Returns:** The owner, trimmed.
 - **Throws:** VerificationError `VALIDATION` naming the field.
@@ -248,7 +248,7 @@ Reads the monthly order limit that applies to a store now: none once verified or
 readMonthlyOrderLimit(verification: { readonly status: VerificationStatus; readonly orderLimitStartsAt: Date; } | null, now: Date): number | null
 ```
 
-- **File:** `packages/core/src/modules/verification/rules.ts:177`
+- **File:** `packages/core/src/modules/verification/rules.ts:182`
 - **Param `verification`:** The store's verification, or `null` when it has none (limited).
 - **Param `now`:** The moment.
 - **Returns:** The limit, or `null` for none.
@@ -263,11 +263,11 @@ The first moment of the month the orders are counted in (UTC).
 readOrderMonthStart(now: Date): Date
 ```
 
-- **File:** `packages/core/src/modules/verification/rules.ts:195`
+- **File:** `packages/core/src/modules/verification/rules.ts:200`
 - **Param `now`:** The moment.
 - **Returns:** The month's start.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`orders.countOrdersSince`](orders.md#countorderssince)
 
 ### `readStoreOrderLimit`
 
@@ -282,7 +282,7 @@ readStoreOrderLimit(tx: TenantTransaction, now: Date): Promise<number | null>
 - **Param `now`:** The moment.
 - **Returns:** The limit, or `null` for none.
 - **Calls:** [`verification.readMonthlyOrderLimit`](verification.md#readmonthlyorderlimit)
-- **Called by:** [`orders.createOrder`](orders.md#createorder)
+- **Called by:** [`orders.createOrder`](orders.md#createorder), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage)
 - **See:** `readMonthlyOrderLimit` — the rule.
 
 ### `readStoreVerification`
@@ -293,7 +293,7 @@ Reads the store's verification with its owners, documents, bank account and what
 readStoreVerification(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:159`
+- **File:** `packages/core/src/modules/verification/service.ts:161`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads (needs settings: view).
 - **Param `storeId`:** The store.
@@ -310,7 +310,7 @@ When a verification is checked again: 12 months after it (screen 158).
 readVerificationRecheckDate(verifiedAt: Date): Date
 ```
 
-- **File:** `packages/core/src/modules/verification/rules.ts:205`
+- **File:** `packages/core/src/modules/verification/rules.ts:210`
 - **Param `verifiedAt`:** When the store was verified.
 - **Returns:** The date.
 - **Calls:** —
@@ -324,7 +324,7 @@ Adds the verification's query and mutations to the schema.
 registerVerificationGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/verification/graphql.ts:167`
+- **File:** `packages/core/src/modules/verification/graphql.ts:178`
 - **Returns:** Nothing.
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited), [`verification.confirmVerificationDocument`](verification.md#confirmverificationdocument), [`verification.deleteVerificationOwner`](verification.md#deleteverificationowner), [`verification.readStoreVerification`](verification.md#readstoreverification), [`verification.requestVerificationDocumentUpload`](verification.md#requestverificationdocumentupload), [`verification.saveVerificationBusiness`](verification.md#saveverificationbusiness), [`verification.saveVerificationOwner`](verification.md#saveverificationowner), [`verification.startOwnerIdentityCheck`](verification.md#startowneridentitycheck), [`verification.submitStoreVerification`](verification.md#submitstoreverification)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
@@ -354,7 +354,7 @@ Signs the upload of a document to private storage (screens 153, 154). A new uplo
 requestVerificationDocumentUpload(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: VerificationDocumentInput): Promise<VerificationDocumentUpload>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:375`
+- **File:** `packages/core/src/modules/verification/service.ts:379`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who uploads (needs settings: edit).
@@ -373,7 +373,7 @@ Saves step 1: the business as its commercial registration names it (screen 151).
 saveVerificationBusiness(client: DatabaseClient, userId: string, storeId: string, input: VerificationBusinessInput): Promise<StoreVerificationRecord>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:215`
+- **File:** `packages/core/src/modules/verification/service.ts:219`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -391,7 +391,7 @@ Saves an owner or the manager (screen 152): a new one without `ownerId`. Changin
 saveVerificationOwner(client: DatabaseClient, userId: string, storeId: string, ownerId: string | null, input: VerificationOwnerInput): Promise<OwnerRow>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:246`
+- **File:** `packages/core/src/modules/verification/service.ts:250`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -410,7 +410,7 @@ Starts an owner's identity check at the provider: the link the owner opens on a 
 startOwnerIdentityCheck(client: DatabaseClient, verifier: IdentityVerifier, userId: string, storeId: string, ownerId: string): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:330`
+- **File:** `packages/core/src/modules/verification/service.ts:334`
 - **Param `client`:** The database client.
 - **Param `verifier`:** The identity provider.
 - **Param `userId`:** Who starts it (needs settings: edit).
@@ -445,7 +445,7 @@ Sends the verification for review (screen 155), once nothing is missing.
 submitStoreVerification(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:492`
+- **File:** `packages/core/src/modules/verification/service.ts:496`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who sends it (needs settings: edit).
 - **Param `storeId`:** The store.

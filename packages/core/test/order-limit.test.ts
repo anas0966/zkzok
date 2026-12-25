@@ -5,7 +5,7 @@ import { runInTenantContext } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerOutboxConsumer } from '../src/modules/events/index.ts';
-import { createOrder } from '../src/modules/orders/index.ts';
+import { createOrder, readStoreOrderUsage } from '../src/modules/orders/index.ts';
 import { storeVerifications } from '../src/modules/verification/index.ts';
 import {
   ORDER_DEPS,
@@ -115,6 +115,11 @@ describe('the monthly order limit before verification', () => {
     await copyOrder(shop, first.orderId, 38);
     await placeCardOrder(shop);
     expect(await readLimitAlerts(shop)).toEqual([{ count: 40, limit: 50 }]);
+    // What screen 150 shows.
+    expect(await readStoreOrderUsage(client, shop.owner, shop.storeId)).toEqual({
+      ordersThisMonth: 40,
+      limit: 50,
+    });
     await copyOrder(shop, first.orderId, 9, 'more');
     await placeCardOrder(shop);
     expect(await readLimitAlerts(shop)).toEqual([
@@ -126,6 +131,10 @@ describe('the monthly order limit before verification', () => {
     // Verified: no limit.
     await setVerification(shop, { status: 'verified', verifiedAt: new Date() });
     expect((await placeCardOrder(shop)).orderId).toBeTruthy();
+    expect(await readStoreOrderUsage(client, shop.owner, shop.storeId)).toEqual({
+      ordersThisMonth: 51,
+      limit: null,
+    });
   });
 
   it('lets only one of two orders at once take the last place', async () => {

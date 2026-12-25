@@ -192,6 +192,7 @@
   "checkout.error.too_soon": "انتظر قليلًا ثم حاول مجددًا.",
   "checkout.error.limit_reached": "محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.",
   "checkout.error.send_failed": "تعذّر إتمام الطلب. حاول مجددًا.",
+  "checkout.error.order_limit_reached": "هذا المتجر لا يستقبل طلبات الآن. حاول لاحقًا.",
   "order.title": "طلبك",
   "order.number_status": "الطلب رقم {number}",
   "order.thanks": "شكرًا لك، {name}!",

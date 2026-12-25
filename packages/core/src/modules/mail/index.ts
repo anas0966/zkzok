@@ -10,4 +10,9 @@ export {
   type OutgoingEmail,
   type SmtpMailerOptions,
 } from './mailer.ts';
-export { renderEmailDocument, type EmailBlock, type RenderedEmailBody } from './render.ts';
+export {
+  encodeHtmlEntities,
+  renderEmailDocument,
+  type EmailBlock,
+  type RenderedEmailBody,
+} from './render.ts';

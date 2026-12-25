@@ -37,7 +37,9 @@ const BUSINESS = {
   registrationNumber: '200145873',
   taxNumber: '18829301',
   industry: 'Fashion',
-  monthlySales: 'from1kTo10k',
+  monthlySales: 'from5kTo25k',
+  registeredAddress: 'Rainbow St 12, Amman 11181',
+  incorporatedOn: '2023-03-14',
 } as const;
 
 /**
@@ -149,8 +151,27 @@ describe('the verification’s steps', () => {
         saveVerificationBusiness(client, owner, storeId, { ...BUSINESS, country: 'XX' }),
       ),
     ).toEqual(['VALIDATION', 'country']);
+    // Incorporated in the past, at a registered address.
+    expect(
+      await catchVerificationError(
+        saveVerificationBusiness(client, owner, storeId, {
+          ...BUSINESS,
+          incorporatedOn: '2999-01-01',
+        }),
+      ),
+    ).toEqual(['VALIDATION', 'incorporatedOn']);
+    expect(
+      await catchVerificationError(
+        saveVerificationBusiness(client, owner, storeId, { ...BUSINESS, registeredAddress: ' ' }),
+      ),
+    ).toEqual(['VALIDATION', 'registeredAddress']);
     const saved = await saveVerificationBusiness(client, owner, storeId, BUSINESS);
-    expect(saved.business).toMatchObject({ legalName: BUSINESS.legalName, country: 'JO' });
+    expect(saved.business).toMatchObject({
+      legalName: BUSINESS.legalName,
+      country: 'JO',
+      registeredAddress: BUSINESS.registeredAddress,
+      incorporatedOn: '2023-03-14',
+    });
 
     const director = await saveVerificationOwner(client, owner, storeId, null, {
       fullName: 'Ahmad Odeh',

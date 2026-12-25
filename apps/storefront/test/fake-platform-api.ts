@@ -652,6 +652,10 @@ function answerFakeCheckout(
       return Response.json({ error: { code: 'validation', field: 'phone' } }, { status: 400 });
     }
     if (!totals) return Response.json({ error: { code: 'empty_cart' } }, { status: 409 });
+    // A store at its monthly limit before verification (P5-03).
+    if (body['email'] === 'limit@example.com') {
+      return Response.json({ error: { code: 'order_limit_reached' } }, { status: 409 });
+    }
     const key = String(body['idempotencyKey']);
     const trackingToken = `fake-order-${key}`.padEnd(43, 'x').slice(0, 43);
     if (!fakeOrders.has(trackingToken)) {

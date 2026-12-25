@@ -131,6 +131,20 @@ describe('the checkout page', () => {
     ]);
   });
 
+  it('says the store is not taking orders when it reached its monthly limit', async () => {
+    const cookie = await fillCart();
+    const refused = await postForm(
+      '/checkout',
+      { ...FILLED, email: 'limit@example.com' },
+      { Cookie: cookie },
+    );
+    expect(refused.status).toBe(422);
+    const html = await refused.text();
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('هذا المتجر لا يستقبل طلبات الآن. حاول لاحقًا.');
+    expect(fakeOrders.size).toBe(0);
+  });
+
   it('shows a refusal with its field marked, then places the order and empties the cart', async () => {
     const cookie = await fillCart();
     const refused = await postForm(

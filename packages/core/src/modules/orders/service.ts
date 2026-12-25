@@ -12,7 +12,7 @@ import {
 } from '../customers/index.ts';
 import { randomUUID } from 'node:crypto';
 import { runInPublicStoreContext, runInTenantContext, type TenantTransaction } from '@zkzok/db';
-import { and, asc, count, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { isUniqueViolation } from '../../errors.ts';
 import type { FieldCipher } from '../../field-cipher.ts';
@@ -29,11 +29,8 @@ import {
   selectTaxRegion,
 } from '../checkout/index.ts';
 import { recordOutboxEvent } from '../events/index.ts';
-import {
-  VERIFICATION_LIMITS,
-  readOrderMonthStart,
-  readStoreOrderLimit,
-} from '../verification/index.ts';
+import { VERIFICATION_LIMITS, readStoreOrderLimit } from '../verification/index.ts';
+import { countOrdersSince } from './limits.ts';
 import { InventoryError, reserveOrderStock } from '../inventory/index.ts';
 import {
   NotificationLimitError,
@@ -428,23 +425,6 @@ function describePlacedOrder(
         ? { recipientMask: maskPhoneNumber(order.phone), delivered }
         : null,
   };
-}
-
-/**
- * Counts the store's orders placed since the start of the month (the limit before
- * verification, P5-03). Cancelled orders count: the limit is on orders received.
- *
- * @param tx - The store's transaction.
- * @param now - The moment.
- * @returns How many.
- * @see readOrderMonthStart - the month's start.
- */
-async function countOrdersSince(tx: TenantTransaction, now: Date): Promise<number> {
-  const [row] = await tx
-    .select({ total: count() })
-    .from(orders)
-    .where(gte(orders.createdAt, readOrderMonthStart(now)));
-  return row?.total ?? 0;
 }
 
 /**

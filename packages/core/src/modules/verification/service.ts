@@ -52,6 +52,8 @@ export interface StoreVerificationRecord {
     | 'taxNumber'
     | 'industry'
     | 'monthlySales'
+    | 'registeredAddress'
+    | 'incorporatedOn'
   >;
   readonly owners: readonly OwnerRow[];
   readonly documents: readonly VerificationDocumentRecord[];
@@ -185,6 +187,8 @@ export async function readStoreVerification(
       taxNumber: row.taxNumber,
       industry: row.industry,
       monthlySales: row.monthlySales,
+      registeredAddress: row.registeredAddress,
+      incorporatedOn: row.incorporatedOn,
     },
     owners,
     documents: documents.map(describeVerificationDocument),

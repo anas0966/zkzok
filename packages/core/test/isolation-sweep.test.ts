@@ -366,7 +366,9 @@ beforeAll(async () => {
     legalName: 'A Trading LLC',
     registrationNumber: '200145873',
     industry: 'Fashion',
-    monthlySales: 'under1k',
+    monthlySales: 'under5k',
+    registeredAddress: 'Rainbow St 12, Amman',
+    incorporatedOn: '2023-03-14',
   });
   const verificationOwner = await saveVerificationOwner(
     client,
@@ -880,6 +882,7 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   storeApps: () => `{ storeApps(storeId: "${a.storeId}") { listing { id } } }`,
   storeVerification: () => `{ storeVerification(storeId: "${a.storeId}") { status legalName } }`,
   storeOrders: () => `{ storeOrders(storeId: "${a.storeId}") { total } }`,
+  storeOrderUsage: () => `{ storeOrderUsage(storeId: "${a.storeId}") { ordersThisMonth } }`,
   storeOrder: () => `{ storeOrder(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
   storeReturns: () => `{ storeReturns(storeId: "${a.storeId}") { page } }`,
   storeCustomers: () => `{ storeCustomers(storeId: "${a.storeId}") { total } }`,
@@ -955,7 +958,7 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   approveAppAccess: () =>
     `mutation { approveAppAccess(storeId: "${a.storeId}", appId: "dhl") { appId } }`,
   saveVerificationBusiness: () =>
-    `mutation { saveVerificationBusiness(storeId: "${a.storeId}", input: { businessType: company, country: "JO", legalName: "x", registrationNumber: "1", industry: "x", monthlySales: under1k }) { status } }`,
+    `mutation { saveVerificationBusiness(storeId: "${a.storeId}", input: { businessType: company, country: "JO", legalName: "x", registrationNumber: "1", industry: "x", monthlySales: under5k, registeredAddress: "x", incorporatedOn: "2023-03-14" }) { status } }`,
   saveVerificationOwner: () =>
     `mutation { saveVerificationOwner(storeId: "${a.storeId}", ownerId: "${target.verificationOwnerId}", input: { fullName: "x", role: director, ownershipPercent: 100, nationality: "JO" }) { id } }`,
   deleteVerificationOwner: () =>

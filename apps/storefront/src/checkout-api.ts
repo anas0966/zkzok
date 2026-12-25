@@ -33,6 +33,8 @@ export const CHECKOUT_REFUSALS = [
   'limit_reached',
   'send_failed',
   'rate_limited',
+  // Before verification, the store took its 50 orders this month (P5-03).
+  'order_limit_reached',
 ] as const;
 export type CheckoutRefusal = (typeof CHECKOUT_REFUSALS)[number];
 

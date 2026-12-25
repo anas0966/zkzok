@@ -2,7 +2,7 @@
 
 # Module `mail`
 
-3 functions · calls into: i18n
+4 functions · calls into: i18n
 
 ### `createSmtpMailer`
 
@@ -18,6 +18,20 @@ createSmtpMailer({ url, from }: SmtpMailerOptions): Mailer
 - **Calls:** —
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `renderIdentityEmail` — builds the emails it sends.
+
+### `encodeHtmlEntities`
+
+Escapes text for HTML content or a double-quoted attribute.
+
+```ts
+encodeHtmlEntities(text: string): string
+```
+
+- **File:** `packages/core/src/modules/mail/render.ts:58`
+- **Param `text`:** Untrusted text, e.g. a user's name.
+- **Returns:** The text with `& < > " '` escaped.
+- **Calls:** —
+- **Called by:** [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes)
 
 ### `readMailboxAddress`
 

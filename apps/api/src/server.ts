@@ -13,6 +13,10 @@ import { registerCheckoutRoutes, type CheckoutRoutesDependencies } from './check
 import type { ApiConfig } from './config.ts';
 import { registerGraphqlRoute, type GraphqlRouteDependencies } from './graphql-route.ts';
 import { registerHealthRoutes, type DependencyProbe } from './health.ts';
+import {
+  registerIdentityCheckRoutes,
+  type IdentityCheckRoutesDependencies,
+} from './identity-check-routes.ts';
 import { REQUEST_LOG_SERIALIZERS } from './request-log.ts';
 import {
   registerStorefrontRoutes,
@@ -43,6 +47,8 @@ export interface ServerDependencies {
   readonly storefront?: StorefrontRoutesDependencies;
   /** The checkout's routes for the Worker (P4-04, ADR-0027); omitted without a token. */
   readonly checkout?: CheckoutRoutesDependencies;
+  /** The identity provider's simulator page (P5-03b); only with `IDENTITY_SIMULATOR`. */
+  readonly identityChecks?: IdentityCheckRoutesDependencies;
   /** Where log lines go; standard output when omitted (tests pass a collector). */
   readonly logStream?: { write: (line: string) => void };
 }
@@ -60,6 +66,7 @@ export interface ServerDependencies {
  * @see registerGraphqlRoute - the admin GraphQL API.
  * @see registerStorefrontRoutes - the storefront's internal routes.
  * @see registerCheckoutRoutes - the checkout's routes.
+ * @see registerIdentityCheckRoutes - the identity simulator's page.
  * @see sanitizeRequestForLog - what a request log line holds.
  */
 export function buildServer({
@@ -69,6 +76,7 @@ export function buildServer({
   graphql,
   storefront,
   checkout,
+  identityChecks,
   logStream,
 }: ServerDependencies): FastifyInstance {
   const app = Fastify({
@@ -113,5 +121,6 @@ export function buildServer({
   if (graphql) registerGraphqlRoute(app, graphql);
   if (storefront) registerStorefrontRoutes(app, storefront);
   if (checkout) registerCheckoutRoutes(app, checkout);
+  if (identityChecks && config.IDENTITY_SIMULATOR) registerIdentityCheckRoutes(app, identityChecks);
   return app;
 }

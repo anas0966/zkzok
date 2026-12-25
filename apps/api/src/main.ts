@@ -139,6 +139,7 @@ export async function startApiServer(
       postgres: () => checkDatabaseConnection(database),
       valkey: () => checkValkeyConnection(valkey),
     },
+    identityChecks: { database },
     identity: {
       auth,
       appUrl: config.APP_URL,

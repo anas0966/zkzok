@@ -102,6 +102,15 @@ const StoreVerificationType = builder
         nullable: true,
         resolve: (record) => record.business.monthlySales,
       }),
+      registeredAddress: t.string({
+        nullable: true,
+        resolve: (record) => record.business.registeredAddress,
+      }),
+      incorporatedOn: t.string({
+        description: 'YYYY-MM-DD.',
+        nullable: true,
+        resolve: (record) => record.business.incorporatedOn,
+      }),
       owners: t.field({ type: [VerificationOwnerType], resolve: (record) => [...record.owners] }),
       documents: t.field({
         type: [VerificationDocumentType],
@@ -139,6 +148,8 @@ const VerificationBusinessInputType = builder.inputType('VerificationBusinessInp
     taxNumber: t.string(),
     industry: t.string({ required: true }),
     monthlySales: t.field({ type: MonthlySalesBandEnum, required: true }),
+    registeredAddress: t.string({ required: true }),
+    incorporatedOn: t.string({ description: 'YYYY-MM-DD, not in the future.', required: true }),
   }),
 });
 

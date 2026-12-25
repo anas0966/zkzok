@@ -31,6 +31,11 @@ const BUSINESS_INPUT = z.object({
   taxNumber: TEXT.nullish(),
   industry: TEXT,
   monthlySales: z.enum(MONTHLY_SALES_BANDS),
+  registeredAddress: TEXT,
+  // A business incorporated in the past (YYYY-MM-DD).
+  incorporatedOn: z.iso
+    .date()
+    .refine((day) => day <= new Date().toISOString().slice(0, 10), 'in the future'),
 });
 /** Step 1's input as received; the country is checked against the markets. */
 export type VerificationBusinessInput = Omit<z.input<typeof BUSINESS_INPUT>, 'country'> & {

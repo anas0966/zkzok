@@ -13939,8 +13939,8 @@
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 65,
-      "signature": "({ config, probes, identity, graphql, storefront, checkout, logStream, }: ServerDependencies): FastifyInstance",
+      "line": 72,
+      "signature": "({ config, probes, identity, graphql, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -13976,6 +13976,10 @@
           "reason": "the checkout's routes."
         },
         {
+          "target": "registerIdentityCheckRoutes",
+          "reason": "the identity simulator's page."
+        },
+        {
           "target": "sanitizeRequestForLog",
           "reason": "what a request log line holds."
         }
@@ -13985,6 +13989,7 @@
         "api.registerCheckoutRoutes",
         "api.registerGraphqlRoute",
         "api.registerHealthRoutes",
+        "api.registerIdentityCheckRoutes",
         "api.registerStorefrontRoutes",
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale"
@@ -14264,7 +14269,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 77,
+      "line": 82,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -14525,6 +14530,44 @@
       ],
       "calls": [
         "api.checkDependencyHealth"
+      ],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "api.registerIdentityCheckRoutes",
+      "name": "registerIdentityCheckRoutes",
+      "module": "api",
+      "file": "apps/api/src/identity-check-routes.ts",
+      "line": 54,
+      "signature": "(app: FastifyInstance, { database }: IdentityCheckRoutesDependencies): void",
+      "summary": "Serves the simulator's page and its answer under `/identity-checks/:checkId`.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The server."
+        },
+        {
+          "name": "dependencies",
+          "description": "The database."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "applyIdentityCheckResult",
+          "reason": "records the answer."
+        },
+        {
+          "target": "createSimulatedIdentityVerifier",
+          "reason": "makes the links."
+        }
+      ],
+      "calls": [
+        "mail.encodeHtmlEntities",
+        "verification.applyIdentityCheckResult"
       ],
       "calledBy": [
         "api.buildServer"
@@ -22302,6 +22345,7 @@
         "orders.markFulfillmentDelivered",
         "orders.readCustomerOrder",
         "orders.readOrderByTrackingToken",
+        "orders.readStoreOrderUsage",
         "orders.runLockedOrderChange",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
@@ -29228,6 +29272,28 @@
       ]
     },
     {
+      "id": "mail.encodeHtmlEntities",
+      "name": "encodeHtmlEntities",
+      "module": "mail",
+      "file": "packages/core/src/modules/mail/render.ts",
+      "line": 58,
+      "signature": "(text: string): string",
+      "summary": "Escapes text for HTML content or a double-quoted attribute.",
+      "params": [
+        {
+          "name": "text",
+          "description": "Untrusted text, e.g. a user's name."
+        }
+      ],
+      "returns": "The text with `& < > \" '` escaped.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerIdentityCheckRoutes"
+      ]
+    },
+    {
       "id": "mail.readMailboxAddress",
       "name": "readMailboxAddress",
       "module": "mail",
@@ -34525,7 +34591,7 @@
       "name": "calculateCheckoutQuote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 382,
+      "line": 379,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>",
       "summary": "Quotes the checkout: the cart delivered to a country (and governorate), its rates, the ways to pay there and, once both are chosen, the totals. Writes nothing.",
       "params": [
@@ -34847,7 +34913,7 @@
       "name": "confirmOrderWithCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 825,
+      "line": 805,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>",
       "summary": "Confirms a cash-on-delivery order with its code, compared in constant time. Five wrong tries lock the code; it lasts ten minutes; a new one starts afresh. An order already confirmed answers as confirmed.",
       "params": [
@@ -34884,11 +34950,45 @@
       ]
     },
     {
+      "id": "orders.countOrdersSince",
+      "name": "countOrdersSince",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/limits.ts",
+      "line": 28,
+      "signature": "(tx: TenantTransaction, now: Date): Promise<number>",
+      "summary": "Counts the store's orders placed since the start of the month (the limit before verification, P5-03). Cancelled orders count: the limit is on orders received.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "now",
+          "description": "The moment."
+        }
+      ],
+      "returns": "How many.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readOrderMonthStart",
+          "reason": "the month's start."
+        }
+      ],
+      "calls": [
+        "verification.readOrderMonthStart"
+      ],
+      "calledBy": [
+        "orders.createOrder",
+        "orders.readStoreOrderUsage"
+      ]
+    },
+    {
       "id": "orders.createOrder",
       "name": "createOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 469,
+      "line": 449,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>",
       "summary": "Places the shopper's order: everything is checked and priced again from the database (never from the form), then in one transaction the store's next number is taken, the counted units are reserved, the order is written with its fixed snapshot, the cart is deleted and `order.placed` is recorded. A cash-on-delivery order the store confirms by code waits (`unconfirmed`) and its code is sent once the order is saved; a transfer waits for its payment. The same idempotency key answers the same order, never a second one.",
       "params": [
@@ -34933,6 +35033,7 @@
         "db.runInTenantContext",
         "events.recordOutboxEvent",
         "inventory.reserveOrderStock",
+        "orders.countOrdersSince",
         "orders.createTrackingToken",
         "orders.hashTrackingToken",
         "orders.parseCheckoutDetails",
@@ -34997,7 +35098,7 @@
       "name": "createOrderKeys",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 109,
+      "line": 106,
       "signature": "(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>",
       "summary": "Derives the checkout's keys from the server's secret: one for cash-on-delivery codes, one for tracking tokens, each good for nothing else.",
       "params": [
@@ -35684,7 +35785,7 @@
       "name": "readOrderByTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 886,
+      "line": 866,
       "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>",
       "summary": "Reads an order for its page (screen 31) by its tracking token: its amounts, address and lines as sold, the transfer's whole details while it waits for its payment, and where its code went while it waits for one.",
       "params": [
@@ -35714,6 +35815,52 @@
       ],
       "calledBy": [
         "api.startApiServer"
+      ]
+    },
+    {
+      "id": "orders.readStoreOrderUsage",
+      "name": "readStoreOrderUsage",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/limits.ts",
+      "line": 47,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreOrderUsage>",
+      "summary": "Reads how many orders the store took this month and the limit that applies to it.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads (needs orders: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The moment."
+        }
+      ],
+      "returns": "The count and the limit.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "readStoreOrderLimit",
+          "reason": "the limit."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "orders.countOrdersSince",
+        "orders.requireOrdersAccess",
+        "verification.readStoreOrderLimit"
+      ],
+      "calledBy": [
+        "orders.registerOrdersGraphql"
       ]
     },
     {
@@ -35806,7 +35953,7 @@
       "name": "registerOrdersGraphql",
       "module": "orders",
       "file": "packages/core/src/modules/orders/graphql.ts",
-      "line": 263,
+      "line": 272,
       "signature": "(): void",
       "summary": "Adds the orders' queries and mutations to the schema.",
       "params": [],
@@ -35824,6 +35971,7 @@
         "orders.listStoreOrders",
         "orders.markFulfillmentDelivered",
         "orders.markOrderPaid",
+        "orders.readStoreOrderUsage",
         "orders.registerOrderReturnsGraphql",
         "stores.runStoreAudited"
       ],
@@ -35965,7 +36113,8 @@
         "orders.listStoreOrders",
         "orders.listStoreReturns",
         "orders.markFulfillmentDelivered",
-        "orders.markOrderPaid"
+        "orders.markOrderPaid",
+        "orders.readStoreOrderUsage"
       ]
     },
     {
@@ -36102,7 +36251,7 @@
       "name": "sendOrderConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 801,
+      "line": 781,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>",
       "summary": "Sends a new cash-on-delivery code for an order waiting for one (screen 148's \"Resend code\" and \"Send by SMS instead\").",
       "params": [
@@ -39184,7 +39333,7 @@
       "name": "createCheckoutApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/checkout-api.ts",
-      "line": 129,
+      "line": 131,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): CheckoutApiClient",
       "summary": "Creates the Worker's checkout client.",
       "params": [
@@ -44804,7 +44953,9 @@
         "db.runInTenantContext",
         "verification.parseIdentityCheckReference"
       ],
-      "calledBy": []
+      "calledBy": [
+        "api.registerIdentityCheckRoutes"
+      ]
     },
     {
       "id": "verification.approveStoreVerification",
@@ -44876,7 +45027,7 @@
       "name": "checkOwnershipTotal",
       "module": "verification",
       "file": "packages/core/src/modules/verification/rules.ts",
-      "line": 116,
+      "line": 121,
       "signature": "(shares: readonly number[]): void",
       "summary": "Checks that the owners' shares add up to 100% at most.",
       "params": [
@@ -44900,7 +45051,7 @@
       "name": "confirmVerificationDocument",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 438,
+      "line": 442,
       "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, kind: DocumentKind): Promise<VerificationDocumentRecord>",
       "summary": "Confirms an uploaded document: its real type from its first bytes (PDF, JPEG or PNG) and its size from storage. A refused file is deleted. A replaced document of a verification that needed action sends it back to review once nothing else is rejected (screen 157).",
       "params": [
@@ -44965,7 +45116,7 @@
       "name": "deleteVerificationOwner",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 299,
+      "line": 303,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, ownerId: string): Promise<OwnerRow>",
       "summary": "Removes an owner from the verification.",
       "params": [
@@ -45025,7 +45176,7 @@
       "name": "listMissingVerificationItems",
       "module": "verification",
       "file": "packages/core/src/modules/verification/rules.ts",
-      "line": 151,
+      "line": 156,
       "signature": "(progress: VerificationProgress): string[]",
       "summary": "Lists what a verification still lacks before it can be sent: the business details, an owner, each owner's identity, the required documents, the bank account.",
       "params": [
@@ -45049,7 +45200,7 @@
       "name": "listRequiredDocuments",
       "module": "verification",
       "file": "packages/core/src/modules/verification/rules.ts",
-      "line": 129,
+      "line": 134,
       "signature": "(businessType: BusinessType): DocumentKind[]",
       "summary": "The documents a business must upload: the commercial registration, a proof of address and the bank letter; a company also its articles of association. The VAT certificate is optional.",
       "params": [
@@ -45135,7 +45286,7 @@
       "name": "parseVerificationBusiness",
       "module": "verification",
       "file": "packages/core/src/modules/verification/rules.ts",
-      "line": 64,
+      "line": 69,
       "signature": "(input: unknown): z.output<typeof BUSINESS_INPUT>",
       "summary": "Parses step 1's input.",
       "params": [
@@ -45161,7 +45312,7 @@
       "name": "parseVerificationDocument",
       "module": "verification",
       "file": "packages/core/src/modules/verification/rules.ts",
-      "line": 102,
+      "line": 107,
       "signature": "(input: unknown): z.output<typeof DOCUMENT_INPUT>",
       "summary": "Parses a document about to be uploaded.",
       "params": [
@@ -45187,7 +45338,7 @@
       "name": "parseVerificationOwner",
       "module": "verification",
       "file": "packages/core/src/modules/verification/rules.ts",
-      "line": 80,
+      "line": 85,
       "signature": "(input: unknown): z.output<typeof OWNER_INPUT>",
       "summary": "Parses an owner's input. Shareholders own at least 25% (others need not be listed); the manager may own nothing.",
       "params": [
@@ -45213,7 +45364,7 @@
       "name": "readMonthlyOrderLimit",
       "module": "verification",
       "file": "packages/core/src/modules/verification/rules.ts",
-      "line": 177,
+      "line": 182,
       "signature": "(verification: { readonly status: VerificationStatus; readonly orderLimitStartsAt: Date; } | null, now: Date): number | null",
       "summary": "Reads the monthly order limit that applies to a store now: none once verified or during an existing store's grace; otherwise 50.",
       "params": [
@@ -45239,7 +45390,7 @@
       "name": "readOrderMonthStart",
       "module": "verification",
       "file": "packages/core/src/modules/verification/rules.ts",
-      "line": 195,
+      "line": 200,
       "signature": "(now: Date): Date",
       "summary": "The first moment of the month the orders are counted in (UTC).",
       "params": [
@@ -45252,7 +45403,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "orders.countOrdersSince"
+      ]
     },
     {
       "id": "verification.readStoreOrderLimit",
@@ -45284,7 +45437,8 @@
         "verification.readMonthlyOrderLimit"
       ],
       "calledBy": [
-        "orders.createOrder"
+        "orders.createOrder",
+        "orders.readStoreOrderUsage"
       ]
     },
     {
@@ -45292,7 +45446,7 @@
       "name": "readStoreVerification",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 159,
+      "line": 161,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>",
       "summary": "Reads the store's verification with its owners, documents, bank account and what is missing.",
       "params": [
@@ -45330,7 +45484,7 @@
       "name": "readVerificationRecheckDate",
       "module": "verification",
       "file": "packages/core/src/modules/verification/rules.ts",
-      "line": 205,
+      "line": 210,
       "signature": "(verifiedAt: Date): Date",
       "summary": "When a verification is checked again: 12 months after it (screen 158).",
       "params": [
@@ -45352,7 +45506,7 @@
       "name": "registerVerificationGraphql",
       "module": "verification",
       "file": "packages/core/src/modules/verification/graphql.ts",
-      "line": 167,
+      "line": 178,
       "signature": "(): void",
       "summary": "Adds the verification's query and mutations to the schema.",
       "params": [],
@@ -45413,7 +45567,7 @@
       "name": "requestVerificationDocumentUpload",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 375,
+      "line": 379,
       "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: VerificationDocumentInput): Promise<VerificationDocumentUpload>",
       "summary": "Signs the upload of a document to private storage (screens 153, 154). A new upload of a kind replaces the earlier one, even a rejected one.",
       "params": [
@@ -45456,7 +45610,7 @@
       "name": "saveVerificationBusiness",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 215,
+      "line": 219,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: VerificationBusinessInput): Promise<StoreVerificationRecord>",
       "summary": "Saves step 1: the business as its commercial registration names it (screen 151).",
       "params": [
@@ -45496,7 +45650,7 @@
       "name": "saveVerificationOwner",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 246,
+      "line": 250,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, ownerId: string | null, input: VerificationOwnerInput): Promise<OwnerRow>",
       "summary": "Saves an owner or the manager (screen 152): a new one without `ownerId`. Changing a name or nationality starts the identity check again.",
       "params": [
@@ -45540,7 +45694,7 @@
       "name": "startOwnerIdentityCheck",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 330,
+      "line": 334,
       "signature": "(client: DatabaseClient, verifier: IdentityVerifier, userId: string, storeId: string, ownerId: string): Promise<string>",
       "summary": "Starts an owner's identity check at the provider: the link the owner opens on a phone to photograph the ID and take a selfie (screen 152).",
       "params": [
@@ -45611,7 +45765,7 @@
       "name": "submitStoreVerification",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 492,
+      "line": 496,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>",
       "summary": "Sends the verification for review (screen 155), once nothing is missing.",
       "params": [

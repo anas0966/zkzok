@@ -6,7 +6,16 @@
  * @module verification
  */
 import { createStoreScopedPolicies } from '@zkzok/db';
-import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { stores } from '../stores/index.ts';
 import type {
   BusinessType,
@@ -35,6 +44,8 @@ export const storeVerifications = pgTable(
     taxNumber: text('tax_number'),
     industry: text('industry'),
     monthlySales: text('monthly_sales').$type<MonthlySalesBand>(),
+    registeredAddress: text('registered_address'),
+    incorporatedOn: date('incorporated_on'),
     /** What the reviewer asked to fix, beyond a document (screen 157). */
     reviewNote: text('review_note'),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),

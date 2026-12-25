@@ -192,6 +192,7 @@
   "checkout.error.too_soon": "Wait a moment and try again.",
   "checkout.error.limit_reached": "Too many tries. Wait a moment and try again.",
   "checkout.error.send_failed": "The order could not be placed. Try again.",
+  "checkout.error.order_limit_reached": "This store isn't taking orders right now. Try again later.",
   "order.title": "Your order",
   "order.number_status": "Order #{number}",
   "order.thanks": "Thank you, {name}!",

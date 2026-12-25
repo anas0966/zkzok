@@ -1122,10 +1122,10 @@ An amount in a currency’s minor unit (ADR-0016): a non-negative integer up to 
 scalar MinorAmount
 
 enum MonthlySalesBand {
-  from1kTo10k
-  from10kTo50k
-  over50k
-  under1k
+  from5kTo25k
+  from25kTo100k
+  over100k
+  under5k
 }
 
 enum MovementReason {
@@ -2112,6 +2112,11 @@ type Query {
   """An order with its lines and timeline (screen 17)."""
   storeOrder(orderId: ID!, storeId: ID!): StoreOrder!
 
+  """
+  The store’s orders this month against its limit before verification (150).
+  """
+  storeOrderUsage(storeId: ID!): StoreOrderUsage!
+
   """A page of the store’s orders (screen 14)."""
   storeOrders(input: OrderListInput, storeId: ID!): OrderListPage!
 
@@ -2688,6 +2693,12 @@ type StoreOrder {
   totals: OrderTotals!
 }
 
+"""The orders this month against the limit before verification (P5-03)."""
+type StoreOrderUsage {
+  limit: Int
+  ordersThisMonth: Int!
+}
+
 input StorePlanInput {
   billingInterval: BillingInterval!
   plan: Plan!
@@ -2793,6 +2804,9 @@ type StoreVerification {
   country: String
   documents: [VerificationDocument!]!
   hasBankAccount: Boolean!
+
+  """YYYY-MM-DD."""
+  incorporatedOn: String
   industry: String
   legalName: String
 
@@ -2801,6 +2815,7 @@ type StoreVerification {
   monthlySales: MonthlySalesBand
   owners: [VerificationOwner!]!
   recheckDueAt: DateTime
+  registeredAddress: String
   registrationNumber: String
   reviewNote: String
   status: VerificationStatus!
@@ -3013,9 +3028,13 @@ type VariantStockLevel {
 input VerificationBusinessInput {
   businessType: BusinessType!
   country: String!
+
+  """YYYY-MM-DD, not in the future."""
+  incorporatedOn: String!
   industry: String!
   legalName: String!
   monthlySales: MonthlySalesBand!
+  registeredAddress: String!
   registrationNumber: String!
   taxNumber: String
 }

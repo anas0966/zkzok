@@ -27,7 +27,7 @@ export const BUSINESS_TYPES = ['company', 'soleProprietor', 'partnership'] as co
 export type BusinessType = (typeof BUSINESS_TYPES)[number];
 
 /** Expected monthly sales, in USD bands (screen 151). */
-export const MONTHLY_SALES_BANDS = ['under1k', 'from1kTo10k', 'from10kTo50k', 'over50k'] as const;
+export const MONTHLY_SALES_BANDS = ['under5k', 'from5kTo25k', 'from25kTo100k', 'over100k'] as const;
 export type MonthlySalesBand = (typeof MONTHLY_SALES_BANDS)[number];
 
 /** What an owner or manager is (screen 152). */

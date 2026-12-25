@@ -28,6 +28,7 @@ import {
   type StoreOrderEvent,
   type StoreOrderFulfillment,
 } from './admin.ts';
+import { readStoreOrderUsage, type StoreOrderUsage } from './limits.ts';
 import { createOrderFulfillment, markFulfillmentDelivered } from './fulfillment.ts';
 import {
   OrderRefundType,
@@ -255,6 +256,14 @@ const OrderListInputType = builder.inputType('OrderListInput', {
   }),
 });
 
+const StoreOrderUsageType = builder.objectRef<StoreOrderUsage>('StoreOrderUsage').implement({
+  description: 'The orders this month against the limit before verification (P5-03).',
+  fields: (t) => ({
+    ordersThisMonth: t.exposeInt('ordersThisMonth'),
+    limit: t.exposeInt('limit', { nullable: true }),
+  }),
+});
+
 /**
  * Adds the orders' queries and mutations to the schema.
  *
@@ -284,6 +293,16 @@ export function registerOrdersGraphql(): void {
           ...(input?.page ? { page: input.page } : {}),
           ...(input?.pageSize ? { pageSize: input.pageSize } : {}),
         }).catch(rethrowAsGraphqlError),
+    }),
+    storeOrderUsage: t.field({
+      type: StoreOrderUsageType,
+      description: 'The store’s orders this month against its limit before verification (150).',
+      authScopes: readScope,
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) =>
+        readStoreOrderUsage(context.database, requireViewer(context).viewer.userId, storeId).catch(
+          rethrowAsGraphqlError,
+        ),
     }),
     storeOrder: t.field({
       type: StoreOrderType,

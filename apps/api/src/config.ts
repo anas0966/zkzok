@@ -59,6 +59,11 @@ const API_CONFIG = z.object({
    * characters, from a secret store. Without it the routes are not served.
    */
   STOREFRONT_API_TOKEN: z.string().min(32).optional(),
+  /**
+   * Serve the identity provider's simulator page (P5-03b). Never in production: whoever has a
+   * check's link decides its result.
+   */
+  IDENTITY_SIMULATOR: z.stringbool().default(false),
   /** `From` of every email. */
   MAIL_FROM: z.string().min(3).default('zkzok <no-reply@zkzok.local>'),
 });

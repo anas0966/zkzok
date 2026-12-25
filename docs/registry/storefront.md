@@ -358,7 +358,7 @@ Creates the Worker's checkout client.
 createCheckoutApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): CheckoutApiClient
 ```
 
-- **File:** `apps/storefront/src/checkout-api.ts:129`
+- **File:** `apps/storefront/src/checkout-api.ts:131`
 - **Param `env`:** Where the API is and its token.
 - **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
 - **Returns:** The client.

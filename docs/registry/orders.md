@@ -2,7 +2,7 @@
 
 # Module `orders`
 
-47 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, stores, verification
+49 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, stores, verification
 
 ### `addOrderNote`
 
@@ -71,7 +71,7 @@ Quotes the checkout: the cart delivered to a country (and governorate), its rate
 calculateCheckoutQuote(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:382`
+- **File:** `packages/core/src/modules/orders/service.ts:379`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `cartToken`:** The cart's token.
@@ -226,7 +226,7 @@ Confirms a cash-on-delivery order with its code, compared in constant time. Five
 confirmOrderWithCode(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:825`
+- **File:** `packages/core/src/modules/orders/service.ts:805`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -236,6 +236,22 @@ confirmOrderWithCode(deps: OrderDependencies, storeId: string, token: string, co
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`notifications.isConfirmationCodeMatch`](notifications.md#isconfirmationcodematch), [`orders.recordOrderEvent`](orders.md#recordorderevent)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
+### `countOrdersSince`
+
+Counts the store's orders placed since the start of the month (the limit before verification, P5-03). Cancelled orders count: the limit is on orders received.
+
+```ts
+countOrdersSince(tx: TenantTransaction, now: Date): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/orders/limits.ts:28`
+- **Param `tx`:** The store's transaction.
+- **Param `now`:** The moment.
+- **Returns:** How many.
+- **Calls:** [`verification.readOrderMonthStart`](verification.md#readordermonthstart)
+- **Called by:** [`orders.createOrder`](orders.md#createorder), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage)
+- **See:** `readOrderMonthStart` — the month's start.
+
 ### `createOrder`
 
 Places the shopper's order: everything is checked and priced again from the database (never from the form), then in one transaction the store's next number is taken, the counted units are reserved, the order is written with its fixed snapshot, the cart is deleted and `order.placed` is recorded. A cash-on-delivery order the store confirms by code waits (`unconfirmed`) and its code is sent once the order is saved; a transfer waits for its payment. The same idempotency key answers the same order, never a second one.
@@ -244,7 +260,7 @@ Places the shopper's order: everything is checked and priced again from the data
 createOrder(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:469`
+- **File:** `packages/core/src/modules/orders/service.ts:449`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `cartToken`:** The cart's token.
@@ -252,7 +268,7 @@ createOrder(deps: OrderDependencies, storeId: string, cartToken: string | null, 
 - **Param `choice`:** Language and market.
 - **Returns:** The order.
 - **Throws:** OrderError `NOT_FOUND`; `VALIDATION` naming the field; `EMPTY_CART`; `CURRENCY_UNSUPPORTED`; `OUT_OF_STOCK` naming the variant; `SHIPPING_UNAVAILABLE` (`rateId`); `PAYMENT_UNAVAILABLE` (`paymentMethod`).
-- **Calls:** [`cart.applyCartCheckoutOrder`](cart.md#applycartcheckoutorder), [`cart.deleteCartByToken`](cart.md#deletecartbytoken), [`core.isUniqueViolation`](core.md#isuniqueviolation), [`customers.applyCustomerOrderTotals`](customers.md#applycustomerordertotals), [`customers.findOrCreateOrderCustomer`](customers.md#findorcreateordercustomer), [`customers.readCustomerSession`](customers.md#readcustomersession), [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`inventory.reserveOrderStock`](inventory.md#reserveorderstock), [`orders.createTrackingToken`](orders.md#createtrackingtoken), [`orders.hashTrackingToken`](orders.md#hashtrackingtoken), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`orders.recordOrderEvent`](orders.md#recordorderevent), [`verification.readStoreOrderLimit`](verification.md#readstoreorderlimit)
+- **Calls:** [`cart.applyCartCheckoutOrder`](cart.md#applycartcheckoutorder), [`cart.deleteCartByToken`](cart.md#deletecartbytoken), [`core.isUniqueViolation`](core.md#isuniqueviolation), [`customers.applyCustomerOrderTotals`](customers.md#applycustomerordertotals), [`customers.findOrCreateOrderCustomer`](customers.md#findorcreateordercustomer), [`customers.readCustomerSession`](customers.md#readcustomersession), [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`inventory.reserveOrderStock`](inventory.md#reserveorderstock), [`orders.countOrdersSince`](orders.md#countorderssince), [`orders.createTrackingToken`](orders.md#createtrackingtoken), [`orders.hashTrackingToken`](orders.md#hashtrackingtoken), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`orders.recordOrderEvent`](orders.md#recordorderevent), [`verification.readStoreOrderLimit`](verification.md#readstoreorderlimit)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `calculateCheckoutQuote` — the same plan, shown before.
 
@@ -283,7 +299,7 @@ Derives the checkout's keys from the server's secret: one for cash-on-delivery c
 createOrderKeys(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:109`
+- **File:** `packages/core/src/modules/orders/service.ts:106`
 - **Param `secret`:** The server's secret (`AUTH_SECRET`).
 - **Returns:** The two keys, for `OrderDependencies`.
 - **Calls:** [`online-store.createStoreTokenKey`](online-store.md#createstoretokenkey)
@@ -608,7 +624,7 @@ Reads an order for its page (screen 31) by its tracking token: its amounts, addr
 readOrderByTrackingToken(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:886`
+- **File:** `packages/core/src/modules/orders/service.ts:866`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -616,6 +632,25 @@ readOrderByTrackingToken(deps: OrderDependencies, storeId: string, token: string
 - **Throws:** OrderError `NOT_FOUND`.
 - **Calls:** [`checkout.readShopperPaymentSettings`](checkout.md#readshopperpaymentsettings), [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.maskPhoneNumber`](notifications.md#maskphonenumber), [`orders.describeOrderTotals`](orders.md#describeordertotals)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
+### `readStoreOrderUsage`
+
+Reads how many orders the store took this month and the limit that applies to it.
+
+```ts
+readStoreOrderUsage(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreOrderUsage>
+```
+
+- **File:** `packages/core/src/modules/orders/limits.ts:47`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who reads (needs orders: view).
+- **Param `storeId`:** The store.
+- **Param `now`:** The moment.
+- **Returns:** The count and the limit.
+- **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.countOrdersSince`](orders.md#countorderssince), [`orders.requireOrdersAccess`](orders.md#requireordersaccess), [`verification.readStoreOrderLimit`](verification.md#readstoreorderlimit)
+- **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
+- **See:** `readStoreOrderLimit` — the limit.
 
 ### `recordOrderEvent`
 
@@ -659,9 +694,9 @@ Adds the orders' queries and mutations to the schema.
 registerOrdersGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/orders/graphql.ts:263`
+- **File:** `packages/core/src/modules/orders/graphql.ts:272`
 - **Returns:** Nothing.
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
 ### `rejectOrderReturn`
@@ -718,7 +753,7 @@ requireOrdersAccess(client: DatabaseClient, userId: string, storeId: string, req
 - **Returns:** The store's tenant context (person, account, store).
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (an archived store).
 - **Calls:** [`orders.resolveOrderAreaScope`](orders.md#resolveorderareascope)
-- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid)
+- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage)
 - **See:** `resolveOrderAreaScope` — the check, with the area.
 
 ### `resolveOrderAreaScope`
@@ -785,7 +820,7 @@ Sends a new cash-on-delivery code for an order waiting for one (screen 148's "Re
 sendOrderConfirmationCode(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:801`
+- **File:** `packages/core/src/modules/orders/service.ts:781`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.

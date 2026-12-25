@@ -2,20 +2,20 @@
 
 # Module `api`
 
-22 functions · calls into: audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, permissions, team, verification
+23 functions · calls into: audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, permissions, team, verification
 
 ### `buildServer`
 
 Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.
 
 ```ts
-buildServer({ config, probes, identity, graphql, storefront, checkout, logStream, }: ServerDependencies): FastifyInstance
+buildServer({ config, probes, identity, graphql, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance
 ```
 
-- **File:** `apps/api/src/server.ts:65`
+- **File:** `apps/api/src/server.ts:72`
 - **Param `dependencies`:** Configuration and readiness probes.
 - **Returns:** The Fastify instance (plugins load on `ready`, `listen` or `inject`).
-- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
+- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `registerHealthRoutes` — the health endpoints.
 - **See:** `resolveLocale` — the request language.
@@ -23,6 +23,7 @@ buildServer({ config, probes, identity, graphql, storefront, checkout, logStream
 - **See:** `registerGraphqlRoute` — the admin GraphQL API.
 - **See:** `registerStorefrontRoutes` — the storefront's internal routes.
 - **See:** `registerCheckoutRoutes` — the checkout's routes.
+- **See:** `registerIdentityCheckRoutes` — the identity simulator's page.
 - **See:** `sanitizeRequestForLog` — what a request log line holds.
 
 ### `checkCheckoutLimit`
@@ -174,7 +175,7 @@ Reads and validates the API configuration.
 readApiConfig(environment: Readonly<Record<string, string | undefined>>): ApiConfig
 ```
 
-- **File:** `apps/api/src/config.ts:77`
+- **File:** `apps/api/src/config.ts:82`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The configuration with defaults applied.
 - **Throws:** ConfigError naming every missing or invalid variable, without values.
@@ -295,6 +296,23 @@ registerHealthRoutes(app: FastifyInstance, probes: Readonly<Record<string, Depen
 - **Calls:** [`api.checkDependencyHealth`](api.md#checkdependencyhealth)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `checkDependencyHealth` — runs each probe.
+
+### `registerIdentityCheckRoutes`
+
+Serves the simulator's page and its answer under `/identity-checks/:checkId`.
+
+```ts
+registerIdentityCheckRoutes(app: FastifyInstance, { database }: IdentityCheckRoutesDependencies): void
+```
+
+- **File:** `apps/api/src/identity-check-routes.ts:54`
+- **Param `app`:** The server.
+- **Param `dependencies`:** The database.
+- **Returns:** Nothing.
+- **Calls:** [`mail.encodeHtmlEntities`](mail.md#encodehtmlentities), [`verification.applyIdentityCheckResult`](verification.md#applyidentitycheckresult)
+- **Called by:** [`api.buildServer`](api.md#buildserver)
+- **See:** `applyIdentityCheckResult` — records the answer.
+- **See:** `createSimulatedIdentityVerifier` — makes the links.
 
 ### `registerStorefrontRoutes`
 

@@ -103,6 +103,7 @@ export {
   type PlaceOrderInput,
   type PlacedOrder,
 } from './service.ts';
+export { readStoreOrderUsage, type StoreOrderUsage } from './limits.ts';
 export { registerOrdersGraphql } from './graphql.ts';
 export {
   CUSTOMER_ORDERS_PAGE_SIZE,
