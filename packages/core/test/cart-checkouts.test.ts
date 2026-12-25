@@ -17,6 +17,7 @@ import {
   sendCartReminderByHand,
   sumStoreCartRecovery,
   readCart,
+  readCartReminder,
   requestCartReminder,
   restoreCartFromReminder,
   saveCartCheckoutContact,
@@ -202,6 +203,12 @@ describe('the reminder', () => {
     await ageCheckout(shop.storeId, again.checkout.id, 2);
     expect(await isCheckoutDue(again.checkout.id)).toBe(false);
     expect(await applyCartReminderOptOut(client, shop.storeId, 'z'.repeat(43))).toBe(false);
+    // A reminder already on its way when the shopper opts out is not sent either (P4-13).
+    const queued = await startShopCheckout({ email: 'huda@example.com' });
+    expect(await readCartReminder(DEPS, shop.storeId, queued.checkout.id)).not.toBeNull();
+    const queuedToken = createCartRecoveryToken(MESSAGE_DEPS.recoveryKey, queued.checkout.id);
+    expect(await applyCartReminderOptOut(client, shop.storeId, queuedToken)).toBe(true);
+    expect(await readCartReminder(DEPS, shop.storeId, queued.checkout.id)).toBeNull();
 
     const other = await startShopCheckout({ phone: '+962790000222' });
     await ageCheckout(shop.storeId, other.checkout.id, 2);

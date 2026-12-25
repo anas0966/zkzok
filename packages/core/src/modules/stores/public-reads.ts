@@ -11,7 +11,19 @@ import {
   type StoreCurrency,
   type StorefrontLanguage,
 } from './catalog.ts';
+import { eq, sql } from 'drizzle-orm';
 import { stores } from './schema.ts';
+
+/**
+ * The public transaction's store by its id (`app.public_store_id`), the condition its reads
+ * add (P4-13): row-level security still decides what shows, but the read goes through the
+ * primary key instead of leaving every store to the policies, one of which calls a function
+ * per row (a 13,000-store table took ~180ms a read).
+ */
+const IS_PUBLIC_STORE = eq(
+  stores.id,
+  sql`nullif(current_setting('app.public_store_id', true), '')::uuid`,
+);
 
 /** A market the store sells in, with its currency. */
 export interface PublicStoreMarket {
@@ -37,7 +49,7 @@ export interface PublicStore {
  * @returns The settings, or null when the store is not public (archived, or still in setup).
  */
 export async function readPublicStore(tx: TenantTransaction): Promise<PublicStore | null> {
-  const [store] = await tx.select().from(stores);
+  const [store] = await tx.select().from(stores).where(IS_PUBLIC_STORE);
   if (!store?.defaultLanguage || !store.defaultCurrency || !store.primaryMarket) return null;
   const countries = [
     store.primaryMarket,
@@ -67,7 +79,8 @@ export async function readPublicStoreAccount(
 ): Promise<{ readonly accountId: string; readonly defaultCurrency: StoreCurrency } | null> {
   const [store] = await tx
     .select({ accountId: stores.accountId, defaultCurrency: stores.defaultCurrency })
-    .from(stores);
+    .from(stores)
+    .where(IS_PUBLIC_STORE);
   return store?.defaultCurrency
     ? { accountId: store.accountId, defaultCurrency: store.defaultCurrency }
     : null;

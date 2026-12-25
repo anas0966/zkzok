@@ -353,7 +353,7 @@ Reads the public store's settings.
 readPublicStore(tx: TenantTransaction): Promise<PublicStore | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/public-reads.ts:39`
+- **File:** `packages/core/src/modules/stores/public-reads.ts:51`
 - **Param `tx`:** A public store transaction.
 - **Returns:** The settings, or null when the store is not public (archived, or still in setup).
 - **Calls:** —
@@ -367,7 +367,7 @@ Reads, in the public context, the account and currency of the store being read: 
 readPublicStoreAccount(tx: TenantTransaction): Promise<{ readonly accountId: string; readonly defaultCurrency: StoreCurrency } | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/public-reads.ts:65`
+- **File:** `packages/core/src/modules/stores/public-reads.ts:77`
 - **Param `tx`:** A public store transaction.
 - **Returns:** The account and the store's currency, or `null` when the store is not public.
 - **Calls:** —

@@ -41258,7 +41258,7 @@
       "name": "readPublicStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/public-reads.ts",
-      "line": 39,
+      "line": 51,
       "signature": "(tx: TenantTransaction): Promise<PublicStore | null>",
       "summary": "Reads the public store's settings.",
       "params": [
@@ -41278,7 +41278,7 @@
       "name": "readPublicStoreAccount",
       "module": "stores",
       "file": "packages/core/src/modules/stores/public-reads.ts",
-      "line": 65,
+      "line": 77,
       "signature": "(tx: TenantTransaction): Promise<{ readonly accountId: string; readonly defaultCurrency: StoreCurrency } | null>",
       "summary": "Reads, in the public context, the account and currency of the store being read: what the checkout needs to reserve stock in the account's locations and to price the order (P4-05). Only for the server's own use; never sent to a shopper.",
       "params": [
