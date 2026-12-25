@@ -21,6 +21,7 @@ import { chooseCurrentStore, readCurrentStoreChoice } from './current-account.ts
 import { startProductsPageReads } from './catalog-reads.ts';
 import {
   loadActivityCatalog,
+  loadAppsCatalog,
   loadInventoryCatalog,
   loadOnlineStoreCatalog,
   loadDomainsCatalog,
@@ -216,6 +217,19 @@ const TaxesPage = lazyRouteComponent(
 const DomainsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadDomainsCatalog, import('./domains-page.tsx')),
   'DomainsPage',
+);
+// The apps screens (P5-02): one chunk for the App Store, an app's page and the installed apps.
+const AppsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadAppsCatalog, import('./apps-page.tsx')),
+  'AppsPage',
+);
+const AppPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadAppsCatalog, import('./apps-page.tsx')),
+  'AppPage',
+);
+const InstalledAppsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadAppsCatalog, import('./apps-page.tsx')),
+  'InstalledAppsPage',
 );
 const NotificationsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadNotificationsCatalog, import('./notifications-page.tsx')),
@@ -647,6 +661,9 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('settings/domains', DomainsPage),
       // Its notifications (P4-09b, screen 47).
       createStoreSectionRoute('settings/notifications', NotificationsPage),
+      createStoreSectionRoute('apps', AppsPage),
+      createStoreSectionRoute('apps/installed', InstalledAppsPage),
+      createStoreSectionRoute('apps/$appId', AppPage),
     ]),
     createPageRoute('/profile', ProfilePage),
     createPageRoute('/more', MorePage),

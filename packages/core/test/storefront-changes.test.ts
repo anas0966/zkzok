@@ -50,6 +50,8 @@ const UNWATCHED_TABLES = [
   'cart_checkouts',
   'cart_reminder_opt_outs',
   'store_cart_recovery',
+  // The apps a store installed (P5-02): their payment methods show at checkout, which is never cached.
+  'store_apps',
   'store_order_counters',
   'store_checkout_settings',
   'store_payment_settings',

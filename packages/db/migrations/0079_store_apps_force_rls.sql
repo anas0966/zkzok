@@ -1,0 +1,2 @@
+-- FORCE ROW LEVEL SECURITY for the store apps (P5-02; see 0001).
+ALTER TABLE "store_apps" FORCE ROW LEVEL SECURITY;

@@ -35,8 +35,10 @@ import {
   type RoleSummary,
 } from './service.ts';
 
-const AreaEnum = builder.enumType('PermissionArea', { values: PERMISSION_AREAS });
-const LevelEnum = builder.enumType('AccessLevel', { values: ACCESS_LEVELS });
+/** The store areas a role or an app reaches (screen 85 rows, screen 25 rows). */
+export const PermissionAreaEnum = builder.enumType('PermissionArea', { values: PERMISSION_AREAS });
+/** How far a role or an app reaches into an area. */
+export const AccessLevelEnum = builder.enumType('AccessLevel', { values: ACCESS_LEVELS });
 /** The role templates as a GraphQL enum (the team module reuses it). */
 export const RoleTemplateEnum = builder.enumType('RoleTemplate', { values: ROLE_TEMPLATE_KEYS });
 
@@ -45,8 +47,8 @@ export const AreaPermissionType = builder
   .objectRef<AreaGrant & { area: PermissionArea }>('AreaPermission')
   .implement({
     fields: (t) => ({
-      area: t.field({ type: AreaEnum, resolve: (row) => row.area }),
-      level: t.field({ type: LevelEnum, resolve: (row) => row.level }),
+      area: t.field({ type: PermissionAreaEnum, resolve: (row) => row.area }),
+      level: t.field({ type: AccessLevelEnum, resolve: (row) => row.level }),
       export: t.exposeBoolean('export'),
     }),
   });
@@ -158,8 +160,8 @@ const AccountRolesType = builder
 
 const AreaPermissionInput = builder.inputType('AreaPermissionInput', {
   fields: (t) => ({
-    area: t.field({ type: AreaEnum, required: true }),
-    level: t.field({ type: LevelEnum, required: true }),
+    area: t.field({ type: PermissionAreaEnum, required: true }),
+    level: t.field({ type: AccessLevelEnum, required: true }),
     export: t.boolean({ required: true }),
   }),
 });

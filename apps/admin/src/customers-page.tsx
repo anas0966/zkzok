@@ -41,7 +41,8 @@ import {
 import { CUSTOMER_SORTS, readCustomerListSearch, type CustomerListSearch } from './search.ts';
 import { FilterSelect } from './filter-select.tsx';
 import { loadCustomersCatalog, loadOrdersCatalog, type CustomersCatalog } from './messages.ts';
-import { ListPageNav, ListSearchField, useSearchedText } from './orders-page.tsx';
+import { ListSearchField, useSearchedText } from './list-search.tsx';
+import { ListPageNav } from './orders-page.tsx';
 import { readStoreIdParam } from './store-route.ts';
 
 /**

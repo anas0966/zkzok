@@ -46,6 +46,7 @@ const STORE_NAVIGATION = [
   { section: 'inventory', icon: 'box', label: 'admin.nav.inventory' },
   { section: 'customers', icon: 'users', label: 'admin.nav.customers' },
   { section: 'online-store', icon: 'globe', label: 'admin.nav.onlineStore' },
+  { section: 'apps', icon: 'blocks', label: 'admin.nav.apps' },
   { section: 'settings', icon: 'settings', label: 'admin.nav.settings' },
 ] as const satisfies readonly { section: string; icon: IconName; label: keyof AdminCatalog }[];
 

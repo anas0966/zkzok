@@ -198,6 +198,8 @@ function describeAuditEvent(t: Translate, locale: SupportedLocale, event: Activi
         ? t(`admin.setup.plan.name.${plan}`)
         : plan,
     email: readDetailText(details, 'email'),
+    // An app installed, removed or given new access (P5-02), by its brand name.
+    app: readDetailText(details, 'app'),
     member: readDetailText(details, 'memberName') || readDetailText(details, 'newOwnerName'),
     roles: describeStoreRoles(t, locale, details),
   });

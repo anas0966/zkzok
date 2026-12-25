@@ -532,7 +532,7 @@
       "name": "AccountSwitcher",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 59,
+      "line": 60,
       "signature": "(): React.JSX.Element | null",
       "summary": "The account switcher (top of the sidebar): the current account and its store count; with several accounts, a menu to change it.",
       "params": [],
@@ -558,7 +558,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 575,
+      "line": 577,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86 with the activity log's messages.",
       "params": [],
@@ -704,7 +704,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 391,
+      "line": 392,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page. Below 768px the sidebar and header give way to a top bar and a tab bar (Figma 213, 224b).",
       "params": [],
@@ -753,7 +753,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 193,
+      "line": 194,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -769,6 +769,36 @@
         "admin.fetchApiHealth",
         "i18n.useI18n"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.AppPage",
+      "name": "AppPage",
+      "module": "admin",
+      "file": "apps/admin/src/apps-page.tsx",
+      "line": 340,
+      "signature": "(): React.JSX.Element",
+      "summary": "An app's page with its install dialog (25).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.AppsPage",
+      "name": "AppsPage",
+      "module": "admin",
+      "file": "apps/admin/src/apps-page.tsx",
+      "line": 238,
+      "signature": "(): React.JSX.Element",
+      "summary": "The App Store (24).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -1612,6 +1642,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildStoreAppsQueryKey",
+      "name": "buildStoreAppsQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 68,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the store's apps (every apps screen reads it).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildStoreOrderQueryKey",
       "name": "buildStoreOrderQueryKey",
       "module": "admin",
@@ -1986,7 +2036,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 353,
+      "line": 367,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2894,7 +2944,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 695,
+      "line": 712,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -3154,7 +3204,7 @@
       "name": "CustomerAvatar",
       "module": "admin",
       "file": "apps/admin/src/customers-page.tsx",
-      "line": 87,
+      "line": 88,
       "signature": "({ customer, }: { readonly customer: { readonly firstName: string; readonly lastName: string }; }): React.JSX.Element",
       "summary": "A customer's avatar: their initials in a circle.",
       "params": [
@@ -3221,7 +3271,7 @@
       "name": "CustomersPage",
       "module": "admin",
       "file": "apps/admin/src/customers-page.tsx",
-      "line": 52,
+      "line": 53,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 20 with the orders' and customers' messages.",
       "params": [],
@@ -4829,7 +4879,7 @@
       "name": "formatCustomerInitials",
       "module": "admin",
       "file": "apps/admin/src/customers-page.tsx",
-      "line": 70,
+      "line": 71,
       "signature": "(customer: { readonly firstName: string; readonly lastName: string; }): string",
       "summary": "A customer's initials, for their avatar.",
       "params": [
@@ -4944,7 +4994,7 @@
       "name": "formatOrderMoney",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 84,
+      "line": 79,
       "signature": "(locale: SupportedLocale, amount: number, currency: string): string",
       "summary": "Formats an order's amount in its currency.",
       "params": [
@@ -4978,7 +5028,7 @@
       "name": "formatOrderTime",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 99,
+      "line": 94,
       "signature": "(locale: SupportedLocale, value: string | Date): string",
       "summary": "Formats when an order was placed, in the admin's language: day, month and time.",
       "params": [
@@ -5199,6 +5249,21 @@
       "calls": [
         "admin.requestGraphql"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.InstalledAppsPage",
+      "name": "InstalledAppsPage",
+      "module": "admin",
+      "file": "apps/admin/src/apps-page.tsx",
+      "line": 536,
+      "signature": "(): React.JSX.Element",
+      "summary": "The installed apps (108).",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -5483,7 +5548,7 @@
       "name": "ListPageNav",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 214,
+      "line": 146,
       "signature": "({ label, page, pages, onPage, }: { readonly label: string; readonly page: number; readonly pages: number; readonly onPage: (page: number) => void; }): React.JSX.Element | null",
       "summary": "The pages of a list (orders 14, returns 59): \"Page N of M\" with previous and next, shown when there is more than one page.",
       "params": [
@@ -5537,8 +5602,8 @@
       "id": "admin.ListSearchField",
       "name": "ListSearchField",
       "module": "admin",
-      "file": "apps/admin/src/orders-page.tsx",
-      "line": 171,
+      "file": "apps/admin/src/list-search.tsx",
+      "line": 44,
       "signature": "({ label, placeholder, value, onChange, }: { readonly label: string; readonly placeholder: string; readonly value: string; readonly onChange: (value: string) => void; }): React.JSX.Element",
       "summary": "A list's search box (orders 14, customers 20): a search field with its icon.",
       "params": [
@@ -5641,7 +5706,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 179,
+      "line": 198,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -5666,7 +5731,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 29,
+      "line": 30,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -5687,11 +5752,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.loadAppsCatalog",
+      "name": "loadAppsCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 143,
+      "signature": "(locale: SupportedLocale): Promise<typeof appsEn>",
+      "summary": "Loads one language's apps messages, with the screens' route (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadNotificationsCatalog",
+          "reason": "the notifications'."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.loadCustomersCatalog",
       "name": "loadCustomersCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 197,
+      "line": 216,
       "signature": "(locale: SupportedLocale): Promise<typeof customersEn>",
       "summary": "Loads one language's customers messages, with their routes (not the first page).",
       "params": [
@@ -5716,7 +5806,7 @@
       "name": "loadDomainsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 104,
+      "line": 105,
       "signature": "(locale: SupportedLocale): Promise<typeof domainsEn>",
       "summary": "Loads one language's domains messages, with the screen's route (not the first page).",
       "params": [
@@ -5771,7 +5861,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 66,
+      "line": 67,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -5796,7 +5886,7 @@
       "name": "loadNotificationsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 122,
+      "line": 123,
       "signature": "(locale: SupportedLocale): Promise<typeof notificationsEn>",
       "summary": "Loads one language's notifications messages, with the screen's route (not the first page).",
       "params": [
@@ -5821,7 +5911,7 @@
       "name": "loadOnlineStoreCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 84,
+      "line": 85,
       "signature": "(locale: SupportedLocale): Promise<typeof onlineStoreEn>",
       "summary": "Loads one language's online store messages, with its routes (not the first page).",
       "params": [
@@ -5846,7 +5936,7 @@
       "name": "loadOrdersCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 160,
+      "line": 179,
       "signature": "(locale: SupportedLocale): Promise<typeof ordersEn>",
       "summary": "Loads one language's orders messages, with their routes (not the first page).",
       "params": [
@@ -5871,7 +5961,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 48,
+      "line": 49,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -5896,7 +5986,7 @@
       "name": "loadSalesCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 142,
+      "line": 161,
       "signature": "(locale: SupportedLocale): Promise<typeof salesEn>",
       "summary": "Loads one language's sales settings messages, with their routes (not the first page).",
       "params": [
@@ -6451,7 +6541,7 @@
       "name": "OrderBadges",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 115,
+      "line": 110,
       "signature": "({ order, }: { readonly order: Pick<OrderListRow, 'paymentStatus' | 'status' | 'fulfillmentStatus'>; }): React.JSX.Element",
       "summary": "An order's payment and status badges.",
       "params": [
@@ -6581,7 +6671,7 @@
       "name": "OrdersPage",
       "module": "admin",
       "file": "apps/admin/src/orders-page.tsx",
-      "line": 260,
+      "line": 192,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 14 with the orders' messages.",
       "params": [],
@@ -7753,6 +7843,35 @@
       "calledBy": []
     },
     {
+      "id": "admin.readRouteParam",
+      "name": "readRouteParam",
+      "module": "admin",
+      "file": "apps/admin/src/store-route.ts",
+      "line": 47,
+      "signature": "(params: unknown, name: string): string",
+      "summary": "Reads one parameter of the route (`appId` of `/s/$storeId/apps/$appId`, P5-02).",
+      "params": [
+        {
+          "name": "params",
+          "description": "The route's parameters."
+        },
+        {
+          "name": "name",
+          "description": "The parameter's name."
+        }
+      ],
+      "returns": "Its value (empty when missing, which the screens read as \"not found\").",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreIdParam",
+          "reason": "the store's id, which every store screen reads."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readSaveError",
       "name": "readSaveError",
       "module": "admin",
@@ -8014,7 +8133,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 588,
+      "line": 590,
       "signature": "(): React.JSX.Element",
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
@@ -8521,6 +8640,7 @@
         "admin.requestSenderDomainCheck",
         "admin.requestShippingZones",
         "admin.requestStoreAlertPreferences",
+        "admin.requestStoreApps",
         "admin.requestStoreCartCheckouts",
         "admin.requestStoreCartRecovery",
         "admin.requestStoreCustomer",
@@ -8555,6 +8675,9 @@
         "admin.sendTeamInvitation",
         "admin.sortStoreLocationLinks",
         "admin.startImportJob",
+        "admin.submitAppAccessApproval",
+        "admin.submitAppInstall",
+        "admin.submitAppUninstall",
         "admin.submitCartReminder",
         "admin.submitCheckoutSettings",
         "admin.submitCustomerAddress",
@@ -8762,6 +8885,28 @@
         }
       ],
       "returns": "The alerts.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreApps",
+      "name": "requestStoreApps",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 78,
+      "signature": "(storeId: string): Promise<StoreAppEntry[]>",
+      "summary": "Reads the App Store's apps with their installation in the store (24, 25, 108).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Every app, in the catalog's order.",
       "throws": [],
       "see": [],
       "calls": [
@@ -10953,6 +11098,88 @@
       "see": [],
       "calls": [
         "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitAppAccessApproval",
+      "name": "submitAppAccessApproval",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 116,
+      "signature": "(storeId: string, appId: string): Promise<string>",
+      "summary": "Approves what an installed app asks for now (108).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The app's id.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitAppInstall",
+      "name": "submitAppInstall",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 90,
+      "signature": "(storeId: string, appId: string, planId: string): Promise<string>",
+      "summary": "Installs an app on one of its plans, approving what it asks for now (25).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        },
+        {
+          "name": "planId",
+          "description": "The plan."
+        }
+      ],
+      "returns": "The app's id.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitAppUninstall",
+      "name": "submitAppUninstall",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 105,
+      "signature": "(storeId: string, appId: string): Promise<string>",
+      "summary": "Removes an app from the store (108).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The app's id.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
       ],
       "calledBy": []
     },
@@ -13213,8 +13440,8 @@
       "id": "admin.useSearchedText",
       "name": "useSearchedText",
       "module": "admin",
-      "file": "apps/admin/src/orders-page.tsx",
-      "line": 148,
+      "file": "apps/admin/src/list-search.tsx",
+      "line": 21,
       "signature": "(current: string | undefined, onSettled: (text: string | undefined) => void): [string, (text: string) => void]",
       "summary": "The text typed in a list's search box (orders 14, customers 20): once typing rests, a change is handed on (to the address's search).",
       "params": [
@@ -14486,6 +14713,241 @@
       "calledBy": []
     },
     {
+      "id": "apps.addStoreApp",
+      "name": "addStoreApp",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/installs.ts",
+      "line": 131,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string, planId: string): Promise<StoreAppInstallation>",
+      "summary": "Installs an app in the store on one of its plans, approving what it asks for now (screen 25's dialog).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who installs (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        },
+        {
+          "name": "planId",
+          "description": "One of its plans."
+        }
+      ],
+      "returns": "The installation.",
+      "throws": [
+        "AppError `NOT_FOUND` (app), `VALIDATION` (plan), `ALREADY_INSTALLED`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "apps.findAppListing",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "apps.registerAppsGraphql"
+      ]
+    },
+    {
+      "id": "apps.approveStoreAppAccess",
+      "name": "approveStoreAppAccess",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/installs.ts",
+      "line": 189,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>",
+      "summary": "Approves what an installed app asks for now (screen 108's \"Review permissions\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who approves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The installation, nothing missing.",
+      "throws": [
+        "AppError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "apps.findAppListing",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "apps.registerAppsGraphql"
+      ]
+    },
+    {
+      "id": "apps.findAppListing",
+      "name": "findAppListing",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/catalog.ts",
+      "line": 69,
+      "signature": "(appId: string): AppListing | undefined",
+      "summary": "Finds an app in the catalog.",
+      "params": [
+        {
+          "name": "appId",
+          "description": "The app's id."
+        }
+      ],
+      "returns": "The listing, or `undefined` for an unknown id.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "apps.addStoreApp",
+        "apps.approveStoreAppAccess",
+        "apps.registerAppsGraphql"
+      ]
+    },
+    {
+      "id": "apps.listMissingAppAccess",
+      "name": "listMissingAppAccess",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/catalog.ts",
+      "line": 82,
+      "signature": "(asked: readonly AppAccess[], granted: readonly AppAccess[]): AppAccess[]",
+      "summary": "Lists what an app asks for that the store has not approved: an area it has no grant on, or a change where only reading was approved (screen 108's \"Updated permissions\").",
+      "params": [
+        {
+          "name": "asked",
+          "description": "What the app asks for now."
+        },
+        {
+          "name": "granted",
+          "description": "What the owner approved."
+        }
+      ],
+      "returns": "The requests not covered, in the app's order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "hasAccess",
+          "reason": "the same comparison as members' grants."
+        }
+      ],
+      "calls": [
+        "permissions.hasAccess"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "apps.listStoreApps",
+      "name": "listStoreApps",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/installs.ts",
+      "line": 105,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreAppRecord[]>",
+      "summary": "Lists the catalog with each app's installation in the store (screens 24 and 108).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Every app, in the catalog's order.",
+      "throws": [
+        "AppError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "apps.registerAppsGraphql"
+      ]
+    },
+    {
+      "id": "apps.registerAppsGraphql",
+      "name": "registerAppsGraphql",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/graphql.ts",
+      "line": 96,
+      "signature": "(): void",
+      "summary": "Adds the apps query and mutations to the schema.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "apps.addStoreApp",
+        "apps.approveStoreAppAccess",
+        "apps.findAppListing",
+        "apps.listStoreApps",
+        "apps.removeStoreApp",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "apps.removeStoreApp",
+      "name": "removeStoreApp",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/installs.ts",
+      "line": 165,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>",
+      "summary": "Removes an app from the store: it keeps no access. Installing it again asks afresh.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who removes it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The removed installation, for the audit log.",
+      "throws": [
+        "AppError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "apps.registerAppsGraphql"
+      ]
+    },
+    {
       "id": "audit.buildAuditNameList",
       "name": "buildAuditNameList",
       "module": "audit",
@@ -14576,7 +15038,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 133,
+      "line": 136,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -19355,7 +19817,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 53,
+      "line": 54,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -19369,6 +19831,7 @@
       ],
       "calls": [
         "accounts.registerAccountGraphql",
+        "apps.registerAppsGraphql",
         "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
         "checkout.registerCheckoutGraphql",
@@ -19843,6 +20306,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "apps.registerAppsGraphql",
         "cart.registerCartGraphql",
         "checkout.registerCheckoutGraphql",
         "checkout.registerTaxGraphql",
@@ -19882,6 +20346,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "apps.registerAppsGraphql",
         "audit.runAccountAudited",
         "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
@@ -21671,6 +22136,10 @@
         "accounts.listUserAccounts",
         "accounts.removeAccountMember",
         "accounts.setAccountMemberRole",
+        "apps.addStoreApp",
+        "apps.approveStoreAppAccess",
+        "apps.listStoreApps",
+        "apps.removeStoreApp",
         "audit.listAuditEvents",
         "audit.recordAuditEvent",
         "cart.addCartLine",
@@ -35724,7 +36193,7 @@
       "name": "applyViewerContactLimit",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 91,
+      "line": 93,
       "signature": "(context: GraphqlContext, storeId: string, contact: T): Promise<T>",
       "summary": "Masks a customer's contact for the member asking when their role hides it: the admin's order, return, customer and checkout fields resolve their phone and email through it, so every query and action answers the same way.",
       "params": [
@@ -36088,6 +36557,7 @@
         "admin.useCatalogStoreAccess",
         "admin.useInventoryAccount",
         "admin.useOnlineStoreAccess",
+        "apps.listMissingAppAccess",
         "notifications.listMemberAlertPreferences",
         "permissions.checkRoleGrantable",
         "permissions.resolveStoreAreaReach",
@@ -36122,7 +36592,7 @@
       "name": "isViewerContactHidden",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 70,
+      "line": 72,
       "signature": "(context: GraphqlContext, storeId: string): Promise<boolean>",
       "summary": "Whether the member asking sees a store's customers' phone and email masked: their role's \"hide customer contact\" limit, never the owner (P4-11). Read from the request's access, answered once per store. Masked when no access answer is found.",
       "params": [
@@ -36257,7 +36727,7 @@
       "name": "listAreaPermissions",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 103,
+      "line": 105,
       "signature": "(permissions: PermissionSet): (AreaGrant & { area: PermissionArea })[]",
       "summary": "Lists a permission set as matrix rows, in the catalog's order.",
       "params": [
@@ -36354,7 +36824,7 @@
       "name": "registerPermissionGraphql",
       "module": "permissions",
       "file": "packages/core/src/modules/permissions/graphql.ts",
-      "line": 299,
+      "line": 301,
       "signature": "(): readonly string[]",
       "summary": "Marks the permissions module's GraphQL types as registered (importing this file adds them).",
       "params": [],
@@ -41622,6 +42092,7 @@
         "stores.readStoreAuditTarget"
       ],
       "calledBy": [
+        "apps.registerAppsGraphql",
         "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
         "catalog.registerProductLocalizationGraphql",
@@ -44344,6 +44815,12 @@
       "permissions",
       "team"
     ],
+    "apps": [
+      "core",
+      "db",
+      "permissions",
+      "stores"
+    ],
     "audit": [
       "accounts",
       "core",
@@ -44379,6 +44856,7 @@
     "config": [],
     "core": [
       "accounts",
+      "apps",
       "cart",
       "catalog",
       "checkout",

@@ -6,6 +6,7 @@
 import type { SupportedLocale } from '@zkzok/i18n/locales';
 import type sharedEn from '@zkzok/i18n/messages/en.json';
 import type activityEn from '../messages/activity/en.json';
+import type appsEn from '../messages/apps/en.json';
 import type adminEn from '../messages/en.json';
 import type inventoryEn from '../messages/inventory/en.json';
 import type onlineStoreEn from '../messages/online-store/en.json';
@@ -126,6 +127,24 @@ export async function loadNotificationsCatalog(
     locale === 'ar'
       ? await import('../messages/notifications/ar.json')
       : await import('../messages/notifications/en.json');
+  return messages.default;
+}
+
+/** The apps screens' keys (screens 24, 25 and 108, P5-02), on top of the admin's. */
+export type AppsCatalog = AdminCatalog & typeof appsEn;
+
+/**
+ * Loads one language's apps messages, with the screens' route (not the first page).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadNotificationsCatalog - the notifications'.
+ */
+export async function loadAppsCatalog(locale: SupportedLocale): Promise<typeof appsEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/apps/ar.json')
+      : await import('../messages/apps/en.json');
   return messages.default;
 }
 

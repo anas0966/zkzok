@@ -43,7 +43,9 @@ export {
   type StoreAreaScope,
 } from './service.ts';
 export {
+  AccessLevelEnum,
   AreaPermissionType,
+  PermissionAreaEnum,
   applyViewerContactLimit,
   isViewerContactHidden,
   RoleTemplateEnum,

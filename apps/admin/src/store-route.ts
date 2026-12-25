@@ -35,3 +35,16 @@ export function useDebouncedValue(value: string, delay: number): string {
   }, [value, delay]);
   return settled;
 }
+
+/**
+ * Reads one parameter of the route (`appId` of `/s/$storeId/apps/$appId`, P5-02).
+ *
+ * @param params - The route's parameters.
+ * @param name - The parameter's name.
+ * @returns Its value (empty when missing, which the screens read as "not found").
+ * @see readStoreIdParam - the store's id, which every store screen reads.
+ */
+export function readRouteParam(params: unknown, name: string): string {
+  const value = (params as Record<string, unknown> | null)?.[name];
+  return typeof value === 'string' ? value : '';
+}

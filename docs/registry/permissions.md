@@ -29,7 +29,7 @@ Masks a customer's contact for the member asking when their role hides it: the a
 applyViewerContactLimit(context: GraphqlContext, storeId: string, contact: T): Promise<T>
 ```
 
-- **File:** `packages/core/src/modules/permissions/graphql.ts:91`
+- **File:** `packages/core/src/modules/permissions/graphql.ts:93`
 - **Param `context`:** The request.
 - **Param `storeId`:** The store the record belongs to.
 - **Param `contact`:** The record, or its address.
@@ -193,7 +193,7 @@ hasAccess(grant: AreaGrant | undefined, required: RequiredAccess): boolean
 - **Param `required`:** What the field needs.
 - **Returns:** True when allowed.
 - **Calls:** —
-- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.describeSharedWarehouseAccess`](admin.md#describesharedwarehouseaccess), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`admin.useInventoryAccount`](admin.md#useinventoryaccount), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
+- **Called by:** [`admin.AdminShell`](admin.md#adminshell), [`admin.MorePage`](admin.md#morepage), [`admin.StoresPage`](admin.md#storespage), [`admin.SubscriptionsPage`](admin.md#subscriptionspage), [`admin.TeamPage`](admin.md#teampage), [`admin.describeSharedWarehouseAccess`](admin.md#describesharedwarehouseaccess), [`admin.useCatalogStoreAccess`](admin.md#usecatalogstoreaccess), [`admin.useInventoryAccount`](admin.md#useinventoryaccount), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess), [`apps.listMissingAppAccess`](apps.md#listmissingappaccess), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`permissions.checkRoleGrantable`](permissions.md#checkrolegrantable), [`permissions.resolveStoreAreaReach`](permissions.md#resolvestoreareareach), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope), [`team.listStoreAlertRecipients`](team.md#liststorealertrecipients)
 
 ### `isCustomerContactHidden`
 
@@ -217,7 +217,7 @@ Whether the member asking sees a store's customers' phone and email masked: thei
 isViewerContactHidden(context: GraphqlContext, storeId: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/permissions/graphql.ts:70`
+- **File:** `packages/core/src/modules/permissions/graphql.ts:72`
 - **Param `context`:** The request.
 - **Param `storeId`:** The store.
 - **Returns:** Whether to mask.
@@ -283,7 +283,7 @@ Lists a permission set as matrix rows, in the catalog's order.
 listAreaPermissions(permissions: PermissionSet): (AreaGrant & { area: PermissionArea })[]
 ```
 
-- **File:** `packages/core/src/modules/permissions/graphql.ts:103`
+- **File:** `packages/core/src/modules/permissions/graphql.ts:105`
 - **Param `permissions`:** The set.
 - **Returns:** One row per area.
 - **Calls:** —
@@ -341,7 +341,7 @@ Marks the permissions module's GraphQL types as registered (importing this file 
 registerPermissionGraphql(): readonly string[]
 ```
 
-- **File:** `packages/core/src/modules/permissions/graphql.ts:299`
+- **File:** `packages/core/src/modules/permissions/graphql.ts:301`
 - **Returns:** The root fields it adds.
 - **Calls:** —
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

@@ -10,6 +10,8 @@ import sharedAr from '@zkzok/i18n/messages/ar.json' with { type: 'json' };
 import sharedEn from '@zkzok/i18n/messages/en.json' with { type: 'json' };
 import activityAr from '../messages/activity/ar.json' with { type: 'json' };
 import activityEn from '../messages/activity/en.json' with { type: 'json' };
+import appsAr from '../messages/apps/ar.json' with { type: 'json' };
+import appsEn from '../messages/apps/en.json' with { type: 'json' };
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
 import inventoryAr from '../messages/inventory/ar.json' with { type: 'json' };
@@ -43,6 +45,7 @@ export const TEXT = {
     ...ordersAr,
     ...customersAr,
     ...notificationsAr,
+    ...appsAr,
   },
   en: {
     ...sharedEn,
@@ -56,6 +59,7 @@ export const TEXT = {
     ...ordersEn,
     ...customersEn,
     ...notificationsEn,
+    ...appsEn,
   },
 } as const;
 

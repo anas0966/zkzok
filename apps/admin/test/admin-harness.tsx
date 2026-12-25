@@ -11,6 +11,7 @@ import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
 import { answerSalesGraphql } from './fake-sales.ts';
 import { answerAbandonedGraphql } from './fake-abandoned.ts';
+import { answerAppsGraphql } from './fake-apps.ts';
 import { answerCustomersGraphql } from './fake-customers.ts';
 import { answerNotificationsGraphql } from './fake-notifications.ts';
 import { answerOrdersGraphql } from './fake-orders.ts';
@@ -91,6 +92,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
   // The abandoned checkouts screen (P4-10b), against the fake checkouts.
   const abandoned = answerAbandonedGraphql(query, variables);
   if (abandoned) return abandoned;
+  // The apps screens (P5-02), against the fake App Store.
+  const apps = answerAppsGraphql(query, variables);
+  if (apps) return apps;
   // Fulfilment, returns and refunds (P4-07c), on the fake orders.
   const returns = answerReturnsGraphql(query, variables);
   if (returns) return returns;

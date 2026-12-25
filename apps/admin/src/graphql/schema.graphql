@@ -54,6 +54,46 @@ enum AdjustmentReason {
   theft
 }
 
+"""
+One thing an app asks of a store: an area of its data, read or changed.
+"""
+type AppAccess {
+  area: PermissionArea!
+  level: AccessLevel!
+}
+
+enum AppCategory {
+  payments
+  shipping
+}
+
+"""An app installed in the store, with the access its owner approved."""
+type AppInstallation {
+  accessApprovedAt: DateTime
+  appId: ID!
+  grantedAccess: [AppAccess!]!
+  installedAt: DateTime!
+
+  """What the app asks for now beyond the approval (screen 108)."""
+  missingAccess: [AppAccess!]!
+  planId: ID!
+}
+
+"""An app of the App Store (screen 24); its descriptions are the admin’s."""
+type AppListing {
+  access: [AppAccess!]!
+  category: AppCategory!
+  id: ID!
+  name: String!
+  plans: [AppPlan!]!
+}
+
+"""A plan of an app, priced on the store’s bill."""
+type AppPlan {
+  id: ID!
+  monthlyPriceUsd: Float!
+}
+
 type AreaPermission {
   area: PermissionArea!
   export: Boolean!
@@ -1101,6 +1141,9 @@ type Mutation {
   """
   adjustInventory(input: InventoryAdjustmentInput!, storeId: ID!): InventoryLevel!
 
+  """Approves what an installed app asks for now (108)."""
+  approveAppAccess(appId: ID!, storeId: ID!): AppInstallation!
+
   """Approves a refund awaiting approval (a member without a refund limit)."""
   approveOrderRefund(orderId: ID!, partId: ID!, storeId: ID!): StoreOrder!
 
@@ -1218,6 +1261,11 @@ type Mutation {
   Imports a CSV’s rows (up to 1,000): new paths added, known ones updated. Recorded in the activity log.
   """
   importRedirects(rows: [RedirectInput!]!, storeId: ID!): RedirectImportReport!
+
+  """
+  Installs an app on one of its plans, approving what it asks for now (25).
+  """
+  installApp(appId: ID!, planId: ID!, storeId: ID!): AppInstallation!
   inviteTeamMember(accountId: ID!, input: InviteTeamMemberInput!): TeamInvitation!
   linkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
 
@@ -1338,6 +1386,9 @@ type Mutation {
   """Starts a previewed import as a background job."""
   startProductImport(id: ID!, storeId: ID!): ProductImport!
   transferAccountOwnership(accountId: ID!, confirmation: String!, newOwnerUserId: ID!): Boolean!
+
+  """Removes an app from the store; answers its id."""
+  uninstallApp(appId: ID!, storeId: ID!): ID!
   unlinkStoreLocation(locationId: ID!, storeId: ID!): [StoreLocation!]!
   updateCollection(id: ID!, input: CollectionInput!, storeId: ID!): Collection!
 
@@ -1979,6 +2030,9 @@ type Query {
   """The store’s alerts for the member asking."""
   storeAlertPreferences(storeId: ID!): [MemberAlertPreference!]!
 
+  """The App Store’s apps with their installation in the store (24, 108)."""
+  storeApps(storeId: ID!): [StoreApp!]!
+
   """A page of the store’s started checkouts (screen 63)."""
   storeCartCheckouts(page: Int, storeId: ID!): StoreCartCheckoutPage!
 
@@ -2407,6 +2461,12 @@ type Store {
   storefrontUrl: String!
   subdomain: String!
   trialEndsAt: DateTime
+}
+
+"""An app of the catalog with its installation in the store, if any."""
+type StoreApp {
+  installation: AppInstallation
+  listing: AppListing!
 }
 
 """A checkout a shopper started with a contact and left (screen 63)."""

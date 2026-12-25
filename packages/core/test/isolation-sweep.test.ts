@@ -43,6 +43,7 @@ import {
 } from '../src/modules/inventory/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { sendNotification } from '../src/modules/notifications/index.ts';
+import { addStoreApp } from '../src/modules/apps/index.ts';
 import { saveShippingZone } from '../src/modules/shipping/index.ts';
 import {
   cartCheckouts,
@@ -349,6 +350,8 @@ beforeAll(async () => {
     items: [{ title: { ar: 'من نحن' }, link: { type: 'page', id: page.id } }],
   });
   target.menuId = menu.id;
+  // An app (P5-02): store_apps.
+  await addStoreApp(client, tenantA.person.userId, storeId, 'dhl', 'free');
   // A redirect with a visit, preferences and a password (P3-06d): store_redirects,
   // store_redirect_hits, store_preferences and store_access.
   const redirect = await createRedirect(client, tenantA.person.userId, storeId, {
@@ -845,6 +848,7 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   saveStoreTaxSettings: () =>
     `mutation { saveStoreTaxSettings(storeId: "${a.storeId}", input: { pricesIncludeTax: false }) { pricesIncludeTax } }`,
   storeShippingZones: () => `{ storeShippingZones(storeId: "${a.storeId}") { id } }`,
+  storeApps: () => `{ storeApps(storeId: "${a.storeId}") { listing { id } } }`,
   storeOrders: () => `{ storeOrders(storeId: "${a.storeId}") { total } }`,
   storeOrder: () => `{ storeOrder(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
   storeReturns: () => `{ storeReturns(storeId: "${a.storeId}") { page } }`,
@@ -915,6 +919,11 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { updateShippingZoneCod(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}", input: { codEnabled: true, codFee: 1 }) { id } }`,
   deleteShippingZone: () =>
     `mutation { deleteShippingZone(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}") }`,
+  installApp: () =>
+    `mutation { installApp(storeId: "${a.storeId}", appId: "smsa", planId: "free") { appId } }`,
+  uninstallApp: () => `mutation { uninstallApp(storeId: "${a.storeId}", appId: "dhl") }`,
+  approveAppAccess: () =>
+    `mutation { approveAppAccess(storeId: "${a.storeId}", appId: "dhl") { appId } }`,
   saveStorePaymentSettings: () =>
     `mutation { saveStorePaymentSettings(storeId: "${a.storeId}", input: { codEnabled: false }) { codEnabled } }`,
   saveStoreCheckoutSettings: () =>
