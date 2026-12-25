@@ -188,5 +188,19 @@
   "sales.taxes.calculation.pricesIncludeTaxHint": "Shown as “Incl. {tax}” at checkout",
   "sales.taxes.calculation.defaultTax": "tax",
   "sales.taxes.calculation.chargeTaxOnShipping": "Charge tax on shipping",
-  "sales.taxes.calculation.saved": "Tax calculation saved."
+  "sales.taxes.calculation.saved": "Tax calculation saved.",
+  "sales.verification.title": "Business verification",
+  "sales.verification.status.draft": "Not verified",
+  "sales.verification.status.submitted": "In review",
+  "sales.verification.status.inReview": "In review",
+  "sales.verification.status.actionNeeded": "Action needed",
+  "sales.verification.status.verified": "Verified",
+  "sales.verification.status.rejected": "Not approved",
+  "sales.verification.body.draft": "Verify your business to install payment apps and remove the limit of {limit} orders a month.",
+  "sales.verification.body.review": "We’re reviewing your business. Payment apps unlock once it’s approved.",
+  "sales.verification.body.actionNeeded": "The review needs something from you.",
+  "sales.verification.body.verified": "Your business is verified. You can install payment apps.",
+  "sales.verification.body.rejected": "Your verification wasn’t approved. See why.",
+  "sales.verification.open": "Verify your business",
+  "sales.verification.view": "View verification"
 }

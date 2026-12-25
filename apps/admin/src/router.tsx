@@ -29,6 +29,7 @@ import {
   loadCustomersCatalog,
   loadOrdersCatalog,
   loadSalesCatalog,
+  loadVerificationCatalog,
   loadProductCatalog,
 } from './messages.ts';
 import {
@@ -165,6 +166,10 @@ const MenusPage = lazyRouteComponent(
 const PaymentsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadSalesCatalog, import('./payments-page.tsx')),
   'PaymentsPage',
+);
+const VerificationPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadVerificationCatalog, import('./verification-page.tsx')),
+  'VerificationPage',
 );
 const CheckoutSettingsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadSalesCatalog, import('./checkout-settings-page.tsx')),
@@ -655,6 +660,7 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('settings/locations', StoreLocationsPage),
       // Its domains (P3-08b, screen 46).
       createStoreSectionRoute('settings/payments', PaymentsPage),
+      createStoreSectionRoute('settings/verification', VerificationPage),
       createStoreSectionRoute('settings/checkout', CheckoutSettingsPage),
       createStoreSectionRoute('settings/shipping', ShippingPage),
       createStoreSectionRoute('settings/taxes', TaxesPage),

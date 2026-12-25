@@ -15,6 +15,7 @@ import type notificationsEn from '../messages/notifications/en.json';
 import type customersEn from '../messages/customers/en.json';
 import type ordersEn from '../messages/orders/en.json';
 import type salesEn from '../messages/sales/en.json';
+import type verificationEn from '../messages/verification/en.json';
 import type productsEn from '../messages/products/en.json';
 
 /** Every key the admin can translate; English is the reference. */
@@ -145,6 +146,26 @@ export async function loadAppsCatalog(locale: SupportedLocale): Promise<typeof a
     locale === 'ar'
       ? await import('../messages/apps/ar.json')
       : await import('../messages/apps/en.json');
+  return messages.default;
+}
+
+/** The verification screens' keys (screens 150–158, P5-03b), on top of the admin's. */
+export type VerificationCatalog = AdminCatalog & typeof verificationEn;
+
+/**
+ * Loads one language's verification messages, with the screens' routes (not the first page).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadSalesCatalog - the payments screen's, which links here.
+ */
+export async function loadVerificationCatalog(
+  locale: SupportedLocale,
+): Promise<typeof verificationEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/verification/ar.json')
+      : await import('../messages/verification/en.json');
   return messages.default;
 }
 

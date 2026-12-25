@@ -1736,6 +1736,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildVerificationQueryKey",
+      "name": "buildVerificationQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 73,
+      "signature": "(storeId: string, part: 'verification' | 'usage'): unknown[]",
+      "summary": "The query key of the store's verification and of its order usage.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "part",
+          "description": "`verification` or `usage`."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.BulkVisibilityBar",
       "name": "BulkVisibilityBar",
       "module": "admin",
@@ -2036,7 +2060,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 367,
+      "line": 372,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2273,7 +2297,7 @@
       "name": "convertBankDetailsToInput",
       "module": "admin",
       "file": "apps/admin/src/payments-page.tsx",
-      "line": 64,
+      "line": 67,
       "signature": "(form: BankDetailsForm, enabled: boolean): NonNullable<PaymentSettingsInput['bankTransfer']>",
       "summary": "Turns the bank details form into the save's bank transfer part: an empty IBAN keeps the saved one, an empty alias removes it.",
       "params": [
@@ -2944,7 +2968,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 712,
+      "line": 718,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -5702,11 +5726,35 @@
       "calledBy": []
     },
     {
+      "id": "admin.listVerificationStepStates",
+      "name": "listVerificationStepStates",
+      "module": "admin",
+      "file": "apps/admin/src/verification-page.tsx",
+      "line": 67,
+      "signature": "(missing: readonly string[], sent: boolean): { readonly step: VerificationStep; readonly done: boolean }[]",
+      "summary": "Tells which of the wizard's steps are done, from what a submission still lacks (`missing`: `business`, `owners`, `identity`, `documents.<kind>`, `bank`). The review step is done once nothing is missing and the verification was sent.",
+      "params": [
+        {
+          "name": "missing",
+          "description": "What is missing."
+        },
+        {
+          "name": "sent",
+          "description": "Whether the verification was sent."
+        }
+      ],
+      "returns": "Each step with whether it is done.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.loadActivityCatalog",
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 198,
+      "line": 219,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -5731,7 +5779,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 30,
+      "line": 31,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -5756,7 +5804,7 @@
       "name": "loadAppsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 143,
+      "line": 144,
       "signature": "(locale: SupportedLocale): Promise<typeof appsEn>",
       "summary": "Loads one language's apps messages, with the screens' route (not the first page).",
       "params": [
@@ -5781,7 +5829,7 @@
       "name": "loadCustomersCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 216,
+      "line": 237,
       "signature": "(locale: SupportedLocale): Promise<typeof customersEn>",
       "summary": "Loads one language's customers messages, with their routes (not the first page).",
       "params": [
@@ -5806,7 +5854,7 @@
       "name": "loadDomainsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 105,
+      "line": 106,
       "signature": "(locale: SupportedLocale): Promise<typeof domainsEn>",
       "summary": "Loads one language's domains messages, with the screen's route (not the first page).",
       "params": [
@@ -5861,7 +5909,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 67,
+      "line": 68,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -5886,7 +5934,7 @@
       "name": "loadNotificationsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 123,
+      "line": 124,
       "signature": "(locale: SupportedLocale): Promise<typeof notificationsEn>",
       "summary": "Loads one language's notifications messages, with the screen's route (not the first page).",
       "params": [
@@ -5911,7 +5959,7 @@
       "name": "loadOnlineStoreCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 85,
+      "line": 86,
       "signature": "(locale: SupportedLocale): Promise<typeof onlineStoreEn>",
       "summary": "Loads one language's online store messages, with its routes (not the first page).",
       "params": [
@@ -5936,7 +5984,7 @@
       "name": "loadOrdersCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 179,
+      "line": 200,
       "signature": "(locale: SupportedLocale): Promise<typeof ordersEn>",
       "summary": "Loads one language's orders messages, with their routes (not the first page).",
       "params": [
@@ -5961,7 +6009,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 49,
+      "line": 50,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -5986,7 +6034,7 @@
       "name": "loadSalesCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 161,
+      "line": 182,
       "signature": "(locale: SupportedLocale): Promise<typeof salesEn>",
       "summary": "Loads one language's sales settings messages, with their routes (not the first page).",
       "params": [
@@ -6001,6 +6049,31 @@
         {
           "target": "loadDomainsCatalog",
           "reason": "the domains'."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.loadVerificationCatalog",
+      "name": "loadVerificationCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 162,
+      "signature": "(locale: SupportedLocale): Promise<typeof verificationEn>",
+      "summary": "Loads one language's verification messages, with the screens' routes (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadSalesCatalog",
+          "reason": "the payments screen's, which links here."
         }
       ],
       "calls": [],
@@ -6889,7 +6962,7 @@
       "name": "PaymentsPage",
       "module": "admin",
       "file": "apps/admin/src/payments-page.tsx",
-      "line": 101,
+      "line": 104,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 40 with its messages.",
       "params": [],
@@ -8649,11 +8722,13 @@
         "admin.requestStoreMessagePreview",
         "admin.requestStoreMessageSettings",
         "admin.requestStoreOrder",
+        "admin.requestStoreOrderUsage",
         "admin.requestStoreOrders",
         "admin.requestStorePreferences",
         "admin.requestStoreReturn",
         "admin.requestStoreReturns",
         "admin.requestStoreTaxes",
+        "admin.requestStoreVerification",
         "admin.requestThemeDraft",
         "admin.requestThemeVersions",
         "admin.resendTeamInvitation",
@@ -8713,6 +8788,7 @@
         "admin.submitTaxRegionDeletion",
         "admin.submitTaxSettings",
         "admin.submitTransfer",
+        "admin.submitVerificationDocument",
         "admin.transferOwnership",
         "admin.updateAccountRole",
         "admin.updateCollectionsPublished",
@@ -9143,6 +9219,28 @@
       ]
     },
     {
+      "id": "admin.requestStoreOrderUsage",
+      "name": "requestStoreOrderUsage",
+      "module": "admin",
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 96,
+      "signature": "(storeId: string): Promise<StoreOrderUsageRecord>",
+      "summary": "Reads the month's orders against the limit (needs orders: view).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The count and the limit (`null` for none).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestStorePreferences",
       "name": "requestStorePreferences",
       "module": "admin",
@@ -9237,6 +9335,28 @@
         }
       ],
       "returns": "The regions and settings.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestStoreVerification",
+      "name": "requestStoreVerification",
+      "module": "admin",
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 86,
+      "signature": "(storeId: string): Promise<StoreVerificationRecord>",
+      "summary": "Reads the store's verification (150–158).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The verification; a draft before the first step.",
       "throws": [],
       "see": [],
       "calls": [
@@ -10079,6 +10199,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "admin.submitVerificationDocument",
         "admin.uploadImportFile",
         "admin.uploadProductImage"
       ]
@@ -12269,6 +12390,48 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitVerificationDocument",
+      "name": "submitVerificationDocument",
+      "module": "admin",
+      "file": "apps/admin/src/verification-api.ts",
+      "line": 114,
+      "signature": "(storeId: string, kind: VerificationDocumentKind, file: File, onProgress: (share: number) => void): Promise<void>",
+      "summary": "Uploads a document: asks for a signed form, sends the file straight to private storage, then has the API check its real type and size. A replaced document of a verification that needed action goes back to review once nothing else is rejected (157).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "kind",
+          "description": "The document's kind."
+        },
+        {
+          "name": "file",
+          "description": "The file."
+        },
+        {
+          "name": "onProgress",
+          "description": "Called with the share sent, 0 to 1."
+        }
+      ],
+      "returns": "Resolves once confirmed.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` (too large), `INVALID_FILE` (not a PDF, JPEG or PNG), `LOCKED`; Error `UPLOAD_REFUSED` or `NETWORK` from storage."
+      ],
+      "see": [
+        {
+          "target": "sendFileToStorage",
+          "reason": "the upload itself."
+        }
+      ],
+      "calls": [
+        "admin.requestGraphql",
+        "admin.sendFileToStorage"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.SubscriptionsPage",
       "name": "SubscriptionsPage",
       "module": "admin",
@@ -13564,6 +13727,21 @@
         "i18n.useI18n",
         "ui.mergeClassNames"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.VerificationPage",
+      "name": "VerificationPage",
+      "module": "admin",
+      "file": "apps/admin/src/verification-page.tsx",
+      "line": 88,
+      "signature": "(): React.JSX.Element",
+      "summary": "The verification page, with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {

@@ -188,5 +188,19 @@
   "sales.taxes.calculation.pricesIncludeTaxHint": "يظهر \"شامل {tax}\" عند إتمام الشراء",
   "sales.taxes.calculation.defaultTax": "الضريبة",
   "sales.taxes.calculation.chargeTaxOnShipping": "الضريبة على الشحن",
-  "sales.taxes.calculation.saved": "حُفظ حساب الضريبة."
+  "sales.taxes.calculation.saved": "حُفظ حساب الضريبة.",
+  "sales.verification.title": "توثيق النشاط التجاري",
+  "sales.verification.status.draft": "غير موثّق",
+  "sales.verification.status.submitted": "قيد المراجعة",
+  "sales.verification.status.inReview": "قيد المراجعة",
+  "sales.verification.status.actionNeeded": "مطلوب إجراء",
+  "sales.verification.status.verified": "موثّق",
+  "sales.verification.status.rejected": "لم يُعتمد",
+  "sales.verification.body.draft": "وثّق نشاطك لتثبيت تطبيقات الدفع ورفع حد {limit} طلبًا في الشهر.",
+  "sales.verification.body.review": "نراجع نشاطك التجاري. تُفتح تطبيقات الدفع بعد اعتماده.",
+  "sales.verification.body.actionNeeded": "المراجعة تحتاج شيئًا منك.",
+  "sales.verification.body.verified": "نشاطك موثّق، ويمكنك تثبيت تطبيقات الدفع.",
+  "sales.verification.body.rejected": "لم يُعتمد توثيقك. اعرف السبب.",
+  "sales.verification.open": "وثّق نشاطك",
+  "sales.verification.view": "عرض التوثيق"
 }

@@ -3,15 +3,17 @@
  * bank transfer switch on and off at once; bank transfer's details (bank, holder, IBAN, CliQ
  * alias, cancel window) are edited in a dialog (owner's decision: a button and a dialog), and
  * the IBAN is written only, shown masked. Card payment apps arrive with the App Store
- * (phase 5). Those who may only view see it all without the actions.
+ * (phase 5). Those who may only view see it all without the actions. A card on top says where
+ * the business verification stands (P5-03b).
  * @module admin
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
+import { Link, useParams } from '@tanstack/react-router';
 import { hasAccess } from '@zkzok/core/permissions/catalog';
 import { I18nScope, useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
+  Badge,
   Button,
   Card,
   CardContent,
@@ -39,6 +41,7 @@ import {
   type PaymentSettingsRecord,
 } from './sales-settings-api.ts';
 import { StoreSettingsLayout } from './store-settings-nav.tsx';
+import { buildVerificationQueryKey, requestStoreVerification } from './verification-api.ts';
 
 /** The bank details form, as typed. */
 interface BankDetailsForm {
@@ -165,6 +168,7 @@ function PaymentSettingsScreen(): React.JSX.Element {
         </p>
       </header>
       {!canEdit && <Alert variant="info" title={t('sales.readOnly')} />}
+      <VerificationStatusCard storeId={storeId} />
       <Card>
         <CardHeader
           title={t('sales.payments.builtIn.title')}
@@ -250,6 +254,59 @@ function PaymentSettingsScreen(): React.JSX.Element {
         />
       )}
     </StoreSettingsLayout>
+  );
+}
+
+/** Each verification state's badge on the payments page. */
+const VERIFICATION_BADGES = {
+  draft: 'warning',
+  submitted: 'info',
+  inReview: 'info',
+  actionNeeded: 'destructive',
+  verified: 'success',
+  rejected: 'destructive',
+} as const;
+
+/**
+ * Where the business verification stands, with a link to it (40, P5-03b): payment apps wait
+ * for it, and orders are limited until then.
+ *
+ * @param props - The store.
+ * @param props.storeId - The store.
+ * @returns The card, or nothing while it loads or when it cannot be read.
+ */
+function VerificationStatusCard({
+  storeId,
+}: {
+  readonly storeId: string;
+}): React.JSX.Element | null {
+  const { t } = useI18n<SalesCatalog>();
+  const verification = useQuery({
+    queryKey: buildVerificationQueryKey(storeId, 'verification'),
+    queryFn: () => requestStoreVerification(storeId),
+  });
+  if (!verification.data) return null;
+  const { status } = verification.data;
+  const body =
+    status === 'submitted' || status === 'inReview'
+      ? t('sales.verification.body.review')
+      : t(`sales.verification.body.${status}`, { limit: 50 });
+  return (
+    <Card>
+      <CardHeader title={t('sales.verification.title')}>
+        <Badge className="self-start" variant={VERIFICATION_BADGES[status]}>
+          {t(`sales.verification.status.${status}`)}
+        </Badge>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-body-small text-muted-foreground">{body}</span>
+        <Button variant={status === 'draft' ? 'default' : 'outline'} asChild>
+          <Link to="/s/$storeId/settings/verification" params={{ storeId }}>
+            {t(status === 'draft' ? 'sales.verification.open' : 'sales.verification.view')}
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 

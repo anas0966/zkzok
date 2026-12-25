@@ -10,6 +10,7 @@ import { answerCatalogGraphql } from './fake-catalog.ts';
 import { answerImportGraphql } from './fake-imports.ts';
 import { answerInventoryGraphql } from './fake-inventory.ts';
 import { answerSalesGraphql } from './fake-sales.ts';
+import { answerVerificationGraphql } from './fake-verification.ts';
 import { answerAbandonedGraphql } from './fake-abandoned.ts';
 import { answerAppsGraphql } from './fake-apps.ts';
 import { answerCustomersGraphql } from './fake-customers.ts';
@@ -104,6 +105,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
   // The shipping screen (P4-03c), against the fake zones.
   const shipping = answerShippingGraphql(query, variables);
   if (shipping) return shipping;
+  // The verification screens (P5-03b), against the fake verification.
+  const verification = answerVerificationGraphql(query, variables);
+  if (verification) return verification;
   // The payments and checkout screens (P4-03b), against the fake settings.
   const sales = answerSalesGraphql(query, variables);
   if (sales) return sales;
