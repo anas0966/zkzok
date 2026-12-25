@@ -13,7 +13,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "ts-morph": "29.0.1"
+    "ts-morph": "29.1.0"
   },
   "exports": {
     "./workspace": "./src/workspace.ts"
