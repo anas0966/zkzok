@@ -185,7 +185,6 @@ export function ShippingZoneDialog({
       }}
     >
       <DialogContent
-        className="max-w-2xl"
         title={
           zone
             ? t('sales.shipping.dialog.editTitle', { name: zone.name })

@@ -302,7 +302,6 @@ function MovementsDialog({
       <DialogContent
         title={t('admin.inventory.history.title', { name: location.name })}
         closeLabel={t('common.close')}
-        className="max-w-3xl"
       >
         {movements.error ? (
           <LoadErrorAlert

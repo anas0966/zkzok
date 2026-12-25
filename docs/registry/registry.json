@@ -5194,7 +5194,7 @@
       "name": "InventoryPage",
       "module": "admin",
       "file": "apps/admin/src/inventory-page.tsx",
-      "line": 789,
+      "line": 788,
       "signature": "(): React.JSX.Element",
       "summary": "The inventory page (16), with its messages.",
       "params": [],
@@ -42893,7 +42893,7 @@
       "file": "packages/ui/src/components/dialog.tsx",
       "line": 45,
       "signature": "({ title, description, closeLabel, footer, className, children, ...props }: DialogContentProps): React.JSX.Element",
-      "summary": "The modal: 480px (narrower on small screens), radius 12, popover fill, lg shadow, over a 50% black overlay. Focus is trapped inside, Esc closes it, and focus returns to the trigger.",
+      "summary": "The modal: 480px (or the caller's width class), never wider than the screen, radius 12, popover fill, lg shadow, over a 50% black overlay. Focus is trapped inside, Esc closes it, and focus returns to the trigger.",
       "params": [
         {
           "name": "props",

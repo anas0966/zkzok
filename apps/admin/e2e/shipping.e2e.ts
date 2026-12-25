@@ -5,7 +5,7 @@
 // languages, on a phone and a computer.
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, createFinishedStore, signInAsNewUser } from './session.ts';
+import { ADMIN_URL, TEXT, closeToasts, createFinishedStore, signInAsNewUser } from './session.ts';
 
 test('an owner sets shipping zones and their rates', async ({ page }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
@@ -63,6 +63,7 @@ test('an owner sets shipping zones and their rates', async ({ page }, testInfo) 
   await again.getByRole('button', { name: text['sales.shipping.dialog.cancel'] }).click();
 
   // Cash on delivery on for the zone, kept after a reload.
+  await closeToasts(page);
   const cod = page.getByRole('switch', { name: new RegExp(jordan, 'u') });
   await cod.click();
   await expect(cod).toBeChecked();

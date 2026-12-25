@@ -4,7 +4,7 @@
 // phone and a computer.
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, createFinishedStore, signInAsNewUser } from './session.ts';
+import { ADMIN_URL, TEXT, closeToasts, createFinishedStore, signInAsNewUser } from './session.ts';
 
 test('an owner sets the store’s tax regions and calculation', async ({ page }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
@@ -65,6 +65,7 @@ test('an owner sets the store’s tax regions and calculation', async ({ page },
   await dialog.getByRole('button', { name: text['sales.taxes.dialog.cancel'] }).click();
 
   // The calculation saves at once, and stays after a reload.
+  await closeToasts(page);
   const shipping = page.getByRole('checkbox', {
     name: text['sales.taxes.calculation.chargeTaxOnShipping'],
   });

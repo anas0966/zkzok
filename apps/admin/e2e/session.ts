@@ -393,3 +393,19 @@ export async function createProductAsNewUser(
     variantIds: product.variants.map((variant) => variant.id),
   };
 }
+
+/**
+ * Closes the toasts still showing, from their close buttons: on a short phone they cover the
+ * controls at the bottom of the screen for a few seconds, and a merchant taps them away
+ * before reaching what is under them (P4-13).
+ *
+ * @param page - The admin page.
+ * @returns Resolves once none shows.
+ */
+export async function closeToasts(page: Page): Promise<void> {
+  const toasts = page.getByRole('region', { name: /F8/u }).getByRole('listitem');
+  for (let left = await toasts.count(); left > 0; left = await toasts.count()) {
+    await toasts.first().getByRole('button').click();
+    await expect(toasts).toHaveCount(left - 1);
+  }
+}

@@ -108,6 +108,20 @@ describe('Dialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'إغلاق' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('stays within the screen whatever width its caller asks for (P4-13)', () => {
+    render(
+      <Dialog open>
+        <DialogContent title="Edit" closeLabel="Close" className="w-190 max-w-4xl">
+          Body
+        </DialogContent>
+      </Dialog>,
+    );
+    // A phone narrower than the dialog: the screen's bound wins over the caller's max width.
+    const dialog = screen.getByRole('dialog', { name: 'Edit' });
+    expect(dialog).toHaveClass('w-190', 'max-w-[calc(100vw-2rem)]');
+    expect(dialog).not.toHaveClass('max-w-4xl');
+  });
 });
 
 describe('SidebarItem', () => {

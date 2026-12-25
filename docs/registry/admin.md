@@ -2780,7 +2780,7 @@ The inventory page (16), with its messages.
 InventoryPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/inventory-page.tsx:789`
+- **File:** `apps/admin/src/inventory-page.tsx:788`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —

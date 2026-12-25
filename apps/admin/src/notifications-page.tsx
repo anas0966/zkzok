@@ -462,7 +462,6 @@ function MessageTextsDialog({
       <DialogContent
         title={t('notifications.dialog.title', { message: name })}
         closeLabel={t('common.close')}
-        className="max-w-4xl"
         footer={
           <>
             <Button

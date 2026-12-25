@@ -34,7 +34,9 @@ function createTestPhone(): string {
  * @returns Resolves once filled.
  */
 async function fillCheckoutForm(page: Page, phone: string, island: boolean): Promise<void> {
-  // With JavaScript the island prices the governorate at once: the page loads again.
+  // With JavaScript the island prices the governorate at once: the page loads again. It must
+  // be listening first: a phone may still be loading its script.
+  if (island) await page.waitForFunction(() => customElements.get('checkout-form') !== undefined);
   await Promise.all([
     island ? page.waitForEvent('framenavigated') : Promise.resolve(),
     page.locator('#checkout-region').selectOption('JO-AM'),

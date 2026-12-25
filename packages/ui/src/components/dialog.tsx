@@ -34,7 +34,7 @@ export interface DialogContentProps extends Omit<
 }
 
 /**
- * The modal: 480px (narrower on small screens), radius 12, popover fill, lg shadow, over a
+ * The modal: 480px (or the caller's width class), never wider than the screen, radius 12, popover fill, lg shadow, over a
  * 50% black overlay. Focus is trapped inside, Esc closes it, and focus returns to the trigger.
  *
  * Uses the surface classes from `lib/surfaces.ts` (footer shared with Card).
@@ -57,8 +57,11 @@ export function DialogContent({
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
       <DialogPrimitive.Content
         className={mergeClassNames(
-          'fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-120 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-lg outline-none',
+          'fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-120 flex-col overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-lg outline-none',
           className,
+          // Last, so that no caller's max width puts the dialog's edges off a phone's screen
+          // (P4-13): a wider dialog asks with a width class.
+          'max-w-[calc(100vw-2rem)]',
         )}
         {...(description === undefined ? { 'aria-describedby': undefined } : {})}
         {...props}

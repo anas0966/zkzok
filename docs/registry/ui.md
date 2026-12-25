@@ -177,7 +177,7 @@ Dialog(props): React.ReactNode | Promise<React.ReactNode>
 
 ### `DialogContent`
 
-The modal: 480px (narrower on small screens), radius 12, popover fill, lg shadow, over a 50% black overlay. Focus is trapped inside, Esc closes it, and focus returns to the trigger.
+The modal: 480px (or the caller's width class), never wider than the screen, radius 12, popover fill, lg shadow, over a 50% black overlay. Focus is trapped inside, Esc closes it, and focus returns to the trigger.
 
 ```ts
 DialogContent({ title, description, closeLabel, footer, className, children, ...props }: DialogContentProps): React.JSX.Element
