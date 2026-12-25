@@ -669,8 +669,8 @@ importers:
   tools/registry:
     dependencies:
       ts-morph:
-        specifier: 29.0.0
-        version: 29.0.0
+        specifier: 29.0.1
+        version: 29.0.1
 
 packages:
 
@@ -5842,8 +5842,8 @@ packages:
     peerDependencies:
       typescript: '>=4.8.4'
 
-  ts-morph@29.0.0:
-    resolution: {integrity: sha512-F+19SJbcL8Sr1pNzkiMbaiVX/nWk6vFwBrfuTliZnXLVM8zbXcPvCWpg4wLXo6phQEoCnTdt5MXaqMo+xeeJ8A==}
+  ts-morph@29.0.1:
+    resolution: {integrity: sha512-4ETdNsqIwDVdn9t28qxSLvn3hcvBU6TQ8pWq/vJ9J8ZWjORNyAd0nHAI7DYGQpza9BXpZRC0QH1cOLN/Ntrinw==}
 
   tsconfig-paths-webpack-plugin@4.2.0:
     resolution: {integrity: sha512-zbem3rfRS8BgeNK50Zz5SIQgXzLafiHjOwUAvk/38/o1jHn/V5QAgVUcz884or7WYcPaH3N2CIfUc2u0ul7UcA==}
@@ -11210,7 +11210,7 @@ snapshots:
     dependencies:
       typescript: 6.0.3
 
-  ts-morph@29.0.0:
+  ts-morph@29.0.1:
     dependencies:
       '@ts-morph/common': 0.30.0
       code-block-writer: 13.0.3
