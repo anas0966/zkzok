@@ -16,6 +16,7 @@ import {
 } from './catalog.ts';
 import { AppError } from './errors.ts';
 import { storeApps } from './schema.ts';
+import { isStoreVerified } from '../verification/index.ts';
 
 /** An app installed in a store. */
 export interface StoreAppInstallation {
@@ -126,7 +127,7 @@ export async function listStoreApps(
  * @param planId - One of its plans.
  * @returns The installation.
  * @throws AppError `NOT_FOUND` (app), `VALIDATION` (plan), `ALREADY_INSTALLED`, `FORBIDDEN`,
- *   `ARCHIVED`.
+ *   `ARCHIVED`, `VERIFICATION_REQUIRED` (a payments app before the business is verified).
  */
 export async function addStoreApp(
   client: DatabaseClient,
@@ -141,13 +142,17 @@ export async function addStoreApp(
   if (!listing.plans.some((plan) => plan.id === planId)) {
     throw new AppError('VALIDATION', 'planId');
   }
-  const [row] = await runInTenantContext(client, scope.context, (tx) =>
-    tx
+  const [row] = await runInTenantContext(client, scope.context, async (tx) => {
+    // Taking payments needs a verified business (P5-03).
+    if (listing.category === 'payments' && !(await isStoreVerified(tx))) {
+      throw new AppError('VERIFICATION_REQUIRED');
+    }
+    return tx
       .insert(storeApps)
       .values({ storeId, appId, planId, grantedAccess: listing.access, installedBy: userId })
       .onConflictDoNothing()
-      .returning(),
-  );
+      .returning();
+  });
   if (!row) throw new AppError('ALREADY_INSTALLED');
   return describeStoreAppInstallation(row);
 }

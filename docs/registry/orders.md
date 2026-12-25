@@ -2,7 +2,7 @@
 
 # Module `orders`
 
-47 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, stores
+47 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, stores, verification
 
 ### `addOrderNote`
 
@@ -71,7 +71,7 @@ Quotes the checkout: the cart delivered to a country (and governorate), its rate
 calculateCheckoutQuote(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:377`
+- **File:** `packages/core/src/modules/orders/service.ts:382`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `cartToken`:** The cart's token.
@@ -226,7 +226,7 @@ Confirms a cash-on-delivery order with its code, compared in constant time. Five
 confirmOrderWithCode(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:783`
+- **File:** `packages/core/src/modules/orders/service.ts:825`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -244,7 +244,7 @@ Places the shopper's order: everything is checked and priced again from the data
 createOrder(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:447`
+- **File:** `packages/core/src/modules/orders/service.ts:469`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `cartToken`:** The cart's token.
@@ -252,7 +252,7 @@ createOrder(deps: OrderDependencies, storeId: string, cartToken: string | null, 
 - **Param `choice`:** Language and market.
 - **Returns:** The order.
 - **Throws:** OrderError `NOT_FOUND`; `VALIDATION` naming the field; `EMPTY_CART`; `CURRENCY_UNSUPPORTED`; `OUT_OF_STOCK` naming the variant; `SHIPPING_UNAVAILABLE` (`rateId`); `PAYMENT_UNAVAILABLE` (`paymentMethod`).
-- **Calls:** [`cart.applyCartCheckoutOrder`](cart.md#applycartcheckoutorder), [`cart.deleteCartByToken`](cart.md#deletecartbytoken), [`core.isUniqueViolation`](core.md#isuniqueviolation), [`customers.applyCustomerOrderTotals`](customers.md#applycustomerordertotals), [`customers.findOrCreateOrderCustomer`](customers.md#findorcreateordercustomer), [`customers.readCustomerSession`](customers.md#readcustomersession), [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`inventory.reserveOrderStock`](inventory.md#reserveorderstock), [`orders.createTrackingToken`](orders.md#createtrackingtoken), [`orders.hashTrackingToken`](orders.md#hashtrackingtoken), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`orders.recordOrderEvent`](orders.md#recordorderevent)
+- **Calls:** [`cart.applyCartCheckoutOrder`](cart.md#applycartcheckoutorder), [`cart.deleteCartByToken`](cart.md#deletecartbytoken), [`core.isUniqueViolation`](core.md#isuniqueviolation), [`customers.applyCustomerOrderTotals`](customers.md#applycustomerordertotals), [`customers.findOrCreateOrderCustomer`](customers.md#findorcreateordercustomer), [`customers.readCustomerSession`](customers.md#readcustomersession), [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`inventory.reserveOrderStock`](inventory.md#reserveorderstock), [`orders.createTrackingToken`](orders.md#createtrackingtoken), [`orders.hashTrackingToken`](orders.md#hashtrackingtoken), [`orders.parseCheckoutDetails`](orders.md#parsecheckoutdetails), [`orders.recordOrderEvent`](orders.md#recordorderevent), [`verification.readStoreOrderLimit`](verification.md#readstoreorderlimit)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `calculateCheckoutQuote` — the same plan, shown before.
 
@@ -283,7 +283,7 @@ Derives the checkout's keys from the server's secret: one for cash-on-delivery c
 createOrderKeys(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:104`
+- **File:** `packages/core/src/modules/orders/service.ts:109`
 - **Param `secret`:** The server's secret (`AUTH_SECRET`).
 - **Returns:** The two keys, for `OrderDependencies`.
 - **Calls:** [`online-store.createStoreTokenKey`](online-store.md#createstoretokenkey)
@@ -608,7 +608,7 @@ Reads an order for its page (screen 31) by its tracking token: its amounts, addr
 readOrderByTrackingToken(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:844`
+- **File:** `packages/core/src/modules/orders/service.ts:886`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -785,7 +785,7 @@ Sends a new cash-on-delivery code for an order waiting for one (screen 148's "Re
 sendOrderConfirmationCode(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:759`
+- **File:** `packages/core/src/modules/orders/service.ts:801`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.

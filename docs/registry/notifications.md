@@ -12,7 +12,7 @@ Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shop
 createConfirmationCode(): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:85`
+- **File:** `packages/core/src/modules/notifications/rules.ts:87`
 - **Returns:** The code, sent to the shopper and never kept.
 - **Calls:** —
 - **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode)
@@ -85,7 +85,7 @@ Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact),
 hashConfirmationCode(key: Buffer, subject: string, code: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:98`
+- **File:** `packages/core/src/modules/notifications/rules.ts:100`
 - **Param `key`:** The server's code key.
 - **Param `subject`:** What the code is for (an order's id, a sign-in's contact).
 - **Param `code`:** The code (Arabic digits accepted).
@@ -101,7 +101,7 @@ Hashes a recipient for counting sends without keeping the address: the same addr
 hashNotificationRecipient(recipient: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:75`
+- **File:** `packages/core/src/modules/notifications/rules.ts:77`
 - **Param `recipient`:** An E.164 number or an email address.
 - **Returns:** 64 hexadecimal characters.
 - **Calls:** —
@@ -115,7 +115,7 @@ Tells, in constant time, whether a typed code is the one kept.
 isConfirmationCodeMatch(key: Buffer, subject: string, code: string, hash: string): boolean
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:113`
+- **File:** `packages/core/src/modules/notifications/rules.ts:115`
 - **Param `key`:** The server's code key.
 - **Param `subject`:** What the code is for (an order's id, a sign-in's contact).
 - **Param `code`:** The typed code.
@@ -132,7 +132,7 @@ Lists the members who stopped one of the store's alerts.
 listAlertOptOuts(tx: TenantTransaction, alert: StaffAlert): Promise<Set<string>>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:297`
+- **File:** `packages/core/src/modules/notifications/settings.ts:299`
 - **Param `tx`:** The store's transaction.
 - **Param `alert`:** The alert.
 - **Returns:** Their ids.
@@ -147,7 +147,7 @@ Lists the store's alerts for the member asking: on unless they stopped it, and w
 listMemberAlertPreferences(client: DatabaseClient, userId: string, storeId: string): Promise<MemberAlertPreference[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:208`
+- **File:** `packages/core/src/modules/notifications/settings.ts:210`
 - **Param `client`:** The database client.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -179,7 +179,7 @@ Lists the store's customer messages with their settings (screen 47).
 listStoreMessageSettings(client: DatabaseClient, userId: string, storeId: string): Promise<StoreMessageSetting[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:130`
+- **File:** `packages/core/src/modules/notifications/settings.ts:132`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (settings: view).
 - **Param `storeId`:** The store.
@@ -196,7 +196,7 @@ Masks an email address for the log: the first letter and the domain.
 maskEmailAddress(email: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:63`
+- **File:** `packages/core/src/modules/notifications/rules.ts:65`
 - **Param `email`:** The address.
 - **Returns:** E.g. `r•••@example.com`.
 - **Calls:** —
@@ -210,7 +210,7 @@ Masks a phone number for the log: its country code (up to 3 digits) and last 4 d
 maskPhoneNumber(phone: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:53`
+- **File:** `packages/core/src/modules/notifications/rules.ts:55`
 - **Param `phone`:** An E.164 number.
 - **Returns:** E.g. `+962•••••4567`.
 - **Calls:** —
@@ -224,7 +224,7 @@ Reads an international phone number as typed: spaces, dashes, dots and brackets 
 normalizePhoneNumber(text: string): string | null
 ```
 
-- **File:** `packages/core/src/modules/notifications/rules.ts:41`
+- **File:** `packages/core/src/modules/notifications/rules.ts:43`
 - **Param `text`:** The number as typed.
 - **Returns:** The E.164 number, or `null` when it is not one.
 - **Calls:** [`stores.convertEasternDigits`](stores.md#converteasterndigits)
@@ -287,7 +287,7 @@ Reads a customer message's settings in the store's transaction (the worker's sen
 readStoreMessageSetting(tx: TenantTransaction, message: CustomerMessage): Promise<StoreMessageSetting>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:110`
+- **File:** `packages/core/src/modules/notifications/settings.ts:112`
 - **Param `tx`:** The store's transaction.
 - **Param `message`:** The message.
 - **Returns:** The settings, the defaults where none were saved.
@@ -317,7 +317,7 @@ Takes the sending of a message for an event to a recipient, before it is sent: `
 reserveMessageDelivery(tx: TenantTransaction, delivery: { readonly storeId: string; readonly eventId: number; readonly message: string; readonly recipientHash: string; }): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:320`
+- **File:** `packages/core/src/modules/notifications/settings.ts:322`
 - **Param `tx`:** The store's transaction.
 - **Param `delivery`:** The store, the event, the message and the recipient's hash.
 - **Param `delivery.storeId`:** The store.
@@ -336,7 +336,7 @@ Turns one of the store's alerts on or off for the member asking.
 saveMemberAlertPreference(client: DatabaseClient, userId: string, storeId: string, alert: string, enabled: boolean): Promise<MemberAlertPreference[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:246`
+- **File:** `packages/core/src/modules/notifications/settings.ts:248`
 - **Param `client`:** The database client.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -355,7 +355,7 @@ Saves a customer message's channels and texts (screen 47). Texts left empty keep
 saveStoreMessageSetting(client: DatabaseClient, userId: string, storeId: string, message: string, input: StoreMessageSettingInput): Promise<StoreMessageSetting>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:161`
+- **File:** `packages/core/src/modules/notifications/settings.ts:163`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (settings: edit).
 - **Param `storeId`:** The store.

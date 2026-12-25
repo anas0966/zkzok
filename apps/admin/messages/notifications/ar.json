@@ -38,6 +38,8 @@
   "notifications.alert.newOrder.when": "كل طلب في هذا المتجر",
   "notifications.alert.lowStock": "مخزون منخفض",
   "notifications.alert.lowStock.when": "حين ينزل مخزون منتج إلى حد التنبيه",
+  "notifications.alert.orderLimit": "حد الطلبات",
+  "notifications.alert.orderLimit.when": "عند 40 وعند 50 طلبًا في الشهر، حتى يُوثَّق النشاط",
   "notifications.dialog.title": "تعديل {message}",
   "notifications.dialog.language": "اللغة",
   "notifications.dialog.subject": "العنوان",

@@ -12,7 +12,7 @@ import {
 } from '../customers/index.ts';
 import { randomUUID } from 'node:crypto';
 import { runInPublicStoreContext, runInTenantContext, type TenantTransaction } from '@zkzok/db';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { isUniqueViolation } from '../../errors.ts';
 import type { FieldCipher } from '../../field-cipher.ts';
@@ -29,6 +29,11 @@ import {
   selectTaxRegion,
 } from '../checkout/index.ts';
 import { recordOutboxEvent } from '../events/index.ts';
+import {
+  VERIFICATION_LIMITS,
+  readOrderMonthStart,
+  readStoreOrderLimit,
+} from '../verification/index.ts';
 import { InventoryError, reserveOrderStock } from '../inventory/index.ts';
 import {
   NotificationLimitError,
@@ -426,6 +431,23 @@ function describePlacedOrder(
 }
 
 /**
+ * Counts the store's orders placed since the start of the month (the limit before
+ * verification, P5-03). Cancelled orders count: the limit is on orders received.
+ *
+ * @param tx - The store's transaction.
+ * @param now - The moment.
+ * @returns How many.
+ * @see readOrderMonthStart - the month's start.
+ */
+async function countOrdersSince(tx: TenantTransaction, now: Date): Promise<number> {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(orders)
+    .where(gte(orders.createdAt, readOrderMonthStart(now)));
+  return row?.total ?? 0;
+}
+
+/**
  * Places the shopper's order: everything is checked and priced again from the database (never
  * from the form), then in one transaction the store's next number is taken, the counted units
  * are reserved, the order is written with its fixed snapshot, the cart is deleted and
@@ -508,6 +530,14 @@ export async function createOrder(
           })
           .returning({ lastNumber: storeOrderCounters.lastNumber });
         if (!counter) throw new Error('No order number was taken.');
+        // Before verification, 50 orders a month (P5-03): counted after the counter's lock, so
+        // two orders at once cannot both take the last one.
+        const now = new Date();
+        const monthlyLimit = await readStoreOrderLimit(tx, now);
+        const ordersThisMonth = monthlyLimit === null ? 0 : await countOrdersSince(tx, now);
+        if (monthlyLimit !== null && ordersThisMonth >= monthlyLimit) {
+          throw new OrderError('ORDER_LIMIT_REACHED');
+        }
         const reservations = await reserveOrderStock(
           tx,
           storeId,
@@ -620,6 +650,18 @@ export async function createOrder(
           kind: 'order.placed',
           payload: { orderId, number: order.number, status, paymentMethod: payment.method },
         });
+        // The team hears of the limit at 40 orders and when it is reached (P5-03).
+        const placedThisMonth = ordersThisMonth + 1;
+        if (
+          monthlyLimit !== null &&
+          (placedThisMonth === VERIFICATION_LIMITS.warningOrders ||
+            placedThisMonth === monthlyLimit)
+        ) {
+          await recordOutboxEvent(tx, storeId, {
+            kind: 'store.orderLimitNear',
+            payload: { count: placedThisMonth, limit: monthlyLimit },
+          });
+        }
         return order;
       },
     );

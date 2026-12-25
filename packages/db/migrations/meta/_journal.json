@@ -561,6 +561,20 @@
       "when": 1798175164742,
       "tag": "0079_store_apps_force_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798180681761,
+      "tag": "0080_store_verifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798180683666,
+      "tag": "0081_store_verifications_grace_force_rls",
+      "breakpoints": true
     }
   ]
 }

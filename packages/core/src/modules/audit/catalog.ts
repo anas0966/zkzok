@@ -27,6 +27,8 @@ export const AUDIT_ACTIONS = [
   'store.appInstalled',
   'store.appUninstalled',
   'store.appAccessApproved',
+  'store.verificationUpdated',
+  'store.verificationSubmitted',
   'order.markedPaid',
   'order.confirmed',
   'order.cancelled',

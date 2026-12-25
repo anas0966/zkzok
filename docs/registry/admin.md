@@ -211,7 +211,7 @@ An app's page with its install dialog (25).
 AppPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/apps-page.tsx:340`
+- **File:** `apps/admin/src/apps-page.tsx:341`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -224,7 +224,7 @@ The App Store (24).
 AppsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/apps-page.tsx:238`
+- **File:** `apps/admin/src/apps-page.tsx:239`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -2825,7 +2825,7 @@ The installed apps (108).
 InstalledAppsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/apps-page.tsx:536`
+- **File:** `apps/admin/src/apps-page.tsx:542`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —

@@ -776,7 +776,7 @@
       "name": "AppPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 340,
+      "line": 341,
       "signature": "(): React.JSX.Element",
       "summary": "An app's page with its install dialog (25).",
       "params": [],
@@ -791,7 +791,7 @@
       "name": "AppsPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 238,
+      "line": 239,
       "signature": "(): React.JSX.Element",
       "summary": "The App Store (24).",
       "params": [],
@@ -5256,7 +5256,7 @@
       "name": "InstalledAppsPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 536,
+      "line": 542,
       "signature": "(): React.JSX.Element",
       "summary": "The installed apps (108).",
       "params": [],
@@ -14423,7 +14423,7 @@
       "name": "registerCheckoutRoutes",
       "module": "api",
       "file": "apps/api/src/checkout-routes.ts",
-      "line": 278,
+      "line": 279,
       "signature": "(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit }: CheckoutRoutesDependencies): void",
       "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); keep the checkout's contact, bring a cart back from its reminder and stop the reminders (P4-10); quote the checkout, place an order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
       "params": [
@@ -14464,8 +14464,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 111,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, }: GraphqlRouteDependencies): void",
+      "line": 113,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -14629,7 +14629,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 75,
+      "line": 76,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -14708,7 +14708,8 @@
         "orders.readOrderByTrackingToken",
         "orders.requestCustomerOrderReturn",
         "orders.sendOrderConfirmationCode",
-        "team.readInvitedEmail"
+        "team.readInvitedEmail",
+        "verification.createSimulatedIdentityVerifier"
       ],
       "calledBy": []
     },
@@ -14717,7 +14718,7 @@
       "name": "addStoreApp",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 131,
+      "line": 132,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string, planId: string): Promise<StoreAppInstallation>",
       "summary": "Installs an app in the store on one of its plans, approving what it asks for now (screen 25's dialog).",
       "params": [
@@ -14744,12 +14745,13 @@
       ],
       "returns": "The installation.",
       "throws": [
-        "AppError `NOT_FOUND` (app), `VALIDATION` (plan), `ALREADY_INSTALLED`, `FORBIDDEN`, `ARCHIVED`."
+        "AppError `NOT_FOUND` (app), `VALIDATION` (plan), `ALREADY_INSTALLED`, `FORBIDDEN`, `ARCHIVED`, `VERIFICATION_REQUIRED` (a payments app before the business is verified)."
       ],
       "see": [],
       "calls": [
         "apps.findAppListing",
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "verification.isStoreVerified"
       ],
       "calledBy": [
         "apps.registerAppsGraphql"
@@ -14760,7 +14762,7 @@
       "name": "approveStoreAppAccess",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 189,
+      "line": 194,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>",
       "summary": "Approves what an installed app asks for now (screen 108's \"Review permissions\").",
       "params": [
@@ -14854,7 +14856,7 @@
       "name": "listStoreApps",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 105,
+      "line": 106,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreAppRecord[]>",
       "summary": "Lists the catalog with each app's installation in the store (screens 24 and 108).",
       "params": [
@@ -14914,7 +14916,7 @@
       "name": "removeStoreApp",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 165,
+      "line": 170,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>",
       "summary": "Removes an app from the store: it keeps no access. Installing it again asks afresh.",
       "params": [
@@ -15038,7 +15040,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 136,
+      "line": 138,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -19365,7 +19367,8 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "checkout.registerCheckoutGraphql"
+        "checkout.registerCheckoutGraphql",
+        "verification.readStoreVerification"
       ]
     },
     {
@@ -19817,7 +19820,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 54,
+      "line": 55,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -19847,7 +19850,8 @@
         "permissions.registerPermissionGraphql",
         "shipping.registerShippingGraphql",
         "stores.registerStoreGraphql",
-        "team.registerTeamGraphql"
+        "team.registerTeamGraphql",
+        "verification.registerVerificationGraphql"
       ],
       "calledBy": [
         "api.registerGraphqlRoute",
@@ -20069,7 +20073,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 348,
+      "line": 351,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -20135,7 +20139,10 @@
         "stores.chooseStorePlan",
         "stores.createStore",
         "stores.updateStoreDetails",
-        "stores.updateStoreMarkets"
+        "stores.updateStoreMarkets",
+        "verification.parseVerificationBusiness",
+        "verification.parseVerificationDocument",
+        "verification.parseVerificationOwner"
       ]
     },
     {
@@ -20143,7 +20150,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 243,
+      "line": 246,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -20212,7 +20219,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 323,
+      "line": 326,
       "signature": "(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults). Given some keys, only their nulls go: the other fields keep `null`, which there means \"clear it\" (P4-03b's bank details).",
       "params": [
@@ -20288,7 +20295,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 370,
+      "line": 373,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -20322,7 +20329,8 @@
         "online-store.registerStoreSettingsGraphql",
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
-        "shipping.registerShippingGraphql"
+        "shipping.registerShippingGraphql",
+        "verification.registerVerificationGraphql"
       ]
     },
     {
@@ -20330,7 +20338,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 228,
+      "line": 231,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -20367,7 +20375,8 @@
         "online-store.registerStoreSettingsGraphql",
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
-        "shipping.registerShippingGraphql"
+        "shipping.registerShippingGraphql",
+        "verification.registerVerificationGraphql"
       ]
     },
     {
@@ -20375,7 +20384,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 206,
+      "line": 209,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -22323,7 +22332,20 @@
         "team.inviteTeamMember",
         "team.listPendingInvitations",
         "team.resendInvitation",
-        "team.revokeInvitation"
+        "team.revokeInvitation",
+        "verification.applyIdentityCheckResult",
+        "verification.approveStoreVerification",
+        "verification.confirmVerificationDocument",
+        "verification.deleteVerificationOwner",
+        "verification.markVerificationDocument",
+        "verification.readStoreVerification",
+        "verification.rejectStoreVerification",
+        "verification.requestVerificationDocumentUpload",
+        "verification.saveVerificationBusiness",
+        "verification.saveVerificationOwner",
+        "verification.startOwnerIdentityCheck",
+        "verification.startVerificationReview",
+        "verification.submitStoreVerification"
       ]
     },
     {
@@ -29451,6 +29473,35 @@
       ]
     },
     {
+      "id": "media.detectDocumentType",
+      "name": "detectDocumentType",
+      "module": "media",
+      "file": "packages/core/src/modules/media/rules.ts",
+      "line": 95,
+      "signature": "(bytes: Uint8Array): DocumentType | null",
+      "summary": "Tells a document's real type from its first bytes: a PDF, or a JPEG or PNG photo of it (P5-03). Other images, and anything else, are refused.",
+      "params": [
+        {
+          "name": "bytes",
+          "description": "At least the file's first 16 bytes."
+        }
+      ],
+      "returns": "The type, or `null` when it is not an accepted document.",
+      "throws": [],
+      "see": [
+        {
+          "target": "detectImageType",
+          "reason": "the photos."
+        }
+      ],
+      "calls": [
+        "media.detectImageType"
+      ],
+      "calledBy": [
+        "verification.confirmVerificationDocument"
+      ]
+    },
+    {
       "id": "media.detectImageType",
       "name": "detectImageType",
       "module": "media",
@@ -29468,7 +29519,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "media.detectDocumentType"
+      ]
     },
     {
       "id": "media.ensureMediaBucket",
@@ -29819,7 +29872,7 @@
       "name": "createMessageConsumers",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 509,
+      "line": 521,
       "signature": "(deps: MessageDependencies): OutboxConsumer[]",
       "summary": "Builds the worker's message consumers.",
       "params": [
@@ -29858,7 +29911,7 @@
       "name": "handleCartReminderEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 440,
+      "line": 452,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email and WhatsApp as the store left them on, unless they ordered meanwhile, the cart is gone, or they stopped the reminders. The first channel it reaches is kept for screen 63.",
       "params": [
@@ -29899,7 +29952,7 @@
       "name": "handleOrderMessageEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 239,
+      "line": 240,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an order event for its shopper: the message it means, on the channels the store left on, to the order's email and phone. A cash-on-delivery order waiting for its code is confirmed later (`order.confirmed`), so its placing sends nothing yet.",
       "params": [
@@ -29935,7 +29988,7 @@
       "name": "handleStaffAlertEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 360,
+      "line": 372,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an event for the store's people: a new order or low stock, by email to each member whose role reaches the area and who did not stop the alert, in the store's language.",
       "params": [
@@ -30156,7 +30209,7 @@
       "name": "createConfirmationCode",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 85,
+      "line": 87,
       "signature": "(): string",
       "summary": "Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shopper's sign-in code).",
       "params": [],
@@ -30281,7 +30334,7 @@
       "name": "hashConfirmationCode",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 98,
+      "line": 100,
       "signature": "(key: Buffer, subject: string, code: string): string",
       "summary": "Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact), under the server's key.",
       "params": [
@@ -30314,7 +30367,7 @@
       "name": "hashNotificationRecipient",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 75,
+      "line": 77,
       "signature": "(recipient: string): string",
       "summary": "Hashes a recipient for counting sends without keeping the address: the same address, in any letter case, gives the same hash.",
       "params": [
@@ -30336,7 +30389,7 @@
       "name": "isConfirmationCodeMatch",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 113,
+      "line": 115,
       "signature": "(key: Buffer, subject: string, code: string, hash: string): boolean",
       "summary": "Tells, in constant time, whether a typed code is the one kept.",
       "params": [
@@ -30373,7 +30426,7 @@
       "name": "listAlertOptOuts",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 297,
+      "line": 299,
       "signature": "(tx: TenantTransaction, alert: StaffAlert): Promise<Set<string>>",
       "summary": "Lists the members who stopped one of the store's alerts.",
       "params": [
@@ -30399,7 +30452,7 @@
       "name": "listMemberAlertPreferences",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 208,
+      "line": 210,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<MemberAlertPreference[]>",
       "summary": "Lists the store's alerts for the member asking: on unless they stopped it, and whether their role reaches it.",
       "params": [
@@ -30461,7 +30514,7 @@
       "name": "listStoreMessageSettings",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 130,
+      "line": 132,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreMessageSetting[]>",
       "summary": "Lists the store's customer messages with their settings (screen 47).",
       "params": [
@@ -30495,7 +30548,7 @@
       "name": "maskEmailAddress",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 63,
+      "line": 65,
       "signature": "(email: string): string",
       "summary": "Masks an email address for the log: the first letter and the domain.",
       "params": [
@@ -30518,7 +30571,7 @@
       "name": "maskPhoneNumber",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 53,
+      "line": 55,
       "signature": "(phone: string): string",
       "summary": "Masks a phone number for the log: its country code (up to 3 digits) and last 4 digits.",
       "params": [
@@ -30542,7 +30595,7 @@
       "name": "normalizePhoneNumber",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 41,
+      "line": 43,
       "signature": "(text: string): string | null",
       "summary": "Reads an international phone number as typed: spaces, dashes, dots and brackets are dropped, Arabic digits become Western, and a leading `00` becomes `+`. Local formats (a leading 0) need the country and are refused here.",
       "params": [
@@ -30666,7 +30719,7 @@
       "name": "readStoreMessageSetting",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 110,
+      "line": 112,
       "signature": "(tx: TenantTransaction, message: CustomerMessage): Promise<StoreMessageSetting>",
       "summary": "Reads a customer message's settings in the store's transaction (the worker's sending).",
       "params": [
@@ -30723,7 +30776,7 @@
       "name": "reserveMessageDelivery",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 320,
+      "line": 322,
       "signature": "(tx: TenantTransaction, delivery: { readonly storeId: string; readonly eventId: number; readonly message: string; readonly recipientHash: string; }): Promise<boolean>",
       "summary": "Takes the sending of a message for an event to a recipient, before it is sent: `false` when it was taken already (the event handled again), so nothing is sent twice.",
       "params": [
@@ -30763,7 +30816,7 @@
       "name": "saveMemberAlertPreference",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 246,
+      "line": 248,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, alert: string, enabled: boolean): Promise<MemberAlertPreference[]>",
       "summary": "Turns one of the store's alerts on or off for the member asking.",
       "params": [
@@ -30806,7 +30859,7 @@
       "name": "saveStoreMessageSetting",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 161,
+      "line": 163,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, message: string, input: StoreMessageSettingInput): Promise<StoreMessageSetting>",
       "summary": "Saves a customer message's channels and texts (screen 47). Texts left empty keep the platform's; `texts` absent keeps the merchant's earlier ones.",
       "params": [
@@ -34472,7 +34525,7 @@
       "name": "calculateCheckoutQuote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 377,
+      "line": 382,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>",
       "summary": "Quotes the checkout: the cart delivered to a country (and governorate), its rates, the ways to pay there and, once both are chosen, the totals. Writes nothing.",
       "params": [
@@ -34794,7 +34847,7 @@
       "name": "confirmOrderWithCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 783,
+      "line": 825,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>",
       "summary": "Confirms a cash-on-delivery order with its code, compared in constant time. Five wrong tries lock the code; it lasts ten minutes; a new one starts afresh. An order already confirmed answers as confirmed.",
       "params": [
@@ -34835,7 +34888,7 @@
       "name": "createOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 447,
+      "line": 469,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>",
       "summary": "Places the shopper's order: everything is checked and priced again from the database (never from the form), then in one transaction the store's next number is taken, the counted units are reserved, the order is written with its fixed snapshot, the cart is deleted and `order.placed` is recorded. A cash-on-delivery order the store confirms by code waits (`unconfirmed`) and its code is sent once the order is saved; a transfer waits for its payment. The same idempotency key answers the same order, never a second one.",
       "params": [
@@ -34883,7 +34936,8 @@
         "orders.createTrackingToken",
         "orders.hashTrackingToken",
         "orders.parseCheckoutDetails",
-        "orders.recordOrderEvent"
+        "orders.recordOrderEvent",
+        "verification.readStoreOrderLimit"
       ],
       "calledBy": [
         "api.startApiServer"
@@ -34943,7 +34997,7 @@
       "name": "createOrderKeys",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 104,
+      "line": 109,
       "signature": "(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>",
       "summary": "Derives the checkout's keys from the server's secret: one for cash-on-delivery codes, one for tracking tokens, each good for nothing else.",
       "params": [
@@ -35630,7 +35684,7 @@
       "name": "readOrderByTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 844,
+      "line": 886,
       "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>",
       "summary": "Reads an order for its page (screen 31) by its tracking token: its amounts, address and lines as sold, the transfer's whole details while it waits for its payment, and where its code went while it waits for one.",
       "params": [
@@ -36048,7 +36102,7 @@
       "name": "sendOrderConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 759,
+      "line": 801,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>",
       "summary": "Sends a new cash-on-delivery code for an order waiting for one (screen 148's \"Resend code\" and \"Send by SMS instead\").",
       "params": [
@@ -42110,7 +42164,8 @@
         "online-store.registerStoreSettingsGraphql",
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
-        "shipping.registerShippingGraphql"
+        "shipping.registerShippingGraphql",
+        "verification.registerVerificationGraphql"
       ]
     },
     {
@@ -44713,6 +44768,880 @@
       ]
     },
     {
+      "id": "verification.applyIdentityCheckResult",
+      "name": "applyIdentityCheckResult",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/review.ts",
+      "line": 190,
+      "signature": "(client: DatabaseClient, result: { readonly reference: string; readonly checkId: string; readonly status: Extract<IdentityStatus, 'verified' | 'failed'>; }): Promise<boolean>",
+      "summary": "Records an identity provider's result for an owner (its webhook, or the simulator). A failure during review asks the merchant for action.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "result",
+          "description": "Our reference, the provider's check id, and the result."
+        },
+        {
+          "name": "result.reference",
+          "description": "`<store id>:<owner id>`."
+        },
+        {
+          "name": "result.checkId",
+          "description": "The check."
+        },
+        {
+          "name": "result.status",
+          "description": "Verified or failed."
+        }
+      ],
+      "returns": "Whether an owner took the result (an unknown or stale check is ignored).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "verification.parseIdentityCheckReference"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "verification.approveStoreVerification",
+      "name": "approveStoreVerification",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/review.ts",
+      "line": 130,
+      "signature": "(client: DatabaseClient, storeId: string, now: Date = new Date()): Promise<void>",
+      "summary": "Verifies the store once every required document is approved and every owner's identity is verified (screen 158): payment apps unlock and the order limit lifts. Checked again in 12 months.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The moment."
+        }
+      ],
+      "returns": "Resolves once verified.",
+      "throws": [
+        "VerificationError `NOT_FOUND`, `INVALID_STATE` (not in review), `INCOMPLETE` naming the first document or `identity` not yet approved."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "verification.listRequiredDocuments",
+        "verification.readVerificationRecheckDate"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "verification.buildIdentityCheckReference",
+      "name": "buildIdentityCheckReference",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/identity.ts",
+      "line": 44,
+      "signature": "(storeId: string, ownerId: string): string",
+      "summary": "Builds a check's reference: the store and the owner, so the result finds its owner.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ownerId",
+          "description": "The owner."
+        }
+      ],
+      "returns": "`<store id>:<owner id>`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "parseIdentityCheckReference",
+          "reason": "the reverse."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "verification.startOwnerIdentityCheck"
+      ]
+    },
+    {
+      "id": "verification.checkOwnershipTotal",
+      "name": "checkOwnershipTotal",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/rules.ts",
+      "line": 116,
+      "signature": "(shares: readonly number[]): void",
+      "summary": "Checks that the owners' shares add up to 100% at most.",
+      "params": [
+        {
+          "name": "shares",
+          "description": "Every owner's share, in percent."
+        }
+      ],
+      "returns": "",
+      "throws": [
+        "VerificationError `VALIDATION` on `ownershipPercent` when over 100%."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "verification.saveVerificationOwner"
+      ]
+    },
+    {
+      "id": "verification.confirmVerificationDocument",
+      "name": "confirmVerificationDocument",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/service.ts",
+      "line": 438,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, kind: DocumentKind): Promise<VerificationDocumentRecord>",
+      "summary": "Confirms an uploaded document: its real type from its first bytes (PDF, JPEG or PNG) and its size from storage. A refused file is deleted. A replaced document of a verification that needed action sends it back to review once nothing else is rejected (screen 157).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "userId",
+          "description": "Who uploaded (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "kind",
+          "description": "The document's kind."
+        }
+      ],
+      "returns": "The document.",
+      "throws": [
+        "VerificationError `NOT_FOUND`, `INVALID_FILE`, `INVALID_STATE` (not uploading), `LOCKED`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "media.detectDocumentType"
+      ],
+      "calledBy": [
+        "verification.registerVerificationGraphql"
+      ]
+    },
+    {
+      "id": "verification.createSimulatedIdentityVerifier",
+      "name": "createSimulatedIdentityVerifier",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/identity.ts",
+      "line": 69,
+      "signature": "(baseUrl: string): IdentityVerifier",
+      "summary": "The local simulator: a check's link opens a page of the API where the tester picks the result (no photos, no provider), which arrives as the provider's would.",
+      "params": [
+        {
+          "name": "baseUrl",
+          "description": "Where the simulator's page is served (`<api>/identity-checks`)."
+        }
+      ],
+      "returns": "The simulator.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "verification.deleteVerificationOwner",
+      "name": "deleteVerificationOwner",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/service.ts",
+      "line": 299,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, ownerId: string): Promise<OwnerRow>",
+      "summary": "Removes an owner from the verification.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who removes (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ownerId",
+          "description": "The owner."
+        }
+      ],
+      "returns": "The removed owner, for the audit log.",
+      "throws": [
+        "VerificationError `NOT_FOUND`, `LOCKED`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "verification.registerVerificationGraphql"
+      ]
+    },
+    {
+      "id": "verification.isStoreVerified",
+      "name": "isStoreVerified",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/review.ts",
+      "line": 229,
+      "signature": "(tx: TenantTransaction): Promise<boolean>",
+      "summary": "Tells whether the store is verified, in a transaction of the store (payment apps, P5-02).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        }
+      ],
+      "returns": "True once verified.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "apps.addStoreApp"
+      ]
+    },
+    {
+      "id": "verification.listMissingVerificationItems",
+      "name": "listMissingVerificationItems",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/rules.ts",
+      "line": 151,
+      "signature": "(progress: VerificationProgress): string[]",
+      "summary": "Lists what a verification still lacks before it can be sent: the business details, an owner, each owner's identity, the required documents, the bank account.",
+      "params": [
+        {
+          "name": "progress",
+          "description": "What the merchant has done."
+        }
+      ],
+      "returns": "The missing items (`business`, `owners`, `identity`, `documents.<kind>`, `bank`); empty when it can be sent.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "verification.listRequiredDocuments"
+      ],
+      "calledBy": [
+        "verification.readStoreVerification"
+      ]
+    },
+    {
+      "id": "verification.listRequiredDocuments",
+      "name": "listRequiredDocuments",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/rules.ts",
+      "line": 129,
+      "signature": "(businessType: BusinessType): DocumentKind[]",
+      "summary": "The documents a business must upload: the commercial registration, a proof of address and the bank letter; a company also its articles of association. The VAT certificate is optional.",
+      "params": [
+        {
+          "name": "businessType",
+          "description": "The business's kind."
+        }
+      ],
+      "returns": "The required kinds.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "verification.approveStoreVerification",
+        "verification.listMissingVerificationItems"
+      ]
+    },
+    {
+      "id": "verification.markVerificationDocument",
+      "name": "markVerificationDocument",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/review.ts",
+      "line": 86,
+      "signature": "(client: DatabaseClient, storeId: string, kind: DocumentKind, decision: { readonly approved: true } | { readonly approved: false; readonly reason: string }): Promise<void>",
+      "summary": "Decides on one document: approved, or rejected with the reason the merchant reads (screen 157). A rejection asks the merchant for a new copy.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "kind",
+          "description": "The document."
+        },
+        {
+          "name": "decision",
+          "description": "Approved, or rejected with its reason."
+        }
+      ],
+      "returns": "Resolves once decided.",
+      "throws": [
+        "VerificationError `NOT_FOUND`, `INVALID_STATE` (not in review, or not uploaded), `VALIDATION` on `reason` (a rejection without one)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "verification.parseIdentityCheckReference",
+      "name": "parseIdentityCheckReference",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/identity.ts",
+      "line": 55,
+      "signature": "(reference: string): { readonly storeId: string; readonly ownerId: string } | null",
+      "summary": "Reads a check's reference back.",
+      "params": [
+        {
+          "name": "reference",
+          "description": "`<store id>:<owner id>`."
+        }
+      ],
+      "returns": "The store and the owner, or `null` when it is not one of ours.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildIdentityCheckReference",
+          "reason": "the reference."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "verification.applyIdentityCheckResult"
+      ]
+    },
+    {
+      "id": "verification.parseVerificationBusiness",
+      "name": "parseVerificationBusiness",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/rules.ts",
+      "line": 64,
+      "signature": "(input: unknown): z.output<typeof BUSINESS_INPUT>",
+      "summary": "Parses step 1's input.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The business details."
+        }
+      ],
+      "returns": "The details, trimmed; no tax number becomes `null`.",
+      "throws": [
+        "VerificationError `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "verification.saveVerificationBusiness"
+      ]
+    },
+    {
+      "id": "verification.parseVerificationDocument",
+      "name": "parseVerificationDocument",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/rules.ts",
+      "line": 102,
+      "signature": "(input: unknown): z.output<typeof DOCUMENT_INPUT>",
+      "summary": "Parses a document about to be uploaded.",
+      "params": [
+        {
+          "name": "input",
+          "description": "Its kind, name and size."
+        }
+      ],
+      "returns": "The document.",
+      "throws": [
+        "VerificationError `VALIDATION` naming the field (`byteSize` over 10 MB)."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "verification.requestVerificationDocumentUpload"
+      ]
+    },
+    {
+      "id": "verification.parseVerificationOwner",
+      "name": "parseVerificationOwner",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/rules.ts",
+      "line": 80,
+      "signature": "(input: unknown): z.output<typeof OWNER_INPUT>",
+      "summary": "Parses an owner's input. Shareholders own at least 25% (others need not be listed); the manager may own nothing.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The owner."
+        }
+      ],
+      "returns": "The owner, trimmed.",
+      "throws": [
+        "VerificationError `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "verification.saveVerificationOwner"
+      ]
+    },
+    {
+      "id": "verification.readMonthlyOrderLimit",
+      "name": "readMonthlyOrderLimit",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/rules.ts",
+      "line": 177,
+      "signature": "(verification: { readonly status: VerificationStatus; readonly orderLimitStartsAt: Date; } | null, now: Date): number | null",
+      "summary": "Reads the monthly order limit that applies to a store now: none once verified or during an existing store's grace; otherwise 50.",
+      "params": [
+        {
+          "name": "verification",
+          "description": "The store's verification, or `null` when it has none (limited)."
+        },
+        {
+          "name": "now",
+          "description": "The moment."
+        }
+      ],
+      "returns": "The limit, or `null` for none.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "verification.readStoreOrderLimit"
+      ]
+    },
+    {
+      "id": "verification.readOrderMonthStart",
+      "name": "readOrderMonthStart",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/rules.ts",
+      "line": 195,
+      "signature": "(now: Date): Date",
+      "summary": "The first moment of the month the orders are counted in (UTC).",
+      "params": [
+        {
+          "name": "now",
+          "description": "The moment."
+        }
+      ],
+      "returns": "The month's start.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "verification.readStoreOrderLimit",
+      "name": "readStoreOrderLimit",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/review.ts",
+      "line": 243,
+      "signature": "(tx: TenantTransaction, now: Date): Promise<number | null>",
+      "summary": "Reads the monthly order limit that applies to the store now, in its transaction (the checkout's order, P5-03).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "now",
+          "description": "The moment."
+        }
+      ],
+      "returns": "The limit, or `null` for none.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readMonthlyOrderLimit",
+          "reason": "the rule."
+        }
+      ],
+      "calls": [
+        "verification.readMonthlyOrderLimit"
+      ],
+      "calledBy": [
+        "orders.createOrder"
+      ]
+    },
+    {
+      "id": "verification.readStoreVerification",
+      "name": "readStoreVerification",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/service.ts",
+      "line": 159,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>",
+      "summary": "Reads the store's verification with its owners, documents, bank account and what is missing.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The verification; a draft before the first step.",
+      "throws": [
+        "VerificationError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "checkout.readStorePaymentSettings",
+        "db.runInTenantContext",
+        "verification.listMissingVerificationItems"
+      ],
+      "calledBy": [
+        "verification.registerVerificationGraphql",
+        "verification.saveVerificationBusiness",
+        "verification.submitStoreVerification"
+      ]
+    },
+    {
+      "id": "verification.readVerificationRecheckDate",
+      "name": "readVerificationRecheckDate",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/rules.ts",
+      "line": 205,
+      "signature": "(verifiedAt: Date): Date",
+      "summary": "When a verification is checked again: 12 months after it (screen 158).",
+      "params": [
+        {
+          "name": "verifiedAt",
+          "description": "When the store was verified."
+        }
+      ],
+      "returns": "The date.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "verification.approveStoreVerification"
+      ]
+    },
+    {
+      "id": "verification.registerVerificationGraphql",
+      "name": "registerVerificationGraphql",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/graphql.ts",
+      "line": 167,
+      "signature": "(): void",
+      "summary": "Adds the verification's query and mutations to the schema.",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "stores.runStoreAudited",
+        "verification.confirmVerificationDocument",
+        "verification.deleteVerificationOwner",
+        "verification.readStoreVerification",
+        "verification.requestVerificationDocumentUpload",
+        "verification.saveVerificationBusiness",
+        "verification.saveVerificationOwner",
+        "verification.startOwnerIdentityCheck",
+        "verification.submitStoreVerification"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "verification.rejectStoreVerification",
+      "name": "rejectStoreVerification",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/review.ts",
+      "line": 166,
+      "signature": "(client: DatabaseClient, storeId: string, reason: string): Promise<void>",
+      "summary": "Rejects the store's verification with its reason (the platform does not verify this business). The order limit stays.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "reason",
+          "description": "What the merchant reads."
+        }
+      ],
+      "returns": "Resolves once rejected.",
+      "throws": [
+        "VerificationError `NOT_FOUND`, `INVALID_STATE` (not in review), `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "verification.requestVerificationDocumentUpload",
+      "name": "requestVerificationDocumentUpload",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/service.ts",
+      "line": 375,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: VerificationDocumentInput): Promise<VerificationDocumentUpload>",
+      "summary": "Signs the upload of a document to private storage (screens 153, 154). A new upload of a kind replaces the earlier one, even a rejected one.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where files are stored."
+        },
+        {
+          "name": "userId",
+          "description": "Who uploads (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The document's kind, name and size."
+        }
+      ],
+      "returns": "The record and the form.",
+      "throws": [
+        "VerificationError `VALIDATION`, `LOCKED`, `INVALID_STATE` (an approved document), `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "verification.parseVerificationDocument"
+      ],
+      "calledBy": [
+        "verification.registerVerificationGraphql"
+      ]
+    },
+    {
+      "id": "verification.saveVerificationBusiness",
+      "name": "saveVerificationBusiness",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/service.ts",
+      "line": 215,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, input: VerificationBusinessInput): Promise<StoreVerificationRecord>",
+      "summary": "Saves step 1: the business as its commercial registration names it (screen 151).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input",
+          "description": "The business details."
+        }
+      ],
+      "returns": "The verification.",
+      "throws": [
+        "VerificationError `VALIDATION`, `LOCKED`, `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "verification.parseVerificationBusiness",
+        "verification.readStoreVerification"
+      ],
+      "calledBy": [
+        "verification.registerVerificationGraphql"
+      ]
+    },
+    {
+      "id": "verification.saveVerificationOwner",
+      "name": "saveVerificationOwner",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/service.ts",
+      "line": 246,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, ownerId: string | null, input: VerificationOwnerInput): Promise<OwnerRow>",
+      "summary": "Saves an owner or the manager (screen 152): a new one without `ownerId`. Changing a name or nationality starts the identity check again.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ownerId",
+          "description": "The owner to change, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "The owner."
+        }
+      ],
+      "returns": "The owner.",
+      "throws": [
+        "VerificationError `VALIDATION` (`ownershipPercent` over 100% in all, `owners` past ten), `LOCKED`, `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "verification.checkOwnershipTotal",
+        "verification.parseVerificationOwner"
+      ],
+      "calledBy": [
+        "verification.registerVerificationGraphql"
+      ]
+    },
+    {
+      "id": "verification.startOwnerIdentityCheck",
+      "name": "startOwnerIdentityCheck",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/service.ts",
+      "line": 330,
+      "signature": "(client: DatabaseClient, verifier: IdentityVerifier, userId: string, storeId: string, ownerId: string): Promise<string>",
+      "summary": "Starts an owner's identity check at the provider: the link the owner opens on a phone to photograph the ID and take a selfie (screen 152).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "verifier",
+          "description": "The identity provider."
+        },
+        {
+          "name": "userId",
+          "description": "Who starts it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ownerId",
+          "description": "The owner."
+        }
+      ],
+      "returns": "The link.",
+      "throws": [
+        "VerificationError `NOT_FOUND`, `LOCKED`, `INVALID_STATE` (already verified), `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "verification.buildIdentityCheckReference"
+      ],
+      "calledBy": [
+        "verification.registerVerificationGraphql"
+      ]
+    },
+    {
+      "id": "verification.startVerificationReview",
+      "name": "startVerificationReview",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/review.ts",
+      "line": 63,
+      "signature": "(client: DatabaseClient, storeId: string): Promise<void>",
+      "summary": "Takes a submitted verification into review (screen 156: \"Manual review\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Resolves once in review.",
+      "throws": [
+        "VerificationError `NOT_FOUND`, `INVALID_STATE` (not submitted)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "verification.submitStoreVerification",
+      "name": "submitStoreVerification",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/service.ts",
+      "line": 492,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>",
+      "summary": "Sends the verification for review (screen 155), once nothing is missing.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who sends it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The verification, submitted.",
+      "throws": [
+        "VerificationError `INCOMPLETE` naming the first missing item, `LOCKED`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "verification.readStoreVerification"
+      ],
+      "calledBy": [
+        "verification.registerVerificationGraphql"
+      ]
+    },
+    {
       "id": "worker.startJobWorker",
       "name": "startJobWorker",
       "module": "worker",
@@ -44813,13 +45742,15 @@
       "online-store",
       "orders",
       "permissions",
-      "team"
+      "team",
+      "verification"
     ],
     "apps": [
       "core",
       "db",
       "permissions",
-      "stores"
+      "stores",
+      "verification"
     ],
     "audit": [
       "accounts",
@@ -44874,7 +45805,8 @@
       "permissions",
       "shipping",
       "stores",
-      "team"
+      "team",
+      "verification"
     ],
     "country-regions": [],
     "customers": [
@@ -44976,7 +45908,8 @@
       "notifications",
       "online-store",
       "permissions",
-      "stores"
+      "stores",
+      "verification"
     ],
     "permissions": [
       "accounts",
@@ -45015,6 +45948,13 @@
     ],
     "testing": [],
     "ui": [],
+    "verification": [
+      "checkout",
+      "core",
+      "db",
+      "media",
+      "stores"
+    ],
     "worker": [
       "cart",
       "config",

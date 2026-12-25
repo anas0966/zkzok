@@ -53,6 +53,17 @@ describe('an app’s page (25)', () => {
     expect(await screen.findByText('Installed')).toBeInTheDocument();
   });
 
+  it('says a payments app waits for the business’s verification', async () => {
+    renderAdmin('/s/store-done/apps/stripe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Install' }));
+    const dialog = await screen.findByRole('dialog', { name: matchReading('Install Stripe') });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Install app' }));
+    expect(
+      await screen.findByText('Verify your business before taking payments.', { exact: true }),
+    ).toBeInTheDocument();
+    expect(fakeApps.installs).toEqual([]);
+  });
+
   it('offers no install to a person who can only view', async () => {
     fakeCatalog.level = 'view';
     renderAdmin('/s/store-done/apps/tap');

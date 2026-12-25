@@ -32,6 +32,7 @@ import {
   readOnlineStore,
 } from '@zkzok/core/online-store';
 import { readInvitedEmail } from '@zkzok/core/team';
+import { createSimulatedIdentityVerifier } from '@zkzok/core/verification';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { readApiConfig } from './config.ts';
 import { readDomainsConfig } from '@zkzok/core/domains';
@@ -157,6 +158,9 @@ export async function startApiServer(
       appUrl: config.APP_URL,
       media,
       jobs,
+      // The identity provider's simulator until Sumsub's account arrives (P5-03); its page is
+      // served by this API behind the admin's `/api`.
+      identity: createSimulatedIdentityVerifier(`${config.APP_URL}/api/identity-checks`),
     },
     ...(config.STOREFRONT_API_TOKEN
       ? {

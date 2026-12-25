@@ -38,6 +38,8 @@
   "notifications.alert.newOrder.when": "Each order placed in this store",
   "notifications.alert.lowStock": "Low stock",
   "notifications.alert.lowStock.when": "When a product’s stock falls to its alert level",
+  "notifications.alert.orderLimit": "Order limit",
+  "notifications.alert.orderLimit.when": "At 40 and at 50 orders a month, until the business is verified",
   "notifications.dialog.title": "Edit {message}",
   "notifications.dialog.language": "Language",
   "notifications.dialog.subject": "Subject",

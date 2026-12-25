@@ -52,6 +52,10 @@ const UNWATCHED_TABLES = [
   'store_cart_recovery',
   // The apps a store installed (P5-02): their payment methods show at checkout, which is never cached.
   'store_apps',
+  // The business verification (P5-03): read at checkout for the order limit, never cached.
+  'store_verifications',
+  'verification_owners',
+  'verification_documents',
   'store_order_counters',
   'store_checkout_settings',
   'store_payment_settings',

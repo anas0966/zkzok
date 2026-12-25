@@ -52,6 +52,7 @@
   "apps.uninstall.done": "{app} is uninstalled.",
   "apps.error.load": "The apps couldn’t load.",
   "apps.error.save": "That didn’t work. Try again.",
+  "apps.error.verificationRequired": "Verify your business before taking payments.",
   "apps.access.orders.view": "Read orders",
   "apps.access.orders.edit": "Change orders",
   "apps.access.orders.description": "Order number, items, status and totals",

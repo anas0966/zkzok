@@ -2,7 +2,7 @@
 
 # Module `media`
 
-14 functions · calls into: config, core, db
+15 functions · calls into: config, core, db
 
 ### `confirmMediaUpload`
 
@@ -91,6 +91,21 @@ deleteMediaRecords(tx: TenantTransaction, mediaIds: readonly string[], options: 
 - **Called by:** [`core.createJobActivities`](core.md#createjobactivities)
 - **See:** `deleteMedia` — deleting one image from the editor.
 
+### `detectDocumentType`
+
+Tells a document's real type from its first bytes: a PDF, or a JPEG or PNG photo of it (P5-03). Other images, and anything else, are refused.
+
+```ts
+detectDocumentType(bytes: Uint8Array): DocumentType | null
+```
+
+- **File:** `packages/core/src/modules/media/rules.ts:95`
+- **Param `bytes`:** At least the file's first 16 bytes.
+- **Returns:** The type, or `null` when it is not an accepted document.
+- **Calls:** [`media.detectImageType`](media.md#detectimagetype)
+- **Called by:** [`verification.confirmVerificationDocument`](verification.md#confirmverificationdocument)
+- **See:** `detectImageType` — the photos.
+
 ### `detectImageType`
 
 Tells an image's real type from its first bytes ("magic numbers"), whatever its name or declared type say.
@@ -103,7 +118,7 @@ detectImageType(bytes: Uint8Array): MediaType | null
 - **Param `bytes`:** At least the file's first 16 bytes.
 - **Returns:** The type, or `null` when it is not an accepted image.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`media.detectDocumentType`](media.md#detectdocumenttype)
 
 ### `ensureMediaBucket`
 

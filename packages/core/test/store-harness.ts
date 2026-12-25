@@ -7,6 +7,7 @@ import {
 } from '../src/modules/domains/index.ts';
 import { createThemePreviewKey } from '../src/modules/online-store/index.ts';
 import { createLocalFieldCipher } from '../src/field-cipher.ts';
+import { createSimulatedIdentityVerifier } from '../src/modules/verification/index.ts';
 import { randomUUID } from 'node:crypto';
 import {
   closeDatabaseClient,
@@ -79,6 +80,7 @@ export const STOREFRONT_TEST_CONTEXT = {
   buildStorefrontUrl: (subdomain: string): string => `https://${subdomain}.zkzok.com`,
   themePreviewKey: createThemePreviewKey('test-only-secret-with-at-least-32-characters'),
   cipher: createLocalFieldCipher(Buffer.alloc(32, 9)),
+  identity: createSimulatedIdentityVerifier('http://127.0.0.1:4320/api/identity-checks'),
   domains: {
     dns: createLocalDnsResolver(),
     ssl: createLocalHostnameProvider(),

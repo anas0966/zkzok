@@ -107,6 +107,9 @@ export function answerAppsGraphql(
   }
   if (query.includes('mutation InstallApp')) {
     if (installation()) return buildGraphqlRefusal('ALREADY_INSTALLED');
+    // Payments apps wait for the business's verification (P5-03); the fake's store is not.
+    const listing = FAKE_APP_LISTINGS.find((app) => app.id === appId);
+    if (listing?.category === 'payments') return buildGraphqlRefusal('VERIFICATION_REQUIRED');
     fakeApps.installs.push(appId);
     addFakeInstallation(appId);
     return buildGraphqlReply({ installApp: installation() });

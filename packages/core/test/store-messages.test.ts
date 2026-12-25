@@ -9,7 +9,7 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { productVariants } from '../src/modules/catalog/index.ts';
 import { accountMembers } from '../src/modules/accounts/index.ts';
-import { registerOutboxConsumer } from '../src/modules/events/index.ts';
+import { recordOutboxEvent, registerOutboxConsumer } from '../src/modules/events/index.ts';
 import {
   handleOrderMessageEvent,
   handleStaffAlertEvent,
@@ -86,7 +86,11 @@ beforeAll(async () => {
     'order.cancelled',
     'order.refunded',
   ]);
-  await registerOutboxConsumer(client, STAFF_CONSUMER, ['order.placed', 'inventory.lowStock']);
+  await registerOutboxConsumer(client, STAFF_CONSUMER, [
+    'order.placed',
+    'inventory.lowStock',
+    'store.orderLimitNear',
+  ]);
   shop = await createOrderShop();
 });
 
@@ -202,6 +206,7 @@ describe('the settings (screen 47)', () => {
     expect(await listMemberAlertPreferences(client, accountant, storeId)).toEqual([
       { alert: 'newOrder', enabled: true, available: true },
       { alert: 'lowStock', enabled: true, available: false },
+      { alert: 'orderLimit', enabled: true, available: false },
     ]);
     const after = await saveMemberAlertPreference(client, accountant, storeId, 'newOrder', false);
     expect(after[0]).toMatchObject({ alert: 'newOrder', enabled: false });
@@ -270,28 +275,35 @@ describe('the shopper’s messages', () => {
   });
 });
 
+/**
+ * Adds a person with an email to a shop's team, with a template role: an alert's recipient.
+ *
+ * @param shop - The shop.
+ * @param template - The role.
+ * @returns The person.
+ */
+async function addAlertPerson(shop: OrderShop, template: 'fulfillment' | 'manager') {
+  const person = await createPerson({ name: 'Omar Haddad' });
+  await runInTenantContext(client, { accountId: shop.accountId }, (tx) =>
+    tx.insert(accountMembers).values({
+      accountId: shop.accountId,
+      userId: person.userId,
+      role: 'member',
+    }),
+  );
+  const roleId = await findTemplateRoleId(client, shop.owner, shop.accountId, template);
+  await assignStoreRole(client, shop.owner, {
+    storeId: shop.storeId,
+    memberUserId: person.userId,
+    roleId,
+  });
+  return person;
+}
+
 describe('the store’s people', () => {
   it('get a new order and low stock by email, unless they stopped it', async () => {
     const staffShop = await createOrderShop();
-    const person = await createPerson({ name: 'Omar Haddad' });
-    await runInTenantContext(client, { accountId: staffShop.accountId }, (tx) =>
-      tx.insert(accountMembers).values({
-        accountId: staffShop.accountId,
-        userId: person.userId,
-        role: 'member',
-      }),
-    );
-    const roleId = await findTemplateRoleId(
-      client,
-      staffShop.owner,
-      staffShop.accountId,
-      'fulfillment',
-    );
-    await assignStoreRole(client, staffShop.owner, {
-      storeId: staffShop.storeId,
-      memberUserId: person.userId,
-      roleId,
-    });
+    const person = await addAlertPerson(staffShop, 'fulfillment');
     // The shirt's alert at 2: an order of two of its three takes it there.
     await runInTenantContext(client, { storeId: staffShop.storeId }, (tx) =>
       tx
@@ -318,6 +330,28 @@ describe('the store’s people', () => {
       await handleStaffAlertEvent(MESSAGE_DEPS, delivery);
     }
     expect(mailed).toEqual([]);
+  });
+});
+
+describe('the order limit alert', () => {
+  it('tells the store’s people how many of the month’s orders are taken (P5-03)', async () => {
+    const limitShop = await createOrderShop();
+    // Who handles the settings hears of it; fulfilment staff do not.
+    const manager = await addAlertPerson(limitShop, 'manager');
+    await addAlertPerson(limitShop, 'fulfillment');
+    mailed.length = 0;
+    await runInTenantContext(client, { storeId: limitShop.storeId }, (tx) =>
+      recordOutboxEvent(tx, limitShop.storeId, {
+        kind: 'store.orderLimitNear',
+        payload: { count: 40, limit: 50 },
+      }),
+    );
+    for (const delivery of await takeStoreDeliveries(STAFF_CONSUMER, limitShop.storeId)) {
+      await handleStaffAlertEvent(MESSAGE_DEPS, delivery);
+    }
+    expect(mailed.map((email) => email.to)).toEqual([manager.email]);
+    expect(mailed[0]?.subject).toBe('40 من 50 طلبًا هذا الشهر');
+    expect(mailed[0]?.html).toContain(`/s/${limitShop.storeId}/settings/verification`);
   });
 });
 

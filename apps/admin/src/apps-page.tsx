@@ -41,6 +41,7 @@ import {
   type StoreAppEntry,
 } from './apps-api.ts';
 import { buildProductQueryKey, LoadErrorAlert } from './catalog-shared.tsx';
+import { GraphqlRequestError } from './graphql-client.ts';
 import { ListSearchField } from './list-search.tsx';
 import { loadAppsCatalog, type AppsCatalog } from './messages.ts';
 import { ConfirmDialog } from './product-editor/editor-chrome.tsx';
@@ -473,8 +474,13 @@ function InstallAppDialog({
       showToast({ variant: 'success', title: t('apps.install.done', { app: listing.name }) });
       onClose();
     },
-    onError: () => {
-      showToast({ variant: 'error', title: t('apps.error.save') });
+    onError: (error) => {
+      const unverified =
+        error instanceof GraphqlRequestError && error.code === 'VERIFICATION_REQUIRED';
+      showToast({
+        variant: 'error',
+        title: t(unverified ? 'apps.error.verificationRequired' : 'apps.error.save'),
+      });
     },
   });
   return (

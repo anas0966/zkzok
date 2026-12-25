@@ -106,6 +106,8 @@
   "admin.activity.action.store.appInstalled": "Installed the app {app} in {store}",
   "admin.activity.action.store.appUninstalled": "Uninstalled the app {app} from {store}",
   "admin.activity.action.store.appAccessApproved": "Approved new access for the app {app} in {store}",
+  "admin.activity.action.store.verificationUpdated": "Updated the business verification of {store}",
+  "admin.activity.action.store.verificationSubmitted": "Sent the business verification of {store} for review",
   "admin.activity.action.order.markedPaid": "Marked order #{order} paid in {store}",
   "admin.activity.action.order.confirmed": "Confirmed order #{order} by hand in {store}",
   "admin.activity.action.order.cancelled": "Cancelled order #{order} in {store}",

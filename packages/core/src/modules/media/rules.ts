@@ -79,3 +79,21 @@ export function detectImageType(bytes: Uint8Array): MediaType | null {
   }
   return null;
 }
+
+/** Document types accepted for business verification (P5-03), by MIME type. */
+export const DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+
+/**
+ * Tells a document's real type from its first bytes: a PDF, or a JPEG or PNG photo of it
+ * (P5-03). Other images, and anything else, are refused.
+ *
+ * @param bytes - At least the file's first 16 bytes.
+ * @returns The type, or `null` when it is not an accepted document.
+ * @see detectImageType - the photos.
+ */
+export function detectDocumentType(bytes: Uint8Array): DocumentType | null {
+  if (hasAsciiAt(bytes, 0, '%PDF-')) return 'application/pdf';
+  const image = detectImageType(bytes);
+  return image === 'image/jpeg' || image === 'image/png' ? image : null;
+}

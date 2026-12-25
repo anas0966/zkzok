@@ -44,6 +44,11 @@ import {
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { sendNotification } from '../src/modules/notifications/index.ts';
 import { addStoreApp } from '../src/modules/apps/index.ts';
+import {
+  requestVerificationDocumentUpload,
+  saveVerificationBusiness,
+  saveVerificationOwner,
+} from '../src/modules/verification/index.ts';
 import { saveShippingZone } from '../src/modules/shipping/index.ts';
 import {
   cartCheckouts,
@@ -204,6 +209,7 @@ const target = {
   transferId: '',
   pageId: '',
   menuId: '',
+  verificationOwnerId: '',
   redirectId: '',
   domainId: '',
   shippingZoneId: '',
@@ -352,6 +358,29 @@ beforeAll(async () => {
   target.menuId = menu.id;
   // An app (P5-02): store_apps.
   await addStoreApp(client, tenantA.person.userId, storeId, 'dhl', 'free');
+  // The business verification (P5-03): store_verifications, verification_owners and
+  // verification_documents (an upload signed, not sent).
+  await saveVerificationBusiness(client, tenantA.person.userId, storeId, {
+    businessType: 'company',
+    country: 'JO',
+    legalName: 'A Trading LLC',
+    registrationNumber: '200145873',
+    industry: 'Fashion',
+    monthlySales: 'under1k',
+  });
+  const verificationOwner = await saveVerificationOwner(
+    client,
+    tenantA.person.userId,
+    storeId,
+    null,
+    { fullName: 'Ahmad Odeh', role: 'director', ownershipPercent: 100, nationality: 'JO' },
+  );
+  target.verificationOwnerId = verificationOwner.id;
+  await requestVerificationDocumentUpload(client, storage, tenantA.person.userId, storeId, {
+    kind: 'commercialRegistration',
+    fileName: 'cr.pdf',
+    byteSize: 1000,
+  });
   // A redirect with a visit, preferences and a password (P3-06d): store_redirects,
   // store_redirect_hits, store_preferences and store_access.
   const redirect = await createRedirect(client, tenantA.person.userId, storeId, {
@@ -849,6 +878,7 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { saveStoreTaxSettings(storeId: "${a.storeId}", input: { pricesIncludeTax: false }) { pricesIncludeTax } }`,
   storeShippingZones: () => `{ storeShippingZones(storeId: "${a.storeId}") { id } }`,
   storeApps: () => `{ storeApps(storeId: "${a.storeId}") { listing { id } } }`,
+  storeVerification: () => `{ storeVerification(storeId: "${a.storeId}") { status legalName } }`,
   storeOrders: () => `{ storeOrders(storeId: "${a.storeId}") { total } }`,
   storeOrder: () => `{ storeOrder(storeId: "${a.storeId}", orderId: "${target.orderId}") { id } }`,
   storeReturns: () => `{ storeReturns(storeId: "${a.storeId}") { page } }`,
@@ -924,6 +954,20 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   uninstallApp: () => `mutation { uninstallApp(storeId: "${a.storeId}", appId: "dhl") }`,
   approveAppAccess: () =>
     `mutation { approveAppAccess(storeId: "${a.storeId}", appId: "dhl") { appId } }`,
+  saveVerificationBusiness: () =>
+    `mutation { saveVerificationBusiness(storeId: "${a.storeId}", input: { businessType: company, country: "JO", legalName: "x", registrationNumber: "1", industry: "x", monthlySales: under1k }) { status } }`,
+  saveVerificationOwner: () =>
+    `mutation { saveVerificationOwner(storeId: "${a.storeId}", ownerId: "${target.verificationOwnerId}", input: { fullName: "x", role: director, ownershipPercent: 100, nationality: "JO" }) { id } }`,
+  deleteVerificationOwner: () =>
+    `mutation { deleteVerificationOwner(storeId: "${a.storeId}", ownerId: "${target.verificationOwnerId}") }`,
+  startOwnerIdentityCheck: () =>
+    `mutation { startOwnerIdentityCheck(storeId: "${a.storeId}", ownerId: "${target.verificationOwnerId}") }`,
+  requestVerificationDocumentUpload: () =>
+    `mutation { requestVerificationDocumentUpload(storeId: "${a.storeId}", input: { kind: addressProof, fileName: "x.pdf", byteSize: 10 }) { url } }`,
+  confirmVerificationDocument: () =>
+    `mutation { confirmVerificationDocument(storeId: "${a.storeId}", kind: commercialRegistration) { id } }`,
+  submitStoreVerification: () =>
+    `mutation { submitStoreVerification(storeId: "${a.storeId}") { status } }`,
   saveStorePaymentSettings: () =>
     `mutation { saveStorePaymentSettings(storeId: "${a.storeId}", input: { codEnabled: false }) { codEnabled } }`,
   saveStoreCheckoutSettings: () =>

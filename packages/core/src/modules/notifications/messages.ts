@@ -24,7 +24,7 @@ export const CUSTOMER_MESSAGES = [
 export type CustomerMessage = (typeof CUSTOMER_MESSAGES)[number];
 
 /** The alerts the store's people receive by email. */
-export const STAFF_ALERTS = ['newOrder', 'lowStock'] as const;
+export const STAFF_ALERTS = ['newOrder', 'lowStock', 'orderLimit'] as const;
 export type StaffAlert = (typeof STAFF_ALERTS)[number];
 
 /** The parts of a customer message the merchant may write, per language. */

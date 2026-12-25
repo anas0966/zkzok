@@ -241,7 +241,7 @@ readStorePaymentSettings(client: DatabaseClient, userId: string, storeId: string
 - **Returns:** The settings; the defaults until a save.
 - **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql)
+- **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`verification.readStoreVerification`](verification.md#readstoreverification)
 
 ### `readStoreTaxSettings`
 

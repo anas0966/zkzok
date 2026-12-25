@@ -206,6 +206,12 @@ enum BillingInterval {
   yearly
 }
 
+enum BusinessType {
+  company
+  partnership
+  soleProprietor
+}
+
 enum CartCheckoutRecovery {
   notSent
   opened
@@ -665,6 +671,13 @@ enum FulfilmentRule {
   priority
 }
 
+enum IdentityStatus {
+  failed
+  notStarted
+  pending
+  verified
+}
+
 enum ImageFormat {
   avif
   original
@@ -1108,6 +1121,13 @@ An amount in a currency’s minor unit (ADR-0016): a non-negative integer up to 
 """
 scalar MinorAmount
 
+enum MonthlySalesBand {
+  from1kTo10k
+  from10kTo50k
+  over50k
+  under1k
+}
+
 enum MovementReason {
   correction
   count
@@ -1178,6 +1198,9 @@ type Mutation {
 
   """Confirms a cash-on-delivery order without the shopper’s code."""
   confirmOrderManually(orderId: ID!, storeId: ID!): StoreOrder!
+
+  """Confirms an uploaded document: a PDF, JPEG or PNG of 10 MB at most."""
+  confirmVerificationDocument(kind: VerificationDocumentKind!, storeId: ID!): VerificationDocument!
   createCollection(input: CollectionInput!, storeId: ID!): Collection!
 
   """Creates a page; a taken address gets a number appended."""
@@ -1257,6 +1280,9 @@ type Mutation {
   """Deletes a tax region; answers its id."""
   deleteStoreTaxRegion(regionId: ID!, storeId: ID!): ID!
 
+  """Removes an owner; answers their id."""
+  deleteVerificationOwner(ownerId: ID!, storeId: ID!): ID!
+
   """
   Imports a CSV’s rows (up to 1,000): new paths added, known ones updated. Recorded in the activity log.
   """
@@ -1304,6 +1330,9 @@ type Mutation {
   Starts an import: a signed form for a .csv or .xlsx file, valid 10 minutes.
   """
   requestProductImportUpload(input: ProductImportUploadInput!, storeId: ID!): ProductImportUpload!
+
+  """Signs a document’s upload to private storage (153, 154)."""
+  requestVerificationDocumentUpload(input: VerificationDocumentInput!, storeId: ID!): VerificationDocumentUpload!
   resendInvitation(invitationId: ID!): TeamInvitation!
 
   """Screen 07: brings an archived store back (owners only)."""
@@ -1354,6 +1383,12 @@ type Mutation {
   """Screen 18c: replaces every fixed market price of a product."""
   saveVariantMarketPrices(prices: [VariantMarketPriceInput!]!, productId: ID!, storeId: ID!): [VariantMarketPrice!]!
 
+  """Saves step 1: the business as registered (151)."""
+  saveVerificationBusiness(input: VerificationBusinessInput!, storeId: ID!): StoreVerification!
+
+  """Saves an owner or the manager (152); a new one without `ownerId`."""
+  saveVerificationOwner(input: VerificationOwnerInput!, ownerId: ID, storeId: ID!): VerificationOwner!
+
   """
   Reads the uploaded file: its source, columns, samples and a suggested mapping.
   """
@@ -1383,8 +1418,16 @@ type Mutation {
   """Activates, archives or drafts products; returns how many changed."""
   setProductsStatus(ids: [ID!]!, status: ProductStatus!, storeId: ID!): Int!
 
+  """
+  Starts an owner’s identity check; answers the link for their phone (152).
+  """
+  startOwnerIdentityCheck(ownerId: ID!, storeId: ID!): String!
+
   """Starts a previewed import as a background job."""
   startProductImport(id: ID!, storeId: ID!): ProductImport!
+
+  """Sends the verification for review once nothing is missing (155)."""
+  submitStoreVerification(storeId: ID!): StoreVerification!
   transferAccountOwnership(accountId: ID!, confirmation: String!, newOwnerUserId: ID!): Boolean!
 
   """Removes an app from the store; answers its id."""
@@ -2098,6 +2141,9 @@ type Query {
 
   """How the store’s taxes are calculated."""
   storeTaxSettings(storeId: ID!): TaxSettings!
+
+  """The store’s business verification (150–158)."""
+  storeVerification(storeId: ID!): StoreVerification!
   subdomainAvailability(subdomain: String!): SubdomainAvailability!
 
   """Invitations waiting for an answer (screen 09, "Pending invites")."""
@@ -2415,6 +2461,7 @@ enum SslStatus {
 enum StaffAlert {
   lowStock
   newOrder
+  orderLimit
 }
 
 enum StockStatus {
@@ -2740,6 +2787,28 @@ input StoreTrackerInput {
   trackerId: String!
 }
 
+"""The store’s business verification (150–158)."""
+type StoreVerification {
+  businessType: BusinessType
+  country: String
+  documents: [VerificationDocument!]!
+  hasBankAccount: Boolean!
+  industry: String
+  legalName: String
+
+  """What a submission still lacks: `business`, `owners`, `identity`, …"""
+  missing: [String!]!
+  monthlySales: MonthlySalesBand
+  owners: [VerificationOwner!]!
+  recheckDueAt: DateTime
+  registrationNumber: String
+  reviewNote: String
+  status: VerificationStatus!
+  submittedAt: DateTime
+  taxNumber: String
+  verifiedAt: DateTime
+}
+
 enum StorefrontLanguage {
   ar
   en
@@ -2939,6 +3008,93 @@ type VariantStock {
 type VariantStockLevel {
   available: Int!
   locationId: ID!
+}
+
+input VerificationBusinessInput {
+  businessType: BusinessType!
+  country: String!
+  industry: String!
+  legalName: String!
+  monthlySales: MonthlySalesBand!
+  registrationNumber: String!
+  taxNumber: String
+}
+
+"""
+A document of the verification: its name and state, never its content (153).
+"""
+type VerificationDocument {
+  byteSize: Int!
+  fileName: String!
+  id: ID!
+  kind: VerificationDocumentKind!
+  rejectionReason: String
+  status: VerificationDocumentStatus!
+  uploadedAt: DateTime
+}
+
+input VerificationDocumentInput {
+  byteSize: Int!
+  fileName: String!
+  kind: VerificationDocumentKind!
+}
+
+enum VerificationDocumentKind {
+  addressProof
+  articles
+  bankLetter
+  commercialRegistration
+  vatCertificate
+}
+
+enum VerificationDocumentStatus {
+  approved
+  rejected
+  uploaded
+  uploading
+}
+
+"""
+Where to send the document: its fields, then the file as `file`, to `url`.
+"""
+type VerificationDocumentUpload {
+  document: VerificationDocument!
+  fields: [UploadField!]!
+  url: String!
+}
+
+"""
+An owner of 25% or more, or the manager, with their identity check (152).
+"""
+type VerificationOwner {
+  fullName: String!
+  id: ID!
+  identityStatus: IdentityStatus!
+  nationality: String!
+  ownershipPercent: Int!
+  role: VerificationOwnerRole!
+}
+
+input VerificationOwnerInput {
+  fullName: String!
+  nationality: String!
+  ownershipPercent: Int!
+  role: VerificationOwnerRole!
+}
+
+enum VerificationOwnerRole {
+  director
+  manager
+  shareholder
+}
+
+enum VerificationStatus {
+  actionNeeded
+  draft
+  inReview
+  rejected
+  submitted
+  verified
 }
 
 """The signed-in person."""

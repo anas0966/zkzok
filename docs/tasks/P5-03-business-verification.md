@@ -70,3 +70,17 @@
 
 - **core:** حفظ الخطوات واستكمالها، ورفض الملكية فوق 100%، والإرسال الناقص، ومسار الحالات بالمراجعة (قبول، رفض بسبب، بديل، توثيق)، والحد (50 ثم الرفض، والمتزامن، والمهلة، والشهر التالي، والموثّق بلا حد)، والتنبيه عند 40 و50، وشرط التوثيق لتطبيقات الدفع، والصلاحيات، والعزل.
 - **API:** مصفوفة الصلاحيات.
+
+## التنفيذ (P5-03a، 2026-12-25)
+
+- **الوحدة `verification`:**
+  - `service.ts` لجهة التاجر: `readStoreVerification`، `saveVerificationBusiness`، `saveVerificationOwner`، `deleteVerificationOwner`، `startOwnerIdentityCheck`، `requestVerificationDocumentUpload`، `confirmVerificationDocument`، `submitStoreVerification`.
+  - `review.ts` لجهة المنصة (شاشاتها في P5-04): `startVerificationReview`، `markVerificationDocument`، `approveStoreVerification`، `rejectStoreVerification`، `applyIdentityCheckResult`.
+  - ما تسأله الوحدات الأخرى: `isStoreVerified` و`readStoreOrderLimit`، داخل معاملة المتجر.
+- **الصلاحيات:** القراءة بـ settings: view، والتعديل بـ settings: edit، كإعدادات الدفع. كل تعديل يُسجَّل: `store.verificationUpdated` بالخطوة، و`store.verificationSubmitted`.
+- **المستندات:** المفتاح `stores/<store>/verification/<kind>-<uuid>`. الرفع الجديد يحذف السابق، والمستند المقبول لا يُستبدل. بديل المرفوض يعيد الطلب للمراجعة حين لا يبقى مرفوض.
+- **الهوية:** `GraphqlContext.identity`، والمحاكي في الـ API رابطه `<APP_URL>/api/identity-checks/<id>`، وصفحته في P5-03b. نتيجة فحص قديم (بعد تغيير الاسم) تُهمل.
+- **الحد:** `createOrder` يعدّ طلبات الشهر بعد قفل عدّاد المتجر، ويرفض بـ `ORDER_LIMIT_REACHED` (409 في مسار الإتمام). عند الطلب 40 والطلب 50 يُسجَّل الحدث `store.orderLimitNear`، فيصل التنبيه `orderLimit` لمن يرى الإعدادات.
+- **المتاجر القائمة:** الترحيل 0081 يعطيها طلب توثيق يبدأ حده بعد 30 يومًا. المتاجر الجديدة محدودة من أول طلب.
+- **تطبيقات الدفع:** `addStoreApp` يرفضها بـ `VERIFICATION_REQUIRED` قبل التوثيق، والإدارة تقول السبب.
+- **يتبقى لـ P5-03b:** الشاشات 150–158، وبطاقة الدفع، وعدّاد طلبات الشهر للشاشة 150، ورسالة الإتمام المتوقف في المتجر، وصفحة المحاكي، و e2e.

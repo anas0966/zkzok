@@ -2,7 +2,7 @@
 
 # Module `apps`
 
-7 functions · calls into: core, db, permissions, stores
+7 functions · calls into: core, db, permissions, stores, verification
 
 ### `addStoreApp`
 
@@ -12,15 +12,15 @@ Installs an app in the store on one of its plans, approving what it asks for now
 addStoreApp(client: DatabaseClient, userId: string, storeId: string, appId: string, planId: string): Promise<StoreAppInstallation>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:131`
+- **File:** `packages/core/src/modules/apps/installs.ts:132`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who installs (needs settings: edit).
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
 - **Param `planId`:** One of its plans.
 - **Returns:** The installation.
-- **Throws:** AppError `NOT_FOUND` (app), `VALIDATION` (plan), `ALREADY_INSTALLED`, `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Throws:** AppError `NOT_FOUND` (app), `VALIDATION` (plan), `ALREADY_INSTALLED`, `FORBIDDEN`, `ARCHIVED`, `VERIFICATION_REQUIRED` (a payments app before the business is verified).
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.isStoreVerified`](verification.md#isstoreverified)
 - **Called by:** [`apps.registerAppsGraphql`](apps.md#registerappsgraphql)
 
 ### `approveStoreAppAccess`
@@ -31,7 +31,7 @@ Approves what an installed app asks for now (screen 108's "Review permissions").
 approveStoreAppAccess(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:189`
+- **File:** `packages/core/src/modules/apps/installs.ts:194`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who approves (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -79,7 +79,7 @@ Lists the catalog with each app's installation in the store (screens 24 and 108)
 listStoreApps(client: DatabaseClient, userId: string, storeId: string): Promise<StoreAppRecord[]>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:105`
+- **File:** `packages/core/src/modules/apps/installs.ts:106`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads (needs settings: view).
 - **Param `storeId`:** The store.
@@ -109,7 +109,7 @@ Removes an app from the store: it keeps no access. Installing it again asks afre
 removeStoreApp(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:165`
+- **File:** `packages/core/src/modules/apps/installs.ts:170`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who removes it (needs settings: edit).
 - **Param `storeId`:** The store.

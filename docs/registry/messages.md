@@ -55,7 +55,7 @@ Builds the worker's message consumers.
 createMessageConsumers(deps: MessageDependencies): OutboxConsumer[]
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:509`
+- **File:** `packages/core/src/modules/messages/consumers.ts:521`
 - **Param `deps`:** The dependencies.
 - **Returns:** `order-messages`, `staff-alerts` and `cart-reminders`.
 - **Calls:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent), [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent), [`messages.handleStaffAlertEvent`](messages.md#handlestaffalertevent)
@@ -72,7 +72,7 @@ Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email
 handleCartReminderEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:440`
+- **File:** `packages/core/src/modules/messages/consumers.ts:452`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -89,7 +89,7 @@ Handles an order event for its shopper: the message it means, on the channels th
 handleOrderMessageEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:239`
+- **File:** `packages/core/src/modules/messages/consumers.ts:240`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -105,7 +105,7 @@ Handles an event for the store's people: a new order or low stock, by email to e
 handleStaffAlertEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:360`
+- **File:** `packages/core/src/modules/messages/consumers.ts:372`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.

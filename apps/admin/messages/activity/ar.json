@@ -106,6 +106,8 @@
   "admin.activity.action.store.appInstalled": "ثبّت التطبيق {app} في {store}",
   "admin.activity.action.store.appUninstalled": "أزال التطبيق {app} من {store}",
   "admin.activity.action.store.appAccessApproved": "وافق على وصول جديد للتطبيق {app} في {store}",
+  "admin.activity.action.store.verificationUpdated": "حدّث توثيق النشاط في {store}",
+  "admin.activity.action.store.verificationSubmitted": "أرسل توثيق النشاط في {store} للمراجعة",
   "admin.activity.action.order.markedPaid": "أكّد استلام تحويل الطلب {order} في {store}",
   "admin.activity.action.order.confirmed": "أكّد الطلب {order} يدويًا في {store}",
   "admin.activity.action.order.cancelled": "ألغى الطلب {order} في {store}",

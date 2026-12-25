@@ -30,6 +30,8 @@ import { memberAlertPreferences, messageDeliveries, storeMessageSettings } from 
 export const STAFF_ALERT_AREAS: Readonly<Record<StaffAlert, PermissionArea>> = {
   newOrder: 'orders',
   lowStock: 'products',
+  // The monthly order limit before verification (P5-03): who handles the verification.
+  orderLimit: 'settings',
 };
 
 /** One customer message as the settings show it. */

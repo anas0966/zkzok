@@ -10,6 +10,7 @@ import { createThemePreviewKey } from '@zkzok/core/online-store';
 import { buildServer } from '../src/server.ts';
 import { createImgproxyUrlBuilder, createS3MediaStorage } from '@zkzok/core/media';
 import { readMediaConfig } from '@zkzok/core/media';
+import { createSimulatedIdentityVerifier } from '@zkzok/core/verification';
 
 const mediaConfig = readMediaConfig(process.env);
 
@@ -46,6 +47,7 @@ const app = buildServer({
       urls: createImgproxyUrlBuilder(mediaConfig.imgproxy),
     },
     jobs: { start: () => Promise.resolve(), cancel: () => Promise.resolve() },
+    identity: createSimulatedIdentityVerifier('http://127.0.0.1:4320/api/identity-checks'),
   },
 });
 

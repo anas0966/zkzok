@@ -17,6 +17,7 @@ import type { Mailer } from '../modules/mail/index.ts';
 import type { MediaUrlBuilder } from '../modules/media/delivery.ts';
 import type { JobStarter } from '../modules/jobs/starter.ts';
 import type { MediaStorage } from '../modules/media/storage.ts';
+import type { IdentityVerifier } from '../modules/verification/identity.ts';
 import {
   hasAccess,
   type PermissionArea,
@@ -110,6 +111,8 @@ export interface GraphqlContext {
   readonly media: { readonly storage: MediaStorage; readonly urls: MediaUrlBuilder };
   /** Starts and cancels background workflows (Temporal, P2-09). */
   readonly jobs: JobStarter;
+  /** Checks business owners' identity (P5-03): the provider, or its local simulator. */
+  readonly identity: IdentityVerifier;
   /** Where the request came from (the audit log keeps it masked). */
   readonly origin: { readonly ip: string | null };
   /** Counts one request against a named limit for this client. */

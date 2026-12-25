@@ -14,6 +14,7 @@ import { registerJobGraphql } from '../modules/jobs/index.ts';
 import { registerCheckoutGraphql, registerTaxGraphql } from '../modules/checkout/index.ts';
 import { registerOrdersGraphql } from '../modules/orders/index.ts';
 import { registerAppsGraphql } from '../modules/apps/index.ts';
+import { registerVerificationGraphql } from '../modules/verification/index.ts';
 import { registerShippingGraphql } from '../modules/shipping/index.ts';
 import { registerDomainGraphql } from '../modules/domains/index.ts';
 import { registerOnlineStoreGraphql } from '../modules/online-store/index.ts';
@@ -65,6 +66,7 @@ export function createGraphqlSchema(): GraphQLSchema {
     registerCheckoutGraphql();
     registerShippingGraphql();
     registerAppsGraphql();
+    registerVerificationGraphql();
     registerTaxGraphql();
     registerOrdersGraphql();
     registerCustomersGraphql();

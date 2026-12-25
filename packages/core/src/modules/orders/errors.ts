@@ -23,7 +23,9 @@ export type OrderErrorCode =
   | 'CODE_LOCKED'
   | 'TOO_SOON'
   | 'LIMIT_REACHED'
-  | 'SEND_FAILED';
+  | 'SEND_FAILED'
+  /** Before verification, the store took its 50 orders this month (P5-03). */
+  | 'ORDER_LIMIT_REACHED';
 
 /** A refused checkout or order request. */
 export class OrderError extends ServiceError<OrderErrorCode> {}

@@ -50,6 +50,8 @@ export interface GraphqlRouteDependencies {
   readonly media: GraphqlContext['media'];
   /** Starts and cancels background workflows (Temporal, P2-09). */
   readonly jobs: GraphqlContext['jobs'];
+  /** Checks business owners' identity (P5-03). */
+  readonly identity: GraphqlContext['identity'];
 }
 
 /**
@@ -124,6 +126,7 @@ export function registerGraphqlRoute(
     appUrl,
     media,
     jobs,
+    identity,
   }: GraphqlRouteDependencies,
 ): void {
   const origins = new Set(trustedOrigins);
@@ -155,6 +158,7 @@ export function registerGraphqlRoute(
         appUrl,
         media,
         jobs,
+        identity,
         origin: { ip: req.ip },
         consumeRateLimit: (name, rule) => consumeRateLimit(`graphql:${name}:${req.ip}`, rule),
       };

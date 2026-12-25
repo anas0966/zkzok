@@ -1,7 +1,8 @@
 /**
  * The worker's message consumers (P4-09, ADR-0028): `order-messages` tells the shopper of
  * their order (confirmed, shipped, cancelled, refunded) by email and WhatsApp as the store
- * chose; `staff-alerts` tells the store's people of a new order and of low stock by email.
+ * chose; `staff-alerts` tells the store's people of a new order, of low stock and of the
+ * monthly order limit before verification (P5-03) by email.
  * Each sending is taken in the store's transaction together with the send itself: a failed
  * send rolls the taking back and the event is tried again; a handled event sends nothing again.
  * @module messages
@@ -331,6 +332,17 @@ async function readStaffAlert(
       },
     };
   }
+  if (delivery.kind === 'store.orderLimitNear') {
+    // The monthly order limit before verification (P5-03), at 40 and at 50 orders.
+    return {
+      alert: 'orderLimit',
+      adminUrl: `${storePath}/settings/verification`,
+      values: {
+        count: readPayloadText(payload['count']),
+        limit: readPayloadText(payload['limit']),
+      },
+    };
+  }
   if (delivery.kind === 'inventory.lowStock') {
     const options = Array.isArray(payload['optionValues']) ? payload['optionValues'] : [];
     return {
@@ -515,7 +527,7 @@ export function createMessageConsumers(deps: MessageDependencies): OutboxConsume
     },
     {
       name: 'staff-alerts',
-      kinds: ['order.placed', 'inventory.lowStock'],
+      kinds: ['order.placed', 'inventory.lowStock', 'store.orderLimitNear'],
       handle: (delivery) => handleStaffAlertEvent(deps, delivery),
     },
     {

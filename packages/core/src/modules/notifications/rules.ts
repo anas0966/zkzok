@@ -21,6 +21,8 @@ export const NOTIFICATION_PURPOSES = [
   'orderRefunded',
   'newOrder',
   'lowStock',
+  // The monthly order limit before verification (P5-03).
+  'orderLimit',
   // The cart reminder (P4-10).
   'abandonedCheckout',
 ] as const;

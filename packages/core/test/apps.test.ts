@@ -19,7 +19,20 @@ import {
 } from '../src/modules/apps/index.ts';
 import { ACCESS_LEVELS, PERMISSION_AREAS } from '../src/modules/permissions/catalog.ts';
 import { archiveStore } from '../src/modules/stores/index.ts';
+import { storeVerifications } from '../src/modules/verification/index.ts';
 import { addMemberWithRole, client, createCatalogStore } from './store-harness.ts';
+
+/**
+ * Marks a store's business verified, as the platform's review does (P5-03).
+ *
+ * @param storeId - The store.
+ * @returns Resolves once saved.
+ */
+async function markStoreVerified(storeId: string): Promise<void> {
+  await runInTenantContext(client, { storeId }, (tx) =>
+    tx.insert(storeVerifications).values({ storeId, status: 'verified', verifiedAt: new Date() }),
+  );
+}
 
 /**
  * Runs a call and returns the refusal's code.
@@ -113,8 +126,18 @@ describe('store apps', () => {
     expect(await catchAppError(removeStoreApp(client, owner, storeId, 'dhl'))).toBe('NOT_FOUND');
   });
 
+  it('takes payments apps only once the business is verified (P5-03)', async () => {
+    const { owner, storeId } = await createCatalogStore();
+    expect(await catchAppError(addStoreApp(client, owner, storeId, 'stripe', 'free'))).toBe(
+      'VERIFICATION_REQUIRED',
+    );
+    await markStoreVerified(storeId);
+    expect((await addStoreApp(client, owner, storeId, 'stripe', 'free')).appId).toBe('stripe');
+  });
+
   it('keeps a wider request waiting until the owner approves it', async () => {
     const { owner, storeId, accountId } = await createCatalogStore();
+    await markStoreVerified(storeId);
     await addStoreApp(client, owner, storeId, 'stripe', 'free');
     // As if Stripe's next version asked for more than was approved at install.
     await runInTenantContext(client, { storeId, accountId }, (tx) =>

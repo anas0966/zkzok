@@ -7,7 +7,12 @@ import { ServiceError } from '../../errors.ts';
 
 /** Why an apps request was refused. */
 export type AppErrorCode =
-  'NOT_FOUND' | 'FORBIDDEN' | 'ARCHIVED' | 'VALIDATION' | 'ALREADY_INSTALLED';
+  | 'NOT_FOUND'
+  | 'FORBIDDEN'
+  | 'ARCHIVED'
+  | 'VALIDATION'
+  | 'ALREADY_INSTALLED'
+  | 'VERIFICATION_REQUIRED';
 
 /** A refused apps request. */
 export class AppError extends ServiceError<AppErrorCode> {}

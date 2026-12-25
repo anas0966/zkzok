@@ -52,6 +52,7 @@
   "apps.uninstall.done": "أُزيل {app}.",
   "apps.error.load": "تعذّر تحميل التطبيقات.",
   "apps.error.save": "لم ينجح ذلك. حاول مرة أخرى.",
+  "apps.error.verificationRequired": "وثّق نشاطك التجاري قبل استقبال المدفوعات.",
   "apps.access.orders.view": "قراءة الطلبات",
   "apps.access.orders.edit": "تعديل الطلبات",
   "apps.access.orders.description": "رقم الطلب والعناصر والحالة والمبالغ",
