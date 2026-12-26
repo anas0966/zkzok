@@ -16,6 +16,7 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
     if [ -f "$CA_SECRET" ]; then export NODE_EXTRA_CA_CERTS="$CA_SECRET"; fi; \
     npm install -g "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
 COPY apps/api/package.json apps/api/
+COPY packages/app-sdk/package.json packages/app-sdk/
 COPY packages/config/package.json packages/config/
 COPY packages/core/package.json packages/core/
 COPY packages/db/package.json packages/db/
@@ -29,6 +30,7 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
 # not in the prebuilt binary (e.g. the AWS SDK), which scanners report. Not needed to run.
 RUN rm -rf node_modules/.pnpm/@temporalio+core-bridge@*/node_modules/@temporalio/core-bridge/sdk-core
 COPY apps/api/src apps/api/src
+COPY packages/app-sdk/src packages/app-sdk/src
 COPY packages/config/src packages/config/src
 COPY packages/core/src packages/core/src
 COPY packages/db/src packages/db/src
