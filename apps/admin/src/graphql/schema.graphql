@@ -1528,6 +1528,7 @@ enum OrderEventKind {
   returnCreated
   returnDeclined
   returnReceived
+  switchedToCod
 }
 
 """A shipment of an order from one location (P4-07)."""

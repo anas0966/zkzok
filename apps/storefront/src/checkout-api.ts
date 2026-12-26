@@ -1,7 +1,7 @@
 /**
  * The Worker's client of the checkout's order routes (P4-05, ADR-0027): quotes the checkout,
  * places an order, reads it by its tracking token (`X-Order-Token`, never in the address),
- * and sends or checks its cash-on-delivery code. A refusal comes back as its code and field;
+ * sends or checks its cash-on-delivery code, and pays a card order (P5-05). A refusal comes back as its code and field;
  * an unreachable or failing API throws, as for the cart.
  * @module storefront
  */
@@ -13,6 +13,8 @@ import type {
   PlaceOrderInput,
   PlacedOrder,
 } from '@zkzok/core/orders';
+import type { PaymentEntry } from '@zkzok/app-sdk/payments';
+import type { OrderPaymentState } from '@zkzok/core/payments';
 import { readCheckoutAnswer, type CartShopper } from './cart-api.ts';
 import { sendInternalRequest, type PlatformApiEnv } from './platform-api.ts';
 
@@ -35,6 +37,8 @@ export const CHECKOUT_REFUSALS = [
   'rate_limited',
   // Before verification, the store took its 50 orders this month (P5-03).
   'order_limit_reached',
+  // The store takes no cards now (P5-05).
+  'unavailable',
 ] as const;
 export type CheckoutRefusal = (typeof CHECKOUT_REFUSALS)[number];
 
@@ -117,6 +121,44 @@ export interface CheckoutApiClient {
     address: string | null,
     code: string,
   ): Promise<CheckoutAnswer<{ readonly status: string }>>;
+  /**
+   * Starts or resumes a card order's payment (P5-05).
+   *
+   * @param storeId - The store.
+   * @param orderToken - The order's token.
+   * @param address - The shopper's address, for the limits.
+   * @param returnUrl - Where the provider sends the shopper back.
+   * @param fields - Whether the page runs the provider's fields (JavaScript).
+   * @returns How the shopper gives their card, or the refusal.
+   */
+  startPayment(
+    storeId: string,
+    orderToken: string,
+    address: string | null,
+    returnUrl: string,
+    fields: boolean,
+  ): Promise<CheckoutAnswer<PaymentEntry>>;
+  /**
+   * Reads a card order's payment as the server knows it (P5-05).
+   *
+   * @param storeId - The store.
+   * @param orderToken - The order's token.
+   * @returns Its state, or `null` for no card order.
+   */
+  readPayment(storeId: string, orderToken: string): Promise<OrderPaymentState | null>;
+  /**
+   * Moves a card order that did not go through to cash on delivery (P5-05, screen 146).
+   *
+   * @param storeId - The store.
+   * @param orderToken - The order's token.
+   * @param address - The shopper's address, for the limits.
+   * @returns Whether a code was sent, or the refusal.
+   */
+  moveToCashOnDelivery(
+    storeId: string,
+    orderToken: string,
+    address: string | null,
+  ): Promise<CheckoutAnswer<{ readonly codeSent: boolean }>>;
 }
 
 /**
@@ -238,6 +280,31 @@ export function createCheckoutApiClient(
         await sendOrderRequest(storeId, '/order/confirm', {
           method: 'POST',
           body: { code },
+          headers: buildOrderHeaders(orderToken, address),
+        }),
+      );
+    },
+    async startPayment(storeId, orderToken, address, returnUrl, fields) {
+      return read(
+        await sendOrderRequest(storeId, '/order/payment', {
+          method: 'POST',
+          body: { returnUrl, fields },
+          headers: buildOrderHeaders(orderToken, address),
+        }),
+      );
+    },
+    async readPayment(storeId, orderToken) {
+      const answer = await read<OrderPaymentState>(
+        await sendOrderRequest(storeId, '/order/payment', {
+          headers: buildOrderHeaders(orderToken, null),
+        }),
+      );
+      return 'ok' in answer ? answer.ok : null;
+    },
+    async moveToCashOnDelivery(storeId, orderToken, address) {
+      return read(
+        await sendOrderRequest(storeId, '/order/cash-on-delivery', {
+          method: 'POST',
           headers: buildOrderHeaders(orderToken, address),
         }),
       );

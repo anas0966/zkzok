@@ -1,4 +1,8 @@
 {
+  "card-payment": {
+    "file": "card-payment.d0c22e7a01.js",
+    "gzipBytes": 703
+  },
   "cart-drawer": {
     "file": "cart-drawer.2ea46ada38.js",
     "gzipBytes": 766

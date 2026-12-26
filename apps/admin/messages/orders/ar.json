@@ -293,5 +293,6 @@
   "orders.event.refundFailed": "لم يستطع تطبيق الدفع الاسترداد",
   "refund.method.original_payment": "الدفع الأصلي (البطاقة)",
   "refundStatus.processing": "قيد التنفيذ",
-  "refundStatus.failed": "فشل"
+  "refundStatus.failed": "فشل",
+  "orders.event.switchedToCod": "اختار المتسوق الدفع عند الاستلام بدل البطاقة"
 }

@@ -15188,7 +15188,7 @@
       "name": "registerCheckoutRoutes",
       "module": "api",
       "file": "apps/api/src/checkout-routes.ts",
-      "line": 326,
+      "line": 329,
       "signature": "(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit, payments }: CheckoutRoutesDependencies): void",
       "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); keep the checkout's contact, bring a cart back from its reminder and stop the reminders (P4-10); quote the checkout, place an order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
       "params": [
@@ -15583,7 +15583,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 84,
+      "line": 85,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -15660,6 +15660,7 @@
         "orders.createOrderKeys",
         "orders.findOrderIdByTrackingToken",
         "orders.listCustomerOrders",
+        "orders.moveOrderToCashOnDelivery",
         "orders.readCustomerOrder",
         "orders.readOrderByTrackingToken",
         "orders.requestCustomerOrderReturn",
@@ -20321,7 +20322,8 @@
       ],
       "calledBy": [
         "cart.describeCart",
-        "cart.saveCartNote"
+        "cart.saveCartNote",
+        "orders.moveOrderToCashOnDelivery"
       ]
     },
     {
@@ -20358,6 +20360,7 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
+        "orders.moveOrderToCashOnDelivery",
         "orders.readOrderByTrackingToken",
         "verification.readVerificationForReview"
       ]
@@ -20391,7 +20394,9 @@
       "calls": [
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "orders.moveOrderToCashOnDelivery"
+      ]
     },
     {
       "id": "checkout.readStoreCheckoutSettings",
@@ -20801,7 +20806,9 @@
       "calls": [
         "checkout.describeTaxRegionStatus"
       ],
-      "calledBy": []
+      "calledBy": [
+        "orders.moveOrderToCashOnDelivery"
+      ]
     },
     {
       "id": "config.loadConfig",
@@ -21851,7 +21858,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "orders.createOrder"
+        "orders.createOrder",
+        "orders.moveOrderToCashOnDelivery"
       ]
     },
     {
@@ -23489,6 +23497,7 @@
         "orders.listStoreOrders",
         "orders.listStoreReturns",
         "orders.markFulfillmentDelivered",
+        "orders.moveOrderToCashOnDelivery",
         "orders.readCustomerOrder",
         "orders.readOrderByTrackingToken",
         "orders.readOrderUsageInContext",
@@ -35725,7 +35734,7 @@
       ],
       "returns": "What it did.",
       "throws": [
-        "OrderError `NOT_FOUND`, `INVALID_STATE` (not a card order)."
+        "OrderError `NOT_FOUND`."
       ],
       "see": [
         {
@@ -35917,7 +35926,7 @@
       "name": "calculateOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 305,
+      "line": 306,
       "signature": "(input: { readonly subtotal: number; readonly shipping: number; readonly codFee: number; readonly taxRateBasisPoints: number | null; readonly pricesIncludeTax: boolean; readonly chargeTaxOnShipping: boolean; }): OrderTotals",
       "summary": "Calculates an order's amounts: the tax at the region's rate, taken out of prices that include it or added to them, on shipping and the cash-on-delivery fee too when the store charges tax on shipping.",
       "params": [
@@ -35961,7 +35970,9 @@
       "calls": [
         "checkout.calculateTaxAmount"
       ],
-      "calledBy": []
+      "calledBy": [
+        "orders.moveOrderToCashOnDelivery"
+      ]
     },
     {
       "id": "orders.calculateRefundAmount",
@@ -36200,7 +36211,7 @@
       "name": "confirmOrderWithCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 832,
+      "line": 915,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>",
       "summary": "Confirms a cash-on-delivery order with its code, compared in constant time. Five wrong tries lock the code; it lasts ten minutes; a new one starts afresh. An order already confirmed answers as confirmed.",
       "params": [
@@ -36506,7 +36517,7 @@
       "name": "createTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 352,
+      "line": 353,
       "signature": "(key: Buffer, orderId: string): string",
       "summary": "Makes an order's tracking token: an HMAC of its id under the server's key, so the same order always has the same token (a repeated checkout answers it again) and nobody can make one without the key.",
       "params": [
@@ -36537,7 +36548,7 @@
       "name": "describeFulfillmentStatus",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 115,
+      "line": 116,
       "signature": "(lines: readonly { readonly quantity: number; readonly fulfilledQuantity: number }[]): FulfillmentStatus",
       "summary": "Tells how much of an order has shipped, from each line's ordered and shipped units.",
       "params": [
@@ -36559,7 +36570,7 @@
       "name": "describeOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 372,
+      "line": 373,
       "signature": "(order: OrderTotals): OrderTotals",
       "summary": "Reads an order's amounts from its row.",
       "params": [
@@ -36583,7 +36594,7 @@
       "name": "describeRefundedPaymentStatus",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 94,
+      "line": 95,
       "signature": "(total: number, refunded: number): PaymentStatus",
       "summary": "Tells an order's payment status once refunds have paid back an amount.",
       "params": [
@@ -36719,7 +36730,7 @@
       "name": "hashTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 362,
+      "line": 363,
       "signature": "(token: string): string",
       "summary": "Takes a tracking token's fingerprint, by which the order is found.",
       "params": [
@@ -37022,11 +37033,59 @@
       ]
     },
     {
+      "id": "orders.moveOrderToCashOnDelivery",
+      "name": "moveOrderToCashOnDelivery",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/service.ts",
+      "line": 810,
+      "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<{ readonly codeSent: boolean }>",
+      "summary": "Moves a card order still waiting for its payment to cash on delivery (screen 146's other way to pay): the same order, its stock still held, with the zone's fee and the tax again, and a code to confirm it when the store asks for one. A card payment that still lands afterwards finds no card order and goes back (`payment.refundDue`).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The dependencies."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The order's tracking token."
+        }
+      ],
+      "returns": "Where the code went, if one was sent.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `INVALID_STATE` (not a card order waiting for its payment), `PAYMENT_UNAVAILABLE` (no cash on delivery where it goes)."
+      ],
+      "see": [
+        {
+          "target": "applyCardPaymentToOrder",
+          "reason": "a late card payment."
+        }
+      ],
+      "calls": [
+        "checkout.readShopperCheckoutSettings",
+        "checkout.readShopperPaymentSettings",
+        "checkout.readShopperTaxes",
+        "checkout.selectTaxRegion",
+        "customers.applyCustomerOrderTotals",
+        "db.runInTenantContext",
+        "orders.calculateOrderTotals",
+        "orders.recordOrderEvent",
+        "shipping.readCheckoutShippingZones",
+        "shipping.selectShippingZone"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "orders.parseCheckoutDetails",
       "name": "parseCheckoutDetails",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 246,
+      "line": 247,
       "signature": "(input: CheckoutDetailsInput, context: { readonly settings: CheckoutFormSettings; readonly countries: readonly string[] }): CheckoutDetails",
       "summary": "Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits accepted), an email when the store asks for one, the address in one of the store's markets with a governorate where the country has them, and the fields the checkout settings require.",
       "params": [
@@ -37134,7 +37193,7 @@
       "name": "readOrderByTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 893,
+      "line": 976,
       "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>",
       "summary": "Reads an order for its page (screen 31) by its tracking token: its amounts, address and lines as sold, the transfer's whole details while it waits for its payment, and where its code went while it waits for one.",
       "params": [
@@ -37255,7 +37314,7 @@
       "name": "recordCardPaymentFailure",
       "module": "orders",
       "file": "packages/core/src/modules/orders/card-payments.ts",
-      "line": 115,
+      "line": 120,
       "signature": "(tx: TenantTransaction, storeId: string, orderId: string, reason: string): Promise<void>",
       "summary": "Records a failed card attempt on the order's timeline (declined, or the bank check failed); the order keeps waiting for another card until its time runs out.",
       "params": [
@@ -37336,6 +37395,7 @@
         "orders.createOrderFulfillment",
         "orders.createOrderRefund",
         "orders.markFulfillmentDelivered",
+        "orders.moveOrderToCashOnDelivery",
         "orders.recordCardPaymentFailure",
         "orders.resolveOrderRefund"
       ]
@@ -37675,7 +37735,7 @@
       "name": "sendOrderConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 808,
+      "line": 891,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>",
       "summary": "Sends a new cash-on-delivery code for an order waiting for one (screen 148's \"Resend code\" and \"Send by SMS instead\").",
       "params": [
@@ -41364,7 +41424,8 @@
       ],
       "calledBy": [
         "cart.describeCart",
-        "cart.listCartShippingRates"
+        "cart.listCartShippingRates",
+        "orders.moveOrderToCashOnDelivery"
       ]
     },
     {
@@ -41470,7 +41531,8 @@
       "calls": [],
       "calledBy": [
         "cart.calculateFreeShippingProgress",
-        "cart.listCartShippingRates"
+        "cart.listCartShippingRates",
+        "orders.moveOrderToCashOnDelivery"
       ]
     },
     {
@@ -41547,7 +41609,7 @@
       "name": "buildAddressInput",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 417,
+      "line": 433,
       "signature": "(values: Omit<AddressFormValues, 'phone'>): AddressInput",
       "summary": "Turns a form's address fields into what the platform takes (an order's, a saved address): empty optional fields as `null`.",
       "params": [
@@ -41650,7 +41712,7 @@
       "name": "buildLocalePrefix",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 211,
+      "line": 215,
       "signature": "(locale: SupportedLocale, store: StoreLanguages): string",
       "summary": "The path prefix of a language: none for the store's default.",
       "params": [
@@ -41923,12 +41985,12 @@
       "module": "storefront",
       "file": "apps/storefront/src/security-headers.ts",
       "line": 21,
-      "signature": "(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; /** * Origins that may frame the page: the admin, for a theme preview only (ADR-0022). Without * them no one may. */ readonly frameAncestors?: readonly string[]; /** * The hosts of the store's trackers (P3-06e, ADR-0024), from the platform's fixed table: * loaded only after consent. Without trackers the policy stays as strict as ever. */ readonly trackerSources?: TrackerSources; }): Readonly<Record<string, string>>",
+      "signature": "(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; /** * Origins that may frame the page: the admin, for a theme preview only (ADR-0022). Without * them no one may. */ readonly frameAncestors?: readonly string[]; /** * The hosts of the store's trackers (P3-06e, ADR-0024), from the platform's fixed table: * loaded only after consent. Without trackers the policy stays as strict as ever. */ readonly trackerSources?: TrackerSources; /** * Origins the page may frame: a card order's payment app fields (P5-05, ADR-0030), on that * order's page only. Without them the page frames only its own origin. */ readonly frameSources?: readonly string[]; }): Readonly<Record<string, string>>",
       "summary": "Builds the security headers of a response.",
       "params": [
         {
           "name": "options",
-          "description": "Whether the request came over HTTPS, the image service's origins, the fingerprints of inline stylesheets, and who may frame the page."
+          "description": "Whether the request came over HTTPS, the image service's origins, the fingerprints of inline stylesheets, who may frame the page, and what it may frame."
         }
       ],
       "returns": "The headers. HSTS only over HTTPS, and without `includeSubDomains`: a merchant's other subdomains are not the platform's to decide.",
@@ -42054,7 +42116,7 @@
       "name": "canCartCheckout",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 635,
+      "line": 672,
       "signature": "(cart: PricedCart): boolean",
       "summary": "Tells whether a cart may go to the checkout: it has lines and is priced in the store's currency (the owner's decision for P4-05).",
       "params": [
@@ -42182,7 +42244,7 @@
       "name": "createCheckoutApiClient",
       "module": "storefront",
       "file": "apps/storefront/src/checkout-api.ts",
-      "line": 131,
+      "line": 173,
       "signature": "(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): CheckoutApiClient",
       "summary": "Creates the Worker's checkout client.",
       "params": [
@@ -42276,7 +42338,7 @@
       "name": "describeAddressForTheme",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 474,
+      "line": 490,
       "signature": "(locale: SupportedLocale, address: Pick< OrderViewJson['shippingAddress'], | 'firstName' | 'lastName' | 'company' | 'address1' | 'address2' | 'city' | 'region' | 'postalCode' | 'country' > & { readonly phone: string | null }): ThemeAddress",
       "summary": "Describes an address for the theme, as a block reads it: the name, company, street lines, the city with its governorate and postal code, the country, and the phone. Shared by an order's page and the shopper's account (P4-08c).",
       "params": [
@@ -42297,6 +42359,39 @@
         "stores.readRegionName"
       ],
       "calledBy": []
+    },
+    {
+      "id": "storefront.describeCardPaymentForTheme",
+      "name": "describeCardPaymentForTheme",
+      "module": "storefront",
+      "file": "apps/storefront/src/card-payment.ts",
+      "line": 154,
+      "signature": "(context: CardPaymentContext, token: string): Promise<CardPaymentView>",
+      "summary": "Describes a card order's payment step for the theme: the provider's fields (started or resumed, on the same attempt), why the last card did not go through, and where its other ways go.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request, store, prefix and client."
+        },
+        {
+          "name": "token",
+          "description": "The order's tracking token."
+        }
+      ],
+      "returns": "The theme's `order.card_payment`, and the origins the page may frame.",
+      "throws": [
+        "PlatformApiUnavailableError when the checkout's routes cannot answer."
+      ],
+      "see": [
+        {
+          "target": "handleCardPaymentAction",
+          "reason": "its actions."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleOrderRequest"
+      ]
     },
     {
       "id": "storefront.describeCartEstimate",
@@ -42444,7 +42539,7 @@
       "name": "describeOrderTotalsForTheme",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 439,
+      "line": 455,
       "signature": "(totals: OrderViewJson['totals'], currency: string): ThemeOrderTotals",
       "summary": "Describes an order's amounts for the theme's `order-totals` snippet (an order's page, the account's order).",
       "params": [
@@ -42622,6 +42717,43 @@
       ]
     },
     {
+      "id": "storefront.handleCardPaymentAction",
+      "name": "handleCardPaymentAction",
+      "module": "storefront",
+      "file": "apps/storefront/src/card-payment.ts",
+      "line": 87,
+      "signature": "(context: CardPaymentContext, token: string, action: CardPaymentAction): Promise<CardPaymentActionResult>",
+      "summary": "Handles a card order's actions: the provider's page without JavaScript (`pay`), the state for the island (`payment`), and cash on delivery instead (`cash-on-delivery`, posted).",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request, store, prefix and client."
+        },
+        {
+          "name": "token",
+          "description": "The order's tracking token."
+        },
+        {
+          "name": "action",
+          "description": "The action."
+        }
+      ],
+      "returns": "Where to go, or the state.",
+      "throws": [
+        "PlatformApiUnavailableError when the checkout's routes cannot answer."
+      ],
+      "see": [
+        {
+          "target": "describeCardPaymentForTheme",
+          "reason": "the page itself."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleOrderRequest"
+      ]
+    },
+    {
       "id": "storefront.handleCartAction",
       "name": "handleCartAction",
       "module": "storefront",
@@ -42721,7 +42853,7 @@
       "name": "handleCheckoutRequest",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 254,
+      "line": 268,
       "signature": "(context: CheckoutContext): Promise<CheckoutResult>",
       "summary": "Handles the checkout page: shows the form priced for its choices, prices it again on \"update\", or places the order on \"place order\" and goes to the order's page. A refusal shows the form again, saying why and on which field.",
       "params": [
@@ -42749,7 +42881,7 @@
       "name": "handleOrderRequest",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 587,
+      "line": 603,
       "signature": "(context: CheckoutContext, token: string, action: OrderAction | undefined): Promise<CheckoutResult>",
       "summary": "Handles an order's page and its forms: shows the order by its token (404 when it opens none), or confirms it with the typed code, or sends a new one, and goes back to its page saying how it went.",
       "params": [
@@ -42771,7 +42903,12 @@
         "PlatformApiUnavailableError when the checkout's routes cannot answer."
       ],
       "see": [],
-      "calls": [],
+      "calls": [
+        "storefront.describeCardPaymentForTheme",
+        "storefront.handleCardPaymentAction",
+        "storefront.isOrderAwaitingCard",
+        "storefront.waitForCardPaymentResult"
+      ],
       "calledBy": [
         "storefront.handleStorefrontRequest"
       ]
@@ -42781,7 +42918,7 @@
       "name": "handleStorefrontRequest",
       "module": "storefront",
       "file": "apps/storefront/src/handler.ts",
-      "line": 215,
+      "line": 216,
       "signature": "(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>",
       "summary": "Handles a storefront request. The store comes from the request URL's host alone; headers such as `X-Forwarded-Host` are ignored. Unknown hosts get a 404 that says nothing about other stores; a store's other hosts redirect (301) to its main one. The store is then read from the platform (P3-03): one that is not public is a 404 too, and an API that cannot answer gives a 503 asking to try again. Its pages are the theme's (P3-04a), with the theme's inline stylesheets (its own, and the merchant's colour) allowed by their fingerprints. `/market` chooses the shopper's market, and `/search/suggest` answers the search island (P3-05a). Pages everyone sees come from the edge cache when kept (P3-07).",
       "params": [
@@ -43004,7 +43141,7 @@
       "name": "isCheckoutPath",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 107,
+      "line": 121,
       "signature": "(pathname: string): boolean",
       "summary": "Tells whether a path is the checkout's or an order's (`/checkout`, `/en/orders/<token>`, `/orders/<token>/confirm`), which the page cache never keeps.",
       "params": [
@@ -43019,6 +43156,28 @@
       "calls": [],
       "calledBy": [
         "storefront.handleStorefrontRequest"
+      ]
+    },
+    {
+      "id": "storefront.isOrderAwaitingCard",
+      "name": "isOrderAwaitingCard",
+      "module": "storefront",
+      "file": "apps/storefront/src/card-payment.ts",
+      "line": 58,
+      "signature": "(order: Pick<OrderViewJson, 'paymentMethod' | 'status'>): boolean",
+      "summary": "Tells whether an order's page is its card payment step: paid by card, still waiting.",
+      "params": [
+        {
+          "name": "order",
+          "description": "The order."
+        }
+      ],
+      "returns": "True while it waits for its card payment.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleOrderRequest"
       ]
     },
     {
@@ -43346,7 +43505,7 @@
       "name": "readPathLocale",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 110,
+      "line": 114,
       "signature": "(pathname: string): SupportedLocale | undefined",
       "summary": "Reads the language a path's prefix names, before the store's languages are known, so the store is read in it (its theme's texts, P3-04b). The platform falls back to the store's language when the store does not offer it, and `readStorefrontRoute` then decides the page.",
       "params": [
@@ -43409,7 +43568,7 @@
       "name": "readSavedAddressValues",
       "module": "storefront",
       "file": "apps/storefront/src/checkout.ts",
-      "line": 391,
+      "line": 407,
       "signature": "(address: SavedAddress | undefined, customer: Pick<OwnCustomerJson, 'firstName' | 'lastName' | 'phone'>, country: string): AddressFormValues",
       "summary": "Reads a saved address as a form's first values, or a new one's (the shopper's name and phone, a country) without one. Shared by the checkout and the account's address form.",
       "params": [
@@ -43625,7 +43784,7 @@
       "name": "readStorefrontRoute",
       "module": "storefront",
       "file": "apps/storefront/src/routes.ts",
-      "line": 160,
+      "line": 164,
       "signature": "(pathname: string, store: StoreLanguages): StorefrontRoute",
       "summary": "Reads the page and language of a storefront path. Anything else (an unknown path, a prefix the store does not offer, the default language's own prefix, a malformed handle) is the not-found page.",
       "params": [
@@ -44155,6 +44314,36 @@
         "storefront.buildSearchSuggestions",
         "storefront.describeRateDays",
         "storefront.renderStorefrontPage"
+      ]
+    },
+    {
+      "id": "storefront.waitForCardPaymentResult",
+      "name": "waitForCardPaymentResult",
+      "module": "storefront",
+      "file": "apps/storefront/src/card-payment.ts",
+      "line": 126,
+      "signature": "(context: Pick<CardPaymentContext, 'store' | 'checkoutApi'>, token: string, sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); })): Promise<boolean>",
+      "summary": "Waits a moment, on the way back from the provider's page, for its webhook to settle the payment, so the page shows the result rather than \"waiting\".",
+      "params": [
+        {
+          "name": "context",
+          "description": "The store and client."
+        },
+        {
+          "name": "token",
+          "description": "The order's tracking token."
+        },
+        {
+          "name": "sleep",
+          "description": "How to wait (tests pass a fake)."
+        }
+      ],
+      "returns": "Whether the order changed (paid, or no longer waiting).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "storefront.handleOrderRequest"
       ]
     },
     {
@@ -49079,6 +49268,7 @@
       "notifications",
       "online-store",
       "permissions",
+      "shipping",
       "stores",
       "verification"
     ],

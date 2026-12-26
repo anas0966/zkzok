@@ -14,7 +14,7 @@ const HSTS_SECONDS = 63_072_000;
  * Builds the security headers of a response.
  *
  * @param options - Whether the request came over HTTPS, the image service's origins, the
- *   fingerprints of inline stylesheets, and who may frame the page.
+ *   fingerprints of inline stylesheets, who may frame the page, and what it may frame.
  * @returns The headers. HSTS only over HTTPS, and without `includeSubDomains`: a
  *   merchant's other subdomains are not the platform's to decide.
  */
@@ -33,6 +33,11 @@ export function buildStorefrontSecurityHeaders(options: {
    * loaded only after consent. Without trackers the policy stays as strict as ever.
    */
   readonly trackerSources?: TrackerSources;
+  /**
+   * Origins the page may frame: a card order's payment app fields (P5-05, ADR-0030), on that
+   * order's page only. Without them the page frames only its own origin.
+   */
+  readonly frameSources?: readonly string[];
 }): Readonly<Record<string, string>> {
   const framers = options.frameAncestors ?? [];
   const trackers = options.trackerSources ?? { script: [], connect: [], img: [] };
@@ -43,6 +48,9 @@ export function buildStorefrontSecurityHeaders(options: {
     ["img-src 'self' data:", ...options.imageOrigins, ...trackers.img].join(' '),
     "font-src 'self'",
     ["connect-src 'self'", ...trackers.connect].join(' '),
+    ...(options.frameSources && options.frameSources.length > 0
+      ? [["frame-src 'self'", ...options.frameSources].join(' ')]
+      : []),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

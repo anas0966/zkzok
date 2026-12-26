@@ -794,6 +794,89 @@ export async function findOrderIdByTrackingToken(
 }
 
 /**
+ * Moves a card order still waiting for its payment to cash on delivery (screen 146's other
+ * way to pay): the same order, its stock still held, with the zone's fee and the tax again,
+ * and a code to confirm it when the store asks for one. A card payment that still lands
+ * afterwards finds no card order and goes back (`payment.refundDue`).
+ *
+ * @param deps - The dependencies.
+ * @param storeId - The store.
+ * @param token - The order's tracking token.
+ * @returns Where the code went, if one was sent.
+ * @throws OrderError `NOT_FOUND`, `INVALID_STATE` (not a card order waiting for its
+ *   payment), `PAYMENT_UNAVAILABLE` (no cash on delivery where it goes).
+ * @see applyCardPaymentToOrder - a late card payment.
+ */
+export async function moveOrderToCashOnDelivery(
+  deps: OrderDependencies,
+  storeId: string,
+  token: string,
+): Promise<{ readonly codeSent: boolean }> {
+  const found = await requireOrderByTrackingToken(deps, storeId, token);
+  const [settings, payment, zones, taxes] = await Promise.all([
+    readShopperCheckoutSettings(deps.database, storeId),
+    readShopperPaymentSettings(deps, storeId),
+    readCheckoutShippingZones(deps.database, storeId),
+    readShopperTaxes(deps.database, storeId),
+  ]);
+  const switched = await runInTenantContext(deps.database, { storeId }, async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, found.id)).for('update');
+    if (
+      order?.paymentMethod !== 'card' ||
+      order.status !== 'awaiting_payment' ||
+      order.paymentStatus !== 'pending'
+    ) {
+      throw new OrderError('INVALID_STATE');
+    }
+    const { country, region } = order.shippingAddress;
+    const zone = selectShippingZone(zones, { country, region });
+    const rate = zone?.rates.find((candidate) => candidate.id === order.shippingRate.rateId);
+    if (!payment.codEnabled || !zone?.codEnabled || !rate?.codAllowed) {
+      throw new OrderError('PAYMENT_UNAVAILABLE', 'paymentMethod');
+    }
+    const totals = calculateOrderTotals({
+      subtotal: order.subtotal,
+      shipping: order.shipping,
+      codFee: zone.codFee,
+      taxRateBasisPoints: selectTaxRegion(taxes.regions, country)?.rateBasisPoints ?? null,
+      pricesIncludeTax: taxes.settings.pricesIncludeTax,
+      chargeTaxOnShipping: taxes.settings.chargeTaxOnShipping,
+    });
+    const status: OrderStatus = settings.codConfirmation ? 'unconfirmed' : 'confirmed';
+    const [updated] = await tx
+      .update(orders)
+      .set({
+        paymentMethod: 'cod',
+        status,
+        ...totals,
+        confirmedAt: status === 'confirmed' ? new Date() : null,
+      })
+      .where(eq(orders.id, order.id))
+      .returning();
+    if (!updated) throw new OrderError('NOT_FOUND');
+    if (order.customerId) {
+      await applyCustomerOrderTotals(tx, order.customerId, {
+        orders: 0,
+        spent: updated.total - order.total,
+      });
+    }
+    await recordOrderEvent(tx, {
+      orderId: order.id,
+      storeId,
+      kind: 'switchedToCod',
+      actor: { type: 'shopper' },
+    });
+    return updated;
+  });
+  if (switched.status !== 'unconfirmed') return { codeSent: false };
+  const codeSent = await sendNewConfirmationCode(deps, switched, 'whatsapp').then(
+    () => true,
+    () => false,
+  );
+  return { codeSent };
+}
+
+/**
  * Sends a new cash-on-delivery code for an order waiting for one (screen 148's "Resend code"
  * and "Send by SMS instead").
  *

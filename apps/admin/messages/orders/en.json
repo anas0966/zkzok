@@ -293,5 +293,6 @@
   "orders.event.refundFailed": "The payment app could not refund",
   "refund.method.original_payment": "Original payment (card)",
   "refundStatus.processing": "Processing",
-  "refundStatus.failed": "Failed"
+  "refundStatus.failed": "Failed",
+  "orders.event.switchedToCod": "The shopper chose cash on delivery after the card"
 }

@@ -23,6 +23,7 @@ import {
   PAYMENT_METHODS,
   type calculateCheckoutQuote,
   type confirmOrderWithCode,
+  type moveOrderToCashOnDelivery,
   type createOrder,
   type readOrderByTrackingToken,
   type sendOrderConfirmationCode,
@@ -84,6 +85,8 @@ export interface OrderServices {
   readonly readOrderByTrackingToken: WithoutDependencies<typeof readOrderByTrackingToken>;
   readonly sendOrderConfirmationCode: WithoutDependencies<typeof sendOrderConfirmationCode>;
   readonly confirmOrderWithCode: WithoutDependencies<typeof confirmOrderWithCode>;
+  /** A card order to cash on delivery (P5-05, screen 146). */
+  readonly moveOrderToCashOnDelivery: WithoutDependencies<typeof moveOrderToCashOnDelivery>;
 }
 
 /** What `registerCheckoutRoutes` needs. */
@@ -584,6 +587,27 @@ export function registerCheckoutRoutes(
               readOrderToken(request),
               body.channel ?? 'whatsapp',
             ),
+          );
+        },
+      );
+      // A card order that did not go through is paid on delivery instead (P5-05, screen 146).
+      scope.post<CheckoutRequest>(
+        '/stores/:storeId/order/cash-on-delivery',
+        LIMITED_BODY,
+        async (request, reply) => {
+          if (
+            !(await checkCheckoutLimit(
+              request,
+              reply,
+              consumeRateLimit,
+              'checkout-payment',
+              ORDER_WRITES,
+            ))
+          ) {
+            return reply;
+          }
+          return reply.send(
+            await orders.moveOrderToCashOnDelivery(request.params.storeId, readOrderToken(request)),
           );
         },
       );

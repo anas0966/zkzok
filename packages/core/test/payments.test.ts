@@ -13,6 +13,7 @@ import {
   createOrderRefund,
   findStoreOrder,
   markOrderPaid,
+  moveOrderToCashOnDelivery,
 } from '../src/modules/orders/index.ts';
 import { orderEvents, orders } from '../src/modules/orders/schema.ts';
 import {
@@ -279,6 +280,85 @@ describe('paying by card', () => {
     expect(order).toMatchObject({ status: 'cancelled', paymentStatus: 'pending' });
     expect(await runPaymentConsumer(provider, shop.storeId)).toBe(1);
     expect(provider.refundCalls).toHaveLength(1);
+  });
+});
+
+describe('switching to cash on delivery (screen 146)', () => {
+  it('moves a waiting card order to cash on delivery with its fee, and refunds a late card payment', async () => {
+    const provider = createFakePaymentProvider();
+    const deps = createPaymentDeps(provider);
+    const shop = await createCardShop();
+    const placed = await placeCardOrder(shop, provider);
+    await startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true);
+    const declined = provider.settle(provider.lastPaymentRef(), {
+      status: 'requiresPaymentMethod',
+      failureCode: 'card_declined',
+    });
+    await handlePaymentWebhook(deps, 'stripe', declined.headers, declined.body);
+
+    expect(
+      await catchOrderError(moveOrderToCashOnDelivery(ORDER_DEPS, shop.storeId, 'x'.repeat(43))),
+    ).toEqual(['NOT_FOUND', undefined]);
+    const before = await findStoreOrder(
+      client,
+      readShopOwner(shop).userId,
+      shop.storeId,
+      placed.orderId,
+    );
+    const switched = await moveOrderToCashOnDelivery(
+      ORDER_DEPS,
+      shop.storeId,
+      placed.trackingToken,
+    );
+    expect(switched).toEqual({ codeSent: true });
+    const order = await findStoreOrder(
+      client,
+      readShopOwner(shop).userId,
+      shop.storeId,
+      placed.orderId,
+    );
+    // The same order and its held stock, now paid on delivery with the zone's fee, and
+    // waiting for its code.
+    expect(order).toMatchObject({
+      paymentMethod: 'cod',
+      status: 'unconfirmed',
+      totals: { codFee: 2_000, total: before.totals.total + 2_000 },
+    });
+    expect(await readShopShirtReserved(shop)).toBe(2);
+    expect(await readOrderEventKinds(shop.storeId, placed.orderId)).toContain('switchedToCod');
+    // Only once, and no more card payment for it.
+    expect(
+      await catchOrderError(
+        moveOrderToCashOnDelivery(ORDER_DEPS, shop.storeId, placed.trackingToken),
+      ),
+    ).toEqual(['INVALID_STATE', undefined]);
+    await expect(
+      startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true),
+    ).rejects.toThrow(PaymentError);
+
+    // The card payment that still lands goes back.
+    const late = provider.settle(provider.lastPaymentRef(), { status: 'succeeded' });
+    await handlePaymentWebhook(deps, 'stripe', late.headers, late.body);
+    expect(
+      await findStoreOrder(client, readShopOwner(shop).userId, shop.storeId, placed.orderId),
+    ).toMatchObject({ paymentMethod: 'cod', paymentStatus: 'pending' });
+    expect(await runPaymentConsumer(provider, shop.storeId)).toBe(1);
+    expect(provider.refundCalls).toHaveLength(1);
+  });
+
+  it('refuses the switch where cash on delivery is not offered', async () => {
+    const provider = createFakePaymentProvider();
+    const shop = await createCardShop();
+    const placed = await placeCardOrder(shop, provider);
+    await runInTenantContext(client, { storeId: shop.storeId }, async (tx) => {
+      const { shippingZones } = await import('../src/modules/shipping/schema.ts');
+      await tx.update(shippingZones).set({ codEnabled: false });
+    });
+    expect(
+      await catchOrderError(
+        moveOrderToCashOnDelivery(ORDER_DEPS, shop.storeId, placed.trackingToken),
+      ),
+    ).toEqual(['PAYMENT_UNAVAILABLE', 'paymentMethod']);
   });
 });
 

@@ -12,6 +12,12 @@ import { readRegionName } from '@zkzok/core/stores/regions';
 import { formatRegionName, type SupportedLocale } from '@zkzok/i18n';
 import type { CartApiClient } from './cart-api.ts';
 import {
+  describeCardPaymentForTheme,
+  handleCardPaymentAction,
+  isOrderAwaitingCard,
+  waitForCardPaymentResult,
+} from './card-payment.ts';
+import {
   CART_COOKIE,
   buildCartCookies,
   describeCartForTheme,
@@ -61,6 +67,10 @@ const ORDER_NOTICES = [
   'send_failed',
   'rate_limited',
   'invalid_state',
+  // A card order (P5-05): paid on delivery instead, or not; the card could not start.
+  'switched_cod',
+  'payment_unavailable',
+  'unavailable',
 ] as const;
 type OrderNotice = (typeof ORDER_NOTICES)[number];
 
@@ -95,7 +105,11 @@ export type CheckoutResult =
       readonly status: number;
       readonly objects: Readonly<Record<string, unknown>>;
       readonly cartCount: number | null;
-    };
+      /** Origins the page frames: a card order's payment fields (P5-05). */
+      readonly frameSources?: readonly string[];
+    }
+  /** A card order's payment state, for its page's island (P5-05). */
+  | { readonly kind: 'json'; readonly status: number; readonly body: unknown };
 
 /**
  * Tells whether a path is the checkout's or an order's (`/checkout`, `/en/orders/<token>`,
@@ -105,7 +119,7 @@ export type CheckoutResult =
  * @returns Whether it is.
  */
 export function isCheckoutPath(pathname: string): boolean {
-  return /^(?:\/[a-z]{2})?\/(?:checkout|orders\/[\w-]{43}(?:\/(?:confirm|code))?)\/?$/u.test(
+  return /^(?:\/[a-z]{2})?\/(?:checkout|orders\/[\w-]{43}(?:\/(?:confirm|code|pay|payment|cash-on-delivery))?)\/?$/u.test(
     pathname,
   );
 }
@@ -264,7 +278,9 @@ export async function handleCheckoutRequest(context: CheckoutContext): Promise<C
   const paymentText = form ? readFormValue(form, 'payment_method', 20) : '';
   // The platform checks the way to pay; a text that names none is only not preselected.
   const paymentMethod: PaymentMethod | null =
-    paymentText === 'cod' || paymentText === 'bank_transfer' ? paymentText : null;
+    paymentText === 'cod' || paymentText === 'bank_transfer' || paymentText === 'card'
+      ? paymentText
+      : null;
   let error: { code: CheckoutRefusal; field: string | null } | null = null;
   if (form?.get('intent') === 'place') {
     const input: PlaceOrderInput = {
@@ -591,6 +607,11 @@ export async function handleOrderRequest(
 ): Promise<CheckoutResult> {
   const { request, store, checkoutApi } = context;
   const page = `${context.prefix}/orders/${token}`;
+  // A card order's payment step (P5-05).
+  if (action === 'pay' || action === 'payment' || action === 'cash-on-delivery') {
+    return handleCardPaymentAction(context, token, action);
+  }
+  if (action && request.method !== 'POST') return { kind: 'redirect', location: page, cookies: [] };
   if (action) {
     const form = await request.formData().catch(() => new FormData());
     const address = request.headers.get('CF-Connecting-IP');
@@ -611,17 +632,33 @@ export async function handleOrderRequest(
       cookies: [],
     };
   }
-  const order = await checkoutApi.readOrder(store.id, token);
+  let order = await checkoutApi.readOrder(store.id, token);
   if (!order) return { kind: 'page', status: 404, objects: {}, cartCount: null };
-  const notice = new URL(request.url).searchParams.get('notice');
+  const url = new URL(request.url);
+  // Back from the provider's page: its webhook usually lands within a moment.
+  if (
+    isOrderAwaitingCard(order) &&
+    url.searchParams.get('payment') === 'return' &&
+    (await waitForCardPaymentResult(context, token))
+  ) {
+    order = (await checkoutApi.readOrder(store.id, token)) ?? order;
+  }
+  const card = isOrderAwaitingCard(order)
+    ? await describeCardPaymentForTheme(context, token)
+    : null;
+  const notice = url.searchParams.get('notice');
   return {
     kind: 'page',
     status: 200,
     objects: {
-      order: describeOrderForTheme(context, order, token, new Date()),
+      order: {
+        ...describeOrderForTheme(context, order, token, new Date()),
+        card_payment: card?.theme ?? null,
+      },
       order_notice: ORDER_NOTICES.includes(notice as OrderNotice) ? notice : null,
     },
     cartCount: null,
+    ...(card ? { frameSources: card.frameSources } : {}),
   };
 }
 

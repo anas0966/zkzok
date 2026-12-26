@@ -574,9 +574,10 @@ function answerFakeCart(
 export const fakeOrders = new Map<string, Record<string, unknown>>();
 
 /**
- * Answers the checkout's order routes (P4-05): a quote with Standard (3 JOD) in Jordan, cash
- * on delivery (2 JOD) and transfers; an order placed once per key, refused for a phone
- * without its country code; its code `123456`.
+ * Answers the checkout's order routes (P4-05): a quote with Standard (3 JOD) in Jordan, a card,
+ * cash on delivery (2 JOD) and transfers; an order placed once per key, refused for a phone
+ * without its country code; its code `123456`; a card order's payment (P5-05) through a fake
+ * app at `https://pay.example`, its state as the test sets it, and cash on delivery instead.
  *
  * @param storeData - The store.
  * @param url - The request's URL.
@@ -601,7 +602,9 @@ function answerFakeCheckout(
     country === 'JO'
       ? [{ id: 'rate-standard', name: 'Standard', minDays: 2, maxDays: 3, price: 3_000 }]
       : [];
+  // A card first, as the store takes cards (P5-05).
   const payments = [
+    { method: 'card', fee: 0 },
     ...(rates.length > 0 ? [{ method: 'cod', fee: 2_000 }] : []),
     { method: 'bank_transfer', fee: 0 },
   ];
@@ -662,7 +665,8 @@ function answerFakeCheckout(
       if (cartToken) fakeCarts.delete(cartToken);
       fakeOrders.set(trackingToken, {
         number: 1000 + fakeOrders.size + 1,
-        status: chosen === 'bank_transfer' ? 'awaiting_payment' : 'unconfirmed',
+        status:
+          chosen === 'bank_transfer' || chosen === 'card' ? 'awaiting_payment' : 'unconfirmed',
         paymentMethod: chosen,
         paymentStatus: 'pending',
         currency: 'JOD',
@@ -702,7 +706,7 @@ function answerFakeCheckout(
               }
             : null,
         confirmation:
-          chosen === 'bank_transfer'
+          chosen === 'bank_transfer' || chosen === 'card'
             ? null
             : { recipientMask: '+962•••••0000', resendAt: '2000-01-01T00:00:00.000Z' },
       });
@@ -732,5 +736,68 @@ function answerFakeCheckout(
   if (action === 'code') {
     return Response.json({ error: { code: 'too_soon' } }, { status: 429 });
   }
+  if (action === 'payment' || action === 'cash-on-delivery') {
+    return answerFakeCardPayment(order, action, init?.method ?? 'GET', body);
+  }
   return Response.json(order);
+}
+
+/** The fake payment app's origin (P5-05). */
+export const FAKE_PAYMENT_ORIGIN = 'https://pay.example';
+
+/**
+ * Answers a card order's payment routes (P5-05): its start (fields or the app's page, the
+ * return address kept on the order as `fakeReturnUrl`; `fakeApp` set to `none` or `redirect`
+ * for no app or an app's own page only), its state (`fakePaymentState`, as the test sets it),
+ * and cash on delivery instead.
+ *
+ * @param order - The fake order.
+ * @param action - `payment` or `cash-on-delivery`.
+ * @param method - The request's method.
+ * @param body - Its JSON body.
+ * @returns The response.
+ */
+function answerFakeCardPayment(
+  order: Record<string, unknown>,
+  action: 'payment' | 'cash-on-delivery',
+  method: string,
+  body: Record<string, unknown>,
+): Response {
+  const awaiting = order['paymentMethod'] === 'card' && order['status'] === 'awaiting_payment';
+  if (action === 'cash-on-delivery') {
+    if (!awaiting) return Response.json({ error: { code: 'invalid_state' } }, { status: 409 });
+    order['paymentMethod'] = 'cod';
+    order['status'] = 'unconfirmed';
+    order['confirmation'] = {
+      recipientMask: '+962•••••0000',
+      resendAt: '2000-01-01T00:00:00.000Z',
+    };
+    return Response.json({ codeSent: true });
+  }
+  if (order['paymentMethod'] !== 'card') {
+    return Response.json({ error: { code: 'not_found' } }, { status: 404 });
+  }
+  if (method === 'GET') {
+    return Response.json(
+      order['fakePaymentState'] ?? { status: 'pending', failureCode: null, paid: false, awaiting },
+    );
+  }
+  if (!awaiting) return Response.json({ error: { code: 'invalid_state' } }, { status: 409 });
+  // No app takes cards now, or the store's app takes them on its own page only (PayPal).
+  if (order['fakeApp'] === 'none') {
+    return Response.json({ error: { code: 'unavailable' } }, { status: 409 });
+  }
+  order['fakeReturnUrl'] = body['returnUrl'];
+  if (order['fakeApp'] === 'redirect') {
+    return Response.json({ kind: 'redirect', url: `${FAKE_PAYMENT_ORIGIN}/checkout/pay_1` });
+  }
+  return Response.json(
+    body['fields'] === true
+      ? {
+          kind: 'fields',
+          origin: FAKE_PAYMENT_ORIGIN,
+          fieldsUrl: `${FAKE_PAYMENT_ORIGIN}/fields/pay_1?secret=cs_1`,
+        }
+      : { kind: 'redirect', url: `${FAKE_PAYMENT_ORIGIN}/checkout/pay_1?secret=cs_1` },
+  );
 }

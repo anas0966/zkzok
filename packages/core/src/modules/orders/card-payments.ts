@@ -68,7 +68,7 @@ export async function readCardOrderForPayment(
  * @param orderId - The order.
  * @param paid - What the provider says was paid.
  * @returns What it did.
- * @throws OrderError `NOT_FOUND`, `INVALID_STATE` (not a card order).
+ * @throws OrderError `NOT_FOUND`.
  * @see readCardOrderForPayment - the order's lock.
  */
 export async function applyCardPaymentToOrder(
@@ -77,7 +77,12 @@ export async function applyCardPaymentToOrder(
   orderId: string,
   paid: { readonly amount: number; readonly currency: string },
 ): Promise<CardPaymentOutcome> {
-  const order = await readCardOrderForPayment(tx, orderId);
+  // An order moved to cash on delivery (screen 146) is no card order any more: the money goes back.
+  const order = await readCardOrderForPayment(tx, orderId).catch((error: unknown) => {
+    if (error instanceof OrderError && error.code === 'INVALID_STATE') return null;
+    throw error;
+  });
+  if (!order) return 'notAwaiting';
   if (order.paymentStatus !== 'pending') return 'alreadyPaid';
   if (order.status !== 'awaiting_payment') return 'notAwaiting';
   if (paid.amount !== order.total || paid.currency.toUpperCase() !== order.currency) {

@@ -48,6 +48,7 @@ import {
   readOrderByTrackingToken,
   requestCustomerOrderReturn,
   sendOrderConfirmationCode,
+  moveOrderToCashOnDelivery,
 } from '@zkzok/core/orders';
 import {
   confirmCustomerSignIn,
@@ -255,6 +256,8 @@ export async function startApiServer(
               sendOrderConfirmationCode: (...args) =>
                 sendOrderConfirmationCode(orderDependencies, ...args),
               confirmOrderWithCode: (...args) => confirmOrderWithCode(orderDependencies, ...args),
+              moveOrderToCashOnDelivery: (...args) =>
+                moveOrderToCashOnDelivery(orderDependencies, ...args),
             },
             // The shopper's account (P4-08c): its code goes by the order code's channels.
             account: {

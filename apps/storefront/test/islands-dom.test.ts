@@ -9,6 +9,7 @@ beforeAll(async () => {
   await import('../themes/default/islands/search-suggest.ts');
   await import('../themes/default/islands/details-dismiss.ts');
   await import('../themes/default/islands/filter-form.ts');
+  await import('../themes/default/islands/card-payment.ts');
 });
 
 afterEach(() => {
@@ -202,5 +203,72 @@ describe('filter-form', () => {
     // Back from the back/forward cache, the form submits again.
     window.dispatchEvent(new Event('pageshow'));
     expect(send()).toBe('sent');
+  });
+});
+
+describe('card-payment (P5-05)', () => {
+  const MARKUP = `<card-payment data-state-url="/orders/t/payment">
+    <div role="alert" data-declined hidden><p data-reason="declined" hidden>Declined</p><p data-reason="authentication" hidden>Not confirmed</p></div>
+    <div data-frame hidden><div data-window><p data-bank hidden>Your bank</p><iframe title="Card details"></iframe></div></div>
+  </card-payment>`;
+
+  /**
+   * Answers the payment's state in turn, as the Worker would.
+   *
+   * @param states - The states, one per poll.
+   * @returns The fake fetch.
+   */
+  function stubPaymentStates(states: readonly Record<string, unknown>[]) {
+    let poll = 0;
+    const fetchState = vi.fn(() => {
+      const state = states[Math.min(poll, states.length - 1)];
+      poll += 1;
+      return Promise.resolve(Response.json(state));
+    });
+    vi.stubGlobal('fetch', fetchState);
+    return fetchState;
+  }
+
+  it('shows the fields, opens the bank’s check as a dialog, then says a card was declined', async () => {
+    vi.useFakeTimers();
+    stubPaymentStates([
+      { status: 'requiresAction', failureCode: null, paid: false, awaiting: true },
+      { status: 'pending', failureCode: 'authentication_failed', paid: false, awaiting: true },
+      { status: 'pending', failureCode: 'card_declined', paid: false, awaiting: true },
+    ]);
+    placeMarkup(MARKUP);
+    const frame = document.querySelector<HTMLElement>('[data-frame]');
+    const dialog = document.querySelector<HTMLElement>('[data-window]');
+    const alert = document.querySelector<HTMLElement>('[data-declined]');
+    expect(frame?.hidden).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(frame?.hasAttribute('data-challenge')).toBe(true);
+    expect(dialog?.getAttribute('role')).toBe('dialog');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(alert?.hidden).toBe(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(frame?.hasAttribute('data-challenge')).toBe(false);
+    expect(dialog?.hasAttribute('role')).toBe(false);
+    expect(alert?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('[data-reason="authentication"]')?.hidden).toBe(
+      false,
+    );
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(document.querySelector<HTMLElement>('[data-reason="declined"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('[data-reason="authentication"]')?.hidden).toBe(
+      true,
+    );
+    vi.useRealTimers();
+  });
+
+  it('opens the paid order’s page once the server says it is paid', async () => {
+    vi.useFakeTimers();
+    const replace = vi.fn();
+    vi.stubGlobal('location', { pathname: '/orders/t', replace });
+    stubPaymentStates([{ status: 'succeeded', failureCode: null, paid: true, awaiting: false }]);
+    placeMarkup(MARKUP);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(replace).toHaveBeenCalledWith('/orders/t');
+    vi.useRealTimers();
   });
 });

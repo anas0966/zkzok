@@ -1,8 +1,11 @@
 {%- comment -%}
   An order's page (31; P4-05), opened by its tracking token: thanks and its status, a
   cash-on-delivery order's code form while it waits for one (148, as a page: works without
-  JavaScript), the transfer's details while a transfer waits for its payment, the address,
-  the payment, and what was ordered. Never indexed nor kept in the page cache.
+  JavaScript), the transfer's details while a transfer waits for its payment, a card order's
+  payment step while it waits for its card (P5-05: the payment app's fields, 146's decline,
+  147's bank check as a dialog, cash on delivery instead; without JavaScript, the app's own
+  page), the address, the payment, and what was ordered. Never indexed nor kept in the page
+  cache.
 {%- endcomment -%}
 <div class="page-width order-page">
   <div class="order-page__head">
@@ -14,6 +17,51 @@
   </div>
   {%- if order_notice -%}
   <p class="notice notice--{{ order_notice }}" role="status">{{ order_notice | prepend: 'order.notice.' | t }}</p>
+  {%- endif -%}
+  {%- if order.card_payment -%}
+  {%- assign card = order.card_payment -%}
+  {%- assign total_text = order.totals.total | money -%}
+  <section class="order-card card-payment" aria-labelledby="card-payment-title">
+    <div class="card-payment__head">
+      <h2 class="heading-3" id="card-payment-title">{% render 'snippets/icon', name: 'lock' %}{{ 'order.card.title' | t }}</h2>
+      <p class="muted">{{ 'order.card.secure' | t }}</p>
+    </div>
+    <card-payment data-state-url="{{ card.state_url }}"{% if card.failure %} data-failure="{{ card.failure }}"{% endif %}>
+      <div class="card-payment__declined" role="alert" data-declined{% unless card.failure %} hidden{% endunless %}>
+        {% render 'snippets/icon', name: 'alert' %}
+        <div>
+          <p class="card-payment__declined-title">{{ 'order.card.declined_title' | t }}</p>
+          <p data-reason="declined"{% if card.failure != 'declined' %} hidden{% endif %}>{{ 'order.card.declined' | t }}</p>
+          <p data-reason="authentication"{% if card.failure != 'authentication' %} hidden{% endif %}>{{ 'order.card.authentication' | t }}</p>
+        </div>
+      </div>
+      {%- if card.unavailable -%}
+      <p class="notice notice--warning">{{ 'order.card.unavailable' | t }}</p>
+      {%- elsif card.redirect_only -%}
+      <a class="button button--primary" href="{{ card.redirect_url }}">{% render 'snippets/icon', name: 'lock' %}{{ 'order.card.pay_on_provider' | t: total: total_text }}</a>
+      {%- else -%}
+      <div class="card-payment__option">
+        <p class="card-payment__label">{{ 'checkout.method.card' | t }}</p>
+        <div class="card-payment__frame" data-frame hidden>
+          <div class="card-payment__window" data-window>
+            <p class="card-payment__bank muted" data-bank hidden>{{ 'order.card.bank_check' | t }} · {{ total_text }}</p>
+            <iframe class="card-payment__fields" src="{{ card.fields_url }}" title="{{ 'order.card.fields_title' | t }}" referrerpolicy="no-referrer"></iframe>
+          </div>
+        </div>
+        <noscript><a class="button button--primary" href="{{ card.redirect_url }}">{% render 'snippets/icon', name: 'lock' %}{{ 'order.card.pay_on_provider' | t: total: total_text }}</a></noscript>
+        <p class="muted card-payment__hint">{{ 'order.card.hint' | t }}</p>
+      </div>
+      {%- endif -%}
+    </card-payment>
+    <form class="card-payment__cod" method="post" action="{{ card.cod_url }}">
+      <div>
+        <p class="card-payment__label">{{ 'checkout.method.cod' | t }}</p>
+        <p class="muted">{{ 'order.card.cod_hint' | t }}</p>
+      </div>
+      <button class="button" type="submit">{{ 'order.card.switch_cod' | t }}</button>
+    </form>
+  </section>
+  <script type="module" src="{{ 'card-payment' | island }}"></script>
   {%- endif -%}
   {%- if order.confirmation -%}
   <section class="order-card order-code" aria-labelledby="order-code-title">

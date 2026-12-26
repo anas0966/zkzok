@@ -101,7 +101,7 @@ readCheckoutShippingZones(client: DatabaseClient, storeId: string): Promise<Ship
 - **Param `storeId`:** The store.
 - **Returns:** The zones, in order.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`cart.describeCart`](cart.md#describecart), [`cart.listCartShippingRates`](cart.md#listcartshippingrates)
+- **Called by:** [`cart.describeCart`](cart.md#describecart), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery)
 - **See:** `selectShippingZone` — the zone for an address.
 
 ### `registerShippingGraphql`
@@ -150,7 +150,7 @@ selectShippingZone(zones: readonly Zone[], destination: ShippingDestination): Zo
 - **Param `destination`:** The order's country and region.
 - **Returns:** The zone, or `null` when the store does not ship there.
 - **Calls:** —
-- **Called by:** [`cart.calculateFreeShippingProgress`](cart.md#calculatefreeshippingprogress), [`cart.listCartShippingRates`](cart.md#listcartshippingrates)
+- **Called by:** [`cart.calculateFreeShippingProgress`](cart.md#calculatefreeshippingprogress), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery)
 - **See:** `listAvailableShippingRates` — the zone's rates for the order.
 
 ### `updateShippingZoneCod`

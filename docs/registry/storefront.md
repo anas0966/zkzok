@@ -2,7 +2,7 @@
 
 # Module `storefront`
 
-83 functions · calls into: i18n, online-store, stores, ui
+87 functions · calls into: i18n, online-store, stores, ui
 
 ### `buildAccentStyle`
 
@@ -27,7 +27,7 @@ Turns a form's address fields into what the platform takes (an order's, a saved 
 buildAddressInput(values: Omit<AddressFormValues, 'phone'>): AddressInput
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:417`
+- **File:** `apps/storefront/src/checkout.ts:433`
 - **Param `values`:** The form's values.
 - **Returns:** The address.
 - **Calls:** —
@@ -86,7 +86,7 @@ The path prefix of a language: none for the store's default.
 buildLocalePrefix(locale: SupportedLocale, store: StoreLanguages): string
 ```
 
-- **File:** `apps/storefront/src/routes.ts:211`
+- **File:** `apps/storefront/src/routes.ts:215`
 - **Param `locale`:** The language.
 - **Param `store`:** The store's languages.
 - **Returns:** `''` or `/<locale>`.
@@ -216,11 +216,11 @@ buildStoreAccessCookie(token: string, secure: boolean): string
 Builds the security headers of a response.
 
 ```ts
-buildStorefrontSecurityHeaders(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; /** * Origins that may frame the page: the admin, for a theme preview only (ADR-0022). Without * them no one may. */ readonly frameAncestors?: readonly string[]; /** * The hosts of the store's trackers (P3-06e, ADR-0024), from the platform's fixed table: * loaded only after consent. Without trackers the policy stays as strict as ever. */ readonly trackerSources?: TrackerSources; }): Readonly<Record<string, string>>
+buildStorefrontSecurityHeaders(options: { readonly secure: boolean; readonly imageOrigins: readonly string[]; /** Fingerprints (`sha256-…`) of the page's inline stylesheets, the only inline CSS allowed. */ readonly styleHashes?: readonly string[]; /** * Origins that may frame the page: the admin, for a theme preview only (ADR-0022). Without * them no one may. */ readonly frameAncestors?: readonly string[]; /** * The hosts of the store's trackers (P3-06e, ADR-0024), from the platform's fixed table: * loaded only after consent. Without trackers the policy stays as strict as ever. */ readonly trackerSources?: TrackerSources; /** * Origins the page may frame: a card order's payment app fields (P5-05, ADR-0030), on that * order's page only. Without them the page frames only its own origin. */ readonly frameSources?: readonly string[]; }): Readonly<Record<string, string>>
 ```
 
 - **File:** `apps/storefront/src/security-headers.ts:21`
-- **Param `options`:** Whether the request came over HTTPS, the image service's origins, the fingerprints of inline stylesheets, and who may frame the page.
+- **Param `options`:** Whether the request came over HTTPS, the image service's origins, the fingerprints of inline stylesheets, who may frame the page, and what it may frame.
 - **Returns:** The headers. HSTS only over HTTPS, and without `includeSubDomains`: a merchant's other subdomains are not the platform's to decide.
 - **Calls:** —
 - **Called by:** —
@@ -294,7 +294,7 @@ Tells whether a cart may go to the checkout: it has lines and is priced in the s
 canCartCheckout(cart: PricedCart): boolean
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:635`
+- **File:** `apps/storefront/src/checkout.ts:672`
 - **Param `cart`:** The priced cart.
 - **Returns:** Whether its checkout button opens the checkout.
 - **Calls:** —
@@ -358,7 +358,7 @@ Creates the Worker's checkout client.
 createCheckoutApiClient(env: PlatformApiEnv, fetcher: typeof fetch = (input, init) => fetch(input, init)): CheckoutApiClient
 ```
 
-- **File:** `apps/storefront/src/checkout-api.ts:131`
+- **File:** `apps/storefront/src/checkout-api.ts:173`
 - **Param `env`:** Where the API is and its token.
 - **Param `fetcher`:** The fetch to use (the runtime's; tests pass a fake).
 - **Returns:** The client.
@@ -406,12 +406,29 @@ Describes an address for the theme, as a block reads it: the name, company, stre
 describeAddressForTheme(locale: SupportedLocale, address: Pick< OrderViewJson['shippingAddress'], | 'firstName' | 'lastName' | 'company' | 'address1' | 'address2' | 'city' | 'region' | 'postalCode' | 'country' > & { readonly phone: string | null }): ThemeAddress
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:474`
+- **File:** `apps/storefront/src/checkout.ts:490`
 - **Param `locale`:** The page's language.
 - **Param `address`:** The address.
 - **Returns:** The address's lines.
 - **Calls:** [`i18n.formatRegionName`](i18n.md#formatregionname), [`stores.readRegionName`](stores.md#readregionname)
 - **Called by:** —
+
+### `describeCardPaymentForTheme`
+
+Describes a card order's payment step for the theme: the provider's fields (started or resumed, on the same attempt), why the last card did not go through, and where its other ways go.
+
+```ts
+describeCardPaymentForTheme(context: CardPaymentContext, token: string): Promise<CardPaymentView>
+```
+
+- **File:** `apps/storefront/src/card-payment.ts:154`
+- **Param `context`:** The request, store, prefix and client.
+- **Param `token`:** The order's tracking token.
+- **Returns:** The theme's `order.card_payment`, and the origins the page may frame.
+- **Throws:** PlatformApiUnavailableError when the checkout's routes cannot answer.
+- **Calls:** —
+- **Called by:** [`storefront.handleOrderRequest`](storefront.md#handleorderrequest)
+- **See:** `handleCardPaymentAction` — its actions.
 
 ### `describeCartEstimate`
 
@@ -489,7 +506,7 @@ Describes an order's amounts for the theme's `order-totals` snippet (an order's 
 describeOrderTotalsForTheme(totals: OrderViewJson['totals'], currency: string): ThemeOrderTotals
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:439`
+- **File:** `apps/storefront/src/checkout.ts:455`
 - **Param `totals`:** The amounts.
 - **Param `currency`:** Their currency.
 - **Returns:** The totals.
@@ -576,6 +593,24 @@ handleAccountRequest(context: AccountContext, route: AccountRouteParts): Promise
 - **Calls:** [`storefront.buildCustomerCookie`](storefront.md#buildcustomercookie), [`storefront.readCustomerSessionCookie`](storefront.md#readcustomersessioncookie)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
+### `handleCardPaymentAction`
+
+Handles a card order's actions: the provider's page without JavaScript (`pay`), the state for the island (`payment`), and cash on delivery instead (`cash-on-delivery`, posted).
+
+```ts
+handleCardPaymentAction(context: CardPaymentContext, token: string, action: CardPaymentAction): Promise<CardPaymentActionResult>
+```
+
+- **File:** `apps/storefront/src/card-payment.ts:87`
+- **Param `context`:** The request, store, prefix and client.
+- **Param `token`:** The order's tracking token.
+- **Param `action`:** The action.
+- **Returns:** Where to go, or the state.
+- **Throws:** PlatformApiUnavailableError when the checkout's routes cannot answer.
+- **Calls:** —
+- **Called by:** [`storefront.handleOrderRequest`](storefront.md#handleorderrequest)
+- **See:** `describeCardPaymentForTheme` — the page itself.
+
 ### `handleCartAction`
 
 Handles a cart form: adds a line, changes a line or saves the note through the checkout's routes, then goes back to the cart page (with a notice when refused), or answers the drawer when the `cart-drawer` island asked for it.
@@ -623,7 +658,7 @@ Handles the checkout page: shows the form priced for its choices, prices it agai
 handleCheckoutRequest(context: CheckoutContext): Promise<CheckoutResult>
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:254`
+- **File:** `apps/storefront/src/checkout.ts:268`
 - **Param `context`:** The request, language, store, clients and theme.
 - **Returns:** The order's page to go to, or the checkout page's objects.
 - **Throws:** PlatformApiUnavailableError when the checkout's routes cannot answer.
@@ -638,13 +673,13 @@ Handles an order's page and its forms: shows the order by its token (404 when it
 handleOrderRequest(context: CheckoutContext, token: string, action: OrderAction | undefined): Promise<CheckoutResult>
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:587`
+- **File:** `apps/storefront/src/checkout.ts:603`
 - **Param `context`:** The request, language, store, clients and theme.
 - **Param `token`:** The order's tracking token, from its address.
 - **Param `action`:** The form posted, if any.
 - **Returns:** The order's page to go back to, or its objects.
 - **Throws:** PlatformApiUnavailableError when the checkout's routes cannot answer.
-- **Calls:** —
+- **Calls:** [`storefront.describeCardPaymentForTheme`](storefront.md#describecardpaymentfortheme), [`storefront.handleCardPaymentAction`](storefront.md#handlecardpaymentaction), [`storefront.isOrderAwaitingCard`](storefront.md#isorderawaitingcard), [`storefront.waitForCardPaymentResult`](storefront.md#waitforcardpaymentresult)
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
 
 ### `handleStorefrontRequest`
@@ -655,7 +690,7 @@ Handles a storefront request. The store comes from the request URL's host alone;
 handleStorefrontRequest(request: Request, env: StorefrontEnv, fetcher: typeof fetch = (input, init) => fetch(input, init), edge?: EdgeCache): Promise<Response>
 ```
 
-- **File:** `apps/storefront/src/handler.ts:215`
+- **File:** `apps/storefront/src/handler.ts:216`
 - **Param `request`:** The request.
 - **Param `env`:** The Worker's bindings.
 - **Param `fetcher`:** The fetch the API client uses (the runtime's; tests pass a fake).
@@ -740,11 +775,25 @@ Tells whether a path is the checkout's or an order's (`/checkout`, `/en/orders/<
 isCheckoutPath(pathname: string): boolean
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:107`
+- **File:** `apps/storefront/src/checkout.ts:121`
 - **Param `pathname`:** The request's path.
 - **Returns:** Whether it is.
 - **Calls:** —
 - **Called by:** [`storefront.handleStorefrontRequest`](storefront.md#handlestorefrontrequest)
+
+### `isOrderAwaitingCard`
+
+Tells whether an order's page is its card payment step: paid by card, still waiting.
+
+```ts
+isOrderAwaitingCard(order: Pick<OrderViewJson, 'paymentMethod' | 'status'>): boolean
+```
+
+- **File:** `apps/storefront/src/card-payment.ts:58`
+- **Param `order`:** The order.
+- **Returns:** True while it waits for its card payment.
+- **Calls:** —
+- **Called by:** [`storefront.handleOrderRequest`](storefront.md#handleorderrequest)
 
 ### `isPageCacheable`
 
@@ -935,7 +984,7 @@ Reads the language a path's prefix names, before the store's languages are known
 readPathLocale(pathname: string): SupportedLocale | undefined
 ```
 
-- **File:** `apps/storefront/src/routes.ts:110`
+- **File:** `apps/storefront/src/routes.ts:114`
 - **Param `pathname`:** The request path.
 - **Returns:** The prefix's language, or undefined without one.
 - **Calls:** [`i18n.isSupportedLocale`](i18n.md#issupportedlocale)
@@ -966,7 +1015,7 @@ Reads a saved address as a form's first values, or a new one's (the shopper's na
 readSavedAddressValues(address: SavedAddress | undefined, customer: Pick<OwnCustomerJson, 'firstName' | 'lastName' | 'phone'>, country: string): AddressFormValues
 ```
 
-- **File:** `apps/storefront/src/checkout.ts:391`
+- **File:** `apps/storefront/src/checkout.ts:407`
 - **Param `address`:** The saved address, if any.
 - **Param `customer`:** The shopper, for a new address's name and phone.
 - **Param `country`:** A new address's country.
@@ -1078,7 +1127,7 @@ Reads the page and language of a storefront path. Anything else (an unknown path
 readStorefrontRoute(pathname: string, store: StoreLanguages): StorefrontRoute
 ```
 
-- **File:** `apps/storefront/src/routes.ts:160`
+- **File:** `apps/storefront/src/routes.ts:164`
 - **Param `pathname`:** The request path.
 - **Param `store`:** The store's languages.
 - **Returns:** The route.
@@ -1321,6 +1370,22 @@ translateThemeText(theme: Theme, locale: SupportedLocale, key: string, values: R
 - **Returns:** The text.
 - **Calls:** [`i18n.createTranslator`](i18n.md#createtranslator)
 - **Called by:** [`storefront.buildSearchSuggestions`](storefront.md#buildsearchsuggestions), [`storefront.describeRateDays`](storefront.md#describeratedays), [`storefront.renderStorefrontPage`](storefront.md#renderstorefrontpage)
+
+### `waitForCardPaymentResult`
+
+Waits a moment, on the way back from the provider's page, for its webhook to settle the payment, so the page shows the result rather than "waiting".
+
+```ts
+waitForCardPaymentResult(context: Pick<CardPaymentContext, 'store' | 'checkoutApi'>, token: string, sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); })): Promise<boolean>
+```
+
+- **File:** `apps/storefront/src/card-payment.ts:126`
+- **Param `context`:** The store and client.
+- **Param `token`:** The order's tracking token.
+- **Param `sleep`:** How to wait (tests pass a fake).
+- **Returns:** Whether the order changed (paid, or no longer waiting).
+- **Calls:** —
+- **Called by:** [`storefront.handleOrderRequest`](storefront.md#handleorderrequest)
 
 ### `writeStoreHosts`
 

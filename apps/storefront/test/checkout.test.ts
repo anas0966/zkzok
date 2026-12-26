@@ -3,7 +3,9 @@
 // field marked, the order's page opens by its token only, its code forms go back to it saying
 // how it went, nothing is cached, and the token never leaves for another site in a referrer.
 import { beforeEach, describe, expect, it } from 'vitest';
+import { waitForCardPaymentResult } from '../src/card-payment.ts';
 import { isCheckoutPath } from '../src/checkout.ts';
+import type { CheckoutApiClient } from '../src/checkout-api.ts';
 import { readStorefrontRoute } from '../src/routes.ts';
 import { STORE_ID } from './fake-hosts.ts';
 import { createFakeShopClient } from './fake-shop.ts';
@@ -15,6 +17,7 @@ import {
   fakeCarts,
   fakeCheckoutContacts,
   fakeOrders,
+  FAKE_PAYMENT_ORIGIN,
 } from './fake-platform-api.ts';
 
 const ORDER_TOKEN = 'o'.repeat(43);
@@ -236,6 +239,191 @@ describe('the order page', () => {
   it('answers 404 for a token that opens no order', async () => {
     const missing = await send(`/orders/${ORDER_TOKEN}`);
     expect(missing.status).toBe(404);
+  });
+});
+
+describe('a card order’s payment step (P5-05)', () => {
+  /**
+   * Places a card order and returns its page's path and fake record.
+   *
+   * @returns The path and the order.
+   */
+  async function placeCardOrder(): Promise<{ path: string; order: Record<string, unknown> }> {
+    const cookie = await fillCart();
+    const placed = await postForm(
+      '/checkout',
+      { ...FILLED, payment_method: 'card', key: 'page-key-card-0123' },
+      { Cookie: cookie },
+    );
+    const path = placed.headers.get('Location') ?? '';
+    return { path, order: fakeOrders.get(path.split('/').at(-1) ?? '') ?? {} };
+  }
+
+  it('lists the card first, and its button goes on to the payment', async () => {
+    const cookie = await fillCart();
+    const page = await (
+      await postForm(
+        '/checkout',
+        { ...FILLED, payment_method: 'card', intent: 'update' },
+        {
+          Cookie: cookie,
+        },
+      )
+    ).text();
+    expect(page.indexOf('value="card"')).toBeLessThan(page.indexOf('value="cod"'));
+    expect(page).toContain('المتابعة للدفع');
+  });
+
+  it('frames the payment app’s fields, allowing its origin alone, with its page without JavaScript', async () => {
+    const { path, order } = await placeCardOrder();
+    expect(order['status']).toBe('awaiting_payment');
+    const page = await send(path);
+    const policy = page.headers.get('Content-Security-Policy') ?? '';
+    expect(policy).toContain(`frame-src 'self' ${FAKE_PAYMENT_ORIGIN}`);
+    const html = await page.text();
+    expect(html).toContain(`src="${FAKE_PAYMENT_ORIGIN}/fields/pay_1?secret=cs_1"`);
+    expect(html).toContain(`<noscript><a class="button button--primary" href="${path}/pay"`);
+    expect(html).toContain(`data-state-url="${path}/payment"`);
+    expect(html).toContain(`action="${path}/cash-on-delivery"`);
+    expect(html).toMatch(/<div class="card-payment__declined" role="alert" data-declined hidden>/u);
+    // The provider sends the shopper back to this page.
+    expect(order['fakeReturnUrl']).toBe(`https://shop.example${path}?payment=return`);
+    // Other pages frame nothing.
+    const home = await send('/');
+    expect(home.headers.get('Content-Security-Policy')).not.toContain('frame-src');
+  });
+
+  it('sends a browser without JavaScript to the app’s page, and gives the island the state', async () => {
+    const { path } = await placeCardOrder();
+    const pay = await send(`${path}/pay`);
+    expect(pay.status).toBe(303);
+    expect(pay.headers.get('Location')).toBe(`${FAKE_PAYMENT_ORIGIN}/checkout/pay_1?secret=cs_1`);
+    const state = await send(`${path}/payment`);
+    expect(state.headers.get('Content-Type')).toContain('application/json');
+    expect(await state.json()).toEqual({
+      status: 'pending',
+      failureCode: null,
+      paid: false,
+      awaiting: true,
+    });
+  });
+
+  it('says a card was declined (146) without the bank’s reason', async () => {
+    const { path, order } = await placeCardOrder();
+    order['fakePaymentState'] = {
+      status: 'pending',
+      failureCode: 'card_declined',
+      paid: false,
+      awaiting: true,
+    };
+    const html = await (await send(path)).text();
+    expect(html).toMatch(/<div class="card-payment__declined" role="alert" data-declined>/u);
+    expect(html).toContain('رُفضت بطاقتك');
+    expect(html).not.toContain('card_declined');
+  });
+
+  it('moves the order to cash on delivery, once, then asks for its code', async () => {
+    const { path } = await placeCardOrder();
+    const notPosted = await send(`${path}/cash-on-delivery`);
+    expect(notPosted.headers.get('Location')).toBe(path);
+    const switched = await postForm(`${path}/cash-on-delivery`, {});
+    expect(switched.headers.get('Location')).toBe(`${path}?notice=switched_cod`);
+    const page = await send(`${path}?notice=switched_cod`);
+    expect(page.headers.get('Content-Security-Policy')).not.toContain('frame-src');
+    const html = await page.text();
+    expect(html).toContain('notice--switched_cod');
+    expect(html).toContain('autocomplete="one-time-code"');
+    expect(html).not.toContain('<card-payment');
+    const again = await postForm(`${path}/cash-on-delivery`, {});
+    expect(again.headers.get('Location')).toBe(`${path}?notice=invalid_state`);
+  });
+
+  it('offers the app’s own page when it takes cards there, and cash on delivery when no app does', async () => {
+    const { path, order } = await placeCardOrder();
+    order['fakeApp'] = 'redirect';
+    const redirectOnly = await send(path);
+    expect(redirectOnly.headers.get('Content-Security-Policy')).not.toContain('frame-src');
+    const html = await redirectOnly.text();
+    expect(html).toContain(`href="${path}/pay"`);
+    expect(html).not.toContain('<iframe');
+    order['fakeApp'] = 'none';
+    const none = await (await send(path)).text();
+    expect(none).toContain('notice--warning');
+    expect(none).toContain(`action="${path}/cash-on-delivery"`);
+    const pay = await send(`${path}/pay`);
+    expect(pay.headers.get('Location')).toBe(`${path}?notice=unavailable`);
+  });
+
+  it('answers 404 for the state of an order not paid by card, and refuses its page', async () => {
+    const cookie = await fillCart();
+    const placed = await postForm(
+      '/checkout',
+      { ...FILLED, key: 'page-key-cod-state-01' },
+      { Cookie: cookie },
+    );
+    const path = placed.headers.get('Location') ?? '';
+    const state = await send(`${path}/payment`);
+    expect(state.status).toBe(404);
+    const pay = await send(`${path}/pay`);
+    expect(pay.headers.get('Location')).toBe(`${path}?notice=not_found`);
+  });
+
+  it('waits on the way back until the payment settles, fails, or its time is up', async () => {
+    const states = [
+      { status: 'pending', failureCode: null, paid: false, awaiting: true },
+      { status: 'pending', failureCode: 'card_declined', paid: false, awaiting: true },
+    ];
+    let reads = 0;
+    const sleep = () => Promise.resolve();
+    const context = (answer: () => unknown) => ({
+      store: { id: STORE_ID },
+      checkoutApi: {
+        readPayment: () => {
+          const state = answer();
+          reads += 1;
+          return Promise.resolve(state);
+        },
+      } as unknown as CheckoutApiClient,
+    });
+    expect(
+      await waitForCardPaymentResult(
+        context(() => states[Math.min(reads, 1)]),
+        't',
+        sleep,
+      ),
+    ).toBe(false);
+    expect(reads).toBe(2);
+    reads = 0;
+    expect(
+      await waitForCardPaymentResult(
+        context(() => states[0]),
+        't',
+        sleep,
+      ),
+    ).toBe(false);
+    expect(reads).toBe(6);
+    expect(
+      await waitForCardPaymentResult(
+        context(() => null),
+        't',
+        sleep,
+      ),
+    ).toBe(true);
+  });
+
+  it('shows the paid order on the way back from the app’s page', async () => {
+    const { path, order } = await placeCardOrder();
+    order['status'] = 'confirmed';
+    order['paymentStatus'] = 'paid';
+    order['fakePaymentState'] = {
+      status: 'succeeded',
+      failureCode: null,
+      paid: true,
+      awaiting: false,
+    };
+    const html = await (await send(`${path}?payment=return`)).text();
+    expect(html).not.toContain('<card-payment');
+    expect(html).toContain('مؤكَّد');
   });
 });
 

@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-arabic": "5.3.1",
+    "@zkzok/app-sdk": "workspace:*",
     "@zkzok/core": "workspace:*",
     "@zkzok/i18n": "workspace:*",
     "@zkzok/ui": "workspace:*",

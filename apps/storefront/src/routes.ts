@@ -24,8 +24,12 @@ export type ThemePageName =
 export const CART_ACTIONS = ['add', 'change', 'note'] as const;
 export type CartAction = (typeof CART_ACTIONS)[number];
 
-/** What an order page's forms post (P4-05): its cash-on-delivery code, or a new one. */
-export const ORDER_ACTIONS = ['confirm', 'code'] as const;
+/**
+ * What an order's page asks for: its cash-on-delivery code or a new one (P4-05, posted), and a
+ * card order's payment (P5-05): the provider's page (`pay`), the payment's state for the page's
+ * island (`payment`), and cash on delivery instead (`cash-on-delivery`, posted).
+ */
+export const ORDER_ACTIONS = ['confirm', 'code', 'pay', 'payment', 'cash-on-delivery'] as const;
 export type OrderAction = (typeof ORDER_ACTIONS)[number];
 
 /**

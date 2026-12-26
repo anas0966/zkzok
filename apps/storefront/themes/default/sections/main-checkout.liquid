@@ -134,7 +134,7 @@
           {%- for payment in checkout.payments -%}
           <label class="choice">
             <input type="radio" name="payment_method" value="{{ payment.method }}"{% if payment.selected %} checked{% endif %}>
-            {% render 'snippets/icon', name: 'cash' %}
+            {% if payment.method == 'card' %}{% render 'snippets/icon', name: 'card' %}{% else %}{% render 'snippets/icon', name: 'cash' %}{% endif %}
             <span class="choice__text"><span>{{ payment.method | prepend: 'checkout.method.' | t }}</span><span class="muted">{{ payment.method | prepend: 'checkout.method_hint.' | t }}</span></span>
             <span class="choice__price">{% if payment.fee %}+{{ payment.fee | money }}{% else %}{{ 'checkout.no_fee' | t }}{% endif %}</span>
           </label>
@@ -151,7 +151,7 @@
       {%- if checkout.cod_confirmation -%}
       <p class="muted checkout__hint">{{ 'checkout.cod_hint' | t }}</p>
       {%- endif -%}
-      <button class="button button--primary button--block" type="submit" name="intent" value="place"{% if checkout.totals == nil or checkout.blocked %} disabled{% endif %}>{% render 'snippets/icon', name: 'lock' %}{% if checkout.totals %}{%- assign total_text = checkout.totals.total | money -%}{{ 'checkout.place_total' | t: total: total_text }}{% else %}{{ 'checkout.place' | t }}{% endif %}</button>
+      <button class="button button--primary button--block" type="submit" name="intent" value="place"{% if checkout.totals == nil or checkout.blocked %} disabled{% endif %}>{% render 'snippets/icon', name: 'lock' %}{% if checkout.totals %}{%- assign total_text = checkout.totals.total | money -%}{% assign chosen = checkout.payments | where: 'selected', true | first %}{% if chosen.method == 'card' %}{{ 'checkout.place_card' | t: total: total_text }}{% else %}{{ 'checkout.place_total' | t: total: total_text }}{% endif %}{% else %}{{ 'checkout.place' | t }}{% endif %}</button>
     </form>
   </checkout-form>
   <aside class="checkout-summary" aria-labelledby="checkout-summary-title">

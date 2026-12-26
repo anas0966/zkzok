@@ -140,6 +140,7 @@ function buildResponse(
     readonly styleHashes?: readonly string[];
     readonly frameAncestors?: readonly string[];
     readonly trackerSources?: TrackerSources;
+    readonly frameSources?: readonly string[];
   },
 ): Response {
   return new Response(body, {
@@ -428,6 +429,8 @@ export async function handleStorefrontRequest(
     // forms: from the store's own pages only, never on a locked store.
     let shopperObjects: Readonly<Record<string, unknown>> | undefined;
     let shopperStatus: number | undefined;
+    // A card order's page frames its payment app's fields (P5-05, ADR-0030).
+    let frameSources: readonly string[] | undefined;
     let cartCount: number | null = null;
     if (
       ((route.page === 'checkout' || route.page === 'order') && checkoutPath) ||
@@ -459,6 +462,17 @@ export async function handleStorefrontRequest(
           : route.page === 'checkout'
             ? await handleCheckoutRequest(checkoutContext)
             : await handleOrderRequest(checkoutContext, route.handle ?? '', route.orderAction);
+      // A card order's payment state, for its page's island (P5-05).
+      if (result.kind === 'json') {
+        return buildResponse(
+          request.method === 'HEAD' ? null : JSON.stringify(result.body),
+          {
+            status: result.status,
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          },
+          context,
+        );
+      }
       if (result.kind === 'redirect') {
         const moved = buildResponse(
           null,
@@ -471,6 +485,7 @@ export async function handleStorefrontRequest(
       shopperObjects = result.objects;
       shopperStatus = result.status;
       cartCount = result.cartCount;
+      frameSources = result.frameSources;
     }
     if (route.page === 'cart' && !route.cartAction && !found.locked) {
       const cartApi = createCartApiClient(env, fetcher);
@@ -563,6 +578,7 @@ export async function handleStorefrontRequest(
         styleHashes: page.styleHashes,
         trackerSources: listTrackerSources(page.trackers),
         ...(previewing && env.ADMIN_ORIGIN ? { frameAncestors: [env.ADMIN_ORIGIN] } : {}),
+        ...(frameSources ? { frameSources } : {}),
       },
     );
     if (shopperPath) {

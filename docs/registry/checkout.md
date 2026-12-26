@@ -173,7 +173,7 @@ readShopperCheckoutSettings(client: DatabaseClient, storeId: string): Promise<Ch
 - **Param `storeId`:** The store.
 - **Returns:** The settings; the defaults until a save.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`cart.describeCart`](cart.md#describecart), [`cart.saveCartNote`](cart.md#savecartnote)
+- **Called by:** [`cart.describeCart`](cart.md#describecart), [`cart.saveCartNote`](cart.md#savecartnote), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery)
 - **See:** `readStoreCheckoutSettings` — the admin's read.
 
 ### `readShopperPaymentSettings`
@@ -190,7 +190,7 @@ readShopperPaymentSettings(deps: PaymentSettingsDependencies, storeId: string, r
 - **Param `revealIban`:** Whether to open the IBAN.
 - **Returns:** The methods, with the whole IBAN when asked.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`verification.readVerificationForReview`](verification.md#readverificationforreview)
+- **Called by:** [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`verification.readVerificationForReview`](verification.md#readverificationforreview)
 - **See:** `readStorePaymentSettings` — the admin's read, masked.
 
 ### `readShopperTaxes`
@@ -206,7 +206,7 @@ readShopperTaxes(client: DatabaseClient, storeId: string): Promise<{ readonly re
 - **Param `storeId`:** The store.
 - **Returns:** The regions with their status, and the settings (the defaults until a save).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery)
 - **See:** `selectTaxRegion` — the region an order is charged in.
 
 ### `readStoreCheckoutSettings`
@@ -392,5 +392,5 @@ selectTaxRegion(regions: readonly Region[], country: string): Region | null
 - **Param `country`:** The order's country.
 - **Returns:** The region, or `null` when no tax is collected there.
 - **Calls:** [`checkout.describeTaxRegionStatus`](checkout.md#describetaxregionstatus)
-- **Called by:** —
+- **Called by:** [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery)
 - **See:** `calculateTaxAmount` — the tax on an amount.

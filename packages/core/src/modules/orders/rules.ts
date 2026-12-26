@@ -43,6 +43,7 @@ export const ORDER_EVENT_KINDS = [
   'refunded',
   'refundDeclined',
   'paidByCard',
+  'switchedToCod',
   'paymentFailed',
   'refundFailed',
 ] as const;

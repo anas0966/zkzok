@@ -102,6 +102,7 @@ export {
   createOrderKeys,
   createOrder,
   findOrderIdByTrackingToken,
+  moveOrderToCashOnDelivery,
   calculateCheckoutQuote,
   readOrderByTrackingToken,
   sendOrderConfirmationCode,

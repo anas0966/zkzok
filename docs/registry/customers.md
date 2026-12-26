@@ -57,7 +57,7 @@ applyCustomerOrderTotals(tx: TenantTransaction, customerId: string, change: { re
 - **Param `change.orderedAt`:** When an order was placed, for the last order's date.
 - **Returns:** Resolves once changed.
 - **Calls:** —
-- **Called by:** [`orders.createOrder`](orders.md#createorder)
+- **Called by:** [`orders.createOrder`](orders.md#createorder), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery)
 
 ### `collectOwnCustomer`
 

@@ -82,6 +82,11 @@ function buildCheckoutServer() {
     ),
     sendOrderConfirmationCode: vi.fn(() => Promise.reject(new OrderError('TOO_SOON'))),
     confirmOrderWithCode: vi.fn(() => Promise.reject(new OrderError('CODE_INVALID'))),
+    moveOrderToCashOnDelivery: vi.fn((_storeId: string, token: string) =>
+      token === ORDER_TOKEN
+        ? Promise.resolve({ codeSent: true })
+        : Promise.reject(new OrderError('INVALID_STATE')),
+    ),
   } as unknown as OrderServices;
   const account = {
     sendCustomerSignInCode: vi.fn(() =>
@@ -401,6 +406,19 @@ describe('the order routes (P4-05b)', () => {
     });
     expect(wrong.statusCode).toBe(422);
     expect(wrong.json()).toEqual({ error: { code: 'code_invalid' } });
+    // A card order that did not go through, paid on delivery instead (P5-05).
+    const switched = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/order/cash-on-delivery`,
+      headers: { ...AUTH, 'x-order-token': ORDER_TOKEN, 'x-client-address': '203.0.113.32' },
+    });
+    expect(switched.json()).toEqual({ codeSent: true });
+    const refused = await app.inject({
+      method: 'POST',
+      url: `/checkout/v1/stores/${STORE}/order/cash-on-delivery`,
+      headers: { ...AUTH, 'x-order-token': 'z'.repeat(43), 'x-client-address': '203.0.113.32' },
+    });
+    expect(refused.statusCode).toBe(409);
   });
 
   it('drops any amount sent with an order, and limits code tries per address (P4-12)', async () => {

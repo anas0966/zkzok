@@ -2646,3 +2646,89 @@ checkout-form:defined .checkout__update {
     align-items: start;
   }
 }
+
+/* A card order's payment step (P5-05): the payment app's fields, 146's decline, and 147's
+   bank check as a dialog over the page. */
+.card-payment__head {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.card-payment card-payment {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.card-payment__declined {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--destructive-border);
+  border-radius: var(--radius-md);
+  background: var(--destructive-subtle);
+  color: var(--destructive);
+}
+
+.card-payment__declined[hidden] {
+  display: none;
+}
+
+.card-payment__declined-title,
+.card-payment__label {
+  font-weight: 600;
+}
+
+.card-payment__option {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 2px solid var(--foreground);
+  border-radius: var(--radius-md);
+}
+
+.card-payment__fields {
+  inline-size: 100%;
+  block-size: 20rem;
+  border: 0;
+}
+
+.card-payment__frame[data-challenge] {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.card-payment__frame[data-challenge] .card-payment__window {
+  display: grid;
+  gap: 0.5rem;
+  inline-size: min(100%, 26rem);
+  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.card-payment__cod {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.notice--switched_cod {
+  color: var(--success);
+}
+
+.notice--payment_unavailable,
+.notice--unavailable,
+.notice--warning {
+  color: var(--warning);
+}
