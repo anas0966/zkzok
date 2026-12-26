@@ -18,6 +18,7 @@
     "./customers": "./src/modules/customers/index.ts",
     "./shipping": "./src/modules/shipping/index.ts",
     "./verification": "./src/modules/verification/index.ts",
+    "./platform": "./src/modules/platform/index.ts",
     "./shipping/rules": "./src/modules/shipping/rules.ts",
     "./field-cipher": "./src/field-cipher.ts",
     "./events": "./src/modules/events/index.ts",
@@ -61,6 +62,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1196.0",
     "@aws-sdk/s3-presigned-post": "3.1196.0",
+    "@aws-sdk/s3-request-presigner": "3.1196.0",
     "@better-auth/drizzle-adapter": "1.7.31",
     "@better-auth/passkey": "1.7.31",
     "@pothos/core": "4.18.1",

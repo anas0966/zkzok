@@ -119,7 +119,7 @@ createQueryLimitRules(): ValidationRule[]
 - **File:** `packages/core/src/graphql/limits.ts:155`
 - **Returns:** Depth, alias and cost rules.
 - **Calls:** [`core.createAliasLimitRule`](core.md#createaliaslimitrule), [`core.createCostLimitRule`](core.md#createcostlimitrule), [`core.createDepthLimitRule`](core.md#createdepthlimitrule)
-- **Called by:** —
+- **Called by:** [`api.useQueryLimits`](api.md#usequerylimits)
 - **See:** `createDepthLimitRule` — and the alias and cost rules it combines.
 
 ### `createSetUpStore`

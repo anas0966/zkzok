@@ -54,6 +54,8 @@ export const authSessions = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     ipAddress: text('ip_address'),
     userAgent: text('user_agent'),
+    /** How the session signed in: `passkey`, or `null` for any other way (ADR-0029). */
+    signInMethod: text('sign_in_method'),
     ...createTimestampColumns(),
   },
   (table) => [index('auth_sessions_user_id_idx').on(table.userId)],

@@ -8,6 +8,8 @@
  */
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { eq } from 'drizzle-orm';
+import { readShopperPaymentSettings, type PaymentSettingsDependencies } from '../checkout/index.ts';
+import type { MediaStorage } from '../media/index.ts';
 import type { DocumentKind, IdentityStatus } from './catalog.ts';
 import { VerificationError } from './errors.ts';
 import { parseIdentityCheckReference } from './identity.ts';
@@ -17,6 +19,7 @@ import {
   readVerificationRecheckDate,
 } from './rules.ts';
 import { storeVerifications, verificationDocuments, verificationOwners } from './schema.ts';
+import { readVerificationRecord, type StoreVerificationRecord } from './service.ts';
 
 type VerificationRow = typeof storeVerifications.$inferSelect;
 
@@ -251,4 +254,65 @@ export async function readStoreOrderLimit(
     })
     .from(storeVerifications);
   return readMonthlyOrderLimit(row ?? null, now);
+}
+
+/** How long a document link of the review works (ADR-0029). */
+export const REVIEW_LINK_TTL_SECONDS = 300;
+
+/** A verification as the platform reviews it: the bank account shown masked. */
+export interface VerificationReviewRecord extends StoreVerificationRecord {
+  readonly bankAccount: { readonly bankName: string | null; readonly ibanMasked: string } | null;
+}
+
+/**
+ * Reads a store's verification for the platform's review (127b): no merchant permission, the
+ * store's own context; the IBAN stays masked.
+ *
+ * @param deps - The database and the field cipher.
+ * @param storeId - The store.
+ * @returns The verification, its bank account and what it lacks.
+ * @see readStoreVerification - the merchant's read.
+ */
+export async function readVerificationForReview(
+  deps: PaymentSettingsDependencies,
+  storeId: string,
+): Promise<VerificationReviewRecord> {
+  const { bankTransfer } = await readShopperPaymentSettings(deps, storeId);
+  const hasBankAccount = Boolean(bankTransfer.ibanMasked && bankTransfer.accountHolder);
+  const record = await readVerificationRecord(deps.database, { storeId }, storeId, hasBankAccount);
+  return {
+    ...record,
+    bankAccount: bankTransfer.ibanMasked
+      ? { bankName: bankTransfer.bankName, ibanMasked: bankTransfer.ibanMasked }
+      : null,
+  };
+}
+
+/**
+ * Signs a five-minute link to one uploaded document, for the reviewer (127b). The caller logs
+ * each view.
+ *
+ * @param client - The database client.
+ * @param storage - Where the documents are kept.
+ * @param storeId - The store.
+ * @param kind - The document.
+ * @returns The link and the file's name.
+ * @throws VerificationError `NOT_FOUND` when no copy was uploaded.
+ */
+export async function createVerificationDocumentLink(
+  client: DatabaseClient,
+  storage: MediaStorage,
+  storeId: string,
+  kind: DocumentKind,
+): Promise<{ readonly url: string; readonly fileName: string }> {
+  const document = await runInTenantContext(client, { storeId }, async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(verificationDocuments)
+      .where(eq(verificationDocuments.kind, kind));
+    return row;
+  });
+  if (!document || document.status === 'uploading') throw new VerificationError('NOT_FOUND');
+  const url = await storage.createReadUrl(document.storageKey, REVIEW_LINK_TTL_SECONDS);
+  return { url, fileName: document.fileName };
 }

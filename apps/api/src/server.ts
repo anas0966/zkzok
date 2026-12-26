@@ -12,6 +12,10 @@ import { registerAuthRoutes, type AuthRoutesDependencies } from './auth-routes.t
 import { registerCheckoutRoutes, type CheckoutRoutesDependencies } from './checkout-routes.ts';
 import type { ApiConfig } from './config.ts';
 import { registerGraphqlRoute, type GraphqlRouteDependencies } from './graphql-route.ts';
+import {
+  registerPlatformGraphqlRoute,
+  type PlatformGraphqlRouteDependencies,
+} from './platform-graphql-route.ts';
 import { registerHealthRoutes, type DependencyProbe } from './health.ts';
 import {
   registerIdentityCheckRoutes,
@@ -43,6 +47,8 @@ export interface ServerDependencies {
   readonly identity?: AuthRoutesDependencies;
   /** The admin GraphQL API; omitted in tests that only need health. */
   readonly graphql?: GraphqlRouteDependencies;
+  /** The platform admin's GraphQL API (P5-04); only with `PLATFORM_URL`. */
+  readonly platformGraphql?: PlatformGraphqlRouteDependencies;
   /** The storefront Worker's internal routes (P3-03); omitted without a token. */
   readonly storefront?: StorefrontRoutesDependencies;
   /** The checkout's routes for the Worker (P4-04, ADR-0027); omitted without a token. */
@@ -64,6 +70,7 @@ export interface ServerDependencies {
  * @see resolveLocale - the request language.
  * @see registerAuthRoutes - the identity routes.
  * @see registerGraphqlRoute - the admin GraphQL API.
+ * @see registerPlatformGraphqlRoute - the platform admin's GraphQL API.
  * @see registerStorefrontRoutes - the storefront's internal routes.
  * @see registerCheckoutRoutes - the checkout's routes.
  * @see registerIdentityCheckRoutes - the identity simulator's page.
@@ -74,6 +81,7 @@ export function buildServer({
   probes,
   identity,
   graphql,
+  platformGraphql,
   storefront,
   checkout,
   identityChecks,
@@ -119,6 +127,7 @@ export function buildServer({
   registerHealthRoutes(app, probes, config.HEALTH_TIMEOUT_MS);
   if (identity) registerAuthRoutes(app, identity);
   if (graphql) registerGraphqlRoute(app, graphql);
+  if (platformGraphql) registerPlatformGraphqlRoute(app, platformGraphql);
   if (storefront) registerStorefrontRoutes(app, storefront);
   if (checkout) registerCheckoutRoutes(app, checkout);
   if (identityChecks && config.IDENTITY_SIMULATOR) registerIdentityCheckRoutes(app, identityChecks);

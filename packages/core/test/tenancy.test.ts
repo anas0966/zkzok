@@ -97,7 +97,16 @@ describe('tenant isolation (ADR-0014)', () => {
   });
 
   it('applies the policies to the owner role too (FORCE)', async () => {
-    const seenByOwner = await owner.db.select().from(accounts);
-    expect(seenByOwner).toEqual([]);
+    // The owner reads accounts only for its own functions (the platform admin's reads, 0084);
+    // it writes none outside a tenant's context.
+    await expect(
+      owner.db.insert(accounts).values({ name: 'Written by the owner' }),
+    ).rejects.toThrow();
+    const renamed = await owner.db
+      .update(accounts)
+      .set({ name: 'Renamed by the owner' })
+      .returning({ id: accounts.id });
+    expect(renamed).toEqual([]);
+    expect(await owner.db.delete(accounts).returning({ id: accounts.id })).toEqual([]);
   });
 });

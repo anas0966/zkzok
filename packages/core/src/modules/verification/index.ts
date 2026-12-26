@@ -42,6 +42,10 @@ export {
 export {
   applyIdentityCheckResult,
   approveStoreVerification,
+  createVerificationDocumentLink,
+  readVerificationForReview,
+  REVIEW_LINK_TTL_SECONDS,
+  type VerificationReviewRecord,
   isStoreVerified,
   readStoreOrderLimit,
   rejectStoreVerification,

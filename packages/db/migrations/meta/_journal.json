@@ -582,6 +582,27 @@
       "when": 1798205312686,
       "tag": "0082_verification_address_incorporation",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798254205642,
+      "tag": "0083_platform_staff_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798254208126,
+      "tag": "0084_platform_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1798254385512,
+      "tag": "0085_platform_reads",
+      "breakpoints": true
     }
   ]
 }

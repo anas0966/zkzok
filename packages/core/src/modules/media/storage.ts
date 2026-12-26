@@ -15,6 +15,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 /** Where and how to reach the storage. */
 export interface MediaStorageConfig {
@@ -57,6 +58,15 @@ export interface MediaStorage {
     readonly maxBytes: number;
     readonly expiresInSeconds: number;
   }): Promise<UploadForm>;
+  /**
+   * Signs a link that downloads a private object for a short time (the platform's document
+   * review, P5-04), for the address browsers use.
+   *
+   * @param key - The object.
+   * @param expiresInSeconds - How long the link works.
+   * @returns The link.
+   */
+  createReadUrl(key: string, expiresInSeconds: number): Promise<string>;
   /**
    * Reads a stored file's size.
    *
@@ -149,6 +159,11 @@ export function createS3MediaStorage(config: MediaStorageConfig): MediaStorage {
         Expires: expiresInSeconds,
       });
       return { url: form.url, fields: form.fields };
+    },
+    async createReadUrl(key, expiresInSeconds) {
+      return getSignedUrl(publicClient, new GetObjectCommand({ Bucket: bucket, Key: key }), {
+        expiresIn: expiresInSeconds,
+      });
     },
     async readObjectInfo(key) {
       try {

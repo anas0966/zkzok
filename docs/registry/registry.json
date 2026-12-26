@@ -14565,8 +14565,8 @@
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 72,
-      "signature": "({ config, probes, identity, graphql, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance",
+      "line": 79,
+      "signature": "({ config, probes, identity, graphql, platformGraphql, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -14594,6 +14594,10 @@
           "reason": "the admin GraphQL API."
         },
         {
+          "target": "registerPlatformGraphqlRoute",
+          "reason": "the platform admin's GraphQL API."
+        },
+        {
           "target": "registerStorefrontRoutes",
           "reason": "the storefront's internal routes."
         },
@@ -14616,6 +14620,7 @@
         "api.registerGraphqlRoute",
         "api.registerHealthRoutes",
         "api.registerIdentityCheckRoutes",
+        "api.registerPlatformGraphqlRoute",
         "api.registerStorefrontRoutes",
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale"
@@ -14895,7 +14900,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 82,
+      "line": 95,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -14973,6 +14978,36 @@
       "calledBy": [
         "api.registerAccountRoutes",
         "api.registerCheckoutRoutes"
+      ]
+    },
+    {
+      "id": "api.refuseForgedRequest",
+      "name": "refuseForgedRequest",
+      "module": "api",
+      "file": "apps/api/src/graphql-route.ts",
+      "line": 87,
+      "signature": "(request: FastifyRequest, reply: FastifyReply, trustedOrigins: ReadonlySet<string>): Promise<FastifyReply | undefined>",
+      "summary": "Refuses requests a browser could forge from another site: a body that is not JSON (an HTML form) or an `Origin` that is not trusted.",
+      "params": [
+        {
+          "name": "request",
+          "description": "The Fastify request."
+        },
+        {
+          "name": "reply",
+          "description": "The Fastify reply."
+        },
+        {
+          "name": "trustedOrigins",
+          "description": "The admin's origins."
+        }
+      ],
+      "returns": "The reply when refused, otherwise nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerYogaRoute"
       ]
     },
     {
@@ -15117,6 +15152,8 @@
         }
       ],
       "calls": [
+        "api.registerYogaRoute",
+        "api.useQueryLimits",
         "core.createGraphqlSchema",
         "permissions.createAccessEvaluator"
       ],
@@ -15200,6 +15237,45 @@
       ]
     },
     {
+      "id": "api.registerPlatformGraphqlRoute",
+      "name": "registerPlatformGraphqlRoute",
+      "module": "api",
+      "file": "apps/api/src/platform-graphql-route.ts",
+      "line": 42,
+      "signature": "(app: FastifyInstance, { readPasskeySession, database, cipher, storage, platformUrl }: PlatformGraphqlRouteDependencies): void",
+      "summary": "Registers `POST /platform/graphql`.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify instance."
+        },
+        {
+          "name": "dependencies",
+          "description": "The passkey session reader, the database, the cipher, the storage and the platform admin's origin."
+        }
+      ],
+      "returns": "Nothing; the route is added to `app`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createPlatformGraphqlSchema",
+          "reason": "the schema."
+        },
+        {
+          "target": "registerYogaRoute",
+          "reason": "how it is served."
+        }
+      ],
+      "calls": [
+        "api.registerYogaRoute",
+        "api.useQueryLimits",
+        "platform.createPlatformGraphqlSchema"
+      ],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
       "id": "api.registerStorefrontRoutes",
       "name": "registerStorefrontRoutes",
       "module": "api",
@@ -15235,6 +15311,48 @@
       ],
       "calledBy": [
         "api.buildServer"
+      ]
+    },
+    {
+      "id": "api.registerYogaRoute",
+      "name": "registerYogaRoute",
+      "module": "api",
+      "file": "apps/api/src/graphql-route.ts",
+      "line": 189,
+      "signature": "(app: FastifyInstance, path: string, origins: ReadonlySet<string>, yoga: FastifyYoga): void",
+      "summary": "Serves a Yoga server on `POST path`, behind the forged-request guard.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify instance."
+        },
+        {
+          "name": "path",
+          "description": "Where it answers."
+        },
+        {
+          "name": "origins",
+          "description": "The origins allowed to call."
+        },
+        {
+          "name": "yoga",
+          "description": "The Yoga server."
+        }
+      ],
+      "returns": "Nothing; the route is added to `app`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "refuseForgedRequest",
+          "reason": "the guard."
+        }
+      ],
+      "calls": [
+        "api.refuseForgedRequest"
+      ],
+      "calledBy": [
+        "api.registerGraphqlRoute",
+        "api.registerPlatformGraphqlRoute"
       ]
     },
     {
@@ -15381,6 +15499,31 @@
         "verification.createSimulatedIdentityVerifier"
       ],
       "calledBy": []
+    },
+    {
+      "id": "api.useQueryLimits",
+      "name": "useQueryLimits",
+      "module": "api",
+      "file": "apps/api/src/graphql-route.ts",
+      "line": 64,
+      "signature": "(): Plugin",
+      "summary": "A Yoga plugin applying the query limits: the parser's token cap, then depth, alias and cost rules during validation.",
+      "params": [],
+      "returns": "The plugin.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createQueryLimitRules",
+          "reason": "the rules."
+        }
+      ],
+      "calls": [
+        "core.createQueryLimitRules"
+      ],
+      "calledBy": [
+        "api.registerGraphqlRoute",
+        "api.registerPlatformGraphqlRoute"
+      ]
     },
     {
       "id": "apps.addStoreApp",
@@ -19935,7 +20078,8 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "orders.readOrderByTrackingToken"
+        "orders.readOrderByTrackingToken",
+        "verification.readVerificationForReview"
       ]
     },
     {
@@ -20647,7 +20791,9 @@
         "core.createCostLimitRule",
         "core.createDepthLimitRule"
       ],
-      "calledBy": []
+      "calledBy": [
+        "api.useQueryLimits"
+      ]
     },
     {
       "id": "core.createSetUpStore",
@@ -22386,6 +22532,7 @@
       "calledBy": [
         "api.startApiServer",
         "db.runMigrations",
+        "platform.runPlatformStaffCommand",
         "worker.startJobWorker"
       ]
     },
@@ -22469,6 +22616,7 @@
       "calledBy": [
         "api.startApiServer",
         "db.runMigrations",
+        "platform.runPlatformStaffCommand",
         "worker.startJobWorker"
       ]
     },
@@ -22720,7 +22868,8 @@
         "config.loadConfig"
       ],
       "calledBy": [
-        "db.migrateDatabaseForTests"
+        "db.migrateDatabaseForTests",
+        "platform.runPlatformStaffCommand"
       ]
     },
     {
@@ -22971,7 +23120,7 @@
         "orders.markFulfillmentDelivered",
         "orders.readCustomerOrder",
         "orders.readOrderByTrackingToken",
-        "orders.readStoreOrderUsage",
+        "orders.readOrderUsageInContext",
         "orders.runLockedOrderChange",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
@@ -23006,9 +23155,10 @@
         "verification.applyIdentityCheckResult",
         "verification.approveStoreVerification",
         "verification.confirmVerificationDocument",
+        "verification.createVerificationDocumentLink",
         "verification.deleteVerificationOwner",
         "verification.markVerificationDocument",
-        "verification.readStoreVerification",
+        "verification.readVerificationRecord",
         "verification.rejectStoreVerification",
         "verification.requestVerificationDocumentUpload",
         "verification.saveVerificationBusiness",
@@ -26397,7 +26547,7 @@
       "name": "createIdentityAuth",
       "module": "identity",
       "file": "packages/core/src/modules/identity/auth.ts",
-      "line": 545,
+      "line": 591,
       "signature": "(options: IdentityAuthOptions): IdentityAuth",
       "summary": "Creates the identity service: Better Auth configured per ADR-0012.",
       "params": [
@@ -26533,6 +26683,8 @@
       ],
       "calls": [],
       "calledBy": [
+        "platform.addPlatformStaff",
+        "platform.revokePlatformStaff",
         "team.describeInvitation",
         "team.inviteTeamMember"
       ]
@@ -30099,7 +30251,7 @@
       "name": "createS3MediaStorage",
       "module": "media",
       "file": "packages/core/src/modules/media/storage.ts",
-      "line": 131,
+      "line": 141,
       "signature": "(config: MediaStorageConfig): MediaStorage",
       "summary": "Creates media storage over the S3 API.",
       "params": [
@@ -30259,7 +30411,7 @@
       "name": "ensureMediaBucket",
       "module": "media",
       "file": "packages/core/src/modules/media/storage.ts",
-      "line": 187,
+      "line": 202,
       "signature": "(config: MediaStorageConfig, allowedOrigins: readonly string[]): Promise<void>",
       "summary": "Creates the media bucket if missing and lets only the admin's origins upload to it from a browser (CORS). For development and tests; at launch the bucket is infrastructure.",
       "params": [
@@ -35619,7 +35771,7 @@
       "name": "countOrdersSince",
       "module": "orders",
       "file": "packages/core/src/modules/orders/limits.ts",
-      "line": 28,
+      "line": 33,
       "signature": "(tx: TenantTransaction, now: Date): Promise<number>",
       "summary": "Counts the store's orders placed since the start of the month (the limit before verification, P5-03). Cancelled orders count: the limit is on orders received.",
       "params": [
@@ -35645,7 +35797,7 @@
       ],
       "calledBy": [
         "orders.createOrder",
-        "orders.readStoreOrderUsage"
+        "orders.readOrderUsageInContext"
       ]
     },
     {
@@ -36483,11 +36635,51 @@
       ]
     },
     {
+      "id": "orders.readOrderUsageInContext",
+      "name": "readOrderUsageInContext",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/limits.ts",
+      "line": 72,
+      "signature": "(client: DatabaseClient, context: TenantContext, now: Date = new Date()): Promise<StoreOrderUsage>",
+      "summary": "Reads the month's orders against the limit in a context already resolved: the merchant's, or the store's own for the platform admin (127b).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "context",
+          "description": "The store's context."
+        },
+        {
+          "name": "now",
+          "description": "The moment."
+        }
+      ],
+      "returns": "The count and the limit.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreOrderUsage",
+          "reason": "the merchant's read."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "orders.countOrdersSince",
+        "verification.readStoreOrderLimit"
+      ],
+      "calledBy": [
+        "orders.readStoreOrderUsage",
+        "platform.readPlatformStoreReview"
+      ]
+    },
+    {
       "id": "orders.readStoreOrderUsage",
       "name": "readStoreOrderUsage",
       "module": "orders",
       "file": "packages/core/src/modules/orders/limits.ts",
-      "line": 47,
+      "line": 52,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreOrderUsage>",
       "summary": "Reads how many orders the store took this month and the limit that applies to it.",
       "params": [
@@ -36519,10 +36711,8 @@
         }
       ],
       "calls": [
-        "db.runInTenantContext",
-        "orders.countOrdersSince",
-        "orders.requireOrdersAccess",
-        "verification.readStoreOrderLimit"
+        "orders.readOrderUsageInContext",
+        "orders.requireOrdersAccess"
       ],
       "calledBy": [
         "orders.registerOrdersGraphql"
@@ -38002,6 +38192,592 @@
       "calls": [
         "core.isUniqueViolation",
         "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.addPlatformStaff",
+      "name": "addPlatformStaff",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 574,
+      "signature": "(ownerClient: DatabaseClient, email: string, role: PlatformRole): Promise<PlatformStaffMember>",
+      "summary": "Adds a platform staff member, or gives a suspended one their access back with a role (the `platform:staff` command). Runs over the owner's connection: the app role cannot write the staff table.",
+      "params": [
+        {
+          "name": "ownerClient",
+          "description": "The database client over the owner role."
+        },
+        {
+          "name": "email",
+          "description": "The person's sign-in email; they must already have an account."
+        },
+        {
+          "name": "role",
+          "description": "Their role."
+        }
+      ],
+      "returns": "The staff member.",
+      "throws": [
+        "PlatformError `NOT_FOUND` when no account has that email."
+      ],
+      "see": [
+        {
+          "target": "revokePlatformStaff",
+          "reason": "taking the access away."
+        }
+      ],
+      "calls": [
+        "identity.findUserIdByEmail",
+        "platform.recordPlatformAudit"
+      ],
+      "calledBy": [
+        "platform.runPlatformStaffCommand"
+      ]
+    },
+    {
+      "id": "platform.approvePlatformVerification",
+      "name": "approvePlatformVerification",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 499,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<void>",
+      "summary": "Verifies the store once everything is approved (127b: \"Verify store\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The reviewer (ops or risk)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Resolves once verified and logged.",
+      "throws": [
+        "PlatformError `FORBIDDEN`, `NOT_FOUND`; VerificationError `INVALID_STATE`, `INCOMPLETE`."
+      ],
+      "see": [
+        {
+          "target": "approveStoreVerification",
+          "reason": "the verification's change."
+        }
+      ],
+      "calls": [
+        "verification.approveStoreVerification"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.createPlatformGraphqlSchema",
+      "name": "createPlatformGraphqlSchema",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/graphql.ts",
+      "line": 449,
+      "signature": "(): GraphQLSchema",
+      "summary": "Returns the platform schema, built once.",
+      "params": [],
+      "returns": "The executable schema.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createGraphqlSchema",
+          "reason": "the merchants’ schema, kept apart."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.registerPlatformGraphqlRoute"
+      ]
+    },
+    {
+      "id": "platform.findPlatformMerchant",
+      "name": "findPlatformMerchant",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 308,
+      "signature": "(client: DatabaseClient, userId: string, accountId: string): Promise<PlatformMerchant | null>",
+      "summary": "Reads one merchant (127): its owner and its stores with their verification.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads."
+        },
+        {
+          "name": "accountId",
+          "description": "The merchant's account."
+        }
+      ],
+      "returns": "The merchant, or `null` when there is no such account.",
+      "throws": [
+        "PlatformError `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "listPlatformMerchants",
+          "reason": "the list."
+        }
+      ],
+      "calls": [
+        "platform.requirePlatformStaff"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.isPlatformAccessAllowed",
+      "name": "isPlatformAccessAllowed",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/catalog.ts",
+      "line": 50,
+      "signature": "(role: PlatformRole, access: PlatformAccess): boolean",
+      "summary": "Tells whether a role may do something in the platform admin.",
+      "params": [
+        {
+          "name": "role",
+          "description": "The staff member's role."
+        },
+        {
+          "name": "access",
+          "description": "What they want to do."
+        }
+      ],
+      "returns": "True when allowed.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform.requirePlatformStaff"
+      ]
+    },
+    {
+      "id": "platform.listPlatformAuditEvents",
+      "name": "listPlatformAuditEvents",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 203,
+      "signature": "(client: DatabaseClient, userId: string, filter: { readonly search?: string | null | undefined; readonly action?: PlatformAction | null | undefined; readonly page: number; }): Promise<PlatformPage<PlatformAuditRow>>",
+      "summary": "Lists the platform's audit log, newest first (138), for any staff member.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads."
+        },
+        {
+          "name": "filter",
+          "description": "A search (target, staff, reason), an action, and the page."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "PlatformError `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "recordPlatformAudit",
+          "reason": "writing it."
+        }
+      ],
+      "calls": [
+        "platform.requirePlatformStaff"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.listPlatformMerchants",
+      "name": "listPlatformMerchants",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 254,
+      "signature": "(client: DatabaseClient, userId: string, filter: { readonly search?: string | null | undefined; readonly tab: MerchantTab; readonly page: number; }): Promise<PlatformPage<PlatformMerchantRow>>",
+      "summary": "Lists the merchants (126): accounts with their owner, stores, plans, countries and verifications, newest first.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads."
+        },
+        {
+          "name": "filter",
+          "description": "A search (name or owner email), the tab, and the page."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "PlatformError `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "findPlatformMerchant",
+          "reason": "one merchant."
+        }
+      ],
+      "calls": [
+        "platform.requirePlatformStaff"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.markPlatformDocument",
+      "name": "markPlatformDocument",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 468,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, kind: DocumentKind, decision: PlatformDocumentDecision): Promise<void>",
+      "summary": "Approves or rejects one document (127b), the rejection with the reason the merchant reads.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The reviewer (ops or risk)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "kind",
+          "description": "The document."
+        },
+        {
+          "name": "decision",
+          "description": "Approved, or rejected with its reason."
+        }
+      ],
+      "returns": "Resolves once decided and logged.",
+      "throws": [
+        "PlatformError `FORBIDDEN`, `NOT_FOUND`; VerificationError `INVALID_STATE`, `VALIDATION` on `reason`."
+      ],
+      "see": [
+        {
+          "target": "markVerificationDocument",
+          "reason": "the verification's change."
+        }
+      ],
+      "calls": [
+        "verification.markVerificationDocument"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.openPlatformDocument",
+      "name": "openPlatformDocument",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 547,
+      "signature": "(deps: Pick<PlatformReviewDependencies, 'database' | 'storage'>, userId: string, storeId: string, kind: DocumentKind): Promise<{ readonly url: string; readonly fileName: string }>",
+      "summary": "Opens one document for the reviewer: a link that works five minutes, each view logged.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the documents' storage."
+        },
+        {
+          "name": "userId",
+          "description": "The reviewer (ops or risk)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "kind",
+          "description": "The document."
+        }
+      ],
+      "returns": "The link and the file's name.",
+      "throws": [
+        "PlatformError `FORBIDDEN`, `NOT_FOUND`; VerificationError `NOT_FOUND`."
+      ],
+      "see": [
+        {
+          "target": "createVerificationDocumentLink",
+          "reason": "signing the link."
+        }
+      ],
+      "calls": [
+        "verification.createVerificationDocumentLink"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.readPlatformStoreReview",
+      "name": "readPlatformStoreReview",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 388,
+      "signature": "(deps: PaymentSettingsDependencies, userId: string, storeId: string): Promise<PlatformStoreReview>",
+      "summary": "Reads a store's verification for review (127b): the business, the owners, the documents, the bank account masked, and the month's orders against the limit.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the field cipher."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The review.",
+      "throws": [
+        "PlatformError `FORBIDDEN`, `NOT_FOUND`."
+      ],
+      "see": [
+        {
+          "target": "readVerificationForReview",
+          "reason": "the verification's read."
+        }
+      ],
+      "calls": [
+        "orders.readOrderUsageInContext",
+        "platform.requirePlatformStaff",
+        "verification.readVerificationForReview"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.recordPlatformAudit",
+      "name": "recordPlatformAudit",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 184,
+      "signature": "(client: DatabaseClient, entry: PlatformAuditEntry): Promise<void>",
+      "summary": "Writes one action to the platform's audit log, which keeps it as written.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "entry",
+          "description": "The action."
+        }
+      ],
+      "returns": "Resolves once written.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listPlatformAuditEvents",
+          "reason": "reading the log (138)."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "platform.addPlatformStaff",
+        "platform.revokePlatformStaff"
+      ]
+    },
+    {
+      "id": "platform.rejectPlatformVerification",
+      "name": "rejectPlatformVerification",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 521,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, reason: string): Promise<void>",
+      "summary": "Rejects the store's verification with its reason (127b: \"Reject verification…\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The reviewer (ops or risk)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "reason",
+          "description": "Why, shown to the merchant."
+        }
+      ],
+      "returns": "Resolves once rejected and logged.",
+      "throws": [
+        "PlatformError `FORBIDDEN`, `NOT_FOUND`; VerificationError `INVALID_STATE`, `VALIDATION` on `reason`."
+      ],
+      "see": [
+        {
+          "target": "rejectStoreVerification",
+          "reason": "the verification's change."
+        }
+      ],
+      "calls": [
+        "verification.rejectStoreVerification"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.requirePlatformStaff",
+      "name": "requirePlatformStaff",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 162,
+      "signature": "(client: DatabaseClient, userId: string, access: PlatformAccess): Promise<PlatformStaffMember>",
+      "summary": "Checks that a person is active platform staff whose role allows the access. Refuses the same way for a person who is not staff, a suspended one, or a role without the access.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The signed-in person (a passkey session, checked by the caller)."
+        },
+        {
+          "name": "access",
+          "description": "What they want to do."
+        }
+      ],
+      "returns": "The staff member.",
+      "throws": [
+        "PlatformError `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "isPlatformAccessAllowed",
+          "reason": "the roles' rights."
+        }
+      ],
+      "calls": [
+        "platform.isPlatformAccessAllowed"
+      ],
+      "calledBy": [
+        "platform.findPlatformMerchant",
+        "platform.listPlatformAuditEvents",
+        "platform.listPlatformMerchants",
+        "platform.readPlatformStoreReview"
+      ]
+    },
+    {
+      "id": "platform.revokePlatformStaff",
+      "name": "revokePlatformStaff",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 605,
+      "signature": "(ownerClient: DatabaseClient, email: string): Promise<void>",
+      "summary": "Suspends a platform staff member: their next request to the platform admin is refused.",
+      "params": [
+        {
+          "name": "ownerClient",
+          "description": "The database client over the owner role."
+        },
+        {
+          "name": "email",
+          "description": "The person's sign-in email."
+        }
+      ],
+      "returns": "Resolves once suspended and logged.",
+      "throws": [
+        "PlatformError `NOT_FOUND` when they are not staff."
+      ],
+      "see": [
+        {
+          "target": "addPlatformStaff",
+          "reason": "adding them."
+        }
+      ],
+      "calls": [
+        "identity.findUserIdByEmail",
+        "platform.recordPlatformAudit"
+      ],
+      "calledBy": [
+        "platform.runPlatformStaffCommand"
+      ]
+    },
+    {
+      "id": "platform.runPlatformStaffCommand",
+      "name": "runPlatformStaffCommand",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/staff-cli.ts",
+      "line": 33,
+      "signature": "(args: readonly string[]): Promise<string>",
+      "summary": "Runs the command.",
+      "params": [
+        {
+          "name": "args",
+          "description": "The command's arguments: the verb, the email, and for `add` the role."
+        }
+      ],
+      "returns": "The line to print.",
+      "throws": [
+        "Error on a wrong usage, or for a person without an account or not staff."
+      ],
+      "see": [
+        {
+          "target": "addPlatformStaff",
+          "reason": "adding."
+        },
+        {
+          "target": "revokePlatformStaff",
+          "reason": "suspending."
+        }
+      ],
+      "calls": [
+        "db.closeDatabaseClient",
+        "db.createDatabaseClient",
+        "db.readDatabaseConfig",
+        "platform.addPlatformStaff",
+        "platform.revokePlatformStaff"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.startPlatformReview",
+      "name": "startPlatformReview",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 445,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<void>",
+      "summary": "Takes a submitted verification into review (127b: \"Start review\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The reviewer (ops or risk)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Resolves once in review and logged.",
+      "throws": [
+        "PlatformError `FORBIDDEN`, `NOT_FOUND`; VerificationError `INVALID_STATE`."
+      ],
+      "see": [
+        {
+          "target": "startVerificationReview",
+          "reason": "the verification's change."
+        }
+      ],
+      "calls": [
+        "verification.startVerificationReview"
       ],
       "calledBy": []
     },
@@ -45591,7 +46367,7 @@
       "name": "applyIdentityCheckResult",
       "module": "verification",
       "file": "packages/core/src/modules/verification/review.ts",
-      "line": 190,
+      "line": 193,
       "signature": "(client: DatabaseClient, result: { readonly reference: string; readonly checkId: string; readonly status: Extract<IdentityStatus, 'verified' | 'failed'>; }): Promise<boolean>",
       "summary": "Records an identity provider's result for an owner (its webhook, or the simulator). A failure during review asks the merchant for action.",
       "params": [
@@ -45632,7 +46408,7 @@
       "name": "approveStoreVerification",
       "module": "verification",
       "file": "packages/core/src/modules/verification/review.ts",
-      "line": 130,
+      "line": 133,
       "signature": "(client: DatabaseClient, storeId: string, now: Date = new Date()): Promise<void>",
       "summary": "Verifies the store once every required document is approved and every owner's identity is verified (screen 158): payment apps unlock and the order limit lifts. Checked again in 12 months.",
       "params": [
@@ -45659,7 +46435,9 @@
         "verification.listRequiredDocuments",
         "verification.readVerificationRecheckDate"
       ],
-      "calledBy": []
+      "calledBy": [
+        "platform.approvePlatformVerification"
+      ]
     },
     {
       "id": "verification.buildIdentityCheckReference",
@@ -45721,7 +46499,7 @@
       "name": "confirmVerificationDocument",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 442,
+      "line": 464,
       "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, kind: DocumentKind): Promise<VerificationDocumentRecord>",
       "summary": "Confirms an uploaded document: its real type from its first bytes (PDF, JPEG or PNG) and its size from storage. A refused file is deleted. A replaced document of a verification that needed action sends it back to review once nothing else is rejected (screen 157).",
       "params": [
@@ -45782,11 +46560,49 @@
       ]
     },
     {
+      "id": "verification.createVerificationDocumentLink",
+      "name": "createVerificationDocumentLink",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/review.ts",
+      "line": 302,
+      "signature": "(client: DatabaseClient, storage: MediaStorage, storeId: string, kind: DocumentKind): Promise<{ readonly url: string; readonly fileName: string }>",
+      "summary": "Signs a five-minute link to one uploaded document, for the reviewer (127b). The caller logs each view.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storage",
+          "description": "Where the documents are kept."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "kind",
+          "description": "The document."
+        }
+      ],
+      "returns": "The link and the file's name.",
+      "throws": [
+        "VerificationError `NOT_FOUND` when no copy was uploaded."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "platform.openPlatformDocument"
+      ]
+    },
+    {
       "id": "verification.deleteVerificationOwner",
       "name": "deleteVerificationOwner",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 303,
+      "line": 325,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, ownerId: string): Promise<OwnerRow>",
       "summary": "Removes an owner from the verification.",
       "params": [
@@ -45824,7 +46640,7 @@
       "name": "isStoreVerified",
       "module": "verification",
       "file": "packages/core/src/modules/verification/review.ts",
-      "line": 229,
+      "line": 232,
       "signature": "(tx: TenantTransaction): Promise<boolean>",
       "summary": "Tells whether the store is verified, in a transaction of the store (payment apps, P5-02).",
       "params": [
@@ -45862,7 +46678,7 @@
         "verification.listRequiredDocuments"
       ],
       "calledBy": [
-        "verification.readStoreVerification"
+        "verification.readVerificationRecord"
       ]
     },
     {
@@ -45893,7 +46709,7 @@
       "name": "markVerificationDocument",
       "module": "verification",
       "file": "packages/core/src/modules/verification/review.ts",
-      "line": 86,
+      "line": 89,
       "signature": "(client: DatabaseClient, storeId: string, kind: DocumentKind, decision: { readonly approved: true } | { readonly approved: false; readonly reason: string }): Promise<void>",
       "summary": "Decides on one document: approved, or rejected with the reason the merchant reads (screen 157). A rejection asks the merchant for a new copy.",
       "params": [
@@ -45922,7 +46738,9 @@
       "calls": [
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "platform.markPlatformDocument"
+      ]
     },
     {
       "id": "verification.parseIdentityCheckReference",
@@ -46082,7 +46900,7 @@
       "name": "readStoreOrderLimit",
       "module": "verification",
       "file": "packages/core/src/modules/verification/review.ts",
-      "line": 243,
+      "line": 246,
       "signature": "(tx: TenantTransaction, now: Date): Promise<number | null>",
       "summary": "Reads the monthly order limit that applies to the store now, in its transaction (the checkout's order, P5-03).",
       "params": [
@@ -46108,7 +46926,7 @@
       ],
       "calledBy": [
         "orders.createOrder",
-        "orders.readStoreOrderUsage"
+        "orders.readOrderUsageInContext"
       ]
     },
     {
@@ -46116,7 +46934,7 @@
       "name": "readStoreVerification",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 161,
+      "line": 218,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>",
       "summary": "Reads the store's verification with its owners, documents, bank account and what is missing.",
       "params": [
@@ -46140,13 +46958,46 @@
       "see": [],
       "calls": [
         "checkout.readStorePaymentSettings",
-        "db.runInTenantContext",
-        "verification.listMissingVerificationItems"
+        "verification.readVerificationRecord"
       ],
       "calledBy": [
         "verification.registerVerificationGraphql",
         "verification.saveVerificationBusiness",
         "verification.submitStoreVerification"
+      ]
+    },
+    {
+      "id": "verification.readVerificationForReview",
+      "name": "readVerificationForReview",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/review.ts",
+      "line": 276,
+      "signature": "(deps: PaymentSettingsDependencies, storeId: string): Promise<VerificationReviewRecord>",
+      "summary": "Reads a store's verification for the platform's review (127b): no merchant permission, the store's own context; the IBAN stays masked.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the field cipher."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The verification, its bank account and what it lacks.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreVerification",
+          "reason": "the merchant's read."
+        }
+      ],
+      "calls": [
+        "checkout.readShopperPaymentSettings",
+        "verification.readVerificationRecord"
+      ],
+      "calledBy": [
+        "platform.readPlatformStoreReview"
       ]
     },
     {
@@ -46169,6 +47020,53 @@
       "calls": [],
       "calledBy": [
         "verification.approveStoreVerification"
+      ]
+    },
+    {
+      "id": "verification.readVerificationRecord",
+      "name": "readVerificationRecord",
+      "module": "verification",
+      "file": "packages/core/src/modules/verification/service.ts",
+      "line": 169,
+      "signature": "(client: DatabaseClient, context: TenantContext, storeId: string, hasBankAccount: boolean): Promise<StoreVerificationRecord>",
+      "summary": "Reads a store's verification in a context already resolved: the merchant's (their settings access) or the store's own (the platform's review).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "context",
+          "description": "The store's context."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "hasBankAccount",
+          "description": "Whether the payment settings hold a bank account."
+        }
+      ],
+      "returns": "The verification and what it still lacks.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreVerification",
+          "reason": "the merchant's read."
+        },
+        {
+          "target": "readVerificationForReview",
+          "reason": "the platform's read."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "verification.listMissingVerificationItems"
+      ],
+      "calledBy": [
+        "verification.readStoreVerification",
+        "verification.readVerificationForReview"
       ]
     },
     {
@@ -46205,7 +47103,7 @@
       "name": "rejectStoreVerification",
       "module": "verification",
       "file": "packages/core/src/modules/verification/review.ts",
-      "line": 166,
+      "line": 169,
       "signature": "(client: DatabaseClient, storeId: string, reason: string): Promise<void>",
       "summary": "Rejects the store's verification with its reason (the platform does not verify this business). The order limit stays.",
       "params": [
@@ -46230,14 +47128,16 @@
       "calls": [
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "platform.rejectPlatformVerification"
+      ]
     },
     {
       "id": "verification.requestVerificationDocumentUpload",
       "name": "requestVerificationDocumentUpload",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 379,
+      "line": 401,
       "signature": "(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: VerificationDocumentInput): Promise<VerificationDocumentUpload>",
       "summary": "Signs the upload of a document to private storage (screens 153, 154). A new upload of a kind replaces the earlier one, even a rejected one.",
       "params": [
@@ -46280,7 +47180,7 @@
       "name": "saveVerificationBusiness",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 219,
+      "line": 241,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: VerificationBusinessInput): Promise<StoreVerificationRecord>",
       "summary": "Saves step 1: the business as its commercial registration names it (screen 151).",
       "params": [
@@ -46320,7 +47220,7 @@
       "name": "saveVerificationOwner",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 250,
+      "line": 272,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, ownerId: string | null, input: VerificationOwnerInput): Promise<OwnerRow>",
       "summary": "Saves an owner or the manager (screen 152): a new one without `ownerId`. Changing a name or nationality starts the identity check again.",
       "params": [
@@ -46364,7 +47264,7 @@
       "name": "startOwnerIdentityCheck",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 334,
+      "line": 356,
       "signature": "(client: DatabaseClient, verifier: IdentityVerifier, userId: string, storeId: string, ownerId: string): Promise<string>",
       "summary": "Starts an owner's identity check at the provider: the link the owner opens on a phone to photograph the ID and take a selfie (screen 152).",
       "params": [
@@ -46407,7 +47307,7 @@
       "name": "startVerificationReview",
       "module": "verification",
       "file": "packages/core/src/modules/verification/review.ts",
-      "line": 63,
+      "line": 66,
       "signature": "(client: DatabaseClient, storeId: string): Promise<void>",
       "summary": "Takes a submitted verification into review (screen 156: \"Manual review\").",
       "params": [
@@ -46428,14 +47328,16 @@
       "calls": [
         "db.runInTenantContext"
       ],
-      "calledBy": []
+      "calledBy": [
+        "platform.startPlatformReview"
+      ]
     },
     {
       "id": "verification.submitStoreVerification",
       "name": "submitStoreVerification",
       "module": "verification",
       "file": "packages/core/src/modules/verification/service.ts",
-      "line": 496,
+      "line": 518,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>",
       "summary": "Sends the verification for review (screen 155), once nothing is missing.",
       "params": [
@@ -46566,6 +47468,7 @@
       "online-store",
       "orders",
       "permissions",
+      "platform",
       "team",
       "verification"
     ],
@@ -46741,6 +47644,12 @@
       "db",
       "notifications",
       "stores"
+    ],
+    "platform": [
+      "db",
+      "identity",
+      "orders",
+      "verification"
     ],
     "registry": [],
     "shipping": [

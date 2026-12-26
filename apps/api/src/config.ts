@@ -43,6 +43,19 @@ const API_CONFIG = z.object({
   HEALTH_TIMEOUT_MS: z.coerce.number().int().min(50).max(10_000).default(1500),
   /** Public origin of the admin: the only origin trusted by sign-in (ADR-0012). */
   APP_URL: z.url({ protocol: /^https?$/ }).transform((value) => new URL(value).origin),
+  /**
+   * Public origin of the platform admin (ADR-0029), e.g. `https://ops.zkzok.com`: trusted by
+   * sign-in and served `/platform/graphql`. Without it the platform admin is not served.
+   */
+  PLATFORM_URL: z
+    .url({ protocol: /^https?$/ })
+    .transform((value) => new URL(value).origin)
+    .optional(),
+  /** The passkeys' relying party: the parent domain both admins share (ADR-0029). */
+  PASSKEY_RP_ID: z
+    .string()
+    .regex(/^[a-z0-9.-]+$/)
+    .optional(),
   /** Signs session cookies and tokens; at least 32 characters, from a secret store. */
   AUTH_SECRET: z.string().min(32),
   /** Refuse passwords found in breaches (haveibeenpwned). Off only in hermetic tests. */

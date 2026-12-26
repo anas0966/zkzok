@@ -2,7 +2,7 @@
 
 # Module `orders`
 
-49 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, stores, verification
+50 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, stores, verification
 
 ### `addOrderNote`
 
@@ -244,12 +244,12 @@ Counts the store's orders placed since the start of the month (the limit before 
 countOrdersSince(tx: TenantTransaction, now: Date): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/orders/limits.ts:28`
+- **File:** `packages/core/src/modules/orders/limits.ts:33`
 - **Param `tx`:** The store's transaction.
 - **Param `now`:** The moment.
 - **Returns:** How many.
 - **Calls:** [`verification.readOrderMonthStart`](verification.md#readordermonthstart)
-- **Called by:** [`orders.createOrder`](orders.md#createorder), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage)
+- **Called by:** [`orders.createOrder`](orders.md#createorder), [`orders.readOrderUsageInContext`](orders.md#readorderusageincontext)
 - **See:** `readOrderMonthStart` — the month's start.
 
 ### `createOrder`
@@ -633,6 +633,23 @@ readOrderByTrackingToken(deps: OrderDependencies, storeId: string, token: string
 - **Calls:** [`checkout.readShopperPaymentSettings`](checkout.md#readshopperpaymentsettings), [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.maskPhoneNumber`](notifications.md#maskphonenumber), [`orders.describeOrderTotals`](orders.md#describeordertotals)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
+### `readOrderUsageInContext`
+
+Reads the month's orders against the limit in a context already resolved: the merchant's, or the store's own for the platform admin (127b).
+
+```ts
+readOrderUsageInContext(client: DatabaseClient, context: TenantContext, now: Date = new Date()): Promise<StoreOrderUsage>
+```
+
+- **File:** `packages/core/src/modules/orders/limits.ts:72`
+- **Param `client`:** The database client.
+- **Param `context`:** The store's context.
+- **Param `now`:** The moment.
+- **Returns:** The count and the limit.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.countOrdersSince`](orders.md#countorderssince), [`verification.readStoreOrderLimit`](verification.md#readstoreorderlimit)
+- **Called by:** [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`platform.readPlatformStoreReview`](platform.md#readplatformstorereview)
+- **See:** `readStoreOrderUsage` — the merchant's read.
+
 ### `readStoreOrderUsage`
 
 Reads how many orders the store took this month and the limit that applies to it.
@@ -641,14 +658,14 @@ Reads how many orders the store took this month and the limit that applies to it
 readStoreOrderUsage(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreOrderUsage>
 ```
 
-- **File:** `packages/core/src/modules/orders/limits.ts:47`
+- **File:** `packages/core/src/modules/orders/limits.ts:52`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads (needs orders: view).
 - **Param `storeId`:** The store.
 - **Param `now`:** The moment.
 - **Returns:** The count and the limit.
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.countOrdersSince`](orders.md#countorderssince), [`orders.requireOrdersAccess`](orders.md#requireordersaccess), [`verification.readStoreOrderLimit`](verification.md#readstoreorderlimit)
+- **Calls:** [`orders.readOrderUsageInContext`](orders.md#readorderusageincontext), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
 - **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
 - **See:** `readStoreOrderLimit` — the limit.
 

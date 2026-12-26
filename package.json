@@ -36,6 +36,7 @@
     "dev:env": "sh infra/docker/sync-env.sh",
     "dev:up": "pnpm dev:env && docker compose up -d --wait && pnpm media:setup",
     "media:setup": "set -a && . ./.env && set +a && node apps/api/src/media-setup.ts",
+    "platform:staff": "set -a && . ./.env && set +a && node packages/core/src/modules/platform/staff-cli.ts",
     "dev:down": "docker compose down",
     "dev:reset": "docker compose down -v && pnpm dev:up",
     "dev:verify": "set -a && . ./.env && set +a && sh infra/docker/verify.sh",

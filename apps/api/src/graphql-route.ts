@@ -61,7 +61,7 @@ export interface GraphqlRouteDependencies {
  * @returns The plugin.
  * @see createQueryLimitRules - the rules.
  */
-function useQueryLimits(): Plugin {
+export function useQueryLimits(): Plugin {
   const rules = createQueryLimitRules();
   return {
     onParse({ setParseFn }) {
@@ -84,7 +84,7 @@ function useQueryLimits(): Plugin {
  * @param trustedOrigins - The admin's origins.
  * @returns The reply when refused, otherwise nothing.
  */
-async function refuseForgedRequest(
+export async function refuseForgedRequest(
   request: FastifyRequest,
   reply: FastifyReply,
   trustedOrigins: ReadonlySet<string>,
@@ -164,12 +164,40 @@ export function registerGraphqlRoute(
       };
     },
   });
+  registerYogaRoute(app, GRAPHQL_PATH, origins, handleGraphqlRequest);
+}
+
+/** A Yoga server over Fastify, as `registerYogaRoute` serves it. */
+export interface FastifyYoga {
+  handleNodeRequestAndResponse(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    context: { req: FastifyRequest; reply: FastifyReply },
+  ): Response | Promise<Response>;
+}
+
+/**
+ * Serves a Yoga server on `POST path`, behind the forged-request guard.
+ *
+ * @param app - The Fastify instance.
+ * @param path - Where it answers.
+ * @param origins - The origins allowed to call.
+ * @param yoga - The Yoga server.
+ * @returns Nothing; the route is added to `app`.
+ * @see refuseForgedRequest - the guard.
+ */
+export function registerYogaRoute(
+  app: FastifyInstance,
+  path: string,
+  origins: ReadonlySet<string>,
+  yoga: FastifyYoga,
+): void {
   app.route({
     method: 'POST',
-    url: GRAPHQL_PATH,
+    url: path,
     preHandler: (request, reply) => refuseForgedRequest(request, reply, origins),
     handler: async (request, reply) => {
-      const response = await handleGraphqlRequest.handleNodeRequestAndResponse(request, reply, {
+      const response = await yoga.handleNodeRequestAndResponse(request, reply, {
         req: request,
         reply,
       });

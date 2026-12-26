@@ -3,7 +3,12 @@
  * the store took this month, for the checkout's decision and for screens 150 and 156.
  * @module orders
  */
-import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
+import {
+  runInTenantContext,
+  type DatabaseClient,
+  type TenantContext,
+  type TenantTransaction,
+} from '@zkzok/db';
 import { count, gte } from 'drizzle-orm';
 import { readOrderMonthStart, readStoreOrderLimit } from '../verification/index.ts';
 import { requireOrdersAccess } from './admin.ts';
@@ -51,6 +56,24 @@ export async function readStoreOrderUsage(
   now: Date = new Date(),
 ): Promise<StoreOrderUsage> {
   const context = await requireOrdersAccess(client, userId, storeId, 'view');
+  return readOrderUsageInContext(client, context, now);
+}
+
+/**
+ * Reads the month's orders against the limit in a context already resolved: the merchant's,
+ * or the store's own for the platform admin (127b).
+ *
+ * @param client - The database client.
+ * @param context - The store's context.
+ * @param now - The moment.
+ * @returns The count and the limit.
+ * @see readStoreOrderUsage - the merchant's read.
+ */
+export async function readOrderUsageInContext(
+  client: DatabaseClient,
+  context: TenantContext,
+  now: Date = new Date(),
+): Promise<StoreOrderUsage> {
   return runInTenantContext(client, context, async (tx) => ({
     ordersThisMonth: await countOrdersSince(tx, now),
     limit: await readStoreOrderLimit(tx, now),

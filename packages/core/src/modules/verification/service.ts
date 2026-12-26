@@ -6,7 +6,12 @@
  * @module verification
  */
 import { randomUUID } from 'node:crypto';
-import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
+import {
+  runInTenantContext,
+  type DatabaseClient,
+  type TenantContext,
+  type TenantTransaction,
+} from '@zkzok/db';
 import { asc, eq } from 'drizzle-orm';
 import { readStorePaymentSettings } from '../checkout/index.ts';
 import { detectDocumentType, type MediaStorage, type UploadForm } from '../media/index.ts';
@@ -150,33 +155,28 @@ function describeVerificationDocument(row: DocumentRow): VerificationDocumentRec
 }
 
 /**
- * Reads the store's verification with its owners, documents, bank account and what is missing.
+ * Reads a store's verification in a context already resolved: the merchant's (their settings
+ * access) or the store's own (the platform's review).
  *
  * @param client - The database client.
- * @param userId - Who reads (needs settings: view).
+ * @param context - The store's context.
  * @param storeId - The store.
- * @returns The verification; a draft before the first step.
- * @throws VerificationError `NOT_FOUND`, `FORBIDDEN`.
+ * @param hasBankAccount - Whether the payment settings hold a bank account.
+ * @returns The verification and what it still lacks.
+ * @see readStoreVerification - the merchant's read.
+ * @see readVerificationForReview - the platform's read.
  */
-export async function readStoreVerification(
+export async function readVerificationRecord(
   client: DatabaseClient,
-  userId: string,
+  context: TenantContext,
   storeId: string,
+  hasBankAccount: boolean,
 ): Promise<StoreVerificationRecord> {
-  const scope = await requireVerificationAccess(client, userId, storeId, 'view');
-  const { row, owners, documents } = await runInTenantContext(
-    client,
-    scope.context,
-    async (tx) => ({
-      row: await ensureVerificationRow(tx, storeId),
-      owners: await tx.select().from(verificationOwners).orderBy(asc(verificationOwners.createdAt)),
-      documents: await tx.select().from(verificationDocuments),
-    }),
-  );
-  const payments = await readStorePaymentSettings(client, userId, storeId);
-  const hasBankAccount = Boolean(
-    payments.bankTransfer.ibanMasked && payments.bankTransfer.accountHolder,
-  );
+  const { row, owners, documents } = await runInTenantContext(client, context, async (tx) => ({
+    row: await ensureVerificationRow(tx, storeId),
+    owners: await tx.select().from(verificationOwners).orderBy(asc(verificationOwners.createdAt)),
+    documents: await tx.select().from(verificationDocuments),
+  }));
   return {
     status: row.status,
     business: {
@@ -204,6 +204,28 @@ export async function readStoreVerification(
     verifiedAt: row.verifiedAt,
     recheckDueAt: row.recheckDueAt,
   };
+}
+
+/**
+ * Reads the store's verification with its owners, documents, bank account and what is missing.
+ *
+ * @param client - The database client.
+ * @param userId - Who reads (needs settings: view).
+ * @param storeId - The store.
+ * @returns The verification; a draft before the first step.
+ * @throws VerificationError `NOT_FOUND`, `FORBIDDEN`.
+ */
+export async function readStoreVerification(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+): Promise<StoreVerificationRecord> {
+  const scope = await requireVerificationAccess(client, userId, storeId, 'view');
+  const payments = await readStorePaymentSettings(client, userId, storeId);
+  const hasBankAccount = Boolean(
+    payments.bankTransfer.ibanMasked && payments.bankTransfer.accountHolder,
+  );
+  return readVerificationRecord(client, scope.context, storeId, hasBankAccount);
 }
 
 /**

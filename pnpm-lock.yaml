@@ -427,6 +427,9 @@ importers:
       '@aws-sdk/s3-presigned-post':
         specifier: 3.1196.0
         version: 3.1196.0
+      '@aws-sdk/s3-request-presigner':
+        specifier: 3.1196.0
+        version: 3.1196.0
       '@better-auth/drizzle-adapter':
         specifier: 1.7.31
         version: 1.7.31(@better-auth/core@1.7.31(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(kysely@0.29.9)(postgres@4.3.0))
@@ -752,6 +755,10 @@ packages:
 
   '@aws-sdk/s3-presigned-post@3.1196.0':
     resolution: {integrity: sha512-MBgVdrHmMnUE5cj7Ro3CVTb2niTNkq2N6QsOLpLI2GNvGGiW7hm0cUuMCGPY1QWJnw9CQbZbsxf3tvWlgC6x8A==}
+    engines: {node: '>=20.0.0'}
+
+  '@aws-sdk/s3-request-presigner@3.1196.0':
+    resolution: {integrity: sha512-m6ulujOtMkvcK+I3mDp5eUtpuxidEZGXo0R7OS3LBSRw/Q9jkZflCoBHbbA1lUpaDH3KDVq8izdEAHsJmQTjxA==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/signature-v4-multi-region@3.996.53':
@@ -6287,6 +6294,15 @@ snapshots:
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/signature-v4': 5.7.6
+      '@smithy/types': 4.21.0
+      tslib: 2.9.1
+
+  '@aws-sdk/s3-request-presigner@3.1196.0':
+    dependencies:
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/signature-v4-multi-region': 3.996.53
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.43.2
       '@smithy/types': 4.21.0
       tslib: 2.9.1
 

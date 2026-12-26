@@ -27,7 +27,7 @@ Creates the identity service: Better Auth configured per ADR-0012.
 createIdentityAuth(options: IdentityAuthOptions): IdentityAuth
 ```
 
-- **File:** `packages/core/src/modules/identity/auth.ts:545`
+- **File:** `packages/core/src/modules/identity/auth.ts:591`
 - **Param `options`:** Database, secret, admin origin, mailer, rate-limit store, leak check, logger.
 - **Returns:** The Better Auth instance.
 - **Calls:** —
@@ -94,7 +94,7 @@ findUserIdByEmail(database: PostgresJsDatabase, email: string): Promise<string |
 - **Param `email`:** The address.
 - **Returns:** Their id, or `null` when nobody has an account with it.
 - **Calls:** —
-- **Called by:** [`team.describeInvitation`](team.md#describeinvitation), [`team.inviteTeamMember`](team.md#inviteteammember)
+- **Called by:** [`platform.addPlatformStaff`](platform.md#addplatformstaff), [`platform.revokePlatformStaff`](platform.md#revokeplatformstaff), [`team.describeInvitation`](team.md#describeinvitation), [`team.inviteTeamMember`](team.md#inviteteammember)
 - **See:** `listUserProfiles` — their details.
 
 ### `listPasskeySummaries`

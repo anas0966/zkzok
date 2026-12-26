@@ -183,8 +183,18 @@ export interface IdentityAuthOptions {
   readonly database: PostgresJsDatabase;
   /** Signs cookies and tokens; at least 32 random characters. */
   readonly secret: string;
-  /** Public origin of the admin, e.g. `https://admin.zkzok.com`; the only trusted origin. */
+  /** Public origin of the admin, e.g. `https://admin.zkzok.com`. */
   readonly appUrl: string;
+  /**
+   * Public origin of the platform admin (ADR-0029), e.g. `https://ops.zkzok.com`: trusted too,
+   * and passkeys work there. Omitted where it is not served.
+   */
+  readonly platformUrl?: string | undefined;
+  /**
+   * The passkeys' relying party (ADR-0029): the parent domain both admins share, e.g.
+   * `zkzok.com`. Defaults to the admin's host.
+   */
+  readonly passkeyRpId?: string | undefined;
   /** Sends the identity emails. */
   readonly mailer: Mailer;
   /** Shared counter for rate limits. */
@@ -231,6 +241,8 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
     database,
     secret,
     appUrl,
+    platformUrl,
+    passkeyRpId,
     mailer,
     rateLimitStorage,
     checkLeakedPasswords,
@@ -279,7 +291,7 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
     secret,
     baseURL: appUrl,
     basePath: IDENTITY_BASE_PATH,
-    trustedOrigins: [appUrl],
+    trustedOrigins: platformUrl ? [appUrl, platformUrl] : [appUrl],
     telemetry: { enabled: false },
     logger: {
       level: 'warn',
@@ -306,7 +318,12 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
       },
     },
     // "Keep me logged in for 30 days" (screen 50); unticked, the cookie ends with the browser.
-    session: { modelName: 'auth_sessions', expiresIn: SESSION_TTL_SECONDS },
+    session: {
+      modelName: 'auth_sessions',
+      expiresIn: SESSION_TTL_SECONDS,
+      // How the session signed in (ADR-0029): `passkey` opens the platform admin.
+      additionalFields: { signInMethod: { type: 'string', required: false, input: false } },
+    },
     account: { modelName: 'auth_accounts', fields: { accountId: 'providerAccountId' } },
     verification: { modelName: 'auth_verifications' },
     disabledPaths: DISABLED_PATHS,
@@ -388,9 +405,9 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
       // Passkeys must be discoverable (sign in without typing the email) and confirmed by a
       // fingerprint, face or device PIN, so one alone counts as two factors (P1-03).
       passkey({
-        rpID: new URL(appUrl).hostname,
+        rpID: passkeyRpId ?? new URL(appUrl).hostname,
         rpName: 'zkzok',
-        origin: appUrl,
+        origin: platformUrl ? [appUrl, platformUrl] : appUrl,
         authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
         schema: { passkey: { modelName: 'auth_passkeys' } },
       }),
@@ -430,6 +447,13 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
         if (context.path !== '/passkey/verify-authentication') return;
         const userId = context.context.newSession?.user.id;
         const credentialId = (body as { response?: { id?: unknown } }).response?.id;
+        const sessionToken = context.context.newSession?.session.token;
+        if (sessionToken) {
+          await database
+            .update(authSessions)
+            .set({ signInMethod: 'passkey' })
+            .where(eq(authSessions.token, sessionToken));
+        }
         if (!userId || typeof credentialId !== 'string') return;
         await database
           .update(authPasskeys)
@@ -489,20 +513,34 @@ function buildIdentityAuth(options: IdentityAuthOptions): IdentityAuth {
       database: { generateId: false },
     },
   });
+  /**
+   * Reads the signed-in person from a request's cookies.
+   *
+   * @param headers - The request headers.
+   * @param passkeyOnly - Only a session signed in with a passkey counts (ADR-0029).
+   * @returns The person, or `null`.
+   */
+  const readSignedInUser = async (
+    headers: Headers,
+    passkeyOnly: boolean,
+  ): Promise<SignedInUser | null> => {
+    const session = await instance.api.getSession({ headers });
+    if (!session) return null;
+    const { signInMethod } = session.session as { signInMethod?: unknown };
+    if (passkeyOnly && signInMethod !== 'passkey') return null;
+    const user = session.user as { id: string; name: string; email: string; locale?: unknown };
+    return {
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      locale: readUserLocale(user.locale),
+    };
+  };
   return {
     handler: instance.handler,
     options: instance.options,
-    readSession: async (headers) => {
-      const session = await instance.api.getSession({ headers });
-      if (!session) return null;
-      const user = session.user as { id: string; name: string; email: string; locale?: unknown };
-      return {
-        userId: user.id,
-        name: user.name,
-        email: user.email,
-        locale: readUserLocale(user.locale),
-      };
-    },
+    readSession: (headers) => readSignedInUser(headers, false),
+    readPasskeySession: (headers) => readSignedInUser(headers, true),
   };
 }
 
@@ -522,6 +560,14 @@ export interface IdentityAuth {
    * @returns The signed-in person, or `null`.
    */
   readonly readSession: (headers: Headers) => Promise<SignedInUser | null>;
+  /**
+   * Reads who is signed in, only when the session signed in with a passkey (the platform
+   * admin, ADR-0029).
+   *
+   * @param headers - The request headers.
+   * @returns The signed-in person, or `null` for none or another sign-in method.
+   */
+  readonly readPasskeySession: (headers: Headers) => Promise<SignedInUser | null>;
 }
 
 /** The signed-in person, as other modules see them. */

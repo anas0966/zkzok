@@ -2,7 +2,7 @@
 
 # Module `verification`
 
-28 functions · calls into: checkout, core, db, media, stores
+31 functions · calls into: checkout, core, db, media, stores
 
 ### `applyIdentityCheckResult`
 
@@ -12,7 +12,7 @@ Records an identity provider's result for an owner (its webhook, or the simulato
 applyIdentityCheckResult(client: DatabaseClient, result: { readonly reference: string; readonly checkId: string; readonly status: Extract<IdentityStatus, 'verified' | 'failed'>; }): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/verification/review.ts:190`
+- **File:** `packages/core/src/modules/verification/review.ts:193`
 - **Param `client`:** The database client.
 - **Param `result`:** Our reference, the provider's check id, and the result.
 - **Param `result.reference`:** `<store id>:<owner id>`.
@@ -30,14 +30,14 @@ Verifies the store once every required document is approved and every owner's id
 approveStoreVerification(client: DatabaseClient, storeId: string, now: Date = new Date()): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/verification/review.ts:130`
+- **File:** `packages/core/src/modules/verification/review.ts:133`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `now`:** The moment.
 - **Returns:** Resolves once verified.
 - **Throws:** VerificationError `NOT_FOUND`, `INVALID_STATE` (not in review), `INCOMPLETE` naming the first document or `identity` not yet approved.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.listRequiredDocuments`](verification.md#listrequireddocuments), [`verification.readVerificationRecheckDate`](verification.md#readverificationrecheckdate)
-- **Called by:** —
+- **Called by:** [`platform.approvePlatformVerification`](platform.md#approveplatformverification)
 
 ### `buildIdentityCheckReference`
 
@@ -77,7 +77,7 @@ Confirms an uploaded document: its real type from its first bytes (PDF, JPEG or 
 confirmVerificationDocument(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, kind: DocumentKind): Promise<VerificationDocumentRecord>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:442`
+- **File:** `packages/core/src/modules/verification/service.ts:464`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who uploaded (needs settings: edit).
@@ -102,6 +102,24 @@ createSimulatedIdentityVerifier(baseUrl: string): IdentityVerifier
 - **Calls:** —
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
+### `createVerificationDocumentLink`
+
+Signs a five-minute link to one uploaded document, for the reviewer (127b). The caller logs each view.
+
+```ts
+createVerificationDocumentLink(client: DatabaseClient, storage: MediaStorage, storeId: string, kind: DocumentKind): Promise<{ readonly url: string; readonly fileName: string }>
+```
+
+- **File:** `packages/core/src/modules/verification/review.ts:302`
+- **Param `client`:** The database client.
+- **Param `storage`:** Where the documents are kept.
+- **Param `storeId`:** The store.
+- **Param `kind`:** The document.
+- **Returns:** The link and the file's name.
+- **Throws:** VerificationError `NOT_FOUND` when no copy was uploaded.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`platform.openPlatformDocument`](platform.md#openplatformdocument)
+
 ### `deleteVerificationOwner`
 
 Removes an owner from the verification.
@@ -110,7 +128,7 @@ Removes an owner from the verification.
 deleteVerificationOwner(client: DatabaseClient, userId: string, storeId: string, ownerId: string): Promise<OwnerRow>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:303`
+- **File:** `packages/core/src/modules/verification/service.ts:325`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who removes (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -128,7 +146,7 @@ Tells whether the store is verified, in a transaction of the store (payment apps
 isStoreVerified(tx: TenantTransaction): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/verification/review.ts:229`
+- **File:** `packages/core/src/modules/verification/review.ts:232`
 - **Param `tx`:** The store's transaction.
 - **Returns:** True once verified.
 - **Calls:** —
@@ -146,7 +164,7 @@ listMissingVerificationItems(progress: VerificationProgress): string[]
 - **Param `progress`:** What the merchant has done.
 - **Returns:** The missing items (`business`, `owners`, `identity`, `documents.<kind>`, `bank`); empty when it can be sent.
 - **Calls:** [`verification.listRequiredDocuments`](verification.md#listrequireddocuments)
-- **Called by:** [`verification.readStoreVerification`](verification.md#readstoreverification)
+- **Called by:** [`verification.readVerificationRecord`](verification.md#readverificationrecord)
 
 ### `listRequiredDocuments`
 
@@ -170,7 +188,7 @@ Decides on one document: approved, or rejected with the reason the merchant read
 markVerificationDocument(client: DatabaseClient, storeId: string, kind: DocumentKind, decision: { readonly approved: true } | { readonly approved: false; readonly reason: string }): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/verification/review.ts:86`
+- **File:** `packages/core/src/modules/verification/review.ts:89`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `kind`:** The document.
@@ -178,7 +196,7 @@ markVerificationDocument(client: DatabaseClient, storeId: string, kind: Document
 - **Returns:** Resolves once decided.
 - **Throws:** VerificationError `NOT_FOUND`, `INVALID_STATE` (not in review, or not uploaded), `VALIDATION` on `reason` (a rejection without one).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`platform.markPlatformDocument`](platform.md#markplatformdocument)
 
 ### `parseIdentityCheckReference`
 
@@ -277,12 +295,12 @@ Reads the monthly order limit that applies to the store now, in its transaction 
 readStoreOrderLimit(tx: TenantTransaction, now: Date): Promise<number | null>
 ```
 
-- **File:** `packages/core/src/modules/verification/review.ts:243`
+- **File:** `packages/core/src/modules/verification/review.ts:246`
 - **Param `tx`:** The store's transaction.
 - **Param `now`:** The moment.
 - **Returns:** The limit, or `null` for none.
 - **Calls:** [`verification.readMonthlyOrderLimit`](verification.md#readmonthlyorderlimit)
-- **Called by:** [`orders.createOrder`](orders.md#createorder), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage)
+- **Called by:** [`orders.createOrder`](orders.md#createorder), [`orders.readOrderUsageInContext`](orders.md#readorderusageincontext)
 - **See:** `readMonthlyOrderLimit` — the rule.
 
 ### `readStoreVerification`
@@ -293,14 +311,30 @@ Reads the store's verification with its owners, documents, bank account and what
 readStoreVerification(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:161`
+- **File:** `packages/core/src/modules/verification/service.ts:218`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads (needs settings: view).
 - **Param `storeId`:** The store.
 - **Returns:** The verification; a draft before the first step.
 - **Throws:** VerificationError `NOT_FOUND`, `FORBIDDEN`.
-- **Calls:** [`checkout.readStorePaymentSettings`](checkout.md#readstorepaymentsettings), [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.listMissingVerificationItems`](verification.md#listmissingverificationitems)
+- **Calls:** [`checkout.readStorePaymentSettings`](checkout.md#readstorepaymentsettings), [`verification.readVerificationRecord`](verification.md#readverificationrecord)
 - **Called by:** [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql), [`verification.saveVerificationBusiness`](verification.md#saveverificationbusiness), [`verification.submitStoreVerification`](verification.md#submitstoreverification)
+
+### `readVerificationForReview`
+
+Reads a store's verification for the platform's review (127b): no merchant permission, the store's own context; the IBAN stays masked.
+
+```ts
+readVerificationForReview(deps: PaymentSettingsDependencies, storeId: string): Promise<VerificationReviewRecord>
+```
+
+- **File:** `packages/core/src/modules/verification/review.ts:276`
+- **Param `deps`:** The database and the field cipher.
+- **Param `storeId`:** The store.
+- **Returns:** The verification, its bank account and what it lacks.
+- **Calls:** [`checkout.readShopperPaymentSettings`](checkout.md#readshopperpaymentsettings), [`verification.readVerificationRecord`](verification.md#readverificationrecord)
+- **Called by:** [`platform.readPlatformStoreReview`](platform.md#readplatformstorereview)
+- **See:** `readStoreVerification` — the merchant's read.
 
 ### `readVerificationRecheckDate`
 
@@ -315,6 +349,25 @@ readVerificationRecheckDate(verifiedAt: Date): Date
 - **Returns:** The date.
 - **Calls:** —
 - **Called by:** [`verification.approveStoreVerification`](verification.md#approvestoreverification)
+
+### `readVerificationRecord`
+
+Reads a store's verification in a context already resolved: the merchant's (their settings access) or the store's own (the platform's review).
+
+```ts
+readVerificationRecord(client: DatabaseClient, context: TenantContext, storeId: string, hasBankAccount: boolean): Promise<StoreVerificationRecord>
+```
+
+- **File:** `packages/core/src/modules/verification/service.ts:169`
+- **Param `client`:** The database client.
+- **Param `context`:** The store's context.
+- **Param `storeId`:** The store.
+- **Param `hasBankAccount`:** Whether the payment settings hold a bank account.
+- **Returns:** The verification and what it still lacks.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.listMissingVerificationItems`](verification.md#listmissingverificationitems)
+- **Called by:** [`verification.readStoreVerification`](verification.md#readstoreverification), [`verification.readVerificationForReview`](verification.md#readverificationforreview)
+- **See:** `readStoreVerification` — the merchant's read.
+- **See:** `readVerificationForReview` — the platform's read.
 
 ### `registerVerificationGraphql`
 
@@ -337,14 +390,14 @@ Rejects the store's verification with its reason (the platform does not verify t
 rejectStoreVerification(client: DatabaseClient, storeId: string, reason: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/verification/review.ts:166`
+- **File:** `packages/core/src/modules/verification/review.ts:169`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `reason`:** What the merchant reads.
 - **Returns:** Resolves once rejected.
 - **Throws:** VerificationError `NOT_FOUND`, `INVALID_STATE` (not in review), `VALIDATION`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`platform.rejectPlatformVerification`](platform.md#rejectplatformverification)
 
 ### `requestVerificationDocumentUpload`
 
@@ -354,7 +407,7 @@ Signs the upload of a document to private storage (screens 153, 154). A new uplo
 requestVerificationDocumentUpload(client: DatabaseClient, storage: MediaStorage, userId: string, storeId: string, input: VerificationDocumentInput): Promise<VerificationDocumentUpload>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:379`
+- **File:** `packages/core/src/modules/verification/service.ts:401`
 - **Param `client`:** The database client.
 - **Param `storage`:** Where files are stored.
 - **Param `userId`:** Who uploads (needs settings: edit).
@@ -373,7 +426,7 @@ Saves step 1: the business as its commercial registration names it (screen 151).
 saveVerificationBusiness(client: DatabaseClient, userId: string, storeId: string, input: VerificationBusinessInput): Promise<StoreVerificationRecord>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:219`
+- **File:** `packages/core/src/modules/verification/service.ts:241`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -391,7 +444,7 @@ Saves an owner or the manager (screen 152): a new one without `ownerId`. Changin
 saveVerificationOwner(client: DatabaseClient, userId: string, storeId: string, ownerId: string | null, input: VerificationOwnerInput): Promise<OwnerRow>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:250`
+- **File:** `packages/core/src/modules/verification/service.ts:272`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -410,7 +463,7 @@ Starts an owner's identity check at the provider: the link the owner opens on a 
 startOwnerIdentityCheck(client: DatabaseClient, verifier: IdentityVerifier, userId: string, storeId: string, ownerId: string): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:334`
+- **File:** `packages/core/src/modules/verification/service.ts:356`
 - **Param `client`:** The database client.
 - **Param `verifier`:** The identity provider.
 - **Param `userId`:** Who starts it (needs settings: edit).
@@ -429,13 +482,13 @@ Takes a submitted verification into review (screen 156: "Manual review").
 startVerificationReview(client: DatabaseClient, storeId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/verification/review.ts:63`
+- **File:** `packages/core/src/modules/verification/review.ts:66`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Returns:** Resolves once in review.
 - **Throws:** VerificationError `NOT_FOUND`, `INVALID_STATE` (not submitted).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** —
+- **Called by:** [`platform.startPlatformReview`](platform.md#startplatformreview)
 
 ### `submitStoreVerification`
 
@@ -445,7 +498,7 @@ Sends the verification for review (screen 155), once nothing is missing.
 submitStoreVerification(client: DatabaseClient, userId: string, storeId: string): Promise<StoreVerificationRecord>
 ```
 
-- **File:** `packages/core/src/modules/verification/service.ts:496`
+- **File:** `packages/core/src/modules/verification/service.ts:518`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who sends it (needs settings: edit).
 - **Param `storeId`:** The store.

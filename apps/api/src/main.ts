@@ -98,6 +98,8 @@ export async function startApiServer(
     database: database.db,
     secret: config.AUTH_SECRET,
     appUrl: config.APP_URL,
+    platformUrl: config.PLATFORM_URL,
+    passkeyRpId: config.PASSKEY_RP_ID,
     mailer,
     rateLimitStorage: createValkeyRateLimitStorage(valkey),
     checkLeakedPasswords: config.AUTH_CHECK_LEAKED_PASSWORDS,
@@ -163,6 +165,17 @@ export async function startApiServer(
       // served by this API behind the admin's `/api`.
       identity: createSimulatedIdentityVerifier(`${config.APP_URL}/api/identity-checks`),
     },
+    ...(config.PLATFORM_URL
+      ? {
+          platformGraphql: {
+            readPasskeySession: auth.readPasskeySession,
+            database,
+            cipher,
+            storage: media.storage,
+            platformUrl: config.PLATFORM_URL,
+          },
+        }
+      : {}),
     ...(config.STOREFRONT_API_TOKEN
       ? {
           storefront: {

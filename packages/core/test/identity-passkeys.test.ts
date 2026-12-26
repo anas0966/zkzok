@@ -7,6 +7,7 @@ import { authPasskeys, type PasskeySummary } from '../src/modules/identity/index
 import {
   APP_URL,
   PASSWORD,
+  auth,
   callAuth,
   client,
   closeIdentityHarness,
@@ -143,6 +144,22 @@ describe('signing in with a passkey (screen 50b)', () => {
       'name',
       'provider',
     ]);
+  });
+
+  it('marks a passkey session for the platform admin, and no other (ADR-0029)', async () => {
+    const email = newEmail();
+    const cookie = await createVerifiedUser(email);
+    const passwordSession = new Headers({ cookie });
+    expect(await auth.readSession(passwordSession)).toMatchObject({ email });
+    expect(await auth.readPasskeySession(passwordSession)).toBeNull();
+    const device = createSoftwareAuthenticator({ origin: APP_URL });
+    await registerPasskey(cookie, device);
+    const signedIn = await signInWithPasskey(device);
+    const passkeySession = new Headers({ cookie: readCookies(signedIn) });
+    expect(await auth.readPasskeySession(passkeySession)).toMatchObject({ email });
+    // Adding a passkey does not turn the password session into one.
+    expect(await auth.readPasskeySession(passwordSession)).toBeNull();
+    expect(await auth.readPasskeySession(new Headers())).toBeNull();
   });
 
   it('counts as both factors: no authenticator code after a passkey', async () => {

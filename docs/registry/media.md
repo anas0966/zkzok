@@ -47,7 +47,7 @@ Creates media storage over the S3 API.
 createS3MediaStorage(config: MediaStorageConfig): MediaStorage
 ```
 
-- **File:** `packages/core/src/modules/media/storage.ts:131`
+- **File:** `packages/core/src/modules/media/storage.ts:141`
 - **Param `config`:** Where the storage is and its credentials.
 - **Returns:** The storage.
 - **Calls:** —
@@ -128,7 +128,7 @@ Creates the media bucket if missing and lets only the admin's origins upload to 
 ensureMediaBucket(config: MediaStorageConfig, allowedOrigins: readonly string[]): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/media/storage.ts:187`
+- **File:** `packages/core/src/modules/media/storage.ts:202`
 - **Param `config`:** Where the storage is and its credentials.
 - **Param `allowedOrigins`:** Origins allowed to POST uploads, e.g. the admin's.
 - **Returns:** Resolves once the bucket is ready.

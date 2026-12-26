@@ -190,7 +190,7 @@ readShopperPaymentSettings(deps: PaymentSettingsDependencies, storeId: string, r
 - **Param `revealIban`:** Whether to open the IBAN.
 - **Returns:** The methods, with the whole IBAN when asked.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken)
+- **Called by:** [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`verification.readVerificationForReview`](verification.md#readverificationforreview)
 - **See:** `readStorePaymentSettings` — the admin's read, masked.
 
 ### `readShopperTaxes`
