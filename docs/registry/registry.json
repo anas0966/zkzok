@@ -20400,7 +20400,8 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "checkout.registerCheckoutGraphql"
+        "checkout.registerCheckoutGraphql",
+        "core.saveTestVerification"
       ]
     },
     {
@@ -21239,6 +21240,48 @@
       "calledBy": []
     },
     {
+      "id": "core.saveTestVerification",
+      "name": "saveTestVerification",
+      "module": "core",
+      "file": "packages/core/src/testing/verification.ts",
+      "line": 93,
+      "signature": "(deps: TestVerificationDependencies, owner: string, storeId: string): Promise<void>",
+      "summary": "Fills every step of a company's verification, ready to submit: the business, a director whose identity check passed, the four documents, and the bank account.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, the storage, the cipher, the identity verifier and the uploader."
+        },
+        {
+          "name": "owner",
+          "description": "The store's owner."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Resolves once filled.",
+      "throws": [],
+      "see": [
+        {
+          "target": "submitStoreVerification",
+          "reason": "sending it."
+        }
+      ],
+      "calls": [
+        "checkout.saveStorePaymentSettings",
+        "core.uploadTestVerificationDocument",
+        "verification.applyIdentityCheckResult",
+        "verification.buildIdentityCheckReference",
+        "verification.readStoreVerification",
+        "verification.saveVerificationBusiness",
+        "verification.saveVerificationOwner",
+        "verification.startOwnerIdentityCheck"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "core.startRepeatingPass",
       "name": "startRepeatingPass",
       "module": "core",
@@ -21276,6 +21319,54 @@
         "cart.startCartReminderChecker",
         "domains.startDomainChecker",
         "orders.startOrderExpiryChecker"
+      ]
+    },
+    {
+      "id": "core.uploadTestVerificationDocument",
+      "name": "uploadTestVerificationDocument",
+      "module": "core",
+      "file": "packages/core/src/testing/verification.ts",
+      "line": 65,
+      "signature": "(deps: Pick<TestVerificationDependencies, 'database' | 'storage' | 'upload'>, owner: string, storeId: string, kind: DocumentKind, bytes: Uint8Array<ArrayBuffer> = TEST_VERIFICATION_PDF): Promise<VerificationDocumentRecord>",
+      "summary": "Uploads one document with its form and confirms it.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, the storage and the uploader."
+        },
+        {
+          "name": "owner",
+          "description": "The store's owner."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "kind",
+          "description": "The document."
+        },
+        {
+          "name": "bytes",
+          "description": "Its content."
+        }
+      ],
+      "returns": "The confirmed document.",
+      "throws": [
+        "Error when the storage refused the upload."
+      ],
+      "see": [
+        {
+          "target": "requestVerificationDocumentUpload",
+          "reason": "the form."
+        }
+      ],
+      "calls": [
+        "verification.confirmVerificationDocument",
+        "verification.requestVerificationDocumentUpload"
+      ],
+      "calledBy": [
+        "core.saveTestVerification"
       ]
     },
     {
@@ -45073,6 +45164,26 @@
       "calledBy": []
     },
     {
+      "id": "testing.addVirtualPasskeyAuthenticator",
+      "name": "addVirtualPasskeyAuthenticator",
+      "module": "testing",
+      "file": "packages/testing/src/virtual-authenticator.ts",
+      "line": 15,
+      "signature": "(page: Page): Promise<void>",
+      "summary": "Adds a platform authenticator to the page, like Touch ID: it verifies the user and keeps discoverable keys, and answers without a prompt.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The test page (Chromium)."
+        }
+      ],
+      "returns": "Resolves once the authenticator is in place.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "testing.buildTestMatrixProjects",
       "name": "buildTestMatrixProjects",
       "module": "testing",
@@ -46982,7 +47093,8 @@
         "verification.parseIdentityCheckReference"
       ],
       "calledBy": [
-        "api.registerIdentityCheckRoutes"
+        "api.registerIdentityCheckRoutes",
+        "core.saveTestVerification"
       ]
     },
     {
@@ -47049,6 +47161,7 @@
       ],
       "calls": [],
       "calledBy": [
+        "core.saveTestVerification",
         "verification.startOwnerIdentityCheck"
       ]
     },
@@ -47116,6 +47229,7 @@
         "media.detectDocumentType"
       ],
       "calledBy": [
+        "core.uploadTestVerificationDocument",
         "verification.registerVerificationGraphql"
       ]
     },
@@ -47543,6 +47657,7 @@
         "verification.readVerificationRecord"
       ],
       "calledBy": [
+        "core.saveTestVerification",
         "verification.registerVerificationGraphql",
         "verification.saveVerificationBusiness",
         "verification.submitStoreVerification"
@@ -47754,6 +47869,7 @@
         "verification.parseVerificationDocument"
       ],
       "calledBy": [
+        "core.uploadTestVerificationDocument",
         "verification.registerVerificationGraphql"
       ]
     },
@@ -47794,6 +47910,7 @@
         "verification.readStoreVerification"
       ],
       "calledBy": [
+        "core.saveTestVerification",
         "verification.registerVerificationGraphql"
       ]
     },
@@ -47838,6 +47955,7 @@
         "verification.parseVerificationOwner"
       ],
       "calledBy": [
+        "core.saveTestVerification",
         "verification.registerVerificationGraphql"
       ]
     },
@@ -47881,6 +47999,7 @@
         "verification.buildIdentityCheckReference"
       ],
       "calledBy": [
+        "core.saveTestVerification",
         "verification.registerVerificationGraphql"
       ]
     },

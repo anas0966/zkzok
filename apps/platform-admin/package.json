@@ -21,6 +21,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
@@ -29,6 +30,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
     "@zkzok/core": "workspace:*",
+    "@zkzok/db": "workspace:*",
     "@zkzok/testing": "workspace:*",
     "jsdom": "31.3.0",
     "tailwindcss": "4.3.5",

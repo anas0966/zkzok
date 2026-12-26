@@ -2,7 +2,7 @@
 
 # Module `core`
 
-24 functions · calls into: accounts, apps, cart, catalog, checkout, config, customers, db, domains, imports, inventory, jobs, media, messages, online-store, orders, permissions, shipping, stores, team, verification
+26 functions · calls into: accounts, apps, cart, catalog, checkout, config, customers, db, domains, imports, inventory, jobs, media, messages, online-store, orders, permissions, shipping, stores, team, verification
 
 ### `createAliasLimitRule`
 
@@ -345,6 +345,23 @@ runProductImport(input: RunProductImportInput): Promise<void>
 - **Calls:** —
 - **Called by:** —
 
+### `saveTestVerification`
+
+Fills every step of a company's verification, ready to submit: the business, a director whose identity check passed, the four documents, and the bank account.
+
+```ts
+saveTestVerification(deps: TestVerificationDependencies, owner: string, storeId: string): Promise<void>
+```
+
+- **File:** `packages/core/src/testing/verification.ts:93`
+- **Param `deps`:** The database, the storage, the cipher, the identity verifier and the uploader.
+- **Param `owner`:** The store's owner.
+- **Param `storeId`:** The store.
+- **Returns:** Resolves once filled.
+- **Calls:** [`checkout.saveStorePaymentSettings`](checkout.md#savestorepaymentsettings), [`core.uploadTestVerificationDocument`](core.md#uploadtestverificationdocument), [`verification.applyIdentityCheckResult`](verification.md#applyidentitycheckresult), [`verification.buildIdentityCheckReference`](verification.md#buildidentitycheckreference), [`verification.readStoreVerification`](verification.md#readstoreverification), [`verification.saveVerificationBusiness`](verification.md#saveverificationbusiness), [`verification.saveVerificationOwner`](verification.md#saveverificationowner), [`verification.startOwnerIdentityCheck`](verification.md#startowneridentitycheck)
+- **Called by:** —
+- **See:** `submitStoreVerification` — sending it.
+
 ### `startRepeatingPass`
 
 Starts a pass now and then every interval until stopped.
@@ -362,6 +379,26 @@ startRepeatingPass(runPass: () => Promise<unknown>, options: { readonly label: s
 - **Returns:** A function that stops it, waiting for the pass in progress.
 - **Calls:** —
 - **Called by:** [`cart.startCartReminderChecker`](cart.md#startcartreminderchecker), [`domains.startDomainChecker`](domains.md#startdomainchecker), [`orders.startOrderExpiryChecker`](orders.md#startorderexpirychecker)
+
+### `uploadTestVerificationDocument`
+
+Uploads one document with its form and confirms it.
+
+```ts
+uploadTestVerificationDocument(deps: Pick<TestVerificationDependencies, 'database' | 'storage' | 'upload'>, owner: string, storeId: string, kind: DocumentKind, bytes: Uint8Array<ArrayBuffer> = TEST_VERIFICATION_PDF): Promise<VerificationDocumentRecord>
+```
+
+- **File:** `packages/core/src/testing/verification.ts:65`
+- **Param `deps`:** The database, the storage and the uploader.
+- **Param `owner`:** The store's owner.
+- **Param `storeId`:** The store.
+- **Param `kind`:** The document.
+- **Param `bytes`:** Its content.
+- **Returns:** The confirmed document.
+- **Throws:** Error when the storage refused the upload.
+- **Calls:** [`verification.confirmVerificationDocument`](verification.md#confirmverificationdocument), [`verification.requestVerificationDocumentUpload`](verification.md#requestverificationdocumentupload)
+- **Called by:** [`core.saveTestVerification`](core.md#savetestverification)
+- **See:** `requestVerificationDocumentUpload` — the form.
 
 ### `writeGraphqlSchema`
 

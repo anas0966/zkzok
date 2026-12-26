@@ -5,7 +5,11 @@
  * covered by the core tests with a software authenticator.
  */
 import { expect, test } from '@playwright/test';
-import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
+import {
+  addVirtualPasskeyAuthenticator,
+  expectNoAccessibilityViolations,
+  readTestMatrix,
+} from '@zkzok/testing';
 import sharedAr from '@zkzok/i18n/messages/ar.json' with { type: 'json' };
 import sharedEn from '@zkzok/i18n/messages/en.json' with { type: 'json' };
 import { ADMIN_URL, TEXT, signInAsNewUser, signOutFromAdmin } from './session.ts';
@@ -20,20 +24,7 @@ test('adds a passkey, signs in with it alone, and removes it', async ({
   test.skip(browserName !== 'chromium', 'Virtual authenticators exist only in Chromium.');
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
-
-  // A platform authenticator that verifies the user (like Touch ID) and keeps discoverable keys.
-  const devtools = await page.context().newCDPSession(page);
-  await devtools.send('WebAuthn.enable');
-  await devtools.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
+  await addVirtualPasskeyAuthenticator(page);
 
   await signInAsNewUser(page);
   await page.goto(`${ADMIN_URL}/profile`);

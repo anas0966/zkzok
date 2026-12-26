@@ -2,7 +2,21 @@
 
 # Module `testing`
 
-14 functions · calls into: —
+15 functions · calls into: —
+
+### `addVirtualPasskeyAuthenticator`
+
+Adds a platform authenticator to the page, like Touch ID: it verifies the user and keeps discoverable keys, and answers without a prompt.
+
+```ts
+addVirtualPasskeyAuthenticator(page: Page): Promise<void>
+```
+
+- **File:** `packages/testing/src/virtual-authenticator.ts:15`
+- **Param `page`:** The test page (Chromium).
+- **Returns:** Resolves once the authenticator is in place.
+- **Calls:** —
+- **Called by:** —
 
 ### `buildTestMatrixProjects`
 

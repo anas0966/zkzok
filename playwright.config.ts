@@ -83,6 +83,14 @@ export default defineConfig({
       reuseExistingServer: !isCi,
       timeout: 120_000,
     },
+    {
+      // The platform admin's build (P5-04), served like production with `/api` proxied.
+      command:
+        'pnpm --filter @zkzok/platform-admin build && pnpm --filter @zkzok/platform-admin preview',
+      url: 'http://127.0.0.1:4340',
+      reuseExistingServer: !isCi,
+      timeout: 120_000,
+    },
   ],
   projects: buildTestMatrixProjects(isCi ? TEST_BROWSERS : ['chromium']),
 });

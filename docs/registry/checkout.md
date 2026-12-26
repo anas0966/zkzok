@@ -339,7 +339,7 @@ saveStorePaymentSettings(deps: PaymentSettingsDependencies, userId: string, stor
 - **Returns:** The settings, the IBAN masked.
 - **Throws:** CheckoutError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`bankTransfer.iban`, `bankTransfer.bankName`, `bankTransfer.accountHolder`…).
 - **Calls:** [`checkout.parsePaymentSettingsInput`](checkout.md#parsepaymentsettingsinput), [`checkout.requireCheckoutSettingsAccess`](checkout.md#requirecheckoutsettingsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql)
+- **Called by:** [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`core.saveTestVerification`](core.md#savetestverification)
 
 ### `saveStoreTaxRegion`
 

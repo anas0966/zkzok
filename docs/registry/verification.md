@@ -20,7 +20,7 @@ applyIdentityCheckResult(client: DatabaseClient, result: { readonly reference: s
 - **Param `result.status`:** Verified or failed.
 - **Returns:** Whether an owner took the result (an unknown or stale check is ignored).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.parseIdentityCheckReference`](verification.md#parseidentitycheckreference)
-- **Called by:** [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes)
+- **Called by:** [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`core.saveTestVerification`](core.md#savetestverification)
 
 ### `approveStoreVerification`
 
@@ -52,7 +52,7 @@ buildIdentityCheckReference(storeId: string, ownerId: string): string
 - **Param `ownerId`:** The owner.
 - **Returns:** `<store id>:<owner id>`.
 - **Calls:** —
-- **Called by:** [`verification.startOwnerIdentityCheck`](verification.md#startowneridentitycheck)
+- **Called by:** [`core.saveTestVerification`](core.md#savetestverification), [`verification.startOwnerIdentityCheck`](verification.md#startowneridentitycheck)
 - **See:** `parseIdentityCheckReference` — the reverse.
 
 ### `checkOwnershipTotal`
@@ -86,7 +86,7 @@ confirmVerificationDocument(client: DatabaseClient, storage: MediaStorage, userI
 - **Returns:** The document.
 - **Throws:** VerificationError `NOT_FOUND`, `INVALID_FILE`, `INVALID_STATE` (not uploading), `LOCKED`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`media.detectDocumentType`](media.md#detectdocumenttype)
-- **Called by:** [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
+- **Called by:** [`core.uploadTestVerificationDocument`](core.md#uploadtestverificationdocument), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
 
 ### `createSimulatedIdentityVerifier`
 
@@ -318,7 +318,7 @@ readStoreVerification(client: DatabaseClient, userId: string, storeId: string): 
 - **Returns:** The verification; a draft before the first step.
 - **Throws:** VerificationError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`checkout.readStorePaymentSettings`](checkout.md#readstorepaymentsettings), [`verification.readVerificationRecord`](verification.md#readverificationrecord)
-- **Called by:** [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql), [`verification.saveVerificationBusiness`](verification.md#saveverificationbusiness), [`verification.submitStoreVerification`](verification.md#submitstoreverification)
+- **Called by:** [`core.saveTestVerification`](core.md#savetestverification), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql), [`verification.saveVerificationBusiness`](verification.md#saveverificationbusiness), [`verification.submitStoreVerification`](verification.md#submitstoreverification)
 
 ### `readVerificationForReview`
 
@@ -416,7 +416,7 @@ requestVerificationDocumentUpload(client: DatabaseClient, storage: MediaStorage,
 - **Returns:** The record and the form.
 - **Throws:** VerificationError `VALIDATION`, `LOCKED`, `INVALID_STATE` (an approved document), `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.parseVerificationDocument`](verification.md#parseverificationdocument)
-- **Called by:** [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
+- **Called by:** [`core.uploadTestVerificationDocument`](core.md#uploadtestverificationdocument), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
 
 ### `saveVerificationBusiness`
 
@@ -434,7 +434,7 @@ saveVerificationBusiness(client: DatabaseClient, userId: string, storeId: string
 - **Returns:** The verification.
 - **Throws:** VerificationError `VALIDATION`, `LOCKED`, `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.parseVerificationBusiness`](verification.md#parseverificationbusiness), [`verification.readStoreVerification`](verification.md#readstoreverification)
-- **Called by:** [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
+- **Called by:** [`core.saveTestVerification`](core.md#savetestverification), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
 
 ### `saveVerificationOwner`
 
@@ -453,7 +453,7 @@ saveVerificationOwner(client: DatabaseClient, userId: string, storeId: string, o
 - **Returns:** The owner.
 - **Throws:** VerificationError `VALIDATION` (`ownershipPercent` over 100% in all, `owners` past ten), `LOCKED`, `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.checkOwnershipTotal`](verification.md#checkownershiptotal), [`verification.parseVerificationOwner`](verification.md#parseverificationowner)
-- **Called by:** [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
+- **Called by:** [`core.saveTestVerification`](core.md#savetestverification), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
 
 ### `startOwnerIdentityCheck`
 
@@ -472,7 +472,7 @@ startOwnerIdentityCheck(client: DatabaseClient, verifier: IdentityVerifier, user
 - **Returns:** The link.
 - **Throws:** VerificationError `NOT_FOUND`, `LOCKED`, `INVALID_STATE` (already verified), `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.buildIdentityCheckReference`](verification.md#buildidentitycheckreference)
-- **Called by:** [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
+- **Called by:** [`core.saveTestVerification`](core.md#savetestverification), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
 
 ### `startVerificationReview`
 

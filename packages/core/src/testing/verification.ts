@@ -1,0 +1,129 @@
+/**
+ * A filled business verification for tests (P5-03a, P5-04): the business, a verified owner,
+ * the four documents of a company, and the bank account, through the services as a merchant
+ * would. Shared by the core tests and the platform admin's end-to-end test.
+ * @module core
+ */
+import type { DatabaseClient } from '@zkzok/db';
+import type { FieldCipher } from '../field-cipher.ts';
+import { saveStorePaymentSettings } from '../modules/checkout/index.ts';
+import type { MediaStorage, UploadForm } from '../modules/media/index.ts';
+import {
+  applyIdentityCheckResult,
+  buildIdentityCheckReference,
+  confirmVerificationDocument,
+  readStoreVerification,
+  requestVerificationDocumentUpload,
+  saveVerificationBusiness,
+  saveVerificationOwner,
+  startOwnerIdentityCheck,
+  type DocumentKind,
+  type IdentityVerifier,
+  type VerificationDocumentRecord,
+} from '../modules/verification/index.ts';
+
+/** A small valid PDF, as the document checks read it. */
+export const TEST_VERIFICATION_PDF = new TextEncoder().encode(
+  '%PDF-1.7\n% a verification document\n',
+);
+
+/** The business a test verification declares. */
+export const TEST_VERIFICATION_BUSINESS = {
+  businessType: 'company',
+  country: 'JO',
+  legalName: 'Urban Threads Trading LLC',
+  registrationNumber: '200145873',
+  taxNumber: '18829301',
+  industry: 'Fashion',
+  monthlySales: 'from5kTo25k',
+  registeredAddress: 'Rainbow St 12, Amman 11181',
+  incorporatedOn: '2023-03-14',
+} as const;
+
+/** What filling a verification needs. */
+export interface TestVerificationDependencies {
+  readonly database: DatabaseClient;
+  readonly storage: MediaStorage;
+  readonly cipher: FieldCipher;
+  readonly verifier: IdentityVerifier;
+  /** Sends bytes with an upload form, as a browser would; resolves to whether it was stored. */
+  readonly upload: (form: UploadForm, bytes: Uint8Array<ArrayBuffer>) => Promise<boolean>;
+}
+
+/**
+ * Uploads one document with its form and confirms it.
+ *
+ * @param deps - The database, the storage and the uploader.
+ * @param owner - The store's owner.
+ * @param storeId - The store.
+ * @param kind - The document.
+ * @param bytes - Its content.
+ * @returns The confirmed document.
+ * @throws Error when the storage refused the upload.
+ * @see requestVerificationDocumentUpload - the form.
+ */
+export async function uploadTestVerificationDocument(
+  deps: Pick<TestVerificationDependencies, 'database' | 'storage' | 'upload'>,
+  owner: string,
+  storeId: string,
+  kind: DocumentKind,
+  bytes: Uint8Array<ArrayBuffer> = TEST_VERIFICATION_PDF,
+): Promise<VerificationDocumentRecord> {
+  const { form } = await requestVerificationDocumentUpload(
+    deps.database,
+    deps.storage,
+    owner,
+    storeId,
+    { kind, fileName: `${kind}.pdf`, byteSize: bytes.byteLength },
+  );
+  if (!(await deps.upload(form, bytes))) throw new Error(`The ${kind} upload was refused.`);
+  return confirmVerificationDocument(deps.database, deps.storage, owner, storeId, kind);
+}
+
+/**
+ * Fills every step of a company's verification, ready to submit: the business, a director
+ * whose identity check passed, the four documents, and the bank account.
+ *
+ * @param deps - The database, the storage, the cipher, the identity verifier and the uploader.
+ * @param owner - The store's owner.
+ * @param storeId - The store.
+ * @returns Resolves once filled.
+ * @see submitStoreVerification - sending it.
+ */
+export async function saveTestVerification(
+  deps: TestVerificationDependencies,
+  owner: string,
+  storeId: string,
+): Promise<void> {
+  const { database } = deps;
+  await saveVerificationBusiness(database, owner, storeId, TEST_VERIFICATION_BUSINESS);
+  const director = await saveVerificationOwner(database, owner, storeId, null, {
+    fullName: 'Ahmad Odeh',
+    role: 'director',
+    ownershipPercent: 100,
+    nationality: 'JO',
+  });
+  await startOwnerIdentityCheck(database, deps.verifier, owner, storeId, director.id);
+  const checked = (await readStoreVerification(database, owner, storeId)).owners[0];
+  await applyIdentityCheckResult(database, {
+    reference: buildIdentityCheckReference(storeId, director.id),
+    checkId: checked?.identityCheckId ?? '',
+    status: 'verified',
+  });
+  for (const kind of [
+    'commercialRegistration',
+    'addressProof',
+    'articles',
+    'bankLetter',
+  ] as const) {
+    await uploadTestVerificationDocument(deps, owner, storeId, kind);
+  }
+  await saveStorePaymentSettings(deps, owner, storeId, {
+    bankTransfer: {
+      enabled: true,
+      bankName: 'Arab Bank PLC',
+      accountHolder: TEST_VERIFICATION_BUSINESS.legalName,
+      iban: 'JO94 CBJO 0010 0000 0000 0131 0003 02',
+    },
+  });
+}
