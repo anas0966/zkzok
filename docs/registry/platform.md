@@ -2,7 +2,7 @@
 
 # Module `platform`
 
-16 functions · calls into: db, identity, orders, verification
+17 functions · calls into: db, identity, orders, verification
 
 ### `addPlatformStaff`
 
@@ -51,7 +51,7 @@ createPlatformGraphqlSchema(): GraphQLSchema
 - **File:** `packages/core/src/modules/platform/graphql.ts:449`
 - **Returns:** The executable schema.
 - **Calls:** —
-- **Called by:** [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute)
+- **Called by:** [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute), [`platform.listPlatformDocumentErrors`](platform.md#listplatformdocumenterrors)
 - **See:** `createGraphqlSchema` — the merchants’ schema, kept apart.
 
 ### `findPlatformMerchant`
@@ -104,6 +104,21 @@ listPlatformAuditEvents(client: DatabaseClient, userId: string, filter: { readon
 - **Calls:** [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
 - **Called by:** —
 - **See:** `recordPlatformAudit` — writing it.
+
+### `listPlatformDocumentErrors`
+
+Checks a document against the platform schema: what the platform admin sends must be valid (its documents are plain strings, checked by its tests).
+
+```ts
+listPlatformDocumentErrors(source: string): string[]
+```
+
+- **File:** `packages/core/src/modules/platform/graphql.ts:462`
+- **Param `source`:** The document.
+- **Returns:** The problems, none when valid.
+- **Calls:** [`platform.createPlatformGraphqlSchema`](platform.md#createplatformgraphqlschema)
+- **Called by:** —
+- **See:** `createPlatformGraphqlSchema` — the schema.
 
 ### `listPlatformMerchants`
 

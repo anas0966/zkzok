@@ -80,6 +80,11 @@
       ],
       "project": ["src/**/*.ts", "scripts/**/*.ts", "themes/**/*.ts", "e2e/**/*.ts"],
       "ignoreDependencies": ["@fontsource-variable/noto-sans-arabic"]
+    },
+    "apps/platform-admin": {
+      "entry": ["src/main.tsx", "vite.config.ts"],
+      "project": ["src/**/*.{ts,tsx}"],
+      "ignoreDependencies": ["tailwindcss"]
     }
   },
   "rules": {

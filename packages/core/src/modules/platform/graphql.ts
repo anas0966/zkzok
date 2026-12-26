@@ -7,7 +7,7 @@
 import SchemaBuilder from '@pothos/core';
 import ScopeAuthPlugin from '@pothos/plugin-scope-auth';
 import type { DatabaseClient } from '@zkzok/db';
-import { GraphQLError, type GraphQLSchema } from 'graphql';
+import { GraphQLError, parse, validate, type GraphQLSchema } from 'graphql';
 import type { FieldCipher } from '../../field-cipher.ts';
 import { UNAUTHENTICATED_ERROR_CODE, rethrowAsGraphqlError } from '../../graphql/builder.ts';
 import type { SignedInUser } from '../identity/index.ts';
@@ -449,4 +449,20 @@ let platformSchema: GraphQLSchema | null = null;
 export function createPlatformGraphqlSchema(): GraphQLSchema {
   platformSchema ??= buildPlatformSchema();
   return platformSchema;
+}
+
+/**
+ * Checks a document against the platform schema: what the platform admin sends must be valid
+ * (its documents are plain strings, checked by its tests).
+ *
+ * @param source - The document.
+ * @returns The problems, none when valid.
+ * @see createPlatformGraphqlSchema - the schema.
+ */
+export function listPlatformDocumentErrors(source: string): string[] {
+  try {
+    return validate(createPlatformGraphqlSchema(), parse(source)).map((error) => error.message);
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
 }

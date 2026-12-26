@@ -31,4 +31,8 @@ export {
   type PlatformStaffMember,
   type PlatformStoreReview,
 } from './service.ts';
-export { createPlatformGraphqlSchema, type PlatformGraphqlContext } from './graphql.ts';
+export {
+  createPlatformGraphqlSchema,
+  listPlatformDocumentErrors,
+  type PlatformGraphqlContext,
+} from './graphql.ts';

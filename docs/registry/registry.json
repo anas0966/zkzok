@@ -25889,7 +25889,8 @@
         "i18n.formatNumber"
       ],
       "calledBy": [
-        "admin.VerificationDocumentRow"
+        "admin.VerificationDocumentRow",
+        "platform-admin.ReviewPage"
       ]
     },
     {
@@ -26045,6 +26046,7 @@
         "admin.VerificationOwnersStep",
         "admin.describeZoneDestinations",
         "admin.formatLocationPlace",
+        "platform-admin.ReviewPage",
         "storefront.describeAddressForTheme",
         "storefront.describeThemeDestinations",
         "storefront.renderStorefrontPage"
@@ -26490,7 +26492,14 @@
         "admin.VerifyEmailPage",
         "admin.WizardHeader",
         "admin.useCustomerMutation",
-        "admin.useOrderChange"
+        "admin.useOrderChange",
+        "platform-admin.AuditPage",
+        "platform-admin.MerchantPage",
+        "platform-admin.MerchantsPage",
+        "platform-admin.PlatformPager",
+        "platform-admin.ReviewPage",
+        "platform-admin.StaffSignInPage",
+        "platform-admin.VerificationBadge"
       ]
     },
     {
@@ -38196,6 +38205,549 @@
       "calledBy": []
     },
     {
+      "id": "platform-admin.AuditPage",
+      "name": "AuditPage",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/audit-page.tsx",
+      "line": 66,
+      "signature": "(): React.JSX.Element",
+      "summary": "The audit log's screen.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "platform-admin.convertAuditActionToEnum",
+        "platform-admin.requestPlatformGraphql",
+        "ui.readInitials"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.canReviewVerifications",
+      "name": "canReviewVerifications",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 54,
+      "signature": "(viewer: PlatformViewer): boolean",
+      "summary": "Tells whether a role decides on verifications (ops and risk; finance reads only).",
+      "params": [
+        {
+          "name": "viewer",
+          "description": "The staff member."
+        }
+      ],
+      "returns": "True when they may decide.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.ReviewPage"
+      ]
+    },
+    {
+      "id": "platform-admin.canUsePasskeys",
+      "name": "canUsePasskeys",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-api.ts",
+      "line": 100,
+      "signature": "(): boolean",
+      "summary": "Tells whether this browser can sign in with a passkey (the WebAuthn JSON helpers).",
+      "params": [],
+      "returns": "True when passkeys can be used here.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.StaffSignInPage"
+      ]
+    },
+    {
+      "id": "platform-admin.convertAuditActionToEnum",
+      "name": "convertAuditActionToEnum",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/audit-page.tsx",
+      "line": 57,
+      "signature": "(action: string): string",
+      "summary": "Turns a recorded action into the filter's GraphQL enum value (`.` becomes `_`).",
+      "params": [
+        {
+          "name": "action",
+          "description": "The action, e.g. `verification.approved`."
+        }
+      ],
+      "returns": "The enum value, e.g. `verification_approved`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.AuditPage"
+      ]
+    },
+    {
+      "id": "platform-admin.createPlatformRouter",
+      "name": "createPlatformRouter",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-app.tsx",
+      "line": 246,
+      "signature": "(history?: RouterHistory): ReturnType<typeof createRouter>",
+      "summary": "Creates the platform admin's router.",
+      "params": [
+        {
+          "name": "history",
+          "description": "History for the router; browser history when omitted."
+        }
+      ],
+      "returns": "The router.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.PlatformApp"
+      ]
+    },
+    {
+      "id": "platform-admin.describePlatformError",
+      "name": "describePlatformError",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 64,
+      "signature": "(error: unknown): PlatformMessageKey",
+      "summary": "Picks the message for a failed request.",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the request threw."
+        }
+      ],
+      "returns": "The message key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.ReviewPage"
+      ]
+    },
+    {
+      "id": "platform-admin.formatPlanName",
+      "name": "formatPlanName",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 183,
+      "signature": "(t: (key: PlatformMessageKey) => string, plan: string): string",
+      "summary": "Names a plan in the current language; an unknown plan keeps its id.",
+      "params": [
+        {
+          "name": "t",
+          "description": "The translator."
+        },
+        {
+          "name": "plan",
+          "description": "The plan's id, e.g. `pro`."
+        }
+      ],
+      "returns": "Its name.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.isReviewComplete",
+      "name": "isReviewComplete",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/review-page.tsx",
+      "line": 73,
+      "signature": "(review: PlatformStoreReview): boolean",
+      "summary": "Tells whether a review can be verified: every document approved, and at least one owner, each with their ID verified. The server checks it again.",
+      "params": [
+        {
+          "name": "review",
+          "description": "The review."
+        }
+      ],
+      "returns": "True when \"Verify store\" applies.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.ReviewPage"
+      ]
+    },
+    {
+      "id": "platform-admin.loadPlatformCatalog",
+      "name": "loadPlatformCatalog",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-messages.ts",
+      "line": 21,
+      "signature": "(locale: SupportedLocale): Promise<PlatformCatalog>",
+      "summary": "Loads a language's catalog.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "Its messages.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.MerchantPage",
+      "name": "MerchantPage",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/merchant-page.tsx",
+      "line": 84,
+      "signature": "({ accountId }: { readonly accountId: string }): React.JSX.Element",
+      "summary": "The merchant's page.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The merchant's account."
+        }
+      ],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "platform-admin.requestPlatformGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.MerchantsPage",
+      "name": "MerchantsPage",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/merchants-page.tsx",
+      "line": 132,
+      "signature": "(): React.JSX.Element",
+      "summary": "The merchants list.",
+      "params": [],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "platform-admin.requestPlatformGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.PlatformApp",
+      "name": "PlatformApp",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-app.tsx",
+      "line": 288,
+      "signature": "({ initialLocale, initialCatalog, history, }: PlatformAppProps): React.JSX.Element",
+      "summary": "The whole platform admin app.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The starting language, its catalog, and an optional history."
+        }
+      ],
+      "returns": "The app.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createPlatformRouter",
+          "reason": "the routes."
+        }
+      ],
+      "calls": [
+        "platform-admin.createPlatformRouter"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.PlatformPageHeader",
+      "name": "PlatformPageHeader",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 111,
+      "signature": "({ title, description, children, }: { readonly title: ReactNode; readonly description?: ReactNode; readonly children?: ReactNode; }): React.JSX.Element",
+      "summary": "A screen's title row: the title, a line under it, and actions at the end.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The title, the line and the actions."
+        }
+      ],
+      "returns": "The header.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.PlatformPager",
+      "name": "PlatformPager",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 137,
+      "signature": "({ page, total, pageSize, onPageChange, }: { readonly page: number; readonly total: number; readonly pageSize: number; readonly onPageChange: (page: number) => void; }): React.JSX.Element | null",
+      "summary": "The previous and next buttons of a list, with the page it is on.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The page, the total rows, the page size and the change."
+        }
+      ],
+      "returns": "The pager, or nothing for a single page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.readPlatformPathParam",
+      "name": "readPlatformPathParam",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-app.tsx",
+      "line": 206,
+      "signature": "(params: unknown, name: string): string",
+      "summary": "Reads one parameter of the current path (the router's loose read is untyped).",
+      "params": [
+        {
+          "name": "params",
+          "description": "The path's parameters."
+        },
+        {
+          "name": "name",
+          "description": "The parameter."
+        }
+      ],
+      "returns": "Its value, or an empty string.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.requestPlatformGraphql",
+      "name": "requestPlatformGraphql",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-api.ts",
+      "line": 34,
+      "signature": "(query: string, variables: Record<string, unknown> = {}): Promise<T>",
+      "summary": "Sends one GraphQL operation to the platform API and returns its data.",
+      "params": [
+        {
+          "name": "query",
+          "description": "The operation."
+        },
+        {
+          "name": "variables",
+          "description": "Its variables."
+        }
+      ],
+      "returns": "The data.",
+      "throws": [
+        "PlatformRequestError with the first error's code, `NETWORK` or `INVALID_RESPONSE`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.AuditPage",
+        "platform-admin.MerchantPage",
+        "platform-admin.MerchantsPage",
+        "platform-admin.ReviewPage",
+        "platform-admin.useStaffViewerQuery"
+      ]
+    },
+    {
+      "id": "platform-admin.ReviewPage",
+      "name": "ReviewPage",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/review-page.tsx",
+      "line": 208,
+      "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
+      "summary": "The review's screen.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store."
+        }
+      ],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatFileSize",
+        "i18n.formatRegionName",
+        "i18n.useI18n",
+        "platform-admin.canReviewVerifications",
+        "platform-admin.describePlatformError",
+        "platform-admin.isReviewComplete",
+        "platform-admin.requestPlatformGraphql",
+        "platform-admin.useStaffViewer",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.selectMerchantVerification",
+      "name": "selectMerchantVerification",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/merchants-page.tsx",
+      "line": 62,
+      "signature": "(statuses: readonly string[]): string | null",
+      "summary": "Picks the verification to show for a merchant with several stores: the one that most needs the platform.",
+      "params": [
+        {
+          "name": "statuses",
+          "description": "Its stores' verification statuses."
+        }
+      ],
+      "returns": "The status to show, or `null` without stores.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.signInStaffWithPasskey",
+      "name": "signInStaffWithPasskey",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-api.ts",
+      "line": 115,
+      "signature": "(): Promise<void>",
+      "summary": "Signs a staff member in with a passkey: the browser offers the passkeys saved for zkzok, the person confirms, and a session marked `passkey` opens (ADR-0029).",
+      "params": [],
+      "returns": "Resolves once the session is open.",
+      "throws": [
+        "PlatformRequestError `PASSKEY_CANCELLED`, `PASSKEY_FAILED`, `NETWORK` or `AUTH_<status>`."
+      ],
+      "see": [
+        {
+          "target": "canUsePasskeys",
+          "reason": "whether to offer it."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.StaffSignInPage"
+      ]
+    },
+    {
+      "id": "platform-admin.signOutStaff",
+      "name": "signOutStaff",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-api.ts",
+      "line": 141,
+      "signature": "(): Promise<void>",
+      "summary": "Signs the staff member out (the session ends on the server).",
+      "params": [],
+      "returns": "Resolves once signed out.",
+      "throws": [
+        "PlatformRequestError `NETWORK` or `AUTH_<status>`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.StaffSignInPage",
+      "name": "StaffSignInPage",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/sign-in-page.tsx",
+      "line": 31,
+      "signature": "(): React.JSX.Element",
+      "summary": "The sign-in page.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n",
+        "platform-admin.canUsePasskeys",
+        "platform-admin.signInStaffWithPasskey",
+        "platform-admin.useStaffViewerQuery"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.StaffViewerContext",
+      "name": "StaffViewerContext",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 34,
+      "signature": "(props): React.ReactNode",
+      "summary": "The signed-in staff member, given by the shell to the screens.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "platform-admin.useStaffViewer",
+      "name": "useStaffViewer",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 42,
+      "signature": "(): PlatformViewer",
+      "summary": "Reads the signed-in staff member inside the shell.",
+      "params": [],
+      "returns": "The staff member.",
+      "throws": [
+        "Error outside the shell."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform-admin.ReviewPage"
+      ]
+    },
+    {
+      "id": "platform-admin.useStaffViewerQuery",
+      "name": "useStaffViewerQuery",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 23,
+      "signature": "(): ReturnType<typeof useQuery<PlatformViewer>>",
+      "summary": "Reads the signed-in staff member.",
+      "params": [],
+      "returns": "The query: the staff member, or a `PlatformRequestError` (`UNAUTHENTICATED`, `FORBIDDEN`).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "platform-admin.requestPlatformGraphql"
+      ],
+      "calledBy": [
+        "platform-admin.StaffSignInPage"
+      ]
+    },
+    {
+      "id": "platform-admin.VerificationBadge",
+      "name": "VerificationBadge",
+      "module": "platform-admin",
+      "file": "apps/platform-admin/src/platform-parts.tsx",
+      "line": 88,
+      "signature": "({ status, prefix = '', }: { readonly status: string; readonly prefix?: string; }): React.JSX.Element",
+      "summary": "Shows a verification status as a badge.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The status, and an optional prefix such as `KYB · `."
+        }
+      ],
+      "returns": "The badge.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "platform.addPlatformStaff",
       "name": "addPlatformStaff",
       "module": "platform",
@@ -38291,7 +38843,8 @@
       ],
       "calls": [],
       "calledBy": [
-        "api.registerPlatformGraphqlRoute"
+        "api.registerPlatformGraphqlRoute",
+        "platform.listPlatformDocumentErrors"
       ]
     },
     {
@@ -38391,6 +38944,33 @@
       ],
       "calls": [
         "platform.requirePlatformStaff"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "platform.listPlatformDocumentErrors",
+      "name": "listPlatformDocumentErrors",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/graphql.ts",
+      "line": 462,
+      "signature": "(source: string): string[]",
+      "summary": "Checks a document against the platform schema: what the platform admin sends must be valid (its documents are plain strings, checked by its tests).",
+      "params": [
+        {
+          "name": "source",
+          "description": "The document."
+        }
+      ],
+      "returns": "The problems, none when valid.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createPlatformGraphqlSchema",
+          "reason": "the schema."
+        }
+      ],
+      "calls": [
+        "platform.createPlatformGraphqlSchema"
       ],
       "calledBy": []
     },
@@ -45624,7 +46204,8 @@
       "calledBy": [
         "admin.AccountSwitcher",
         "admin.MorePage",
-        "admin.VerificationOwnersStep"
+        "admin.VerificationOwnersStep",
+        "platform-admin.AuditPage"
       ]
     },
     {
@@ -46359,7 +46940,8 @@
         "admin.VerificationDocumentRow",
         "admin.VerificationOwnersStep",
         "admin.useCustomerMutation",
-        "admin.useOrderChange"
+        "admin.useOrderChange",
+        "platform-admin.ReviewPage"
       ]
     },
     {
@@ -47650,6 +48232,10 @@
       "identity",
       "orders",
       "verification"
+    ],
+    "platform-admin": [
+      "i18n",
+      "ui"
     ],
     "registry": [],
     "shipping": [

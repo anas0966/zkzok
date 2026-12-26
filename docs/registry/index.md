@@ -37,7 +37,8 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [online-store](online-store.md) | 101 | 22 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [design-tokens](design-tokens.md), [domains](domains.md), [identity](identity.md), [media](media.md), [permissions](permissions.md), [stores](stores.md) |
 | [orders](orders.md) | 50 | 13 | [cart](cart.md), [checkout](checkout.md), [core](core.md), [customers](customers.md), [db](db.md), [events](events.md), [inventory](inventory.md), [notifications](notifications.md), [online-store](online-store.md), [permissions](permissions.md), [stores](stores.md), [verification](verification.md) |
 | [permissions](permissions.md) | 28 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [notifications](notifications.md), [stores](stores.md) |
-| [platform](platform.md) | 16 | 4 | [db](db.md), [identity](identity.md), [orders](orders.md), [verification](verification.md) |
+| [platform](platform.md) | 17 | 4 | [db](db.md), [identity](identity.md), [orders](orders.md), [verification](verification.md) |
+| [platform-admin](platform-admin.md) | 25 | 9 | [i18n](i18n.md), [ui](ui.md) |
 | [registry](registry.md) | 34 | 7 | — |
 | [shipping](shipping.md) | 10 | 3 | [core](core.md), [db](db.md), [stores](stores.md) |
 | [storefront](storefront.md) | 83 | 26 | [i18n](i18n.md), [online-store](online-store.md), [stores](stores.md), [ui](ui.md) |

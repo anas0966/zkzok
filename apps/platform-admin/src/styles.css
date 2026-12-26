@@ -1,0 +1,4 @@
+/* Platform admin stylesheet: the design system plus the app's own classes. */
+@import '@zkzok/ui/styles.css';
+
+@source "./";

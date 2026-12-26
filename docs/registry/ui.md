@@ -449,7 +449,7 @@ readInitials(name: string): string
 - **Param `name`:** A person's or store's name.
 - **Returns:** The initials, upper-cased.
 - **Calls:** —
-- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher), [`admin.MorePage`](admin.md#morepage), [`admin.VerificationOwnersStep`](admin.md#verificationownersstep)
+- **Called by:** [`admin.AccountSwitcher`](admin.md#accountswitcher), [`admin.MorePage`](admin.md#morepage), [`admin.VerificationOwnersStep`](admin.md#verificationownersstep), [`platform-admin.AuditPage`](platform-admin.md#auditpage)
 - **See:** `Avatar` — shows them when there is no picture.
 
 ### `readPreferredColorTheme`
@@ -892,5 +892,5 @@ useToast(): ToastQueue
 - **Returns:** The toast queue.
 - **Throws:** Error outside a `ToastQueueProvider`.
 - **Calls:** —
-- **Called by:** [`admin.BankDetailsDialog`](admin.md#bankdetailsdialog), [`admin.InviteMemberDialog`](admin.md#invitememberdialog), [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.MemberAccessDialog`](admin.md#memberaccessdialog), [`admin.PasskeysDialog`](admin.md#passkeysdialog), [`admin.RemoveMemberDialog`](admin.md#removememberdialog), [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog), [`admin.TransferOwnershipDialog`](admin.md#transferownershipdialog), [`admin.TranslationsPanel`](admin.md#translationspanel), [`admin.VerificationDocumentRow`](admin.md#verificationdocumentrow), [`admin.VerificationOwnersStep`](admin.md#verificationownersstep), [`admin.useCustomerMutation`](admin.md#usecustomermutation), [`admin.useOrderChange`](admin.md#useorderchange)
+- **Called by:** [`admin.BankDetailsDialog`](admin.md#bankdetailsdialog), [`admin.InviteMemberDialog`](admin.md#invitememberdialog), [`admin.MarketPricesPanel`](admin.md#marketpricespanel), [`admin.MemberAccessDialog`](admin.md#memberaccessdialog), [`admin.PasskeysDialog`](admin.md#passkeysdialog), [`admin.RemoveMemberDialog`](admin.md#removememberdialog), [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog), [`admin.TransferOwnershipDialog`](admin.md#transferownershipdialog), [`admin.TranslationsPanel`](admin.md#translationspanel), [`admin.VerificationDocumentRow`](admin.md#verificationdocumentrow), [`admin.VerificationOwnersStep`](admin.md#verificationownersstep), [`admin.useCustomerMutation`](admin.md#usecustomermutation), [`admin.useOrderChange`](admin.md#useorderchange), [`platform-admin.ReviewPage`](platform-admin.md#reviewpage)
 - **See:** `ToastQueueProvider` — provides it.
