@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.9",
-    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-router": "1.172.1",
     "@tiptap/pm": "3.35.3",
     "@tiptap/react": "3.35.3",
     "@tiptap/starter-kit": "3.35.3",
