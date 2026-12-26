@@ -56,6 +56,10 @@ const UNWATCHED_TABLES = [
   'store_verifications',
   'verification_owners',
   'verification_documents',
+  // Card payments (P5-05): the checkout's, never cached.
+  'payment_attempts',
+  'payment_events',
+  'payment_refunds',
   'store_order_counters',
   'store_checkout_settings',
   'store_payment_settings',

@@ -1876,7 +1876,7 @@ Names a part's items: "title × units", one after another.
 describeOrderPartItems(order: StoreOrderRecord, lines: readonly { readonly orderLineId: string; readonly quantity: number }[], locale: string): string
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:105`
+- **File:** `apps/admin/src/order-parts.tsx:107`
 - **Param `order`:** The order, for its lines' titles.
 - **Param `lines`:** The part's lines.
 - **Param `locale`:** The language, for the separator.
@@ -3042,7 +3042,7 @@ Units of a line to take: a number field with "of N" beside it.
 LineUnitsField({ label, value, max, onChange, }: { readonly label: string; readonly value: number; readonly max: number; readonly onChange: (units: number) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:63`
+- **File:** `apps/admin/src/order-parts.tsx:65`
 - **Param `props`:** The field's name, value, most allowed and change handler.
 - **Param `props.label`:** Names the field for assistive technology.
 - **Param `props.value`:** The units.
@@ -3700,7 +3700,7 @@ An address: name, company, street, place and country (an order's, or a customer'
 OrderAddressBlock({ address, }: { readonly address: ShownAddress; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:320`
+- **File:** `apps/admin/src/order-parts.tsx:322`
 - **Param `props`:** The address.
 - **Param `props.address`:** The address.
 - **Returns:** The address.
@@ -3743,7 +3743,7 @@ The returns and refunds card: each return (to its page) and each refund, a refun
 OrderReturnsCard({ order, storeId, canRefund, pending, onRefundStep, }: { readonly order: StoreOrderRecord; readonly storeId: string; readonly canRefund: boolean; readonly pending: boolean; readonly onRefundStep: (step: OrderPartStep, refundId: string) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:210`
+- **File:** `apps/admin/src/order-parts.tsx:212`
 - **Param `props`:** The order, the store, and the refund answer.
 - **Param `props.order`:** The order's returns and refunds.
 - **Param `props.storeId`:** The store, for the returns' links.
@@ -3762,7 +3762,7 @@ The shipments card (17 after P4-07): each shipment's location, items, carrier an
 OrderShipmentsCard({ order, locationNames, canEdit, pending, onDelivered, }: { readonly order: StoreOrderRecord; readonly locationNames: ReadonlyMap<string, string>; readonly canEdit: boolean; readonly pending: boolean; readonly onDelivered: (fulfillmentId: string) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:130`
+- **File:** `apps/admin/src/order-parts.tsx:132`
 - **Param `props`:** The order, the locations' names, and the delivery action.
 - **Param `props.order`:** The order's shipments.
 - **Param `props.locationNames`:** Each location's name by id.
@@ -4663,7 +4663,7 @@ Reads units typed in a field: a whole number from 0 to the most allowed.
 readUnitsInput(text: string, max: number): number
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:48`
+- **File:** `apps/admin/src/order-parts.tsx:50`
 - **Param `text`:** What was typed.
 - **Param `max`:** The most allowed.
 - **Returns:** The units.
@@ -7175,7 +7175,7 @@ The team's note box (orders 17, customers 21): a note and "Post"; cleared once s
 TeamNoteForm({ label, placeholder, postLabel, maxLength, pending, onNote, }: { readonly label: string; readonly placeholder: string; readonly postLabel: string; readonly maxLength: number; readonly pending: boolean; readonly onNote: (note: string) => Promise<boolean>; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:432`
+- **File:** `apps/admin/src/order-parts.tsx:434`
 - **Param `props`:** The box's name, placeholder and button, the longest note, and the save.
 - **Param `props.label`:** Names the box.
 - **Param `props.placeholder`:** What to write.
@@ -7234,7 +7234,7 @@ One entry of a timeline: what happened, its note, and when.
 TimelineEntry({ text, note, at, strong, }: { readonly text: string; readonly note: string | null; readonly at: string; readonly strong: boolean; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:486`
+- **File:** `apps/admin/src/order-parts.tsx:488`
 - **Param `props`:** The text, the note, the time, and whether the text stands out.
 - **Param `props.text`:** What happened (or who wrote the note).
 - **Param `props.note`:** The note, if any.
@@ -7724,7 +7724,7 @@ Changes an order from its page or a return's (17, 60): the answer replaces the o
 useOrderChange(storeId: string, keys: readonly unknown[][], onSettled: () => void): UseMutationResult<{ changed: StoreOrderRecord; done: string }, Error, OrderChange>
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:376`
+- **File:** `apps/admin/src/order-parts.tsx:378`
 - **Param `storeId`:** The store.
 - **Param `keys`:** The query keys holding the order.
 - **Param `onSettled`:** Closes what opened the change (a dialog).

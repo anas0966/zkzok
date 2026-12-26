@@ -43,6 +43,7 @@ import {
 } from '../src/modules/inventory/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { sendNotification } from '../src/modules/notifications/index.ts';
+import { paymentAttempts, paymentEvents, paymentRefunds } from '../src/modules/payments/index.ts';
 import { addStoreApp } from '../src/modules/apps/index.ts';
 import {
   requestVerificationDocumentUpload,
@@ -382,6 +383,33 @@ beforeAll(async () => {
     kind: 'commercialRegistration',
     fileName: 'cr.pdf',
     byteSize: 1000,
+  });
+  // A card payment's attempt, a handled provider event and a refund sent (P5-05):
+  // payment_attempts, payment_events and payment_refunds, as the payments module writes them.
+  await runInTenantContext(client, { storeId }, async (tx) => {
+    const [attempt] = await tx
+      .insert(paymentAttempts)
+      .values({
+        storeId,
+        orderId: crypto.randomUUID(),
+        attempt: 1,
+        appId: 'stripe',
+        idempotencyKey: `sweep:${crypto.randomUUID()}`,
+        providerRef: `pay_${crypto.randomUUID()}`,
+        amount: 1000,
+        currency: 'JOD',
+        status: 'succeeded',
+      })
+      .returning();
+    await tx
+      .insert(paymentEvents)
+      .values({ storeId, appId: 'stripe', eventId: `evt_${crypto.randomUUID()}`, type: 'x' });
+    await tx.insert(paymentRefunds).values({
+      storeId,
+      attemptId: attempt?.id ?? '',
+      idempotencyKey: `sweep:${crypto.randomUUID()}`,
+      amount: 100,
+    });
   });
   // A redirect with a visit, preferences and a password (P3-06d): store_redirects,
   // store_redirect_hits, store_preferences and store_access.

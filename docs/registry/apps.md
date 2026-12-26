@@ -2,7 +2,7 @@
 
 # Module `apps`
 
-7 functions · calls into: core, db, permissions, stores, verification
+8 functions · calls into: core, db, permissions, stores, verification
 
 ### `addStoreApp`
 
@@ -12,7 +12,7 @@ Installs an app in the store on one of its plans, approving what it asks for now
 addStoreApp(client: DatabaseClient, userId: string, storeId: string, appId: string, planId: string): Promise<StoreAppInstallation>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:132`
+- **File:** `packages/core/src/modules/apps/installs.ts:157`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who installs (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -31,7 +31,7 @@ Approves what an installed app asks for now (screen 108's "Review permissions").
 approveStoreAppAccess(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:194`
+- **File:** `packages/core/src/modules/apps/installs.ts:219`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who approves (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -55,6 +55,22 @@ findAppListing(appId: string): AppListing | undefined
 - **Calls:** —
 - **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql)
 
+### `listApprovedStoreAppIds`
+
+Lists the apps installed in a store, in its own context (the checkout's read, P5-05): those whose access the owner approved.
+
+```ts
+listApprovedStoreAppIds(tx: TenantTransaction, category: AppListing['category']): Promise<string[]>
+```
+
+- **File:** `packages/core/src/modules/apps/installs.ts:128`
+- **Param `tx`:** The store's transaction.
+- **Param `category`:** Only the apps of this category.
+- **Returns:** The installed apps' ids, in the catalog's order.
+- **Calls:** [`apps.listMissingAppAccess`](apps.md#listmissingappaccess)
+- **Called by:** —
+- **See:** `listStoreApps` — the merchant's read.
+
 ### `listMissingAppAccess`
 
 Lists what an app asks for that the store has not approved: an area it has no grant on, or a change where only reading was approved (screen 108's "Updated permissions").
@@ -68,7 +84,7 @@ listMissingAppAccess(asked: readonly AppAccess[], granted: readonly AppAccess[])
 - **Param `granted`:** What the owner approved.
 - **Returns:** The requests not covered, in the app's order.
 - **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess)
-- **Called by:** —
+- **Called by:** [`apps.listApprovedStoreAppIds`](apps.md#listapprovedstoreappids)
 - **See:** `hasAccess` — the same comparison as members' grants.
 
 ### `listStoreApps`
@@ -109,7 +125,7 @@ Removes an app from the store: it keeps no access. Installing it again asks afre
 removeStoreApp(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:170`
+- **File:** `packages/core/src/modules/apps/installs.ts:195`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who removes it (needs settings: edit).
 - **Param `storeId`:** The store.

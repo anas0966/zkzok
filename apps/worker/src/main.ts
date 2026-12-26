@@ -19,6 +19,11 @@ import { createSmtpMailer } from '@zkzok/core/mail';
 import { createMessageConsumers } from '@zkzok/core/messages';
 import { createNotificationChannels, readNotificationsConfig } from '@zkzok/core/notifications';
 import { createOrderKeys, startOrderExpiryChecker } from '@zkzok/core/orders';
+import {
+  createPaymentConsumers,
+  createPaymentSimulatorKeys,
+  createSimulatedPaymentRegistry,
+} from '@zkzok/core/payments';
 import { createJobWorker } from '@zkzok/core/worker';
 import { POSTGRES_URL, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { z } from 'zod';
@@ -52,6 +57,10 @@ export async function startJobWorker(
       MAIL_FROM: z.string().min(3).default('zkzok <no-reply@zkzok.local>'),
       APP_URL: z.url({ protocol: /^https?$/ }).optional(),
       AUTH_SECRET: z.string().min(32).optional(),
+      // Refunds through the payment apps (P5-05): the simulator plays them, as in the API.
+      PAYMENT_SIMULATOR: z.stringbool().default(false),
+      PAYMENT_SIMULATOR_API_URL: z.url().default('http://127.0.0.1:3000/payment-simulator'),
+      PAYMENT_SIMULATOR_URL: z.url().default('http://127.0.0.1:3000/payment-simulator'),
     }),
     environment,
   );
@@ -108,6 +117,19 @@ export async function startJobWorker(
     console.warn(
       'SMTP_URL, APP_URL or AUTH_SECRET is not set: the stores send no order messages or alerts.',
     );
+  // Refunds sent to the payment apps, and payments that came after their order ended (P5-05).
+  if (config.PAYMENT_SIMULATOR && config.AUTH_SECRET) {
+    consumers.push(
+      ...createPaymentConsumers({
+        database,
+        providers: createSimulatedPaymentRegistry({
+          apiUrl: config.PAYMENT_SIMULATOR_API_URL,
+          publicUrl: config.PAYMENT_SIMULATOR_URL,
+          ...createPaymentSimulatorKeys(config.AUTH_SECRET),
+        }),
+      }),
+    );
+  }
   await disableOutboxConsumersExcept(
     database,
     consumers.map((consumer) => consumer.name),

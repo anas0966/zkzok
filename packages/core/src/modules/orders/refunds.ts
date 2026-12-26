@@ -15,7 +15,12 @@ import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordOutboxEvent } from '../events/index.ts';
 import type { StoreAreaScope } from '../permissions/index.ts';
-import { resolveOrderAreaScope, type OrderMember, type StoreOrder } from './admin.ts';
+import {
+  collectStoreOrder,
+  resolveOrderAreaScope,
+  type OrderMember,
+  type StoreOrder,
+} from './admin.ts';
 import { sumOrderLineUnits } from './amounts.ts';
 import { OrderError } from './errors.ts';
 import { ORDER_PART_LINES, collectRequestedUnits, runLockedOrderChange } from './returns.ts';
@@ -26,7 +31,7 @@ import {
   describeRefundedPaymentStatus,
 } from './rules.ts';
 import { orderRefundLines, orderRefunds, orders } from './schema.ts';
-import { recordOrderEvent } from './timeline.ts';
+import { recordOrderEvent, type OrderActor } from './timeline.ts';
 
 const REFUND_INPUT = z.object({
   lines: ORDER_PART_LINES.default([]),
@@ -58,7 +63,7 @@ function isRefundApprovalNeeded(scope: StoreAreaScope): boolean {
  * @param tx - The order's transaction.
  * @param order - The order as it stood.
  * @param refund - The refund: its id, store, amount and reason.
- * @param member - Who completed it.
+ * @param actor - Who completed it: the member, or the payment app's settlement.
  * @returns Resolves once recorded.
  */
 async function applyRefundCompletion(
@@ -70,7 +75,7 @@ async function applyRefundCompletion(
     readonly amount: number;
     readonly reason: string;
   },
-  member: OrderMember,
+  actor: OrderActor,
 ): Promise<void> {
   const refunded = order.refunded + refund.amount;
   await tx
@@ -87,7 +92,7 @@ async function applyRefundCompletion(
     orderId: order.id,
     storeId: refund.storeId,
     kind: 'refunded',
-    actor: { type: 'member', ...member },
+    actor,
     note: refund.reason,
   });
   await recordOutboxEvent(tx, refund.storeId, {
@@ -134,7 +139,12 @@ export async function createOrderRefund(
     if (order.paymentStatus !== 'paid' && order.paymentStatus !== 'partially_refunded') {
       throw new OrderError('INVALID_STATE');
     }
-    const open = order.refunds.filter((refund) => refund.status !== 'declined');
+    if (ask.method === 'original_payment' && order.paymentMethod !== 'card') {
+      throw new OrderError('VALIDATION', 'method');
+    }
+    const open = order.refunds.filter(
+      (refund) => refund.status !== 'declined' && refund.status !== 'failed',
+    );
     if (ask.returnId !== undefined) {
       const linked = order.returns.find((candidate) => candidate.id === ask.returnId);
       if (!linked || linked.status === 'declined') throw new OrderError('VALIDATION', 'returnId');
@@ -165,7 +175,11 @@ export async function createOrderRefund(
         orderId,
         storeId,
         returnId: ask.returnId ?? null,
-        status: awaiting ? 'pending_approval' : 'completed',
+        status: awaiting
+          ? 'pending_approval'
+          : ask.method === 'original_payment'
+            ? 'processing'
+            : 'completed',
         method: ask.method,
         amount,
         shippingAmount: Math.min(figured.shipping, amount),
@@ -196,13 +210,87 @@ export async function createOrderRefund(
       });
       return;
     }
+    if (ask.method === 'original_payment') {
+      await submitRefundToPaymentApp(tx, order, { id: created.id, storeId, amount });
+      return;
+    }
     await applyRefundCompletion(
       tx,
       order,
       { id: created.id, storeId, amount, reason: ask.reason },
-      member,
+      { type: 'member', ...member },
     );
   });
+}
+
+/**
+ * Sends a refund to the payment app that took the order's card payment: the payments
+ * module's consumer asks the provider (`order.refundSubmitted`), and the provider's answer
+ * settles it (`applyOrderRefundResult`).
+ *
+ * @param tx - The store's transaction.
+ * @param order - The order.
+ * @param refund - The refund: its id, store and amount.
+ * @returns Resolves once recorded.
+ */
+async function submitRefundToPaymentApp(
+  tx: TenantTransaction,
+  order: StoreOrder,
+  refund: { readonly id: string; readonly storeId: string; readonly amount: number },
+): Promise<void> {
+  await recordOutboxEvent(tx, refund.storeId, {
+    kind: 'order.refundSubmitted',
+    payload: { orderId: order.id, refundId: refund.id, amount: refund.amount },
+  });
+}
+
+/**
+ * Settles a refund sent to the payment app, from the provider's answer: completed (the order's
+ * refunded amount and payment status change then), or failed (its units and amount may be
+ * paid back again another way).
+ *
+ * @param tx - The store's transaction (the payments module's).
+ * @param storeId - The store.
+ * @param refundId - The refund.
+ * @param succeeded - Whether the provider paid it back.
+ * @returns Whether it was settled now (`false` when it was not processing: settled already).
+ * @see createOrderRefund - where it starts.
+ */
+export async function applyOrderRefundResult(
+  tx: TenantTransaction,
+  storeId: string,
+  refundId: string,
+  succeeded: boolean,
+): Promise<boolean> {
+  const [settled] = await tx
+    .update(orderRefunds)
+    .set({ status: succeeded ? 'completed' : 'failed', decidedAt: new Date() })
+    .where(and(eq(orderRefunds.id, refundId), eq(orderRefunds.status, 'processing')))
+    .returning();
+  if (!settled) return false;
+  await tx
+    .select({ id: orders.id })
+    .from(orders)
+    .where(eq(orders.id, settled.orderId))
+    .for('update');
+  const order = await collectStoreOrder(tx, settled.orderId);
+  if (succeeded) {
+    await applyRefundCompletion(
+      tx,
+      order,
+      { id: settled.id, storeId, amount: settled.amount, reason: settled.reason },
+      { type: 'system' },
+    );
+  } else {
+    await recordOrderEvent(tx, {
+      orderId: settled.orderId,
+      storeId,
+      kind: 'refundFailed',
+      actor: { type: 'system' },
+      note: settled.reason,
+    });
+  }
+  return true;
 }
 
 /**
@@ -233,20 +321,25 @@ export async function resolveOrderRefund(
     if (approve && order.paymentStatus !== 'paid' && order.paymentStatus !== 'partially_refunded') {
       throw new OrderError('INVALID_STATE');
     }
+    const toApp = approve && refund.method === 'original_payment';
     await tx
       .update(orderRefunds)
       .set({
-        status: approve ? 'completed' : 'declined',
+        status: toApp ? 'processing' : approve ? 'completed' : 'declined',
         decidedBy: member.userId,
         decidedAt: new Date(),
       })
       .where(and(eq(orderRefunds.id, refundId), eq(orderRefunds.status, 'pending_approval')));
+    if (toApp) {
+      await submitRefundToPaymentApp(tx, order, { id: refund.id, storeId, amount: refund.amount });
+      return;
+    }
     if (approve) {
       await applyRefundCompletion(
         tx,
         order,
         { id: refund.id, storeId, amount: refund.amount, reason: refund.reason },
-        member,
+        { type: 'member', ...member },
       );
       return;
     }

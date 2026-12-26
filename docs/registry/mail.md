@@ -31,7 +31,7 @@ encodeHtmlEntities(text: string): string
 - **Param `text`:** Untrusted text, e.g. a user's name.
 - **Returns:** The text with `& < > " '` escaped.
 - **Calls:** —
-- **Called by:** [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes)
+- **Called by:** [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes)
 
 ### `readMailboxAddress`
 

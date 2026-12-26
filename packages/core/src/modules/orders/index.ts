@@ -47,7 +47,19 @@ export {
   markOrderReturnReceived,
   type OrderReturnInput,
 } from './returns.ts';
-export { createOrderRefund, resolveOrderRefund, type OrderRefundInput } from './refunds.ts';
+export {
+  createOrderRefund,
+  resolveOrderRefund,
+  applyOrderRefundResult,
+  type OrderRefundInput,
+} from './refunds.ts';
+export {
+  applyCardPaymentToOrder,
+  readCardOrderForPayment,
+  recordCardPaymentFailure,
+  type CardOrderFacts,
+  type CardPaymentOutcome,
+} from './card-payments.ts';
 export { OrderError, type OrderErrorCode } from './errors.ts';
 export {
   CODE_LIFETIME_MINUTES,
@@ -89,6 +101,7 @@ export {
   confirmOrderWithCode,
   createOrderKeys,
   createOrder,
+  findOrderIdByTrackingToken,
   calculateCheckoutQuote,
   readOrderByTrackingToken,
   sendOrderConfirmationCode,

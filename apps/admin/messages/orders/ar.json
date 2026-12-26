@@ -286,5 +286,12 @@
   "abandoned.dialog.delayHours": "{hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}",
   "abandoned.dialog.messages": "تعديل نص التذكير",
   "abandoned.dialog.cancel": "إلغاء",
-  "abandoned.dialog.save": "حفظ"
+  "abandoned.dialog.save": "حفظ",
+  "orders.method.card": "بطاقة",
+  "orders.event.paidByCard": "دُفع بالبطاقة عبر تطبيق الدفع",
+  "orders.event.paymentFailed": "لم تنجح محاولة دفع بالبطاقة",
+  "orders.event.refundFailed": "لم يستطع تطبيق الدفع الاسترداد",
+  "refund.method.original_payment": "الدفع الأصلي (البطاقة)",
+  "refundStatus.processing": "قيد التنفيذ",
+  "refundStatus.failed": "فشل"
 }

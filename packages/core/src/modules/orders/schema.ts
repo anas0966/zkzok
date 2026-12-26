@@ -110,7 +110,10 @@ export const orders = pgTable(
       'orders_status_check',
       sql`${table.status} in ('unconfirmed', 'awaiting_payment', 'confirmed', 'cancelled')`,
     ),
-    check('orders_payment_method_check', sql`${table.paymentMethod} in ('cod', 'bank_transfer')`),
+    check(
+      'orders_payment_method_check',
+      sql`${table.paymentMethod} in ('cod', 'bank_transfer', 'card')`,
+    ),
     check(
       'orders_payment_status_check',
       sql`${table.paymentStatus} in ('pending', 'paid', 'partially_refunded', 'refunded')`,
@@ -404,9 +407,12 @@ export const orderRefunds = pgTable(
     index('order_refunds_order_idx').on(table.orderId),
     check(
       'order_refunds_status_check',
-      sql`${table.status} in ('pending_approval', 'completed', 'declined')`,
+      sql`${table.status} in ('pending_approval', 'processing', 'completed', 'declined', 'failed')`,
     ),
-    check('order_refunds_method_check', sql`${table.method} in ('bank_transfer', 'cash')`),
+    check(
+      'order_refunds_method_check',
+      sql`${table.method} in ('bank_transfer', 'cash', 'original_payment')`,
+    ),
     check(
       'order_refunds_amount_check',
       sql`${table.amount} > 0 and ${table.shippingAmount} >= 0 and ${table.shippingAmount} <= ${table.amount}`,

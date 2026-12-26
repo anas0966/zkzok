@@ -34,8 +34,10 @@ export const RETURN_STATUS_VARIANTS = {
 /** The badge of each refund status. */
 const REFUND_STATUS_VARIANTS = {
   pending_approval: 'warning',
+  processing: 'info',
   completed: 'success',
   declined: 'secondary',
+  failed: 'destructive',
 } as const;
 
 /**

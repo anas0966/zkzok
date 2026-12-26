@@ -28,6 +28,8 @@ import {
   type sendOrderConfirmationCode,
 } from '@zkzok/core/orders';
 import { CustomerError } from '@zkzok/core/customers';
+import { PaymentError, type OrderPaymentState } from '@zkzok/core/payments';
+import type { PaymentEntry } from '@zkzok/app-sdk/payments';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   readCustomerTokenHeader,
@@ -94,7 +96,51 @@ export interface CheckoutRoutesDependencies {
   readonly account: AccountServices;
   /** Counts a write; every write is counted. */
   readonly consumeRateLimit: (key: string, rule: RateLimitRule) => Promise<RateLimitDecision>;
+  /** A card order's payment (P5-05); no card routes without it. */
+  readonly payments?: CheckoutPaymentServices;
 }
+
+/** A card order's payment, by the order's tracking token (P5-05). */
+export interface CheckoutPaymentServices {
+  /**
+   * Starts or resumes the order's card payment.
+   *
+   * @param storeId - The store.
+   * @param token - The order's tracking token.
+   * @param returnUrl - Where the provider sends the shopper back.
+   * @param canRunFields - Whether the page runs the provider's fields.
+   * @returns How the shopper gives their card.
+   */
+  readonly startPayment: (
+    storeId: string,
+    token: string,
+    returnUrl: string,
+    canRunFields: boolean,
+  ) => Promise<PaymentEntry>;
+  /**
+   * Reads the order's card payment, as the server knows it.
+   *
+   * @param storeId - The store.
+   * @param token - The order's tracking token.
+   * @returns Its state.
+   */
+  readonly readPayment: (storeId: string, token: string) => Promise<OrderPaymentState>;
+}
+
+/** The statuses of the payments' refusals (P5-05). */
+const PAYMENT_ERROR_STATUS = {
+  NOT_FOUND: 404,
+  INVALID_STATE: 409,
+  UNAVAILABLE: 409,
+  INVALID_SIGNATURE: 400,
+  VALIDATION: 400,
+} as const;
+
+/** The start of a card payment: where to come back, and whether the page runs fields. */
+const PAYMENT_BODY = z.object({
+  returnUrl: z.url({ protocol: /^https?$/u }).max(500),
+  fields: z.boolean(),
+});
 
 /** The shopper's language and market, from the query. */
 const CHOICE_QUERY = z.object({
@@ -260,6 +306,7 @@ function readCheckoutErrorStatus(error: unknown): number | null {
   if (error instanceof CartError) return CART_ERROR_STATUS[error.code];
   if (error instanceof OrderError) return ORDER_ERROR_STATUS[error.code];
   if (error instanceof CustomerError) return CUSTOMER_ERROR_STATUS[error.code];
+  if (error instanceof PaymentError) return PAYMENT_ERROR_STATUS[error.code];
   return null;
 }
 
@@ -278,7 +325,7 @@ function readCheckoutErrorStatus(error: unknown): number | null {
  */
 export function registerCheckoutRoutes(
   app: FastifyInstance,
-  { token, cart, orders, account, consumeRateLimit }: CheckoutRoutesDependencies,
+  { token, cart, orders, account, consumeRateLimit, payments }: CheckoutRoutesDependencies,
 ): void {
   void app.register(
     (scope, _options, done) => {
@@ -308,7 +355,7 @@ export function registerCheckoutRoutes(
       scope.setErrorHandler((error, request, reply) => {
         const status = readCheckoutErrorStatus(error);
         if (status !== null) {
-          const known = error as CartError | OrderError | CustomerError;
+          const known = error as CartError | OrderError | CustomerError | PaymentError;
           // A customer refused for no live session reads as signed out.
           const code =
             known instanceof CustomerError && known.code === 'FORBIDDEN'
@@ -488,6 +535,38 @@ export function registerCheckoutRoutes(
           );
         },
       );
+      if (payments) {
+        scope.post<CheckoutRequest>(
+          '/stores/:storeId/order/payment',
+          LIMITED_BODY,
+          async (request, reply) => {
+            if (
+              !(await checkCheckoutLimit(
+                request,
+                reply,
+                consumeRateLimit,
+                'checkout-payment',
+                ORDER_WRITES,
+              ))
+            ) {
+              return reply;
+            }
+            const body = await readCheckoutInput(PAYMENT_BODY, request.body, reply);
+            if (!body) return reply;
+            return reply.send(
+              await payments.startPayment(
+                request.params.storeId,
+                readOrderToken(request),
+                body.returnUrl,
+                body.fields,
+              ),
+            );
+          },
+        );
+        scope.get<CheckoutRequest>('/stores/:storeId/order/payment', async (request, reply) =>
+          reply.send(await payments.readPayment(request.params.storeId, readOrderToken(request))),
+        );
+      }
       scope.get<CheckoutRequest>('/stores/:storeId/order', async (request, reply) =>
         reply.send(
           await orders.readOrderByTrackingToken(request.params.storeId, readOrderToken(request)),

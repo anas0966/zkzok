@@ -8,6 +8,7 @@
 import { encodeHtmlEntities } from '@zkzok/core/mail';
 import { applyIdentityCheckResult } from '@zkzok/core/verification';
 import type { DatabaseClient } from '@zkzok/db';
+import { addFormBodyParser } from './form-body.ts';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 
@@ -57,13 +58,7 @@ export function registerIdentityCheckRoutes(
 ): void {
   void app.register((scope, _options, done) => {
     // The page's form posts as a browser does; only these routes read forms.
-    scope.addContentTypeParser(
-      'application/x-www-form-urlencoded',
-      { parseAs: 'string' },
-      (_request, text, parsed) => {
-        parsed(null, Object.fromEntries(new URLSearchParams(String(text))));
-      },
-    );
+    addFormBodyParser(scope);
     scope.get('/identity-checks/:checkId', async (request, reply) => {
       const params = CHECK_PARAMS.safeParse(request.params);
       const query = CHECK_QUERY.safeParse(request.query);

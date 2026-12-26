@@ -53,7 +53,8 @@
     "./team": "./src/modules/team/index.ts",
     "./worker": "./src/worker/index.ts",
     "./testing": "./src/testing/stores.ts",
-    "./testing/verification": "./src/testing/verification.ts"
+    "./testing/verification": "./src/testing/verification.ts",
+    "./payments": "./src/modules/payments/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -71,6 +72,7 @@
     "@temporalio/client": "1.28.0",
     "@temporalio/worker": "1.28.0",
     "@temporalio/workflow": "1.28.0",
+    "@zkzok/app-sdk": "workspace:*",
     "@zkzok/config": "workspace:*",
     "@zkzok/db": "workspace:*",
     "@zkzok/design-tokens": "workspace:*",

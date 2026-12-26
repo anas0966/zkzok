@@ -17,6 +17,7 @@ export { AppError, type AppErrorCode } from './errors.ts';
 export {
   approveStoreAppAccess,
   addStoreApp,
+  listApprovedStoreAppIds,
   listStoreApps,
   removeStoreApp,
   type StoreAppInstallation,

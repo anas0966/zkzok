@@ -77,6 +77,15 @@ const API_CONFIG = z.object({
    * check's link decides its result.
    */
   IDENTITY_SIMULATOR: z.stringbool().default(false),
+  /**
+   * Serve the payment simulator and let the payment apps use it (P5-05, ADR-0030). Never in
+   * production: it plays the providers until their adapters and keys arrive.
+   */
+  PAYMENT_SIMULATOR: z.stringbool().default(false),
+  /** The payment simulator as browsers reach it (its card fields and pages). */
+  PAYMENT_SIMULATOR_URL: z
+    .url({ protocol: /^https?$/ })
+    .default('http://127.0.0.1:3000/payment-simulator'),
   /** `From` of every email. */
   MAIL_FROM: z.string().min(3).default('zkzok <no-reply@zkzok.local>'),
 });

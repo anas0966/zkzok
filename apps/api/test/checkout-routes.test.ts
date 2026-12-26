@@ -356,7 +356,7 @@ describe('the order routes (P4-05b)', () => {
       method: 'POST',
       url: `/checkout/v1/stores/${STORE}/orders`,
       headers: { ...AUTH, 'x-client-address': '203.0.113.21' },
-      payload: { ...ORDER, paymentMethod: 'card' },
+      payload: { ...ORDER, paymentMethod: 'crypto' },
     });
     expect(malformed.statusCode).toBe(400);
     expect(malformed.json()).toEqual({ error: { code: 'validation', field: 'paymentMethod' } });

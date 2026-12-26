@@ -91,6 +91,11 @@ export interface OrderDependencies extends OnlineStoreDependencies {
   readonly channels: readonly NotificationChannel[];
   /** The key cash-on-delivery codes are kept under. */
   readonly codeKey: Buffer;
+  /**
+   * Whether the store takes cards: a verified store with a payment app installed (P5-05,
+   * from the payments module). No cards when absent.
+   */
+  readonly isCardPaymentReady?: (storeId: string) => Promise<boolean>;
   /** The key tracking tokens are made with. */
   readonly trackingKey: Buffer;
 }
@@ -132,7 +137,7 @@ export interface CheckoutRate {
 /** A way to pay the shopper may choose. */
 export interface CheckoutPayment {
   readonly method: PaymentMethod;
-  /** The cash-on-delivery fee (0 for a transfer). */
+  /** The cash-on-delivery fee (0 for a transfer or a card). */
   readonly fee: number;
 }
 
@@ -260,12 +265,13 @@ async function readCheckoutFacts(
     shown: await readPublicStore(tx),
   }));
   if (!store.account || !store.shown) throw new OrderError('NOT_FOUND');
-  const [cart, settings, payment, zones, taxes] = await Promise.all([
+  const [cart, settings, payment, zones, taxes, cardReady] = await Promise.all([
     readCart(deps, storeId, cartToken, choice),
     readShopperCheckoutSettings(deps.database, storeId),
     readShopperPaymentSettings(deps, storeId),
     readCheckoutShippingZones(deps.database, storeId),
     readShopperTaxes(deps.database, storeId),
+    deps.isCardPaymentReady?.(storeId) ?? false,
   ]);
   const currency = store.account.defaultCurrency;
   const countries = [
@@ -284,6 +290,7 @@ async function readCheckoutFacts(
     payment,
     zones,
     taxes,
+    cardReady,
   };
 }
 
@@ -317,7 +324,8 @@ function describeCheckoutPlan(facts: CheckoutFacts, selection: CheckoutSelection
   const subtotal = blocked === 'currency' ? 0 : cart.subtotal.amountMinor;
   const available = zone ? listAvailableShippingRates(zone, { region, subtotal }) : [];
   const rate = available.find((candidate) => candidate.id === selection.rateId) ?? available[0];
-  const payments: CheckoutPayment[] = [];
+  // A card first, as screen 30 lists it, when the store takes cards (P5-05).
+  const payments: CheckoutPayment[] = facts.cardReady ? [{ method: 'card', fee: 0 }] : [];
   if (zone && rate && facts.payment.codEnabled && zone.codEnabled && rate.codAllowed) {
     payments.push({ method: 'cod', fee: zone.codFee });
   }
@@ -487,8 +495,9 @@ export async function createOrder(
   }
   const totals = quote.totals;
   const awaitsCode = payment.method === 'cod' && facts.settings.codConfirmation;
+  // A transfer and a card wait for their payment (a card for 30 minutes, P5-05).
   const status: OrderStatus =
-    payment.method === 'bank_transfer'
+    payment.method === 'bank_transfer' || payment.method === 'card'
       ? 'awaiting_payment'
       : awaitsCode
         ? 'unconfirmed'
@@ -749,7 +758,7 @@ async function sendNewConfirmationCode(
  * @throws OrderError `NOT_FOUND` for a token of no order of this store.
  */
 async function requireOrderByTrackingToken(
-  deps: OrderDependencies,
+  deps: Pick<OrderDependencies, 'database'>,
   storeId: string,
   token: string,
 ): Promise<OrderRow> {
@@ -764,6 +773,24 @@ async function requireOrderByTrackingToken(
   );
   if (!found) throw new OrderError('NOT_FOUND');
   return found;
+}
+
+/**
+ * Finds the order a tracking token opens, for the checkout's card payment (P5-05): the
+ * shopper's link is their only key to the order.
+ *
+ * @param deps - The database.
+ * @param storeId - The store.
+ * @param token - The token from the order's link.
+ * @returns The order's id.
+ * @throws OrderError `NOT_FOUND` for a token of no order of this store.
+ */
+export async function findOrderIdByTrackingToken(
+  deps: Pick<OrderDependencies, 'database'>,
+  storeId: string,
+  token: string,
+): Promise<string> {
+  return (await requireOrderByTrackingToken(deps, storeId, token)).id;
 }
 
 /**

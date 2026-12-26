@@ -2,7 +2,7 @@
 
 # Module `worker`
 
-1 functions · calls into: cart, config, core, db, domains, events, jobs, mail, media, messages, notifications, online-store, orders
+1 functions · calls into: cart, config, core, db, domains, events, jobs, mail, media, messages, notifications, online-store, orders, payments
 
 ### `startJobWorker`
 
@@ -12,11 +12,11 @@ Starts the worker: reads the configuration, opens the database, connects to Temp
 startJobWorker(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/worker/src/main.ts:42`
+- **File:** `apps/worker/src/main.ts:47`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once the worker has stopped and its clients are closed.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`cart.createCartRecoveryKey`](cart.md#createcartrecoverykey), [`cart.startCartReminderChecker`](cart.md#startcartreminderchecker), [`config.loadConfig`](config.md#loadconfig), [`core.createJobWorker`](core.md#createjobworker), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`domains.startDomainChecker`](domains.md#startdomainchecker), [`events.disableOutboxConsumersExcept`](events.md#disableoutboxconsumersexcept), [`events.startOutboxDispatcher`](events.md#startoutboxdispatcher), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`messages.createMessageConsumers`](messages.md#createmessageconsumers), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.startStorefrontCachePublisher`](online-store.md#startstorefrontcachepublisher), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.startOrderExpiryChecker`](orders.md#startorderexpirychecker)
+- **Calls:** [`cart.createCartRecoveryKey`](cart.md#createcartrecoverykey), [`cart.startCartReminderChecker`](cart.md#startcartreminderchecker), [`config.loadConfig`](config.md#loadconfig), [`core.createJobWorker`](core.md#createjobworker), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`domains.startDomainChecker`](domains.md#startdomainchecker), [`events.disableOutboxConsumersExcept`](events.md#disableoutboxconsumersexcept), [`events.startOutboxDispatcher`](events.md#startoutboxdispatcher), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`messages.createMessageConsumers`](messages.md#createmessageconsumers), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.startStorefrontCachePublisher`](online-store.md#startstorefrontcachepublisher), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.startOrderExpiryChecker`](orders.md#startorderexpirychecker), [`payments.createPaymentConsumers`](payments.md#createpaymentconsumers), [`payments.createPaymentSimulatorKeys`](payments.md#createpaymentsimulatorkeys), [`payments.createSimulatedPaymentRegistry`](payments.md#createsimulatedpaymentregistry)
 - **Called by:** —
 - **See:** `createJobWorker` — the worker.
 - **See:** `startStorefrontCachePublisher` — the page-cache versions and hosts.

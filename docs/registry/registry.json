@@ -3624,7 +3624,7 @@
       "name": "describeOrderPartItems",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 105,
+      "line": 107,
       "signature": "(order: StoreOrderRecord, lines: readonly { readonly orderLineId: string; readonly quantity: number }[], locale: string): string",
       "summary": "Names a part's items: \"title × units\", one after another.",
       "params": [
@@ -5612,7 +5612,7 @@
       "name": "LineUnitsField",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 63,
+      "line": 65,
       "signature": "({ label, value, max, onChange, }: { readonly label: string; readonly value: number; readonly max: number; readonly onChange: (units: number) => void; }): React.JSX.Element",
       "summary": "Units of a line to take: a number field with \"of N\" beside it.",
       "params": [
@@ -6739,7 +6739,7 @@
       "name": "OrderAddressBlock",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 320,
+      "line": 322,
       "signature": "({ address, }: { readonly address: ShownAddress; }): React.JSX.Element",
       "summary": "An address: name, company, street, place and country (an order's, or a customer's).",
       "params": [
@@ -6808,7 +6808,7 @@
       "name": "OrderReturnsCard",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 210,
+      "line": 212,
       "signature": "({ order, storeId, canRefund, pending, onRefundStep, }: { readonly order: StoreOrderRecord; readonly storeId: string; readonly canRefund: boolean; readonly pending: boolean; readonly onRefundStep: (step: OrderPartStep, refundId: string) => void; }): React.JSX.Element",
       "summary": "The returns and refunds card: each return (to its page) and each refund, a refund awaiting approval with \"Approve\" and \"Decline\".",
       "params": [
@@ -6853,7 +6853,7 @@
       "name": "OrderShipmentsCard",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 130,
+      "line": 132,
       "signature": "({ order, locationNames, canEdit, pending, onDelivered, }: { readonly order: StoreOrderRecord; readonly locationNames: ReadonlyMap<string, string>; readonly canEdit: boolean; readonly pending: boolean; readonly onDelivered: (fulfillmentId: string) => void; }): React.JSX.Element",
       "summary": "The shipments card (17 after P4-07): each shipment's location, items, carrier and tracking number, and \"Mark delivered\" until it is.",
       "params": [
@@ -8288,7 +8288,7 @@
       "name": "readUnitsInput",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 48,
+      "line": 50,
       "signature": "(text: string, max: number): number",
       "summary": "Reads units typed in a field: a whole number from 0 to the most allowed.",
       "params": [
@@ -12849,7 +12849,7 @@
       "name": "TeamNoteForm",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 432,
+      "line": 434,
       "signature": "({ label, placeholder, postLabel, maxLength, pending, onNote, }: { readonly label: string; readonly placeholder: string; readonly postLabel: string; readonly maxLength: number; readonly pending: boolean; readonly onNote: (note: string) => Promise<boolean>; }): React.JSX.Element",
       "summary": "The team's note box (orders 17, customers 21): a note and \"Post\"; cleared once saved.",
       "params": [
@@ -12948,7 +12948,7 @@
       "name": "TimelineEntry",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 486,
+      "line": 488,
       "signature": "({ text, note, at, strong, }: { readonly text: string; readonly note: string | null; readonly at: string; readonly strong: boolean; }): React.JSX.Element",
       "summary": "One entry of a timeline: what happened, its note, and when.",
       "params": [
@@ -13836,7 +13836,7 @@
       "name": "useOrderChange",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 376,
+      "line": 378,
       "signature": "(storeId: string, keys: readonly unknown[][], onSettled: () => void): UseMutationResult<{ changed: StoreOrderRecord; done: string }, Error, OrderChange>",
       "summary": "Changes an order from its page or a return's (17, 60): the answer replaces the order under the page's keys, a toast tells what happened, and the lists are read again. A change refused because the order moved on (`INVALID_STATE`) reads it again as it now is.",
       "params": [
@@ -14561,12 +14561,35 @@
       ]
     },
     {
+      "id": "api.addFormBodyParser",
+      "name": "addFormBodyParser",
+      "module": "api",
+      "file": "apps/api/src/form-body.ts",
+      "line": 15,
+      "signature": "(scope: FastifyInstance): void",
+      "summary": "Lets a route scope read `application/x-www-form-urlencoded` bodies, as a browser's form sends them, into a plain object of strings.",
+      "params": [
+        {
+          "name": "scope",
+          "description": "The routes' scope (not the whole API)."
+        }
+      ],
+      "returns": "Nothing; the parser is added to the scope.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerIdentityCheckRoutes",
+        "api.registerPaymentSimulatorRoutes"
+      ]
+    },
+    {
       "id": "api.buildServer",
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 79,
-      "signature": "({ config, probes, identity, graphql, platformGraphql, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance",
+      "line": 90,
+      "signature": "({ config, probes, identity, graphql, platformGraphql, paymentWebhooks, paymentSimulator, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -14598,6 +14621,14 @@
           "reason": "the platform admin's GraphQL API."
         },
         {
+          "target": "registerPaymentWebhookRoutes",
+          "reason": "the payment apps' webhooks."
+        },
+        {
+          "target": "registerPaymentSimulatorRoutes",
+          "reason": "the payment simulator."
+        },
+        {
           "target": "registerStorefrontRoutes",
           "reason": "the storefront's internal routes."
         },
@@ -14620,6 +14651,8 @@
         "api.registerGraphqlRoute",
         "api.registerHealthRoutes",
         "api.registerIdentityCheckRoutes",
+        "api.registerPaymentSimulatorRoutes",
+        "api.registerPaymentWebhookRoutes",
         "api.registerPlatformGraphqlRoute",
         "api.registerStorefrontRoutes",
         "i18n.parseAcceptLanguage",
@@ -14783,6 +14816,45 @@
       ]
     },
     {
+      "id": "api.createApiPaymentSetup",
+      "name": "createApiPaymentSetup",
+      "module": "api",
+      "file": "apps/api/src/payment-setup.ts",
+      "line": 34,
+      "signature": "(config: ApiConfig, database: DatabaseClient, valkey: Valkey): {\n  readonly payments: PaymentDependencies;\n  readonly simulator: PaymentSimulatorDependencies | null;\n}",
+      "summary": "Builds the payments' dependencies and, with `PAYMENT_SIMULATOR`, the simulator's.",
+      "params": [
+        {
+          "name": "config",
+          "description": "The API's settings."
+        },
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "valkey",
+          "description": "The shared Valkey client."
+        }
+      ],
+      "returns": "The payments' dependencies, and the simulator's when it is served.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createSimulatedPaymentRegistry",
+          "reason": "the providers it plays."
+        }
+      ],
+      "calls": [
+        "api.ensureValkeyConnected",
+        "payments.createPaymentSimulatorKeys",
+        "payments.createSimulatedPaymentRegistry"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "api.createValkeyClient",
       "name": "createValkeyClient",
       "module": "api",
@@ -14865,7 +14937,34 @@
       "calls": [],
       "calledBy": [
         "api.checkValkeyConnection",
-        "api.consumeRateLimit"
+        "api.consumeRateLimit",
+        "api.createApiPaymentSetup"
+      ]
+    },
+    {
+      "id": "api.isCardExpiryValid",
+      "name": "isCardExpiryValid",
+      "module": "api",
+      "file": "apps/api/src/payment-simulator.ts",
+      "line": 110,
+      "signature": "(expiry: string, now: Date = new Date()): boolean",
+      "summary": "Tells whether an expiry like `12/34` is a month still to come.",
+      "params": [
+        {
+          "name": "expiry",
+          "description": "What was typed."
+        },
+        {
+          "name": "now",
+          "description": "The moment."
+        }
+      ],
+      "returns": "True when valid and not past.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerPaymentSimulatorRoutes"
       ]
     },
     {
@@ -14900,7 +14999,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 95,
+      "line": 104,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -15089,8 +15188,8 @@
       "name": "registerCheckoutRoutes",
       "module": "api",
       "file": "apps/api/src/checkout-routes.ts",
-      "line": 279,
-      "signature": "(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit }: CheckoutRoutesDependencies): void",
+      "line": 326,
+      "signature": "(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit, payments }: CheckoutRoutesDependencies): void",
       "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); keep the checkout's contact, bring a cart back from its reminder and stop the reminders (P4-10); quote the checkout, place an order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
       "params": [
         {
@@ -15203,7 +15302,7 @@
       "name": "registerIdentityCheckRoutes",
       "module": "api",
       "file": "apps/api/src/identity-check-routes.ts",
-      "line": 54,
+      "line": 55,
       "signature": "(app: FastifyInstance, { database }: IdentityCheckRoutesDependencies): void",
       "summary": "Serves the simulator's page and its answer under `/identity-checks/:checkId`.",
       "params": [
@@ -15229,9 +15328,77 @@
         }
       ],
       "calls": [
+        "api.addFormBodyParser",
         "mail.encodeHtmlEntities",
         "verification.applyIdentityCheckResult"
       ],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "api.registerPaymentSimulatorRoutes",
+      "name": "registerPaymentSimulatorRoutes",
+      "module": "api",
+      "file": "apps/api/src/payment-simulator.ts",
+      "line": 208,
+      "signature": "(app: FastifyInstance, deps: PaymentSimulatorDependencies): void",
+      "summary": "Registers the simulator's routes under `/payment-simulator`.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify instance."
+        },
+        {
+          "name": "deps",
+          "description": "Its store, key, webhook secret and webhook sender."
+        }
+      ],
+      "returns": "Nothing; the routes are added to `app`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createSimulatedPaymentProvider",
+          "reason": "the adapter that calls it."
+        }
+      ],
+      "calls": [
+        "api.addFormBodyParser",
+        "api.isCardExpiryValid",
+        "app-sdk.signWebhookBody",
+        "mail.encodeHtmlEntities"
+      ],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "api.registerPaymentWebhookRoutes",
+      "name": "registerPaymentWebhookRoutes",
+      "module": "api",
+      "file": "apps/api/src/payment-routes.ts",
+      "line": 44,
+      "signature": "(app: FastifyInstance, { handleWebhook }: PaymentWebhookDependencies): void",
+      "summary": "Registers `POST /payments/v1/webhooks/:appId`: 200 once handled (or seen before), 400 for a signature that does not hold, 404 for an app with no provider. A failure inside answers 500, so the provider sends it again.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The Fastify instance."
+        },
+        {
+          "name": "deps",
+          "description": "The webhook handler."
+        }
+      ],
+      "returns": "Nothing; the route is added to `app`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "handlePaymentWebhook",
+          "reason": "the handling."
+        }
+      ],
+      "calls": [],
       "calledBy": [
         "api.buildServer"
       ]
@@ -15416,7 +15583,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 76,
+      "line": 84,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -15440,6 +15607,7 @@
         "api.checkValkeyConnection",
         "api.closeValkeyClient",
         "api.consumeRateLimit",
+        "api.createApiPaymentSetup",
         "api.createValkeyClient",
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
@@ -15490,11 +15658,16 @@
         "orders.confirmOrderWithCode",
         "orders.createOrder",
         "orders.createOrderKeys",
+        "orders.findOrderIdByTrackingToken",
         "orders.listCustomerOrders",
         "orders.readCustomerOrder",
         "orders.readOrderByTrackingToken",
         "orders.requestCustomerOrderReturn",
         "orders.sendOrderConfirmationCode",
+        "payments.handlePaymentWebhook",
+        "payments.isStoreTakingCards",
+        "payments.readOrderPaymentState",
+        "payments.startOrderPayment",
         "team.readInvitedEmail",
         "verification.createSimulatedIdentityVerifier"
       ],
@@ -15526,11 +15699,85 @@
       ]
     },
     {
+      "id": "app-sdk.signWebhookBody",
+      "name": "signWebhookBody",
+      "module": "app-sdk",
+      "file": "packages/app-sdk/src/payments.ts",
+      "line": 163,
+      "signature": "(secret: string, body: string, now: Date = new Date()): string",
+      "summary": "Signs a webhook body the way providers commonly do: `t=<seconds>,v1=<HMAC-SHA256 of \"<seconds>.<body>\">`.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "The shared webhook secret."
+        },
+        {
+          "name": "body",
+          "description": "The raw body."
+        },
+        {
+          "name": "now",
+          "description": "The moment of signing."
+        }
+      ],
+      "returns": "The header's value.",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyWebhookSignature",
+          "reason": "its check."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.registerPaymentSimulatorRoutes"
+      ]
+    },
+    {
+      "id": "app-sdk.verifyWebhookSignature",
+      "name": "verifyWebhookSignature",
+      "module": "app-sdk",
+      "file": "packages/app-sdk/src/payments.ts",
+      "line": 179,
+      "signature": "(secret: string, body: string, header: string | null, now: Date = new Date()): boolean",
+      "summary": "Checks a webhook signature in constant time, and that it was signed within the tolerance.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "The shared webhook secret."
+        },
+        {
+          "name": "body",
+          "description": "The raw body, as received."
+        },
+        {
+          "name": "header",
+          "description": "The signature header's value."
+        },
+        {
+          "name": "now",
+          "description": "The moment of checking."
+        }
+      ],
+      "returns": "True when genuine and recent.",
+      "throws": [],
+      "see": [
+        {
+          "target": "signWebhookBody",
+          "reason": "the signing."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "payments.createSimulatedPaymentProvider"
+      ]
+    },
+    {
       "id": "apps.addStoreApp",
       "name": "addStoreApp",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 132,
+      "line": 157,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string, planId: string): Promise<StoreAppInstallation>",
       "summary": "Installs an app in the store on one of its plans, approving what it asks for now (screen 25's dialog).",
       "params": [
@@ -15574,7 +15821,7 @@
       "name": "approveStoreAppAccess",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 194,
+      "line": 219,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>",
       "summary": "Approves what an installed app asks for now (screen 108's \"Review permissions\").",
       "params": [
@@ -15633,6 +15880,37 @@
       ]
     },
     {
+      "id": "apps.listApprovedStoreAppIds",
+      "name": "listApprovedStoreAppIds",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/installs.ts",
+      "line": 128,
+      "signature": "(tx: TenantTransaction, category: AppListing['category']): Promise<string[]>",
+      "summary": "Lists the apps installed in a store, in its own context (the checkout's read, P5-05): those whose access the owner approved.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "category",
+          "description": "Only the apps of this category."
+        }
+      ],
+      "returns": "The installed apps' ids, in the catalog's order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listStoreApps",
+          "reason": "the merchant's read."
+        }
+      ],
+      "calls": [
+        "apps.listMissingAppAccess"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "apps.listMissingAppAccess",
       "name": "listMissingAppAccess",
       "module": "apps",
@@ -15661,7 +15939,9 @@
       "calls": [
         "permissions.hasAccess"
       ],
-      "calledBy": []
+      "calledBy": [
+        "apps.listApprovedStoreAppIds"
+      ]
     },
     {
       "id": "apps.listStoreApps",
@@ -15728,7 +16008,7 @@
       "name": "removeStoreApp",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 170,
+      "line": 195,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>",
       "summary": "Removes an app from the store: it keeps no access. Installing it again asks afresh.",
       "params": [
@@ -23213,6 +23493,10 @@
         "orders.readOrderByTrackingToken",
         "orders.readOrderUsageInContext",
         "orders.runLockedOrderChange",
+        "payments.handlePaymentWebhook",
+        "payments.isStoreTakingCards",
+        "payments.readOrderPaymentState",
+        "payments.startOrderPayment",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
         "permissions.deleteRole",
@@ -25560,6 +25844,7 @@
       ],
       "calledBy": [
         "cart.requestCartReminder",
+        "orders.applyCardPaymentToOrder",
         "orders.applyOrderReturn",
         "orders.confirmOrderManually",
         "orders.confirmOrderWithCode",
@@ -30207,7 +30492,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "api.registerIdentityCheckRoutes"
+        "api.registerIdentityCheckRoutes",
+        "api.registerPaymentSimulatorRoutes"
       ]
     },
     {
@@ -35412,6 +35698,89 @@
       ]
     },
     {
+      "id": "orders.applyCardPaymentToOrder",
+      "name": "applyCardPaymentToOrder",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/card-payments.ts",
+      "line": 74,
+      "signature": "(tx: TenantTransaction, storeId: string, orderId: string, paid: { readonly amount: number; readonly currency: string }): Promise<CardPaymentOutcome>",
+      "summary": "Applies a payment the provider confirmed: the order becomes paid and confirmed, and `order.paid` follows, when it still waits and the amount and currency are its own.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "paid",
+          "description": "What the provider says was paid."
+        }
+      ],
+      "returns": "What it did.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `INVALID_STATE` (not a card order)."
+      ],
+      "see": [
+        {
+          "target": "readCardOrderForPayment",
+          "reason": "the order's lock."
+        }
+      ],
+      "calls": [
+        "events.recordOutboxEvent",
+        "orders.readCardOrderForPayment",
+        "orders.recordOrderEvent"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "orders.applyOrderRefundResult",
+      "name": "applyOrderRefundResult",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/refunds.ts",
+      "line": 259,
+      "signature": "(tx: TenantTransaction, storeId: string, refundId: string, succeeded: boolean): Promise<boolean>",
+      "summary": "Settles a refund sent to the payment app, from the provider's answer: completed (the order's refunded amount and payment status change then), or failed (its units and amount may be paid back again another way).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction (the payments module's)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "refundId",
+          "description": "The refund."
+        },
+        {
+          "name": "succeeded",
+          "description": "Whether the provider paid it back."
+        }
+      ],
+      "returns": "Whether it was settled now (`false` when it was not processing: settled already).",
+      "throws": [],
+      "see": [
+        {
+          "target": "createOrderRefund",
+          "reason": "where it starts."
+        }
+      ],
+      "calls": [
+        "orders.collectStoreOrder",
+        "orders.recordOrderEvent"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "orders.applyOrderReturn",
       "name": "applyOrderReturn",
       "module": "orders",
@@ -35508,7 +35877,7 @@
       "name": "calculateCheckoutQuote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 379,
+      "line": 387,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>",
       "summary": "Quotes the checkout: the cart delivered to a country (and governorate), its rates, the ways to pay there and, once both are chosen, the totals. Writes nothing.",
       "params": [
@@ -35548,7 +35917,7 @@
       "name": "calculateOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 287,
+      "line": 305,
       "signature": "(input: { readonly subtotal: number; readonly shipping: number; readonly codFee: number; readonly taxRateBasisPoints: number | null; readonly pricesIncludeTax: boolean; readonly chargeTaxOnShipping: boolean; }): OrderTotals",
       "summary": "Calculates an order's amounts: the tax at the region's rate, taken out of prices that include it or added to them, on shipping and the cash-on-delivery fee too when the store charges tax on shipping.",
       "params": [
@@ -35777,6 +36146,7 @@
       "calledBy": [
         "messages.handleOrderMessageEvent",
         "orders.addOrderNote",
+        "orders.applyOrderRefundResult",
         "orders.createOrderFulfillment",
         "orders.findStoreOrder",
         "orders.findStoreReturn",
@@ -35830,7 +36200,7 @@
       "name": "confirmOrderWithCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 805,
+      "line": 832,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>",
       "summary": "Confirms a cash-on-delivery order with its code, compared in constant time. Five wrong tries lock the code; it lasts ten minutes; a new one starts afresh. An order already confirmed answers as confirmed.",
       "params": [
@@ -35905,7 +36275,7 @@
       "name": "createOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 449,
+      "line": 457,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>",
       "summary": "Places the shopper's order: everything is checked and priced again from the database (never from the form), then in one transaction the store's next number is taken, the counted units are reserved, the order is written with its fixed snapshot, the cart is deleted and `order.placed` is recorded. A cash-on-delivery order the store confirms by code waits (`unconfirmed`) and its code is sent once the order is saved; a transfer waits for its payment. The same idempotency key answers the same order, never a second one.",
       "params": [
@@ -36015,7 +36385,7 @@
       "name": "createOrderKeys",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 106,
+      "line": 111,
       "signature": "(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>",
       "summary": "Derives the checkout's keys from the server's secret: one for cash-on-delivery codes, one for tracking tokens, each good for nothing else.",
       "params": [
@@ -36045,7 +36415,7 @@
       "name": "createOrderRefund",
       "module": "orders",
       "file": "packages/core/src/modules/orders/refunds.ts",
-      "line": 119,
+      "line": 124,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, input: OrderRefundInput): Promise<StoreOrder>",
       "summary": "Records a refund of a paid order: from its lines' units (each up to what is left to pay back), its shipping once, or an amount typed; completed at once, or awaiting approval for a member with a refund limit (`refundRequested`).",
       "params": [
@@ -36136,7 +36506,7 @@
       "name": "createTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 334,
+      "line": 352,
       "signature": "(key: Buffer, orderId: string): string",
       "summary": "Makes an order's tracking token: an HMAC of its id under the server's key, so the same order always has the same token (a repeated checkout answers it again) and nobody can make one without the key.",
       "params": [
@@ -36167,7 +36537,7 @@
       "name": "describeFulfillmentStatus",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 97,
+      "line": 115,
       "signature": "(lines: readonly { readonly quantity: number; readonly fulfilledQuantity: number }[]): FulfillmentStatus",
       "summary": "Tells how much of an order has shipped, from each line's ordered and shipped units.",
       "params": [
@@ -36189,7 +36559,7 @@
       "name": "describeOrderTotals",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 354,
+      "line": 372,
       "signature": "(order: OrderTotals): OrderTotals",
       "summary": "Reads an order's amounts from its row.",
       "params": [
@@ -36213,7 +36583,7 @@
       "name": "describeRefundedPaymentStatus",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 76,
+      "line": 94,
       "signature": "(total: number, refunded: number): PaymentStatus",
       "summary": "Tells an order's payment status once refunds have paid back an amount.",
       "params": [
@@ -36231,6 +36601,38 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "orders.findOrderIdByTrackingToken",
+      "name": "findOrderIdByTrackingToken",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/service.ts",
+      "line": 788,
+      "signature": "(deps: Pick<OrderDependencies, 'database'>, storeId: string, token: string): Promise<string>",
+      "summary": "Finds the order a tracking token opens, for the checkout's card payment (P5-05): the shopper's link is their only key to the order.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "token",
+          "description": "The token from the order's link."
+        }
+      ],
+      "returns": "The order's id.",
+      "throws": [
+        "OrderError `NOT_FOUND` for a token of no order of this store."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer"
+      ]
     },
     {
       "id": "orders.findStoreOrder",
@@ -36317,7 +36719,7 @@
       "name": "hashTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 344,
+      "line": 362,
       "signature": "(token: string): string",
       "summary": "Takes a tracking token's fingerprint, by which the order is found.",
       "params": [
@@ -36624,7 +37026,7 @@
       "name": "parseCheckoutDetails",
       "module": "orders",
       "file": "packages/core/src/modules/orders/rules.ts",
-      "line": 228,
+      "line": 246,
       "signature": "(input: CheckoutDetailsInput, context: { readonly settings: CheckoutFormSettings; readonly countries: readonly string[] }): CheckoutDetails",
       "summary": "Checks and normalizes the shopper's details: a phone in E.164 (Arabic digits accepted), an email when the store asks for one, the address in one of the store's markets with a governorate where the country has them, and the fields the checkout settings require.",
       "params": [
@@ -36656,6 +37058,36 @@
       ],
       "calledBy": [
         "orders.createOrder"
+      ]
+    },
+    {
+      "id": "orders.readCardOrderForPayment",
+      "name": "readCardOrderForPayment",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/card-payments.ts",
+      "line": 45,
+      "signature": "(tx: TenantTransaction, orderId: string): Promise<CardOrderFacts>",
+      "summary": "Reads a card order, locked for the payment's change.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "The order's payment facts.",
+      "throws": [
+        "OrderError `NOT_FOUND`, or `INVALID_STATE` for an order not paid by card."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "orders.applyCardPaymentToOrder",
+        "payments.readOrderPaymentState",
+        "payments.startOrderPayment"
       ]
     },
     {
@@ -36702,7 +37134,7 @@
       "name": "readOrderByTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 866,
+      "line": 893,
       "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>",
       "summary": "Reads an order for its page (screen 31) by its tracking token: its amounts, address and lines as sold, the transfer's whole details while it waits for its payment, and where its code went while it waits for one.",
       "params": [
@@ -36819,6 +37251,40 @@
       ]
     },
     {
+      "id": "orders.recordCardPaymentFailure",
+      "name": "recordCardPaymentFailure",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/card-payments.ts",
+      "line": 115,
+      "signature": "(tx: TenantTransaction, storeId: string, orderId: string, reason: string): Promise<void>",
+      "summary": "Records a failed card attempt on the order's timeline (declined, or the bank check failed); the order keeps waiting for another card until its time runs out.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "reason",
+          "description": "The provider's code, e.g. `card_declined`."
+        }
+      ],
+      "returns": "Resolves once recorded.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "orders.recordOrderEvent"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "orders.recordOrderEvent",
       "name": "recordOrderEvent",
       "module": "orders",
@@ -36862,12 +37328,15 @@
       "calls": [],
       "calledBy": [
         "orders.addOrderNote",
+        "orders.applyCardPaymentToOrder",
+        "orders.applyOrderRefundResult",
         "orders.applyOrderReturn",
         "orders.confirmOrderWithCode",
         "orders.createOrder",
         "orders.createOrderFulfillment",
         "orders.createOrderRefund",
         "orders.markFulfillmentDelivered",
+        "orders.recordCardPaymentFailure",
         "orders.resolveOrderRefund"
       ]
     },
@@ -37126,7 +37595,7 @@
       "name": "resolveOrderRefund",
       "module": "orders",
       "file": "packages/core/src/modules/orders/refunds.ts",
-      "line": 219,
+      "line": 307,
       "signature": "(client: DatabaseClient, member: OrderMember, target: { readonly storeId: string; readonly orderId: string; readonly refundId: string }, approve: boolean): Promise<StoreOrder>",
       "summary": "Answers a refund awaiting approval: approved, it completes; declined, its units and amount may be paid back again. Only the owner or a member without a refund limit answers.",
       "params": [
@@ -37206,7 +37675,7 @@
       "name": "sendOrderConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 781,
+      "line": 808,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>",
       "summary": "Sends a new cash-on-delivery code for an order waiting for one (screen 148's \"Resend code\" and \"Send by SMS instead\").",
       "params": [
@@ -37305,6 +37774,274 @@
         "admin.describeRefundable",
         "orders.collectStoreOrder",
         "orders.createOrderRefund"
+      ]
+    },
+    {
+      "id": "payments.createPaymentConsumers",
+      "name": "createPaymentConsumers",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/service.ts",
+      "line": 418,
+      "signature": "(deps: PaymentDependencies): OutboxConsumer[]",
+      "summary": "The payments module's event consumer: refunds the orders send to the payment app (`order.refundSubmitted`), and payments that came after their order ended (`payment.refundDue`).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the providers."
+        }
+      ],
+      "returns": "The consumer.",
+      "throws": [],
+      "see": [
+        {
+          "target": "applyOrderRefundResult",
+          "reason": "where each refund ends."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "payments.createPaymentSimulatorKeys",
+      "name": "createPaymentSimulatorKeys",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/simulated-provider.ts",
+      "line": 74,
+      "signature": "(secret: string): {\n  readonly apiKey: string;\n  readonly webhookSecret: string;\n}",
+      "summary": "Derives the simulator's key and webhook secret from the server's secret, so the API (which serves it) and the worker (which refunds) share them without another setting.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "The server's secret (`AUTH_SECRET`)."
+        }
+      ],
+      "returns": "The key and the webhook secret.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.createApiPaymentSetup",
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "payments.createSimulatedPaymentProvider",
+      "name": "createSimulatedPaymentProvider",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/simulated-provider.ts",
+      "line": 93,
+      "signature": "(options: SimulatedPaymentProviderOptions): PaymentProvider",
+      "summary": "Creates the simulator's adapter for one app.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Where the simulator is, the app it plays, and its secrets."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createPaymentSimulatorKeys",
+          "reason": "its secrets."
+        }
+      ],
+      "calls": [
+        "app-sdk.verifyWebhookSignature"
+      ],
+      "calledBy": [
+        "payments.createSimulatedPaymentRegistry"
+      ]
+    },
+    {
+      "id": "payments.createSimulatedPaymentRegistry",
+      "name": "createSimulatedPaymentRegistry",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/simulated-provider.ts",
+      "line": 217,
+      "signature": "(options: Omit<SimulatedPaymentProviderOptions, 'account'>): PaymentProviderRegistry",
+      "summary": "The payment apps' providers while the simulator plays them: Stripe and Tap with fields in the page, PayPal with its own page (P5-06 replaces each with its adapter).",
+      "params": [
+        {
+          "name": "options",
+          "description": "Where the simulator is and its secrets (without the app)."
+        }
+      ],
+      "returns": "The registry.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createSimulatedPaymentProvider",
+          "reason": "each app's adapter."
+        }
+      ],
+      "calls": [
+        "payments.createSimulatedPaymentProvider"
+      ],
+      "calledBy": [
+        "api.createApiPaymentSetup",
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "payments.handlePaymentWebhook",
+      "name": "handlePaymentWebhook",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/service.ts",
+      "line": 267,
+      "signature": "(deps: PaymentDependencies, appId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate' | 'ignored'>",
+      "summary": "Handles a payment app's webhook: checks its signature and time, handles each event once, then reads the payment or refund from the provider and applies that.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the providers."
+        },
+        {
+          "name": "appId",
+          "description": "The app the webhook is addressed to."
+        },
+        {
+          "name": "headers",
+          "description": "The request's headers."
+        },
+        {
+          "name": "body",
+          "description": "The raw body."
+        }
+      ],
+      "returns": "`handled`, `duplicate` (seen before) or `ignored` (not one of ours).",
+      "throws": [
+        "PaymentError `NOT_FOUND` (no such app), `INVALID_SIGNATURE`."
+      ],
+      "see": [
+        {
+          "target": "startOrderPayment",
+          "reason": "the payment it answers."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "payments.isStoreTakingCards",
+      "name": "isStoreTakingCards",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/service.ts",
+      "line": 88,
+      "signature": "(deps: PaymentDependencies, storeId: string): Promise<boolean>",
+      "summary": "Tells whether a store takes cards now: verified, with a payment app whose provider is reachable (the checkout's `isCardPaymentReady`).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the providers."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "True when the card option shows.",
+      "throws": [],
+      "see": [
+        {
+          "target": "startOrderPayment",
+          "reason": "paying."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "payments.readOrderPaymentState",
+      "name": "readOrderPaymentState",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/service.ts",
+      "line": 186,
+      "signature": "(database: DatabaseClient, storeId: string, orderId: string): Promise<OrderPaymentState>",
+      "summary": "Reads an order's card payment for the checkout page: what the server knows, never what the browser says.",
+      "params": [
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "The payment's state.",
+      "throws": [
+        "PaymentError `NOT_FOUND`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "orders.readCardOrderForPayment"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "payments.startOrderPayment",
+      "name": "startOrderPayment",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/service.ts",
+      "line": 112,
+      "signature": "(deps: PaymentDependencies, storeId: string, orderId: string, returnUrl: string, canRunFields: boolean): Promise<PaymentEntry>",
+      "summary": "Starts (or resumes) a card order's payment: the amount comes from the saved order; an attempt still open is resumed with its key, a failed one is followed by a new attempt.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database and the providers."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order (paid by card, waiting for its payment)."
+        },
+        {
+          "name": "returnUrl",
+          "description": "Where the provider sends the shopper back."
+        },
+        {
+          "name": "canRunFields",
+          "description": "Whether the page runs the provider's fields (JavaScript); its page otherwise."
+        }
+      ],
+      "returns": "How the shopper gives their card.",
+      "throws": [
+        "PaymentError `NOT_FOUND`, `INVALID_STATE` (not waiting for a card payment), `UNAVAILABLE` (the store takes no cards now)."
+      ],
+      "see": [
+        {
+          "target": "handlePaymentWebhook",
+          "reason": "the result."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "orders.readCardOrderForPayment"
+      ],
+      "calledBy": [
+        "api.startApiServer"
       ]
     },
     {
@@ -48073,7 +48810,7 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 42,
+      "line": 47,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), the cancellation of orders whose time ran out (P4-06) and the cart reminders (P4-10), and runs until a stop signal.",
       "params": [
@@ -48133,7 +48870,10 @@
         "notifications.readNotificationsConfig",
         "online-store.startStorefrontCachePublisher",
         "orders.createOrderKeys",
-        "orders.startOrderExpiryChecker"
+        "orders.startOrderExpiryChecker",
+        "payments.createPaymentConsumers",
+        "payments.createPaymentSimulatorKeys",
+        "payments.createSimulatedPaymentRegistry"
       ],
       "calledBy": []
     }
@@ -48152,6 +48892,7 @@
       "ui"
     ],
     "api": [
+      "app-sdk",
       "audit",
       "cart",
       "config",
@@ -48168,11 +48909,13 @@
       "notifications",
       "online-store",
       "orders",
+      "payments",
       "permissions",
       "platform",
       "team",
       "verification"
     ],
+    "app-sdk": [],
     "apps": [
       "core",
       "db",
@@ -48339,6 +49082,11 @@
       "stores",
       "verification"
     ],
+    "payments": [
+      "app-sdk",
+      "db",
+      "orders"
+    ],
     "permissions": [
       "accounts",
       "core",
@@ -48406,7 +49154,8 @@
       "messages",
       "notifications",
       "online-store",
-      "orders"
+      "orders",
+      "payments"
     ]
   }
 }

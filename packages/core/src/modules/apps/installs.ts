@@ -117,6 +117,31 @@ export async function listStoreApps(
 }
 
 /**
+ * Lists the apps installed in a store, in its own context (the checkout's read, P5-05):
+ * those whose access the owner approved.
+ *
+ * @param tx - The store's transaction.
+ * @param category - Only the apps of this category.
+ * @returns The installed apps' ids, in the catalog's order.
+ * @see listStoreApps - the merchant's read.
+ */
+export async function listApprovedStoreAppIds(
+  tx: TenantTransaction,
+  category: AppListing['category'],
+): Promise<string[]> {
+  const rows = await tx.select().from(storeApps);
+  return APP_CATALOG.filter(
+    (listing) =>
+      listing.category === category &&
+      rows.some(
+        (row) =>
+          row.appId === listing.id &&
+          listMissingAppAccess(listing.access, row.grantedAccess).length === 0,
+      ),
+  ).map((listing) => listing.id);
+}
+
+/**
  * Installs an app in the store on one of its plans, approving what it asks for now
  * (screen 25's dialog).
  *

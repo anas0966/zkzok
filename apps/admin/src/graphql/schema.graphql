@@ -1516,8 +1516,11 @@ enum OrderEventKind {
   fulfilled
   markedPaid
   note
+  paidByCard
+  paymentFailed
   placed
   refundDeclined
+  refundFailed
   refundRequested
   refunded
   returnApproved
@@ -1720,6 +1723,7 @@ type OrderTotals {
 
 enum PaymentMethod {
   bank_transfer
+  card
   cod
 }
 
@@ -2229,12 +2233,15 @@ enum RedirectSource {
 enum RefundMethod {
   bank_transfer
   cash
+  original_payment
 }
 
 enum RefundStatus {
   completed
   declined
+  failed
   pending_approval
+  processing
 }
 
 """A return in the store’s list (screen 59)."""

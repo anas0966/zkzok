@@ -14,6 +14,7 @@
   "dependencies": {
     "@fastify/cors": "11.4.3",
     "@fastify/helmet": "13.2.1",
+    "@zkzok/app-sdk": "workspace:*",
     "@zkzok/config": "workspace:*",
     "@zkzok/core": "workspace:*",
     "@zkzok/db": "workspace:*",

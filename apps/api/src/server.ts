@@ -13,6 +13,11 @@ import { registerCheckoutRoutes, type CheckoutRoutesDependencies } from './check
 import type { ApiConfig } from './config.ts';
 import { registerGraphqlRoute, type GraphqlRouteDependencies } from './graphql-route.ts';
 import {
+  registerPaymentSimulatorRoutes,
+  type PaymentSimulatorDependencies,
+} from './payment-simulator.ts';
+import { registerPaymentWebhookRoutes, type PaymentWebhookDependencies } from './payment-routes.ts';
+import {
   registerPlatformGraphqlRoute,
   type PlatformGraphqlRouteDependencies,
 } from './platform-graphql-route.ts';
@@ -47,6 +52,10 @@ export interface ServerDependencies {
   readonly identity?: AuthRoutesDependencies;
   /** The admin GraphQL API; omitted in tests that only need health. */
   readonly graphql?: GraphqlRouteDependencies;
+  /** The payment apps' webhooks (P5-05). */
+  readonly paymentWebhooks?: PaymentWebhookDependencies;
+  /** The payment simulator (P5-05); only with `PAYMENT_SIMULATOR`. */
+  readonly paymentSimulator?: PaymentSimulatorDependencies;
   /** The platform admin's GraphQL API (P5-04); only with `PLATFORM_URL`. */
   readonly platformGraphql?: PlatformGraphqlRouteDependencies;
   /** The storefront Worker's internal routes (P3-03); omitted without a token. */
@@ -71,6 +80,8 @@ export interface ServerDependencies {
  * @see registerAuthRoutes - the identity routes.
  * @see registerGraphqlRoute - the admin GraphQL API.
  * @see registerPlatformGraphqlRoute - the platform admin's GraphQL API.
+ * @see registerPaymentWebhookRoutes - the payment apps' webhooks.
+ * @see registerPaymentSimulatorRoutes - the payment simulator.
  * @see registerStorefrontRoutes - the storefront's internal routes.
  * @see registerCheckoutRoutes - the checkout's routes.
  * @see registerIdentityCheckRoutes - the identity simulator's page.
@@ -82,6 +93,8 @@ export function buildServer({
   identity,
   graphql,
   platformGraphql,
+  paymentWebhooks,
+  paymentSimulator,
   storefront,
   checkout,
   identityChecks,
@@ -128,6 +141,10 @@ export function buildServer({
   if (identity) registerAuthRoutes(app, identity);
   if (graphql) registerGraphqlRoute(app, graphql);
   if (platformGraphql) registerPlatformGraphqlRoute(app, platformGraphql);
+  if (paymentWebhooks) registerPaymentWebhookRoutes(app, paymentWebhooks);
+  if (paymentSimulator && config.PAYMENT_SIMULATOR) {
+    registerPaymentSimulatorRoutes(app, paymentSimulator);
+  }
   if (storefront) registerStorefrontRoutes(app, storefront);
   if (checkout) registerCheckoutRoutes(app, checkout);
   if (identityChecks && config.IDENTITY_SIMULATOR) registerIdentityCheckRoutes(app, identityChecks);

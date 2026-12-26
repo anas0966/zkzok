@@ -1,0 +1,15 @@
+{
+  "name": "@zkzok/app-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The contracts apps implement (ADR-0030): a payment provider's operations and its signed webhooks. Shipping comes with P5-08.",
+  "exports": {
+    "./payments": "./src/payments.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "lint": "eslint ."
+  }
+}

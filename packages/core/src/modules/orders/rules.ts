@@ -21,7 +21,7 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 /** How an order is paid (card apps join in phase 5). */
-export const PAYMENT_METHODS = ['cod', 'bank_transfer'] as const;
+export const PAYMENT_METHODS = ['cod', 'bank_transfer', 'card'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 /** What an order's timeline records (P4-06). */
@@ -42,6 +42,9 @@ export const ORDER_EVENT_KINDS = [
   'refundRequested',
   'refunded',
   'refundDeclined',
+  'paidByCard',
+  'paymentFailed',
+  'refundFailed',
 ] as const;
 export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
 
@@ -53,12 +56,27 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const RETURN_STATUSES = ['requested', 'approved', 'declined', 'received', 'closed'] as const;
 export type ReturnStatus = (typeof RETURN_STATUSES)[number];
 
-/** A refund: done, or awaiting a member without a refund limit (owner's decision, P4-07b). */
-export const REFUND_STATUSES = ['pending_approval', 'completed', 'declined'] as const;
+/**
+ * A refund: done, or awaiting a member without a refund limit (owner's decision, P4-07b);
+ * one sent to the payment app is `processing` until the provider settles it (P5-05).
+ */
+export const REFUND_STATUSES = [
+  'pending_approval',
+  'processing',
+  'completed',
+  'declined',
+  'failed',
+] as const;
 export type RefundStatus = (typeof REFUND_STATUSES)[number];
 
-/** How a refund is paid back: recorded, not sent (no online payments yet). */
-export const REFUND_METHODS = ['bank_transfer', 'cash'] as const;
+/**
+ * How a refund is paid back: recorded by the merchant (transfer, cash), or sent back to the
+ * card through the payment app that took it (P5-05).
+ */
+export const REFUND_METHODS = ['bank_transfer', 'cash', 'original_payment'] as const;
+
+/** How long a card order holds its stock waiting for its payment (owner's decision, P5-05). */
+export const CARD_PAYMENT_HOLD_MINUTES = 30;
 export type RefundMethod = (typeof REFUND_METHODS)[number];
 
 /** The longest return or refund reason. */

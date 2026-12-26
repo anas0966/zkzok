@@ -603,6 +603,20 @@
       "when": 1798254385512,
       "tag": "0085_platform_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798281226194,
+      "tag": "0086_card_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798281404119,
+      "tag": "0087_payment_attempts",
+      "breakpoints": true
     }
   ]
 }

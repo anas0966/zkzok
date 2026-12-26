@@ -286,5 +286,12 @@
   "abandoned.dialog.delayHours": "{hours, plural, one {# hour} other {# hours}}",
   "abandoned.dialog.messages": "Edit the reminder’s text",
   "abandoned.dialog.cancel": "Cancel",
-  "abandoned.dialog.save": "Save"
+  "abandoned.dialog.save": "Save",
+  "orders.method.card": "Card",
+  "orders.event.paidByCard": "Paid by card through the payment app",
+  "orders.event.paymentFailed": "A card payment did not go through",
+  "orders.event.refundFailed": "The payment app could not refund",
+  "refund.method.original_payment": "Original payment (card)",
+  "refundStatus.processing": "Processing",
+  "refundStatus.failed": "Failed"
 }

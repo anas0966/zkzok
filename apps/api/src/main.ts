@@ -61,7 +61,15 @@ import {
 } from '@zkzok/core/customers';
 import { readMediaConfig } from '@zkzok/core/media';
 import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
+import { createApiPaymentSetup } from './payment-setup.ts';
 import { buildServer } from './server.ts';
+import { findOrderIdByTrackingToken } from '@zkzok/core/orders';
+import {
+  handlePaymentWebhook,
+  isStoreTakingCards,
+  readOrderPaymentState,
+  startOrderPayment,
+} from '@zkzok/core/payments';
 import { checkValkeyConnection, closeValkeyClient, createValkeyClient } from './valkey.ts';
 
 /**
@@ -129,11 +137,15 @@ export async function startApiServer(
   };
   // The checkout's orders (P4-05): codes go by WhatsApp then SMS (the local inbox in
   // development), the transfer's IBAN is opened for its order's page only.
+  // Card payments through the payment apps (P5-05): the simulator plays them while
+  // PAYMENT_SIMULATOR is on.
+  const paymentSetup = createApiPaymentSetup(config, database, valkey);
   const orderDependencies = {
     ...onlineStore,
     cipher,
     channels: createNotificationChannels(readNotificationsConfig(environment), mailer),
     ...createOrderKeys(config.AUTH_SECRET),
+    isCardPaymentReady: (storeId: string) => isStoreTakingCards(paymentSetup.payments, storeId),
   };
   const app = buildServer({
     config,
@@ -142,6 +154,10 @@ export async function startApiServer(
       valkey: () => checkValkeyConnection(valkey),
     },
     identityChecks: { database },
+    paymentWebhooks: {
+      handleWebhook: (...args) => handlePaymentWebhook(paymentSetup.payments, ...args),
+    },
+    ...(paymentSetup.simulator ? { paymentSimulator: paymentSetup.simulator } : {}),
     identity: {
       auth,
       appUrl: config.APP_URL,
@@ -213,6 +229,22 @@ export async function startApiServer(
                 ),
               restoreCartFromReminder: (...args) => restoreCartFromReminder(database, ...args),
               applyCartReminderOptOut: (...args) => applyCartReminderOptOut(database, ...args),
+            },
+            payments: {
+              startPayment: async (storeId, token, returnUrl, canRunFields) =>
+                startOrderPayment(
+                  paymentSetup.payments,
+                  storeId,
+                  await findOrderIdByTrackingToken(orderDependencies, storeId, token),
+                  returnUrl,
+                  canRunFields,
+                ),
+              readPayment: async (storeId, token) =>
+                readOrderPaymentState(
+                  database,
+                  storeId,
+                  await findOrderIdByTrackingToken(orderDependencies, storeId, token),
+                ),
             },
             orders: {
               calculateCheckoutQuote: (...args) =>
