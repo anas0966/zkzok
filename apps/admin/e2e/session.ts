@@ -28,6 +28,8 @@ import notificationsEn from '../messages/notifications/en.json' with { type: 'js
 import customersEn from '../messages/customers/en.json' with { type: 'json' };
 import salesAr from '../messages/sales/ar.json' with { type: 'json' };
 import salesEn from '../messages/sales/en.json' with { type: 'json' };
+import verificationAr from '../messages/verification/ar.json' with { type: 'json' };
+import verificationEn from '../messages/verification/en.json' with { type: 'json' };
 import productsAr from '../messages/products/ar.json' with { type: 'json' };
 import productsEn from '../messages/products/en.json' with { type: 'json' };
 
@@ -42,6 +44,7 @@ export const TEXT = {
     ...onlineStoreAr,
     ...domainsAr,
     ...salesAr,
+    ...verificationAr,
     ...ordersAr,
     ...customersAr,
     ...notificationsAr,
@@ -56,6 +59,7 @@ export const TEXT = {
     ...onlineStoreEn,
     ...domainsEn,
     ...salesEn,
+    ...verificationEn,
     ...ordersEn,
     ...customersEn,
     ...notificationsEn,

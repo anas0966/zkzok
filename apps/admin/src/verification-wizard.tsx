@@ -671,7 +671,7 @@ function ReviewStep({ storeId, record }: WizardStepProps): React.JSX.Element {
             params={{ storeId, step }}
             aria-label={t('verification.review.edit', { section: t(`verification.step.${step}`) })}
           >
-            {t('verification.bank.change')}
+            {t('verification.review.editShort')}
           </Link>
         </Button>
       </CardHeader>

@@ -269,6 +269,11 @@ function IdentityCheckPanel({
           >
             {t('verification.owners.phone.copy')}
           </Button>
+          <Button variant="outline" icon="ext" asChild>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              {t('verification.owners.phone.open')}
+            </a>
+          </Button>
           <Button variant="ghost" icon="refresh" onClick={() => void onRefresh()}>
             {t('verification.owners.phone.refresh')}
           </Button>
