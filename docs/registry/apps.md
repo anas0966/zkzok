@@ -21,7 +21,7 @@ addStoreApp(client: DatabaseClient, userId: string, storeId: string, appId: stri
 - **Returns:** The installation.
 - **Throws:** AppError `NOT_FOUND` (app), `VALIDATION` (plan), `ALREADY_INSTALLED`, `FORBIDDEN`, `ARCHIVED`, `VERIFICATION_REQUIRED` (a payments app before the business is verified).
 - **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.isStoreVerified`](verification.md#isstoreverified)
-- **Called by:** [`apps.registerAppsGraphql`](apps.md#registerappsgraphql)
+- **Called by:** [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`core.enableTestCardPayments`](core.md#enabletestcardpayments)
 
 ### `approveStoreAppAccess`
 

@@ -2,7 +2,7 @@
 
 # Module `api`
 
-32 functions · calls into: app-sdk, audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, team, verification
+33 functions · calls into: app-sdk, audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, team, verification
 
 ### `addFormBodyParser`
 
@@ -188,6 +188,21 @@ ensureValkeyConnected(client: Valkey): Promise<void>
 - **Calls:** —
 - **Called by:** [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createApiPaymentSetup`](api.md#createapipaymentsetup)
 - **See:** `checkValkeyConnection` — and `consumeRateLimit` build on it.
+
+### `formatSimulatorAmount`
+
+Formats an amount in minor units in its currency's own decimals (3 for the dinar, 2 for the dollar), as a provider's page shows it.
+
+```ts
+formatSimulatorAmount(amount: number, currency: string): string
+```
+
+- **File:** `apps/api/src/payment-simulator.ts:147`
+- **Param `amount`:** The amount in minor units.
+- **Param `currency`:** The ISO currency.
+- **Returns:** The amount, e.g. `JOD 52.000`.
+- **Calls:** —
+- **Called by:** —
 
 ### `isCardExpiryValid`
 
@@ -390,7 +405,7 @@ Registers the simulator's routes under `/payment-simulator`.
 registerPaymentSimulatorRoutes(app: FastifyInstance, deps: PaymentSimulatorDependencies): void
 ```
 
-- **File:** `apps/api/src/payment-simulator.ts:208`
+- **File:** `apps/api/src/payment-simulator.ts:226`
 - **Param `app`:** The Fastify instance.
 - **Param `deps`:** Its store, key, webhook secret and webhook sender.
 - **Returns:** Nothing; the routes are added to `app`.

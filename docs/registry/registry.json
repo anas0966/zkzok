@@ -15038,6 +15038,30 @@
       ]
     },
     {
+      "id": "api.formatSimulatorAmount",
+      "name": "formatSimulatorAmount",
+      "module": "api",
+      "file": "apps/api/src/payment-simulator.ts",
+      "line": 147,
+      "signature": "(amount: number, currency: string): string",
+      "summary": "Formats an amount in minor units in its currency's own decimals (3 for the dinar, 2 for the dollar), as a provider's page shows it.",
+      "params": [
+        {
+          "name": "amount",
+          "description": "The amount in minor units."
+        },
+        {
+          "name": "currency",
+          "description": "The ISO currency."
+        }
+      ],
+      "returns": "The amount, e.g. `JOD 52.000`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "api.isCardExpiryValid",
       "name": "isCardExpiryValid",
       "module": "api",
@@ -15437,7 +15461,7 @@
       "name": "registerPaymentSimulatorRoutes",
       "module": "api",
       "file": "apps/api/src/payment-simulator.ts",
-      "line": 208,
+      "line": 226,
       "signature": "(app: FastifyInstance, deps: PaymentSimulatorDependencies): void",
       "summary": "Registers the simulator's routes under `/payment-simulator`.",
       "params": [
@@ -15910,7 +15934,8 @@
         "verification.isStoreVerified"
       ],
       "calledBy": [
-        "apps.registerAppsGraphql"
+        "apps.registerAppsGraphql",
+        "core.enableTestCardPayments"
       ]
     },
     {
@@ -21238,6 +21263,42 @@
       "calledBy": []
     },
     {
+      "id": "core.enableTestCardPayments",
+      "name": "enableTestCardPayments",
+      "module": "core",
+      "file": "packages/core/src/testing/verification.ts",
+      "line": 168,
+      "signature": "(database: DatabaseClient, owner: string, storeId: string): Promise<void>",
+      "summary": "Lets a store take cards in tests (P5-05): verified at once, with Stripe installed (the payment simulator stands in for it while `PAYMENT_SIMULATOR` is on).",
+      "params": [
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "owner",
+          "description": "The store's owner."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Resolves once the store takes cards.",
+      "throws": [],
+      "see": [
+        {
+          "target": "markTestStoreVerified",
+          "reason": "the verification."
+        }
+      ],
+      "calls": [
+        "apps.addStoreApp",
+        "core.markTestStoreVerified"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "core.isUniqueViolation",
       "name": "isUniqueViolation",
       "module": "core",
@@ -21291,6 +21352,39 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "core.markTestStoreVerified",
+      "name": "markTestStoreVerified",
+      "module": "core",
+      "file": "packages/core/src/testing/verification.ts",
+      "line": 143,
+      "signature": "(database: DatabaseClient, storeId: string): Promise<void>",
+      "summary": "Marks a store's business verified at once, as the platform's review would (P5-04): for tests that need a store taking cards (P5-05), not the verification itself.",
+      "params": [
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Resolves once verified.",
+      "throws": [],
+      "see": [
+        {
+          "target": "saveTestVerification",
+          "reason": "the whole verification, as a merchant fills it."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "core.enableTestCardPayments"
+      ]
     },
     {
       "id": "core.parseServiceInput",
@@ -21629,7 +21723,7 @@
       "name": "saveTestVerification",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 93,
+      "line": 96,
       "signature": "(deps: TestVerificationDependencies, owner: string, storeId: string): Promise<void>",
       "summary": "Fills every step of a company's verification, ready to submit: the business, a director whose identity check passed, the four documents, and the bank account.",
       "params": [
@@ -21711,7 +21805,7 @@
       "name": "uploadTestVerificationDocument",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 65,
+      "line": 68,
       "signature": "(deps: Pick<TestVerificationDependencies, 'database' | 'storage' | 'upload'>, owner: string, storeId: string, kind: DocumentKind, bytes: Uint8Array<ArrayBuffer> = TEST_VERIFICATION_PDF): Promise<VerificationDocumentRecord>",
       "summary": "Uploads one document with its form and confirms it.",
       "params": [
@@ -23494,6 +23588,7 @@
         "checkout.saveStoreTaxRegion",
         "checkout.saveStoreTaxSettings",
         "core.createJobActivities",
+        "core.markTestStoreVerified",
         "customers.confirmCustomerSignIn",
         "customers.findStoreCustomer",
         "customers.listStoreCustomers",

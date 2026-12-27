@@ -1,11 +1,13 @@
 /**
  * A filled business verification for tests (P5-03a, P5-04): the business, a verified owner,
  * the four documents of a company, and the bank account, through the services as a merchant
- * would. Shared by the core tests and the platform admin's end-to-end test.
+ * would, or marked verified at once for a store that takes cards (P5-05). Shared by the core
+ * tests and the end-to-end tests.
  * @module core
  */
-import type { DatabaseClient } from '@zkzok/db';
+import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
 import type { FieldCipher } from '../field-cipher.ts';
+import { addStoreApp } from '../modules/apps/index.ts';
 import { saveStorePaymentSettings } from '../modules/checkout/index.ts';
 import type { MediaStorage, UploadForm } from '../modules/media/index.ts';
 import {
@@ -17,6 +19,7 @@ import {
   saveVerificationBusiness,
   saveVerificationOwner,
   startOwnerIdentityCheck,
+  storeVerifications,
   type DocumentKind,
   type IdentityVerifier,
   type VerificationDocumentRecord,
@@ -126,4 +129,47 @@ export async function saveTestVerification(
       iban: 'JO94 CBJO 0010 0000 0000 0131 0003 02',
     },
   });
+}
+
+/**
+ * Marks a store's business verified at once, as the platform's review would (P5-04): for tests
+ * that need a store taking cards (P5-05), not the verification itself.
+ *
+ * @param database - The database client.
+ * @param storeId - The store.
+ * @returns Resolves once verified.
+ * @see saveTestVerification - the whole verification, as a merchant fills it.
+ */
+export async function markTestStoreVerified(
+  database: DatabaseClient,
+  storeId: string,
+): Promise<void> {
+  await runInTenantContext(database, { storeId }, (tx) =>
+    tx
+      .insert(storeVerifications)
+      .values({ storeId, status: 'verified', verifiedAt: new Date() })
+      .onConflictDoUpdate({
+        target: storeVerifications.storeId,
+        set: { status: 'verified', verifiedAt: new Date() },
+      }),
+  );
+}
+
+/**
+ * Lets a store take cards in tests (P5-05): verified at once, with Stripe installed (the
+ * payment simulator stands in for it while `PAYMENT_SIMULATOR` is on).
+ *
+ * @param database - The database client.
+ * @param owner - The store's owner.
+ * @param storeId - The store.
+ * @returns Resolves once the store takes cards.
+ * @see markTestStoreVerified - the verification.
+ */
+export async function enableTestCardPayments(
+  database: DatabaseClient,
+  owner: string,
+  storeId: string,
+): Promise<void> {
+  await markTestStoreVerified(database, storeId);
+  await addStoreApp(database, owner, storeId, 'stripe', 'free');
 }

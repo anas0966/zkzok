@@ -1,10 +1,12 @@
 /**
  * The store in a browser for the end-to-end tests (P3-04a, P4-05): every request to a seeded
  * store's host goes to the local Worker with that host, and a form's redirects are followed
- * with their cookies.
+ * with their cookies; the checkout's form filled as a shopper would (P5-05: shared by the
+ * checkout's tests).
  * @module storefront
  */
-import type { APIResponse, Page, Route } from '@playwright/test';
+import { randomInt } from 'node:crypto';
+import { expect, type APIResponse, type Page, type Route } from '@playwright/test';
 import { collectPolicyViolations } from '@zkzok/testing';
 import themeAr from '../themes/default/locales/ar.json' with { type: 'json' };
 import themeEn from '../themes/default/locales/en.json' with { type: 'json' };
@@ -121,4 +123,61 @@ export async function openStore(page: Page, host: string): Promise<() => Promise
     }
   });
   return collectPolicyViolations(page);
+}
+
+/**
+ * Makes a Jordanian mobile number of its own, so the local inbox holds only this test's code.
+ *
+ * @returns The number's digits after `+962`.
+ */
+export function createTestPhone(): string {
+  return `79${String(randomInt(0, 10_000_000)).padStart(7, '0')}`;
+}
+
+/**
+ * Fills the checkout's delivery fields (the governorate first: choosing it prices again).
+ *
+ * @param page - The checkout page.
+ * @param phone - The number after `+962`.
+ * @param island - Whether the page runs its island (JavaScript on).
+ * @returns Resolves once filled.
+ */
+export async function fillCheckoutForm(page: Page, phone: string, island: boolean): Promise<void> {
+  // With JavaScript the island prices the governorate at once: the page loads again. It must
+  // be listening first: a phone may still be loading its script.
+  if (island) await page.waitForFunction(() => customElements.get('checkout-form') !== undefined);
+  await Promise.all([
+    island ? page.waitForEvent('framenavigated') : Promise.resolve(),
+    page.locator('#checkout-region').selectOption('JO-AM'),
+  ]);
+  await page.waitForLoadState('load');
+  await expect(page.locator('#checkout-region')).toHaveValue('JO-AM');
+  await page.locator('#checkout-email').fill('ahmad@example.com');
+  await page.locator('#checkout-first-name').fill('Ahmad');
+  await page.locator('#checkout-last-name').fill('Saleh');
+  await page.locator('#checkout-address1').fill('Rainbow St 12');
+  await page.locator('#checkout-city').fill('Amman');
+  await page.locator('#checkout-phone').fill(`+962 ${phone}`);
+}
+
+/** The payment simulator's test host (playwright.config.ts gives it to the API, P5-05). */
+const PAYMENT_HOST = 'payments.zkzok.test';
+
+/**
+ * Lets the page reach the payment simulator's pages (P5-05) at its test host, sent to the API
+ * as a DNS record would send it; its redirects back to the store reach the browser as they are.
+ *
+ * @param page - The test page.
+ * @returns Resolves once routed.
+ */
+export async function openPaymentSimulator(page: Page): Promise<void> {
+  await page.route(`http://${PAYMENT_HOST}/**`, async (route) => {
+    const request = route.request();
+    const target = new URL(request.url());
+    const response = await route.fetch({
+      url: `http://127.0.0.1:3000${target.pathname}${target.search}`,
+      maxRedirects: 0,
+    });
+    await route.fulfill({ response });
+  });
 }

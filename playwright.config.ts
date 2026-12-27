@@ -59,7 +59,15 @@ export default defineConfig({
       url: 'http://127.0.0.1:3000/health/live',
       reuseExistingServer: !isCi,
       timeout: 60_000,
-      env: { LOG_LEVEL: 'warn', TRUST_PROXY: '127.0.0.1', AUTH_CHECK_LEAKED_PASSWORDS: 'false' },
+      // The payment simulator's pages as the browser reaches them (P5-05): a test host the tests
+      // route to the API, as the store's own host is (Chromium refuses frames from a public
+      // page to a loopback address).
+      env: {
+        LOG_LEVEL: 'warn',
+        TRUST_PROXY: '127.0.0.1',
+        AUTH_CHECK_LEAKED_PASSWORDS: 'false',
+        PAYMENT_SIMULATOR_URL: 'http://payments.zkzok.test/payment-simulator',
+      },
     },
     {
       // The background worker (P2-09): runs the jobs the API starts, such as a product import

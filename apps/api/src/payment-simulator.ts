@@ -137,6 +137,24 @@ button.link{background:none;color:#111;text-decoration:underline}</style></head>
 }
 
 /**
+ * Formats an amount in minor units in its currency's own decimals (3 for the dinar, 2 for the
+ * dollar), as a provider's page shows it.
+ *
+ * @param amount - The amount in minor units.
+ * @param currency - The ISO currency.
+ * @returns The amount, e.g. `JOD 52.000`.
+ */
+export function formatSimulatorAmount(amount: number, currency: string): string {
+  const format = new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'code',
+  });
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
+  return format.format(amount / 10 ** digits);
+}
+
+/**
  * Renders the card form.
  *
  * @param payment - The payment.
@@ -152,7 +170,7 @@ ${error ? `<p class="error" role="alert">${encodeHtmlEntities(error)}</p>` : ''}
 <div class="row"><div><label for="expiry">MM / YY</label><input id="expiry" name="expiry" autocomplete="cc-exp" required></div>
 <div><label for="cvc">Security code</label><input id="cvc" name="cvc" inputmode="numeric" autocomplete="cc-csc" required></div></div>
 <label for="name">Name on card</label><input id="name" name="name" autocomplete="cc-name">
-<button type="submit">Pay ${encodeHtmlEntities(payment.currency)} ${String(payment.amount / 100)}</button>
+<button type="submit">Pay ${encodeHtmlEntities(formatSimulatorAmount(payment.amount, payment.currency))}</button>
 </form>`;
 }
 

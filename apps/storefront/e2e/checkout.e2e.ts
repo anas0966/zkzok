@@ -4,52 +4,16 @@
  * the code on (local) WhatsApp and confirms the order; without JavaScript, another pays by
  * transfer and sees the whole IBAN. axe passes on each page and the page policy holds.
  */
-import { randomInt } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix, waitForEmail } from '@zkzok/testing';
 import { seedCheckoutStore, type SeededStore } from './seed-store.ts';
-import { THEME_TEXT, openStore } from './store-browser.ts';
+import { THEME_TEXT, createTestPhone, fillCheckoutForm, openStore } from './store-browser.ts';
 
 let store: SeededStore;
 
 test.beforeAll(async () => {
   store = await seedCheckoutStore();
 });
-
-/**
- * Makes a Jordanian mobile number of its own, so the local inbox holds only this test's code.
- *
- * @returns The number's digits after `+962`.
- */
-function createTestPhone(): string {
-  return `79${String(randomInt(0, 10_000_000)).padStart(7, '0')}`;
-}
-
-/**
- * Fills the checkout's delivery fields (the governorate first: choosing it prices again).
- *
- * @param page - The checkout page.
- * @param phone - The number after `+962`.
- * @param island - Whether the page runs its island (JavaScript on).
- * @returns Resolves once filled.
- */
-async function fillCheckoutForm(page: Page, phone: string, island: boolean): Promise<void> {
-  // With JavaScript the island prices the governorate at once: the page loads again. It must
-  // be listening first: a phone may still be loading its script.
-  if (island) await page.waitForFunction(() => customElements.get('checkout-form') !== undefined);
-  await Promise.all([
-    island ? page.waitForEvent('framenavigated') : Promise.resolve(),
-    page.locator('#checkout-region').selectOption('JO-AM'),
-  ]);
-  await page.waitForLoadState('load');
-  await expect(page.locator('#checkout-region')).toHaveValue('JO-AM');
-  await page.locator('#checkout-email').fill('ahmad@example.com');
-  await page.locator('#checkout-first-name').fill('Ahmad');
-  await page.locator('#checkout-last-name').fill('Saleh');
-  await page.locator('#checkout-address1').fill('Rainbow St 12');
-  await page.locator('#checkout-city').fill('Amman');
-  await page.locator('#checkout-phone').fill(`+962 ${phone}`);
-}
 
 test('checks out with cash on delivery and confirms the order with its WhatsApp code', async ({
   page,

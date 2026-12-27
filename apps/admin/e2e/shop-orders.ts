@@ -52,7 +52,7 @@ export async function prepareStoreSales(page: Page, storeId: string): Promise<vo
 /** The shopper's details an e2e order or checkout uses. */
 interface E2eShopper {
   readonly firstName: string;
-  readonly paymentMethod: 'cod' | 'bank_transfer';
+  readonly paymentMethod: 'cod' | 'bank_transfer' | 'card';
   readonly email?: string;
 }
 
@@ -103,14 +103,14 @@ export async function startShopperCart(
  * @param storeId - The store.
  * @param cartToken - The cart's token.
  * @param shopper - The customer's name, way to pay and email.
- * @returns The order's number.
+ * @returns The order's number and its tracking token (the shopper's key to its page).
  */
-export async function placeCartOrder(
+export async function submitCartOrder(
   page: Page,
   storeId: string,
   cartToken: string,
   shopper: E2eShopper,
-): Promise<number> {
+): Promise<{ readonly number: number; readonly trackingToken: string }> {
   const base = `${API_URL}/checkout/v1/stores/${storeId}`;
   const headers = buildShopperHeaders(cartToken);
   const quote = await page.request.get(`${base}/checkout?country=JO&region=JO-AM&locale=en`, {
@@ -135,7 +135,74 @@ export async function placeCartOrder(
     },
   });
   expect(placed.status()).toBe(201);
-  return ((await placed.json()) as { number: number }).number;
+  return (await placed.json()) as { number: number; trackingToken: string };
+}
+
+/**
+ * Places the order of a cart and gives its number.
+ *
+ * @param page - Any page (for its request context).
+ * @param storeId - The store.
+ * @param cartToken - The cart's token.
+ * @param shopper - The customer's name, way to pay and email.
+ * @returns The order's number.
+ * @see submitCartOrder - the order.
+ */
+export async function placeCartOrder(
+  page: Page,
+  storeId: string,
+  cartToken: string,
+  shopper: E2eShopper,
+): Promise<number> {
+  return (await submitCartOrder(page, storeId, cartToken, shopper)).number;
+}
+
+/**
+ * Places a card order and pays it as a shopper would on the payment app's page (P5-05): the
+ * payment simulator's test card that goes through. Resolves once the order is paid, which
+ * only the app's signed webhook makes it.
+ *
+ * @param page - Any page (for its request context).
+ * @param storeId - The store (taking cards).
+ * @param variantId - The variant sold.
+ * @returns The order's number.
+ */
+export async function placePaidCardOrder(
+  page: Page,
+  storeId: string,
+  variantId: string,
+): Promise<number> {
+  const cartToken = await startShopperCart(page, storeId, variantId);
+  const order = await submitCartOrder(page, storeId, cartToken, {
+    firstName: 'Ahmad',
+    paymentMethod: 'card',
+  });
+  const headers = { ...buildShopperHeaders(), 'x-order-token': order.trackingToken };
+  const base = `${API_URL}/checkout/v1/stores/${storeId}/order/payment`;
+  const started = await page.request.post(base, {
+    headers,
+    // eslint-disable-next-line id-denylist -- Playwright's request option name.
+    data: { returnUrl: 'http://shop.example/orders/back', fields: false },
+  });
+  const { url } = (await started.json()) as { url: string };
+  const target = new URL(url);
+  // The app's page, as its form posts it (the simulator reachable at the API here).
+  await page.request.post(`${API_URL}${target.pathname}${target.search}`, {
+    form: {
+      secret: target.searchParams.get('secret') ?? '',
+      number: '4242424242424242',
+      expiry: '12 / 39',
+      cvc: '123',
+    },
+    maxRedirects: 0,
+  });
+  await expect
+    .poll(async () => {
+      const state = await page.request.get(base, { headers });
+      return ((await state.json()) as { paid: boolean }).paid;
+    })
+    .toBe(true);
+  return order.number;
 }
 
 /**

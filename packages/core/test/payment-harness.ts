@@ -8,10 +8,8 @@ import {
   type ProviderPayment,
   type ProviderRefund,
 } from '@zkzok/app-sdk/payments';
-import { runInTenantContext } from '@zkzok/db';
-import { addStoreApp } from '../src/modules/apps/index.ts';
 import type { PaymentDependencies } from '../src/modules/payments/index.ts';
-import { storeVerifications } from '../src/modules/verification/index.ts';
+import { enableTestCardPayments } from '../src/testing/verification.ts';
 import { createOrderShop, type OrderShop } from './order-harness.ts';
 import { client } from './store-harness.ts';
 
@@ -179,31 +177,12 @@ export function createPaymentDeps(provider: PaymentProvider): PaymentDependencie
 }
 
 /**
- * Marks a store's business verified, as the platform's review would (P5-04).
- *
- * @param storeId - The store.
- * @returns Resolves once verified.
- */
-export async function markStoreVerifiedForTest(storeId: string): Promise<void> {
-  await runInTenantContext(client, { storeId }, (tx) =>
-    tx
-      .insert(storeVerifications)
-      .values({ storeId, status: 'verified', verifiedAt: new Date() })
-      .onConflictDoUpdate({
-        target: storeVerifications.storeId,
-        set: { status: 'verified', verifiedAt: new Date() },
-      }),
-  );
-}
-
-/**
  * A shop that takes cards: verified, with Stripe installed.
  *
  * @returns The shop.
  */
 export async function createCardShop(): Promise<OrderShop> {
   const shop = await createOrderShop();
-  await markStoreVerifiedForTest(shop.storeId);
-  await addStoreApp(client, shop.owner, shop.storeId, 'stripe', 'free');
+  await enableTestCardPayments(client, shop.owner, shop.storeId);
   return shop;
 }

@@ -2,7 +2,7 @@
 
 # Module `core`
 
-26 functions · calls into: accounts, apps, cart, catalog, checkout, config, customers, db, domains, imports, inventory, jobs, media, messages, online-store, orders, payments, permissions, shipping, stores, team, verification
+28 functions · calls into: accounts, apps, cart, catalog, checkout, config, customers, db, domains, imports, inventory, jobs, media, messages, online-store, orders, payments, permissions, shipping, stores, team, verification
 
 ### `createAliasLimitRule`
 
@@ -144,6 +144,23 @@ createSetUpStore(client: DatabaseClient, owner: string, store: { readonly name: 
 - **See:** `updateStoreMarkets` — screen 04.
 - **See:** `chooseStorePlan` — screen 05.
 
+### `enableTestCardPayments`
+
+Lets a store take cards in tests (P5-05): verified at once, with Stripe installed (the payment simulator stands in for it while `PAYMENT_SIMULATOR` is on).
+
+```ts
+enableTestCardPayments(database: DatabaseClient, owner: string, storeId: string): Promise<void>
+```
+
+- **File:** `packages/core/src/testing/verification.ts:168`
+- **Param `database`:** The database client.
+- **Param `owner`:** The store's owner.
+- **Param `storeId`:** The store.
+- **Returns:** Resolves once the store takes cards.
+- **Calls:** [`apps.addStoreApp`](apps.md#addstoreapp), [`core.markTestStoreVerified`](core.md#markteststoreverified)
+- **Called by:** —
+- **See:** `markTestStoreVerified` — the verification.
+
 ### `isUniqueViolation`
 
 Tells whether a database error is a unique-key violation (PostgreSQL 23505), optionally of one constraint or index.
@@ -173,6 +190,22 @@ listUploadFields(form: { readonly fields: Readonly<Record<string, string>>; }): 
 - **Returns:** The fields as name and value pairs (GraphQL type `UploadField`).
 - **Calls:** —
 - **Called by:** —
+
+### `markTestStoreVerified`
+
+Marks a store's business verified at once, as the platform's review would (P5-04): for tests that need a store taking cards (P5-05), not the verification itself.
+
+```ts
+markTestStoreVerified(database: DatabaseClient, storeId: string): Promise<void>
+```
+
+- **File:** `packages/core/src/testing/verification.ts:143`
+- **Param `database`:** The database client.
+- **Param `storeId`:** The store.
+- **Returns:** Resolves once verified.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`core.enableTestCardPayments`](core.md#enabletestcardpayments)
+- **See:** `saveTestVerification` — the whole verification, as a merchant fills it.
 
 ### `parseServiceInput`
 
@@ -353,7 +386,7 @@ Fills every step of a company's verification, ready to submit: the business, a d
 saveTestVerification(deps: TestVerificationDependencies, owner: string, storeId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/testing/verification.ts:93`
+- **File:** `packages/core/src/testing/verification.ts:96`
 - **Param `deps`:** The database, the storage, the cipher, the identity verifier and the uploader.
 - **Param `owner`:** The store's owner.
 - **Param `storeId`:** The store.
@@ -388,7 +421,7 @@ Uploads one document with its form and confirms it.
 uploadTestVerificationDocument(deps: Pick<TestVerificationDependencies, 'database' | 'storage' | 'upload'>, owner: string, storeId: string, kind: DocumentKind, bytes: Uint8Array<ArrayBuffer> = TEST_VERIFICATION_PDF): Promise<VerificationDocumentRecord>
 ```
 
-- **File:** `packages/core/src/testing/verification.ts:65`
+- **File:** `packages/core/src/testing/verification.ts:68`
 - **Param `deps`:** The database, the storage and the uploader.
 - **Param `owner`:** The store's owner.
 - **Param `storeId`:** The store.

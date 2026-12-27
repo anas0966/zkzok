@@ -41,9 +41,9 @@ import {
   createCardShop,
   createFakePaymentProvider,
   createPaymentDeps,
-  markStoreVerifiedForTest,
   type FakePaymentProvider,
 } from './payment-harness.ts';
+import { markTestStoreVerified } from '../src/testing/verification.ts';
 import { client } from './store-harness.ts';
 
 const CONSUMER = 'payment-refunds';
@@ -132,7 +132,7 @@ describe('the card option', () => {
     const deps = createPaymentDeps(provider);
     const shop = await createOrderShop();
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
-    await markStoreVerifiedForTest(shop.storeId);
+    await markTestStoreVerified(client, shop.storeId);
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
     const { addStoreApp } = await import('../src/modules/apps/index.ts');
     await addStoreApp(client, shop.owner, shop.storeId, 'paypal', 'free');

@@ -4,7 +4,7 @@
 import { createPaymentSimulatorKeys, createSimulatedPaymentProvider } from '@zkzok/core/payments';
 import { afterAll, describe, expect, it } from 'vitest';
 import { readApiConfig } from '../src/config.ts';
-import { isCardExpiryValid } from '../src/payment-simulator.ts';
+import { formatSimulatorAmount, isCardExpiryValid } from '../src/payment-simulator.ts';
 import { buildServer } from '../src/server.ts';
 
 const config = readApiConfig({ ...process.env, LOG_LEVEL: 'silent', PAYMENT_SIMULATOR: 'true' });
@@ -243,6 +243,9 @@ describe('the payment simulator', () => {
     expect(refused.statusCode).toBe(401);
     expect(isCardExpiryValid('12/39', new Date('2026-12-26'))).toBe(true);
     expect(isCardExpiryValid('11/26', new Date('2026-12-26'))).toBe(false);
+    // The amount in its currency's own decimals: three for the dinar.
+    expect(formatSimulatorAmount(52_000, 'JOD')).toMatch(/^JOD\s52\.000$/u);
+    expect(formatSimulatorAmount(1_999, 'USD')).toMatch(/^USD\s19\.99$/u);
     expect(isCardExpiryValid('13/30')).toBe(false);
   });
 });

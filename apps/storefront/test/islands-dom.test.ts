@@ -264,7 +264,7 @@ describe('card-payment (P5-05)', () => {
   it('opens the paid order’s page once the server says it is paid', async () => {
     vi.useFakeTimers();
     const replace = vi.fn();
-    vi.stubGlobal('location', { pathname: '/orders/t', replace });
+    vi.stubGlobal('location', { pathname: '/checkout', replace });
     stubPaymentStates([{ status: 'succeeded', failureCode: null, paid: true, awaiting: false }]);
     placeMarkup(MARKUP);
     await vi.advanceTimersByTimeAsync(2000);

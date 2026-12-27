@@ -62,7 +62,8 @@ class CardPayment extends HTMLElement {
       }
       const state = (await response.json()) as PaymentStateJson;
       if (state.paid || !state.awaiting) {
-        window.location.replace(window.location.pathname);
+        // The order's page, without its notices: its state lives at `<order>/payment`.
+        window.location.replace(url.replace(/\/payment$/u, ''));
         return;
       }
       this.#showBankCheck(state.status === 'requiresAction');
