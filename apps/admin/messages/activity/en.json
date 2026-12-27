@@ -105,6 +105,8 @@
   "admin.activity.action.store.cartRecoveryChanged": "Turned the cart reminder {enabled, select, true {on, sent after {hours, plural, one {# hour} other {# hours}}} other {off}} in {store}",
   "admin.activity.action.store.appInstalled": "Installed the app {app} in {store}",
   "admin.activity.action.store.appUninstalled": "Uninstalled the app {app} from {store}",
+  "admin.activity.action.store.paymentAppConnected": "Connected the payment app {app} in {store}",
+  "admin.activity.action.store.paymentAppDisconnected": "Disconnected the payment app {app} in {store}",
   "admin.activity.action.store.appAccessApproved": "Approved new access for the app {app} in {store}",
   "admin.activity.action.store.verificationUpdated": "Updated the business verification of {store}",
   "admin.activity.action.store.verificationSubmitted": "Sent the business verification of {store} for review",

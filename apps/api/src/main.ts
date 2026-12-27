@@ -68,7 +68,7 @@ import { findOrderIdByTrackingToken } from '@zkzok/core/orders';
 import {
   handlePaymentWebhook,
   isStoreTakingCards,
-  readOrderPaymentState,
+  syncOrderPayment,
   startOrderPayment,
 } from '@zkzok/core/payments';
 import { checkValkeyConnection, closeValkeyClient, createValkeyClient } from './valkey.ts';
@@ -140,7 +140,7 @@ export async function startApiServer(
   // development), the transfer's IBAN is opened for its order's page only.
   // Card payments through the payment apps (P5-05): the simulator plays them while
   // PAYMENT_SIMULATOR is on.
-  const paymentSetup = createApiPaymentSetup(config, database, valkey);
+  const paymentSetup = createApiPaymentSetup(config, database, cipher, valkey);
   const orderDependencies = {
     ...onlineStore,
     cipher,
@@ -171,6 +171,10 @@ export async function startApiServer(
       buildStorefrontUrl: domains.buildStorefrontUrl,
       domains,
       cipher,
+      paymentApps: {
+        apps: paymentSetup.payments.apps,
+        webhookBaseUrl: paymentSetup.payments.webhookBaseUrl,
+      },
       themePreviewKey,
       trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
@@ -240,9 +244,10 @@ export async function startApiServer(
                   returnUrl,
                   canRunFields,
                 ),
+              // The shopper back from the provider's page: its state is read there (P5-06).
               readPayment: async (storeId, token) =>
-                readOrderPaymentState(
-                  database,
+                syncOrderPayment(
+                  paymentSetup.payments,
                   storeId,
                   await findOrderIdByTrackingToken(orderDependencies, storeId, token),
                 ),

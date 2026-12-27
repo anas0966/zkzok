@@ -1,12 +1,18 @@
 /**
  * The payments module's tables (P5-05, ADR-0030): each attempt to pay an order by card, each
- * provider event handled once, and each refund sent to a provider. Store-scoped.
+ * provider event handled once, each refund sent to a provider, and each store's connection to
+ * a payment app with the merchant's keys, encrypted (P5-06, ADR-0031). Store-scoped.
  * @module payments
  */
 import { createStoreScopedPolicies } from '@zkzok/db';
 import { sql } from 'drizzle-orm';
 import { check, index, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
-import type { PaymentAttemptStatus, PaymentRefundStatus } from './catalog.ts';
+import type { PaymentAppMode } from '@zkzok/app-sdk/payments';
+import type {
+  PaymentAttemptStatus,
+  PaymentConnectionStatus,
+  PaymentRefundStatus,
+} from './catalog.ts';
 
 /** One attempt to pay an order by card; a declined card is followed by a new attempt. */
 export const paymentAttempts = pgTable(
@@ -92,6 +98,46 @@ export const paymentRefunds = pgTable(
       'payment_refunds_status_check',
       sql`${table.status} in ('pending', 'succeeded', 'failed')`,
     ),
+    ...createStoreScopedPolicies(table.storeId),
+  ],
+).enableRLS();
+
+/**
+ * A store's connection to a payment app (P5-06, ADR-0031): the merchant's keys and the
+ * webhook's secret, sealed with the field cipher for this store and app; only the secret key's
+ * last 4 characters and the public key are readable. One per store and app.
+ */
+export const paymentAppConnections = pgTable(
+  'payment_app_connections',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    storeId: uuid('store_id').notNull(),
+    appId: text('app_id').notNull(),
+    mode: text('mode').$type<PaymentAppMode>().notNull(),
+    /** The credentials as sealed JSON (`FieldCipher`, context `<storeId>:payment-app:<appId>`). */
+    credentials: text('credentials').notNull(),
+    /** The secret key's last 4 characters, to recognise it. */
+    secretHint: text('secret_hint').notNull(),
+    /** A public key or client id (not secret), shown as is. */
+    publicKey: text('public_key'),
+    /** The provider's id of the webhook endpoint registered for the store. */
+    webhookId: text('webhook_id'),
+    /** The endpoint's signing secret, sealed like the credentials. */
+    webhookSecret: text('webhook_secret'),
+    status: text('status').$type<PaymentConnectionStatus>().notNull().default('connected'),
+    /** Why the last check failed (`invalid`, `unreachable`), when it did. */
+    problem: text('problem'),
+    checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+    connectedBy: uuid('connected_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('payment_app_connections_app_unique').on(table.storeId, table.appId),
+    check('payment_app_connections_mode_check', sql`${table.mode} in ('test', 'live')`),
+    check('payment_app_connections_status_check', sql`${table.status} in ('connected', 'error')`),
     ...createStoreScopedPolicies(table.storeId),
   ],
 ).enableRLS();

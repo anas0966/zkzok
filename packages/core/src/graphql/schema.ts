@@ -14,7 +14,7 @@ import { registerJobGraphql } from '../modules/jobs/index.ts';
 import { registerCheckoutGraphql, registerTaxGraphql } from '../modules/checkout/index.ts';
 import { registerOrdersGraphql } from '../modules/orders/index.ts';
 import { registerAppsGraphql } from '../modules/apps/index.ts';
-import { registerPaymentsGraphql } from '../modules/payments/index.ts';
+import { registerPaymentAppsGraphql, registerPaymentsGraphql } from '../modules/payments/index.ts';
 import { registerVerificationGraphql } from '../modules/verification/index.ts';
 import { registerShippingGraphql } from '../modules/shipping/index.ts';
 import { registerDomainGraphql } from '../modules/domains/index.ts';
@@ -71,6 +71,7 @@ export function createGraphqlSchema(): GraphQLSchema {
     registerTaxGraphql();
     // Card payments add their attempts to the order (P5-05).
     registerPaymentsGraphql(registerOrdersGraphql());
+    registerPaymentAppsGraphql();
     registerCustomersGraphql();
     registerMessagesGraphql();
     registerCartGraphql();

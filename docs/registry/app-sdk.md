@@ -12,7 +12,7 @@ Signs a webhook body the way providers commonly do: `t=<seconds>,v1=<HMAC-SHA256
 signWebhookBody(secret: string, body: string, now: Date = new Date()): string
 ```
 
-- **File:** `packages/app-sdk/src/payments.ts:163`
+- **File:** `packages/app-sdk/src/payments.ts:279`
 - **Param `secret`:** The shared webhook secret.
 - **Param `body`:** The raw body.
 - **Param `now`:** The moment of signing.
@@ -29,12 +29,12 @@ Checks a webhook signature in constant time, and that it was signed within the t
 verifyWebhookSignature(secret: string, body: string, header: string | null, now: Date = new Date()): boolean
 ```
 
-- **File:** `packages/app-sdk/src/payments.ts:179`
+- **File:** `packages/app-sdk/src/payments.ts:295`
 - **Param `secret`:** The shared webhook secret.
 - **Param `body`:** The raw body, as received.
 - **Param `header`:** The signature header's value.
 - **Param `now`:** The moment of checking.
 - **Returns:** True when genuine and recent.
 - **Calls:** —
-- **Called by:** [`payments.createSimulatedPaymentProvider`](payments.md#createsimulatedpaymentprovider)
+- **Called by:** [`payments.createSimulatedPaymentProvider`](payments.md#createsimulatedpaymentprovider), [`payments.verifyStripeSignature`](payments.md#verifystripesignature)
 - **See:** `signWebhookBody` — the signing.

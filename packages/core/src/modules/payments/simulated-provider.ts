@@ -1,12 +1,15 @@
 /**
  * The payment simulator's adapter (P5-05, ADR-0030): a `PaymentProvider` that talks to the
  * simulator served by the API (`/payment-simulator`, only with `PAYMENT_SIMULATOR`), over
- * HTTP with a key and signed webhooks, the way a real provider's adapter will (P5-06).
+ * HTTP with a key and signed webhooks, the way a real provider's adapter does. Each app it
+ * plays is connected like a real one (P5-06, ADR-0031), with simulator keys: `sk_test_sim_…`
+ * or `sk_live_sim_…` (one containing `reject` is refused, for tests).
  * @module payments
  */
 import {
   WEBHOOK_SIGNATURE_HEADER,
   verifyWebhookSignature,
+  type PaymentAppConnector,
   type PaymentEntry,
   type PaymentProvider,
   type ProviderPayment,
@@ -15,7 +18,7 @@ import {
 } from '@zkzok/app-sdk/payments';
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
-import type { PaymentProviderRegistry } from './catalog.ts';
+import type { PaymentAppRegistry } from './catalog.ts';
 
 /** Where the simulator is, and its secrets. */
 export interface SimulatedPaymentProviderOptions {
@@ -34,7 +37,14 @@ export interface SimulatedPaymentProviderOptions {
 /** The simulator's payment, as it answers. */
 const SIMULATED_PAYMENT = z.object({
   id: z.string(),
-  status: z.enum(['requiresPaymentMethod', 'requiresAction', 'succeeded', 'failed', 'canceled']),
+  status: z.enum([
+    'requiresPaymentMethod',
+    'requiresAction',
+    'requiresCapture',
+    'succeeded',
+    'failed',
+    'canceled',
+  ]),
   amount: z.number().int(),
   currency: z.string(),
   failureCode: z.string().nullable(),
@@ -181,34 +191,41 @@ export function createSimulatedPaymentProvider(
         await requestSimulator(`/refunds/${encodeURIComponent(refundRef)}`),
       );
     },
-    verifyWebhook(headers, body): VerifiedPaymentWebhook | null {
+    verifyWebhook(headers, body): Promise<VerifiedPaymentWebhook | null> {
       if (
         !verifyWebhookSignature(options.webhookSecret, body, headers.get(WEBHOOK_SIGNATURE_HEADER))
       ) {
-        return null;
+        return Promise.resolve(null);
       }
       let parsed: unknown;
       try {
         parsed = JSON.parse(body);
       } catch {
-        return null;
+        return Promise.resolve(null);
       }
       const event = SIMULATED_EVENT.safeParse(parsed);
-      if (!event.success) return null;
-      return {
+      if (!event.success) return Promise.resolve(null);
+      return Promise.resolve({
         eventId: event.data.id,
         type: event.data.type,
         paymentRef: event.data.paymentRef,
         refundRef: event.data.refundRef,
         metadata: event.data.metadata,
-      };
+      });
     },
   };
 }
 
+/** The simulator's keys: `<pk|sk>_<test|live>_sim_<8+ characters>`. */
+const SIMULATOR_KEY = /^(pk|sk)_(test|live)_sim_[A-Za-z0-9]{8,}$/u;
+
+/** The currencies the simulator charges in: every store currency the platform offers. */
+const SIMULATOR_CURRENCIES = ['JOD', 'USD', 'EUR', 'SAR', 'AED', 'KWD', 'QAR', 'BHD', 'OMR', 'EGP'];
+
 /**
- * The payment apps' providers while the simulator plays them: Stripe and Tap with fields in
- * the page, PayPal with its own page (P5-06 replaces each with its adapter).
+ * The payment apps' connectors while the simulator plays them (P5-06): connected with
+ * simulator keys like a real app, Stripe and Tap with fields in the page, PayPal with its own
+ * page. Their webhooks go to the store's address with the simulator's shared secret.
  *
  * @param options - Where the simulator is and its secrets (without the app).
  * @returns The registry.
@@ -216,12 +233,46 @@ export function createSimulatedPaymentProvider(
  */
 export function createSimulatedPaymentRegistry(
   options: Omit<SimulatedPaymentProviderOptions, 'account'>,
-): PaymentProviderRegistry {
+): PaymentAppRegistry {
   const made = new Map(
-    Object.entries(SIMULATED_APPS).map(([account, entry]) => [
-      account,
-      { provider: createSimulatedPaymentProvider({ ...options, account }), entry },
-    ]),
+    Object.entries(SIMULATED_APPS).map(([account, entry]): [string, PaymentAppConnector] => {
+      const provider = createSimulatedPaymentProvider({ ...options, account });
+      return [
+        account,
+        {
+          // The real app's field names (PayPal: a client id and secret), simulator keys in each.
+          credentialFields:
+            account === 'paypal'
+              ? [
+                  { name: 'clientId', secret: false },
+                  { name: 'clientSecret', secret: true },
+                ]
+              : [
+                  { name: 'publishableKey', secret: false },
+                  { name: 'secretKey', secret: true },
+                ],
+          currencies: SIMULATOR_CURRENCIES,
+          entry,
+          checkCredentials(credentials, mode) {
+            const keys = Object.values(credentials);
+            const shapes = keys.map((key) => SIMULATOR_KEY.exec(key));
+            if (
+              keys.length < 2 ||
+              shapes.some((shape) => !shape) ||
+              keys.some((key) => key.includes('reject'))
+            ) {
+              return Promise.resolve('invalid');
+            }
+            return Promise.resolve(
+              shapes.every((shape) => shape?.[2] === mode) ? null : 'modeMismatch',
+            );
+          },
+          registerWebhook: () => Promise.resolve({ id: null, secret: null }),
+          removeWebhook: () => Promise.resolve(),
+          createProvider: () => provider,
+        },
+      ];
+    }),
   );
   return (appId) => made.get(appId) ?? null;
 }

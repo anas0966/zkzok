@@ -1,11 +1,23 @@
 /**
- * Card payments through payment apps (P5-05, ADR-0030).
+ * Card payments through payment apps (P5-05, ADR-0030), connected by each store with its own
+ * keys (P5-06, ADR-0031).
  * @module payments
  */
 export * from './catalog.ts';
-export { registerPaymentsGraphql } from './graphql.ts';
+export { registerPaymentAppsGraphql, registerPaymentsGraphql } from './graphql.ts';
 export { PaymentError, type PaymentErrorCode } from './errors.ts';
-export { paymentAttempts, paymentEvents, paymentRefunds } from './schema.ts';
+export { paymentAppConnections, paymentAttempts, paymentEvents, paymentRefunds } from './schema.ts';
+export {
+  checkPaymentAppConnection,
+  connectPaymentApp,
+  disconnectPaymentApp,
+  isPaymentAppCurrency,
+  listPaymentAppConnections,
+  readPaymentAppConnection,
+  resolveStorePaymentApp,
+  type PaymentAppConnectInput,
+  type PaymentAppConnectionView,
+} from './connections.ts';
 export {
   createPaymentConsumers,
   handlePaymentWebhook,
@@ -13,9 +25,9 @@ export {
   listOrderPaymentAttempts,
   readOrderPaymentState,
   startOrderPayment,
+  syncOrderPayment,
   type OrderPaymentAttempt,
   type OrderPaymentState,
-  type PaymentDependencies,
 } from './service.ts';
 export {
   createPaymentSimulatorKeys,

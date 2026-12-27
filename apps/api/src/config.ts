@@ -86,6 +86,14 @@ const API_CONFIG = z.object({
   PAYMENT_SIMULATOR_URL: z
     .url({ protocol: /^https?$/ })
     .default('http://127.0.0.1:3000/payment-simulator'),
+  /**
+   * The API's public origin as the payment providers reach it (P5-06): each store's webhook
+   * address, registered at the provider when the merchant connects an app.
+   */
+  PAYMENT_WEBHOOK_ORIGIN: z
+    .url({ protocol: /^https?$/ })
+    .transform((value) => new URL(value).origin)
+    .default('http://127.0.0.1:3000'),
   /** `From` of every email. */
   MAIL_FROM: z.string().min(3).default('zkzok <no-reply@zkzok.local>'),
 });

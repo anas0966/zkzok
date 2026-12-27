@@ -5,8 +5,13 @@
  * provider. Its consumer sends the refunds the orders ask for.
  * @module payments
  */
-import type { PaymentEntry, ProviderPayment } from '@zkzok/app-sdk/payments';
-import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
+import type { PaymentEntry, PaymentProvider, ProviderPayment } from '@zkzok/app-sdk/payments';
+import {
+  runInPublicStoreContext,
+  runInTenantContext,
+  type DatabaseClient,
+  type TenantTransaction,
+} from '@zkzok/db';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { listApprovedStoreAppIds } from '../apps/index.ts';
@@ -18,22 +23,17 @@ import {
   applyOrderRefundResult,
   requireOrdersAccess,
 } from '../orders/index.ts';
+import { readPublicStoreAccount } from '../stores/index.ts';
 import { isStoreVerified } from '../verification/index.ts';
 import {
   PAYMENT_CONSUMER_KINDS,
   type PaymentAttemptStatus,
-  type PaymentProviderRegistry,
+  type PaymentDependencies,
   type ResolvedPaymentApp,
 } from './catalog.ts';
+import { isPaymentAppCurrency, resolveStorePaymentApp } from './connections.ts';
 import { PaymentError } from './errors.ts';
 import { paymentAttempts, paymentEvents, paymentRefunds } from './schema.ts';
-
-/** What the payments services need. */
-export interface PaymentDependencies {
-  readonly database: DatabaseClient;
-  /** Each payment app's provider (the simulator until P5-06's adapters). */
-  readonly providers: PaymentProviderRegistry;
-}
 
 /** An order's card payment as the checkout page shows it. */
 export interface OrderPaymentState {
@@ -65,6 +65,8 @@ export interface OrderPaymentAttempt {
 const ATTEMPT_STATUS: Readonly<Record<ProviderPayment['status'], PaymentAttemptStatus>> = {
   requiresPaymentMethod: 'pending',
   requiresAction: 'requiresAction',
+  // Approved, not yet taken (a capture that did not go through): still in hand.
+  requiresCapture: 'requiresAction',
   succeeded: 'succeeded',
   failed: 'failed',
   canceled: 'canceled',
@@ -72,27 +74,33 @@ const ATTEMPT_STATUS: Readonly<Record<ProviderPayment['status'], PaymentAttemptS
 
 /**
  * Picks the payment app that takes a store's cards: the first installed, approved app of the
- * payments category with a provider, in a verified store.
+ * payments category connected with working keys (P5-06) and charging in the store's currency,
+ * in a verified store.
  *
- * @param deps - The database and the providers.
+ * @param deps - The database, connectors and cipher.
  * @param tx - The store's transaction.
+ * @param storeId - The store.
+ * @param currency - The currency to charge in (the store's, or the order's).
  * @returns The app's id and provider, or `null` when the store takes no cards.
  */
 async function selectCardPaymentApp(
   deps: PaymentDependencies,
   tx: TenantTransaction,
+  storeId: string,
+  currency: string,
 ): Promise<{ readonly appId: string; readonly app: ResolvedPaymentApp } | null> {
   if (!(await isStoreVerified(tx))) return null;
   for (const appId of await listApprovedStoreAppIds(tx, 'payments')) {
-    const app = deps.providers(appId);
+    if (!isPaymentAppCurrency(deps, appId, currency)) continue;
+    const app = await resolveStorePaymentApp(deps, tx, storeId, appId);
     if (app) return { appId, app };
   }
   return null;
 }
 
 /**
- * Tells whether a store takes cards now: verified, with a payment app whose provider is
- * reachable (the checkout's `isCardPaymentReady`).
+ * Tells whether a store takes cards now: verified, with a payment app connected with working
+ * keys that charges in the store's currency (the checkout's `isCardPaymentReady`).
  *
  * @param deps - The database and the providers.
  * @param storeId - The store.
@@ -104,8 +112,10 @@ export async function isStoreTakingCards(
   storeId: string,
 ): Promise<boolean> {
   if (!z.uuid().safeParse(storeId).success) return false;
+  const store = await runInPublicStoreContext(deps.database, storeId, readPublicStoreAccount);
+  if (!store) return false;
   return runInTenantContext(deps.database, { storeId }, async (tx) =>
-    Boolean(await selectCardPaymentApp(deps, tx)),
+    Boolean(await selectCardPaymentApp(deps, tx, storeId, store.defaultCurrency)),
   );
 }
 
@@ -133,42 +143,46 @@ export async function startOrderPayment(
   if (!z.uuid().safeParse(storeId).success || !z.uuid().safeParse(orderId).success) {
     throw new PaymentError('NOT_FOUND');
   }
-  const { attempt, app } = await runInTenantContext(deps.database, { storeId }, async (tx) => {
-    const order = await readCardOrderForPayment(tx, orderId).catch(() => null);
-    if (!order) throw new PaymentError('NOT_FOUND');
-    if (order.status !== 'awaiting_payment' || order.paymentStatus !== 'pending') {
-      throw new PaymentError('INVALID_STATE');
-    }
-    const [latest] = await tx
-      .select()
-      .from(paymentAttempts)
-      .where(eq(paymentAttempts.orderId, orderId))
-      .orderBy(desc(paymentAttempts.attempt))
-      .limit(1);
-    if (latest && (latest.status === 'pending' || latest.status === 'requiresAction')) {
-      const resumed = deps.providers(latest.appId);
-      if (!resumed) throw new PaymentError('UNAVAILABLE');
-      return { attempt: latest, app: resumed };
-    }
-    if (latest?.status === 'succeeded') throw new PaymentError('INVALID_STATE');
-    const chosen = await selectCardPaymentApp(deps, tx);
-    if (!chosen) throw new PaymentError('UNAVAILABLE');
-    const number = (latest?.attempt ?? 0) + 1;
-    const [created] = await tx
-      .insert(paymentAttempts)
-      .values({
-        storeId,
-        orderId,
-        attempt: number,
-        appId: chosen.appId,
-        idempotencyKey: `${orderId}:${String(number)}`,
-        amount: order.total,
-        currency: order.currency,
-      })
-      .returning();
-    if (!created) throw new Error('The payment attempt was not saved.');
-    return { attempt: created, app: chosen.app };
-  });
+  const { attempt, app, order } = await runInTenantContext(
+    deps.database,
+    { storeId },
+    async (tx) => {
+      const order = await readCardOrderForPayment(tx, orderId).catch(() => null);
+      if (!order) throw new PaymentError('NOT_FOUND');
+      if (order.status !== 'awaiting_payment' || order.paymentStatus !== 'pending') {
+        throw new PaymentError('INVALID_STATE');
+      }
+      const [latest] = await tx
+        .select()
+        .from(paymentAttempts)
+        .where(eq(paymentAttempts.orderId, orderId))
+        .orderBy(desc(paymentAttempts.attempt))
+        .limit(1);
+      if (latest && (latest.status === 'pending' || latest.status === 'requiresAction')) {
+        const resumed = await resolveStorePaymentApp(deps, tx, storeId, latest.appId);
+        if (!resumed) throw new PaymentError('UNAVAILABLE');
+        return { attempt: latest, app: resumed, order };
+      }
+      if (latest?.status === 'succeeded') throw new PaymentError('INVALID_STATE');
+      const chosen = await selectCardPaymentApp(deps, tx, storeId, order.currency);
+      if (!chosen) throw new PaymentError('UNAVAILABLE');
+      const number = (latest?.attempt ?? 0) + 1;
+      const [created] = await tx
+        .insert(paymentAttempts)
+        .values({
+          storeId,
+          orderId,
+          attempt: number,
+          appId: chosen.appId,
+          idempotencyKey: `${orderId}:${String(number)}`,
+          amount: order.total,
+          currency: order.currency,
+        })
+        .returning();
+      if (!created) throw new Error('The payment attempt was not saved.');
+      return { attempt: created, app: chosen.app, order };
+    },
+  );
   const started = await app.provider.createPayment({
     amount: attempt.amount,
     currency: attempt.currency,
@@ -176,6 +190,8 @@ export async function startOrderPayment(
     returnUrl,
     entry: canRunFields ? app.entry : 'redirect',
     idempotencyKey: attempt.idempotencyKey,
+    orderNumber: order.number,
+    customer: order.customer,
   });
   if (started.payment.amount !== attempt.amount) throw new PaymentError('INVALID_STATE');
   await runInTenantContext(deps.database, { storeId }, (tx) =>
@@ -306,46 +322,69 @@ async function applyProviderPayment(
 }
 
 /**
- * Handles a payment app's webhook: checks its signature and time, handles each event once,
- * then reads the payment or refund from the provider and applies that.
+ * Reads a payment's settled state from the provider: an approved payment that waits to be
+ * taken (PayPal) is captured first, once per attempt.
  *
- * @param deps - The database and the providers.
+ * @param provider - The store's provider.
+ * @param attempt - The attempt.
+ * @param paymentRef - The provider's reference.
+ * @returns The payment as the provider now has it.
+ */
+async function readSettledProviderPayment(
+  provider: PaymentProvider,
+  attempt: Pick<AttemptRow, 'id'>,
+  paymentRef: string,
+): Promise<ProviderPayment> {
+  const payment = await provider.retrievePayment(paymentRef);
+  if (payment.status !== 'requiresCapture') return payment;
+  return provider.capturePayment(paymentRef, `capture:${attempt.id}`);
+}
+
+/**
+ * Handles a payment app's webhook for a store: checks it (signature and time, or the
+ * provider's own check), handles each event once, then reads the payment or refund from the
+ * provider and applies that.
+ *
+ * @param deps - The database, connectors and cipher.
  * @param appId - The app the webhook is addressed to.
+ * @param storeId - The store, from the webhook's address.
  * @param headers - The request's headers.
  * @param body - The raw body.
  * @returns `handled`, `duplicate` (seen before) or `ignored` (not one of ours).
- * @throws PaymentError `NOT_FOUND` (no such app), `INVALID_SIGNATURE`.
+ * @throws PaymentError `NOT_FOUND` (no such app or connection), `INVALID_SIGNATURE`.
  * @see startOrderPayment - the payment it answers.
  */
 export async function handlePaymentWebhook(
   deps: PaymentDependencies,
   appId: string,
+  storeId: string,
   headers: Headers,
   body: string,
 ): Promise<'handled' | 'duplicate' | 'ignored'> {
-  const app = deps.providers(appId);
+  if (!z.uuid().safeParse(storeId).success) throw new PaymentError('NOT_FOUND');
+  const app = await runInTenantContext(deps.database, { storeId }, (tx) =>
+    resolveStorePaymentApp(deps, tx, storeId, appId),
+  );
   if (!app) throw new PaymentError('NOT_FOUND');
-  const event = app.provider.verifyWebhook(headers, body);
+  const event = await app.provider.verifyWebhook(headers, body);
   if (!event) throw new PaymentError('INVALID_SIGNATURE');
-  const storeId = event.metadata['storeId'] ?? '';
-  const paymentId = event.metadata['paymentId'] ?? '';
-  if (!z.uuid().safeParse(storeId).success || !z.uuid().safeParse(paymentId).success) {
-    return 'ignored';
-  }
+  const [known] = await runInTenantContext(deps.database, { storeId }, (tx) =>
+    tx
+      .select({ id: paymentAttempts.id })
+      .from(paymentAttempts)
+      .where(
+        and(eq(paymentAttempts.appId, appId), eq(paymentAttempts.providerRef, event.paymentRef)),
+      ),
+  );
+  if (!known) return 'ignored';
   // Read from the provider first, outside the store's transaction.
-  const payment = await app.provider.retrievePayment(event.paymentRef);
+  const payment = await readSettledProviderPayment(app.provider, known, event.paymentRef);
   const refund = event.refundRef ? await app.provider.retrieveRefund(event.refundRef) : null;
   return runInTenantContext(deps.database, { storeId }, async (tx) => {
     const [attempt] = await tx
       .select()
       .from(paymentAttempts)
-      .where(
-        and(
-          eq(paymentAttempts.id, paymentId),
-          eq(paymentAttempts.appId, appId),
-          eq(paymentAttempts.providerRef, event.paymentRef),
-        ),
-      )
+      .where(eq(paymentAttempts.id, known.id))
       .for('update');
     if (!attempt || attempt.id !== payment.metadata['paymentId']) return 'ignored';
     const [fresh] = await tx
@@ -361,6 +400,55 @@ export async function handlePaymentWebhook(
     await applyProviderPayment(tx, storeId, attempt, payment);
     return 'handled';
   });
+}
+
+/**
+ * Reads a card order's open payment from its provider and applies it, for the shopper coming
+ * back from the provider's page: the result shows even before the webhook lands (and PayPal's
+ * approved payment is taken).
+ *
+ * @param deps - The database, connectors and cipher.
+ * @param storeId - The store.
+ * @param orderId - The order.
+ * @returns The payment's state afterwards.
+ * @throws PaymentError `NOT_FOUND`.
+ * @see readOrderPaymentState - what it answers.
+ */
+export async function syncOrderPayment(
+  deps: PaymentDependencies,
+  storeId: string,
+  orderId: string,
+): Promise<OrderPaymentState> {
+  if (!z.uuid().safeParse(storeId).success || !z.uuid().safeParse(orderId).success) {
+    throw new PaymentError('NOT_FOUND');
+  }
+  const open = await runInTenantContext(deps.database, { storeId }, async (tx) => {
+    const [latest] = await tx
+      .select()
+      .from(paymentAttempts)
+      .where(eq(paymentAttempts.orderId, orderId))
+      .orderBy(desc(paymentAttempts.attempt))
+      .limit(1);
+    if (!latest?.providerRef || latest.status === 'succeeded' || latest.status === 'canceled') {
+      return null;
+    }
+    const app = await resolveStorePaymentApp(deps, tx, storeId, latest.appId);
+    return app ? { attempt: latest, provider: app.provider, ref: latest.providerRef } : null;
+  });
+  if (open) {
+    const payment = await readSettledProviderPayment(open.provider, open.attempt, open.ref);
+    await runInTenantContext(deps.database, { storeId }, async (tx) => {
+      const [attempt] = await tx
+        .select()
+        .from(paymentAttempts)
+        .where(eq(paymentAttempts.id, open.attempt.id))
+        .for('update');
+      if (attempt && attempt.id === payment.metadata['paymentId']) {
+        await applyProviderPayment(tx, storeId, attempt, payment);
+      }
+    });
+  }
+  return readOrderPaymentState(deps.database, storeId, orderId);
 }
 
 /**
@@ -441,8 +529,11 @@ async function sendRefundToProvider(
     return { attempt: paid, sent: row };
   });
   if (!sent || sent.providerRef) return;
-  const app = deps.providers(attempt.appId);
-  if (!app || !attempt.providerRef) throw new PermanentDeliveryError('no provider for the app');
+  const app = await runInTenantContext(deps.database, { storeId }, (tx) =>
+    resolveStorePaymentApp(deps, tx, storeId, attempt.appId),
+  );
+  // Without a connection (the merchant disconnected), the refund waits for them to reconnect.
+  if (!app || !attempt.providerRef) throw new Error('no connected provider for the app');
   const answer = await app.provider.refundPayment(
     attempt.providerRef,
     refund.amount,

@@ -13,6 +13,9 @@ paths = [
 ]
 # The public development field key of .env.example (P4-03b), which `pnpm dev:env` copies into
 # the ignored .env; readFieldCipherConfig refuses it in production. Only this exact value.
+# Payment providers' keys in tests (P5-06) are marked FAKE right after their prefix; a real key
+# never has that marker, so any other key of these shapes is still caught.
 regexes = [
   '''ZGV2LW9ubHktZmllbGQta2V5LW5vdC1mb3ItcHJvZCE=''',
+  '''\b(?:sk|pk|rk)_(?:test|live)_FAKE[A-Za-z0-9]*\b''',
 ]

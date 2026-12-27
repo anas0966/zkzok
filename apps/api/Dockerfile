@@ -17,6 +17,7 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
     npm install -g "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
 COPY apps/api/package.json apps/api/
 COPY packages/app-sdk/package.json packages/app-sdk/
+COPY first-party-apps/payments/package.json first-party-apps/payments/
 COPY packages/config/package.json packages/config/
 COPY packages/core/package.json packages/core/
 COPY packages/db/package.json packages/db/
@@ -31,6 +32,7 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
 RUN rm -rf node_modules/.pnpm/@temporalio+core-bridge@*/node_modules/@temporalio/core-bridge/sdk-core
 COPY apps/api/src apps/api/src
 COPY packages/app-sdk/src packages/app-sdk/src
+COPY first-party-apps/payments/src first-party-apps/payments/src
 COPY packages/config/src packages/config/src
 COPY packages/core/src packages/core/src
 COPY packages/db/src packages/db/src

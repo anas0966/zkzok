@@ -10,7 +10,8 @@ import { buildServer } from '../src/server.ts';
 const config = readApiConfig({ ...process.env, LOG_LEVEL: 'silent', PAYMENT_SIMULATOR: 'true' });
 const keys = createPaymentSimulatorKeys('a-test-secret-of-at-least-32-characters!!');
 const saved = new Map<string, string>();
-const webhooks: { account: string; body: string; signature: string }[] = [];
+const STORE_ID = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+const webhooks: { account: string; storeId: string; body: string; signature: string }[] = [];
 const handled: string[] = [];
 const app = buildServer({
   config,
@@ -24,23 +25,19 @@ const app = buildServer({
         return Promise.resolve();
       },
     },
-    deliverWebhook: (account, body, signature) => {
-      webhooks.push({ account, body, signature });
+    deliverWebhook: (account, storeId, body, signature) => {
+      webhooks.push({ account, storeId, body, signature });
       return Promise.resolve();
     },
   },
   paymentWebhooks: {
-    handleWebhook: (appId, headers, body) => {
-      if (appId !== 'stripe')
-        return Promise.reject(Object.assign(new Error('x'), { statusCode: 404 }));
-      const event = provider.verifyWebhook(headers, body);
-      if (!event) {
-        return import('@zkzok/core/payments').then(({ PaymentError }) => {
-          throw new PaymentError('INVALID_SIGNATURE');
-        });
-      }
+    handleWebhook: async (appId, storeId, headers, body) => {
+      const { PaymentError } = await import('@zkzok/core/payments');
+      if (appId !== 'stripe' || storeId !== STORE_ID) throw new PaymentError('NOT_FOUND');
+      const event = await provider.verifyWebhook(headers, body);
+      if (!event) throw new PaymentError('INVALID_SIGNATURE');
       handled.push(event.type);
-      return Promise.resolve('handled');
+      return 'handled';
     },
   },
 });
@@ -89,10 +86,12 @@ async function startPayment(entry: 'fields' | 'redirect', key: string = crypto.r
   const started = await provider.createPayment({
     amount: 12_800,
     currency: 'JOD',
-    metadata: { storeId: 's', orderId: 'o', paymentId: 'p' },
+    metadata: { storeId: STORE_ID, orderId: 'o', paymentId: 'p' },
     returnUrl: 'http://shop.localhost:4330/checkout/paid',
     entry,
     idempotencyKey: key,
+    orderNumber: 1001,
+    customer: { firstName: 'Rania', lastName: 'Odeh', email: null, phone: '+962791234567' },
   });
   const address = new URL(
     started.entry.kind === 'fields' ? started.entry.fieldsUrl : started.entry.url,
@@ -148,7 +147,7 @@ describe('the payment simulator', () => {
     const webhook = webhooks.at(-1);
     const sent = await app.inject({
       method: 'POST',
-      url: `/payments/v1/webhooks/${webhook?.account ?? ''}`,
+      url: `/payments/v1/webhooks/${webhook?.account ?? ''}/${webhook?.storeId ?? ''}`,
       headers: {
         'content-type': 'application/json',
         'x-zkzok-signature': webhook?.signature ?? '',
@@ -254,7 +253,7 @@ describe('the webhook route', () => {
   it('refuses an unsigned webhook', async () => {
     const answer = await app.inject({
       method: 'POST',
-      url: '/payments/v1/webhooks/stripe',
+      url: `/payments/v1/webhooks/stripe/${STORE_ID}`,
       headers: { 'content-type': 'application/json' },
       payload: '{"id":"evt_x"}',
     });
@@ -269,6 +268,19 @@ describe('the webhook route', () => {
         })
       ).statusCode,
     ).toBe(404);
+    // A store the app is not connected for, or an address that names no store.
+    for (const url of [
+      '/payments/v1/webhooks/paypal/0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c',
+      '/payments/v1/webhooks/stripe/not-a-store',
+    ]) {
+      const answer = await app.inject({
+        method: 'POST',
+        url,
+        headers: { 'content-type': 'application/json' },
+        payload: '{}',
+      });
+      expect(answer.statusCode).toBe(404);
+    }
   });
 
   it('is not served without the simulator flag', async () => {

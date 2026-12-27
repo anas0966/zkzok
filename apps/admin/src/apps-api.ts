@@ -116,3 +116,156 @@ export async function submitAppUninstall(storeId: string, appId: string): Promis
 export async function submitAppAccessApproval(storeId: string, appId: string): Promise<string> {
   return (await requestGraphql(APPROVE_APP_ACCESS, { storeId, appId })).approveAppAccess.appId;
 }
+
+const PAYMENT_APP_CONNECTION_FIELDS = parseGraphql(`
+  fragment PaymentAppConnectionFields on PaymentAppConnection {
+    appId mode status problem secretHint publicKey webhookUrl checkedAt currencies connectedAt
+    lastEvent { type receivedAt }
+  }
+`);
+
+const PAYMENT_APP_CONNECTIONS = parseGraphql(
+  `
+  query PaymentAppConnections($storeId: ID!) {
+    paymentAppConnections(storeId: $storeId) { ...PaymentAppConnectionFields }
+  }
+`,
+  [PAYMENT_APP_CONNECTION_FIELDS],
+);
+
+const PAYMENT_APP_SETUP = parseGraphql(`
+  query PaymentAppSetup($storeId: ID!, $appId: ID!) {
+    paymentAppSetup(storeId: $storeId, appId: $appId) { fields { name secret } currencies }
+  }
+`);
+
+const CONNECT_PAYMENT_APP = parseGraphql(
+  `
+  mutation ConnectPaymentApp(
+    $storeId: ID!, $appId: ID!, $mode: PaymentAppMode!, $credentials: [PaymentCredentialInput!]!
+  ) {
+    connectPaymentApp(storeId: $storeId, appId: $appId, mode: $mode, credentials: $credentials) {
+      ...PaymentAppConnectionFields
+    }
+  }
+`,
+  [PAYMENT_APP_CONNECTION_FIELDS],
+);
+
+const CHECK_PAYMENT_APP_CONNECTION = parseGraphql(
+  `
+  mutation CheckPaymentAppConnection($storeId: ID!, $appId: ID!) {
+    checkPaymentAppConnection(storeId: $storeId, appId: $appId) { ...PaymentAppConnectionFields }
+  }
+`,
+  [PAYMENT_APP_CONNECTION_FIELDS],
+);
+
+const DISCONNECT_PAYMENT_APP = parseGraphql(`
+  mutation DisconnectPaymentApp($storeId: ID!, $appId: ID!) {
+    disconnectPaymentApp(storeId: $storeId, appId: $appId)
+  }
+`);
+
+/** A store's connection to a payment app (P5-06): never its keys, only their hint. */
+export type PaymentAppConnectionRecord = ResultOf<
+  typeof PAYMENT_APP_CONNECTIONS
+>['paymentAppConnections'][number];
+
+/** A payment app's mode. */
+export type PaymentAppModeValue = PaymentAppConnectionRecord['mode'];
+
+/**
+ * The query key of the store's payment app connections (25b and 40 read it).
+ *
+ * @param storeId - The store.
+ * @returns The key.
+ */
+export function buildPaymentConnectionsQueryKey(storeId: string): unknown[] {
+  return ['paymentAppConnections', storeId];
+}
+
+/**
+ * Reads the store's payment app connections (P5-06).
+ *
+ * @param storeId - The store.
+ * @returns Each connected app.
+ */
+export async function requestPaymentConnections(
+  storeId: string,
+): Promise<PaymentAppConnectionRecord[]> {
+  return (await requestGraphql(PAYMENT_APP_CONNECTIONS, { storeId })).paymentAppConnections;
+}
+
+/** What a payment app asks for: its key fields and the currencies it charges in. */
+export type PaymentAppSetupRecord = NonNullable<
+  ResultOf<typeof PAYMENT_APP_SETUP>['paymentAppSetup']
+>;
+
+/**
+ * Reads what a payment app asks for before it is connected (25b).
+ *
+ * @param storeId - The store.
+ * @param appId - The app.
+ * @returns Its fields and currencies, or `null` when the API has no connector for it.
+ */
+export async function requestPaymentAppSetup(
+  storeId: string,
+  appId: string,
+): Promise<PaymentAppSetupRecord | null> {
+  return (await requestGraphql(PAYMENT_APP_SETUP, { storeId, appId })).paymentAppSetup;
+}
+
+/**
+ * Connects a payment app with the merchant's keys: the API checks them with the provider first.
+ *
+ * @param storeId - The store.
+ * @param appId - The app.
+ * @param mode - Test or live.
+ * @param credentials - The keys by field name (a secret left empty keeps the saved one).
+ * @returns The connection.
+ * @throws GraphqlRequestError `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`,
+ *   `VALIDATION` (on the field).
+ * @see buildPaymentConnectionsQueryKey - the reads it changes.
+ */
+export async function submitPaymentAppConnection(
+  storeId: string,
+  appId: string,
+  mode: PaymentAppModeValue,
+  credentials: Readonly<Record<string, string>>,
+): Promise<PaymentAppConnectionRecord> {
+  return (
+    await requestGraphql(CONNECT_PAYMENT_APP, {
+      storeId,
+      appId,
+      mode,
+      credentials: Object.entries(credentials).map(([name, value]) => ({ name, value })),
+    })
+  ).connectPaymentApp;
+}
+
+/**
+ * Checks a connected app's keys with its provider again.
+ *
+ * @param storeId - The store.
+ * @param appId - The app.
+ * @returns The connection as it now is.
+ */
+export async function submitPaymentConnectionCheck(
+  storeId: string,
+  appId: string,
+): Promise<PaymentAppConnectionRecord> {
+  return (await requestGraphql(CHECK_PAYMENT_APP_CONNECTION, { storeId, appId }))
+    .checkPaymentAppConnection;
+}
+
+/**
+ * Disconnects a payment app: its keys are deleted.
+ *
+ * @param storeId - The store.
+ * @param appId - The app.
+ * @returns The app's id.
+ */
+export async function submitPaymentAppDisconnect(storeId: string, appId: string): Promise<string> {
+  return (await requestGraphql(DISCONNECT_PAYMENT_APP, { storeId, appId })).disconnectPaymentApp;
+}

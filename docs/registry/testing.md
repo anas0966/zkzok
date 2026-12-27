@@ -111,13 +111,13 @@ expectDocumentDirection(page: Page, testInfo: TestInfo): Promise<void>
 
 ### `expectNoAccessibilityViolations`
 
-Runs axe on the page and fails on critical or serious WCAG 2.1 AA violations. Minor and moderate ones are attached to the report so they are not lost.
+Runs axe on the page, once its finite animations have ended, and fails on critical or serious WCAG 2.1 AA violations. Minor and moderate ones are attached to the report so they are not lost.
 
 ```ts
 expectNoAccessibilityViolations(page: Page, testInfo: TestInfo): Promise<void>
 ```
 
-- **File:** `packages/testing/src/assertions.ts:39`
+- **File:** `packages/testing/src/assertions.ts:40`
 - **Param `page`:** The page under test.
 - **Param `testInfo`:** Playwright test info, used to attach the full report.
 - **Returns:** Resolves when no blocking violation is found.

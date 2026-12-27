@@ -1184,6 +1184,9 @@ type Mutation {
   cancelOrder(orderId: ID!, reason: String!, storeId: ID!): StoreOrder!
   cancelTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
+  """Checks a connected app’s keys with the provider again."""
+  checkPaymentAppConnection(appId: ID!, storeId: ID!): PaymentAppConnection!
+
   """Previews an import with a mapping and options; nothing is created."""
   checkProductImport(id: ID!, mapping: [ImportField]!, options: ImportOptionsInput!, storeId: ID!): ProductImport!
 
@@ -1201,6 +1204,9 @@ type Mutation {
 
   """Confirms an uploaded document: a PDF, JPEG or PNG of 10 MB at most."""
   confirmVerificationDocument(kind: VerificationDocumentKind!, storeId: ID!): VerificationDocument!
+
+  """Checks the merchant’s keys with the provider, then connects the app."""
+  connectPaymentApp(appId: ID!, credentials: [PaymentCredentialInput!]!, mode: PaymentAppMode!, storeId: ID!): PaymentAppConnection!
   createCollection(input: CollectionInput!, storeId: ID!): Collection!
 
   """Creates a page; a taken address gets a number appended."""
@@ -1282,6 +1288,9 @@ type Mutation {
 
   """Removes an owner; answers their id."""
   deleteVerificationOwner(ownerId: ID!, storeId: ID!): ID!
+
+  """Disconnects a payment app: its keys are deleted; answers its id."""
+  disconnectPaymentApp(appId: ID!, storeId: ID!): ID!
 
   """
   Imports a CSV’s rows (up to 1,000): new paths added, known ones updated. Recorded in the activity log.
@@ -1737,12 +1746,64 @@ type OrderTotals {
   total: MinorAmount!
 }
 
+"""A store’s connection to a payment app (25b); its keys never come back."""
+type PaymentAppConnection {
+  appId: ID!
+  checkedAt: DateTime!
+  connectedAt: DateTime!
+  currencies: [String!]!
+  lastEvent: PaymentAppEvent
+  mode: PaymentAppMode!
+
+  """Why the last check failed: `invalid` or `modeMismatch`."""
+  problem: String
+  publicKey: String
+
+  """The secret key’s last 4 characters."""
+  secretHint: String!
+  status: PaymentConnectionStatus!
+  webhookUrl: String!
+}
+
+type PaymentAppCredentialField {
+  name: String!
+  secret: Boolean!
+}
+
+"""An event the provider sent the store."""
+type PaymentAppEvent {
+  receivedAt: DateTime!
+  type: String!
+}
+
+enum PaymentAppMode {
+  live
+  test
+}
+
+"""A payment app’s key fields and the currencies it charges in (25b)."""
+type PaymentAppSetup {
+  currencies: [String!]!
+  fields: [PaymentAppCredentialField!]!
+}
+
 enum PaymentAttemptStatus {
   canceled
   failed
   pending
   requiresAction
   succeeded
+}
+
+enum PaymentConnectionStatus {
+  connected
+  error
+}
+
+"""One key the app asks for, by its field name."""
+input PaymentCredentialInput {
+  name: String!
+  value: String!
 }
 
 enum PaymentMethod {
@@ -2082,6 +2143,17 @@ type Query {
 
   """Where an order can ship from, with its lines’ units there (screen 57)."""
   orderFulfillmentLocations(orderId: ID!, storeId: ID!): [OrderFulfillmentLocation!]!
+
+  """A payment app’s connection, or null before it is connected (25b)."""
+  paymentAppConnection(appId: ID!, storeId: ID!): PaymentAppConnection
+
+  """The store’s connected payment apps (40)."""
+  paymentAppConnections(storeId: ID!): [PaymentAppConnection!]!
+
+  """
+  What a payment app asks for; null for an app that is not a payment app.
+  """
+  paymentAppSetup(appId: ID!, storeId: ID!): PaymentAppSetup
 
   """Screen 18: one product, everything the editor shows."""
   product(id: ID!, storeId: ID!): Product!

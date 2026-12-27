@@ -6,9 +6,14 @@
  * @module core
  */
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
-import type { FieldCipher } from '../field-cipher.ts';
+import { readFieldCipherConfig, type FieldCipher } from '../field-cipher.ts';
 import { addStoreApp } from '../modules/apps/index.ts';
 import { saveStorePaymentSettings } from '../modules/checkout/index.ts';
+import {
+  connectPaymentApp,
+  createSimulatedPaymentRegistry,
+  type PaymentDependencies,
+} from '../modules/payments/index.ts';
 import type { MediaStorage, UploadForm } from '../modules/media/index.ts';
 import {
   applyIdentityCheckResult,
@@ -156,20 +161,58 @@ export async function markTestStoreVerified(
 }
 
 /**
- * Lets a store take cards in tests (P5-05): verified at once, with Stripe installed (the
- * payment simulator stands in for it while `PAYMENT_SIMULATOR` is on).
+ * The payments' dependencies browser tests connect apps with: the payment simulator's
+ * connectors and the API's own cipher (`FIELD_ENCRYPTION_KEY`), so the API opens the keys.
  *
  * @param database - The database client.
+ * @param environment - Usually `process.env`.
+ * @returns The dependencies.
+ * @see enableTestCardPayments - their use.
+ */
+export function createTestPaymentDependencies(
+  database: DatabaseClient,
+  environment: Readonly<Record<string, string | undefined>>,
+): PaymentDependencies {
+  return {
+    database,
+    cipher: readFieldCipherConfig(environment),
+    webhookBaseUrl: 'http://127.0.0.1:3000',
+    apps: createSimulatedPaymentRegistry({
+      apiUrl: 'http://127.0.0.1:3000/payment-simulator',
+      publicUrl: 'http://127.0.0.1:3000/payment-simulator',
+      apiKey: 'unused',
+      webhookSecret: 'unused',
+    }),
+  };
+}
+
+/** The keys tests connect Stripe with: the payment simulator's test keys (P5-06). */
+export const TEST_PAYMENT_KEYS = {
+  publishableKey: 'pk_test_sim_zkzoktest01',
+  secretKey: 'sk_test_sim_zkzoktest01',
+} as const;
+
+/**
+ * Lets a store take cards in tests (P5-05, P5-06): verified at once, with Stripe installed
+ * and connected with test keys (the payment simulator stands in for it while
+ * `PAYMENT_SIMULATOR` is on).
+ *
+ * @param payments - The payments' dependencies (the simulator's or a test's connectors).
  * @param owner - The store's owner.
  * @param storeId - The store.
  * @returns Resolves once the store takes cards.
  * @see markTestStoreVerified - the verification.
+ * @see connectPaymentApp - the connection.
  */
 export async function enableTestCardPayments(
-  database: DatabaseClient,
+  payments: PaymentDependencies,
   owner: string,
   storeId: string,
 ): Promise<void> {
-  await markTestStoreVerified(database, storeId);
-  await addStoreApp(database, owner, storeId, 'stripe', 'free');
+  await markTestStoreVerified(payments.database, storeId);
+  await addStoreApp(payments.database, owner, storeId, 'stripe', 'free');
+  await connectPaymentApp(payments, owner, storeId, 'stripe', {
+    mode: 'test',
+    credentials: TEST_PAYMENT_KEYS,
+  });
 }

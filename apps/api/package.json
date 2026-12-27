@@ -19,6 +19,7 @@
     "@zkzok/core": "workspace:*",
     "@zkzok/db": "workspace:*",
     "@zkzok/i18n": "workspace:*",
+    "@zkzok/payment-apps": "workspace:*",
     "fastify": "5.12.10",
     "graphql": "17.1.0",
     "graphql-yoga": "6.2.1",

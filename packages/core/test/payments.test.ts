@@ -23,6 +23,7 @@ import {
   handlePaymentWebhook,
   isStoreTakingCards,
   listOrderPaymentAttempts,
+  connectPaymentApp,
   readOrderPaymentState,
   startOrderPayment,
 } from '../src/modules/payments/index.ts';
@@ -39,11 +40,12 @@ import {
 } from './order-harness.ts';
 import {
   createCardShop,
+  createFakeConnector,
   createFakePaymentProvider,
   createPaymentDeps,
   type FakePaymentProvider,
 } from './payment-harness.ts';
-import { markTestStoreVerified } from '../src/testing/verification.ts';
+import { TEST_PAYMENT_KEYS, markTestStoreVerified } from '../src/testing/verification.ts';
 import { client } from './store-harness.ts';
 
 const CONSUMER = 'payment-refunds';
@@ -90,7 +92,7 @@ async function placeDeclinedCardOrder(shop: OrderShop, provider: FakePaymentProv
     status: 'requiresPaymentMethod',
     failureCode: 'card_declined',
   });
-  await handlePaymentWebhook(deps, 'stripe', declined.headers, declined.body);
+  await handlePaymentWebhook(deps, 'stripe', shop.storeId, declined.headers, declined.body);
   return placed;
 }
 
@@ -139,7 +141,17 @@ describe('the card option', () => {
     // PayPal has no provider in these dependencies.
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
     await addStoreApp(client, shop.owner, shop.storeId, 'stripe', 'free');
+    // Installed, not yet connected with the merchant's keys (P5-06).
+    expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
+    await connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', {
+      mode: 'test',
+      credentials: TEST_PAYMENT_KEYS,
+    });
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(true);
+    // An app that does not charge in the store's currency (JOD) hides the option.
+    const usdOnly = createFakeConnector(provider);
+    const otherCurrency = { ...deps, apps: () => ({ ...usdOnly, currencies: ['USD'] }) };
+    expect(await isStoreTakingCards(otherCurrency, shop.storeId)).toBe(false);
     const token = await fillShopCart(shop, [[shop.shirt, 1]]);
     const quote = await calculateCheckoutQuote(
       { ...ORDER_DEPS, isCardPaymentReady: (storeId) => isStoreTakingCards(deps, storeId) },
@@ -170,7 +182,7 @@ describe('paying by card', () => {
   it('waits for the provider: the webhook alone makes the order paid, once', async () => {
     const provider = createFakePaymentProvider();
     const deps = createPaymentDeps(provider);
-    const shop = await createCardShop();
+    const shop = await createCardShop(createPaymentDeps(provider));
     const placed = await placeCardOrder(shop, provider);
     expect(placed.status).toBe('awaiting_payment');
     expect(await readShopShirtReserved(shop)).toBe(2);
@@ -189,20 +201,20 @@ describe('paying by card', () => {
 
     // A forged or altered webhook changes nothing.
     const genuine = provider.settle(ref, { status: 'succeeded' });
-    await expect(handlePaymentWebhook(deps, 'stripe', new Headers(), genuine.body)).rejects.toThrow(
-      PaymentError,
-    );
     await expect(
-      handlePaymentWebhook(deps, 'stripe', genuine.headers, `${genuine.body} `),
+      handlePaymentWebhook(deps, 'stripe', shop.storeId, new Headers(), genuine.body),
+    ).rejects.toThrow(PaymentError);
+    await expect(
+      handlePaymentWebhook(deps, 'stripe', shop.storeId, genuine.headers, `${genuine.body} `),
     ).rejects.toThrow(PaymentError);
     expect((await readOrderPaymentState(client, shop.storeId, placed.orderId)).paid).toBe(false);
 
-    expect(await handlePaymentWebhook(deps, 'stripe', genuine.headers, genuine.body)).toBe(
-      'handled',
-    );
-    expect(await handlePaymentWebhook(deps, 'stripe', genuine.headers, genuine.body)).toBe(
-      'duplicate',
-    );
+    expect(
+      await handlePaymentWebhook(deps, 'stripe', shop.storeId, genuine.headers, genuine.body),
+    ).toBe('handled');
+    expect(
+      await handlePaymentWebhook(deps, 'stripe', shop.storeId, genuine.headers, genuine.body),
+    ).toBe('duplicate');
     const order = await findStoreOrder(
       client,
       readShopOwner(shop).userId,
@@ -223,7 +235,7 @@ describe('paying by card', () => {
   it('records a declined card and a failed bank check, and takes another card on the same attempt', async () => {
     const provider = createFakePaymentProvider();
     const deps = createPaymentDeps(provider);
-    const shop = await createCardShop();
+    const shop = await createCardShop(createPaymentDeps(provider));
     const placed = await placeCardOrder(shop, provider);
     await startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true);
     const ref = provider.lastPaymentRef();
@@ -231,14 +243,14 @@ describe('paying by card', () => {
       status: 'requiresPaymentMethod',
       failureCode: 'card_declined',
     });
-    await handlePaymentWebhook(deps, 'stripe', declined.headers, declined.body);
+    await handlePaymentWebhook(deps, 'stripe', shop.storeId, declined.headers, declined.body);
     expect(await readOrderPaymentState(client, shop.storeId, placed.orderId)).toMatchObject({
       status: 'pending',
       failureCode: 'card_declined',
       paid: false,
     });
     const challenged = provider.settle(ref, { status: 'requiresAction', failureCode: null });
-    await handlePaymentWebhook(deps, 'stripe', challenged.headers, challenged.body);
+    await handlePaymentWebhook(deps, 'stripe', shop.storeId, challenged.headers, challenged.body);
     expect((await readOrderPaymentState(client, shop.storeId, placed.orderId)).status).toBe(
       'requiresAction',
     );
@@ -246,11 +258,11 @@ describe('paying by card', () => {
       status: 'requiresPaymentMethod',
       failureCode: 'authentication_failed',
     });
-    await handlePaymentWebhook(deps, 'stripe', failedCheck.headers, failedCheck.body);
+    await handlePaymentWebhook(deps, 'stripe', shop.storeId, failedCheck.headers, failedCheck.body);
     await startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true);
     expect(new Set(provider.createKeys)).toEqual(new Set([`${placed.orderId}:1`]));
     const approved = provider.settle(ref, { status: 'succeeded', failureCode: null });
-    await handlePaymentWebhook(deps, 'stripe', approved.headers, approved.body);
+    await handlePaymentWebhook(deps, 'stripe', shop.storeId, approved.headers, approved.body);
     expect(await readOrderEventKinds(shop.storeId, placed.orderId)).toEqual([
       'placed',
       'paymentFailed',
@@ -262,12 +274,12 @@ describe('paying by card', () => {
   it('leaves an order unpaid when the amount differs, and refunds what was paid', async () => {
     const provider = createFakePaymentProvider();
     const deps = createPaymentDeps(provider);
-    const shop = await createCardShop();
+    const shop = await createCardShop(createPaymentDeps(provider));
     const placed = await placeCardOrder(shop, provider);
     await startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true);
     const ref = provider.lastPaymentRef();
     const short = provider.settle(ref, { status: 'succeeded', amount: 100 });
-    await handlePaymentWebhook(deps, 'stripe', short.headers, short.body);
+    await handlePaymentWebhook(deps, 'stripe', shop.storeId, short.headers, short.body);
     expect((await readOrderPaymentState(client, shop.storeId, placed.orderId)).paid).toBe(false);
     expect(await runPaymentConsumer(provider, shop.storeId)).toBe(1);
     expect(provider.refundCalls).toEqual([
@@ -278,7 +290,7 @@ describe('paying by card', () => {
   it('cancels a card order after 30 minutes, and refunds a payment that comes later', async () => {
     const provider = createFakePaymentProvider();
     const deps = createPaymentDeps(provider);
-    const shop = await createCardShop();
+    const shop = await createCardShop(createPaymentDeps(provider));
     const placed = await placeCardOrder(shop, provider);
     await startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true);
     await runInTenantContext(client, { storeId: shop.storeId }, (tx) =>
@@ -290,7 +302,7 @@ describe('paying by card', () => {
     expect(await cancelExpiredOrders(client)).toBeGreaterThanOrEqual(1);
     expect(await readShopShirtReserved(shop)).toBe(0);
     const late = provider.settle(provider.lastPaymentRef(), { status: 'succeeded' });
-    await handlePaymentWebhook(deps, 'stripe', late.headers, late.body);
+    await handlePaymentWebhook(deps, 'stripe', shop.storeId, late.headers, late.body);
     const order = await findStoreOrder(
       client,
       readShopOwner(shop).userId,
@@ -307,7 +319,7 @@ describe('switching to cash on delivery (screen 146)', () => {
   it('moves a waiting card order to cash on delivery with its fee, and refunds a late card payment', async () => {
     const provider = createFakePaymentProvider();
     const deps = createPaymentDeps(provider);
-    const shop = await createCardShop();
+    const shop = await createCardShop(createPaymentDeps(provider));
     const placed = await placeDeclinedCardOrder(shop, provider);
 
     expect(
@@ -352,7 +364,7 @@ describe('switching to cash on delivery (screen 146)', () => {
 
     // The card payment that still lands goes back.
     const late = provider.settle(provider.lastPaymentRef(), { status: 'succeeded' });
-    await handlePaymentWebhook(deps, 'stripe', late.headers, late.body);
+    await handlePaymentWebhook(deps, 'stripe', shop.storeId, late.headers, late.body);
     expect(
       await findStoreOrder(client, readShopOwner(shop).userId, shop.storeId, placed.orderId),
     ).toMatchObject({ paymentMethod: 'cod', paymentStatus: 'pending' });
@@ -362,7 +374,7 @@ describe('switching to cash on delivery (screen 146)', () => {
 
   it('refuses the switch where cash on delivery is not offered', async () => {
     const provider = createFakePaymentProvider();
-    const shop = await createCardShop();
+    const shop = await createCardShop(createPaymentDeps(provider));
     const placed = await placeCardOrder(shop, provider);
     await runInTenantContext(client, { storeId: shop.storeId }, async (tx) => {
       const { shippingZones } = await import('../src/modules/shipping/schema.ts');
@@ -380,12 +392,12 @@ describe('refunds through the payment app', () => {
   it('sends the refund to the app and completes it on the provider’s answer', async () => {
     const provider = createFakePaymentProvider();
     const deps = createPaymentDeps(provider);
-    const shop = await createCardShop();
+    const shop = await createCardShop(createPaymentDeps(provider));
     const placed = await placeCardOrder(shop, provider);
     await startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true);
     const ref = provider.lastPaymentRef();
     const paid = provider.settle(ref, { status: 'succeeded' });
-    await handlePaymentWebhook(deps, 'stripe', paid.headers, paid.body);
+    await handlePaymentWebhook(deps, 'stripe', shop.storeId, paid.headers, paid.body);
     const owner = readShopOwner(shop);
     const refunded = await createOrderRefund(client, owner, shop.storeId, placed.orderId, {
       amount: 5_000,
@@ -399,9 +411,9 @@ describe('refunds through the payment app', () => {
     expect(provider.refundCalls).toHaveLength(1);
     const refundRef = `re_${provider.refundCalls[0]?.key ?? ''}`;
     const settled = provider.settleRefund(refundRef, 'succeeded');
-    expect(await handlePaymentWebhook(deps, 'stripe', settled.headers, settled.body)).toBe(
-      'handled',
-    );
+    expect(
+      await handlePaymentWebhook(deps, 'stripe', shop.storeId, settled.headers, settled.body),
+    ).toBe('handled');
     const order = await findStoreOrder(client, owner.userId, shop.storeId, placed.orderId);
     expect(order.refunds[0]).toMatchObject({ status: 'completed' });
     expect(order).toMatchObject({ paymentStatus: 'partially_refunded', refunded: 5_000 });
@@ -414,7 +426,7 @@ describe('refunds through the payment app', () => {
     });
     await runPaymentConsumer(provider, shop.storeId);
     const second = provider.settleRefund(`re_${provider.refundCalls[1]?.key ?? ''}`, 'failed');
-    await handlePaymentWebhook(deps, 'stripe', second.headers, second.body);
+    await handlePaymentWebhook(deps, 'stripe', shop.storeId, second.headers, second.body);
     const after = await findStoreOrder(client, owner.userId, shop.storeId, placed.orderId);
     expect(after.refunds.map((refund) => refund.status).sort()).toEqual(['completed', 'failed']);
     expect(after.refunded).toBe(5_000);
@@ -446,7 +458,7 @@ describe('refunds through the payment app', () => {
 describe('the admin’s order page (P5-05)', () => {
   it('lists a card order’s attempts to its store’s members only', async () => {
     const provider = createFakePaymentProvider();
-    const shop = await createCardShop();
+    const shop = await createCardShop(createPaymentDeps(provider));
     const other = await createOrderShop();
     const placed = await placeDeclinedCardOrder(shop, provider);
     const owner = readShopOwner(shop).userId;
@@ -463,21 +475,22 @@ describe('the admin’s order page (P5-05)', () => {
 });
 
 describe('each store its own', () => {
-  it('ignores a webhook whose payment is not of the store it names', async () => {
+  it('ignores a webhook sent to another store’s address', async () => {
     const provider = createFakePaymentProvider();
     const deps = createPaymentDeps(provider);
-    const shop = await createCardShop();
-    const other = await createCardShop();
+    const shop = await createCardShop(deps);
+    const other = await createCardShop(deps);
     const placed = await placeCardOrder(shop, provider);
     await startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true);
-    const ref = provider.lastPaymentRef();
-    const webhook = provider.settle(ref, { status: 'succeeded' });
-    // The provider's metadata names the first store; rewritten to the other, nothing matches.
-    const forged = await provider.retrievePayment(ref);
-    (forged.metadata as Record<string, string>)['storeId'] = other.storeId;
-    expect(await handlePaymentWebhook(deps, 'stripe', webhook.headers, webhook.body)).toBe(
-      'ignored',
-    );
+    const webhook = provider.settle(provider.lastPaymentRef(), { status: 'succeeded' });
+    expect(
+      await handlePaymentWebhook(deps, 'stripe', other.storeId, webhook.headers, webhook.body),
+    ).toBe('ignored');
     expect((await readOrderPaymentState(client, shop.storeId, placed.orderId)).paid).toBe(false);
+    // A store that has not connected the app has no address for it.
+    const bare = await createOrderShop();
+    await expect(
+      handlePaymentWebhook(deps, 'stripe', bare.storeId, webhook.headers, webhook.body),
+    ).rejects.toThrow(PaymentError);
   });
 });

@@ -38,6 +38,8 @@ export interface GraphqlRouteDependencies {
   readonly domains: GraphqlContext['domains'];
   /** Seals field values such as a store's IBAN (P4-03b). */
   readonly cipher: GraphqlContext['cipher'];
+  /** The payment apps' connectors and the stores' webhook origin (P5-06). */
+  readonly paymentApps: GraphqlContext['paymentApps'];
   /** Origins allowed to call (the admin). */
   readonly trustedOrigins: readonly string[];
   /** The shared rate-limit counter. */
@@ -120,6 +122,7 @@ export function registerGraphqlRoute(
     themePreviewKey,
     domains,
     cipher,
+    paymentApps,
     trustedOrigins,
     consumeRateLimit,
     mailer,
@@ -154,6 +157,7 @@ export function registerGraphqlRoute(
         themePreviewKey,
         domains,
         cipher,
+        paymentApps,
         mailer,
         appUrl,
         media,

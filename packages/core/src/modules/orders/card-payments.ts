@@ -21,6 +21,17 @@ export interface CardOrderFacts {
   /** The amount to charge, in minor units: the saved order's total, never the browser's. */
   readonly total: number;
   readonly currency: string;
+  /** Who pays, for the provider's page (P5-06): the shipping name, phone and email. */
+  readonly customer: PaymentCustomer;
+}
+
+/** The shopper as a payment provider asks for them. */
+export interface PaymentCustomer {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly email: string | null;
+  /** As typed at checkout, in international form (`+962…`). */
+  readonly phone: string;
 }
 
 /** What a confirmed payment did to its order. */
@@ -56,6 +67,12 @@ export async function readCardOrderForPayment(
     paymentStatus: order.paymentStatus,
     total: order.total,
     currency: order.currency,
+    customer: {
+      firstName: order.shippingAddress.firstName,
+      lastName: order.shippingAddress.lastName,
+      email: order.email,
+      phone: order.phone,
+    },
   };
 }
 

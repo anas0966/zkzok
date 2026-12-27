@@ -29,8 +29,13 @@ export interface PaymentSimulatorDependencies {
   readonly store: PaymentSimulatorStore;
   readonly apiKey: string;
   readonly webhookSecret: string;
-  /** Sends a signed webhook to an app's endpoint (`/payments/v1/webhooks/:account`). */
-  readonly deliverWebhook: (account: string, body: string, signature: string) => Promise<void>;
+  /** Sends a signed webhook to a store's app endpoint (`/payments/v1/webhooks/:account/:storeId`). */
+  readonly deliverWebhook: (
+    account: string,
+    storeId: string,
+    body: string,
+    signature: string,
+  ) => Promise<void>;
 }
 
 /** A payment as the simulator keeps it. */
@@ -249,7 +254,12 @@ export function registerPaymentSimulatorRoutes(
       refundRef,
       metadata: payment.metadata,
     });
-    await deps.deliverWebhook(payment.account, body, signWebhookBody(deps.webhookSecret, body));
+    await deps.deliverWebhook(
+      payment.account,
+      payment.metadata['storeId'] ?? '',
+      body,
+      signWebhookBody(deps.webhookSecret, body),
+    );
   };
   const updatePayment = async (
     payment: SimulatedPayment,

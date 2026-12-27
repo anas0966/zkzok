@@ -1,0 +1,19 @@
+{
+  "name": "@zkzok/payment-apps",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The first-party payment apps (P5-06, ADR-0031): Stripe, PayPal and Tap adapters over plain HTTP, connected by each store with its own keys.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@zkzok/app-sdk": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

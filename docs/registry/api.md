@@ -128,18 +128,19 @@ consumeRateLimit(client: Valkey, key: string, rule: RateLimitRule): Promise<Rate
 Builds the payments' dependencies and, with `PAYMENT_SIMULATOR`, the simulator's.
 
 ```ts
-createApiPaymentSetup(config: ApiConfig, database: DatabaseClient, valkey: Valkey): {
+createApiPaymentSetup(config: ApiConfig, database: DatabaseClient, cipher: FieldCipher, valkey: Valkey): {
   readonly payments: PaymentDependencies;
   readonly simulator: PaymentSimulatorDependencies | null;
 }
 ```
 
-- **File:** `apps/api/src/payment-setup.ts:34`
+- **File:** `apps/api/src/payment-setup.ts:37`
 - **Param `config`:** The API's settings.
 - **Param `database`:** The database client.
+- **Param `cipher`:** Seals the merchants' keys.
 - **Param `valkey`:** The shared Valkey client.
 - **Returns:** The payments' dependencies, and the simulator's when it is served.
-- **Calls:** [`api.ensureValkeyConnected`](api.md#ensurevalkeyconnected), [`payments.createPaymentSimulatorKeys`](payments.md#createpaymentsimulatorkeys), [`payments.createSimulatedPaymentRegistry`](payments.md#createsimulatedpaymentregistry)
+- **Calls:** [`api.ensureValkeyConnected`](api.md#ensurevalkeyconnected), [`payments.createFirstPartyPaymentRegistry`](payments.md#createfirstpartypaymentregistry), [`payments.createPaymentSimulatorKeys`](payments.md#createpaymentsimulatorkeys), [`payments.createSimulatedPaymentRegistry`](payments.md#createsimulatedpaymentregistry)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `createSimulatedPaymentRegistry` — the providers it plays.
 
@@ -197,7 +198,7 @@ Formats an amount in minor units in its currency's own decimals (3 for the dinar
 formatSimulatorAmount(amount: number, currency: string): string
 ```
 
-- **File:** `apps/api/src/payment-simulator.ts:147`
+- **File:** `apps/api/src/payment-simulator.ts:152`
 - **Param `amount`:** The amount in minor units.
 - **Param `currency`:** The ISO currency.
 - **Returns:** The amount, e.g. `JOD 52.000`.
@@ -212,7 +213,7 @@ Tells whether an expiry like `12/34` is a month still to come.
 isCardExpiryValid(expiry: string, now: Date = new Date()): boolean
 ```
 
-- **File:** `apps/api/src/payment-simulator.ts:110`
+- **File:** `apps/api/src/payment-simulator.ts:115`
 - **Param `expiry`:** What was typed.
 - **Param `now`:** The moment.
 - **Returns:** True when valid and not past.
@@ -242,7 +243,7 @@ Reads and validates the API configuration.
 readApiConfig(environment: Readonly<Record<string, string | undefined>>): ApiConfig
 ```
 
-- **File:** `apps/api/src/config.ts:104`
+- **File:** `apps/api/src/config.ts:112`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The configuration with defaults applied.
 - **Throws:** ConfigError naming every missing or invalid variable, without values.
@@ -288,7 +289,7 @@ Refuses requests a browser could forge from another site: a body that is not JSO
 refuseForgedRequest(request: FastifyRequest, reply: FastifyReply, trustedOrigins: ReadonlySet<string>): Promise<FastifyReply | undefined>
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:87`
+- **File:** `apps/api/src/graphql-route.ts:89`
 - **Param `request`:** The Fastify request.
 - **Param `reply`:** The Fastify reply.
 - **Param `trustedOrigins`:** The admin's origins.
@@ -338,7 +339,7 @@ Registers the checkout's routes under `/checkout/v1`: read the cart, add a line,
 registerCheckoutRoutes(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit, payments }: CheckoutRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/checkout-routes.ts:329`
+- **File:** `apps/api/src/checkout-routes.ts:334`
 - **Param `app`:** The Fastify server.
 - **Param `dependencies`:** The token, the cart's and orders' services and the limiter.
 - **Returns:** Nothing; the routes are registered in their own scope.
@@ -352,10 +353,10 @@ registerCheckoutRoutes(app: FastifyInstance, { token, cart, orders, account, con
 Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.
 
 ```ts
-registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void
+registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:113`
+- **File:** `apps/api/src/graphql-route.ts:115`
 - **Param `app`:** The Fastify instance.
 - **Param `dependencies`:** Session reader, database, domain, origins, rate-limit counter, mailer, media, and the job starter.
 - **Returns:** Nothing; the route is added to `app`.
@@ -405,7 +406,7 @@ Registers the simulator's routes under `/payment-simulator`.
 registerPaymentSimulatorRoutes(app: FastifyInstance, deps: PaymentSimulatorDependencies): void
 ```
 
-- **File:** `apps/api/src/payment-simulator.ts:226`
+- **File:** `apps/api/src/payment-simulator.ts:231`
 - **Param `app`:** The Fastify instance.
 - **Param `deps`:** Its store, key, webhook secret and webhook sender.
 - **Returns:** Nothing; the routes are added to `app`.
@@ -415,13 +416,13 @@ registerPaymentSimulatorRoutes(app: FastifyInstance, deps: PaymentSimulatorDepen
 
 ### `registerPaymentWebhookRoutes`
 
-Registers `POST /payments/v1/webhooks/:appId`: 200 once handled (or seen before), 400 for a signature that does not hold, 404 for an app with no provider. A failure inside answers 500, so the provider sends it again.
+Registers `POST /payments/v1/webhooks/:appId/:storeId`: 200 once handled (or seen before), 400 for a webhook that does not hold, 404 for an app the store has not connected. A failure inside answers 500, so the provider sends it again.
 
 ```ts
 registerPaymentWebhookRoutes(app: FastifyInstance, { handleWebhook }: PaymentWebhookDependencies): void
 ```
 
-- **File:** `apps/api/src/payment-routes.ts:44`
+- **File:** `apps/api/src/payment-routes.ts:51`
 - **Param `app`:** The Fastify instance.
 - **Param `deps`:** The webhook handler.
 - **Returns:** Nothing; the route is added to `app`.
@@ -471,7 +472,7 @@ Serves a Yoga server on `POST path`, behind the forged-request guard.
 registerYogaRoute(app: FastifyInstance, path: string, origins: ReadonlySet<string>, yoga: FastifyYoga): void
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:189`
+- **File:** `apps/api/src/graphql-route.ts:193`
 - **Param `app`:** The Fastify instance.
 - **Param `path`:** Where it answers.
 - **Param `origins`:** The origins allowed to call.
@@ -526,7 +527,7 @@ startApiServer(environment: Readonly<Record<string, string | undefined>>): Promi
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`cart.addCartLine`](cart.md#addcartline), [`cart.applyCartReminderOptOut`](cart.md#applycartreminderoptout), [`cart.createCartRecoveryKey`](cart.md#createcartrecoverykey), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`cart.readCart`](cart.md#readcart), [`cart.restoreCartFromReminder`](cart.md#restorecartfromreminder), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`customers.deleteOwnCustomerAddress`](customers.md#deleteowncustomeraddress), [`customers.readCustomerSession`](customers.md#readcustomersession), [`customers.readOwnCustomer`](customers.md#readowncustomer), [`customers.revokeCustomerSession`](customers.md#revokecustomersession), [`customers.saveOwnCustomerAddress`](customers.md#saveowncustomeraddress), [`customers.saveOwnCustomerDetails`](customers.md#saveowncustomerdetails), [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`orders.calculateCheckoutQuote`](orders.md#calculatecheckoutquote), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.findOrderIdByTrackingToken`](orders.md#findorderidbytrackingtoken), [`orders.listCustomerOrders`](orders.md#listcustomerorders), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery), [`orders.readCustomerOrder`](orders.md#readcustomerorder), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`orders.requestCustomerOrderReturn`](orders.md#requestcustomerorderreturn), [`orders.sendOrderConfirmationCode`](orders.md#sendorderconfirmationcode), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`payments.isStoreTakingCards`](payments.md#isstoretakingcards), [`payments.readOrderPaymentState`](payments.md#readorderpaymentstate), [`payments.startOrderPayment`](payments.md#startorderpayment), [`team.readInvitedEmail`](team.md#readinvitedemail), [`verification.createSimulatedIdentityVerifier`](verification.md#createsimulatedidentityverifier)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`cart.addCartLine`](cart.md#addcartline), [`cart.applyCartReminderOptOut`](cart.md#applycartreminderoptout), [`cart.createCartRecoveryKey`](cart.md#createcartrecoverykey), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`cart.readCart`](cart.md#readcart), [`cart.restoreCartFromReminder`](cart.md#restorecartfromreminder), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`customers.deleteOwnCustomerAddress`](customers.md#deleteowncustomeraddress), [`customers.readCustomerSession`](customers.md#readcustomersession), [`customers.readOwnCustomer`](customers.md#readowncustomer), [`customers.revokeCustomerSession`](customers.md#revokecustomersession), [`customers.saveOwnCustomerAddress`](customers.md#saveowncustomeraddress), [`customers.saveOwnCustomerDetails`](customers.md#saveowncustomerdetails), [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`orders.calculateCheckoutQuote`](orders.md#calculatecheckoutquote), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.findOrderIdByTrackingToken`](orders.md#findorderidbytrackingtoken), [`orders.listCustomerOrders`](orders.md#listcustomerorders), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery), [`orders.readCustomerOrder`](orders.md#readcustomerorder), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`orders.requestCustomerOrderReturn`](orders.md#requestcustomerorderreturn), [`orders.sendOrderConfirmationCode`](orders.md#sendorderconfirmationcode), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`payments.isStoreTakingCards`](payments.md#isstoretakingcards), [`payments.startOrderPayment`](payments.md#startorderpayment), [`payments.syncOrderPayment`](payments.md#syncorderpayment), [`team.readInvitedEmail`](team.md#readinvitedemail), [`verification.createSimulatedIdentityVerifier`](verification.md#createsimulatedidentityverifier)
 - **Called by:** —
 - **See:** `buildServer` — the server.
 
@@ -538,7 +539,7 @@ A Yoga plugin applying the query limits: the parser's token cap, then depth, ali
 useQueryLimits(): Plugin
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:64`
+- **File:** `apps/api/src/graphql-route.ts:66`
 - **Returns:** The plugin.
 - **Calls:** [`core.createQueryLimitRules`](core.md#createquerylimitrules)
 - **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute)

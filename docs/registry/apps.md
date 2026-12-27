@@ -53,7 +53,7 @@ findAppListing(appId: string): AppListing | undefined
 - **Param `appId`:** The app's id.
 - **Returns:** The listing, or `undefined` for an unknown id.
 - **Calls:** —
-- **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql)
+- **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
 
 ### `listApprovedStoreAppIds`
 

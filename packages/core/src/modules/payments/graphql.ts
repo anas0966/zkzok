@@ -1,12 +1,33 @@
 /**
- * Card payments in the admin's GraphQL schema (P5-05): a card order's payment attempts on its
- * page. Its order is read with orders: view; the read checks it again.
+ * Card payments in the admin's GraphQL schema (P5-05, P5-06): a card order's payment attempts
+ * on its page (orders: view), and the store's connections to its payment apps, connected with
+ * the merchant's keys (settings; the keys never come back).
  * @module payments
  */
-import { builder, requireViewer, rethrowAsGraphqlError } from '../../graphql/builder.ts';
+import { PAYMENT_APP_MODES } from '@zkzok/app-sdk/payments';
+import {
+  builder,
+  requireStoreArea,
+  requireViewer,
+  rethrowAsGraphqlError,
+  type GraphqlContext,
+} from '../../graphql/builder.ts';
 import { findAppListing } from '../apps/index.ts';
 import type { StoreOrder } from '../orders/index.ts';
-import { PAYMENT_ATTEMPT_STATUSES } from './catalog.ts';
+import { runStoreAudited } from '../stores/index.ts';
+import {
+  PAYMENT_ATTEMPT_STATUSES,
+  PAYMENT_CONNECTION_STATUSES,
+  type PaymentDependencies,
+} from './catalog.ts';
+import {
+  checkPaymentAppConnection,
+  connectPaymentApp,
+  disconnectPaymentApp,
+  listPaymentAppConnections,
+  readPaymentAppConnection,
+  type PaymentAppConnectionView,
+} from './connections.ts';
 import { listOrderPaymentAttempts, type OrderPaymentAttempt } from './service.ts';
 
 const PaymentAttemptStatusEnum = builder.enumType('PaymentAttemptStatus', {
@@ -32,6 +53,218 @@ const OrderPaymentAttemptType = builder
       updatedAt: t.expose('updatedAt', { type: 'DateTime' }),
     }),
   });
+
+const PaymentAppModeEnum = builder.enumType('PaymentAppMode', { values: PAYMENT_APP_MODES });
+
+const PaymentConnectionStatusEnum = builder.enumType('PaymentConnectionStatus', {
+  values: PAYMENT_CONNECTION_STATUSES,
+});
+
+const PaymentAppEventType = builder
+  .objectRef<{ readonly type: string; readonly receivedAt: Date }>('PaymentAppEvent')
+  .implement({
+    description: 'An event the provider sent the store.',
+    fields: (t) => ({
+      type: t.exposeString('type'),
+      receivedAt: t.expose('receivedAt', { type: 'DateTime' }),
+    }),
+  });
+
+const PaymentAppConnectionType = builder
+  .objectRef<PaymentAppConnectionView>('PaymentAppConnection')
+  .implement({
+    description: 'A store’s connection to a payment app (25b); its keys never come back.',
+    fields: (t) => ({
+      appId: t.exposeID('appId'),
+      mode: t.expose('mode', { type: PaymentAppModeEnum }),
+      status: t.expose('status', { type: PaymentConnectionStatusEnum }),
+      problem: t.exposeString('problem', {
+        nullable: true,
+        description: 'Why the last check failed: `invalid` or `modeMismatch`.',
+      }),
+      secretHint: t.exposeString('secretHint', {
+        description: 'The secret key’s last 4 characters.',
+      }),
+      publicKey: t.exposeString('publicKey', { nullable: true }),
+      webhookUrl: t.exposeString('webhookUrl'),
+      lastEvent: t.field({
+        type: PaymentAppEventType,
+        nullable: true,
+        resolve: (connection) => connection.lastEvent,
+      }),
+      checkedAt: t.expose('checkedAt', { type: 'DateTime' }),
+      currencies: t.exposeStringList('currencies'),
+      connectedAt: t.expose('connectedAt', { type: 'DateTime' }),
+    }),
+  });
+
+/** What a payment app asks the merchant for, before it is connected. */
+interface PaymentAppSetup {
+  readonly fields: readonly { readonly name: string; readonly secret: boolean }[];
+  readonly currencies: readonly string[];
+}
+
+const PaymentAppSetupType = builder.objectRef<PaymentAppSetup>('PaymentAppSetup').implement({
+  description: 'A payment app’s key fields and the currencies it charges in (25b).',
+  fields: (t) => ({
+    fields: t.field({
+      type: [
+        builder
+          .objectRef<PaymentAppSetup['fields'][number]>('PaymentAppCredentialField')
+          .implement({
+            fields: (f) => ({ name: f.exposeString('name'), secret: f.exposeBoolean('secret') }),
+          }),
+      ],
+      resolve: (setup) => [...setup.fields],
+    }),
+    currencies: t.field({ type: ['String'], resolve: (setup) => [...setup.currencies] }),
+  }),
+});
+
+const PaymentCredentialInput = builder.inputType('PaymentCredentialInput', {
+  description: 'One key the app asks for, by its field name.',
+  fields: (t) => ({
+    name: t.string({ required: true }),
+    value: t.string({ required: true }),
+  }),
+});
+
+/**
+ * The payments' dependencies of one request.
+ *
+ * @param context - The request context.
+ * @returns The database, cipher, connectors and webhook origin.
+ */
+function readPaymentDependencies(context: GraphqlContext): PaymentDependencies {
+  return {
+    database: context.database,
+    cipher: context.cipher,
+    apps: context.paymentApps.apps,
+    webhookBaseUrl: context.paymentApps.webhookBaseUrl,
+  };
+}
+
+/**
+ * Adds the store's payment app connections: their reads (settings: view) and connecting,
+ * checking and disconnecting them (settings: edit, audited without keys).
+ *
+ * @returns Nothing.
+ * @see connectPaymentApp - connecting.
+ */
+export function registerPaymentAppsGraphql(): void {
+  const writeScope = requireStoreArea('settings', 'edit');
+  builder.queryFields((t) => ({
+    paymentAppConnections: t.field({
+      type: [PaymentAppConnectionType],
+      description: 'The store’s connected payment apps (40).',
+      authScopes: requireStoreArea('settings', 'view'),
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) =>
+        listPaymentAppConnections(
+          readPaymentDependencies(context),
+          requireViewer(context).viewer.userId,
+          storeId,
+        ).catch(rethrowAsGraphqlError),
+    }),
+    paymentAppSetup: t.field({
+      type: PaymentAppSetupType,
+      nullable: true,
+      description: 'What a payment app asks for; null for an app that is not a payment app.',
+      authScopes: requireStoreArea('settings', 'view'),
+      args: { storeId: t.arg.id({ required: true }), appId: t.arg.id({ required: true }) },
+      resolve: (_root, { appId }, context) => {
+        const connector = context.paymentApps.apps(appId);
+        return connector
+          ? { fields: connector.credentialFields, currencies: connector.currencies }
+          : null;
+      },
+    }),
+    paymentAppConnection: t.field({
+      type: PaymentAppConnectionType,
+      nullable: true,
+      description: 'A payment app’s connection, or null before it is connected (25b).',
+      authScopes: requireStoreArea('settings', 'view'),
+      args: { storeId: t.arg.id({ required: true }), appId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId, appId }, context) =>
+        readPaymentAppConnection(
+          readPaymentDependencies(context),
+          requireViewer(context).viewer.userId,
+          storeId,
+          appId,
+        ).catch(rethrowAsGraphqlError),
+    }),
+  }));
+  builder.mutationFields((t) => ({
+    connectPaymentApp: t.field({
+      type: PaymentAppConnectionType,
+      description: 'Checks the merchant’s keys with the provider, then connects the app.',
+      authScopes: writeScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        appId: t.arg.id({ required: true }),
+        mode: t.arg({ type: PaymentAppModeEnum, required: true }),
+        credentials: t.arg({ type: [PaymentCredentialInput], required: true }),
+      },
+      resolve: (_root, { storeId, appId, mode, credentials }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (database, userId) =>
+            connectPaymentApp(
+              { ...readPaymentDependencies(context), database },
+              userId,
+              storeId,
+              appId,
+              {
+                mode,
+                credentials: Object.fromEntries(
+                  credentials.slice(0, 10).map((credential) => [credential.name, credential.value]),
+                ),
+              },
+            ),
+          (connection) => ({
+            action: 'store.paymentAppConnected',
+            details: { app: findAppListing(connection.appId)?.name ?? connection.appId, mode },
+          }),
+        ),
+    }),
+    checkPaymentAppConnection: t.field({
+      type: PaymentAppConnectionType,
+      description: 'Checks a connected app’s keys with the provider again.',
+      authScopes: writeScope,
+      args: { storeId: t.arg.id({ required: true }), appId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId, appId }, context) =>
+        checkPaymentAppConnection(
+          readPaymentDependencies(context),
+          requireViewer(context).viewer.userId,
+          storeId,
+          appId,
+        ).catch(rethrowAsGraphqlError),
+    }),
+    disconnectPaymentApp: t.field({
+      type: 'ID',
+      description: 'Disconnects a payment app: its keys are deleted; answers its id.',
+      authScopes: writeScope,
+      args: { storeId: t.arg.id({ required: true }), appId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId, appId }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (database, userId) =>
+            disconnectPaymentApp(
+              { ...readPaymentDependencies(context), database },
+              userId,
+              storeId,
+              appId,
+            ),
+          (disconnected) => ({
+            action: 'store.paymentAppDisconnected',
+            details: { app: findAppListing(disconnected)?.name ?? disconnected },
+          }),
+        ),
+    }),
+  }));
+}
 
 /**
  * Adds a card order's payment attempts to the admin's order.

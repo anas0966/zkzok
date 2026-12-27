@@ -6,9 +6,17 @@
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-/** A payment's state at the provider. */
+/**
+ * A payment's state at the provider. `requiresCapture`: the shopper approved it and the
+ * platform takes the money (PayPal's orders, P5-06).
+ */
 export type ProviderPaymentStatus =
-  'requiresPaymentMethod' | 'requiresAction' | 'succeeded' | 'failed' | 'canceled';
+  | 'requiresPaymentMethod'
+  | 'requiresAction'
+  | 'requiresCapture'
+  | 'succeeded'
+  | 'failed'
+  | 'canceled';
 
 /** A refund's state at the provider. */
 export type ProviderRefundStatus = 'pending' | 'succeeded' | 'failed';
@@ -45,6 +53,16 @@ export interface CreatePaymentRequest {
   readonly entry: 'fields' | 'redirect';
   /** The same key gives the same payment: a retried request charges once. */
   readonly idempotencyKey: string;
+  /** The order's number as the shopper knows it, for the provider's page (P5-06). */
+  readonly orderNumber: number;
+  /** Who pays; some providers ask for them (Tap). */
+  readonly customer: {
+    readonly firstName: string;
+    readonly lastName: string;
+    readonly email: string | null;
+    /** International form, e.g. `+962791234567`. */
+    readonly phone: string;
+  };
 }
 
 /** A payment as the provider reports it. */
@@ -139,9 +157,107 @@ export interface PaymentProvider {
    *
    * @param headers - The request's headers.
    * @param body - The raw body, as received.
-   * @returns The event, or `null` when it is not genuine.
+   * @returns The event, or `null` when it is not genuine (some providers check by API).
    */
-  verifyWebhook(headers: Headers, body: string): VerifiedPaymentWebhook | null;
+  verifyWebhook(headers: Headers, body: string): Promise<VerifiedPaymentWebhook | null>;
+}
+
+/** A payment app's mode: test keys and cards, or real money (P5-06, ADR-0031). */
+export const PAYMENT_APP_MODES = ['test', 'live'] as const;
+export type PaymentAppMode = (typeof PAYMENT_APP_MODES)[number];
+
+/** One credential a payment app asks the merchant for, e.g. Stripe's secret key. */
+export interface PaymentAppCredentialField {
+  /** Its name in the credentials, e.g. `secretKey`. */
+  readonly name: string;
+  /** Whether it is secret: never shown again, only its last 4 characters. */
+  readonly secret: boolean;
+}
+
+/** Why a payment app refused a merchant's keys. */
+export type PaymentCredentialProblem =
+  /** The provider did not accept them. */
+  | 'invalid'
+  /** A test key in live mode, or the other way round. */
+  | 'modeMismatch'
+  /** The provider could not be reached; nothing was saved. */
+  | 'unreachable';
+
+/** Where a payment app sends a store's events, as registered at the provider. */
+export interface PaymentWebhookRegistration {
+  /** The provider's id of the endpoint, to remove it later; `null` when there is none. */
+  readonly id: string | null;
+  /** The endpoint's signing secret, when the provider gives one. */
+  readonly secret: string | null;
+}
+
+/** A store's connection to a payment app: what its provider is built from. */
+export interface PaymentAppConnection {
+  readonly mode: PaymentAppMode;
+  /** The merchant's credentials, by field name (decrypted, server-side only). */
+  readonly credentials: Readonly<Record<string, string>>;
+  readonly webhook: PaymentWebhookRegistration;
+  /** The store's webhook address at the platform. */
+  readonly webhookUrl: string;
+}
+
+/**
+ * A payment app as the platform connects it to a store (P5-06, ADR-0031): what it asks the
+ * merchant for, which currencies it takes, how it checks keys and registers its webhook, and
+ * the provider it builds for a store.
+ */
+export interface PaymentAppConnector {
+  readonly credentialFields: readonly PaymentAppCredentialField[];
+  /** The ISO currencies it charges in; the card option shows only for these. */
+  readonly currencies: readonly string[];
+  /** Where the shopper gives their card. */
+  readonly entry: 'fields' | 'redirect';
+  /**
+   * Checks the merchant's keys with the provider, and that they belong to the mode.
+   *
+   * @param credentials - The keys, by field name.
+   * @param mode - The mode chosen.
+   * @returns `null` when accepted, else why not.
+   */
+  checkCredentials(
+    credentials: Readonly<Record<string, string>>,
+    mode: PaymentAppMode,
+  ): Promise<PaymentCredentialProblem | null>;
+  /**
+   * Registers the store's webhook address at the provider, when it has such an endpoint.
+   *
+   * @param credentials - The keys.
+   * @param mode - The mode.
+   * @param url - The store's webhook address.
+   * @returns The endpoint's id and secret (both `null` when the provider sends to a URL given
+   *   with each payment).
+   */
+  registerWebhook(
+    credentials: Readonly<Record<string, string>>,
+    mode: PaymentAppMode,
+    url: string,
+  ): Promise<PaymentWebhookRegistration>;
+  /**
+   * Removes a webhook endpoint registered before (when the merchant disconnects or replaces
+   * their keys).
+   *
+   * @param credentials - The keys it was registered with.
+   * @param mode - The mode.
+   * @param webhookId - The endpoint's id.
+   * @returns Resolves once removed.
+   */
+  removeWebhook(
+    credentials: Readonly<Record<string, string>>,
+    mode: PaymentAppMode,
+    webhookId: string,
+  ): Promise<void>;
+  /**
+   * Builds the provider of a store's connection.
+   *
+   * @param connection - The store's keys, mode and webhook.
+   * @returns The provider.
+   */
+  createProvider(connection: PaymentAppConnection): PaymentProvider;
 }
 
 /** How old a webhook may be (seconds) before it counts as replayed. */

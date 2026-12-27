@@ -5,6 +5,7 @@
  */
 import type { FieldCipher } from '../field-cipher.ts';
 import type { DomainServices } from '../modules/domains/checks.ts';
+import type { PaymentAppRegistry } from '../modules/payments/catalog.ts';
 import SchemaBuilder from '@pothos/core';
 import ScopeAuthPlugin from '@pothos/plugin-scope-auth';
 import type { DatabaseClient } from '@zkzok/db';
@@ -103,6 +104,11 @@ export interface GraphqlContext {
   readonly domains: DomainServices;
   /** Seals field values such as a store's IBAN (P4-03b). */
   readonly cipher: FieldCipher;
+  /** The payment apps' connectors and the stores' webhook origin (P5-06). */
+  readonly paymentApps: {
+    readonly apps: PaymentAppRegistry;
+    readonly webhookBaseUrl: string;
+  };
   /** Sends emails the API triggers (team invitations). */
   readonly mailer: Mailer;
   /** Public origin of the admin, for links in emails. */

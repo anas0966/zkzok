@@ -10,10 +10,11 @@ export default defineConfig({
       'tools/*/vitest.config.ts',
       'packages/*/vitest.config.ts',
       'apps/*/vitest.config.ts',
+      'first-party-apps/*/vitest.config.ts',
     ],
     coverage: {
       provider: 'v8',
-      include: ['{tools,packages,apps}/*/src/**/*.{ts,tsx}'],
+      include: ['{tools,packages,apps,first-party-apps}/*/src/**/*.{ts,tsx}'],
       exclude: ['**/*.d.ts', '**/index.ts', 'packages/testing/src/assertions.ts'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
       reporter: ['text-summary', 'html'],

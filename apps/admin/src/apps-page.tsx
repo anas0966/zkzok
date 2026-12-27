@@ -12,7 +12,6 @@ import { formatCurrency, type SupportedLocale } from '@zkzok/i18n';
 import { I18nScope, useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
-  Avatar,
   Badge,
   Button,
   Card,
@@ -30,6 +29,8 @@ import {
   useToast,
 } from '@zkzok/ui';
 import { useState } from 'react';
+import { AppIcon, readAppText } from './app-parts.tsx';
+import { PaymentAppConnectScreen } from './payment-app-connect.tsx';
 import {
   buildStoreAppsQueryKey,
   requestStoreApps,
@@ -57,6 +58,8 @@ type CategoryFilter = (typeof CATEGORY_FILTERS)[number];
 interface AppsScreenData {
   readonly storeId: string;
   readonly storeName: string;
+  /** The store's currency (a payment app's page says whether the app takes it). */
+  readonly currency: string;
   readonly canEdit: boolean;
   readonly apps: readonly StoreAppEntry[] | undefined;
   readonly failed: boolean;
@@ -81,6 +84,7 @@ function useAppsScreen(): AppsScreenData {
   return {
     storeId,
     storeName: store.data?.name ?? '',
+    currency: store.data?.defaultCurrency ?? '',
     canEdit: hasAccess(
       store.data?.permissions.find((row) => row.area === 'settings'),
       'edit',
@@ -91,26 +95,6 @@ function useAppsScreen(): AppsScreenData {
       void apps.refetch();
     },
   };
-}
-
-/** An app's text key: its summary on the cards, its description on its page. */
-type AppTextKey = Extract<keyof AppsCatalog, `apps.app.${string}`>;
-
-/**
- * Reads an app's text: the catalog's ids have their texts in the section's messages (checked
- * by the admin's tests for every app).
- *
- * @param t - The section's translator.
- * @param appId - The app.
- * @param part - `summary` or `about`.
- * @returns The text.
- */
-export function readAppText(
-  t: ReturnType<typeof useI18n<AppsCatalog>>['t'],
-  appId: string,
-  part: 'summary' | 'about',
-): string {
-  return t(`apps.app.${appId}.${part}` as AppTextKey);
 }
 
 /**
@@ -158,17 +142,6 @@ function formatAppAccessList(
  */
 function readAppAccessLevel(access: AppAccessRecord): 'view' | 'edit' {
   return access.level === 'edit' ? 'edit' : 'view';
-}
-
-/**
- * An app's icon: its first letter (the design's mark, in the design system's colours).
- *
- * @param props - The app's name.
- * @param props.name - The name.
- * @returns The icon.
- */
-export function AppIcon({ name }: { readonly name: string }): React.JSX.Element {
-  return <Avatar initials={name.slice(0, 1)} size="lg" />;
 }
 
 /**
@@ -334,7 +307,7 @@ function AppStoreScreen(): React.JSX.Element {
 }
 
 /**
- * An app's page with its install dialog (25).
+ * An app's page with its install dialog (25), or an installed payment app's connect screen (25b).
  *
  * @returns The page.
  */
@@ -354,7 +327,7 @@ export function AppPage(): React.JSX.Element {
 function AppDetailsScreen(): React.JSX.Element {
   const { t, locale } = useI18n<AppsCatalog>();
   const appId = readRouteParam(useParams({ strict: false }) as unknown, 'appId');
-  const { storeId, storeName, canEdit, apps, failed, retry } = useAppsScreen();
+  const { storeId, storeName, currency, canEdit, apps, failed, retry } = useAppsScreen();
   const [installing, setInstalling] = useState(false);
   if (!apps) return <AppsLoadState failed={failed} retry={retry} />;
   const entry = apps.find((app) => app.listing.id === appId);
@@ -366,15 +339,32 @@ function AppDetailsScreen(): React.JSX.Element {
     );
   }
   const { listing, installation } = entry;
+  const back = (
+    <Link
+      to="/s/$storeId/apps"
+      params={{ storeId }}
+      className="text-body-small text-muted-foreground hover:text-foreground"
+    >
+      {t('apps.details.back')}
+    </Link>
+  );
+  // An installed payment app is connected with the merchant's own keys here (25b, P5-06).
+  if (installation && listing.category === 'payments') {
+    return (
+      <section className="grid gap-4 p-4 md:p-6">
+        {back}
+        <PaymentAppConnectScreen
+          storeId={storeId}
+          currency={currency}
+          listing={listing}
+          canEdit={canEdit}
+        />
+      </section>
+    );
+  }
   return (
     <section className="grid gap-4 p-4 md:p-6">
-      <Link
-        to="/s/$storeId/apps"
-        params={{ storeId }}
-        className="text-body-small text-muted-foreground hover:text-foreground"
-      >
-        {t('apps.details.back')}
-      </Link>
+      {back}
       <header className="flex flex-wrap items-center gap-4">
         <AppIcon name={listing.name} />
         <div className="grid min-w-0 flex-1 gap-1">

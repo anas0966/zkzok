@@ -775,8 +775,8 @@
       "id": "admin.AppIcon",
       "name": "AppIcon",
       "module": "admin",
-      "file": "apps/admin/src/apps-page.tsx",
-      "line": 170,
+      "file": "apps/admin/src/app-parts.tsx",
+      "line": 38,
       "signature": "({ name }: { readonly name: string }): React.JSX.Element",
       "summary": "An app's icon: its first letter (the design's mark, in the design system's colours).",
       "params": [
@@ -800,9 +800,9 @@
       "name": "AppPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 341,
+      "line": 314,
       "signature": "(): React.JSX.Element",
-      "summary": "An app's page with its install dialog (25).",
+      "summary": "An app's page with its install dialog (25), or an installed payment app's connect screen (25b).",
       "params": [],
       "returns": "The page.",
       "throws": [],
@@ -815,7 +815,7 @@
       "name": "AppsPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 239,
+      "line": 212,
       "signature": "(): React.JSX.Element",
       "summary": "The App Store (24).",
       "params": [],
@@ -1469,6 +1469,28 @@
       "calledBy": [
         "admin.buildOrderListQuery",
         "admin.useOrderChange"
+      ]
+    },
+    {
+      "id": "admin.buildPaymentConnectionsQueryKey",
+      "name": "buildPaymentConnectionsQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 184,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the store's payment app connections (25b and 40 read it).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.PaymentAppConnectScreen"
       ]
     },
     {
@@ -5437,7 +5459,7 @@
       "name": "InstalledAppsPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 542,
+      "line": 532,
       "signature": "(): React.JSX.Element",
       "summary": "The installed apps (108).",
       "params": [],
@@ -7139,23 +7161,69 @@
       "name": "PaymentAppCards",
       "module": "admin",
       "file": "apps/admin/src/payment-apps.tsx",
-      "line": 41,
-      "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
+      "line": 78,
+      "signature": "({ storeId, currency, }: { readonly storeId: string; readonly currency: string; }): React.JSX.Element",
       "summary": "The payment app cards (40).",
       "params": [
         {
           "name": "props",
-          "description": "The store."
+          "description": "The store and its currency."
         },
         {
           "name": "props.storeId",
           "description": "The store."
+        },
+        {
+          "name": "props.currency",
+          "description": "The store's currency."
         }
       ],
       "returns": "The cards, in the App Store's order.",
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.PaymentAppConnectScreen",
+      "name": "PaymentAppConnectScreen",
+      "module": "admin",
+      "file": "apps/admin/src/payment-app-connect.tsx",
+      "line": 106,
+      "signature": "({ storeId, currency, listing, canEdit, }: { readonly storeId: string; readonly currency: string; readonly listing: AppListingRecord; readonly canEdit: boolean; }): React.JSX.Element | null",
+      "summary": "The connect screen of an installed payment app (25b).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, the app and whether the member may change it."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.currency",
+          "description": "The store's currency."
+        },
+        {
+          "name": "props.listing",
+          "description": "The app."
+        },
+        {
+          "name": "props.canEdit",
+          "description": "Whether the member has settings: edit."
+        }
+      ],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildPaymentConnectionsQueryKey",
+        "admin.readPaymentConnectionState",
+        "admin.requestPaymentAppSetup",
+        "admin.requestPaymentConnections",
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -7400,8 +7468,8 @@
       "id": "admin.readAppText",
       "name": "readAppText",
       "module": "admin",
-      "file": "apps/admin/src/apps-page.tsx",
-      "line": 108,
+      "file": "apps/admin/src/app-parts.tsx",
+      "line": 23,
       "signature": "(t: ReturnType<typeof useI18n<AppsCatalog>>['t'], appId: string, part: 'summary' | 'about'): string",
       "summary": "Reads an app's text: the catalog's ids have their texts in the section's messages (checked by the admin's tests for every app).",
       "params": [
@@ -8036,20 +8104,50 @@
       "name": "readPaymentAppState",
       "module": "admin",
       "file": "apps/admin/src/payment-apps.tsx",
-      "line": 22,
-      "signature": "(entry: StoreAppEntry): 'active' | 'approval' | 'notInstalled'",
-      "summary": "Tells an installed payment app's state: active, or waiting for its owner's approval of what it asks now.",
+      "line": 38,
+      "signature": "(entry: StoreAppEntry, connection: PaymentAppConnectionRecord | undefined, currency: string): PaymentAppState",
+      "summary": "Tells a payment app's state in the store: not installed, waiting for its owner's approval of what it asks now, not connected with keys yet, refused at its last check, connected but not charging in the store's currency, or connected.",
       "params": [
         {
           "name": "entry",
           "description": "The app and its installation."
+        },
+        {
+          "name": "connection",
+          "description": "Its connection with the merchant's keys, if any (P5-06)."
+        },
+        {
+          "name": "currency",
+          "description": "The store's currency."
         }
       ],
-      "returns": "`active`, `approval` or `notInstalled`.",
+      "returns": "The state.",
       "throws": [],
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "admin.readPaymentConnectionState",
+      "name": "readPaymentConnectionState",
+      "module": "admin",
+      "file": "apps/admin/src/payment-app-connect.tsx",
+      "line": 89,
+      "signature": "(connection: PaymentAppConnectionRecord | undefined): 'connected' | 'error' | 'notConnected'",
+      "summary": "Reads the connection's state for its badge and the 40 card: connected, refused at its last check, or not connected yet.",
+      "params": [
+        {
+          "name": "connection",
+          "description": "The connection, if any."
+        }
+      ],
+      "returns": "The state.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.PaymentAppConnectScreen"
+      ]
     },
     {
       "id": "admin.readProductListSearch",
@@ -8959,6 +9057,8 @@
         "admin.requestIdentityCheck",
         "admin.requestMenus",
         "admin.requestOwnerRemoval",
+        "admin.requestPaymentAppSetup",
+        "admin.requestPaymentConnections",
         "admin.requestPaymentSettings",
         "admin.requestRedirects",
         "admin.requestSenderDomainCheck",
@@ -9025,6 +9125,9 @@
         "admin.submitOrderPayment",
         "admin.submitOrderRefund",
         "admin.submitOrderReturn",
+        "admin.submitPaymentAppConnection",
+        "admin.submitPaymentAppDisconnect",
+        "admin.submitPaymentConnectionCheck",
         "admin.submitPaymentSettings",
         "admin.submitPrimaryDomain",
         "admin.submitProductTranslation",
@@ -9158,6 +9261,58 @@
       "calls": [],
       "calledBy": [
         "admin.ForgotPasswordPage"
+      ]
+    },
+    {
+      "id": "admin.requestPaymentAppSetup",
+      "name": "requestPaymentAppSetup",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 212,
+      "signature": "(storeId: string, appId: string): Promise<PaymentAppSetupRecord | null>",
+      "summary": "Reads what a payment app asks for before it is connected (25b).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "Its fields and currencies, or `null` when the API has no connector for it.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.PaymentAppConnectScreen"
+      ]
+    },
+    {
+      "id": "admin.requestPaymentConnections",
+      "name": "requestPaymentConnections",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 194,
+      "signature": "(storeId: string): Promise<PaymentAppConnectionRecord[]>",
+      "summary": "Reads the store's payment app connections (P5-06).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Each connected app.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.PaymentAppConnectScreen"
       ]
     },
     {
@@ -12273,6 +12428,99 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitPaymentAppConnection",
+      "name": "submitPaymentAppConnection",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 231,
+      "signature": "(storeId: string, appId: string, mode: PaymentAppModeValue, credentials: Readonly<Record<string, string>>): Promise<PaymentAppConnectionRecord>",
+      "summary": "Connects a payment app with the merchant's keys: the API checks them with the provider first.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        },
+        {
+          "name": "mode",
+          "description": "Test or live."
+        },
+        {
+          "name": "credentials",
+          "description": "The keys by field name (a secret left empty keeps the saved one)."
+        }
+      ],
+      "returns": "The connection.",
+      "throws": [
+        "GraphqlRequestError `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`, `VALIDATION` (on the field)."
+      ],
+      "see": [
+        {
+          "target": "buildPaymentConnectionsQueryKey",
+          "reason": "the reads it changes."
+        }
+      ],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitPaymentAppDisconnect",
+      "name": "submitPaymentAppDisconnect",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 269,
+      "signature": "(storeId: string, appId: string): Promise<string>",
+      "summary": "Disconnects a payment app: its keys are deleted.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The app's id.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitPaymentConnectionCheck",
+      "name": "submitPaymentConnectionCheck",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 254,
+      "signature": "(storeId: string, appId: string): Promise<PaymentAppConnectionRecord>",
+      "summary": "Checks a connected app's keys with its provider again.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The connection as it now is.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitPaymentSettings",
       "name": "submitPaymentSettings",
       "module": "admin",
@@ -14916,8 +15164,8 @@
       "name": "createApiPaymentSetup",
       "module": "api",
       "file": "apps/api/src/payment-setup.ts",
-      "line": 34,
-      "signature": "(config: ApiConfig, database: DatabaseClient, valkey: Valkey): {\n  readonly payments: PaymentDependencies;\n  readonly simulator: PaymentSimulatorDependencies | null;\n}",
+      "line": 37,
+      "signature": "(config: ApiConfig, database: DatabaseClient, cipher: FieldCipher, valkey: Valkey): {\n  readonly payments: PaymentDependencies;\n  readonly simulator: PaymentSimulatorDependencies | null;\n}",
       "summary": "Builds the payments' dependencies and, with `PAYMENT_SIMULATOR`, the simulator's.",
       "params": [
         {
@@ -14927,6 +15175,10 @@
         {
           "name": "database",
           "description": "The database client."
+        },
+        {
+          "name": "cipher",
+          "description": "Seals the merchants' keys."
         },
         {
           "name": "valkey",
@@ -14943,6 +15195,7 @@
       ],
       "calls": [
         "api.ensureValkeyConnected",
+        "payments.createFirstPartyPaymentRegistry",
         "payments.createPaymentSimulatorKeys",
         "payments.createSimulatedPaymentRegistry"
       ],
@@ -15042,7 +15295,7 @@
       "name": "formatSimulatorAmount",
       "module": "api",
       "file": "apps/api/src/payment-simulator.ts",
-      "line": 147,
+      "line": 152,
       "signature": "(amount: number, currency: string): string",
       "summary": "Formats an amount in minor units in its currency's own decimals (3 for the dinar, 2 for the dollar), as a provider's page shows it.",
       "params": [
@@ -15066,7 +15319,7 @@
       "name": "isCardExpiryValid",
       "module": "api",
       "file": "apps/api/src/payment-simulator.ts",
-      "line": 110,
+      "line": 115,
       "signature": "(expiry: string, now: Date = new Date()): boolean",
       "summary": "Tells whether an expiry like `12/34` is a month still to come.",
       "params": [
@@ -15119,7 +15372,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 104,
+      "line": 112,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -15204,7 +15457,7 @@
       "name": "refuseForgedRequest",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 87,
+      "line": 89,
       "signature": "(request: FastifyRequest, reply: FastifyReply, trustedOrigins: ReadonlySet<string>): Promise<FastifyReply | undefined>",
       "summary": "Refuses requests a browser could forge from another site: a body that is not JSON (an HTML form) or an `Origin` that is not trusted.",
       "params": [
@@ -15308,7 +15561,7 @@
       "name": "registerCheckoutRoutes",
       "module": "api",
       "file": "apps/api/src/checkout-routes.ts",
-      "line": 329,
+      "line": 334,
       "signature": "(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit, payments }: CheckoutRoutesDependencies): void",
       "summary": "Registers the checkout's routes under `/checkout/v1`: read the cart, add a line, change a line's quantity, save the note, estimate shipping (P4-04); keep the checkout's contact, bring a cart back from its reminder and stop the reminders (P4-10); quote the checkout, place an order, read it, send its code again and confirm it (P4-05); the shopper's account (P4-08c). Every request needs the Worker's token (401 before any service); every write counts against the store and shopper address.",
       "params": [
@@ -15349,8 +15602,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 113,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
+      "line": 115,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -15461,7 +15714,7 @@
       "name": "registerPaymentSimulatorRoutes",
       "module": "api",
       "file": "apps/api/src/payment-simulator.ts",
-      "line": 226,
+      "line": 231,
       "signature": "(app: FastifyInstance, deps: PaymentSimulatorDependencies): void",
       "summary": "Registers the simulator's routes under `/payment-simulator`.",
       "params": [
@@ -15497,9 +15750,9 @@
       "name": "registerPaymentWebhookRoutes",
       "module": "api",
       "file": "apps/api/src/payment-routes.ts",
-      "line": 44,
+      "line": 51,
       "signature": "(app: FastifyInstance, { handleWebhook }: PaymentWebhookDependencies): void",
-      "summary": "Registers `POST /payments/v1/webhooks/:appId`: 200 once handled (or seen before), 400 for a signature that does not hold, 404 for an app with no provider. A failure inside answers 500, so the provider sends it again.",
+      "summary": "Registers `POST /payments/v1/webhooks/:appId/:storeId`: 200 once handled (or seen before), 400 for a webhook that does not hold, 404 for an app the store has not connected. A failure inside answers 500, so the provider sends it again.",
       "params": [
         {
           "name": "app",
@@ -15605,7 +15858,7 @@
       "name": "registerYogaRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 189,
+      "line": 193,
       "signature": "(app: FastifyInstance, path: string, origins: ReadonlySet<string>, yoga: FastifyYoga): void",
       "summary": "Serves a Yoga server on `POST path`, behind the forged-request guard.",
       "params": [
@@ -15787,8 +16040,8 @@
         "orders.sendOrderConfirmationCode",
         "payments.handlePaymentWebhook",
         "payments.isStoreTakingCards",
-        "payments.readOrderPaymentState",
         "payments.startOrderPayment",
+        "payments.syncOrderPayment",
         "team.readInvitedEmail",
         "verification.createSimulatedIdentityVerifier"
       ],
@@ -15799,7 +16052,7 @@
       "name": "useQueryLimits",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 64,
+      "line": 66,
       "signature": "(): Plugin",
       "summary": "A Yoga plugin applying the query limits: the parser's token cap, then depth, alias and cost rules during validation.",
       "params": [],
@@ -15824,7 +16077,7 @@
       "name": "signWebhookBody",
       "module": "app-sdk",
       "file": "packages/app-sdk/src/payments.ts",
-      "line": 163,
+      "line": 279,
       "signature": "(secret: string, body: string, now: Date = new Date()): string",
       "summary": "Signs a webhook body the way providers commonly do: `t=<seconds>,v1=<HMAC-SHA256 of \"<seconds>.<body>\">`.",
       "params": [
@@ -15859,7 +16112,7 @@
       "name": "verifyWebhookSignature",
       "module": "app-sdk",
       "file": "packages/app-sdk/src/payments.ts",
-      "line": 179,
+      "line": 295,
       "signature": "(secret: string, body: string, header: string | null, now: Date = new Date()): boolean",
       "summary": "Checks a webhook signature in constant time, and that it was signed within the tolerance.",
       "params": [
@@ -15890,7 +16143,8 @@
       ],
       "calls": [],
       "calledBy": [
-        "payments.createSimulatedPaymentProvider"
+        "payments.createSimulatedPaymentProvider",
+        "payments.verifyStripeSignature"
       ]
     },
     {
@@ -15998,7 +16252,8 @@
       "calledBy": [
         "apps.addStoreApp",
         "apps.approveStoreAppAccess",
-        "apps.registerAppsGraphql"
+        "apps.registerAppsGraphql",
+        "payments.registerPaymentAppsGraphql"
       ]
     },
     {
@@ -16254,7 +16509,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 138,
+      "line": 140,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -21069,6 +21324,7 @@
         "messages.registerMessagesGraphql",
         "online-store.registerOnlineStoreGraphql",
         "orders.registerOrdersGraphql",
+        "payments.registerPaymentAppsGraphql",
         "payments.registerPaymentsGraphql",
         "permissions.registerPermissionGraphql",
         "shipping.registerShippingGraphql",
@@ -21263,17 +21519,49 @@
       "calledBy": []
     },
     {
-      "id": "core.enableTestCardPayments",
-      "name": "enableTestCardPayments",
+      "id": "core.createTestPaymentDependencies",
+      "name": "createTestPaymentDependencies",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 168,
-      "signature": "(database: DatabaseClient, owner: string, storeId: string): Promise<void>",
-      "summary": "Lets a store take cards in tests (P5-05): verified at once, with Stripe installed (the payment simulator stands in for it while `PAYMENT_SIMULATOR` is on).",
+      "line": 172,
+      "signature": "(database: DatabaseClient, environment: Readonly<Record<string, string | undefined>>): PaymentDependencies",
+      "summary": "The payments' dependencies browser tests connect apps with: the payment simulator's connectors and the API's own cipher (`FIELD_ENCRYPTION_KEY`), so the API opens the keys.",
       "params": [
         {
           "name": "database",
           "description": "The database client."
+        },
+        {
+          "name": "environment",
+          "description": "Usually `process.env`."
+        }
+      ],
+      "returns": "The dependencies.",
+      "throws": [],
+      "see": [
+        {
+          "target": "enableTestCardPayments",
+          "reason": "their use."
+        }
+      ],
+      "calls": [
+        "core.readFieldCipherConfig",
+        "payments.createSimulatedPaymentRegistry"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "core.enableTestCardPayments",
+      "name": "enableTestCardPayments",
+      "module": "core",
+      "file": "packages/core/src/testing/verification.ts",
+      "line": 207,
+      "signature": "(payments: PaymentDependencies, owner: string, storeId: string): Promise<void>",
+      "summary": "Lets a store take cards in tests (P5-05, P5-06): verified at once, with Stripe installed and connected with test keys (the payment simulator stands in for it while `PAYMENT_SIMULATOR` is on).",
+      "params": [
+        {
+          "name": "payments",
+          "description": "The payments' dependencies (the simulator's or a test's connectors)."
         },
         {
           "name": "owner",
@@ -21290,11 +21578,16 @@
         {
           "target": "markTestStoreVerified",
           "reason": "the verification."
+        },
+        {
+          "target": "connectPaymentApp",
+          "reason": "the connection."
         }
       ],
       "calls": [
         "apps.addStoreApp",
-        "core.markTestStoreVerified"
+        "core.markTestStoreVerified",
+        "payments.connectPaymentApp"
       ],
       "calledBy": []
     },
@@ -21334,7 +21627,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 351,
+      "line": 357,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -21358,7 +21651,7 @@
       "name": "markTestStoreVerified",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 143,
+      "line": 148,
       "signature": "(database: DatabaseClient, storeId: string): Promise<void>",
       "summary": "Marks a store's business verified at once, as the platform's review would (P5-04): for tests that need a store taking cards (P5-05), not the verification itself.",
       "params": [
@@ -21444,7 +21737,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 246,
+      "line": 252,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -21485,7 +21778,9 @@
         "core.createLocalFieldCipher"
       ],
       "calledBy": [
-        "api.startApiServer"
+        "api.startApiServer",
+        "core.createTestPaymentDependencies",
+        "worker.startJobWorker"
       ]
     },
     {
@@ -21513,7 +21808,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 326,
+      "line": 332,
       "signature": "(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults). Given some keys, only their nulls go: the other fields keep `null`, which there means \"clear it\" (P4-03b's bank details).",
       "params": [
@@ -21589,7 +21884,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 373,
+      "line": 379,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -21623,6 +21918,7 @@
         "online-store.registerStoreSettingsGraphql",
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
+        "payments.registerPaymentAppsGraphql",
         "shipping.registerShippingGraphql",
         "verification.registerVerificationGraphql"
       ]
@@ -21632,7 +21928,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 231,
+      "line": 237,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -21669,6 +21965,7 @@
         "online-store.registerStoreSettingsGraphql",
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
+        "payments.registerPaymentAppsGraphql",
         "payments.registerPaymentsGraphql",
         "shipping.registerShippingGraphql",
         "verification.registerVerificationGraphql"
@@ -21679,7 +21976,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 209,
+      "line": 215,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -21723,7 +22020,7 @@
       "name": "saveTestVerification",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 96,
+      "line": 101,
       "signature": "(deps: TestVerificationDependencies, owner: string, storeId: string): Promise<void>",
       "summary": "Fills every step of a company's verification, ready to submit: the business, a director whose identity check passed, the four documents, and the bank account.",
       "params": [
@@ -21805,7 +22102,7 @@
       "name": "uploadTestVerificationDocument",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 68,
+      "line": 73,
       "signature": "(deps: Pick<TestVerificationDependencies, 'database' | 'storage' | 'upload'>, owner: string, storeId: string, kind: DocumentKind, bytes: Uint8Array<ArrayBuffer> = TEST_VERIFICATION_PDF): Promise<VerificationDocumentRecord>",
       "summary": "Uploads one document with its form and confirms it.",
       "params": [
@@ -23482,6 +23779,7 @@
       "calls": [],
       "calledBy": [
         "domains.listStoreHosts",
+        "payments.isStoreTakingCards",
         "team.listStoreAlertRecipients"
       ]
     },
@@ -23695,11 +23993,17 @@
         "orders.readOrderByTrackingToken",
         "orders.readOrderUsageInContext",
         "orders.runLockedOrderChange",
+        "payments.checkPaymentAppConnection",
+        "payments.connectPaymentApp",
+        "payments.disconnectPaymentApp",
         "payments.handlePaymentWebhook",
         "payments.isStoreTakingCards",
         "payments.listOrderPaymentAttempts",
+        "payments.listPaymentAppConnections",
         "payments.readOrderPaymentState",
+        "payments.readPaymentAppConnection",
         "payments.startOrderPayment",
+        "payments.syncOrderPayment",
         "permissions.checkRoleGrantable",
         "permissions.createRole",
         "permissions.deleteRole",
@@ -27032,6 +27336,7 @@
         "admin.PasskeysDialog",
         "admin.PasswordInput",
         "admin.PasswordRules",
+        "admin.PaymentAppConnectScreen",
         "admin.PermissionMatrix",
         "admin.PickOneDialog",
         "admin.PricingCard",
@@ -35905,7 +36210,7 @@
       "name": "applyCardPaymentToOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/card-payments.ts",
-      "line": 74,
+      "line": 91,
       "signature": "(tx: TenantTransaction, storeId: string, orderId: string, paid: { readonly amount: number; readonly currency: string }): Promise<CardPaymentOutcome>",
       "summary": "Applies a payment the provider confirmed: the order becomes paid and confirmed, and `order.paid` follows, when it still waits and the amount and currency are its own.",
       "params": [
@@ -37318,7 +37623,7 @@
       "name": "readCardOrderForPayment",
       "module": "orders",
       "file": "packages/core/src/modules/orders/card-payments.ts",
-      "line": 45,
+      "line": 56,
       "signature": "(tx: TenantTransaction, orderId: string): Promise<CardOrderFacts>",
       "summary": "Reads a card order, locked for the payment's change.",
       "params": [
@@ -37508,7 +37813,7 @@
       "name": "recordCardPaymentFailure",
       "module": "orders",
       "file": "packages/core/src/modules/orders/card-payments.ts",
-      "line": 120,
+      "line": 137,
       "signature": "(tx: TenantTransaction, storeId: string, orderId: string, reason: string): Promise<void>",
       "summary": "Records a failed card attempt on the order's timeline (declined, or the bank check failed); the order keeps waiting for another card until its time runs out.",
       "params": [
@@ -38032,11 +38337,132 @@
       ]
     },
     {
+      "id": "payments.checkPaymentAppConnection",
+      "name": "checkPaymentAppConnection",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/connections.ts",
+      "line": 378,
+      "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView>",
+      "summary": "Checks a saved connection's keys with the provider again (\"Check connection\"): a refused key marks the connection as an error, and the card option goes until it is fixed.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors, cipher and API address."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The connection as it now is.",
+      "throws": [
+        "PaymentError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `PROVIDER_UNREACHABLE` (nothing changes)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "payments.registerPaymentAppsGraphql"
+      ]
+    },
+    {
+      "id": "payments.connectPaymentApp",
+      "name": "connectPaymentApp",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/connections.ts",
+      "line": 293,
+      "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string, input: PaymentAppConnectInput): Promise<PaymentAppConnectionView>",
+      "summary": "Connects a payment app with the merchant's keys: checks them with the provider (and their mode), registers the store's webhook, then saves them sealed. Connecting again replaces the keys and the webhook; a secret left empty keeps the saved one. Nothing is saved when the provider refuses them.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors, cipher and API address."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app (installed and approved)."
+        },
+        {
+          "name": "input",
+          "description": "The mode and keys."
+        }
+      ],
+      "returns": "The connection, without keys.",
+      "throws": [
+        "PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `VALIDATION` (a missing key, on its field), `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`."
+      ],
+      "see": [
+        {
+          "target": "resolveStorePaymentApp",
+          "reason": "the provider built from it."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "core.enableTestCardPayments",
+        "payments.registerPaymentAppsGraphql"
+      ]
+    },
+    {
+      "id": "payments.createFirstPartyPaymentRegistry",
+      "name": "createFirstPartyPaymentRegistry",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/index.ts",
+      "line": 24,
+      "signature": "(): (appId: string) => PaymentAppConnector | null",
+      "summary": "The payment apps' connectors by app id, as the App Store lists them (`stripe`, `paypal`, `tap`).",
+      "params": [],
+      "returns": "The registry: an app's connector, or `null` for an app that is not a payment app.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStripeConnector",
+          "reason": "Stripe."
+        },
+        {
+          "target": "createPayPalConnector",
+          "reason": "PayPal."
+        },
+        {
+          "target": "createTapConnector",
+          "reason": "Tap."
+        }
+      ],
+      "calls": [
+        "payments.createPayPalConnector",
+        "payments.createStripeConnector",
+        "payments.createTapConnector"
+      ],
+      "calledBy": [
+        "api.createApiPaymentSetup",
+        "worker.startJobWorker"
+      ]
+    },
+    {
       "id": "payments.createPaymentConsumers",
       "name": "createPaymentConsumers",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 471,
+      "line": 562,
       "signature": "(deps: PaymentDependencies): OutboxConsumer[]",
       "summary": "The payments module's event consumer: refunds the orders send to the payment app (`order.refundSubmitted`), and payments that came after their order ended (`payment.refundDue`).",
       "params": [
@@ -38063,7 +38489,7 @@
       "name": "createPaymentSimulatorKeys",
       "module": "payments",
       "file": "packages/core/src/modules/payments/simulated-provider.ts",
-      "line": 74,
+      "line": 84,
       "signature": "(secret: string): {\n  readonly apiKey: string;\n  readonly webhookSecret: string;\n}",
       "summary": "Derives the simulator's key and webhook secret from the server's secret, so the API (which serves it) and the worker (which refunds) share them without another setting.",
       "params": [
@@ -38082,11 +38508,82 @@
       ]
     },
     {
+      "id": "payments.createPayPalConnector",
+      "name": "createPayPalConnector",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/paypal.ts",
+      "line": 434,
+      "signature": "(options: PayPalOptions = {}): PaymentAppConnector",
+      "summary": "The PayPal app's connector: a client id and secret, checked by getting a token in the mode's host (a client of the other mode is told apart); the store's webhook is created for the events it handles.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Where PayPal is."
+        }
+      ],
+      "returns": "The connector.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createPayPalProvider",
+          "reason": "the provider it builds."
+        }
+      ],
+      "calls": [
+        "payments.createPayPalProvider",
+        "payments.readCredentialProblem"
+      ],
+      "calledBy": [
+        "payments.createFirstPartyPaymentRegistry"
+      ]
+    },
+    {
+      "id": "payments.createPayPalProvider",
+      "name": "createPayPalProvider",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/paypal.ts",
+      "line": 260,
+      "signature": "(mode: PaymentAppMode, credentials: Readonly<Record<string, string>>, webhookId: string | null, options: PayPalOptions = {}): PaymentProvider",
+      "summary": "Builds PayPal's provider for a store's client in a mode.",
+      "params": [
+        {
+          "name": "mode",
+          "description": "Sandbox (`test`) or live."
+        },
+        {
+          "name": "credentials",
+          "description": "The client id and secret."
+        },
+        {
+          "name": "webhookId",
+          "description": "The store's webhook id, for PayPal's verification call."
+        },
+        {
+          "name": "options",
+          "description": "Where PayPal is."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createPayPalConnector",
+          "reason": "its connection."
+        }
+      ],
+      "calls": [
+        "payments.formatMajorAmount"
+      ],
+      "calledBy": [
+        "payments.createPayPalConnector"
+      ]
+    },
+    {
       "id": "payments.createSimulatedPaymentProvider",
       "name": "createSimulatedPaymentProvider",
       "module": "payments",
       "file": "packages/core/src/modules/payments/simulated-provider.ts",
-      "line": 93,
+      "line": 103,
       "signature": "(options: SimulatedPaymentProviderOptions): PaymentProvider",
       "summary": "Creates the simulator's adapter for one app.",
       "params": [
@@ -38115,9 +38612,9 @@
       "name": "createSimulatedPaymentRegistry",
       "module": "payments",
       "file": "packages/core/src/modules/payments/simulated-provider.ts",
-      "line": 217,
-      "signature": "(options: Omit<SimulatedPaymentProviderOptions, 'account'>): PaymentProviderRegistry",
-      "summary": "The payment apps' providers while the simulator plays them: Stripe and Tap with fields in the page, PayPal with its own page (P5-06 replaces each with its adapter).",
+      "line": 234,
+      "signature": "(options: Omit<SimulatedPaymentProviderOptions, 'account'>): PaymentAppRegistry",
+      "summary": "The payment apps' connectors while the simulator plays them (P5-06): connected with simulator keys like a real app, Stripe and Tap with fields in the page, PayPal with its own page. Their webhooks go to the store's address with the simulator's shared secret.",
       "params": [
         {
           "name": "options",
@@ -38137,7 +38634,219 @@
       ],
       "calledBy": [
         "api.createApiPaymentSetup",
+        "core.createTestPaymentDependencies",
         "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "payments.createStripeConnector",
+      "name": "createStripeConnector",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/stripe.ts",
+      "line": 314,
+      "signature": "(options: StripeOptions = {}): PaymentAppConnector",
+      "summary": "The Stripe app's connector: a publishable and a secret key of one mode, checked by reading the account's Checkout Sessions; the store's endpoint is created for the events it handles.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Where Stripe is."
+        }
+      ],
+      "returns": "The connector.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStripeProvider",
+          "reason": "the provider it builds."
+        }
+      ],
+      "calls": [
+        "payments.createStripeProvider",
+        "payments.readCredentialProblem",
+        "payments.requestProvider"
+      ],
+      "calledBy": [
+        "payments.createFirstPartyPaymentRegistry"
+      ]
+    },
+    {
+      "id": "payments.createStripeProvider",
+      "name": "createStripeProvider",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/stripe.ts",
+      "line": 177,
+      "signature": "(secretKey: string, webhookSecret: string | null, options: StripeOptions = {}): PaymentProvider",
+      "summary": "Builds Stripe's provider for a store's keys.",
+      "params": [
+        {
+          "name": "secretKey",
+          "description": "The store's secret (or restricted) key."
+        },
+        {
+          "name": "webhookSecret",
+          "description": "Its endpoint's signing secret."
+        },
+        {
+          "name": "options",
+          "description": "Where Stripe is."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStripeConnector",
+          "reason": "its connection."
+        }
+      ],
+      "calls": [
+        "payments.readCurrencyDigits",
+        "payments.requestProvider",
+        "payments.verifyStripeSignature"
+      ],
+      "calledBy": [
+        "payments.createStripeConnector"
+      ]
+    },
+    {
+      "id": "payments.createTapConnector",
+      "name": "createTapConnector",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/tap.ts",
+      "line": 274,
+      "signature": "(options: TapOptions = {}): PaymentAppConnector",
+      "summary": "The Tap app's connector: a publishable and a secret key of one mode (by their prefix), checked by reading a charge that cannot exist (a refused key answers 401).",
+      "params": [
+        {
+          "name": "options",
+          "description": "Where Tap is."
+        }
+      ],
+      "returns": "The connector.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createTapProvider",
+          "reason": "the provider it builds."
+        }
+      ],
+      "calls": [
+        "payments.createTapProvider",
+        "payments.readCredentialProblem",
+        "payments.requestProvider"
+      ],
+      "calledBy": [
+        "payments.createFirstPartyPaymentRegistry"
+      ]
+    },
+    {
+      "id": "payments.createTapProvider",
+      "name": "createTapProvider",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/tap.ts",
+      "line": 149,
+      "signature": "(secretKey: string, webhookUrl: string, options: TapOptions = {}): PaymentProvider",
+      "summary": "Builds Tap's provider for a store's secret key.",
+      "params": [
+        {
+          "name": "secretKey",
+          "description": "The store's secret key."
+        },
+        {
+          "name": "webhookUrl",
+          "description": "The store's address, sent with each charge and refund."
+        },
+        {
+          "name": "options",
+          "description": "Where Tap is."
+        }
+      ],
+      "returns": "The provider.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createTapConnector",
+          "reason": "its connection."
+        }
+      ],
+      "calls": [
+        "payments.formatMajorAmount",
+        "payments.requestProvider"
+      ],
+      "calledBy": [
+        "payments.createTapConnector"
+      ]
+    },
+    {
+      "id": "payments.disconnectPaymentApp",
+      "name": "disconnectPaymentApp",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/connections.ts",
+      "line": 428,
+      "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<string>",
+      "summary": "Disconnects a payment app: its webhook endpoint is removed at the provider (when it can be) and the keys are deleted here. The card option goes with them; attempts stay on their orders.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors and cipher."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The app's id.",
+      "throws": [
+        "PaymentError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "payments.registerPaymentAppsGraphql"
+      ]
+    },
+    {
+      "id": "payments.formatMajorAmount",
+      "name": "formatMajorAmount",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/http.ts",
+      "line": 104,
+      "signature": "(amount: number, currency: string): string",
+      "summary": "Writes a minor-unit amount in major units with the currency's decimals, e.g. 52000 JOD → `52.000`, 1999 USD → `19.99`.",
+      "params": [
+        {
+          "name": "amount",
+          "description": "In minor units (ADR-0016)."
+        },
+        {
+          "name": "currency",
+          "description": "The ISO currency."
+        }
+      ],
+      "returns": "The decimal text.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readMinorAmount",
+          "reason": "the way back."
+        }
+      ],
+      "calls": [
+        "payments.readCurrencyDigits"
+      ],
+      "calledBy": [
+        "payments.createPayPalProvider",
+        "payments.createTapProvider"
       ]
     },
     {
@@ -38145,17 +38854,21 @@
       "name": "handlePaymentWebhook",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 320,
-      "signature": "(deps: PaymentDependencies, appId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate' | 'ignored'>",
-      "summary": "Handles a payment app's webhook: checks its signature and time, handles each event once, then reads the payment or refund from the provider and applies that.",
+      "line": 357,
+      "signature": "(deps: PaymentDependencies, appId: string, storeId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate' | 'ignored'>",
+      "summary": "Handles a payment app's webhook for a store: checks it (signature and time, or the provider's own check), handles each event once, then reads the payment or refund from the provider and applies that.",
       "params": [
         {
           "name": "deps",
-          "description": "The database and the providers."
+          "description": "The database, connectors and cipher."
         },
         {
           "name": "appId",
           "description": "The app the webhook is addressed to."
+        },
+        {
+          "name": "storeId",
+          "description": "The store, from the webhook's address."
         },
         {
           "name": "headers",
@@ -38168,7 +38881,7 @@
       ],
       "returns": "`handled`, `duplicate` (seen before) or `ignored` (not one of ours).",
       "throws": [
-        "PaymentError `NOT_FOUND` (no such app), `INVALID_SIGNATURE`."
+        "PaymentError `NOT_FOUND` (no such app or connection), `INVALID_SIGNATURE`."
       ],
       "see": [
         {
@@ -38177,20 +38890,49 @@
         }
       ],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "payments.resolveStorePaymentApp"
       ],
       "calledBy": [
         "api.startApiServer"
       ]
     },
     {
+      "id": "payments.isPaymentAppCurrency",
+      "name": "isPaymentAppCurrency",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/connections.ts",
+      "line": 186,
+      "signature": "(deps: Pick<PaymentDependencies, 'apps'>, appId: string, currency: string): boolean",
+      "summary": "Tells whether a connected app charges in a currency.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The connectors."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        },
+        {
+          "name": "currency",
+          "description": "The ISO currency."
+        }
+      ],
+      "returns": "True when the app takes it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "payments.isStoreTakingCards",
       "name": "isStoreTakingCards",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 102,
+      "line": 110,
       "signature": "(deps: PaymentDependencies, storeId: string): Promise<boolean>",
-      "summary": "Tells whether a store takes cards now: verified, with a payment app whose provider is reachable (the checkout's `isCardPaymentReady`).",
+      "summary": "Tells whether a store takes cards now: verified, with a payment app connected with working keys that charges in the store's currency (the checkout's `isCardPaymentReady`).",
       "params": [
         {
           "name": "deps",
@@ -38210,6 +38952,7 @@
         }
       ],
       "calls": [
+        "db.runInPublicStoreContext",
         "db.runInTenantContext"
       ],
       "calledBy": [
@@ -38221,7 +38964,7 @@
       "name": "listOrderPaymentAttempts",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 238,
+      "line": 254,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<OrderPaymentAttempt[]>",
       "summary": "Lists a card order's payment attempts for the admin's order page, oldest first; a member who sees the store's orders sees them.",
       "params": [
@@ -38261,11 +39004,126 @@
       ]
     },
     {
+      "id": "payments.listPaymentAppConnections",
+      "name": "listPaymentAppConnections",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/connections.ts",
+      "line": 264,
+      "signature": "(deps: PaymentDependencies, userId: string, storeId: string): Promise<PaymentAppConnectionView[]>",
+      "summary": "Lists a store's payment app connections, for settings · payments (40).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors and API address."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Each connection, without keys.",
+      "throws": [
+        "PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: view)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "payments.registerPaymentAppsGraphql"
+      ]
+    },
+    {
+      "id": "payments.readCredentialProblem",
+      "name": "readCredentialProblem",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/http.ts",
+      "line": 89,
+      "signature": "(error: unknown): 'invalid' | 'unreachable'",
+      "summary": "Tells how a key check went from the provider's answer: refused keys (401, 403) are `invalid`, no answer or a provider failure is `unreachable`.",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the check threw."
+        }
+      ],
+      "returns": "The problem.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "payments.createPayPalConnector",
+        "payments.createStripeConnector",
+        "payments.createTapConnector"
+      ]
+    },
+    {
+      "id": "payments.readCurrencyDigits",
+      "name": "readCurrencyDigits",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/http.ts",
+      "line": 138,
+      "signature": "(currency: string): number",
+      "summary": "The number of decimals of a currency's minor unit (ISO 4217), e.g. 3 for JOD.",
+      "params": [
+        {
+          "name": "currency",
+          "description": "The ISO currency."
+        }
+      ],
+      "returns": "Its decimals.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "payments.createStripeProvider",
+        "payments.formatMajorAmount",
+        "payments.readMinorAmount"
+      ]
+    },
+    {
+      "id": "payments.readMinorAmount",
+      "name": "readMinorAmount",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/http.ts",
+      "line": 122,
+      "signature": "(value: string | number, currency: string): number",
+      "summary": "Reads a major-unit amount (text or number) back into minor units.",
+      "params": [
+        {
+          "name": "value",
+          "description": "E.g. `52.000`, `19.99` or 19.99."
+        },
+        {
+          "name": "currency",
+          "description": "The ISO currency."
+        }
+      ],
+      "returns": "The amount in minor units.",
+      "throws": [
+        "Error for a value that is not a plain decimal."
+      ],
+      "see": [
+        {
+          "target": "formatMajorAmount",
+          "reason": "the way there."
+        }
+      ],
+      "calls": [
+        "payments.readCurrencyDigits"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "payments.readOrderPaymentState",
       "name": "readOrderPaymentState",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 200,
+      "line": 216,
       "signature": "(database: DatabaseClient, storeId: string, orderId: string): Promise<OrderPaymentState>",
       "summary": "Reads an order's card payment for the checkout page: what the server knows, never what the browser says.",
       "params": [
@@ -38292,7 +39150,77 @@
         "orders.readCardOrderForPayment"
       ],
       "calledBy": [
-        "api.startApiServer"
+        "payments.syncOrderPayment"
+      ]
+    },
+    {
+      "id": "payments.readPaymentAppConnection",
+      "name": "readPaymentAppConnection",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/connections.ts",
+      "line": 239,
+      "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView | null>",
+      "summary": "Reads a store's connection to a payment app, without its keys.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors and API address."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The connection, or `null` when the app is not connected.",
+      "throws": [
+        "PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: view)."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "payments.registerPaymentAppsGraphql"
+      ]
+    },
+    {
+      "id": "payments.registerPaymentAppsGraphql",
+      "name": "registerPaymentAppsGraphql",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/graphql.ts",
+      "line": 154,
+      "signature": "(): void",
+      "summary": "Adds the store's payment app connections: their reads (settings: view) and connecting, checking and disconnecting them (settings: edit, audited without keys).",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "connectPaymentApp",
+          "reason": "connecting."
+        }
+      ],
+      "calls": [
+        "apps.findAppListing",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "payments.checkPaymentAppConnection",
+        "payments.connectPaymentApp",
+        "payments.disconnectPaymentApp",
+        "payments.listPaymentAppConnections",
+        "payments.readPaymentAppConnection",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
       ]
     },
     {
@@ -38300,7 +39228,7 @@
       "name": "registerPaymentsGraphql",
       "module": "payments",
       "file": "packages/core/src/modules/payments/graphql.ts",
-      "line": 43,
+      "line": 276,
       "signature": "(storeOrderType: ReturnType<ReturnType<typeof builder.objectRef<StoreOrder>>['implement']>): void",
       "summary": "Adds a card order's payment attempts to the admin's order.",
       "params": [
@@ -38326,11 +39254,87 @@
       ]
     },
     {
+      "id": "payments.requestProvider",
+      "name": "requestProvider",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/http.ts",
+      "line": 50,
+      "signature": "(fetcher: typeof fetch, request: ProviderRequest, readCode: (answer: unknown) => string | null): Promise<unknown>",
+      "summary": "Sends a request to a provider and reads its JSON answer.",
+      "params": [
+        {
+          "name": "fetcher",
+          "description": "`fetch`, replaceable in tests."
+        },
+        {
+          "name": "request",
+          "description": "The call."
+        },
+        {
+          "name": "readCode",
+          "description": "Reads the provider's error code from its error answer."
+        }
+      ],
+      "returns": "The answer's JSON (`null` for an empty body).",
+      "throws": [
+        "ProviderRequestError for an answer outside 2xx, or no answer (status 0)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "payments.createStripeConnector",
+        "payments.createStripeProvider",
+        "payments.createTapConnector",
+        "payments.createTapProvider"
+      ]
+    },
+    {
+      "id": "payments.resolveStorePaymentApp",
+      "name": "resolveStorePaymentApp",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/connections.ts",
+      "line": 149,
+      "signature": "(deps: PaymentDependencies, tx: TenantTransaction, storeId: string, appId: string): Promise<ResolvedPaymentApp | null>",
+      "summary": "Builds a store's provider for an app from its saved connection: the keys opened for that store and app only.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The connectors, cipher and API address."
+        },
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The provider, or `null` without a working connection.",
+      "throws": [],
+      "see": [
+        {
+          "target": "connectPaymentApp",
+          "reason": "the connection."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "payments.handlePaymentWebhook",
+        "payments.startOrderPayment",
+        "payments.syncOrderPayment"
+      ]
+    },
+    {
       "id": "payments.startOrderPayment",
       "name": "startOrderPayment",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 126,
+      "line": 136,
       "signature": "(deps: PaymentDependencies, storeId: string, orderId: string, returnUrl: string, canRunFields: boolean): Promise<PaymentEntry>",
       "summary": "Starts (or resumes) a card order's payment: the amount comes from the saved order; an attempt still open is resumed with its key, a failed one is followed by a new attempt.",
       "params": [
@@ -38367,10 +39371,93 @@
       ],
       "calls": [
         "db.runInTenantContext",
-        "orders.readCardOrderForPayment"
+        "orders.readCardOrderForPayment",
+        "payments.resolveStorePaymentApp"
       ],
       "calledBy": [
         "api.startApiServer"
+      ]
+    },
+    {
+      "id": "payments.syncOrderPayment",
+      "name": "syncOrderPayment",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/service.ts",
+      "line": 417,
+      "signature": "(deps: PaymentDependencies, storeId: string, orderId: string): Promise<OrderPaymentState>",
+      "summary": "Reads a card order's open payment from its provider and applies it, for the shopper coming back from the provider's page: the result shows even before the webhook lands (and PayPal's approved payment is taken).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors and cipher."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "The payment's state afterwards.",
+      "throws": [
+        "PaymentError `NOT_FOUND`."
+      ],
+      "see": [
+        {
+          "target": "readOrderPaymentState",
+          "reason": "what it answers."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "payments.readOrderPaymentState",
+        "payments.resolveStorePaymentApp"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "payments.verifyStripeSignature",
+      "name": "verifyStripeSignature",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/stripe.ts",
+      "line": 154,
+      "signature": "(secret: string, body: string, header: string | null, now: Date = new Date()): boolean",
+      "summary": "Checks a Stripe signature header (`t=…,v1=…[,v1=…]`): any of its `v1` signatures may hold, as Stripe sends one per secret while a secret is rolled.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "The endpoint's signing secret."
+        },
+        {
+          "name": "body",
+          "description": "The raw body."
+        },
+        {
+          "name": "header",
+          "description": "The `stripe-signature` header."
+        },
+        {
+          "name": "now",
+          "description": "The moment of checking."
+        }
+      ],
+      "returns": "True when genuine and recent.",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyWebhookSignature",
+          "reason": "the check of each signature."
+        }
+      ],
+      "calls": [
+        "app-sdk.verifyWebhookSignature"
+      ],
+      "calledBy": [
+        "payments.createStripeProvider"
       ]
     },
     {
@@ -45620,6 +46707,7 @@
         "online-store.registerStoreSettingsGraphql",
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
+        "payments.registerPaymentAppsGraphql",
         "shipping.registerShippingGraphql",
         "verification.registerVerificationGraphql"
       ]
@@ -46527,9 +47615,9 @@
       "name": "expectNoAccessibilityViolations",
       "module": "testing",
       "file": "packages/testing/src/assertions.ts",
-      "line": 39,
+      "line": 40,
       "signature": "(page: Page, testInfo: TestInfo): Promise<void>",
-      "summary": "Runs axe on the page and fails on critical or serious WCAG 2.1 AA violations. Minor and moderate ones are attached to the report so they are not lost.",
+      "summary": "Runs axe on the page, once its finite animations have ended, and fails on critical or serious WCAG 2.1 AA violations. Minor and moderate ones are attached to the report so they are not lost.",
       "params": [
         {
           "name": "page",
@@ -49268,7 +50356,7 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 47,
+      "line": 49,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), the cancellation of orders whose time ran out (P4-06) and the cart reminders (P4-10), and runs until a stop signal.",
       "params": [
@@ -49312,6 +50400,7 @@
         "cart.startCartReminderChecker",
         "config.loadConfig",
         "core.createJobWorker",
+        "core.readFieldCipherConfig",
         "db.closeDatabaseClient",
         "db.createDatabaseClient",
         "domains.readDomainsConfig",
@@ -49329,6 +50418,7 @@
         "online-store.startStorefrontCachePublisher",
         "orders.createOrderKeys",
         "orders.startOrderExpiryChecker",
+        "payments.createFirstPartyPaymentRegistry",
         "payments.createPaymentConsumers",
         "payments.createPaymentSimulatorKeys",
         "payments.createSimulatedPaymentRegistry"
@@ -49544,9 +50634,11 @@
     ],
     "payments": [
       "app-sdk",
+      "apps",
       "core",
       "db",
-      "orders"
+      "orders",
+      "stores"
     ],
     "permissions": [
       "accounts",

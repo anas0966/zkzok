@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { fakeCatalog } from './fake-catalog.ts';
-import { addFakeInstallation, resetFakeApps } from './fake-apps.ts';
+import { addFakeConnection, addFakeInstallation, resetFakeApps } from './fake-apps.ts';
 import { fakeSales, resetFakeSales } from './fake-sales.ts';
 import { convertBankDetailsToInput } from '../src/payments-page.tsx';
 
@@ -59,13 +59,17 @@ describe('the payments screen (40)', () => {
     expect(screen.getByRole('switch', { name: 'Cash on delivery (COD)' })).toBeChecked();
   });
 
-  it('shows each card payment app, active or to install, opening its page (P5-05)', async () => {
+  it('shows each card payment app’s state, opening its page (P5-05, P5-06)', async () => {
     addFakeInstallation('stripe');
+    addFakeConnection('stripe');
     addFakeInstallation('tap', [{ area: 'orders', level: 'edit' }]);
     renderAdmin(PAYMENTS);
     const stripe = (await screen.findByText('Stripe')).closest<HTMLElement>('div.flex');
     expect(stripe).not.toBeNull();
-    if (stripe) expect(within(stripe).getByText('Active')).toBeInTheDocument();
+    if (stripe) {
+      expect(within(stripe).getByText('Connected')).toBeInTheDocument();
+      expect(within(stripe).getByText('Test mode')).toBeInTheDocument();
+    }
     expect(screen.getByText('Needs approval')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Install app' })).toHaveAttribute(
       'href',
@@ -74,6 +78,23 @@ describe('the payments screen (40)', () => {
     expect(screen.getAllByRole('link', { name: 'Manage' })).toHaveLength(2);
     // Shipping apps are not payment methods.
     expect(screen.queryByText('Aramex')).not.toBeInTheDocument();
+  });
+
+  it('tells a payment app not connected, refused, or not charging in the store’s currency (P5-06)', async () => {
+    addFakeInstallation('stripe');
+    addFakeInstallation('paypal');
+    addFakeConnection('paypal', { currencies: ['USD', 'EUR'], mode: 'live' });
+    addFakeInstallation('tap');
+    addFakeConnection('tap', { status: 'error', problem: 'invalid', mode: 'live' });
+    renderAdmin(PAYMENTS);
+    expect(await screen.findByText('Installed · not connected')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Connect' })).toHaveAttribute(
+      'href',
+      '/s/store-done/apps/stripe',
+    );
+    expect(screen.getByText('Currency not supported')).toBeInTheDocument();
+    expect(screen.getByText('Connection error')).toBeInTheDocument();
+    expect(screen.queryByText('Test mode')).not.toBeInTheDocument();
   });
 
   it('asks for bank details before turning bank transfer on, and refuses a wrong IBAN', async () => {

@@ -1,7 +1,7 @@
 /**
- * The API's payment wiring (P5-05, ADR-0030): each payment app's provider (the simulator
- * while `PAYMENT_SIMULATOR` is on, none otherwise until P5-06), and the simulator's storage
- * in Valkey and its webhooks to this API.
+ * The API's payment wiring (P5-05, P5-06): each payment app's connector (the simulator while
+ * `PAYMENT_SIMULATOR` is on, the first-party adapters otherwise), the cipher sealing the
+ * merchants' keys, and the simulator's storage in Valkey and its webhooks to this API.
  * @module api
  */
 import { WEBHOOK_SIGNATURE_HEADER } from '@zkzok/app-sdk/payments';
@@ -10,7 +10,9 @@ import {
   createSimulatedPaymentRegistry,
   type PaymentDependencies,
 } from '@zkzok/core/payments';
+import type { FieldCipher } from '@zkzok/core/field-cipher';
 import type { DatabaseClient } from '@zkzok/db';
+import { createFirstPartyPaymentRegistry } from '@zkzok/payment-apps';
 import type { Valkey } from 'iovalkey';
 import type { ApiConfig } from './config.ts';
 import type { PaymentSimulatorDependencies } from './payment-simulator.ts';
@@ -27,6 +29,7 @@ const WEBHOOK_TRIES = 3;
  *
  * @param config - The API's settings.
  * @param database - The database client.
+ * @param cipher - Seals the merchants' keys.
  * @param valkey - The shared Valkey client.
  * @returns The payments' dependencies, and the simulator's when it is served.
  * @see createSimulatedPaymentRegistry - the providers it plays.
@@ -34,13 +37,16 @@ const WEBHOOK_TRIES = 3;
 export function createApiPaymentSetup(
   config: ApiConfig,
   database: DatabaseClient,
+  cipher: FieldCipher,
   valkey: Valkey,
 ): {
   readonly payments: PaymentDependencies;
   readonly simulator: PaymentSimulatorDependencies | null;
 } {
-  if (!config.PAYMENT_SIMULATOR)
-    return { payments: { database, providers: () => null }, simulator: null };
+  const base = { database, cipher, webhookBaseUrl: config.PAYMENT_WEBHOOK_ORIGIN };
+  if (!config.PAYMENT_SIMULATOR) {
+    return { payments: { ...base, apps: createFirstPartyPaymentRegistry() }, simulator: null };
+  }
   const self = `http://${config.API_HOST}:${String(config.API_PORT)}`;
   const keys = createPaymentSimulatorKeys(config.AUTH_SECRET);
   const resolvePaymentApp = createSimulatedPaymentRegistry({
@@ -60,9 +66,10 @@ export function createApiPaymentSetup(
         await valkey.set(`payment-simulator:${key}`, value, 'EX', SIMULATOR_TTL_SECONDS);
       },
     },
-    deliverWebhook: async (account, body, signature) => {
+    deliverWebhook: async (account, storeId, body, signature) => {
+      const url = `${self}/payments/v1/webhooks/${account}/${encodeURIComponent(storeId)}`;
       for (let attempt = 1; attempt <= WEBHOOK_TRIES; attempt += 1) {
-        const response = await fetch(`${self}/payments/v1/webhooks/${account}`, {
+        const response = await fetch(url, {
           method: 'POST',
           headers: { 'content-type': 'application/json', [WEBHOOK_SIGNATURE_HEADER]: signature },
           body,
@@ -72,5 +79,5 @@ export function createApiPaymentSetup(
       }
     },
   };
-  return { payments: { database, providers: resolvePaymentApp }, simulator };
+  return { payments: { ...base, apps: resolvePaymentApp }, simulator };
 }

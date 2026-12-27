@@ -31,7 +31,7 @@ Applies a payment the provider confirmed: the order becomes paid and confirmed, 
 applyCardPaymentToOrder(tx: TenantTransaction, storeId: string, orderId: string, paid: { readonly amount: number; readonly currency: string }): Promise<CardPaymentOutcome>
 ```
 
-- **File:** `packages/core/src/modules/orders/card-payments.ts:74`
+- **File:** `packages/core/src/modules/orders/card-payments.ts:91`
 - **Param `tx`:** The store's transaction.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
@@ -678,7 +678,7 @@ Reads a card order, locked for the payment's change.
 readCardOrderForPayment(tx: TenantTransaction, orderId: string): Promise<CardOrderFacts>
 ```
 
-- **File:** `packages/core/src/modules/orders/card-payments.ts:45`
+- **File:** `packages/core/src/modules/orders/card-payments.ts:56`
 - **Param `tx`:** The store's transaction.
 - **Param `orderId`:** The order.
 - **Returns:** The order's payment facts.
@@ -765,7 +765,7 @@ Records a failed card attempt on the order's timeline (declined, or the bank che
 recordCardPaymentFailure(tx: TenantTransaction, storeId: string, orderId: string, reason: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/orders/card-payments.ts:120`
+- **File:** `packages/core/src/modules/orders/card-payments.ts:137`
 - **Param `tx`:** The store's transaction.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.

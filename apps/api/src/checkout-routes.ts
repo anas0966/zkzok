@@ -29,7 +29,7 @@ import {
   type sendOrderConfirmationCode,
 } from '@zkzok/core/orders';
 import { CustomerError } from '@zkzok/core/customers';
-import { PaymentError, type OrderPaymentState } from '@zkzok/core/payments';
+import { PaymentError, type PaymentErrorCode, type OrderPaymentState } from '@zkzok/core/payments';
 import type { PaymentEntry } from '@zkzok/app-sdk/payments';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
@@ -137,7 +137,12 @@ const PAYMENT_ERROR_STATUS = {
   UNAVAILABLE: 409,
   INVALID_SIGNATURE: 400,
   VALIDATION: 400,
-} as const;
+  // The connection's refusals (P5-06) never reach the checkout; mapped for completeness.
+  FORBIDDEN: 403,
+  CREDENTIALS_INVALID: 409,
+  MODE_MISMATCH: 409,
+  PROVIDER_UNREACHABLE: 503,
+} as const satisfies Record<PaymentErrorCode, number>;
 
 /** The start of a card payment: where to come back, and whether the page runs fields. */
 const PAYMENT_BODY = z.object({

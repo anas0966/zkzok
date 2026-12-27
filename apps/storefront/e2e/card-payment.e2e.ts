@@ -7,7 +7,10 @@
  * delivery after a decline. axe passes on the payment step and the page policy holds.
  */
 import { expect, test, type FrameLocator, type Page } from '@playwright/test';
-import { enableTestCardPayments } from '@zkzok/core/testing/verification';
+import {
+  createTestPaymentDependencies,
+  enableTestCardPayments,
+} from '@zkzok/core/testing/verification';
 import { closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
 import { seedCheckoutStore, type SeededStore } from './seed-store.ts';
@@ -38,7 +41,11 @@ test.beforeAll(async () => {
     applicationName: 'seed',
   });
   try {
-    await enableTestCardPayments(client, store.owner, store.storeId);
+    await enableTestCardPayments(
+      createTestPaymentDependencies(client, process.env),
+      store.owner,
+      store.storeId,
+    );
   } finally {
     await closeDatabaseClient(client);
   }

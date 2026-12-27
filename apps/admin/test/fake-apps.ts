@@ -1,6 +1,7 @@
-// The App Store in memory for the admin's jsdom tests (P5-02): the platform's six apps as the
-// API lists them, installs, removals and approvals, and an installed app asking for more than
-// was approved.
+// The App Store in memory for the admin's jsdom tests (P5-02, P5-06): the platform's six apps
+// as the API lists them, installs, removals and approvals, an installed app asking for more
+// than was approved, and payment apps connected with keys (a key of the other mode, or one
+// containing `reject`, is refused; the secret only comes back as its last 4 characters).
 import { buildGraphqlRefusal, buildGraphqlReply } from './fake-catalog.ts';
 
 /** One thing an app asks of a store. */
@@ -46,13 +47,31 @@ export const FAKE_APP_LISTINGS = [
   plans: [{ id: 'free', monthlyPriceUsd: 0 }],
 }));
 
+/** A payment app's connection as the API returns it. */
+interface FakePaymentConnection {
+  appId: string;
+  mode: 'test' | 'live';
+  status: 'connected' | 'error';
+  problem: string | null;
+  secretHint: string;
+  publicKey: string | null;
+  webhookUrl: string;
+  checkedAt: string;
+  currencies: string[];
+  connectedAt: string;
+  lastEvent: { type: string; receivedAt: string } | null;
+}
+
 /** The fake's state. */
 export const fakeApps: {
   installations: FakeAppInstallation[];
   installs: string[];
   removals: string[];
   approvals: string[];
-} = { installations: [], installs: [], removals: [], approvals: [] };
+  connections: FakePaymentConnection[];
+  /** Every key set sent to connect, as sent. */
+  connects: Record<string, string>[];
+} = { installations: [], installs: [], removals: [], approvals: [], connections: [], connects: [] };
 
 /**
  * Resets the fake: nothing installed.
@@ -62,6 +81,102 @@ export function resetFakeApps(): void {
   fakeApps.installs = [];
   fakeApps.removals = [];
   fakeApps.approvals = [];
+  fakeApps.connections = [];
+  fakeApps.connects = [];
+}
+
+/**
+ * Connects a payment app in the fake, as if done earlier.
+ *
+ * @param appId - The app.
+ * @param change - What differs from a working test-mode connection.
+ */
+export function addFakeConnection(
+  appId: string,
+  change: Partial<FakePaymentConnection> = {},
+): void {
+  fakeApps.connections.push({
+    appId,
+    mode: 'test',
+    status: 'connected',
+    problem: null,
+    secretHint: '4f2a',
+    publicKey: 'pk_test_51Nx',
+    webhookUrl: `https://api.zkzok.test/payments/v1/webhooks/${appId}/store-done`,
+    checkedAt: '2026-12-26T10:42:00.000Z',
+    currencies: ['JOD', 'USD'],
+    connectedAt: '2026-12-26T10:42:00.000Z',
+    lastEvent: null,
+    ...change,
+  });
+}
+
+/**
+ * Answers the payment app connection operations (P5-06).
+ *
+ * @param query - The operation.
+ * @param variables - Its variables.
+ * @returns The response, or `null` for another operation.
+ */
+function answerPaymentConnectionsGraphql(
+  query: string,
+  variables: Record<string, unknown>,
+): Response | null {
+  const appId = typeof variables['appId'] === 'string' ? variables['appId'] : '';
+  const connection = () => fakeApps.connections.find((item) => item.appId === appId);
+  if (query.includes('query PaymentAppConnections')) {
+    return buildGraphqlReply({ paymentAppConnections: fakeApps.connections });
+  }
+  if (query.includes('query PaymentAppSetup')) {
+    const fields =
+      appId === 'paypal'
+        ? [
+            { name: 'clientId', secret: false },
+            { name: 'clientSecret', secret: true },
+          ]
+        : [
+            { name: 'publishableKey', secret: false },
+            { name: 'secretKey', secret: true },
+          ];
+    return buildGraphqlReply({
+      paymentAppSetup: { fields, currencies: appId === 'paypal' ? ['USD', 'EUR'] : ['JOD', 'USD'] },
+    });
+  }
+  if (query.includes('mutation ConnectPaymentApp')) {
+    const mode = variables['mode'] === 'live' ? 'live' : 'test';
+    const sent = Object.fromEntries(
+      (variables['credentials'] as { name: string; value: string }[]).map((item) => [
+        item.name,
+        item.value,
+      ]),
+    );
+    fakeApps.connects.push(sent);
+    const [publicKey = '', secret = ''] = Object.values(sent);
+    const saved = connection();
+    if (secret === '' && saved?.mode !== mode) {
+      return buildGraphqlRefusal('VALIDATION', Object.keys(sent)[1]);
+    }
+    if (secret.includes('reject')) return buildGraphqlRefusal('CREDENTIALS_INVALID');
+    if (secret !== '' && !secret.includes(`_${mode}_`)) return buildGraphqlRefusal('MODE_MISMATCH');
+    fakeApps.connections = fakeApps.connections.filter((item) => item.appId !== appId);
+    addFakeConnection(appId, {
+      mode,
+      publicKey,
+      secretHint: secret === '' ? (saved?.secretHint ?? '') : secret.slice(-4),
+    });
+    return buildGraphqlReply({ connectPaymentApp: connection() });
+  }
+  if (query.includes('mutation CheckPaymentAppConnection')) {
+    const found = connection();
+    return found
+      ? buildGraphqlReply({ checkPaymentAppConnection: found })
+      : buildGraphqlRefusal('NOT_FOUND');
+  }
+  if (query.includes('mutation DisconnectPaymentApp')) {
+    fakeApps.connections = fakeApps.connections.filter((item) => item.appId !== appId);
+    return buildGraphqlReply({ disconnectPaymentApp: appId });
+  }
+  return null;
 }
 
 /**
@@ -97,6 +212,8 @@ export function answerAppsGraphql(
 ): Response | null {
   const appId = typeof variables['appId'] === 'string' ? variables['appId'] : '';
   const installation = () => fakeApps.installations.find((item) => item.appId === appId);
+  const connections = answerPaymentConnectionsGraphql(query, variables);
+  if (connections) return connections;
   if (query.includes('query StoreApps')) {
     return buildGraphqlReply({
       storeApps: FAKE_APP_LISTINGS.map((listing) => ({

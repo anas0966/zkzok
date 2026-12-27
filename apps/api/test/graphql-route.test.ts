@@ -37,6 +37,7 @@ const app = buildServer({
     buildStorefrontUrl: domains.buildStorefrontUrl,
     domains,
     cipher: createLocalFieldCipher(Buffer.alloc(32, 5)),
+    paymentApps: { apps: () => null, webhookBaseUrl: 'https://api.zkzok.test' },
     themePreviewKey: createThemePreviewKey(config.AUTH_SECRET),
     trustedOrigins: [config.APP_URL],
     consumeRateLimit: () => Promise.resolve({ allowed: true, retryAfter: null }),

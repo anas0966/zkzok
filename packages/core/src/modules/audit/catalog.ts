@@ -26,6 +26,8 @@ export const AUDIT_ACTIONS = [
   'store.cartRecoveryChanged',
   'store.appInstalled',
   'store.appUninstalled',
+  'store.paymentAppConnected',
+  'store.paymentAppDisconnected',
   'store.appAccessApproved',
   'store.verificationUpdated',
   'store.verificationSubmitted',

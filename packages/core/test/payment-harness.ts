@@ -1,13 +1,17 @@
-// The payments' test harness (P5-05): an in-memory provider that keeps payments and refunds
-// and signs its webhooks like a real one, and a shop that takes cards (verified, with Stripe).
+// The payments' test harness (P5-05, P5-06): an in-memory provider that keeps payments and
+// refunds and signs its webhooks like a real one, a connector that connects it with test keys,
+// and a shop that takes cards (verified, with Stripe connected).
 import {
   WEBHOOK_SIGNATURE_HEADER,
   signWebhookBody,
   verifyWebhookSignature,
+  type PaymentAppConnector,
   type PaymentProvider,
   type ProviderPayment,
   type ProviderRefund,
 } from '@zkzok/app-sdk/payments';
+import { randomBytes } from 'node:crypto';
+import { createLocalFieldCipher } from '../src/field-cipher.ts';
 import type { PaymentDependencies } from '../src/modules/payments/index.ts';
 import { enableTestCardPayments } from '../src/testing/verification.ts';
 import { createOrderShop, type OrderShop } from './order-harness.ts';
@@ -26,6 +30,8 @@ export interface FakeWebhook {
 export interface FakePaymentProvider extends PaymentProvider {
   /** Every `createPayment` call's idempotency key, in order. */
   readonly createKeys: string[];
+  /** Every `capturePayment` call's key, in order. */
+  readonly captureKeys: string[];
   /** Every `refundPayment` call, in order. */
   readonly refundCalls: { paymentRef: string; amount: number; key: string }[];
   /**
@@ -62,6 +68,7 @@ export function createFakePaymentProvider(): FakePaymentProvider {
   const refunds = new Map<string, ProviderRefund & { paymentRef: string }>();
   const createKeys: string[] = [];
   const refundCalls: { paymentRef: string; amount: number; key: string }[] = [];
+  const captureKeys: string[] = [];
   let events = 0;
   let last = '';
   const sign = (body: object): FakeWebhook => {
@@ -79,6 +86,7 @@ export function createFakePaymentProvider(): FakePaymentProvider {
   return {
     createKeys,
     refundCalls,
+    captureKeys,
     lastPaymentRef: () => last,
     createPayment(request) {
       createKeys.push(request.idempotencyKey);
@@ -109,7 +117,14 @@ export function createFakePaymentProvider(): FakePaymentProvider {
       });
     },
     retrievePayment: (ref) => Promise.resolve(find(ref)),
-    capturePayment: (ref) => Promise.resolve(find(ref)),
+    capturePayment(ref, key) {
+      captureKeys.push(key);
+      const payment = find(ref);
+      // An approved payment is taken once.
+      if (payment.status === 'requiresCapture')
+        payments.set(ref, { ...payment, status: 'succeeded' });
+      return Promise.resolve(find(ref));
+    },
     voidPayment: (ref) => Promise.resolve(find(ref)),
     refundPayment(ref, amount, key) {
       refundCalls.push({ paymentRef: ref, amount, key });
@@ -123,20 +138,22 @@ export function createFakePaymentProvider(): FakePaymentProvider {
       return Promise.resolve({ id: refund.id, status: refund.status, amount: refund.amount });
     },
     verifyWebhook(headers, body) {
-      if (!verifyWebhookSignature(SECRET, body, headers.get(WEBHOOK_SIGNATURE_HEADER))) return null;
+      if (!verifyWebhookSignature(SECRET, body, headers.get(WEBHOOK_SIGNATURE_HEADER))) {
+        return Promise.resolve(null);
+      }
       const event = JSON.parse(body) as {
         id: string;
         type: string;
         paymentRef: string;
         refundRef: string | null;
       };
-      return {
+      return Promise.resolve({
         eventId: event.id,
         type: event.type,
         paymentRef: event.paymentRef,
         refundRef: event.refundRef,
         metadata: find(event.paymentRef).metadata,
-      };
+      });
     },
     settle(ref, change) {
       payments.set(ref, { ...find(ref), ...change });
@@ -163,26 +180,86 @@ export function createFakePaymentProvider(): FakePaymentProvider {
   };
 }
 
+/** What the fake connector was asked, for the connection tests. */
+export interface FakeConnectorCalls {
+  readonly registered: string[];
+  readonly removed: string[];
+}
+
+/** The cipher the payment tests seal keys with. */
+export const TEST_CIPHER = createLocalFieldCipher(randomBytes(32));
+
 /**
- * The payments' dependencies with one provider playing Stripe (fields in the page).
+ * A connector for the fake provider, playing Stripe: test keys `pk_test_sim_…`/`sk_test_sim_…`
+ * are accepted (one containing `reject` is refused, `down` is unreachable), and its webhook is
+ * registered with an id and a secret.
  *
- * @param provider - The provider.
- * @returns The dependencies.
+ * @param provider - The provider it builds.
+ * @param calls - Where it records its webhook calls.
+ * @returns The connector.
  */
-export function createPaymentDeps(provider: PaymentProvider): PaymentDependencies {
+export function createFakeConnector(
+  provider: PaymentProvider,
+  calls: FakeConnectorCalls = { registered: [], removed: [] },
+): PaymentAppConnector {
   return {
-    database: client,
-    providers: (appId) => (appId === 'stripe' ? { provider, entry: 'fields' } : null),
+    credentialFields: [
+      { name: 'publishableKey', secret: false },
+      { name: 'secretKey', secret: true },
+    ],
+    currencies: ['JOD', 'USD'],
+    entry: 'fields',
+    checkCredentials(credentials, mode) {
+      const keys = [credentials['publishableKey'] ?? '', credentials['secretKey'] ?? ''];
+      if (keys.some((key) => key.includes('down'))) return Promise.resolve('unreachable');
+      if (keys.some((key) => key.includes('reject'))) return Promise.resolve('invalid');
+      return Promise.resolve(
+        keys.every((key) => key.includes(`_${mode}_`)) ? null : 'modeMismatch',
+      );
+    },
+    registerWebhook(_credentials, _mode, url) {
+      calls.registered.push(url);
+      return Promise.resolve({
+        id: `we_${String(calls.registered.length)}`,
+        secret: 'whsec_store',
+      });
+    },
+    removeWebhook(_credentials, _mode, webhookId) {
+      calls.removed.push(webhookId);
+      return Promise.resolve();
+    },
+    createProvider: () => provider,
   };
 }
 
 /**
- * A shop that takes cards: verified, with Stripe installed.
+ * The payments' dependencies with one provider playing Stripe (fields in the page).
  *
+ * @param provider - The provider.
+ * @param calls - Where the connector records its webhook calls.
+ * @returns The dependencies.
+ */
+export function createPaymentDeps(
+  provider: PaymentProvider,
+  calls?: FakeConnectorCalls,
+): PaymentDependencies {
+  const connector = createFakeConnector(provider, calls);
+  return {
+    database: client,
+    cipher: TEST_CIPHER,
+    webhookBaseUrl: 'https://api.zkzok.test',
+    apps: (appId) => (appId === 'stripe' ? connector : null),
+  };
+}
+
+/**
+ * A shop that takes cards: verified, with Stripe installed and connected.
+ *
+ * @param deps - The payments' dependencies it connects with.
  * @returns The shop.
  */
-export async function createCardShop(): Promise<OrderShop> {
+export async function createCardShop(deps: PaymentDependencies): Promise<OrderShop> {
   const shop = await createOrderShop();
-  await enableTestCardPayments(client, shop.owner, shop.storeId);
+  await enableTestCardPayments(deps, shop.owner, shop.storeId);
   return shop;
 }

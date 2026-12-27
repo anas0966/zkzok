@@ -2,7 +2,61 @@
 
 # Module `payments`
 
-10 functions · calls into: app-sdk, core, db, orders
+32 functions · calls into: app-sdk, apps, core, db, orders, stores
+
+### `checkPaymentAppConnection`
+
+Checks a saved connection's keys with the provider again ("Check connection"): a refused key marks the connection as an error, and the card option goes until it is fixed.
+
+```ts
+checkPaymentAppConnection(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView>
+```
+
+- **File:** `packages/core/src/modules/payments/connections.ts:378`
+- **Param `deps`:** The database, connectors, cipher and API address.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The connection as it now is.
+- **Throws:** PaymentError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `PROVIDER_UNREACHABLE` (nothing changes).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
+
+### `connectPaymentApp`
+
+Connects a payment app with the merchant's keys: checks them with the provider (and their mode), registers the store's webhook, then saves them sealed. Connecting again replaces the keys and the webhook; a secret left empty keeps the saved one. Nothing is saved when the provider refuses them.
+
+```ts
+connectPaymentApp(deps: PaymentDependencies, userId: string, storeId: string, appId: string, input: PaymentAppConnectInput): Promise<PaymentAppConnectionView>
+```
+
+- **File:** `packages/core/src/modules/payments/connections.ts:293`
+- **Param `deps`:** The database, connectors, cipher and API address.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app (installed and approved).
+- **Param `input`:** The mode and keys.
+- **Returns:** The connection, without keys.
+- **Throws:** PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `VALIDATION` (a missing key, on its field), `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`core.enableTestCardPayments`](core.md#enabletestcardpayments), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
+- **See:** `resolveStorePaymentApp` — the provider built from it.
+
+### `createFirstPartyPaymentRegistry`
+
+The payment apps' connectors by app id, as the App Store lists them (`stripe`, `paypal`, `tap`).
+
+```ts
+createFirstPartyPaymentRegistry(): (appId: string) => PaymentAppConnector | null
+```
+
+- **File:** `first-party-apps/payments/src/index.ts:24`
+- **Returns:** The registry: an app's connector, or `null` for an app that is not a payment app.
+- **Calls:** [`payments.createPayPalConnector`](payments.md#createpaypalconnector), [`payments.createStripeConnector`](payments.md#createstripeconnector), [`payments.createTapConnector`](payments.md#createtapconnector)
+- **Called by:** [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`worker.startJobWorker`](worker.md#startjobworker)
+- **See:** `createStripeConnector` — Stripe.
+- **See:** `createPayPalConnector` — PayPal.
+- **See:** `createTapConnector` — Tap.
 
 ### `createPaymentConsumers`
 
@@ -12,7 +66,7 @@ The payments module's event consumer: refunds the orders send to the payment app
 createPaymentConsumers(deps: PaymentDependencies): OutboxConsumer[]
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:471`
+- **File:** `packages/core/src/modules/payments/service.ts:562`
 - **Param `deps`:** The database and the providers.
 - **Returns:** The consumer.
 - **Calls:** —
@@ -30,11 +84,44 @@ createPaymentSimulatorKeys(secret: string): {
 }
 ```
 
-- **File:** `packages/core/src/modules/payments/simulated-provider.ts:74`
+- **File:** `packages/core/src/modules/payments/simulated-provider.ts:84`
 - **Param `secret`:** The server's secret (`AUTH_SECRET`).
 - **Returns:** The key and the webhook secret.
 - **Calls:** —
 - **Called by:** [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`worker.startJobWorker`](worker.md#startjobworker)
+
+### `createPayPalConnector`
+
+The PayPal app's connector: a client id and secret, checked by getting a token in the mode's host (a client of the other mode is told apart); the store's webhook is created for the events it handles.
+
+```ts
+createPayPalConnector(options: PayPalOptions = {}): PaymentAppConnector
+```
+
+- **File:** `first-party-apps/payments/src/paypal.ts:434`
+- **Param `options`:** Where PayPal is.
+- **Returns:** The connector.
+- **Calls:** [`payments.createPayPalProvider`](payments.md#createpaypalprovider), [`payments.readCredentialProblem`](payments.md#readcredentialproblem)
+- **Called by:** [`payments.createFirstPartyPaymentRegistry`](payments.md#createfirstpartypaymentregistry)
+- **See:** `createPayPalProvider` — the provider it builds.
+
+### `createPayPalProvider`
+
+Builds PayPal's provider for a store's client in a mode.
+
+```ts
+createPayPalProvider(mode: PaymentAppMode, credentials: Readonly<Record<string, string>>, webhookId: string | null, options: PayPalOptions = {}): PaymentProvider
+```
+
+- **File:** `first-party-apps/payments/src/paypal.ts:260`
+- **Param `mode`:** Sandbox (`test`) or live.
+- **Param `credentials`:** The client id and secret.
+- **Param `webhookId`:** The store's webhook id, for PayPal's verification call.
+- **Param `options`:** Where PayPal is.
+- **Returns:** The provider.
+- **Calls:** [`payments.formatMajorAmount`](payments.md#formatmajoramount)
+- **Called by:** [`payments.createPayPalConnector`](payments.md#createpaypalconnector)
+- **See:** `createPayPalConnector` — its connection.
 
 ### `createSimulatedPaymentProvider`
 
@@ -44,7 +131,7 @@ Creates the simulator's adapter for one app.
 createSimulatedPaymentProvider(options: SimulatedPaymentProviderOptions): PaymentProvider
 ```
 
-- **File:** `packages/core/src/modules/payments/simulated-provider.ts:93`
+- **File:** `packages/core/src/modules/payments/simulated-provider.ts:103`
 - **Param `options`:** Where the simulator is, the app it plays, and its secrets.
 - **Returns:** The provider.
 - **Calls:** [`app-sdk.verifyWebhookSignature`](app-sdk.md#verifywebhooksignature)
@@ -53,51 +140,166 @@ createSimulatedPaymentProvider(options: SimulatedPaymentProviderOptions): Paymen
 
 ### `createSimulatedPaymentRegistry`
 
-The payment apps' providers while the simulator plays them: Stripe and Tap with fields in the page, PayPal with its own page (P5-06 replaces each with its adapter).
+The payment apps' connectors while the simulator plays them (P5-06): connected with simulator keys like a real app, Stripe and Tap with fields in the page, PayPal with its own page. Their webhooks go to the store's address with the simulator's shared secret.
 
 ```ts
-createSimulatedPaymentRegistry(options: Omit<SimulatedPaymentProviderOptions, 'account'>): PaymentProviderRegistry
+createSimulatedPaymentRegistry(options: Omit<SimulatedPaymentProviderOptions, 'account'>): PaymentAppRegistry
 ```
 
-- **File:** `packages/core/src/modules/payments/simulated-provider.ts:217`
+- **File:** `packages/core/src/modules/payments/simulated-provider.ts:234`
 - **Param `options`:** Where the simulator is and its secrets (without the app).
 - **Returns:** The registry.
 - **Calls:** [`payments.createSimulatedPaymentProvider`](payments.md#createsimulatedpaymentprovider)
-- **Called by:** [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`worker.startJobWorker`](worker.md#startjobworker)
+- **Called by:** [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`core.createTestPaymentDependencies`](core.md#createtestpaymentdependencies), [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `createSimulatedPaymentProvider` — each app's adapter.
+
+### `createStripeConnector`
+
+The Stripe app's connector: a publishable and a secret key of one mode, checked by reading the account's Checkout Sessions; the store's endpoint is created for the events it handles.
+
+```ts
+createStripeConnector(options: StripeOptions = {}): PaymentAppConnector
+```
+
+- **File:** `first-party-apps/payments/src/stripe.ts:314`
+- **Param `options`:** Where Stripe is.
+- **Returns:** The connector.
+- **Calls:** [`payments.createStripeProvider`](payments.md#createstripeprovider), [`payments.readCredentialProblem`](payments.md#readcredentialproblem), [`payments.requestProvider`](payments.md#requestprovider)
+- **Called by:** [`payments.createFirstPartyPaymentRegistry`](payments.md#createfirstpartypaymentregistry)
+- **See:** `createStripeProvider` — the provider it builds.
+
+### `createStripeProvider`
+
+Builds Stripe's provider for a store's keys.
+
+```ts
+createStripeProvider(secretKey: string, webhookSecret: string | null, options: StripeOptions = {}): PaymentProvider
+```
+
+- **File:** `first-party-apps/payments/src/stripe.ts:177`
+- **Param `secretKey`:** The store's secret (or restricted) key.
+- **Param `webhookSecret`:** Its endpoint's signing secret.
+- **Param `options`:** Where Stripe is.
+- **Returns:** The provider.
+- **Calls:** [`payments.readCurrencyDigits`](payments.md#readcurrencydigits), [`payments.requestProvider`](payments.md#requestprovider), [`payments.verifyStripeSignature`](payments.md#verifystripesignature)
+- **Called by:** [`payments.createStripeConnector`](payments.md#createstripeconnector)
+- **See:** `createStripeConnector` — its connection.
+
+### `createTapConnector`
+
+The Tap app's connector: a publishable and a secret key of one mode (by their prefix), checked by reading a charge that cannot exist (a refused key answers 401).
+
+```ts
+createTapConnector(options: TapOptions = {}): PaymentAppConnector
+```
+
+- **File:** `first-party-apps/payments/src/tap.ts:274`
+- **Param `options`:** Where Tap is.
+- **Returns:** The connector.
+- **Calls:** [`payments.createTapProvider`](payments.md#createtapprovider), [`payments.readCredentialProblem`](payments.md#readcredentialproblem), [`payments.requestProvider`](payments.md#requestprovider)
+- **Called by:** [`payments.createFirstPartyPaymentRegistry`](payments.md#createfirstpartypaymentregistry)
+- **See:** `createTapProvider` — the provider it builds.
+
+### `createTapProvider`
+
+Builds Tap's provider for a store's secret key.
+
+```ts
+createTapProvider(secretKey: string, webhookUrl: string, options: TapOptions = {}): PaymentProvider
+```
+
+- **File:** `first-party-apps/payments/src/tap.ts:149`
+- **Param `secretKey`:** The store's secret key.
+- **Param `webhookUrl`:** The store's address, sent with each charge and refund.
+- **Param `options`:** Where Tap is.
+- **Returns:** The provider.
+- **Calls:** [`payments.formatMajorAmount`](payments.md#formatmajoramount), [`payments.requestProvider`](payments.md#requestprovider)
+- **Called by:** [`payments.createTapConnector`](payments.md#createtapconnector)
+- **See:** `createTapConnector` — its connection.
+
+### `disconnectPaymentApp`
+
+Disconnects a payment app: its webhook endpoint is removed at the provider (when it can be) and the keys are deleted here. The card option goes with them; attempts stay on their orders.
+
+```ts
+disconnectPaymentApp(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<string>
+```
+
+- **File:** `packages/core/src/modules/payments/connections.ts:428`
+- **Param `deps`:** The database, connectors and cipher.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The app's id.
+- **Throws:** PaymentError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
+
+### `formatMajorAmount`
+
+Writes a minor-unit amount in major units with the currency's decimals, e.g. 52000 JOD → `52.000`, 1999 USD → `19.99`.
+
+```ts
+formatMajorAmount(amount: number, currency: string): string
+```
+
+- **File:** `first-party-apps/payments/src/http.ts:104`
+- **Param `amount`:** In minor units (ADR-0016).
+- **Param `currency`:** The ISO currency.
+- **Returns:** The decimal text.
+- **Calls:** [`payments.readCurrencyDigits`](payments.md#readcurrencydigits)
+- **Called by:** [`payments.createPayPalProvider`](payments.md#createpaypalprovider), [`payments.createTapProvider`](payments.md#createtapprovider)
+- **See:** `readMinorAmount` — the way back.
 
 ### `handlePaymentWebhook`
 
-Handles a payment app's webhook: checks its signature and time, handles each event once, then reads the payment or refund from the provider and applies that.
+Handles a payment app's webhook for a store: checks it (signature and time, or the provider's own check), handles each event once, then reads the payment or refund from the provider and applies that.
 
 ```ts
-handlePaymentWebhook(deps: PaymentDependencies, appId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate' | 'ignored'>
+handlePaymentWebhook(deps: PaymentDependencies, appId: string, storeId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate' | 'ignored'>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:320`
-- **Param `deps`:** The database and the providers.
+- **File:** `packages/core/src/modules/payments/service.ts:357`
+- **Param `deps`:** The database, connectors and cipher.
 - **Param `appId`:** The app the webhook is addressed to.
+- **Param `storeId`:** The store, from the webhook's address.
 - **Param `headers`:** The request's headers.
 - **Param `body`:** The raw body.
 - **Returns:** `handled`, `duplicate` (seen before) or `ignored` (not one of ours).
-- **Throws:** PaymentError `NOT_FOUND` (no such app), `INVALID_SIGNATURE`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Throws:** PaymentError `NOT_FOUND` (no such app or connection), `INVALID_SIGNATURE`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `startOrderPayment` — the payment it answers.
 
+### `isPaymentAppCurrency`
+
+Tells whether a connected app charges in a currency.
+
+```ts
+isPaymentAppCurrency(deps: Pick<PaymentDependencies, 'apps'>, appId: string, currency: string): boolean
+```
+
+- **File:** `packages/core/src/modules/payments/connections.ts:186`
+- **Param `deps`:** The connectors.
+- **Param `appId`:** The app.
+- **Param `currency`:** The ISO currency.
+- **Returns:** True when the app takes it.
+- **Calls:** —
+- **Called by:** —
+
 ### `isStoreTakingCards`
 
-Tells whether a store takes cards now: verified, with a payment app whose provider is reachable (the checkout's `isCardPaymentReady`).
+Tells whether a store takes cards now: verified, with a payment app connected with working keys that charges in the store's currency (the checkout's `isCardPaymentReady`).
 
 ```ts
 isStoreTakingCards(deps: PaymentDependencies, storeId: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:102`
+- **File:** `packages/core/src/modules/payments/service.ts:110`
 - **Param `deps`:** The database and the providers.
 - **Param `storeId`:** The store.
 - **Returns:** True when the card option shows.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInPublicStoreContext`](db.md#runinpublicstorecontext), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `startOrderPayment` — paying.
 
@@ -109,7 +311,7 @@ Lists a card order's payment attempts for the admin's order page, oldest first; 
 listOrderPaymentAttempts(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<OrderPaymentAttempt[]>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:238`
+- **File:** `packages/core/src/modules/payments/service.ts:254`
 - **Param `client`:** The database client.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -120,6 +322,68 @@ listOrderPaymentAttempts(client: DatabaseClient, userId: string, storeId: string
 - **Called by:** [`payments.registerPaymentsGraphql`](payments.md#registerpaymentsgraphql)
 - **See:** `findStoreOrder` — the order itself.
 
+### `listPaymentAppConnections`
+
+Lists a store's payment app connections, for settings · payments (40).
+
+```ts
+listPaymentAppConnections(deps: PaymentDependencies, userId: string, storeId: string): Promise<PaymentAppConnectionView[]>
+```
+
+- **File:** `packages/core/src/modules/payments/connections.ts:264`
+- **Param `deps`:** The database, connectors and API address.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Returns:** Each connection, without keys.
+- **Throws:** PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: view).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
+
+### `readCredentialProblem`
+
+Tells how a key check went from the provider's answer: refused keys (401, 403) are `invalid`, no answer or a provider failure is `unreachable`.
+
+```ts
+readCredentialProblem(error: unknown): 'invalid' | 'unreachable'
+```
+
+- **File:** `first-party-apps/payments/src/http.ts:89`
+- **Param `error`:** What the check threw.
+- **Returns:** The problem.
+- **Calls:** —
+- **Called by:** [`payments.createPayPalConnector`](payments.md#createpaypalconnector), [`payments.createStripeConnector`](payments.md#createstripeconnector), [`payments.createTapConnector`](payments.md#createtapconnector)
+
+### `readCurrencyDigits`
+
+The number of decimals of a currency's minor unit (ISO 4217), e.g. 3 for JOD.
+
+```ts
+readCurrencyDigits(currency: string): number
+```
+
+- **File:** `first-party-apps/payments/src/http.ts:138`
+- **Param `currency`:** The ISO currency.
+- **Returns:** Its decimals.
+- **Calls:** —
+- **Called by:** [`payments.createStripeProvider`](payments.md#createstripeprovider), [`payments.formatMajorAmount`](payments.md#formatmajoramount), [`payments.readMinorAmount`](payments.md#readminoramount)
+
+### `readMinorAmount`
+
+Reads a major-unit amount (text or number) back into minor units.
+
+```ts
+readMinorAmount(value: string | number, currency: string): number
+```
+
+- **File:** `first-party-apps/payments/src/http.ts:122`
+- **Param `value`:** E.g. `52.000`, `19.99` or 19.99.
+- **Param `currency`:** The ISO currency.
+- **Returns:** The amount in minor units.
+- **Throws:** Error for a value that is not a plain decimal.
+- **Calls:** [`payments.readCurrencyDigits`](payments.md#readcurrencydigits)
+- **Called by:** —
+- **See:** `formatMajorAmount` — the way there.
+
 ### `readOrderPaymentState`
 
 Reads an order's card payment for the checkout page: what the server knows, never what the browser says.
@@ -128,14 +392,46 @@ Reads an order's card payment for the checkout page: what the server knows, neve
 readOrderPaymentState(database: DatabaseClient, storeId: string, orderId: string): Promise<OrderPaymentState>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:200`
+- **File:** `packages/core/src/modules/payments/service.ts:216`
 - **Param `database`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The payment's state.
 - **Throws:** PaymentError `NOT_FOUND`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.readCardOrderForPayment`](orders.md#readcardorderforpayment)
-- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **Called by:** [`payments.syncOrderPayment`](payments.md#syncorderpayment)
+
+### `readPaymentAppConnection`
+
+Reads a store's connection to a payment app, without its keys.
+
+```ts
+readPaymentAppConnection(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView | null>
+```
+
+- **File:** `packages/core/src/modules/payments/connections.ts:239`
+- **Param `deps`:** The database, connectors and API address.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The connection, or `null` when the app is not connected.
+- **Throws:** PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: view).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
+
+### `registerPaymentAppsGraphql`
+
+Adds the store's payment app connections: their reads (settings: view) and connecting, checking and disconnecting them (settings: edit, audited without keys).
+
+```ts
+registerPaymentAppsGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/payments/graphql.ts:154`
+- **Returns:** Nothing.
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`payments.checkPaymentAppConnection`](payments.md#checkpaymentappconnection), [`payments.connectPaymentApp`](payments.md#connectpaymentapp), [`payments.disconnectPaymentApp`](payments.md#disconnectpaymentapp), [`payments.listPaymentAppConnections`](payments.md#listpaymentappconnections), [`payments.readPaymentAppConnection`](payments.md#readpaymentappconnection), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **See:** `connectPaymentApp` — connecting.
 
 ### `registerPaymentsGraphql`
 
@@ -145,12 +441,47 @@ Adds a card order's payment attempts to the admin's order.
 registerPaymentsGraphql(storeOrderType: ReturnType<ReturnType<typeof builder.objectRef<StoreOrder>>['implement']>): void
 ```
 
-- **File:** `packages/core/src/modules/payments/graphql.ts:43`
+- **File:** `packages/core/src/modules/payments/graphql.ts:276`
 - **Param `storeOrderType`:** The orders module's order type.
 - **Returns:** Nothing.
 - **Calls:** [`core.requireViewer`](core.md#requireviewer), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `listOrderPaymentAttempts` — the read.
+
+### `requestProvider`
+
+Sends a request to a provider and reads its JSON answer.
+
+```ts
+requestProvider(fetcher: typeof fetch, request: ProviderRequest, readCode: (answer: unknown) => string | null): Promise<unknown>
+```
+
+- **File:** `first-party-apps/payments/src/http.ts:50`
+- **Param `fetcher`:** `fetch`, replaceable in tests.
+- **Param `request`:** The call.
+- **Param `readCode`:** Reads the provider's error code from its error answer.
+- **Returns:** The answer's JSON (`null` for an empty body).
+- **Throws:** ProviderRequestError for an answer outside 2xx, or no answer (status 0).
+- **Calls:** —
+- **Called by:** [`payments.createStripeConnector`](payments.md#createstripeconnector), [`payments.createStripeProvider`](payments.md#createstripeprovider), [`payments.createTapConnector`](payments.md#createtapconnector), [`payments.createTapProvider`](payments.md#createtapprovider)
+
+### `resolveStorePaymentApp`
+
+Builds a store's provider for an app from its saved connection: the keys opened for that store and app only.
+
+```ts
+resolveStorePaymentApp(deps: PaymentDependencies, tx: TenantTransaction, storeId: string, appId: string): Promise<ResolvedPaymentApp | null>
+```
+
+- **File:** `packages/core/src/modules/payments/connections.ts:149`
+- **Param `deps`:** The connectors, cipher and API address.
+- **Param `tx`:** The store's transaction.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The provider, or `null` without a working connection.
+- **Calls:** —
+- **Called by:** [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`payments.startOrderPayment`](payments.md#startorderpayment), [`payments.syncOrderPayment`](payments.md#syncorderpayment)
+- **See:** `connectPaymentApp` — the connection.
 
 ### `startOrderPayment`
 
@@ -160,7 +491,7 @@ Starts (or resumes) a card order's payment: the amount comes from the saved orde
 startOrderPayment(deps: PaymentDependencies, storeId: string, orderId: string, returnUrl: string, canRunFields: boolean): Promise<PaymentEntry>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:126`
+- **File:** `packages/core/src/modules/payments/service.ts:136`
 - **Param `deps`:** The database and the providers.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order (paid by card, waiting for its payment).
@@ -168,6 +499,42 @@ startOrderPayment(deps: PaymentDependencies, storeId: string, orderId: string, r
 - **Param `canRunFields`:** Whether the page runs the provider's fields (JavaScript); its page otherwise.
 - **Returns:** How the shopper gives their card.
 - **Throws:** PaymentError `NOT_FOUND`, `INVALID_STATE` (not waiting for a card payment), `UNAVAILABLE` (the store takes no cards now).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.readCardOrderForPayment`](orders.md#readcardorderforpayment)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.readCardOrderForPayment`](orders.md#readcardorderforpayment), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `handlePaymentWebhook` — the result.
+
+### `syncOrderPayment`
+
+Reads a card order's open payment from its provider and applies it, for the shopper coming back from the provider's page: the result shows even before the webhook lands (and PayPal's approved payment is taken).
+
+```ts
+syncOrderPayment(deps: PaymentDependencies, storeId: string, orderId: string): Promise<OrderPaymentState>
+```
+
+- **File:** `packages/core/src/modules/payments/service.ts:417`
+- **Param `deps`:** The database, connectors and cipher.
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Returns:** The payment's state afterwards.
+- **Throws:** PaymentError `NOT_FOUND`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`payments.readOrderPaymentState`](payments.md#readorderpaymentstate), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `readOrderPaymentState` — what it answers.
+
+### `verifyStripeSignature`
+
+Checks a Stripe signature header (`t=…,v1=…[,v1=…]`): any of its `v1` signatures may hold, as Stripe sends one per secret while a secret is rolled.
+
+```ts
+verifyStripeSignature(secret: string, body: string, header: string | null, now: Date = new Date()): boolean
+```
+
+- **File:** `first-party-apps/payments/src/stripe.ts:154`
+- **Param `secret`:** The endpoint's signing secret.
+- **Param `body`:** The raw body.
+- **Param `header`:** The `stripe-signature` header.
+- **Param `now`:** The moment of checking.
+- **Returns:** True when genuine and recent.
+- **Calls:** [`app-sdk.verifyWebhookSignature`](app-sdk.md#verifywebhooksignature)
+- **Called by:** [`payments.createStripeProvider`](payments.md#createstripeprovider)
+- **See:** `verifyWebhookSignature` — the check of each signature.

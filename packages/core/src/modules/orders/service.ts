@@ -92,8 +92,8 @@ export interface OrderDependencies extends OnlineStoreDependencies {
   /** The key cash-on-delivery codes are kept under. */
   readonly codeKey: Buffer;
   /**
-   * Whether the store takes cards: a verified store with a payment app installed (P5-05,
-   * from the payments module). No cards when absent.
+   * Whether the store takes cards: a verified store with a payment app connected for its
+   * currency (P5-05, P5-06, from the payments module). No cards when absent.
    */
   readonly isCardPaymentReady?: (storeId: string) => Promise<boolean>;
   /** The key tracking tokens are made with. */

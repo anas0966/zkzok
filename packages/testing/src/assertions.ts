@@ -29,7 +29,8 @@ export async function expectDocumentDirection(page: Page, testInfo: TestInfo): P
 }
 
 /**
- * Runs axe on the page and fails on critical or serious WCAG 2.1 AA violations.
+ * Runs axe on the page, once its finite animations have ended, and fails on critical or
+ * serious WCAG 2.1 AA violations.
  * Minor and moderate ones are attached to the report so they are not lost.
  *
  * @param page - The page under test.
@@ -40,6 +41,16 @@ export async function expectNoAccessibilityViolations(
   page: Page,
   testInfo: TestInfo,
 ): Promise<void> {
+  // Colours caught mid-transition (a button just clicked or hovered) are a blend no design
+  // token has: let finite animations and transitions end first (spinners run forever).
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page }).withTags([...ACCESSIBILITY_TAGS]).analyze();
   await testInfo.attach('axe-results', {
     body: JSON.stringify(results.violations, null, 2),

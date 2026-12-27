@@ -24,6 +24,8 @@ import {
   createPaymentSimulatorKeys,
   createSimulatedPaymentRegistry,
 } from '@zkzok/core/payments';
+import { readFieldCipherConfig } from '@zkzok/core/field-cipher';
+import { createFirstPartyPaymentRegistry } from '@zkzok/payment-apps';
 import { createJobWorker } from '@zkzok/core/worker';
 import { POSTGRES_URL, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
 import { z } from 'zod';
@@ -61,6 +63,9 @@ export async function startJobWorker(
       PAYMENT_SIMULATOR: z.stringbool().default(false),
       PAYMENT_SIMULATOR_API_URL: z.url().default('http://127.0.0.1:3000/payment-simulator'),
       PAYMENT_SIMULATOR_URL: z.url().default('http://127.0.0.1:3000/payment-simulator'),
+      // The stores' own keys for the payment apps (P5-06) are opened with the field cipher.
+      FIELD_ENCRYPTION_KEY: z.string().optional(),
+      PAYMENT_WEBHOOK_ORIGIN: z.url().default('http://127.0.0.1:3000'),
     }),
     environment,
   );
@@ -117,16 +122,22 @@ export async function startJobWorker(
     console.warn(
       'SMTP_URL, APP_URL or AUTH_SECRET is not set: the stores send no order messages or alerts.',
     );
-  // Refunds sent to the payment apps, and payments that came after their order ended (P5-05).
-  if (config.PAYMENT_SIMULATOR && config.AUTH_SECRET) {
+  // Refunds sent to the payment apps, and payments that came after their order ended (P5-05),
+  // with each store's own keys (P5-06): the simulator plays the apps while PAYMENT_SIMULATOR is on.
+  if (config.FIELD_ENCRYPTION_KEY) {
+    const simulated = config.PAYMENT_SIMULATOR && config.AUTH_SECRET;
     consumers.push(
       ...createPaymentConsumers({
         database,
-        providers: createSimulatedPaymentRegistry({
-          apiUrl: config.PAYMENT_SIMULATOR_API_URL,
-          publicUrl: config.PAYMENT_SIMULATOR_URL,
-          ...createPaymentSimulatorKeys(config.AUTH_SECRET),
-        }),
+        cipher: readFieldCipherConfig(environment),
+        webhookBaseUrl: config.PAYMENT_WEBHOOK_ORIGIN,
+        apps: simulated
+          ? createSimulatedPaymentRegistry({
+              apiUrl: config.PAYMENT_SIMULATOR_API_URL,
+              publicUrl: config.PAYMENT_SIMULATOR_URL,
+              ...createPaymentSimulatorKeys(simulated),
+            })
+          : createFirstPartyPaymentRegistry(),
       }),
     );
   }

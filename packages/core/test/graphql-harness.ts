@@ -3,12 +3,21 @@
 import { graphql, type ExecutionResult } from 'graphql';
 import { expect } from 'vitest';
 import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.ts';
+import { createSimulatedPaymentRegistry } from '../src/modules/payments/index.ts';
 import { createAccessEvaluator } from '../src/modules/permissions/index.ts';
 import { fakeJobs } from './jobs-harness.ts';
 import { imgproxy, storage } from './media-harness.ts';
 import { client, STOREFRONT_TEST_CONTEXT } from './store-harness.ts';
 
 const schema = createGraphqlSchema();
+
+/** The payment apps as the simulator plays them (P5-06). */
+const SIMULATED_PAYMENT_APPS = createSimulatedPaymentRegistry({
+  apiUrl: 'http://payments.test/payment-simulator',
+  publicUrl: 'http://payments.test/payment-simulator',
+  apiKey: 'unused',
+  webhookSecret: 'unused',
+});
 
 /**
  * Runs an operation as a person.
@@ -34,6 +43,8 @@ export function runAs(
     jobs: fakeJobs,
     origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed: true }),
+    // The payment simulator's connectors: they check keys by shape, never over the network.
+    paymentApps: { apps: SIMULATED_PAYMENT_APPS, webhookBaseUrl: 'https://api.zkzok.test' },
   };
   return graphql({ schema, source, contextValue: context, variableValues });
 }

@@ -233,7 +233,7 @@ function PaymentSettingsScreen(): React.JSX.Element {
           </div>
         </CardContent>
       </Card>
-      <PaymentAppCards storeId={storeId} />
+      <PaymentAppCards storeId={storeId} currency={store.data.defaultCurrency ?? ''} />
       <Card>
         <CardContent className="flex items-start gap-3 pt-5">
           <Icon name="shield" size={20} className="mt-0.5 shrink-0" />
