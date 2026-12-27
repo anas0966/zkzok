@@ -23,6 +23,8 @@ export const NOTIFICATION_PURPOSES = [
   'lowStock',
   // The monthly order limit before verification (P5-03).
   'orderLimit',
+  // A dispute at a payment app (P5-07).
+  'disputeOpened',
   // The cart reminder (P4-10).
   'abandonedCheckout',
 ] as const;

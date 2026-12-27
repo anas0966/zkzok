@@ -85,6 +85,15 @@ export interface ProviderRefund {
 }
 
 /** A webhook once its signature and time were checked. */
+/** A dispute (chargeback) a provider reported (P5-07), as its webhook names it. */
+export interface WebhookDispute {
+  readonly id: string;
+  readonly amount: number;
+  readonly currency: string;
+  /** The provider's reason code, e.g. `fraudulent`, `product_not_received`. */
+  readonly reason: string;
+}
+
 export interface VerifiedPaymentWebhook {
   /** The provider's event id: an event is handled once. */
   readonly eventId: string;
@@ -96,9 +105,59 @@ export interface VerifiedPaymentWebhook {
   readonly refundRef: string | null;
   /** Our references, as sent when the payment was created. */
   readonly metadata: Readonly<Record<string, string>>;
+  /** Set for a dispute opened at the provider (P5-07): the store is alerted, nothing is kept. */
+  readonly dispute?: WebhookDispute;
 }
 
 /** A payment provider, as an app implements it. */
+/** An amount in one currency's minor unit (ADR-0016). */
+export interface ProviderAmount {
+  readonly amount: number;
+  readonly currency: string;
+}
+
+/** A provider account's balance (P5-07): what it may pay out now, and what is on its way. */
+export interface ProviderBalance {
+  readonly available: readonly ProviderAmount[];
+  readonly pending: readonly ProviderAmount[];
+}
+
+/** A payout's state at the provider. */
+export type ProviderPayoutStatus = 'pending' | 'inTransit' | 'paid' | 'failed' | 'canceled';
+
+/** A payout from the provider to the merchant's bank (P5-07). */
+export interface ProviderPayout {
+  readonly id: string;
+  readonly amount: number;
+  readonly currency: string;
+  readonly status: ProviderPayoutStatus;
+  /** When it reaches (or reached) the bank. */
+  readonly arrivalDate: Date;
+  /** The bank and the account's last 4 digits, when the provider says. */
+  readonly destination: string | null;
+  readonly failureCode: string | null;
+}
+
+/** A dispute's state at the provider. */
+export type ProviderDisputeStatus = 'needsResponse' | 'underReview' | 'won' | 'lost' | 'closed';
+
+/** A dispute (chargeback) at the provider (P5-07). */
+export interface ProviderDispute {
+  readonly id: string;
+  readonly amount: number;
+  readonly currency: string;
+  /** The provider's reason code. */
+  readonly reason: string;
+  readonly status: ProviderDisputeStatus;
+  /** The last day to respond, while a response is due. */
+  readonly respondBy: Date | null;
+  readonly openedAt: Date;
+  /** Our order, when the provider kept our references on the payment. */
+  readonly orderId: string | null;
+  /** Where the merchant responds, in the provider's dashboard. */
+  readonly dashboardUrl: string;
+}
+
 export interface PaymentProvider {
   /**
    * Starts a payment for an order.
@@ -160,6 +219,26 @@ export interface PaymentProvider {
    * @returns The event, or `null` when it is not genuine (some providers check by API).
    */
   verifyWebhook(headers: Headers, body: string): Promise<VerifiedPaymentWebhook | null>;
+  /**
+   * Reads the account's balance (P5-07); absent when the provider offers no such read.
+   *
+   * @returns The balance.
+   */
+  retrieveBalance?(): Promise<ProviderBalance>;
+  /**
+   * Lists the latest payouts to the merchant's bank, newest first (P5-07); absent when the
+   * provider offers no such read.
+   *
+   * @returns Up to the last ten payouts.
+   */
+  listPayouts?(): Promise<ProviderPayout[]>;
+  /**
+   * Lists the latest disputes, newest first (P5-07); absent when the provider offers no such
+   * read.
+   *
+   * @returns Up to the last twenty disputes.
+   */
+  listDisputes?(): Promise<ProviderDispute[]>;
 }
 
 /** A payment app's mode: test keys and cards, or real money (P5-06, ADR-0031). */
@@ -212,6 +291,14 @@ export interface PaymentAppConnector {
   readonly currencies: readonly string[];
   /** Where the shopper gives their card. */
   readonly entry: 'fields' | 'redirect';
+  /**
+   * The provider's dashboard for an account of a mode, where the merchant sees what the
+   * platform cannot read (P5-07).
+   *
+   * @param mode - Test or live.
+   * @returns The address.
+   */
+  readDashboardUrl(mode: PaymentAppMode): string;
   /**
    * Checks the merchant's keys with the provider, and that they belong to the mode.
    *

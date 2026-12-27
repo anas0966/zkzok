@@ -368,6 +368,23 @@ export async function handlePaymentWebhook(
   if (!app) throw new PaymentError('NOT_FOUND');
   const event = await app.provider.verifyWebhook(headers, body);
   if (!event) throw new PaymentError('INVALID_SIGNATURE');
+  // A dispute (P5-07): handled once, it alerts the store's people; nothing else is kept.
+  const { dispute } = event;
+  if (dispute) {
+    return runInTenantContext(deps.database, { storeId }, async (tx) => {
+      const [fresh] = await tx
+        .insert(paymentEvents)
+        .values({ storeId, appId, eventId: event.eventId, type: event.type })
+        .onConflictDoNothing()
+        .returning({ id: paymentEvents.id });
+      if (!fresh) return 'duplicate';
+      await recordOutboxEvent(tx, storeId, {
+        kind: 'payment.disputeOpened',
+        payload: { appId, ...dispute },
+      });
+      return 'handled';
+    });
+  }
   const [known] = await runInTenantContext(deps.database, { storeId }, (tx) =>
     tx
       .select({ id: paymentAttempts.id })

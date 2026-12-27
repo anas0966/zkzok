@@ -95,7 +95,7 @@ describe('connecting Stripe', () => {
     });
     const form = new URLSearchParams(fake.requests.at(-1)?.body);
     expect(form.get('url')).toBe(url);
-    expect([...form.entries()].filter(([key]) => key.startsWith('enabled_events'))).toHaveLength(6);
+    expect([...form.entries()].filter(([key]) => key.startsWith('enabled_events'))).toHaveLength(7);
     await connector.removeWebhook({ secretKey: SECRET }, 'test', 'we_1');
     expect(fake.requests.at(-1)).toMatchObject({
       method: 'DELETE',

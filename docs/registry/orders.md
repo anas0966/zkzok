@@ -2,7 +2,7 @@
 
 # Module `orders`
 
-56 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, shipping, stores, verification
+57 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, shipping, stores, verification
 
 ### `addOrderNote`
 
@@ -12,7 +12,7 @@ Writes a team note in an order's timeline; the shopper never sees it.
 addOrderNote(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, note: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:820`
+- **File:** `packages/core/src/modules/orders/admin.ts:860`
 - **Param `client`:** The database client.
 - **Param `member`:** Who writes it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -164,7 +164,7 @@ Cancels the orders whose time ran out, across stores (P4-06): cash-on-delivery o
 cancelExpiredOrders(client: DatabaseClient): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:854`
+- **File:** `packages/core/src/modules/orders/admin.ts:894`
 - **Param `client`:** The database client (app role).
 - **Returns:** How many orders were cancelled.
 - **Calls:** —
@@ -179,7 +179,7 @@ Cancels one of the store's orders with a reason; its reserved units go back on s
 cancelOrder(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, reason: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:793`
+- **File:** `packages/core/src/modules/orders/admin.ts:833`
 - **Param `client`:** The database client.
 - **Param `member`:** Who cancels it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -229,7 +229,7 @@ Reads an order with its lines and timeline (oldest event first).
 collectStoreOrder(tx: TenantTransaction, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:428`
+- **File:** `packages/core/src/modules/orders/admin.ts:468`
 - **Param `tx`:** The store's transaction.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -245,7 +245,7 @@ Confirms a cash-on-delivery order by hand, without the shopper's code (after a c
 confirmOrderManually(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:704`
+- **File:** `packages/core/src/modules/orders/admin.ts:744`
 - **Param `client`:** The database client.
 - **Param `member`:** Who confirms it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -465,7 +465,7 @@ Reads one of the store's orders with its lines and timeline (screen 17).
 findStoreOrder(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:587`
+- **File:** `packages/core/src/modules/orders/admin.ts:627`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs orders: view).
 - **Param `storeId`:** The store.
@@ -551,7 +551,7 @@ Lists the store's orders, newest first: a tab (all, to confirm, unpaid, cancelle
 listStoreOrders(client: DatabaseClient, userId: string, storeId: string, query: OrderListQuery = {}): Promise<OrderListPage>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:334`
+- **File:** `packages/core/src/modules/orders/admin.ts:374`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs orders: view).
 - **Param `storeId`:** The store.
@@ -606,7 +606,7 @@ Marks a bank-transfer order paid once the money arrived: it becomes paid and con
 markOrderPaid(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:672`
+- **File:** `packages/core/src/modules/orders/admin.ts:712`
 - **Param `client`:** The database client.
 - **Param `member`:** Who marks it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -816,9 +816,9 @@ Adds the orders' queries and mutations to the schema.
 registerOrdersGraphql(): typeof StoreOrderType
 ```
 
-- **File:** `packages/core/src/modules/orders/graphql.ts:272`
+- **File:** `packages/core/src/modules/orders/graphql.ts:283`
 - **Returns:** The order's type, for the modules that add to it (card payments, P5-05).
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
 ### `rejectOrderReturn`
@@ -875,7 +875,7 @@ requireOrdersAccess(client: DatabaseClient, userId: string, storeId: string, req
 - **Returns:** The store's tenant context (person, account, store).
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (an archived store).
 - **Calls:** [`orders.resolveOrderAreaScope`](orders.md#resolveorderareascope)
-- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
+- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
 - **See:** `resolveOrderAreaScope` — the check, with the area.
 
 ### `resolveOrderAreaScope`
@@ -960,7 +960,7 @@ Runs `cancelExpiredOrders` now and then every minute until stopped; a failed run
 startOrderExpiryChecker(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/orders/admin.ts:887`
+- **File:** `packages/core/src/modules/orders/admin.ts:927`
 - **Param `client`:** The database client.
 - **Param `log`:** Where a failure is reported.
 - **Param `intervalMs`:** How often (a minute by default).
@@ -984,3 +984,22 @@ sumOrderLineUnits(parts: readonly Part[], orderLineId: string, counts: (part: Pa
 - **Returns:** The units.
 - **Calls:** —
 - **Called by:** [`admin.describeRefundable`](admin.md#describerefundable), [`orders.collectStoreOrder`](orders.md#collectstoreorder), [`orders.createOrderRefund`](orders.md#createorderrefund)
+
+### `sumUnpaidStoreOrders`
+
+Sums a store's orders still waiting for their payment by a method, per currency (the payouts page's "bank transfers to confirm", P5-07): not paid, not cancelled.
+
+```ts
+sumUnpaidStoreOrders(client: DatabaseClient, userId: string, storeId: string, paymentMethod: PaymentMethod): Promise<UnpaidOrderTotal[]>
+```
+
+- **File:** `packages/core/src/modules/orders/admin.ts:341`
+- **Param `client`:** The database client.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `paymentMethod`:** The method, e.g. `bank_transfer`.
+- **Returns:** One total per currency, the largest count first.
+- **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN` (orders: view).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
+- **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
+- **See:** `listStoreOrders` — the orders themselves (its `unpaid` tab).

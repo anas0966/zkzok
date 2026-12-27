@@ -16,6 +16,7 @@ import {
   saveCartReminderChannel,
   type CartReminder,
 } from '../cart/index.ts';
+import { findAppListing } from '../apps/index.ts';
 import { readStoreMessageOrigin } from '../domains/index.ts';
 import type { OutboxConsumer, OutboxDelivery } from '../events/index.ts';
 import { readMailboxAddress } from '../mail/index.ts';
@@ -343,6 +344,25 @@ async function readStaffAlert(
       },
     };
   }
+  if (delivery.kind === 'payment.disputeOpened') {
+    // A dispute at a payment app (P5-07): its amount and reason, and the payouts page.
+    const amount = Number(payload['amount']);
+    const currency = readPayloadText(payload['currency']);
+    return {
+      alert: 'disputeOpened',
+      adminUrl: `${storePath}/payouts`,
+      values: {
+        app:
+          findAppListing(readPayloadText(payload['appId']))?.name ??
+          readPayloadText(payload['appId']),
+        amount:
+          Number.isSafeInteger(amount) && /^[A-Z]{3}$/u.test(currency)
+            ? formatMinorAmount(locale, amount, currency as StoreCurrency)
+            : readPayloadText(payload['amount']),
+        reason: readPayloadText(payload['reason']).replaceAll('_', ' ').toLowerCase(),
+      },
+    };
+  }
   if (delivery.kind === 'inventory.lowStock') {
     const options = Array.isArray(payload['optionValues']) ? payload['optionValues'] : [];
     return {
@@ -527,7 +547,12 @@ export function createMessageConsumers(deps: MessageDependencies): OutboxConsume
     },
     {
       name: 'staff-alerts',
-      kinds: ['order.placed', 'inventory.lowStock', 'store.orderLimitNear'],
+      kinds: [
+        'order.placed',
+        'inventory.lowStock',
+        'store.orderLimitNear',
+        'payment.disputeOpened',
+      ],
       handle: (delivery) => handleStaffAlertEvent(deps, delivery),
     },
     {

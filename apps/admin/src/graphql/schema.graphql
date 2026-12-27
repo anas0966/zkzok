@@ -1781,6 +1781,21 @@ enum PaymentAppMode {
   test
 }
 
+"""
+A connected payment app on the payouts page, read live from its provider. A null read is one the provider does not offer.
+"""
+type PaymentAppPayouts {
+  appId: ID!
+  appName: String!
+  available: [ProviderAmount!]
+  dashboardUrl: String!
+  disputes: [ProviderDispute!]
+  mode: PaymentAppMode!
+  payouts: [ProviderPayout!]
+  pending: [ProviderAmount!]
+  unavailable: Boolean!
+}
+
 """A payment app’s key fields and the currencies it charges in (25b)."""
 type PaymentAppSetup {
   currencies: [String!]!
@@ -2081,6 +2096,54 @@ input ProductVariantInput {
   widthMm: Int
 }
 
+"""An amount in one currency, as the provider holds it."""
+type ProviderAmount {
+  amount: MinorAmount!
+  currency: String!
+}
+
+"""
+A dispute (chargeback) at the provider; answered in its dashboard (screen 70).
+"""
+type ProviderDispute {
+  amount: MinorAmount!
+  currency: String!
+  dashboardUrl: String!
+  id: ID!
+  openedAt: DateTime!
+  orderId: ID
+  reason: String!
+  respondBy: DateTime
+  status: ProviderDisputeStatus!
+}
+
+enum ProviderDisputeStatus {
+  closed
+  lost
+  needsResponse
+  underReview
+  won
+}
+
+"""A payout from the provider to the merchant’s bank (screen 70)."""
+type ProviderPayout {
+  amount: MinorAmount!
+  arrivalDate: DateTime!
+  currency: String!
+  destination: String
+  failureCode: String
+  id: ID!
+  status: ProviderPayoutStatus!
+}
+
+enum ProviderPayoutStatus {
+  canceled
+  failed
+  inTransit
+  paid
+  pending
+}
+
 type Query {
   """
   Screen 85: the account’s roles (templates seeded on first use) and owner count.
@@ -2223,6 +2286,11 @@ type Query {
   """The store’s built-in payment methods (screen 40)."""
   storePaymentSettings(storeId: ID!): PaymentSettings!
 
+  """
+  Each connected payment app’s balance, payouts and disputes (screen 70).
+  """
+  storePayouts(storeId: ID!): [PaymentAppPayouts!]!
+
   """The online store’s preferences (screen 98)."""
   storePreferences(storeId: ID!): StorePreferences!
 
@@ -2267,6 +2335,11 @@ type Query {
 
   """The account’s transfers, newest first."""
   transfers(accountId: ID!, status: TransferStatus): [InventoryTransfer!]!
+
+  """
+  Orders waiting for their payment by a method, per currency (screen 70).
+  """
+  unpaidOrderTotals(paymentMethod: PaymentMethod!, storeId: ID!): [UnpaidOrderTotal!]!
   viewer: Viewer!
 }
 
@@ -2567,6 +2640,7 @@ enum SslStatus {
 }
 
 enum StaffAlert {
+  disputeOpened
   lowStock
   newOrder
   orderLimit
@@ -3094,6 +3168,13 @@ type TransferStockRow {
   atSource: Int!
   toVariantId: ID
   variant: InventoryVariant!
+}
+
+"""Unpaid orders of one currency (payouts page, P5-07)."""
+type UnpaidOrderTotal {
+  amount: MinorAmount!
+  count: Int!
+  currency: String!
 }
 
 type UploadField {

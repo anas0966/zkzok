@@ -22,11 +22,13 @@ import {
   findStoreOrder,
   listStoreOrders,
   markOrderPaid,
+  sumUnpaidStoreOrders,
   type OrderListItem,
   type OrderListPage,
   type StoreOrder,
   type StoreOrderEvent,
   type StoreOrderFulfillment,
+  type UnpaidOrderTotal,
 } from './admin.ts';
 import { readStoreOrderUsage, type StoreOrderUsage } from './limits.ts';
 import { createOrderFulfillment, markFulfillmentDelivered } from './fulfillment.ts';
@@ -264,6 +266,15 @@ const StoreOrderUsageType = builder.objectRef<StoreOrderUsage>('StoreOrderUsage'
   }),
 });
 
+const UnpaidOrderTotalType = builder.objectRef<UnpaidOrderTotal>('UnpaidOrderTotal').implement({
+  description: 'Unpaid orders of one currency (payouts page, P5-07).',
+  fields: (t) => ({
+    currency: t.exposeString('currency'),
+    count: t.exposeInt('count'),
+    amount: t.expose('amount', { type: 'MinorAmount' }),
+  }),
+});
+
 /**
  * Adds the orders' queries and mutations to the schema.
  *
@@ -293,6 +304,22 @@ export function registerOrdersGraphql(): typeof StoreOrderType {
           ...(input?.page ? { page: input.page } : {}),
           ...(input?.pageSize ? { pageSize: input.pageSize } : {}),
         }).catch(rethrowAsGraphqlError),
+    }),
+    unpaidOrderTotals: t.field({
+      type: [UnpaidOrderTotalType],
+      description: 'Orders waiting for their payment by a method, per currency (screen 70).',
+      authScopes: readScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        paymentMethod: t.arg({ type: PaymentMethodEnum, required: true }),
+      },
+      resolve: (_root, { storeId, paymentMethod }, context) =>
+        sumUnpaidStoreOrders(
+          context.database,
+          requireViewer(context).viewer.userId,
+          storeId,
+          paymentMethod,
+        ).catch(rethrowAsGraphqlError),
     }),
     storeOrderUsage: t.field({
       type: StoreOrderUsageType,

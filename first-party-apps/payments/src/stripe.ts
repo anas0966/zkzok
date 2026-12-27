@@ -2,7 +2,8 @@
  * The Stripe app (P5-06, ADR-0031): the shopper pays on Stripe's hosted Checkout page; the
  * store's keys check themselves against Stripe, its webhook endpoint is created with the
  * store's address, and every event is checked with that endpoint's signing secret, then read
- * back from Stripe. Plain HTTP against `api.stripe.com` (form bodies, `Idempotency-Key`).
+ * back from Stripe. The account's balance, payouts and disputes are read for the store's
+ * payouts page (P5-07). Plain HTTP against `api.stripe.com` (form bodies, `Idempotency-Key`).
  * @module payment-apps
  */
 import {
@@ -10,7 +11,10 @@ import {
   type PaymentAppConnector,
   type PaymentAppMode,
   type PaymentProvider,
+  type ProviderBalance,
+  type ProviderDispute,
   type ProviderPayment,
+  type ProviderPayout,
   type ProviderRefund,
   type VerifiedPaymentWebhook,
 } from '@zkzok/app-sdk/payments';
@@ -31,6 +35,8 @@ const STRIPE_EVENTS = [
   'checkout.session.expired',
   'refund.updated',
   'refund.failed',
+  // A chargeback: the store is alerted (P5-07).
+  'charge.dispute.created',
 ] as const;
 
 /**
@@ -66,6 +72,108 @@ const STRIPE_REFUND = z.object({
   amount: z.number().int(),
   status: z.string().nullable(),
 });
+
+const STRIPE_AMOUNTS = z.array(z.object({ amount: z.number().int(), currency: z.string() }));
+
+const STRIPE_BALANCE = z.object({ available: STRIPE_AMOUNTS, pending: STRIPE_AMOUNTS });
+
+const STRIPE_PAYOUTS = z.object({
+  // eslint-disable-next-line id-denylist -- `data` is the field's name in Stripe's lists.
+  data: z.array(
+    z.object({
+      id: z.string(),
+      amount: z.number().int(),
+      currency: z.string(),
+      status: z.string(),
+      arrival_date: z.number().int(),
+      failure_code: z.string().nullable().optional(),
+      destination: z
+        .union([
+          z.string(),
+          z.object({ bank_name: z.string().nullable().optional(), last4: z.string().optional() }),
+        ])
+        .nullable()
+        .optional(),
+    }),
+  ),
+});
+
+const STRIPE_DISPUTE = z.object({
+  id: z.string(),
+  amount: z.number().int(),
+  currency: z.string(),
+  reason: z.string(),
+  status: z.string().optional(),
+  created: z.number().int().optional(),
+  evidence_details: z.object({ due_by: z.number().int().nullable() }).optional(),
+  payment_intent: z
+    .union([z.string(), z.object({ metadata: STRIPE_METADATA.optional() })])
+    .nullable()
+    .optional(),
+});
+
+const STRIPE_DISPUTES = z.object({
+  // eslint-disable-next-line id-denylist -- `data` is the field's name in Stripe's lists.
+  data: z.array(STRIPE_DISPUTE),
+});
+
+/** Stripe's payout states, as the contract names them. */
+const PAYOUT_STATUSES: Readonly<Record<string, ProviderPayout['status']>> = {
+  paid: 'paid',
+  pending: 'pending',
+  in_transit: 'inTransit',
+  canceled: 'canceled',
+  failed: 'failed',
+};
+
+/** Stripe's dispute states, as the contract names them. */
+const DISPUTE_STATUSES: Readonly<Record<string, ProviderDispute['status']>> = {
+  needs_response: 'needsResponse',
+  warning_needs_response: 'needsResponse',
+  under_review: 'underReview',
+  warning_under_review: 'underReview',
+  won: 'won',
+  lost: 'lost',
+  warning_closed: 'closed',
+  prevented: 'closed',
+};
+
+/**
+ * Stripe's dashboard for an account of a mode.
+ *
+ * @param mode - Test or live.
+ * @returns Its address (without a trailing slash).
+ */
+function readStripeDashboardUrl(mode: PaymentAppMode): string {
+  return mode === 'test' ? 'https://dashboard.stripe.com/test' : 'https://dashboard.stripe.com';
+}
+
+/**
+ * Maps a Stripe dispute to the contract's.
+ *
+ * @param dispute - The dispute.
+ * @param mode - The account's mode, for its dashboard link.
+ * @returns The dispute.
+ */
+function readStripeDispute(
+  dispute: z.infer<typeof STRIPE_DISPUTE>,
+  mode: PaymentAppMode,
+): ProviderDispute {
+  const status = DISPUTE_STATUSES[dispute.status ?? ''] ?? 'underReview';
+  const intent = dispute.payment_intent;
+  const dueBy = dispute.evidence_details?.due_by ?? null;
+  return {
+    id: dispute.id,
+    amount: dispute.amount,
+    currency: dispute.currency.toUpperCase(),
+    reason: dispute.reason,
+    status,
+    respondBy: status === 'needsResponse' && dueBy !== null ? new Date(dueBy * 1000) : null,
+    openedAt: new Date((dispute.created ?? 0) * 1000),
+    orderId: typeof intent === 'object' ? (intent?.metadata?.['orderId'] ?? null) : null,
+    dashboardUrl: `${readStripeDashboardUrl(mode)}/disputes/${encodeURIComponent(dispute.id)}`,
+  };
+}
 
 const STRIPE_EVENT = z.object({
   id: z.string().min(1).max(255),
@@ -200,6 +308,8 @@ export function createStripeProvider(
       },
       readStripeErrorCode,
     );
+  // The key's own prefix tells its mode, for the dashboard's links.
+  const mode: PaymentAppMode = readStripeKeyMode(secretKey, ['sk', 'rk']) ?? 'live';
   const readSession = async (sessionId: string) =>
     STRIPE_SESSION.parse(
       await requestStripe(
@@ -290,6 +400,23 @@ export function createStripeProvider(
       if (!event.success) return Promise.resolve(null);
       const object = event.data.data.object;
       const metadata = object.metadata ?? {};
+      if (event.data.type === 'charge.dispute.created') {
+        const dispute = STRIPE_DISPUTE.safeParse(object);
+        if (!dispute.success) return Promise.resolve(null);
+        return Promise.resolve({
+          eventId: event.data.id,
+          type: event.data.type,
+          paymentRef: '',
+          refundRef: null,
+          metadata: {},
+          dispute: {
+            id: dispute.data.id,
+            amount: dispute.data.amount,
+            currency: dispute.data.currency.toUpperCase(),
+            reason: dispute.data.reason,
+          },
+        });
+      }
       const isRefund = event.data.type.startsWith('refund.');
       return Promise.resolve({
         eventId: event.data.id,
@@ -299,6 +426,40 @@ export function createStripeProvider(
         refundRef: isRefund ? object.id : null,
         metadata,
       });
+    },
+    async retrieveBalance(): Promise<ProviderBalance> {
+      const balance = STRIPE_BALANCE.parse(await requestStripe('GET', '/v1/balance'));
+      const normalizeAmounts = (rows: z.infer<typeof STRIPE_AMOUNTS>) =>
+        rows.map((row) => ({ amount: row.amount, currency: row.currency.toUpperCase() }));
+      return {
+        available: normalizeAmounts(balance.available),
+        pending: normalizeAmounts(balance.pending),
+      };
+    },
+    async listPayouts(): Promise<ProviderPayout[]> {
+      const payouts = STRIPE_PAYOUTS.parse(
+        await requestStripe('GET', '/v1/payouts?limit=10&expand[]=data.destination'),
+      );
+      return payouts.data.map((payout) => {
+        const bank = typeof payout.destination === 'object' ? payout.destination : null;
+        return {
+          id: payout.id,
+          amount: payout.amount,
+          currency: payout.currency.toUpperCase(),
+          status: PAYOUT_STATUSES[payout.status] ?? 'pending',
+          arrivalDate: new Date(payout.arrival_date * 1000),
+          destination: bank?.last4
+            ? [bank.bank_name, `•••• ${bank.last4}`].filter(Boolean).join(' ')
+            : null,
+          failureCode: payout.failure_code ?? null,
+        };
+      });
+    },
+    async listDisputes(): Promise<ProviderDispute[]> {
+      const disputes = STRIPE_DISPUTES.parse(
+        await requestStripe('GET', '/v1/disputes?limit=20&expand[]=data.payment_intent'),
+      );
+      return disputes.data.map((dispute) => readStripeDispute(dispute, mode));
     },
   };
 }
@@ -337,6 +498,7 @@ export function createStripeConnector(options: StripeOptions = {}): PaymentAppCo
     ],
     currencies: STRIPE_CURRENCIES,
     entry: 'redirect',
+    readDashboardUrl: readStripeDashboardUrl,
     async checkCredentials(credentials, mode) {
       const publishable = readStripeKeyMode(credentials['publishableKey'] ?? '', ['pk']);
       const secret = readStripeKeyMode(credentials['secretKey'] ?? '', ['sk', 'rk']);

@@ -4,7 +4,12 @@
  * the merchant's keys (settings; the keys never come back).
  * @module payments
  */
-import { PAYMENT_APP_MODES } from '@zkzok/app-sdk/payments';
+import {
+  PAYMENT_APP_MODES,
+  type ProviderAmount,
+  type ProviderDispute,
+  type ProviderPayout,
+} from '@zkzok/app-sdk/payments';
 import {
   builder,
   requireStoreArea,
@@ -20,6 +25,7 @@ import {
   PAYMENT_CONNECTION_STATUSES,
   type PaymentDependencies,
 } from './catalog.ts';
+import { readStorePayoutsOverview, type PaymentAppPayouts } from './payouts.ts';
 import {
   checkPaymentAppConnection,
   connectPaymentApp,
@@ -129,6 +135,82 @@ const PaymentCredentialInput = builder.inputType('PaymentCredentialInput', {
   }),
 });
 
+const ProviderAmountType = builder.objectRef<ProviderAmount>('ProviderAmount').implement({
+  description: 'An amount in one currency, as the provider holds it.',
+  fields: (t) => ({
+    amount: t.expose('amount', { type: 'MinorAmount' }),
+    currency: t.exposeString('currency'),
+  }),
+});
+
+const ProviderPayoutStatusEnum = builder.enumType('ProviderPayoutStatus', {
+  values: ['pending', 'inTransit', 'paid', 'failed', 'canceled'] as const,
+});
+
+const ProviderPayoutType = builder.objectRef<ProviderPayout>('ProviderPayout').implement({
+  description: 'A payout from the provider to the merchant’s bank (screen 70).',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    amount: t.expose('amount', { type: 'MinorAmount' }),
+    currency: t.exposeString('currency'),
+    status: t.expose('status', { type: ProviderPayoutStatusEnum }),
+    arrivalDate: t.expose('arrivalDate', { type: 'DateTime' }),
+    destination: t.exposeString('destination', { nullable: true }),
+    failureCode: t.exposeString('failureCode', { nullable: true }),
+  }),
+});
+
+const ProviderDisputeStatusEnum = builder.enumType('ProviderDisputeStatus', {
+  values: ['needsResponse', 'underReview', 'won', 'lost', 'closed'] as const,
+});
+
+const ProviderDisputeType = builder.objectRef<ProviderDispute>('ProviderDispute').implement({
+  description: 'A dispute (chargeback) at the provider; answered in its dashboard (screen 70).',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    amount: t.expose('amount', { type: 'MinorAmount' }),
+    currency: t.exposeString('currency'),
+    reason: t.exposeString('reason'),
+    status: t.expose('status', { type: ProviderDisputeStatusEnum }),
+    respondBy: t.expose('respondBy', { type: 'DateTime', nullable: true }),
+    openedAt: t.expose('openedAt', { type: 'DateTime' }),
+    orderId: t.exposeID('orderId', { nullable: true }),
+    dashboardUrl: t.exposeString('dashboardUrl'),
+  }),
+});
+
+const PaymentAppPayoutsType = builder.objectRef<PaymentAppPayouts>('PaymentAppPayouts').implement({
+  description:
+    'A connected payment app on the payouts page, read live from its provider. A null read is one the provider does not offer.',
+  fields: (t) => ({
+    appId: t.exposeID('appId'),
+    appName: t.string({ resolve: ({ appId }) => findAppListing(appId)?.name ?? appId }),
+    mode: t.expose('mode', { type: PaymentAppModeEnum }),
+    dashboardUrl: t.exposeString('dashboardUrl'),
+    available: t.field({
+      type: [ProviderAmountType],
+      nullable: true,
+      resolve: (app) => (app.balance ? [...app.balance.available] : null),
+    }),
+    pending: t.field({
+      type: [ProviderAmountType],
+      nullable: true,
+      resolve: (app) => (app.balance ? [...app.balance.pending] : null),
+    }),
+    payouts: t.field({
+      type: [ProviderPayoutType],
+      nullable: true,
+      resolve: (app) => (app.payouts ? [...app.payouts] : null),
+    }),
+    disputes: t.field({
+      type: [ProviderDisputeType],
+      nullable: true,
+      resolve: (app) => (app.disputes ? [...app.disputes] : null),
+    }),
+    unavailable: t.exposeBoolean('unavailable'),
+  }),
+});
+
 /**
  * The payments' dependencies of one request.
  *
@@ -146,7 +228,8 @@ function readPaymentDependencies(context: GraphqlContext): PaymentDependencies {
 
 /**
  * Adds the store's payment app connections: their reads (settings: view) and connecting,
- * checking and disconnecting them (settings: edit, audited without keys).
+ * checking and disconnecting them (settings: edit, audited without keys); and the payouts
+ * page's live reads (payouts: view, P5-07).
  *
  * @returns Nothing.
  * @see connectPaymentApp - connecting.
@@ -154,6 +237,18 @@ function readPaymentDependencies(context: GraphqlContext): PaymentDependencies {
 export function registerPaymentAppsGraphql(): void {
   const writeScope = requireStoreArea('settings', 'edit');
   builder.queryFields((t) => ({
+    storePayouts: t.field({
+      type: [PaymentAppPayoutsType],
+      description: 'Each connected payment app’s balance, payouts and disputes (screen 70).',
+      authScopes: requireStoreArea('payouts', 'view'),
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) =>
+        readStorePayoutsOverview(
+          readPaymentDependencies(context),
+          requireViewer(context).viewer.userId,
+          storeId,
+        ).catch(rethrowAsGraphqlError),
+    }),
     paymentAppConnections: t.field({
       type: [PaymentAppConnectionType],
       description: 'The store’s connected payment apps (40).',

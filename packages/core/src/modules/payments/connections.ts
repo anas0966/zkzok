@@ -15,7 +15,11 @@ import { runInTenantContext, type DatabaseClient, type TenantTransaction } from 
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { findAppListing, listApprovedStoreAppIds } from '../apps/index.ts';
-import { resolveStoreAreaScope, type RequiredAccess } from '../permissions/index.ts';
+import {
+  resolveStoreAreaScope,
+  type RequiredAccess,
+  type StoreAreaScope,
+} from '../permissions/index.ts';
 import type {
   PaymentConnectionStatus,
   PaymentDependencies,
@@ -62,22 +66,25 @@ const PROBLEM_ERRORS = {
 } as const;
 
 /**
- * Requires the member's settings access in the store (payment apps are settings, P5-02).
+ * Requires the member's access to an area of the store: settings for its payment apps
+ * (P5-02), payouts for its payouts page (P5-07).
  *
  * @param client - The database client.
  * @param userId - The member.
  * @param storeId - The store.
+ * @param area - `settings` or `payouts`.
  * @param required - `view` or `edit`.
  * @returns The member's context in the store.
  * @throws PaymentError `NOT_FOUND`, `FORBIDDEN`.
  */
-async function requirePaymentSettingsAccess(
+export async function requirePaymentAreaAccess(
   client: DatabaseClient,
   userId: string,
   storeId: string,
+  area: 'settings' | 'payouts',
   required: RequiredAccess,
-) {
-  const scope = await resolveStoreAreaScope(client, userId, storeId, 'settings', required);
+): Promise<StoreAreaScope['context']> {
+  const scope = await resolveStoreAreaScope(client, userId, storeId, area, required);
   if (typeof scope === 'string') {
     throw new PaymentError(scope === 'FORBIDDEN' ? 'FORBIDDEN' : 'NOT_FOUND');
   }
@@ -242,7 +249,13 @@ export async function readPaymentAppConnection(
   storeId: string,
   appId: string,
 ): Promise<PaymentAppConnectionView | null> {
-  const context = await requirePaymentSettingsAccess(deps.database, userId, storeId, 'view');
+  const context = await requirePaymentAreaAccess(
+    deps.database,
+    userId,
+    storeId,
+    'settings',
+    'view',
+  );
   return runInTenantContext(deps.database, context, async (tx) => {
     const [row] = await tx
       .select()
@@ -266,7 +279,13 @@ export async function listPaymentAppConnections(
   userId: string,
   storeId: string,
 ): Promise<PaymentAppConnectionView[]> {
-  const context = await requirePaymentSettingsAccess(deps.database, userId, storeId, 'view');
+  const context = await requirePaymentAreaAccess(
+    deps.database,
+    userId,
+    storeId,
+    'settings',
+    'view',
+  );
   return runInTenantContext(deps.database, context, async (tx) => {
     const rows = await tx.select().from(paymentAppConnections);
     return Promise.all(rows.map((row) => describeConnection(deps, tx, row)));
@@ -297,7 +316,13 @@ export async function connectPaymentApp(
   appId: string,
   input: PaymentAppConnectInput,
 ): Promise<PaymentAppConnectionView> {
-  const context = await requirePaymentSettingsAccess(deps.database, userId, storeId, 'edit');
+  const context = await requirePaymentAreaAccess(
+    deps.database,
+    userId,
+    storeId,
+    'settings',
+    'edit',
+  );
   const { connector, saved } = await runInTenantContext(deps.database, context, async (tx) => {
     const found = await requireInstalledConnector(deps, tx, appId);
     const [row] = await tx
@@ -381,7 +406,13 @@ export async function checkPaymentAppConnection(
   storeId: string,
   appId: string,
 ): Promise<PaymentAppConnectionView> {
-  const context = await requirePaymentSettingsAccess(deps.database, userId, storeId, 'edit');
+  const context = await requirePaymentAreaAccess(
+    deps.database,
+    userId,
+    storeId,
+    'settings',
+    'edit',
+  );
   const [row] = await runInTenantContext(deps.database, context, (tx) =>
     tx.select().from(paymentAppConnections).where(eq(paymentAppConnections.appId, appId)),
   );
@@ -431,7 +462,13 @@ export async function disconnectPaymentApp(
   storeId: string,
   appId: string,
 ): Promise<string> {
-  const context = await requirePaymentSettingsAccess(deps.database, userId, storeId, 'edit');
+  const context = await requirePaymentAreaAccess(
+    deps.database,
+    userId,
+    storeId,
+    'settings',
+    'edit',
+  );
   const [row] = await runInTenantContext(deps.database, context, (tx) =>
     tx.delete(paymentAppConnections).where(eq(paymentAppConnections.appId, appId)).returning(),
   );

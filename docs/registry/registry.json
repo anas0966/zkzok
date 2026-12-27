@@ -16077,7 +16077,7 @@
       "name": "signWebhookBody",
       "module": "app-sdk",
       "file": "packages/app-sdk/src/payments.ts",
-      "line": 279,
+      "line": 366,
       "signature": "(secret: string, body: string, now: Date = new Date()): string",
       "summary": "Signs a webhook body the way providers commonly do: `t=<seconds>,v1=<HMAC-SHA256 of \"<seconds>.<body>\">`.",
       "params": [
@@ -16112,7 +16112,7 @@
       "name": "verifyWebhookSignature",
       "module": "app-sdk",
       "file": "packages/app-sdk/src/payments.ts",
-      "line": 295,
+      "line": 382,
       "signature": "(secret: string, body: string, header: string | null, now: Date = new Date()): boolean",
       "summary": "Checks a webhook signature in constant time, and that it was signed within the tolerance.",
       "params": [
@@ -23993,6 +23993,7 @@
         "orders.readOrderByTrackingToken",
         "orders.readOrderUsageInContext",
         "orders.runLockedOrderChange",
+        "orders.sumUnpaidStoreOrders",
         "payments.checkPaymentAppConnection",
         "payments.connectPaymentApp",
         "payments.disconnectPaymentApp",
@@ -24002,6 +24003,7 @@
         "payments.listPaymentAppConnections",
         "payments.readOrderPaymentState",
         "payments.readPaymentAppConnection",
+        "payments.readStorePayoutsOverview",
         "payments.startOrderPayment",
         "payments.syncOrderPayment",
         "permissions.checkRoleGrantable",
@@ -26358,7 +26360,8 @@
         "orders.createOrder",
         "orders.createOrderFulfillment",
         "orders.markFulfillmentDelivered",
-        "orders.markOrderPaid"
+        "orders.markOrderPaid",
+        "payments.handlePaymentWebhook"
       ]
     },
     {
@@ -31649,7 +31652,7 @@
       "name": "createMessageConsumers",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 521,
+      "line": 541,
       "signature": "(deps: MessageDependencies): OutboxConsumer[]",
       "summary": "Builds the worker's message consumers.",
       "params": [
@@ -31688,7 +31691,7 @@
       "name": "handleCartReminderEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 452,
+      "line": 472,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email and WhatsApp as the store left them on, unless they ordered meanwhile, the cart is gone, or they stopped the reminders. The first channel it reaches is kept for screen 63.",
       "params": [
@@ -31729,7 +31732,7 @@
       "name": "handleOrderMessageEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 240,
+      "line": 241,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an order event for its shopper: the message it means, on the channels the store left on, to the order's email and phone. A cash-on-delivery order waiting for its code is confirmed later (`order.confirmed`), so its placing sends nothing yet.",
       "params": [
@@ -31765,7 +31768,7 @@
       "name": "handleStaffAlertEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 372,
+      "line": 392,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an event for the store's people: a new order or low stock, by email to each member whose role reaches the area and who did not stop the alert, in the store's language.",
       "params": [
@@ -31986,7 +31989,7 @@
       "name": "createConfirmationCode",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 87,
+      "line": 89,
       "signature": "(): string",
       "summary": "Makes a one-time code: 6 random digits (an order's cash-on-delivery code, a shopper's sign-in code).",
       "params": [],
@@ -32111,7 +32114,7 @@
       "name": "hashConfirmationCode",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 100,
+      "line": 102,
       "signature": "(key: Buffer, subject: string, code: string): string",
       "summary": "Keeps a code as an HMAC bound to what it is for (an order, a shopper's contact), under the server's key.",
       "params": [
@@ -32144,7 +32147,7 @@
       "name": "hashNotificationRecipient",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 77,
+      "line": 79,
       "signature": "(recipient: string): string",
       "summary": "Hashes a recipient for counting sends without keeping the address: the same address, in any letter case, gives the same hash.",
       "params": [
@@ -32166,7 +32169,7 @@
       "name": "isConfirmationCodeMatch",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 115,
+      "line": 117,
       "signature": "(key: Buffer, subject: string, code: string, hash: string): boolean",
       "summary": "Tells, in constant time, whether a typed code is the one kept.",
       "params": [
@@ -32203,7 +32206,7 @@
       "name": "listAlertOptOuts",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 299,
+      "line": 301,
       "signature": "(tx: TenantTransaction, alert: StaffAlert): Promise<Set<string>>",
       "summary": "Lists the members who stopped one of the store's alerts.",
       "params": [
@@ -32229,7 +32232,7 @@
       "name": "listMemberAlertPreferences",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 210,
+      "line": 212,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<MemberAlertPreference[]>",
       "summary": "Lists the store's alerts for the member asking: on unless they stopped it, and whether their role reaches it.",
       "params": [
@@ -32291,7 +32294,7 @@
       "name": "listStoreMessageSettings",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 132,
+      "line": 134,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreMessageSetting[]>",
       "summary": "Lists the store's customer messages with their settings (screen 47).",
       "params": [
@@ -32325,7 +32328,7 @@
       "name": "maskEmailAddress",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 65,
+      "line": 67,
       "signature": "(email: string): string",
       "summary": "Masks an email address for the log: the first letter and the domain.",
       "params": [
@@ -32348,7 +32351,7 @@
       "name": "maskPhoneNumber",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 55,
+      "line": 57,
       "signature": "(phone: string): string",
       "summary": "Masks a phone number for the log: its country code (up to 3 digits) and last 4 digits.",
       "params": [
@@ -32372,7 +32375,7 @@
       "name": "normalizePhoneNumber",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/rules.ts",
-      "line": 43,
+      "line": 45,
       "signature": "(text: string): string | null",
       "summary": "Reads an international phone number as typed: spaces, dashes, dots and brackets are dropped, Arabic digits become Western, and a leading `00` becomes `+`. Local formats (a leading 0) need the country and are refused here.",
       "params": [
@@ -32496,7 +32499,7 @@
       "name": "readStoreMessageSetting",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 112,
+      "line": 114,
       "signature": "(tx: TenantTransaction, message: CustomerMessage): Promise<StoreMessageSetting>",
       "summary": "Reads a customer message's settings in the store's transaction (the worker's sending).",
       "params": [
@@ -32553,7 +32556,7 @@
       "name": "reserveMessageDelivery",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 322,
+      "line": 324,
       "signature": "(tx: TenantTransaction, delivery: { readonly storeId: string; readonly eventId: number; readonly message: string; readonly recipientHash: string; }): Promise<boolean>",
       "summary": "Takes the sending of a message for an event to a recipient, before it is sent: `false` when it was taken already (the event handled again), so nothing is sent twice.",
       "params": [
@@ -32593,7 +32596,7 @@
       "name": "saveMemberAlertPreference",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 248,
+      "line": 250,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, alert: string, enabled: boolean): Promise<MemberAlertPreference[]>",
       "summary": "Turns one of the store's alerts on or off for the member asking.",
       "params": [
@@ -32636,7 +32639,7 @@
       "name": "saveStoreMessageSetting",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 163,
+      "line": 165,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, message: string, input: StoreMessageSettingInput): Promise<StoreMessageSetting>",
       "summary": "Saves a customer message's channels and texts (screen 47). Texts left empty keep the platform's; `texts` absent keeps the merchant's earlier ones.",
       "params": [
@@ -36165,7 +36168,7 @@
       "name": "addOrderNote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 820,
+      "line": 860,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, note: string): Promise<StoreOrder>",
       "summary": "Writes a team note in an order's timeline; the shopper never sees it.",
       "params": [
@@ -36509,7 +36512,7 @@
       "name": "cancelExpiredOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 854,
+      "line": 894,
       "signature": "(client: DatabaseClient): Promise<number>",
       "summary": "Cancels the orders whose time ran out, across stores (P4-06): cash-on-delivery orders not confirmed within the store's hours, transfers not paid within its days. Each is cancelled in its own store's context, so one failing leaves the others; one confirmed or paid in the meantime is left as it is.",
       "params": [
@@ -36536,7 +36539,7 @@
       "name": "cancelOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 793,
+      "line": 833,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, reason: string): Promise<StoreOrder>",
       "summary": "Cancels one of the store's orders with a reason; its reserved units go back on sale.",
       "params": [
@@ -36631,7 +36634,7 @@
       "name": "collectStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 428,
+      "line": 468,
       "signature": "(tx: TenantTransaction, orderId: string): Promise<StoreOrder>",
       "summary": "Reads an order with its lines and timeline (oldest event first).",
       "params": [
@@ -36671,7 +36674,7 @@
       "name": "confirmOrderManually",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 704,
+      "line": 744,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Confirms a cash-on-delivery order by hand, without the shopper's code (after a call), and drops the code it was waiting for.",
       "params": [
@@ -37149,7 +37152,7 @@
       "name": "findStoreOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 587,
+      "line": 627,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Reads one of the store's orders with its lines and timeline (screen 17).",
       "params": [
@@ -37334,7 +37337,7 @@
       "name": "listStoreOrders",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 334,
+      "line": 374,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, query: OrderListQuery = {}): Promise<OrderListPage>",
       "summary": "Lists the store's orders, newest first: a tab (all, to confirm, unpaid, cancelled), a search by number, name, phone or email, a way to pay and a date range, a page at a time, with each tab's count under the same search and filters.",
       "params": [
@@ -37458,7 +37461,7 @@
       "name": "markOrderPaid",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 672,
+      "line": 712,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string): Promise<StoreOrder>",
       "summary": "Marks a bank-transfer order paid once the money arrived: it becomes paid and confirmed, and `order.paid` is recorded.",
       "params": [
@@ -37936,7 +37939,7 @@
       "name": "registerOrdersGraphql",
       "module": "orders",
       "file": "packages/core/src/modules/orders/graphql.ts",
-      "line": 272,
+      "line": 283,
       "signature": "(): typeof StoreOrderType",
       "summary": "Adds the orders' queries and mutations to the schema.",
       "params": [],
@@ -37956,6 +37959,7 @@
         "orders.markOrderPaid",
         "orders.readStoreOrderUsage",
         "orders.registerOrderReturnsGraphql",
+        "orders.sumUnpaidStoreOrders",
         "stores.runStoreAudited"
       ],
       "calledBy": [
@@ -38098,6 +38102,7 @@
         "orders.markFulfillmentDelivered",
         "orders.markOrderPaid",
         "orders.readStoreOrderUsage",
+        "orders.sumUnpaidStoreOrders",
         "payments.listOrderPaymentAttempts"
       ]
     },
@@ -38271,7 +38276,7 @@
       "name": "startOrderExpiryChecker",
       "module": "orders",
       "file": "packages/core/src/modules/orders/admin.ts",
-      "line": 887,
+      "line": 927,
       "signature": "(client: DatabaseClient, log: (message: string) => void, intervalMs = 60_000): () => Promise<void>",
       "summary": "Runs `cancelExpiredOrders` now and then every minute until stopped; a failed run is logged and the next one tries again. Stopping waits for a run in progress.",
       "params": [
@@ -38337,11 +38342,55 @@
       ]
     },
     {
+      "id": "orders.sumUnpaidStoreOrders",
+      "name": "sumUnpaidStoreOrders",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/admin.ts",
+      "line": 341,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, paymentMethod: PaymentMethod): Promise<UnpaidOrderTotal[]>",
+      "summary": "Sums a store's orders still waiting for their payment by a method, per currency (the payouts page's \"bank transfers to confirm\", P5-07): not paid, not cancelled.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "paymentMethod",
+          "description": "The method, e.g. `bank_transfer`."
+        }
+      ],
+      "returns": "One total per currency, the largest count first.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN` (orders: view)."
+      ],
+      "see": [
+        {
+          "target": "listStoreOrders",
+          "reason": "the orders themselves (its `unpaid` tab)."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "orders.requireOrdersAccess"
+      ],
+      "calledBy": [
+        "orders.registerOrdersGraphql"
+      ]
+    },
+    {
       "id": "payments.checkPaymentAppConnection",
       "name": "checkPaymentAppConnection",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 378,
+      "line": 403,
       "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView>",
       "summary": "Checks a saved connection's keys with the provider again (\"Check connection\"): a refused key marks the connection as an error, and the card option goes until it is fixed.",
       "params": [
@@ -38368,7 +38417,8 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "payments.requirePaymentAreaAccess"
       ],
       "calledBy": [
         "payments.registerPaymentAppsGraphql"
@@ -38379,7 +38429,7 @@
       "name": "connectPaymentApp",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 293,
+      "line": 312,
       "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string, input: PaymentAppConnectInput): Promise<PaymentAppConnectionView>",
       "summary": "Connects a payment app with the merchant's keys: checks them with the provider (and their mode), registers the store's webhook, then saves them sealed. Connecting again replaces the keys and the webhook; a secret left empty keeps the saved one. Nothing is saved when the provider refuses them.",
       "params": [
@@ -38415,7 +38465,8 @@
         }
       ],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "payments.requirePaymentAreaAccess"
       ],
       "calledBy": [
         "core.enableTestCardPayments",
@@ -38462,7 +38513,7 @@
       "name": "createPaymentConsumers",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 562,
+      "line": 579,
       "signature": "(deps: PaymentDependencies): OutboxConsumer[]",
       "summary": "The payments module's event consumer: refunds the orders send to the payment app (`order.refundSubmitted`), and payments that came after their order ended (`payment.refundDue`).",
       "params": [
@@ -38512,7 +38563,7 @@
       "name": "createPayPalConnector",
       "module": "payments",
       "file": "first-party-apps/payments/src/paypal.ts",
-      "line": 434,
+      "line": 505,
       "signature": "(options: PayPalOptions = {}): PaymentAppConnector",
       "summary": "The PayPal app's connector: a client id and secret, checked by getting a token in the mode's host (a client of the other mode is told apart); the store's webhook is created for the events it handles.",
       "params": [
@@ -38542,7 +38593,7 @@
       "name": "createPayPalProvider",
       "module": "payments",
       "file": "first-party-apps/payments/src/paypal.ts",
-      "line": 260,
+      "line": 288,
       "signature": "(mode: PaymentAppMode, credentials: Readonly<Record<string, string>>, webhookId: string | null, options: PayPalOptions = {}): PaymentProvider",
       "summary": "Builds PayPal's provider for a store's client in a mode.",
       "params": [
@@ -38572,7 +38623,8 @@
         }
       ],
       "calls": [
-        "payments.formatMajorAmount"
+        "payments.formatMajorAmount",
+        "payments.readMinorAmount"
       ],
       "calledBy": [
         "payments.createPayPalConnector"
@@ -38612,7 +38664,7 @@
       "name": "createSimulatedPaymentRegistry",
       "module": "payments",
       "file": "packages/core/src/modules/payments/simulated-provider.ts",
-      "line": 234,
+      "line": 258,
       "signature": "(options: Omit<SimulatedPaymentProviderOptions, 'account'>): PaymentAppRegistry",
       "summary": "The payment apps' connectors while the simulator plays them (P5-06): connected with simulator keys like a real app, Stripe and Tap with fields in the page, PayPal with its own page. Their webhooks go to the store's address with the simulator's shared secret.",
       "params": [
@@ -38643,7 +38695,7 @@
       "name": "createStripeConnector",
       "module": "payments",
       "file": "first-party-apps/payments/src/stripe.ts",
-      "line": 314,
+      "line": 475,
       "signature": "(options: StripeOptions = {}): PaymentAppConnector",
       "summary": "The Stripe app's connector: a publishable and a secret key of one mode, checked by reading the account's Checkout Sessions; the store's endpoint is created for the events it handles.",
       "params": [
@@ -38674,7 +38726,7 @@
       "name": "createStripeProvider",
       "module": "payments",
       "file": "first-party-apps/payments/src/stripe.ts",
-      "line": 177,
+      "line": 285,
       "signature": "(secretKey: string, webhookSecret: string | null, options: StripeOptions = {}): PaymentProvider",
       "summary": "Builds Stripe's provider for a store's keys.",
       "params": [
@@ -38782,7 +38834,7 @@
       "name": "disconnectPaymentApp",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 428,
+      "line": 459,
       "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<string>",
       "summary": "Disconnects a payment app: its webhook endpoint is removed at the provider (when it can be) and the keys are deleted here. The card option goes with them; attempts stay on their orders.",
       "params": [
@@ -38809,7 +38861,8 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "payments.requirePaymentAreaAccess"
       ],
       "calledBy": [
         "payments.registerPaymentAppsGraphql"
@@ -38891,6 +38944,7 @@
       ],
       "calls": [
         "db.runInTenantContext",
+        "events.recordOutboxEvent",
         "payments.resolveStorePaymentApp"
       ],
       "calledBy": [
@@ -38902,7 +38956,7 @@
       "name": "isPaymentAppCurrency",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 186,
+      "line": 193,
       "signature": "(deps: Pick<PaymentDependencies, 'apps'>, appId: string, currency: string): boolean",
       "summary": "Tells whether a connected app charges in a currency.",
       "params": [
@@ -39008,7 +39062,7 @@
       "name": "listPaymentAppConnections",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 264,
+      "line": 277,
       "signature": "(deps: PaymentDependencies, userId: string, storeId: string): Promise<PaymentAppConnectionView[]>",
       "summary": "Lists a store's payment app connections, for settings · payments (40).",
       "params": [
@@ -39031,7 +39085,8 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "payments.requirePaymentAreaAccess"
       ],
       "calledBy": [
         "payments.registerPaymentAppsGraphql"
@@ -39116,7 +39171,9 @@
       "calls": [
         "payments.readCurrencyDigits"
       ],
-      "calledBy": []
+      "calledBy": [
+        "payments.createPayPalProvider"
+      ]
     },
     {
       "id": "payments.readOrderPaymentState",
@@ -39158,7 +39215,7 @@
       "name": "readPaymentAppConnection",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 239,
+      "line": 246,
       "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView | null>",
       "summary": "Reads a store's connection to a payment app, without its keys.",
       "params": [
@@ -39185,7 +39242,53 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "payments.requirePaymentAreaAccess"
+      ],
+      "calledBy": [
+        "payments.registerPaymentAppsGraphql"
+      ]
+    },
+    {
+      "id": "payments.readStorePayoutsOverview",
+      "name": "readStorePayoutsOverview",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/payouts.ts",
+      "line": 73,
+      "signature": "(deps: PaymentDependencies, userId: string, storeId: string, now: Date = new Date()): Promise<PaymentAppPayouts[]>",
+      "summary": "Reads a store's payouts page: every connected payment app's balance, payouts and disputes, from its provider, in parallel; reused for a minute per store and app (reconnecting with other keys reads afresh).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors and cipher."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The moment of reading (tests set it)."
+        }
+      ],
+      "returns": "Each connected app's reads, in the order they were connected.",
+      "throws": [
+        "PaymentError `NOT_FOUND`, `FORBIDDEN` (payouts: view)."
+      ],
+      "see": [
+        {
+          "target": "resolveStorePaymentApp",
+          "reason": "the provider of each app."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "payments.requirePaymentAreaAccess",
+        "payments.resolveStorePaymentApp"
       ],
       "calledBy": [
         "payments.registerPaymentAppsGraphql"
@@ -39196,9 +39299,9 @@
       "name": "registerPaymentAppsGraphql",
       "module": "payments",
       "file": "packages/core/src/modules/payments/graphql.ts",
-      "line": 154,
+      "line": 237,
       "signature": "(): void",
-      "summary": "Adds the store's payment app connections: their reads (settings: view) and connecting, checking and disconnecting them (settings: edit, audited without keys).",
+      "summary": "Adds the store's payment app connections: their reads (settings: view) and connecting, checking and disconnecting them (settings: edit, audited without keys); and the payouts page's live reads (payouts: view, P5-07).",
       "params": [],
       "returns": "Nothing.",
       "throws": [],
@@ -39217,6 +39320,7 @@
         "payments.disconnectPaymentApp",
         "payments.listPaymentAppConnections",
         "payments.readPaymentAppConnection",
+        "payments.readStorePayoutsOverview",
         "stores.runStoreAudited"
       ],
       "calledBy": [
@@ -39228,7 +39332,7 @@
       "name": "registerPaymentsGraphql",
       "module": "payments",
       "file": "packages/core/src/modules/payments/graphql.ts",
-      "line": 276,
+      "line": 371,
       "signature": "(storeOrderType: ReturnType<ReturnType<typeof builder.objectRef<StoreOrder>>['implement']>): void",
       "summary": "Adds a card order's payment attempts to the admin's order.",
       "params": [
@@ -39289,11 +39393,58 @@
       ]
     },
     {
+      "id": "payments.requirePaymentAreaAccess",
+      "name": "requirePaymentAreaAccess",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/connections.ts",
+      "line": 80,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, area: 'settings' | 'payouts', required: RequiredAccess): Promise<StoreAreaScope['context']>",
+      "summary": "Requires the member's access to an area of the store: settings for its payment apps (P5-02), payouts for its payouts page (P5-07).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "area",
+          "description": "`settings` or `payouts`."
+        },
+        {
+          "name": "required",
+          "description": "`view` or `edit`."
+        }
+      ],
+      "returns": "The member's context in the store.",
+      "throws": [
+        "PaymentError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "permissions.resolveStoreAreaScope"
+      ],
+      "calledBy": [
+        "payments.checkPaymentAppConnection",
+        "payments.connectPaymentApp",
+        "payments.disconnectPaymentApp",
+        "payments.listPaymentAppConnections",
+        "payments.readPaymentAppConnection",
+        "payments.readStorePayoutsOverview"
+      ]
+    },
+    {
       "id": "payments.resolveStorePaymentApp",
       "name": "resolveStorePaymentApp",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 149,
+      "line": 156,
       "signature": "(deps: PaymentDependencies, tx: TenantTransaction, storeId: string, appId: string): Promise<ResolvedPaymentApp | null>",
       "summary": "Builds a store's provider for an app from its saved connection: the keys opened for that store and app only.",
       "params": [
@@ -39325,6 +39476,7 @@
       "calls": [],
       "calledBy": [
         "payments.handlePaymentWebhook",
+        "payments.readStorePayoutsOverview",
         "payments.startOrderPayment",
         "payments.syncOrderPayment"
       ]
@@ -39383,7 +39535,7 @@
       "name": "syncOrderPayment",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 417,
+      "line": 434,
       "signature": "(deps: PaymentDependencies, storeId: string, orderId: string): Promise<OrderPaymentState>",
       "summary": "Reads a card order's open payment from its provider and applies it, for the shopper coming back from the provider's page: the result shows even before the webhook lands (and PayPal's approved payment is taken).",
       "params": [
@@ -39424,7 +39576,7 @@
       "name": "verifyStripeSignature",
       "module": "payments",
       "file": "first-party-apps/payments/src/stripe.ts",
-      "line": 154,
+      "line": 262,
       "signature": "(secret: string, body: string, header: string | null, now: Date = new Date()): boolean",
       "summary": "Checks a Stripe signature header (`t=…,v1=…[,v1=…]`): any of its `v1` signatures may hold, as Stripe sends one per secret while a secret is rolled.",
       "params": [
@@ -40408,7 +40560,8 @@
         "jobs.scheduleMediaExpiry",
         "messages.renderStoreMessagePreview",
         "online-store.resolveOnlineStoreScope",
-        "orders.resolveOrderAreaScope"
+        "orders.resolveOrderAreaScope",
+        "payments.requirePaymentAreaAccess"
       ]
     },
     {
@@ -50637,7 +50790,9 @@
       "apps",
       "core",
       "db",
+      "events",
       "orders",
+      "permissions",
       "stores"
     ],
     "permissions": [

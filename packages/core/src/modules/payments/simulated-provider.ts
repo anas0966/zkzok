@@ -213,8 +213,32 @@ export function createSimulatedPaymentProvider(
         metadata: event.data.metadata,
       });
     },
+    // The payouts page's reads (P5-07): sample figures of a test account, so the page shows
+    // in development and browser tests; the simulator keeps no ledger of its own.
+    retrieveBalance: () =>
+      Promise.resolve({
+        available: [{ amount: 125_500, currency: 'JOD' }],
+        pending: [{ amount: 52_000, currency: 'JOD' }],
+      }),
+    listPayouts: () =>
+      Promise.resolve(
+        SIMULATED_PAYOUTS.map((payout, index) => ({
+          ...payout,
+          id: `po_sim_${options.account}_${String(index + 1)}`,
+          currency: 'JOD',
+          destination: 'Simulator Bank •••• 0000',
+          failureCode: null,
+        })),
+      ),
+    listDisputes: () => Promise.resolve([]),
   };
 }
+
+/** The simulator's sample payouts: one on its way, one paid. */
+const SIMULATED_PAYOUTS = [
+  { amount: 214_000, status: 'inTransit' as const, arrivalDate: new Date('2026-12-04T00:00:00Z') },
+  { amount: 268_820, status: 'paid' as const, arrivalDate: new Date('2026-12-02T00:00:00Z') },
+];
 
 /** The simulator's keys: `<pk|sk>_<test|live>_sim_<8+ characters>`. */
 const SIMULATOR_KEY = /^(pk|sk)_(test|live)_sim_[A-Za-z0-9]{8,}$/u;
@@ -253,6 +277,7 @@ export function createSimulatedPaymentRegistry(
                 ],
           currencies: SIMULATOR_CURRENCIES,
           entry,
+          readDashboardUrl: () => `${options.publicUrl}/dashboard`,
           checkCredentials(credentials, mode) {
             const keys = Object.values(credentials);
             const shapes = keys.map((key) => SIMULATOR_KEY.exec(key));

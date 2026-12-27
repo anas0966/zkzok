@@ -924,6 +924,9 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   storeShippingZones: () => `{ storeShippingZones(storeId: "${a.storeId}") { id } }`,
   storeApps: () => `{ storeApps(storeId: "${a.storeId}") { listing { id } } }`,
   paymentAppConnections: () => `{ paymentAppConnections(storeId: "${a.storeId}") { appId } }`,
+  storePayouts: () => `{ storePayouts(storeId: "${a.storeId}") { appId } }`,
+  unpaidOrderTotals: () =>
+    `{ unpaidOrderTotals(storeId: "${a.storeId}", paymentMethod: bank_transfer) { count } }`,
   paymentAppSetup: () =>
     `{ paymentAppSetup(storeId: "${a.storeId}", appId: "stripe") { currencies } }`,
   paymentAppConnection: () =>

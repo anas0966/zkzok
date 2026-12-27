@@ -55,6 +55,17 @@ export interface FakePaymentProvider extends PaymentProvider {
   settleRefund(refundRef: string, status: 'succeeded' | 'failed'): FakeWebhook;
   /** The latest payment's reference. */
   readonly lastPaymentRef: () => string;
+  /**
+   * Signs a dispute event, as the provider sends one (P5-07).
+   *
+   * @param id - The event's id.
+   * @param dispute - The dispute.
+   * @returns The webhook.
+   */
+  signDispute(
+    id: string,
+    dispute: { id: string; amount: number; currency: string; reason: string },
+  ): FakeWebhook;
 }
 
 /**
@@ -137,6 +148,9 @@ export function createFakePaymentProvider(): FakePaymentProvider {
       if (!refund) return Promise.reject(new Error(`no refund ${ref}`));
       return Promise.resolve({ id: refund.id, status: refund.status, amount: refund.amount });
     },
+    signDispute(id, dispute) {
+      return sign({ id, type: 'dispute.created', paymentRef: '', refundRef: null, dispute });
+    },
     verifyWebhook(headers, body) {
       if (!verifyWebhookSignature(SECRET, body, headers.get(WEBHOOK_SIGNATURE_HEADER))) {
         return Promise.resolve(null);
@@ -146,7 +160,18 @@ export function createFakePaymentProvider(): FakePaymentProvider {
         type: string;
         paymentRef: string;
         refundRef: string | null;
+        dispute?: { id: string; amount: number; currency: string; reason: string };
       };
+      if (event.dispute) {
+        return Promise.resolve({
+          eventId: event.id,
+          type: event.type,
+          paymentRef: '',
+          refundRef: null,
+          metadata: {},
+          dispute: event.dispute,
+        });
+      }
       return Promise.resolve({
         eventId: event.id,
         type: event.type,
@@ -209,6 +234,7 @@ export function createFakeConnector(
     ],
     currencies: ['JOD', 'USD'],
     entry: 'fields',
+    readDashboardUrl: (mode) => `https://dashboard.fake.test/${mode}`,
     checkCredentials(credentials, mode) {
       const keys = [credentials['publishableKey'] ?? '', credentials['secretKey'] ?? ''];
       if (keys.some((key) => key.includes('down'))) return Promise.resolve('unreachable');

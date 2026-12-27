@@ -319,6 +319,46 @@ function buildSearchCondition(search: string | undefined): SQL | undefined {
   );
 }
 
+/** Unpaid orders of one currency: how many, and what they come to. */
+export interface UnpaidOrderTotal {
+  readonly currency: string;
+  readonly count: number;
+  readonly amount: number;
+}
+
+/**
+ * Sums a store's orders still waiting for their payment by a method, per currency (the
+ * payouts page's "bank transfers to confirm", P5-07): not paid, not cancelled.
+ *
+ * @param client - The database client.
+ * @param userId - The member.
+ * @param storeId - The store.
+ * @param paymentMethod - The method, e.g. `bank_transfer`.
+ * @returns One total per currency, the largest count first.
+ * @throws OrderError `NOT_FOUND`, `FORBIDDEN` (orders: view).
+ * @see listStoreOrders - the orders themselves (its `unpaid` tab).
+ */
+export async function sumUnpaidStoreOrders(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  paymentMethod: PaymentMethod,
+): Promise<UnpaidOrderTotal[]> {
+  const context = await requireOrdersAccess(client, userId, storeId, 'view');
+  return runInTenantContext(client, context, (tx) =>
+    tx
+      .select({
+        currency: orders.currency,
+        count: sql<number>`count(*)`.mapWith(Number),
+        amount: sql<number>`coalesce(sum(${orders.total}), 0)`.mapWith(Number),
+      })
+      .from(orders)
+      .where(and(eq(orders.paymentMethod, paymentMethod), buildTabCondition('unpaid')))
+      .groupBy(orders.currency)
+      .orderBy(desc(sql`count(*)`)),
+  );
+}
+
 /**
  * Lists the store's orders, newest first: a tab (all, to confirm, unpaid, cancelled), a
  * search by number, name, phone or email, a way to pay and a date range, a page at a time,

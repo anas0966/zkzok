@@ -90,6 +90,7 @@ beforeAll(async () => {
     'order.placed',
     'inventory.lowStock',
     'store.orderLimitNear',
+    'payment.disputeOpened',
   ]);
   shop = await createOrderShop();
 });
@@ -207,6 +208,8 @@ describe('the settings (screen 47)', () => {
       { alert: 'newOrder', enabled: true, available: true },
       { alert: 'lowStock', enabled: true, available: false },
       { alert: 'orderLimit', enabled: true, available: false },
+      // The accountant sees the payouts, so disputes reach them (P5-07).
+      { alert: 'disputeOpened', enabled: true, available: true },
     ]);
     const after = await saveMemberAlertPreference(client, accountant, storeId, 'newOrder', false);
     expect(after[0]).toMatchObject({ alert: 'newOrder', enabled: false });
@@ -282,7 +285,7 @@ describe('the shopper’s messages', () => {
  * @param template - The role.
  * @returns The person.
  */
-async function addAlertPerson(shop: OrderShop, template: 'fulfillment' | 'manager') {
+async function addAlertPerson(shop: OrderShop, template: 'fulfillment' | 'manager' | 'accountant') {
   const person = await createPerson({ name: 'Omar Haddad' });
   await runInTenantContext(client, { accountId: shop.accountId }, (tx) =>
     tx.insert(accountMembers).values({
@@ -352,6 +355,35 @@ describe('the order limit alert', () => {
     expect(mailed.map((email) => email.to)).toEqual([manager.email]);
     expect(mailed[0]?.subject).toBe('40 من 50 طلبًا هذا الشهر');
     expect(mailed[0]?.html).toContain(`/s/${limitShop.storeId}/settings/verification`);
+  });
+});
+
+describe('the dispute alert', () => {
+  it('tells who sees the payouts that a payment is disputed (P5-07)', async () => {
+    const disputeShop = await createOrderShop();
+    // The accountant sees the payouts; fulfilment staff do not.
+    const accountant = await addAlertPerson(disputeShop, 'accountant');
+    await addAlertPerson(disputeShop, 'fulfillment');
+    mailed.length = 0;
+    await runInTenantContext(client, { storeId: disputeShop.storeId }, (tx) =>
+      recordOutboxEvent(tx, disputeShop.storeId, {
+        kind: 'payment.disputeOpened',
+        payload: {
+          appId: 'stripe',
+          id: 'dp_1',
+          amount: 89_000,
+          currency: 'JOD',
+          reason: 'product_not_received',
+        },
+      }),
+    );
+    for (const delivery of await takeStoreDeliveries(STAFF_CONSUMER, disputeShop.storeId)) {
+      await handleStaffAlertEvent(MESSAGE_DEPS, delivery);
+    }
+    expect(mailed.map((email) => email.to)).toEqual([accountant.email]);
+    expect(mailed[0]?.subject).toContain('Stripe');
+    expect(mailed[0]?.html).toContain('product not received');
+    expect(mailed[0]?.html).toContain(`/s/${disputeShop.storeId}/payouts`);
   });
 });
 

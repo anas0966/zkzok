@@ -9,6 +9,7 @@ import type {
   PaymentAppConnector,
   PaymentAppMode,
   PaymentProvider,
+  ProviderDispute,
   ProviderPayment,
   ProviderRefund,
 } from '@zkzok/app-sdk/payments';
@@ -41,6 +42,8 @@ const PAYPAL_EVENTS = [
   'PAYMENT.CAPTURE.PENDING',
   'PAYMENT.CAPTURE.REFUNDED',
   'PAYMENT.CAPTURE.REVERSED',
+  // A dispute: the store is alerted (P5-07).
+  'CUSTOMER.DISPUTE.CREATED',
 ];
 
 /** The store currencies PayPal charges in (P5-06): of the platform's, only these. */
@@ -86,12 +89,37 @@ const PAYPAL_REFUND = z.object({
   custom_id: z.string().optional(),
 });
 
+const PAYPAL_DISPUTE = z.object({
+  dispute_id: z.string(),
+  reason: z.string().optional(),
+  status: z.string().optional(),
+  dispute_amount: PAYPAL_AMOUNT.optional(),
+  seller_response_due_date: z.string().optional(),
+  create_time: z.string().optional(),
+});
+
+/** PayPal's dispute states, as the contract names them. */
+const PAYPAL_DISPUTE_STATUSES: Readonly<Record<string, ProviderDispute['status']>> = {
+  OPEN: 'needsResponse',
+  WAITING_FOR_SELLER_RESPONSE: 'needsResponse',
+  WAITING_FOR_BUYER_RESPONSE: 'underReview',
+  UNDER_REVIEW: 'underReview',
+  RESOLVED: 'closed',
+};
+
+/** PayPal's Resolution Center, where the merchant answers a dispute. */
+const PAYPAL_RESOLUTION_CENTER: Readonly<Record<PaymentAppMode, string>> = {
+  live: 'https://www.paypal.com/resolutioncenter',
+  test: 'https://www.sandbox.paypal.com/resolutioncenter',
+};
+
 const PAYPAL_EVENT = z.object({
   id: z.string().min(1).max(255),
   event_type: z.string().min(1).max(100),
   resource: z
     .object({
-      id: z.string(),
+      // A dispute names itself `dispute_id` instead.
+      id: z.string().optional(),
       custom_id: z.string().optional(),
       supplementary_data: z
         .object({ related_ids: z.object({ order_id: z.string().optional() }).optional() })
@@ -405,6 +433,25 @@ export function createPayPalProvider(
       if (!verified.success || verified.data.verification_status !== 'SUCCESS') return null;
       const resource = event.data.resource;
       const type = event.data.event_type;
+      if (type === 'CUSTOMER.DISPUTE.CREATED') {
+        const dispute = PAYPAL_DISPUTE.safeParse(resource);
+        if (!dispute.success) return null;
+        const amount = dispute.data.dispute_amount;
+        return {
+          eventId: event.data.id,
+          type,
+          paymentRef: '',
+          refundRef: null,
+          metadata: {},
+          dispute: {
+            id: dispute.data.dispute_id,
+            amount: amount ? readMinorAmount(amount.value, amount.currency_code) : 0,
+            currency: amount?.currency_code ?? '',
+            reason: dispute.data.reason ?? 'OTHER',
+          },
+        };
+      }
+      if (!resource.id) return null;
       let paymentRef = resource.id;
       if (type === 'PAYMENT.CAPTURE.REFUNDED' || type === 'PAYMENT.CAPTURE.REVERSED') {
         paymentRef = resource.custom_id ?? '';
@@ -418,6 +465,30 @@ export function createPayPalProvider(
         refundRef: type === 'PAYMENT.CAPTURE.REFUNDED' ? resource.id : null,
         metadata: {},
       };
+    },
+    // PayPal's disputes (P5-07); its balance and payouts have no official read (P5-07 analysis).
+    async listDisputes(): Promise<ProviderDispute[]> {
+      const answer = z
+        .object({ items: z.array(PAYPAL_DISPUTE).optional() })
+        .parse(await paypal.call('GET', '/v1/customer/disputes?page_size=20'));
+      return (answer.items ?? []).map((dispute) => {
+        const status = PAYPAL_DISPUTE_STATUSES[dispute.status ?? ''] ?? 'underReview';
+        const amount = dispute.dispute_amount;
+        return {
+          id: dispute.dispute_id,
+          amount: amount ? readMinorAmount(amount.value, amount.currency_code) : 0,
+          currency: amount?.currency_code ?? '',
+          reason: dispute.reason ?? 'OTHER',
+          status,
+          respondBy:
+            status === 'needsResponse' && dispute.seller_response_due_date
+              ? new Date(dispute.seller_response_due_date)
+              : null,
+          openedAt: new Date(dispute.create_time ?? 0),
+          orderId: null,
+          dashboardUrl: PAYPAL_RESOLUTION_CENTER[mode],
+        };
+      });
     },
   };
 }
@@ -441,6 +512,7 @@ export function createPayPalConnector(options: PayPalOptions = {}): PaymentAppCo
     ],
     currencies: PAYPAL_CURRENCIES,
     entry: 'redirect',
+    readDashboardUrl: (mode) => PAYPAL_RESOLUTION_CENTER[mode],
     async checkCredentials(credentials, mode) {
       try {
         await createPayPalCaller(fetchFromProvider, apiUrls[mode], credentials).readToken();

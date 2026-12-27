@@ -281,6 +281,8 @@ export function createTapConnector(options: TapOptions = {}): PaymentAppConnecto
     ],
     currencies: TAP_CURRENCIES,
     entry: 'redirect',
+    // Tap's official sources offer no balance, payout or dispute read (P5-07): its dashboard.
+    readDashboardUrl: () => 'https://businesses.tap.company',
     async checkCredentials(credentials, mode) {
       const publishable = readTapKeyMode(credentials['publishableKey'] ?? '', 'pk');
       const secret = readTapKeyMode(credentials['secretKey'] ?? '', 'sk');

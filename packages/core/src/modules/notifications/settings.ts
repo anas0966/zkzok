@@ -32,6 +32,8 @@ export const STAFF_ALERT_AREAS: Readonly<Record<StaffAlert, PermissionArea>> = {
   lowStock: 'products',
   // The monthly order limit before verification (P5-03): who handles the verification.
   orderLimit: 'settings',
+  // A dispute at a payment app (P5-07): who sees the payouts.
+  disputeOpened: 'payouts',
 };
 
 /** One customer message as the settings show it. */

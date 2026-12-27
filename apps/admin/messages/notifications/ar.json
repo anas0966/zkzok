@@ -40,6 +40,8 @@
   "notifications.alert.lowStock.when": "حين ينزل مخزون منتج إلى حد التنبيه",
   "notifications.alert.orderLimit": "حد الطلبات",
   "notifications.alert.orderLimit.when": "عند 40 وعند 50 طلبًا في الشهر، حتى يُوثَّق النشاط",
+  "notifications.alert.disputeOpened": "النزاعات",
+  "notifications.alert.disputeOpened.when": "حين يعترض عميل على دفعة بالبطاقة لدى تطبيق الدفع",
   "notifications.dialog.title": "تعديل {message}",
   "notifications.dialog.language": "اللغة",
   "notifications.dialog.subject": "العنوان",

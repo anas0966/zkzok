@@ -12,6 +12,8 @@ export {
   confirmOrderManually,
   findStoreOrder,
   listStoreOrders,
+  sumUnpaidStoreOrders,
+  type UnpaidOrderTotal,
   markOrderPaid,
   requireOrdersAccess,
   startOrderExpiryChecker,

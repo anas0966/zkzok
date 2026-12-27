@@ -7,6 +7,7 @@ export * from './catalog.ts';
 export { registerPaymentAppsGraphql, registerPaymentsGraphql } from './graphql.ts';
 export { PaymentError, type PaymentErrorCode } from './errors.ts';
 export { paymentAppConnections, paymentAttempts, paymentEvents, paymentRefunds } from './schema.ts';
+export { PAYOUTS_CACHE_MS, readStorePayoutsOverview, type PaymentAppPayouts } from './payouts.ts';
 export {
   checkPaymentAppConnection,
   connectPaymentApp,

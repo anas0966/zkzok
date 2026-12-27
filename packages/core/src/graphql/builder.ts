@@ -363,7 +363,7 @@ export function listUploadFields(form: {
 /** The areas a store's fields are guarded by. */
 type StoreFieldArea = Extract<
   PermissionArea,
-  'settings' | 'products' | 'onlineStore' | 'orders' | 'refunds' | 'customers'
+  'settings' | 'products' | 'onlineStore' | 'orders' | 'refunds' | 'customers' | 'payouts'
 >;
 
 /**
