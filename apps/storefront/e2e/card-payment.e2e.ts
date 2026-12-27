@@ -13,6 +13,7 @@ import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing'
 import { seedCheckoutStore, type SeededStore } from './seed-store.ts';
 import {
   THEME_TEXT,
+  WORKER,
   createTestPhone,
   fillCheckoutForm,
   openPaymentSimulator,
@@ -148,7 +149,17 @@ test('pays on the app’s own page without JavaScript and comes back paid', asyn
   // The framed fields need JavaScript: the link to the app's page shows instead.
   const total = (await page.locator('.order-totals__total').textContent()) ?? '';
   expect(total).not.toBe('');
-  await page.locator('noscript a, a[href$="/pay"]').first().click();
+  const link = page.locator('a[href$="/pay"]').first();
+  const href = (await link.getAttribute('href')) ?? '';
+  expect(href).toMatch(/\/orders\/[\w-]{43}\/pay$/u);
+  // The store sends the shopper to the app's page. The headless Chromium shell shows no page
+  // reached through a fulfilled redirect, so the test reads the store's answer, then opens it.
+  const sent = await page.request.get(`${WORKER}${href}`, {
+    headers: { host: store.host },
+    maxRedirects: 0,
+  });
+  expect(sent.status()).toBe(303);
+  await page.goto(sent.headers()['location'] ?? '');
   await expect(page.getByRole('heading', { name: 'Card details' })).toBeVisible();
   await page.getByLabel('Card number').fill(CARDS.approved);
   await page.getByLabel('MM / YY').fill('12 / 39');

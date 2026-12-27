@@ -165,7 +165,7 @@ const PAYMENT_HOST = 'payments.zkzok.test';
 
 /**
  * Lets the page reach the payment simulator's pages (P5-05) at its test host, sent to the API
- * as a DNS record would send it; its redirects back to the store reach the browser as they are.
+ * as a DNS record would send it; its redirects back to the store come as a page that moves on.
  *
  * @param page - The test page.
  * @returns Resolves once routed.
@@ -178,6 +178,17 @@ export async function openPaymentSimulator(page: Page): Promise<void> {
       url: `http://127.0.0.1:3000${target.pathname}${target.search}`,
       maxRedirects: 0,
     });
+    const location = response.headers()['location'];
+    // The headless Chromium shell shows no page reached through a fulfilled redirect: the way
+    // back to the store comes as a page that moves on at once (no script needed).
+    if (response.status() >= 300 && response.status() < 400 && location) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: `<!doctype html><meta http-equiv="refresh" content="0;url=${encodeURI(location)}">`,
+      });
+      return;
+    }
     await route.fulfill({ response });
   });
 }
