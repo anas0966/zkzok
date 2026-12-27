@@ -294,5 +294,14 @@
   "refund.method.original_payment": "الدفع الأصلي (البطاقة)",
   "refundStatus.processing": "قيد التنفيذ",
   "refundStatus.failed": "فشل",
-  "orders.event.switchedToCod": "اختار المتسوق الدفع عند الاستلام بدل البطاقة"
+  "orders.event.switchedToCod": "اختار المتسوق الدفع عند الاستلام بدل البطاقة",
+  "orders.attempts.title": "الدفع بالبطاقة",
+  "orders.attempts.row": "المحاولة {number} · {app}",
+  "orders.attempts.reason": "سبب المزوّد: {code}",
+  "orders.attempts.status.pending": "بانتظار بطاقة",
+  "orders.attempts.status.requiresAction": "تحقق البنك",
+  "orders.attempts.status.succeeded": "مدفوعة",
+  "orders.attempts.status.failed": "فشلت",
+  "orders.attempts.status.canceled": "أُلغيت",
+  "refund.method.original_paymentBody": "تعود لبطاقة العميل عبر تطبيق الدفع. تبقى قيد التنفيذ حتى يؤكدها التطبيق."
 }

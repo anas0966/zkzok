@@ -29,7 +29,7 @@ export interface FakeOrder {
   id: string;
   number: number;
   status: 'unconfirmed' | 'awaiting_payment' | 'confirmed' | 'cancelled';
-  paymentMethod: 'cod' | 'bank_transfer';
+  paymentMethod: 'cod' | 'bank_transfer' | 'card';
   paymentStatus: 'pending' | 'paid' | 'partially_refunded' | 'refunded';
   fulfillmentStatus: 'unfulfilled' | 'partial' | 'fulfilled';
   refunded: number;
@@ -71,8 +71,8 @@ export interface FakeOrder {
   refunds: {
     id: string;
     returnId: string | null;
-    status: 'pending_approval' | 'completed' | 'declined';
-    method: 'bank_transfer' | 'cash';
+    status: 'pending_approval' | 'processing' | 'completed' | 'declined' | 'failed';
+    method: 'bank_transfer' | 'cash' | 'original_payment';
     amount: number;
     shippingAmount: number;
     reason: string;
@@ -86,6 +86,16 @@ export interface FakeOrder {
     actorType: string;
     actorName: string | null;
     note: string | null;
+    createdAt: string;
+  }[];
+  /** A card order's payment attempts (P5-05). */
+  paymentAttempts: {
+    attempt: number;
+    appName: string;
+    status: 'pending' | 'requiresAction' | 'succeeded' | 'failed' | 'canceled';
+    failureCode: string | null;
+    amount: number;
+    currency: string;
     createdAt: string;
   }[];
 }
@@ -175,6 +185,7 @@ export function buildFakeOrder(number: number, change: Partial<FakeOrder> = {}):
         createdAt: '2026-12-23T10:24:00.000Z',
       },
     ],
+    paymentAttempts: [],
     ...change,
   };
 }

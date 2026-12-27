@@ -2,7 +2,7 @@
 
 # Module `payments`
 
-8 functions · calls into: app-sdk, db, orders
+10 functions · calls into: app-sdk, core, db, orders
 
 ### `createPaymentConsumers`
 
@@ -12,7 +12,7 @@ The payments module's event consumer: refunds the orders send to the payment app
 createPaymentConsumers(deps: PaymentDependencies): OutboxConsumer[]
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:418`
+- **File:** `packages/core/src/modules/payments/service.ts:471`
 - **Param `deps`:** The database and the providers.
 - **Returns:** The consumer.
 - **Calls:** —
@@ -74,7 +74,7 @@ Handles a payment app's webhook: checks its signature and time, handles each eve
 handlePaymentWebhook(deps: PaymentDependencies, appId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate' | 'ignored'>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:267`
+- **File:** `packages/core/src/modules/payments/service.ts:320`
 - **Param `deps`:** The database and the providers.
 - **Param `appId`:** The app the webhook is addressed to.
 - **Param `headers`:** The request's headers.
@@ -93,13 +93,32 @@ Tells whether a store takes cards now: verified, with a payment app whose provid
 isStoreTakingCards(deps: PaymentDependencies, storeId: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:88`
+- **File:** `packages/core/src/modules/payments/service.ts:102`
 - **Param `deps`:** The database and the providers.
 - **Param `storeId`:** The store.
 - **Returns:** True when the card option shows.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `startOrderPayment` — paying.
+
+### `listOrderPaymentAttempts`
+
+Lists a card order's payment attempts for the admin's order page, oldest first; a member who sees the store's orders sees them.
+
+```ts
+listOrderPaymentAttempts(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<OrderPaymentAttempt[]>
+```
+
+- **File:** `packages/core/src/modules/payments/service.ts:238`
+- **Param `client`:** The database client.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Returns:** Its attempts (none for an order not paid by card).
+- **Throws:** OrderError `FORBIDDEN` without orders: view.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
+- **Called by:** [`payments.registerPaymentsGraphql`](payments.md#registerpaymentsgraphql)
+- **See:** `findStoreOrder` — the order itself.
 
 ### `readOrderPaymentState`
 
@@ -109,7 +128,7 @@ Reads an order's card payment for the checkout page: what the server knows, neve
 readOrderPaymentState(database: DatabaseClient, storeId: string, orderId: string): Promise<OrderPaymentState>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:186`
+- **File:** `packages/core/src/modules/payments/service.ts:200`
 - **Param `database`:** The database client.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
@@ -117,6 +136,21 @@ readOrderPaymentState(database: DatabaseClient, storeId: string, orderId: string
 - **Throws:** PaymentError `NOT_FOUND`.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.readCardOrderForPayment`](orders.md#readcardorderforpayment)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
+
+### `registerPaymentsGraphql`
+
+Adds a card order's payment attempts to the admin's order.
+
+```ts
+registerPaymentsGraphql(storeOrderType: ReturnType<ReturnType<typeof builder.objectRef<StoreOrder>>['implement']>): void
+```
+
+- **File:** `packages/core/src/modules/payments/graphql.ts:43`
+- **Param `storeOrderType`:** The orders module's order type.
+- **Returns:** Nothing.
+- **Calls:** [`core.requireViewer`](core.md#requireviewer), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **See:** `listOrderPaymentAttempts` — the read.
 
 ### `startOrderPayment`
 
@@ -126,7 +160,7 @@ Starts (or resumes) a card order's payment: the amount comes from the saved orde
 startOrderPayment(deps: PaymentDependencies, storeId: string, orderId: string, returnUrl: string, canRunFields: boolean): Promise<PaymentEntry>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:112`
+- **File:** `packages/core/src/modules/payments/service.ts:126`
 - **Param `deps`:** The database and the providers.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order (paid by card, waiting for its payment).

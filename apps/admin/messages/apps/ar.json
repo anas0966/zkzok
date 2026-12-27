@@ -108,5 +108,10 @@
   "apps.app.smsa.summary": "توصيل داخل السعودية بملصقات وتتبّع ودفع عند الاستلام.",
   "apps.app.smsa.about": "أسعار سمسا في صفحة الدفع، وملصقات وتتبّع من صفحة التجهيز، ومبالغ الدفع عند الاستلام لكل طلب.",
   "apps.app.dhl.summary": "شحن دولي سريع بملصقات وتتبّع.",
-  "apps.app.dhl.about": "أسعار DHL Express للطلبات الدولية، وملصق ببيانات الجمارك عند التجهيز، وتتبّع لعملائك."
+  "apps.app.dhl.about": "أسعار DHL Express للطلبات الدولية، وملصق ببيانات الجمارك عند التجهيز، وتتبّع لعملائك.",
+  "apps.payments.state.active": "مفعّل",
+  "apps.payments.state.approval": "بانتظار الموافقة",
+  "apps.payments.state.notInstalled": "غير مثبّت",
+  "apps.payments.install": "تثبيت التطبيق",
+  "apps.payments.manage": "إدارة"
 }

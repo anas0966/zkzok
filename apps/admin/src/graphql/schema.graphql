@@ -1648,6 +1648,21 @@ input OrderPartLineInput {
   quantity: Int!
 }
 
+"""One try to pay a card order through its payment app."""
+type OrderPaymentAttempt {
+  amount: Int!
+  appId: ID!
+
+  """The payment app’s name, as the App Store lists it."""
+  appName: String!
+  attempt: Int!
+  createdAt: DateTime!
+  currency: String!
+  failureCode: String
+  status: PaymentAttemptStatus!
+  updatedAt: DateTime!
+}
+
 """A refund recorded on an order, done or awaiting approval (P4-07b)."""
 type OrderRefund {
   amount: MinorAmount!
@@ -1720,6 +1735,14 @@ type OrderTotals {
   tax: MinorAmount!
   taxIncluded: Boolean!
   total: MinorAmount!
+}
+
+enum PaymentAttemptStatus {
+  canceled
+  failed
+  pending
+  requiresAction
+  succeeded
 }
 
 enum PaymentMethod {
@@ -2689,6 +2712,9 @@ type StoreOrder {
   marketingConsent: Boolean!
   note: String
   number: Int!
+
+  """Its card payment attempts, oldest first (none unless paid by card)."""
+  paymentAttempts: [OrderPaymentAttempt!]!
   paymentMethod: PaymentMethod!
   paymentStatus: PaymentStatus!
   phone: String!

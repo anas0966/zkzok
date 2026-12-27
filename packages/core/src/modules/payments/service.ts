@@ -7,7 +7,7 @@
  */
 import type { PaymentEntry, ProviderPayment } from '@zkzok/app-sdk/payments';
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { listApprovedStoreAppIds } from '../apps/index.ts';
 import { PermanentDeliveryError, recordOutboxEvent, type OutboxConsumer } from '../events/index.ts';
@@ -16,6 +16,7 @@ import {
   readCardOrderForPayment,
   recordCardPaymentFailure,
   applyOrderRefundResult,
+  requireOrdersAccess,
 } from '../orders/index.ts';
 import { isStoreVerified } from '../verification/index.ts';
 import {
@@ -46,6 +47,19 @@ export interface OrderPaymentState {
 }
 
 type AttemptRow = typeof paymentAttempts.$inferSelect;
+
+/** A card order's payment attempt, as the admin's order page lists it (P5-05). */
+export interface OrderPaymentAttempt {
+  readonly attempt: number;
+  readonly appId: string;
+  readonly status: PaymentAttemptStatus;
+  /** The provider's reason for the last card that did not go through, if any. */
+  readonly failureCode: string | null;
+  readonly amount: number;
+  readonly currency: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
 
 /** The provider's states, as an attempt keeps them. */
 const ATTEMPT_STATUS: Readonly<Record<ProviderPayment['status'], PaymentAttemptStatus>> = {
@@ -207,6 +221,45 @@ export async function readOrderPaymentState(
       awaiting: order.status === 'awaiting_payment',
     };
   });
+}
+
+/**
+ * Lists a card order's payment attempts for the admin's order page, oldest first; a member
+ * who sees the store's orders sees them.
+ *
+ * @param client - The database client.
+ * @param userId - The member.
+ * @param storeId - The store.
+ * @param orderId - The order.
+ * @returns Its attempts (none for an order not paid by card).
+ * @throws OrderError `FORBIDDEN` without orders: view.
+ * @see findStoreOrder - the order itself.
+ */
+export async function listOrderPaymentAttempts(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  orderId: string,
+): Promise<OrderPaymentAttempt[]> {
+  const context = await requireOrdersAccess(client, userId, storeId, 'view');
+  if (!z.uuid().safeParse(orderId).success) return [];
+  const rows = await runInTenantContext(client, context, (tx) =>
+    tx
+      .select()
+      .from(paymentAttempts)
+      .where(eq(paymentAttempts.orderId, orderId))
+      .orderBy(asc(paymentAttempts.attempt)),
+  );
+  return rows.map((row) => ({
+    attempt: row.attempt,
+    appId: row.appId,
+    status: row.status,
+    failureCode: row.failureCode,
+    amount: row.amount,
+    currency: row.currency,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }));
 }
 
 /**

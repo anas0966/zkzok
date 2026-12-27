@@ -181,12 +181,20 @@ export function answerReturnsGraphql(
           return sum + (line?.unitPrice ?? 0) * item.quantity;
         }, 0) + (input['includeShipping'] === true ? Number(current.totals['shipping']) : 0);
       const amount = typeof input['amount'] === 'number' ? input['amount'] : figured;
-      const status = fakeOrders.refundLimited ? 'pending_approval' : 'completed';
+      // A refund to the card waits for the payment app (P5-05).
+      const status = fakeOrders.refundLimited
+        ? 'pending_approval'
+        : input['method'] === 'original_payment'
+          ? 'processing'
+          : 'completed';
       current.refunds.push({
         id: `refund-${String(current.refunds.length + 1)}`,
         returnId: readFakeText(input['returnId']) || null,
         status,
-        method: input['method'] === 'cash' ? 'cash' : 'bank_transfer',
+        method:
+          input['method'] === 'cash' || input['method'] === 'original_payment'
+            ? input['method']
+            : 'bank_transfer',
         amount,
         shippingAmount: input['includeShipping'] === true ? Number(current.totals['shipping']) : 0,
         reason: readFakeText(input['reason']),

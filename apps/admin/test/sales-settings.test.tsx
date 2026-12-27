@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { fakeCatalog } from './fake-catalog.ts';
+import { addFakeInstallation, resetFakeApps } from './fake-apps.ts';
 import { fakeSales, resetFakeSales } from './fake-sales.ts';
 import { convertBankDetailsToInput } from '../src/payments-page.tsx';
 
@@ -16,6 +17,7 @@ const CHECKOUT = '/s/store-done/settings/checkout';
 
 beforeEach(() => {
   resetFakeSales();
+  resetFakeApps();
   fakeCatalog.level = 'edit';
   stubApi({ signedIn: true });
 });
@@ -55,6 +57,23 @@ describe('the payments screen (40)', () => {
     expect(await screen.findByText('Payments saved.')).toBeInTheDocument();
     expect(fakeSales.saves).toEqual([{ codEnabled: true }]);
     expect(screen.getByRole('switch', { name: 'Cash on delivery (COD)' })).toBeChecked();
+  });
+
+  it('shows each card payment app, active or to install, opening its page (P5-05)', async () => {
+    addFakeInstallation('stripe');
+    addFakeInstallation('tap', [{ area: 'orders', level: 'edit' }]);
+    renderAdmin(PAYMENTS);
+    const stripe = (await screen.findByText('Stripe')).closest<HTMLElement>('div.flex');
+    expect(stripe).not.toBeNull();
+    if (stripe) expect(within(stripe).getByText('Active')).toBeInTheDocument();
+    expect(screen.getByText('Needs approval')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Install app' })).toHaveAttribute(
+      'href',
+      '/s/store-done/apps/paypal',
+    );
+    expect(screen.getAllByRole('link', { name: 'Manage' })).toHaveLength(2);
+    // Shipping apps are not payment methods.
+    expect(screen.queryByText('Aramex')).not.toBeInTheDocument();
   });
 
   it('asks for bank details before turning bank transfer on, and refuses a wrong IBAN', async () => {

@@ -2,8 +2,8 @@
  * The payments screen (Figma 40, P4-03b): the built-in payment methods. Cash on delivery and
  * bank transfer switch on and off at once; bank transfer's details (bank, holder, IBAN, CliQ
  * alias, cancel window) are edited in a dialog (owner's decision: a button and a dialog), and
- * the IBAN is written only, shown masked. Card payment apps arrive with the App Store
- * (phase 5). Those who may only view see it all without the actions. A card on top says where
+ * the IBAN is written only, shown masked. Card payment apps (P5-05) show as cards to install
+ * or manage. Those who may only view see it all without the actions. A card on top says where
  * the business verification stands (P5-03b).
  * @module admin
  */
@@ -41,6 +41,7 @@ import {
   type PaymentSettingsRecord,
 } from './sales-settings-api.ts';
 import { StoreSettingsLayout } from './store-settings-nav.tsx';
+import { PaymentAppCards } from './payment-apps.tsx';
 import { buildVerificationQueryKey, requestStoreVerification } from './verification-api.ts';
 
 /** The bank details form, as typed. */
@@ -232,6 +233,7 @@ function PaymentSettingsScreen(): React.JSX.Element {
           </div>
         </CardContent>
       </Card>
+      <PaymentAppCards storeId={storeId} />
       <Card>
         <CardContent className="flex items-start gap-3 pt-5">
           <Icon name="shield" size={20} className="mt-0.5 shrink-0" />

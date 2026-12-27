@@ -180,6 +180,36 @@ describe('returns and refunds', () => {
     expect(await screen.findByText('Partially refunded')).toBeInTheDocument();
   });
 
+  it('shows a card order’s attempts, and refunds it to the card through the app (P5-05)', async () => {
+    const order = buildDeliveredOrder();
+    order.paymentMethod = 'card';
+    order.paymentAttempts = [
+      {
+        attempt: 1,
+        appName: 'Stripe',
+        status: 'succeeded',
+        failureCode: null,
+        amount: 98_000,
+        currency: 'JOD',
+        createdAt: '2026-12-23T10:25:00.000Z',
+      },
+    ];
+    fakeOrders.orders = [order];
+    renderAdmin(ORDER);
+    expect(await screen.findByText('Card payments')).toBeInTheDocument();
+    expect(screen.getByText(matchReading('Attempt 1 · Stripe'))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Refund' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('radio', { name: 'Original payment (card)' })).toBeChecked();
+    await userEvent.type(within(dialog).getByLabelText('Refund amount'), '5');
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Late delivery');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: /^Refund\W*JOD\s5\.000\W*$/u }),
+    );
+    expect(fakeOrders.inputs.at(-1)).toMatchObject({ amount: 5_000, method: 'original_payment' });
+    expect(await screen.findByText('Processing')).toBeInTheDocument();
+  });
+
   it('sends a limited member’s refund for approval, which they cannot answer', async () => {
     fakeOrders.orders = [buildDeliveredOrder()];
     fakeOrders.refundLimited = true;

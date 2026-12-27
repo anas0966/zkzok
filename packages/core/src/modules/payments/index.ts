@@ -3,14 +3,17 @@
  * @module payments
  */
 export * from './catalog.ts';
+export { registerPaymentsGraphql } from './graphql.ts';
 export { PaymentError, type PaymentErrorCode } from './errors.ts';
 export { paymentAttempts, paymentEvents, paymentRefunds } from './schema.ts';
 export {
   createPaymentConsumers,
   handlePaymentWebhook,
   isStoreTakingCards,
+  listOrderPaymentAttempts,
   readOrderPaymentState,
   startOrderPayment,
+  type OrderPaymentAttempt,
   type OrderPaymentState,
   type PaymentDependencies,
 } from './service.ts';

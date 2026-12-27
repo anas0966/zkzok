@@ -105,7 +105,7 @@ type AppTextKey = Extract<keyof AppsCatalog, `apps.app.${string}`>;
  * @param part - `summary` or `about`.
  * @returns The text.
  */
-function readAppText(
+export function readAppText(
   t: ReturnType<typeof useI18n<AppsCatalog>>['t'],
   appId: string,
   part: 'summary' | 'about',
@@ -167,7 +167,7 @@ function readAppAccessLevel(access: AppAccessRecord): 'view' | 'edit' {
  * @param props.name - The name.
  * @returns The icon.
  */
-function AppIcon({ name }: { readonly name: string }): React.JSX.Element {
+export function AppIcon({ name }: { readonly name: string }): React.JSX.Element {
   return <Avatar initials={name.slice(0, 1)} size="lg" />;
 }
 

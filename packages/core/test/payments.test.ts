@@ -22,6 +22,7 @@ import {
   createPaymentConsumers,
   handlePaymentWebhook,
   isStoreTakingCards,
+  listOrderPaymentAttempts,
   readOrderPaymentState,
   startOrderPayment,
 } from '../src/modules/payments/index.ts';
@@ -72,6 +73,25 @@ async function placeCardOrder(shop: OrderShop, provider: FakePaymentProvider) {
     token,
     buildShopOrderInput(shop, { paymentMethod: 'card' }),
   );
+}
+
+/**
+ * Places a card order whose first card was declined (146): it still waits for its payment.
+ *
+ * @param shop - The shop.
+ * @param provider - The provider.
+ * @returns The order's id and tracking token.
+ */
+async function placeDeclinedCardOrder(shop: OrderShop, provider: FakePaymentProvider) {
+  const deps = createPaymentDeps(provider);
+  const placed = await placeCardOrder(shop, provider);
+  await startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true);
+  const declined = provider.settle(provider.lastPaymentRef(), {
+    status: 'requiresPaymentMethod',
+    failureCode: 'card_declined',
+  });
+  await handlePaymentWebhook(deps, 'stripe', declined.headers, declined.body);
+  return placed;
 }
 
 /**
@@ -288,13 +308,7 @@ describe('switching to cash on delivery (screen 146)', () => {
     const provider = createFakePaymentProvider();
     const deps = createPaymentDeps(provider);
     const shop = await createCardShop();
-    const placed = await placeCardOrder(shop, provider);
-    await startOrderPayment(deps, shop.storeId, placed.orderId, RETURN_URL, true);
-    const declined = provider.settle(provider.lastPaymentRef(), {
-      status: 'requiresPaymentMethod',
-      failureCode: 'card_declined',
-    });
-    await handlePaymentWebhook(deps, 'stripe', declined.headers, declined.body);
+    const placed = await placeDeclinedCardOrder(shop, provider);
 
     expect(
       await catchOrderError(moveOrderToCashOnDelivery(ORDER_DEPS, shop.storeId, 'x'.repeat(43))),
@@ -426,6 +440,25 @@ describe('refunds through the payment app', () => {
         }),
       ),
     ).toEqual(['VALIDATION', 'method']);
+  });
+});
+
+describe('the admin’s order page (P5-05)', () => {
+  it('lists a card order’s attempts to its store’s members only', async () => {
+    const provider = createFakePaymentProvider();
+    const shop = await createCardShop();
+    const other = await createOrderShop();
+    const placed = await placeDeclinedCardOrder(shop, provider);
+    const owner = readShopOwner(shop).userId;
+    expect(
+      await listOrderPaymentAttempts(client, owner, shop.storeId, placed.orderId),
+    ).toMatchObject([
+      { attempt: 1, appId: 'stripe', status: 'pending', failureCode: 'card_declined' },
+    ]);
+    expect(await listOrderPaymentAttempts(client, owner, shop.storeId, 'not-an-id')).toEqual([]);
+    await expect(
+      listOrderPaymentAttempts(client, readShopOwner(other).userId, shop.storeId, placed.orderId),
+    ).rejects.toThrow();
   });
 });
 

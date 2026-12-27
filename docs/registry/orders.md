@@ -813,11 +813,11 @@ registerOrderReturnsGraphql(storeOrderType: ReturnType<ReturnType<typeof builder
 Adds the orders' queries and mutations to the schema.
 
 ```ts
-registerOrdersGraphql(): void
+registerOrdersGraphql(): typeof StoreOrderType
 ```
 
 - **File:** `packages/core/src/modules/orders/graphql.ts:272`
-- **Returns:** Nothing.
+- **Returns:** The order's type, for the modules that add to it (card payments, P5-05).
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
@@ -875,7 +875,7 @@ requireOrdersAccess(client: DatabaseClient, userId: string, storeId: string, req
 - **Returns:** The store's tenant context (person, account, store).
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (an archived store).
 - **Calls:** [`orders.resolveOrderAreaScope`](orders.md#resolveorderareascope)
-- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage)
+- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
 - **See:** `resolveOrderAreaScope` — the check, with the area.
 
 ### `resolveOrderAreaScope`

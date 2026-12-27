@@ -13,6 +13,7 @@ import { hasAccess } from '@zkzok/core/permissions/catalog';
 import { I18nScope, useI18n } from '@zkzok/i18n/react';
 import {
   Alert,
+  Badge,
   Button,
   Card,
   CardContent,
@@ -166,8 +167,75 @@ function OrderPaymentCard({ order }: { readonly order: StoreOrderRecord }): Reac
             </div>
           )}
         </dl>
+        {order.paymentAttempts.length > 0 && <OrderPaymentAttempts order={order} />}
       </CardContent>
     </Card>
+  );
+}
+
+/** Each card payment attempt's badge (P5-05). */
+const ATTEMPT_STATUS_VARIANTS = {
+  pending: 'warning',
+  requiresAction: 'info',
+  succeeded: 'success',
+  failed: 'destructive',
+  canceled: 'secondary',
+} as const;
+
+/**
+ * A card order's payment attempts through its app (P5-05): each try, its state, and why the
+ * last card did not go through, in the provider's words.
+ *
+ * @param props - The order.
+ * @param props.order - Its attempts.
+ * @returns The list.
+ */
+function OrderPaymentAttempts({ order }: { readonly order: StoreOrderRecord }): React.JSX.Element {
+  const { t, locale } = useI18n<OrdersCatalog>();
+  return (
+    <section
+      className="mt-4 grid gap-2 border-t border-border pt-4"
+      aria-labelledby="payment-attempts"
+    >
+      <h3 id="payment-attempts" className="text-label-default">
+        {t('orders.attempts.title')}
+      </h3>
+      <ul className="grid gap-2">
+        {order.paymentAttempts.map((attempt) => (
+          <li
+            key={attempt.attempt}
+            className="flex flex-wrap items-center justify-between gap-2 text-body-default"
+          >
+            <span className="grid gap-0.5">
+              <span>
+                {t('orders.attempts.row', {
+                  number: String(attempt.attempt),
+                  app: attempt.appName,
+                })}
+              </span>
+              <span className="text-body-small text-muted-foreground">
+                {[
+                  formatOrderTime(locale, attempt.createdAt),
+                  attempt.failureCode
+                    ? t('orders.attempts.reason', { code: attempt.failureCode })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="tabular-nums">
+                {formatOrderMoney(locale, attempt.amount, attempt.currency)}
+              </span>
+              <Badge variant={ATTEMPT_STATUS_VARIANTS[attempt.status]}>
+                {t(`orders.attempts.status.${attempt.status}`)}
+              </Badge>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

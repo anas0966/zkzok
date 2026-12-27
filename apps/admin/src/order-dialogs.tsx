@@ -28,6 +28,9 @@ import type { RefundInput, ReturnInput } from './returns-api.ts';
 /** The longest return or refund reason (as the API). */
 const MAX_REASON = 500;
 
+/** How a refund goes back: to the card through its app (card orders only), or by hand. */
+type RefundMethodChoice = RefundInput['method'];
+
 /** What both dialogs take: the order, whether it opens, and how it saves. */
 interface OrderDialogProps<Input> {
   readonly order: StoreOrderRecord;
@@ -186,7 +189,12 @@ export function RefundDialog({
     ),
   );
   const [includeShipping, setIncludeShipping] = useState(false);
-  const [method, setMethod] = useState<'bank_transfer' | 'cash'>('bank_transfer');
+  // A card order's money goes back to its card through the payment app (P5-05, 58).
+  const methods: readonly RefundMethodChoice[] =
+    order.paymentMethod === 'card'
+      ? ['original_payment', 'bank_transfer', 'cash']
+      : ['bank_transfer', 'cash'];
+  const [method, setMethod] = useState<RefundMethodChoice>(methods[0] ?? 'bank_transfer');
   const [reason, setReason] = useState(linked?.reason ?? '');
   const [typed, setTyped] = useState('');
   const formatMoney = (amount: number) => formatOrderMoney(locale, amount, order.currency);
@@ -305,11 +313,11 @@ export function RefundDialog({
             <RadioGroup
               value={method}
               onValueChange={(next) => {
-                setMethod(next === 'cash' ? 'cash' : 'bank_transfer');
+                setMethod(methods.find((choice) => choice === next) ?? 'bank_transfer');
               }}
-              className="grid gap-2 sm:grid-cols-2"
+              className={`grid gap-2 ${methods.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}
             >
-              {(['bank_transfer', 'cash'] as const).map((choice) => (
+              {methods.map((choice) => (
                 <div key={choice} className="rounded-md border border-border p-3">
                   <Radio value={choice} label={t(`refund.method.${choice}`)} />
                   <p className="ms-6 text-body-small text-muted-foreground">

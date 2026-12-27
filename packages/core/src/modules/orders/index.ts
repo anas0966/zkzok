@@ -13,6 +13,7 @@ export {
   findStoreOrder,
   listStoreOrders,
   markOrderPaid,
+  requireOrdersAccess,
   startOrderExpiryChecker,
   type OrderListItem,
   type OrderListPage,

@@ -772,6 +772,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.AppIcon",
+      "name": "AppIcon",
+      "module": "admin",
+      "file": "apps/admin/src/apps-page.tsx",
+      "line": 170,
+      "signature": "({ name }: { readonly name: string }): React.JSX.Element",
+      "summary": "An app's icon: its first letter (the design's mark, in the design system's colours).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The app's name."
+        },
+        {
+          "name": "props.name",
+          "description": "The name."
+        }
+      ],
+      "returns": "The icon.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.AppPage",
       "name": "AppPage",
       "module": "admin",
@@ -917,7 +941,7 @@
       "name": "BankDetailsDialog",
       "module": "admin",
       "file": "apps/admin/src/payments-page.tsx",
-      "line": 324,
+      "line": 326,
       "signature": "({ storeId, settings, enable, onClose, }: { readonly storeId: string; readonly settings: PaymentSettingsRecord; readonly enable: boolean; readonly onClose: () => void; }): React.JSX.Element",
       "summary": "The bank transfer details dialog: bank, holder, IBAN (written only), CliQ alias and the cancel window. Saving with `enable` turns bank transfer on too.",
       "params": [
@@ -1710,7 +1734,7 @@
       "name": "buildStoreOrderQueryKey",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 87,
+      "line": 88,
       "signature": "(storeId: string, orderId: string): unknown[]",
       "summary": "The query key of one order.",
       "params": [
@@ -2344,7 +2368,7 @@
       "name": "convertBankDetailsToInput",
       "module": "admin",
       "file": "apps/admin/src/payments-page.tsx",
-      "line": 67,
+      "line": 68,
       "signature": "(form: BankDetailsForm, enabled: boolean): NonNullable<PaymentSettingsInput['bankTransfer']>",
       "summary": "Turns the bank details form into the save's bank transfer part: an empty IBAN keeps the saved one, an empty alias removes it.",
       "params": [
@@ -3738,7 +3762,7 @@
       "name": "describeRefundable",
       "module": "admin",
       "file": "apps/admin/src/order-dialogs.tsx",
-      "line": 146,
+      "line": 149,
       "signature": "(order: StoreOrderRecord): {\n  amount: number;\n  units: ReadonlyMap<string, number>;\n  shippingRefunded: boolean;\n}",
       "summary": "What is left to refund on an order: the amount (less refunds done or awaiting), each line's units, and whether the shipping was paid back already.",
       "params": [
@@ -3762,7 +3786,7 @@
       "name": "describeRefundToast",
       "module": "admin",
       "file": "apps/admin/src/order-page.tsx",
-      "line": 79,
+      "line": 80,
       "signature": "(changed: StoreOrderRecord, t: ReturnType<typeof useI18n<OrdersCatalog>>['t'], locale: ReturnType<typeof useI18n<OrdersCatalog>>['locale']): string",
       "summary": "The toast after a refund is recorded: done, or sent for approval.",
       "params": [
@@ -6793,7 +6817,7 @@
       "name": "OrderPage",
       "module": "admin",
       "file": "apps/admin/src/order-page.tsx",
-      "line": 107,
+      "line": 108,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 17 with the orders' messages.",
       "params": [],
@@ -7111,11 +7135,35 @@
       "calledBy": []
     },
     {
+      "id": "admin.PaymentAppCards",
+      "name": "PaymentAppCards",
+      "module": "admin",
+      "file": "apps/admin/src/payment-apps.tsx",
+      "line": 41,
+      "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
+      "summary": "The payment app cards (40).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The cards, in the App Store's order.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.PaymentsPage",
       "name": "PaymentsPage",
       "module": "admin",
       "file": "apps/admin/src/payments-page.tsx",
-      "line": 104,
+      "line": 105,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 40 with its messages.",
       "params": [],
@@ -7343,6 +7391,34 @@
         }
       ],
       "returns": "The page, when past the first.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readAppText",
+      "name": "readAppText",
+      "module": "admin",
+      "file": "apps/admin/src/apps-page.tsx",
+      "line": 108,
+      "signature": "(t: ReturnType<typeof useI18n<AppsCatalog>>['t'], appId: string, part: 'summary' | 'about'): string",
+      "summary": "Reads an app's text: the catalog's ids have their texts in the section's messages (checked by the admin's tests for every app).",
+      "params": [
+        {
+          "name": "t",
+          "description": "The section's translator."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        },
+        {
+          "name": "part",
+          "description": "`summary` or `about`."
+        }
+      ],
+      "returns": "The text.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -7839,7 +7915,7 @@
       "name": "readOrderIdParam",
       "module": "admin",
       "file": "apps/admin/src/order-page.tsx",
-      "line": 97,
+      "line": 98,
       "signature": "(params: unknown): string",
       "summary": "Reads the order's id from the address.",
       "params": [
@@ -7953,6 +8029,26 @@
       "calls": [
         "catalog.isCollectionVisible"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readPaymentAppState",
+      "name": "readPaymentAppState",
+      "module": "admin",
+      "file": "apps/admin/src/payment-apps.tsx",
+      "line": 22,
+      "signature": "(entry: StoreAppEntry): 'active' | 'approval' | 'notInstalled'",
+      "summary": "Tells an installed payment app's state: active, or waiting for its owner's approval of what it asks now.",
+      "params": [
+        {
+          "name": "entry",
+          "description": "The app and its installation."
+        }
+      ],
+      "returns": "`active`, `approval` or `notInstalled`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -8389,7 +8485,7 @@
       "name": "RefundDialog",
       "module": "admin",
       "file": "apps/admin/src/order-dialogs.tsx",
-      "line": 169,
+      "line": 172,
       "signature": "({ order, returnId, open, pending, onClose, onSubmit, }: OrderDialogProps<RefundInput> & { readonly returnId?: string }): React.JSX.Element",
       "summary": "The refund dialog (58): units per line, the shipping, how it is paid back, the reason, and the amount (figured, or typed lower).",
       "params": [
@@ -9383,7 +9479,7 @@
       "name": "requestStoreOrder",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 99,
+      "line": 100,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Reads an order with its lines and timeline (17).",
       "params": [
@@ -9749,7 +9845,7 @@
       "name": "ReturnDialog",
       "module": "admin",
       "file": "apps/admin/src/order-dialogs.tsx",
-      "line": 60,
+      "line": 63,
       "signature": "({ order, open, pending, onClose, onSubmit, }: OrderDialogProps<ReturnInput>): React.JSX.Element",
       "summary": "The dialog to record a return: each shipped line's units coming back, and why.",
       "params": [
@@ -11929,7 +12025,7 @@
       "name": "submitOrderCancellation",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 145,
+      "line": 146,
       "signature": "(storeId: string, orderId: string, reason: string): Promise<StoreOrderRecord>",
       "summary": "Cancels an order with a reason.",
       "params": [
@@ -11961,7 +12057,7 @@
       "name": "submitOrderConfirmation",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 129,
+      "line": 130,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Confirms a cash-on-delivery order by hand.",
       "params": [
@@ -12021,7 +12117,7 @@
       "name": "submitOrderNote",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 162,
+      "line": 163,
       "signature": "(storeId: string, orderId: string, note: string): Promise<StoreOrderRecord>",
       "summary": "Writes a team note on an order.",
       "params": [
@@ -12089,7 +12185,7 @@
       "name": "submitOrderPayment",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 114,
+      "line": 115,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Marks a bank-transfer order paid.",
       "params": [
@@ -20921,7 +21017,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 55,
+      "line": 56,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -20948,6 +21044,7 @@
         "messages.registerMessagesGraphql",
         "online-store.registerOnlineStoreGraphql",
         "orders.registerOrdersGraphql",
+        "payments.registerPaymentsGraphql",
         "permissions.registerPermissionGraphql",
         "shipping.registerShippingGraphql",
         "stores.registerStoreGraphql",
@@ -21478,6 +21575,7 @@
         "online-store.registerStoreSettingsGraphql",
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
+        "payments.registerPaymentsGraphql",
         "shipping.registerShippingGraphql",
         "verification.registerVerificationGraphql"
       ]
@@ -23504,6 +23602,7 @@
         "orders.runLockedOrderChange",
         "payments.handlePaymentWebhook",
         "payments.isStoreTakingCards",
+        "payments.listOrderPaymentAttempts",
         "payments.readOrderPaymentState",
         "payments.startOrderPayment",
         "permissions.checkRoleGrantable",
@@ -37438,10 +37537,10 @@
       "module": "orders",
       "file": "packages/core/src/modules/orders/graphql.ts",
       "line": 272,
-      "signature": "(): void",
+      "signature": "(): typeof StoreOrderType",
       "summary": "Adds the orders' queries and mutations to the schema.",
       "params": [],
-      "returns": "Nothing.",
+      "returns": "The order's type, for the modules that add to it (card payments, P5-05).",
       "throws": [],
       "see": [],
       "calls": [
@@ -37598,7 +37697,8 @@
         "orders.listStoreReturns",
         "orders.markFulfillmentDelivered",
         "orders.markOrderPaid",
-        "orders.readStoreOrderUsage"
+        "orders.readStoreOrderUsage",
+        "payments.listOrderPaymentAttempts"
       ]
     },
     {
@@ -37841,7 +37941,7 @@
       "name": "createPaymentConsumers",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 418,
+      "line": 471,
       "signature": "(deps: PaymentDependencies): OutboxConsumer[]",
       "summary": "The payments module's event consumer: refunds the orders send to the payment app (`order.refundSubmitted`), and payments that came after their order ended (`payment.refundDue`).",
       "params": [
@@ -37950,7 +38050,7 @@
       "name": "handlePaymentWebhook",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 267,
+      "line": 320,
       "signature": "(deps: PaymentDependencies, appId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate' | 'ignored'>",
       "summary": "Handles a payment app's webhook: checks its signature and time, handles each event once, then reads the payment or refund from the provider and applies that.",
       "params": [
@@ -37993,7 +38093,7 @@
       "name": "isStoreTakingCards",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 88,
+      "line": 102,
       "signature": "(deps: PaymentDependencies, storeId: string): Promise<boolean>",
       "summary": "Tells whether a store takes cards now: verified, with a payment app whose provider is reachable (the checkout's `isCardPaymentReady`).",
       "params": [
@@ -38022,11 +38122,55 @@
       ]
     },
     {
+      "id": "payments.listOrderPaymentAttempts",
+      "name": "listOrderPaymentAttempts",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/service.ts",
+      "line": 238,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<OrderPaymentAttempt[]>",
+      "summary": "Lists a card order's payment attempts for the admin's order page, oldest first; a member who sees the store's orders sees them.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        }
+      ],
+      "returns": "Its attempts (none for an order not paid by card).",
+      "throws": [
+        "OrderError `FORBIDDEN` without orders: view."
+      ],
+      "see": [
+        {
+          "target": "findStoreOrder",
+          "reason": "the order itself."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "orders.requireOrdersAccess"
+      ],
+      "calledBy": [
+        "payments.registerPaymentsGraphql"
+      ]
+    },
+    {
       "id": "payments.readOrderPaymentState",
       "name": "readOrderPaymentState",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 186,
+      "line": 200,
       "signature": "(database: DatabaseClient, storeId: string, orderId: string): Promise<OrderPaymentState>",
       "summary": "Reads an order's card payment for the checkout page: what the server knows, never what the browser says.",
       "params": [
@@ -38057,11 +38201,41 @@
       ]
     },
     {
+      "id": "payments.registerPaymentsGraphql",
+      "name": "registerPaymentsGraphql",
+      "module": "payments",
+      "file": "packages/core/src/modules/payments/graphql.ts",
+      "line": 43,
+      "signature": "(storeOrderType: ReturnType<ReturnType<typeof builder.objectRef<StoreOrder>>['implement']>): void",
+      "summary": "Adds a card order's payment attempts to the admin's order.",
+      "params": [
+        {
+          "name": "storeOrderType",
+          "description": "The orders module's order type."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listOrderPaymentAttempts",
+          "reason": "the read."
+        }
+      ],
+      "calls": [
+        "core.requireViewer",
+        "payments.listOrderPaymentAttempts"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
       "id": "payments.startOrderPayment",
       "name": "startOrderPayment",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 112,
+      "line": 126,
       "signature": "(deps: PaymentDependencies, storeId: string, orderId: string, returnUrl: string, canRunFields: boolean): Promise<PaymentEntry>",
       "summary": "Starts (or resumes) a card order's payment: the amount comes from the saved order; an attempt still open is resumed with its key, a failed one is followed by a new attempt.",
       "params": [
@@ -49162,6 +49336,7 @@
       "messages",
       "online-store",
       "orders",
+      "payments",
       "permissions",
       "shipping",
       "stores",
@@ -49274,6 +49449,7 @@
     ],
     "payments": [
       "app-sdk",
+      "core",
       "db",
       "orders"
     ],

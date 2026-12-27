@@ -267,9 +267,9 @@ const StoreOrderUsageType = builder.objectRef<StoreOrderUsage>('StoreOrderUsage'
 /**
  * Adds the orders' queries and mutations to the schema.
  *
- * @returns Nothing.
+ * @returns The order's type, for the modules that add to it (card payments, P5-05).
  */
-export function registerOrdersGraphql(): void {
+export function registerOrdersGraphql(): typeof StoreOrderType {
   const readScope = requireStoreArea('orders', 'view');
   const writeScope = requireStoreArea('orders', 'edit');
   registerOrderReturnsGraphql(StoreOrderType);
@@ -473,4 +473,5 @@ export function registerOrdersGraphql(): void {
       },
     }),
   }));
+  return StoreOrderType;
 }

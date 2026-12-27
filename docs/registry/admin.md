@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-540 functions · calls into: catalog, i18n, identity, orders, permissions, stores, ui
+544 functions · calls into: catalog, i18n, identity, orders, permissions, stores, ui
 
 ### `AbandonedCheckoutsPage`
 
@@ -203,6 +203,21 @@ ApiStatusBadge(): React.JSX.Element
 - **Called by:** —
 - **See:** `fetchApiHealth` — the check.
 
+### `AppIcon`
+
+An app's icon: its first letter (the design's mark, in the design system's colours).
+
+```ts
+AppIcon({ name }: { readonly name: string }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/apps-page.tsx:170`
+- **Param `props`:** The app's name.
+- **Param `props.name`:** The name.
+- **Returns:** The icon.
+- **Calls:** —
+- **Called by:** —
+
 ### `AppPage`
 
 An app's page with its install dialog (25).
@@ -308,7 +323,7 @@ The bank transfer details dialog: bank, holder, IBAN (written only), CliQ alias 
 BankDetailsDialog({ storeId, settings, enable, onClose, }: { readonly storeId: string; readonly settings: PaymentSettingsRecord; readonly enable: boolean; readonly onClose: () => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/payments-page.tsx:324`
+- **File:** `apps/admin/src/payments-page.tsx:326`
 - **Param `props`:** The store, its settings, whether the save turns it on, and closing.
 - **Param `props.storeId`:** The store.
 - **Param `props.settings`:** The saved settings.
@@ -751,7 +766,7 @@ The query key of one order.
 buildStoreOrderQueryKey(storeId: string, orderId: string): unknown[]
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:87`
+- **File:** `apps/admin/src/orders-api.ts:88`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The key.
@@ -1143,7 +1158,7 @@ Turns the bank details form into the save's bank transfer part: an empty IBAN ke
 convertBankDetailsToInput(form: BankDetailsForm, enabled: boolean): NonNullable<PaymentSettingsInput['bankTransfer']>
 ```
 
-- **File:** `apps/admin/src/payments-page.tsx:67`
+- **File:** `apps/admin/src/payments-page.tsx:68`
 - **Param `form`:** The form.
 - **Param `enabled`:** Whether bank transfer is to be on after the save.
 - **Returns:** The input's `bankTransfer`.
@@ -1943,7 +1958,7 @@ describeRefundable(order: StoreOrderRecord): {
 }
 ```
 
-- **File:** `apps/admin/src/order-dialogs.tsx:146`
+- **File:** `apps/admin/src/order-dialogs.tsx:149`
 - **Param `order`:** The order.
 - **Returns:** What is left.
 - **Calls:** [`orders.sumOrderLineUnits`](orders.md#sumorderlineunits)
@@ -1957,7 +1972,7 @@ The toast after a refund is recorded: done, or sent for approval.
 describeRefundToast(changed: StoreOrderRecord, t: ReturnType<typeof useI18n<OrdersCatalog>>['t'], locale: ReturnType<typeof useI18n<OrdersCatalog>>['locale']): string
 ```
 
-- **File:** `apps/admin/src/order-page.tsx:79`
+- **File:** `apps/admin/src/order-page.tsx:80`
 - **Param `changed`:** The order after it.
 - **Param `t`:** The messages.
 - **Param `locale`:** The language, for the amount.
@@ -3730,7 +3745,7 @@ Screen 17 with the orders' messages.
 OrderPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-page.tsx:107`
+- **File:** `apps/admin/src/order-page.tsx:108`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -3902,6 +3917,21 @@ PasswordRules({ password }: { readonly password: string }): React.JSX.Element
 - **Called by:** —
 - **See:** `findPasswordPolicyProblems` — the same rules the server enforces.
 
+### `PaymentAppCards`
+
+The payment app cards (40).
+
+```ts
+PaymentAppCards({ storeId }: { readonly storeId: string }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/payment-apps.tsx:41`
+- **Param `props`:** The store.
+- **Param `props.storeId`:** The store.
+- **Returns:** The cards, in the App Store's order.
+- **Calls:** —
+- **Called by:** —
+
 ### `PaymentsPage`
 
 Screen 40 with its messages.
@@ -3910,7 +3940,7 @@ Screen 40 with its messages.
 PaymentsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/payments-page.tsx:104`
+- **File:** `apps/admin/src/payments-page.tsx:105`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -4064,6 +4094,22 @@ readAbandonedSearch(search: unknown): { readonly page?: number }
 - **File:** `apps/admin/src/search.ts:197`
 - **Param `search`:** The address's query values.
 - **Returns:** The page, when past the first.
+- **Calls:** —
+- **Called by:** —
+
+### `readAppText`
+
+Reads an app's text: the catalog's ids have their texts in the section's messages (checked by the admin's tests for every app).
+
+```ts
+readAppText(t: ReturnType<typeof useI18n<AppsCatalog>>['t'], appId: string, part: 'summary' | 'about'): string
+```
+
+- **File:** `apps/admin/src/apps-page.tsx:108`
+- **Param `t`:** The section's translator.
+- **Param `appId`:** The app.
+- **Param `part`:** `summary` or `about`.
+- **Returns:** The text.
 - **Calls:** —
 - **Called by:** —
 
@@ -4388,7 +4434,7 @@ Reads the order's id from the address.
 readOrderIdParam(params: unknown): string
 ```
 
-- **File:** `apps/admin/src/order-page.tsx:97`
+- **File:** `apps/admin/src/order-page.tsx:98`
 - **Param `params`:** The route's parameters.
 - **Returns:** The order's id, or `''`.
 - **Calls:** —
@@ -4452,6 +4498,20 @@ readPageVisibility(page: Pick<ContentPageRecord, 'published' | 'publishAt'>): Pa
 - **Calls:** [`catalog.isCollectionVisible`](catalog.md#iscollectionvisible)
 - **Called by:** —
 - **See:** `isCollectionVisible` — the same rule as collections.
+
+### `readPaymentAppState`
+
+Tells an installed payment app's state: active, or waiting for its owner's approval of what it asks now.
+
+```ts
+readPaymentAppState(entry: StoreAppEntry): 'active' | 'approval' | 'notInstalled'
+```
+
+- **File:** `apps/admin/src/payment-apps.tsx:22`
+- **Param `entry`:** The app and its installation.
+- **Returns:** `active`, `approval` or `notInstalled`.
+- **Calls:** —
+- **Called by:** —
 
 ### `readProductListSearch`
 
@@ -4732,7 +4792,7 @@ The refund dialog (58): units per line, the shipping, how it is paid back, the r
 RefundDialog({ order, returnId, open, pending, onClose, onSubmit, }: OrderDialogProps<RefundInput> & { readonly returnId?: string }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-dialogs.tsx:169`
+- **File:** `apps/admin/src/order-dialogs.tsx:172`
 - **Param `props`:** The order, the return it refunds if any, its state and the save.
 - **Param `props.returnId`:** The return it pays back, with its units filled in.
 - **Returns:** The dialog.
@@ -5225,7 +5285,7 @@ Reads an order with its lines and timeline (17).
 requestStoreOrder(storeId: string, orderId: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:99`
+- **File:** `apps/admin/src/orders-api.ts:100`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -5446,7 +5506,7 @@ The dialog to record a return: each shipped line's units coming back, and why.
 ReturnDialog({ order, open, pending, onClose, onSubmit, }: OrderDialogProps<ReturnInput>): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-dialogs.tsx:60`
+- **File:** `apps/admin/src/order-dialogs.tsx:63`
 - **Param `props`:** The order, its state and the save.
 - **Returns:** The dialog.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
@@ -6677,7 +6737,7 @@ Cancels an order with a reason.
 submitOrderCancellation(storeId: string, orderId: string, reason: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:145`
+- **File:** `apps/admin/src/orders-api.ts:146`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Param `reason`:** Why (may be empty).
@@ -6694,7 +6754,7 @@ Confirms a cash-on-delivery order by hand.
 submitOrderConfirmation(storeId: string, orderId: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:129`
+- **File:** `apps/admin/src/orders-api.ts:130`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -6727,7 +6787,7 @@ Writes a team note on an order.
 submitOrderNote(storeId: string, orderId: string, note: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:162`
+- **File:** `apps/admin/src/orders-api.ts:163`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Param `note`:** The note.
@@ -6762,7 +6822,7 @@ Marks a bank-transfer order paid.
 submitOrderPayment(storeId: string, orderId: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:114`
+- **File:** `apps/admin/src/orders-api.ts:115`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.

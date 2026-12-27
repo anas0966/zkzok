@@ -108,5 +108,10 @@
   "apps.app.smsa.summary": "Saudi deliveries with labels, tracking and cash on delivery.",
   "apps.app.smsa.about": "SMSA rates at checkout, labels and tracking from the fulfil page, and cash-on-delivery collections reported per order.",
   "apps.app.dhl.summary": "International express with labels and tracking.",
-  "apps.app.dhl.about": "DHL Express rates for international orders, a label with its customs details when you fulfil, and tracking for your customers."
+  "apps.app.dhl.about": "DHL Express rates for international orders, a label with its customs details when you fulfil, and tracking for your customers.",
+  "apps.payments.state.active": "Active",
+  "apps.payments.state.approval": "Needs approval",
+  "apps.payments.state.notInstalled": "Not installed",
+  "apps.payments.install": "Install app",
+  "apps.payments.manage": "Manage"
 }

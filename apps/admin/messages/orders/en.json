@@ -294,5 +294,14 @@
   "refund.method.original_payment": "Original payment (card)",
   "refundStatus.processing": "Processing",
   "refundStatus.failed": "Failed",
-  "orders.event.switchedToCod": "The shopper chose cash on delivery after the card"
+  "orders.event.switchedToCod": "The shopper chose cash on delivery after the card",
+  "orders.attempts.title": "Card payments",
+  "orders.attempts.row": "Attempt {number} · {app}",
+  "orders.attempts.reason": "Provider's reason: {code}",
+  "orders.attempts.status.pending": "Waiting for a card",
+  "orders.attempts.status.requiresAction": "Bank check",
+  "orders.attempts.status.succeeded": "Paid",
+  "orders.attempts.status.failed": "Failed",
+  "orders.attempts.status.canceled": "Cancelled",
+  "refund.method.original_paymentBody": "Back to the customer's card through the payment app. Shows as processing until the app confirms."
 }

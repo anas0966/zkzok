@@ -33,6 +33,7 @@ const STORE_ORDER_FIELDS = parseGraphql(`
       lines { orderLineId quantity }
     }
     events { id kind actorType actorName note createdAt }
+    paymentAttempts { attempt appName status failureCode amount currency createdAt }
   }
 `);
 
