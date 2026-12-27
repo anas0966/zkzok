@@ -233,11 +233,13 @@ export function answerCatalogGraphql(
       store: store
         ? {
             ...store,
-            permissions: ['products', 'settings', 'orders', 'refunds', 'customers'].map((area) => ({
-              area,
-              level: fakeCatalog.level,
-              export: area === 'products' && fakeCatalog.canExport,
-            })),
+            permissions: ['products', 'settings', 'orders', 'refunds', 'customers', 'payouts'].map(
+              (area) => ({
+                area,
+                level: fakeCatalog.level,
+                export: area === 'products' && fakeCatalog.canExport,
+              }),
+            ),
           }
         : null,
     });

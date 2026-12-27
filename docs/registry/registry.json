@@ -941,7 +941,7 @@
       "name": "BankDetailsDialog",
       "module": "admin",
       "file": "apps/admin/src/payments-page.tsx",
-      "line": 326,
+      "line": 347,
       "signature": "({ storeId, settings, enable, onClose, }: { readonly storeId: string; readonly settings: PaymentSettingsRecord; readonly enable: boolean; readonly onClose: () => void; }): React.JSX.Element",
       "summary": "The bank transfer details dialog: bank, holder, IBAN (written only), CliQ alias and the cancel window. Saving with `enable` turns bank transfer on too.",
       "params": [
@@ -1776,6 +1776,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildStorePayoutsQueryKey",
+      "name": "buildStorePayoutsQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/payouts-api.ts",
+      "line": 48,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the store's payouts reads.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildStoreReturnsQueryKey",
       "name": "buildStoreReturnsQueryKey",
       "module": "admin",
@@ -1813,6 +1833,26 @@
       "line": 58,
       "signature": "(storeId: string): unknown[]",
       "summary": "The query key of a store's taxes.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.buildUnpaidTransfersQueryKey",
+      "name": "buildUnpaidTransfersQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/payouts-api.ts",
+      "line": 69,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the bank transfers waiting.",
       "params": [
         {
           "name": "storeId",
@@ -2153,7 +2193,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 376,
+      "line": 380,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -3103,7 +3143,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 724,
+      "line": 730,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -5256,6 +5296,36 @@
       ]
     },
     {
+      "id": "admin.formatProviderAmount",
+      "name": "formatProviderAmount",
+      "module": "admin",
+      "file": "apps/admin/src/payouts-page.tsx",
+      "line": 87,
+      "signature": "(locale: SupportedLocale, amount: number, currency: string): string",
+      "summary": "Formats an amount in a currency's minor unit, whatever the currency (providers may hold currencies the store does not sell in).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "amount",
+          "description": "In minor units."
+        },
+        {
+          "name": "currency",
+          "description": "The ISO currency."
+        }
+      ],
+      "returns": "The amount, e.g. `JOD 52.000`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatCurrency"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.formatReturnNumber",
       "name": "formatReturnNumber",
       "module": "admin",
@@ -5741,6 +5811,26 @@
         }
       ],
       "returns": "The fields it may choose.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.listOpenDisputes",
+      "name": "listOpenDisputes",
+      "module": "admin",
+      "file": "apps/admin/src/payouts-page.tsx",
+      "line": 117,
+      "signature": "(apps: readonly PaymentAppPayoutsRecord[]): AppDispute[]",
+      "summary": "Lists the disputes still open (a response due, or under review), the nearest deadline first.",
+      "params": [
+        {
+          "name": "apps",
+          "description": "The connected apps."
+        }
+      ],
+      "returns": "The open disputes with their app.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -7234,6 +7324,21 @@
       "line": 105,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 40 with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.PayoutsPage",
+      "name": "PayoutsPage",
+      "module": "admin",
+      "file": "apps/admin/src/payouts-page.tsx",
+      "line": 128,
+      "signature": "(): React.JSX.Element",
+      "summary": "The payouts page (70).",
       "params": [],
       "returns": "The page.",
       "throws": [],
@@ -9075,6 +9180,7 @@
         "admin.requestStoreOrder",
         "admin.requestStoreOrderUsage",
         "admin.requestStoreOrders",
+        "admin.requestStorePayouts",
         "admin.requestStorePreferences",
         "admin.requestStoreReturn",
         "admin.requestStoreReturns",
@@ -9082,6 +9188,7 @@
         "admin.requestStoreVerification",
         "admin.requestThemeDraft",
         "admin.requestThemeVersions",
+        "admin.requestUnpaidTransfers",
         "admin.requestVerificationSubmission",
         "admin.resendTeamInvitation",
         "admin.restoreAccountStore",
@@ -9708,6 +9815,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestStorePayouts",
+      "name": "requestStorePayouts",
+      "module": "admin",
+      "file": "apps/admin/src/payouts-api.ts",
+      "line": 59,
+      "signature": "(storeId: string): Promise<PaymentAppPayoutsRecord[]>",
+      "summary": "Reads each connected payment app's balance, payouts and disputes (70).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The apps, in the order they were connected.",
+      "throws": [
+        "GraphqlRequestError `FORBIDDEN` without payouts: view."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestStorePreferences",
       "name": "requestStorePreferences",
       "module": "admin",
@@ -9869,6 +10000,30 @@
       ],
       "returns": "The versions.",
       "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestUnpaidTransfers",
+      "name": "requestUnpaidTransfers",
+      "module": "admin",
+      "file": "apps/admin/src/payouts-api.ts",
+      "line": 80,
+      "signature": "(storeId: string): Promise<UnpaidOrderTotalRecord[]>",
+      "summary": "Reads the bank transfers waiting for the merchant's check, per currency (70).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "One total per currency.",
+      "throws": [
+        "GraphqlRequestError `FORBIDDEN` without orders: view."
+      ],
       "see": [],
       "calls": [
         "admin.requestGraphql"
@@ -26692,6 +26847,7 @@
         "i18n.formatNumber"
       ],
       "calledBy": [
+        "admin.formatProviderAmount",
         "i18n.I18nProvider"
       ]
     },

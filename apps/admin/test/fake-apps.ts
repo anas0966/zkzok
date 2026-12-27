@@ -71,7 +71,20 @@ export const fakeApps: {
   connections: FakePaymentConnection[];
   /** Every key set sent to connect, as sent. */
   connects: Record<string, string>[];
-} = { installations: [], installs: [], removals: [], approvals: [], connections: [], connects: [] };
+  /** The payouts page's reads per connected app (P5-07). */
+  payouts: Record<string, unknown>[];
+  /** The bank transfers waiting, per currency. */
+  unpaidTransfers: { currency: string; count: number; amount: number }[];
+} = {
+  installations: [],
+  installs: [],
+  removals: [],
+  approvals: [],
+  connections: [],
+  connects: [],
+  payouts: [],
+  unpaidTransfers: [],
+};
 
 /**
  * Resets the fake: nothing installed.
@@ -83,6 +96,8 @@ export function resetFakeApps(): void {
   fakeApps.approvals = [];
   fakeApps.connections = [];
   fakeApps.connects = [];
+  fakeApps.payouts = [];
+  fakeApps.unpaidTransfers = [];
 }
 
 /**
@@ -124,6 +139,12 @@ function answerPaymentConnectionsGraphql(
 ): Response | null {
   const appId = typeof variables['appId'] === 'string' ? variables['appId'] : '';
   const connection = () => fakeApps.connections.find((item) => item.appId === appId);
+  if (query.includes('query StorePayouts')) {
+    return buildGraphqlReply({ storePayouts: fakeApps.payouts });
+  }
+  if (query.includes('query UnpaidOrderTotals')) {
+    return buildGraphqlReply({ unpaidOrderTotals: fakeApps.unpaidTransfers });
+  }
   if (query.includes('query PaymentAppConnections')) {
     return buildGraphqlReply({ paymentAppConnections: fakeApps.connections });
   }

@@ -234,6 +234,27 @@ function PaymentSettingsScreen(): React.JSX.Element {
         </CardContent>
       </Card>
       <PaymentAppCards storeId={storeId} currency={store.data.defaultCurrency ?? ''} />
+      {hasAccess(
+        store.data.permissions.find((row) => row.area === 'payouts'),
+        'view',
+      ) && (
+        <Card>
+          <CardContent className="flex flex-wrap items-center gap-4 pt-5">
+            <Icon name="dollar" size={20} className="shrink-0" />
+            <div className="grid min-w-0 flex-1 gap-1">
+              <span className="text-body-semibold">{t('sales.payments.payouts.title')}</span>
+              <span className="text-body-small text-muted-foreground">
+                {t('sales.payments.payouts.description')}
+              </span>
+            </div>
+            <Button asChild variant="outline">
+              <Link to="/s/$storeId/payouts" params={{ storeId }}>
+                {t('sales.payments.payouts.open')}
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardContent className="flex items-start gap-3 pt-5">
           <Icon name="shield" size={20} className="mt-0.5 shrink-0" />

@@ -3,8 +3,9 @@
 // Stripe (simulated); settings · payments (40) shows it not connected; the owner connects it
 // with test keys on its page (25b), a key of the other mode refused first; a shopper pays a
 // card order on the app's page; its page shows the attempt, and a refund to the original
-// payment (58) is processing until the app confirms it, then refunded; disconnecting takes the
-// keys away. In both languages, on a phone and a computer.
+// payment (58) is processing until the app confirms it, then refunded; the payouts page (70)
+// reads the app's balance and payouts; disconnecting takes the keys away. In both languages,
+// on a phone and a computer.
 import { expect, test } from '@playwright/test';
 import { markTestStoreVerified } from '@zkzok/core/testing/verification';
 import { closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
@@ -108,6 +109,21 @@ test('an owner takes a card payment and refunds it to the card', async ({ page }
       { timeout: 30_000 },
     )
     .toBeGreaterThan(0);
+
+  // 70: from the payouts card on 40, Stripe's balance and payouts read live (the simulator's
+  // sample figures), the couriers' card waiting for the courier apps, no dispute.
+  await page.goto(`${ADMIN_URL}/s/${storeId}/settings/payments`);
+  await page.getByRole('link', { name: text['sales.payments.payouts.open'] }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: text['sales.payouts.title'] }),
+  ).toBeVisible();
+  await expect(page.getByText(/125[.,٫]500/u).first()).toBeVisible();
+  await expect(page.getByText('Simulator Bank •••• 0000').first()).toBeVisible();
+  await expect(page.getByText(text['sales.payouts.card.codNote'], { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(text['sales.payouts.card.noDisputes'], { exact: true }),
+  ).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
 
   // Disconnecting deletes the keys: 40 shows it not connected again.
   await page.goto(`${ADMIN_URL}/s/${storeId}/apps/stripe`);

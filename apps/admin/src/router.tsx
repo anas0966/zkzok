@@ -167,6 +167,10 @@ const PaymentsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadSalesCatalog, import('./payments-page.tsx')),
   'PaymentsPage',
 );
+const PayoutsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadSalesCatalog, import('./payouts-page.tsx')),
+  'PayoutsPage',
+);
 const VerificationPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadVerificationCatalog, import('./verification-page.tsx')),
   'VerificationPage',
@@ -664,6 +668,8 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('settings/locations', StoreLocationsPage),
       // Its domains (P3-08b, screen 46).
       createStoreSectionRoute('settings/payments', PaymentsPage),
+      // Payments & payouts (70, P5-07): from the payouts card on 40 and the dispute alert.
+      createStoreSectionRoute('payouts', PayoutsPage),
       createStoreSectionRoute('settings/verification', VerificationPage),
       // The verification wizard (151–155, P5-03b), full screen.
       createStoreSectionRoute('verification/$step', VerificationWizardPage),
