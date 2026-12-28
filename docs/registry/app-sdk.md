@@ -18,7 +18,7 @@ signWebhookBody(secret: string, body: string, now: Date = new Date()): string
 - **Param `now`:** The moment of signing.
 - **Returns:** The header's value.
 - **Calls:** —
-- **Called by:** [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes)
+- **Called by:** [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes), [`api.registerShippingSimulatorRoutes`](api.md#registershippingsimulatorroutes)
 - **See:** `verifyWebhookSignature` — its check.
 
 ### `verifyWebhookSignature`

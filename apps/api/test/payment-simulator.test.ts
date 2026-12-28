@@ -30,14 +30,16 @@ const app = buildServer({
       return Promise.resolve();
     },
   },
-  paymentWebhooks: {
-    handleWebhook: async (appId, storeId, headers, body) => {
-      const { PaymentError } = await import('@zkzok/core/payments');
-      if (appId !== 'stripe' || storeId !== STORE_ID) throw new PaymentError('NOT_FOUND');
-      const event = await provider.verifyWebhook(headers, body);
-      if (!event) throw new PaymentError('INVALID_SIGNATURE');
-      handled.push(event.type);
-      return 'handled';
+  appWebhooks: {
+    payments: {
+      handleWebhook: async (appId, storeId, headers, body) => {
+        const { PaymentError } = await import('@zkzok/core/payments');
+        if (appId !== 'stripe' || storeId !== STORE_ID) throw new PaymentError('NOT_FOUND');
+        const event = await provider.verifyWebhook(headers, body);
+        if (!event) throw new PaymentError('INVALID_SIGNATURE');
+        handled.push(event.type);
+        return 'handled';
+      },
     },
   },
 });

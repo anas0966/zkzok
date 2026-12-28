@@ -132,3 +132,11 @@ export {
   type CustomerOrderPage,
   type CustomerReturnInput,
 } from './customer-orders.ts';
+export {
+  applyShipmentRemittance,
+  applyShipmentTracking,
+  readCodRemittanceOverview,
+  type CodRemittanceOverview,
+  type CodShipmentRecord,
+  type ShipmentTrackingInput,
+} from './shipments.ts';

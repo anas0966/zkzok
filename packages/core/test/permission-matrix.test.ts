@@ -94,6 +94,7 @@ const QUERY_SCOPES: Record<string, string> = {
   appConnections: 'store:settings:view',
   appSetup: 'store:settings:view',
   storePayouts: 'store:payouts:view',
+  storeCodRemittances: 'store:payouts:view',
   unpaidOrderTotals: 'store:orders:view',
   storeVerification: 'store:settings:view',
   storeTaxRegions: 'store:settings:view',

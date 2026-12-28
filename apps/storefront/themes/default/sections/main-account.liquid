@@ -229,6 +229,7 @@
             <li>
               <p><strong>{{ shipment.status | prepend: 'account.shipment.' | t }}</strong> <span class="muted">{{ shipment.date }}</span></p>
               {%- if shipment.carrier or shipment.tracking_number -%}<p class="muted">{{ shipment.carrier }}{% if shipment.tracking_number %} · <span dir="ltr">{{ shipment.tracking_number }}</span>{% endif %}</p>{%- endif -%}
+              {%- if shipment.tracking_url -%}<p><a href="{{ shipment.tracking_url }}" rel="noopener" target="_blank">{{ 'account.shipment.track' | t }}</a></p>{%- endif -%}
             </li>
             {%- endfor -%}
           </ul>

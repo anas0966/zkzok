@@ -9,9 +9,9 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | --- | --- | --- | --- |
 | [accounts](accounts.md) | 13 | 2 | [db](db.md) |
 | [admin](admin.md) | 559 | 139 | [catalog](catalog.md), [i18n](i18n.md), [identity](identity.md), [orders](orders.md), [permissions](permissions.md), [stores](stores.md), [ui](ui.md) |
-| [api](api.md) | 34 | 20 | [app-sdk](app-sdk.md), [audit](audit.md), [cart](cart.md), [config](config.md), [core](core.md), [customers](customers.md), [db](db.md), [domains](domains.md), [i18n](i18n.md), [identity](identity.md), [inventory](inventory.md), [jobs](jobs.md), [mail](mail.md), [media](media.md), [notifications](notifications.md), [online-store](online-store.md), [orders](orders.md), [payments](payments.md), [permissions](permissions.md), [platform](platform.md), [shipping](shipping.md), [team](team.md), [verification](verification.md) |
+| [api](api.md) | 35 | 21 | [app-sdk](app-sdk.md), [audit](audit.md), [cart](cart.md), [config](config.md), [core](core.md), [customers](customers.md), [db](db.md), [domains](domains.md), [i18n](i18n.md), [identity](identity.md), [inventory](inventory.md), [jobs](jobs.md), [mail](mail.md), [media](media.md), [notifications](notifications.md), [online-store](online-store.md), [orders](orders.md), [payments](payments.md), [permissions](permissions.md), [platform](platform.md), [shipping](shipping.md), [team](team.md), [verification](verification.md) |
 | [app-sdk](app-sdk.md) | 2 | 1 | — |
-| [apps](apps.md) | 19 | 5 | [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md), [verification](verification.md) |
+| [apps](apps.md) | 20 | 6 | [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md), [verification](verification.md) |
 | [audit](audit.md) | 8 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [identity](identity.md) |
 | [bundle-budget](bundle-budget.md) | 2 | 1 | — |
 | [cart](cart.md) | 34 | 5 | [checkout](checkout.md), [core](core.md), [db](db.md), [events](events.md), [online-store](online-store.md), [permissions](permissions.md), [shipping](shipping.md), [stores](stores.md) |
@@ -29,20 +29,20 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [i18n](i18n.md) | 24 | 6 | — |
 | [identity](identity.md) | 11 | 7 | [i18n](i18n.md), [mail](mail.md) |
 | [imports](imports.md) | 25 | 8 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [inventory](inventory.md), [jobs](jobs.md), [permissions](permissions.md), [stores](stores.md) |
-| [inventory](inventory.md) | 46 | 8 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
+| [inventory](inventory.md) | 47 | 8 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
 | [jobs](jobs.md) | 14 | 6 | [config](config.md), [core](core.md), [db](db.md), [permissions](permissions.md) |
 | [mail](mail.md) | 4 | 2 | [i18n](i18n.md) |
 | [media](media.md) | 15 | 6 | [config](config.md), [core](core.md), [db](db.md) |
 | [messages](messages.md) | 12 | 4 | [cart](cart.md), [core](core.md), [db](db.md), [mail](mail.md), [notifications](notifications.md), [orders](orders.md), [permissions](permissions.md), [stores](stores.md), [team](team.md) |
 | [notifications](notifications.md) | 24 | 7 | [config](config.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
 | [online-store](online-store.md) | 101 | 22 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [design-tokens](design-tokens.md), [domains](domains.md), [identity](identity.md), [media](media.md), [permissions](permissions.md), [stores](stores.md) |
-| [orders](orders.md) | 57 | 14 | [cart](cart.md), [checkout](checkout.md), [core](core.md), [customers](customers.md), [db](db.md), [events](events.md), [inventory](inventory.md), [notifications](notifications.md), [online-store](online-store.md), [permissions](permissions.md), [shipping](shipping.md), [stores](stores.md), [verification](verification.md) |
+| [orders](orders.md) | 61 | 15 | [cart](cart.md), [checkout](checkout.md), [core](core.md), [customers](customers.md), [db](db.md), [events](events.md), [inventory](inventory.md), [notifications](notifications.md), [online-store](online-store.md), [permissions](permissions.md), [shipping](shipping.md), [stores](stores.md), [verification](verification.md) |
 | [payments](payments.md) | 29 | 10 | [app-sdk](app-sdk.md), [apps](apps.md), [core](core.md), [db](db.md), [events](events.md), [orders](orders.md), [permissions](permissions.md) |
 | [permissions](permissions.md) | 28 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [notifications](notifications.md), [stores](stores.md) |
 | [platform](platform.md) | 17 | 4 | [db](db.md), [identity](identity.md), [orders](orders.md), [verification](verification.md) |
 | [platform-admin](platform-admin.md) | 25 | 9 | [i18n](i18n.md), [ui](ui.md) |
 | [registry](registry.md) | 34 | 7 | — |
-| [shipping](shipping.md) | 23 | 6 | [apps](apps.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
+| [shipping](shipping.md) | 26 | 7 | [apps](apps.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
 | [storefront](storefront.md) | 87 | 27 | [i18n](i18n.md), [online-store](online-store.md), [stores](stores.md), [ui](ui.md) |
 | [stores](stores.md) | 34 | 8 | [accounts](accounts.md), [audit](audit.md), [core](core.md), [db](db.md), [i18n](i18n.md) |
 | [team](team.md) | 16 | 4 | [accounts](accounts.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |

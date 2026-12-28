@@ -69,6 +69,7 @@ const UNWATCHED_TABLES = [
   'shipping_profiles',
   'shipping_rates',
   'shipping_packages',
+  'shipping_events',
   'shipping_zones',
   'store_redirect_hits',
   'store_sender_domains',

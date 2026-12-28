@@ -49,6 +49,7 @@
   "label.payment": "الدفع",
   "label.carrier": "شركة الشحن",
   "label.trackingNumber": "رقم التتبّع",
+  "label.trackShipment": "تتبّع شحنتك",
   "payment.cod": "الدفع عند الاستلام",
   "payment.bank_transfer": "تحويل بنكي",
   "footer": "{store_name} · أُرسلت عبر zkzok نيابةً عن المتجر",

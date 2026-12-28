@@ -20,6 +20,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { createAppEventColumns } from '../apps/index.ts';
 import { stores } from '../stores/index.ts';
 
 /** A store's shipping profile: the general one ships every product. */
@@ -155,3 +156,12 @@ export const shippingPackages = pgTable(
     ...createStoreScopedPolicies(table.storeId),
   ],
 ).enableRLS();
+
+/**
+ * Each event a shipping app sent a store, handled once (P5-08): its tracking updates and
+ * cash remittances, by the carrier's event id.
+ */
+export const shippingEvents = pgTable('shipping_events', createAppEventColumns(), (table) => [
+  uniqueIndex('shipping_events_event_unique').on(table.storeId, table.appId, table.eventId),
+  ...createStoreScopedPolicies(table.storeId),
+]).enableRLS();

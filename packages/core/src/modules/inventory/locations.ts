@@ -664,6 +664,48 @@ export async function listStockLocationIds(
   return new Set(rows.map((row) => row.id));
 }
 
+/** Where a store location is, as a carrier picks up from it (P5-08). */
+export interface StockLocationAddress {
+  readonly name: string;
+  readonly country: string;
+  readonly city: string | null;
+  readonly addressLine: string | null;
+}
+
+/**
+ * Reads a store location's address, for a label bought from a carrier (P5-08). No access
+ * check: the caller's module checks its own area.
+ *
+ * @param tx - The store's transaction.
+ * @param storeId - The store.
+ * @param locationId - The location.
+ * @returns Its name and address, or `null` when it is not one of the store's in use.
+ * @see listStockLocationIds - the same link.
+ */
+export async function readStockLocationAddress(
+  tx: TenantTransaction,
+  storeId: string,
+  locationId: string,
+): Promise<StockLocationAddress | null> {
+  const [row] = await tx
+    .select({
+      name: locations.name,
+      country: locations.country,
+      city: locations.city,
+      addressLine: locations.addressLine,
+    })
+    .from(locationStores)
+    .innerJoin(locations, eq(locations.id, locationStores.locationId))
+    .where(
+      and(
+        eq(locationStores.storeId, storeId),
+        eq(locationStores.locationId, locationId),
+        isNull(locations.archivedAt),
+      ),
+    );
+  return row ?? null;
+}
+
 /** A store location with the units of some variants on hand there. */
 export interface LocationOnHand {
   readonly locationId: string;

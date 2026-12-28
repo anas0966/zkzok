@@ -87,3 +87,24 @@ export const appConnections = pgTable(
     ...createStoreScopedPolicies(table.storeId),
   ],
 ).enableRLS();
+
+/**
+ * The columns of an app's event handled once (payments' and shipping's webhooks, P5-05,
+ * P5-08): the store, the app, the provider's event id and type, and when it came. Built fresh
+ * for each kind's events table.
+ *
+ * @returns The columns.
+ */
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- Drizzle infers each column builder's type; written out it would only repeat the columns.
+export function createAppEventColumns() {
+  return {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    storeId: uuid('store_id').notNull(),
+    appId: text('app_id').notNull(),
+    eventId: text('event_id').notNull(),
+    type: text('type').notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+  };
+}

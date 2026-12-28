@@ -51,6 +51,7 @@ export {
   linkStoreLocation,
   listLocations,
   listStoreLocations,
+  readStockLocationAddress,
   sortStoreLocations,
   saveStoreInventorySettings,
   setLocationArchived,
@@ -59,6 +60,7 @@ export {
   updateStoreLocation,
   type LocationStoreShare,
   type LocationSummary,
+  type StockLocationAddress,
   type StoreLocation,
 } from './locations.ts';
 export {

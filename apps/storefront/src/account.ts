@@ -320,6 +320,7 @@ function describeAccountOrderForTheme(
       status: shipment.status,
       carrier: shipment.carrier,
       tracking_number: shipment.trackingNumber,
+      tracking_url: shipment.trackingUrl,
       date: formatAccountDate(locale, shipment.deliveredAt ?? shipment.createdAt),
     })),
     returns: order.returns.map((entry) => ({

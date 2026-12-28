@@ -131,6 +131,8 @@ export interface CustomerOrder {
   readonly shipments: readonly {
     readonly carrier: string | null;
     readonly trackingNumber: string | null;
+    /** Where the shopper follows it at the carrier (a label bought there, P5-08). */
+    readonly trackingUrl: string | null;
     readonly status: StoreOrder['fulfillments'][number]['status'];
     readonly createdAt: Date;
     readonly deliveredAt: Date | null;
@@ -178,6 +180,7 @@ function buildCustomerOrder(order: StoreOrder): CustomerOrder {
     shipments: order.fulfillments.map((shipment) => ({
       carrier: shipment.carrier,
       trackingNumber: shipment.trackingNumber,
+      trackingUrl: shipment.trackingUrl,
       status: shipment.status,
       createdAt: shipment.createdAt,
       deliveredAt: shipment.deliveredAt,

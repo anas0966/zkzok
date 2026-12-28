@@ -50,7 +50,11 @@ import {
   saveVerificationBusiness,
   saveVerificationOwner,
 } from '../src/modules/verification/index.ts';
-import { saveShippingPackage, saveShippingZone } from '../src/modules/shipping/index.ts';
+import {
+  saveShippingPackage,
+  saveShippingZone,
+  shippingEvents,
+} from '../src/modules/shipping/index.ts';
 import {
   cartCheckouts,
   cartLines,
@@ -405,6 +409,10 @@ beforeAll(async () => {
     await tx
       .insert(paymentEvents)
       .values({ storeId, appId: 'stripe', eventId: `evt_${crypto.randomUUID()}`, type: 'x' });
+    // A carrier's event handled once (P5-08): shipping_events.
+    await tx
+      .insert(shippingEvents)
+      .values({ storeId, appId: 'aramex', eventId: `evt_${crypto.randomUUID()}`, type: 'x' });
     await tx.insert(paymentRefunds).values({
       storeId,
       attemptId: attempt?.id ?? '',
@@ -933,6 +941,8 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   storeApps: () => `{ storeApps(storeId: "${a.storeId}") { listing { id } } }`,
   appConnections: () => `{ appConnections(storeId: "${a.storeId}", category: payments) { appId } }`,
   storePayouts: () => `{ storePayouts(storeId: "${a.storeId}") { appId } }`,
+  storeCodRemittances: () =>
+    `{ storeCodRemittances(storeId: "${a.storeId}") { waiting { count } } }`,
   unpaidOrderTotals: () =>
     `{ unpaidOrderTotals(storeId: "${a.storeId}", paymentMethod: bank_transfer) { count } }`,
   appSetup: () => `{ appSetup(storeId: "${a.storeId}", appId: "stripe") { currencies } }`,

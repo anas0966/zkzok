@@ -322,6 +322,7 @@
   "account.not_shipped": "لم يُشحن بعد.",
   "account.shipment.shipped": "في الطريق",
   "account.shipment.delivered": "تم التوصيل",
+  "account.shipment.track": "تتبّع شحنتك",
   "account.address.add": "إضافة عنوان",
   "account.address.intro": "تُستخدم للتوصيل وتُملأ تلقائيًا عند الدفع.",
   "account.address.default": "افتراضي",

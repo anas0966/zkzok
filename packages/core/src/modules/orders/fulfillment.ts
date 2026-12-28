@@ -14,9 +14,17 @@ import {
   InventoryError,
   applyOnHandChange,
   listStockLocationIds,
+  readStockLocationAddress,
   readVariantsOnHandByLocation,
   releaseOrderStock,
 } from '../inventory/index.ts';
+import {
+  ShippingError,
+  cancelShippingLabel,
+  requestShippingLabel,
+  type PurchasedShippingLabel,
+  type ShippingCarrierDependencies,
+} from '../shipping/index.ts';
 import {
   collectStoreOrder,
   requireOrdersAccess,
@@ -43,6 +51,18 @@ const FULFILLMENT_INPUT = z.object({
     .max(100),
   carrier: z.string().trim().max(MAX_TRACKING_LENGTH).optional(),
   trackingNumber: z.string().trim().max(MAX_TRACKING_LENGTH).optional(),
+  /** A label bought from a connected shipping app instead (P5-08): its carrier and number. */
+  label: z
+    .object({
+      appId: z.string(),
+      service: z.string(),
+      packageId: z.uuid().nullish(),
+      weightGrams: z.number().int(),
+      idempotencyKey: z.string().min(16).max(100),
+    })
+    .optional(),
+  /** Whether the customer is told (the shipped message); yes unless the merchant says no. */
+  notifyCustomer: z.boolean().optional(),
 });
 
 export type OrderFulfillmentInput = z.input<typeof FULFILLMENT_INPUT>;
@@ -92,6 +112,91 @@ async function releaseShippedReservation(
   }
 }
 
+/** A label bought for a shipment, as the shipment keeps it. */
+type ShipmentLabel = PurchasedShippingLabel & { readonly codAmount: number | null };
+
+/**
+ * Buys the label of a shipment before it is saved (P5-08): from the location's address to the
+ * order's, with the cash the courier collects on a cash-on-delivery order not paid yet (what
+ * earlier shipments did not already collect).
+ *
+ * @param client - The database client.
+ * @param context - The store's context.
+ * @param shipping - The carrier services.
+ * @param target - The store, order and location.
+ * @param target.storeId - The store.
+ * @param target.orderId - The order.
+ * @param target.locationId - Where it leaves from.
+ * @param label - The app, service, box, weight and key.
+ * @returns The label.
+ * @throws OrderError `NOT_FOUND`, `INVALID_STATE`, `VALIDATION` (`locationId`, `label…`),
+ *   `CARRIER_FAILED`.
+ * @see requestShippingLabel - the purchase.
+ */
+async function requestShipmentLabel(
+  client: DatabaseClient,
+  context: Parameters<typeof runInTenantContext>[1],
+  shipping: ShippingCarrierDependencies,
+  target: { readonly storeId: string; readonly orderId: string; readonly locationId: string },
+  label: NonNullable<z.infer<typeof FULFILLMENT_INPUT>['label']>,
+): Promise<ShipmentLabel> {
+  const { storeId, orderId, locationId } = target;
+  const facts = await runInTenantContext(client, context, async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId));
+    if (!order) throw new OrderError('NOT_FOUND');
+    if (order.status !== 'confirmed') throw new OrderError('INVALID_STATE');
+    const origin = await readStockLocationAddress(tx, storeId, locationId);
+    if (!origin) throw new OrderError('VALIDATION', 'locationId');
+    const [collected] = await tx
+      .select({
+        amount: sql<number>`coalesce(sum(${orderFulfillments.codAmount}), 0)`.mapWith(Number),
+      })
+      .from(orderFulfillments)
+      .where(eq(orderFulfillments.orderId, orderId));
+    return { order, origin, collected: collected?.amount ?? 0 };
+  });
+  const { order, origin } = facts;
+  const owed =
+    order.paymentMethod === 'cod' && order.paymentStatus === 'pending'
+      ? Math.max(0, order.total - facts.collected)
+      : 0;
+  const address = order.shippingAddress;
+  try {
+    const bought = await requestShippingLabel(shipping, storeId, {
+      appId: label.appId,
+      service: label.service,
+      packageId: label.packageId ?? null,
+      weightGrams: label.weightGrams,
+      origin: {
+        country: origin.country,
+        region: null,
+        city: origin.city,
+        postalCode: null,
+      },
+      destination: {
+        country: address.country,
+        region: address.region,
+        city: address.city,
+        postalCode: address.postalCode,
+      },
+      recipient: {
+        name: `${address.firstName} ${address.lastName}`.trim(),
+        phone: address.phone,
+        address: [address.address1, address.address2].filter(Boolean).join(', '),
+      },
+      reference: `#${String(order.number)}`,
+      currency: order.currency,
+      codAmount: owed > 0 ? owed : null,
+      idempotencyKey: label.idempotencyKey,
+    });
+    return { ...bought, codAmount: owed > 0 ? owed : null };
+  } catch (error) {
+    if (!(error instanceof ShippingError)) throw error;
+    if (error.code === 'CARRIER_FAILED') throw new OrderError('CARRIER_FAILED');
+    throw new OrderError('VALIDATION', error.field ? `label.${error.field}` : 'label');
+  }
+}
+
 /**
  * Ships units of a confirmed order from one of the store's locations: each line up to what is
  * left to ship; a counted line's units leave that location's stock (a `fulfilled` movement)
@@ -102,7 +207,9 @@ async function releaseShippedReservation(
  * @param member - Who ships (needs orders: edit).
  * @param storeId - The store.
  * @param orderId - The order.
- * @param input - The location, the units per line, and the carrier and tracking number.
+ * @param input - The location, the units per line, and the carrier and tracking number typed,
+ *   or a label to buy from a shipping app (P5-08); and whether the customer is told.
+ * @param shipping - The carrier services, for a label.
  * @returns The order.
  * @throws OrderError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`; `VALIDATION` naming the field
  *   (`locationId` for a location not the store's, `lines` for more than is left);
@@ -114,14 +221,30 @@ export async function createOrderFulfillment(
   storeId: string,
   orderId: string,
   input: OrderFulfillmentInput,
+  shipping?: ShippingCarrierDependencies,
 ): Promise<StoreOrder> {
   const parsed = FULFILLMENT_INPUT.safeParse(input);
   if (!parsed.success) {
     throw new OrderError('VALIDATION', String(parsed.error.issues[0]?.path[0] ?? 'input'));
   }
-  const { locationId, carrier, trackingNumber } = parsed.data;
+  const { locationId } = parsed.data;
   const context = await requireOrdersAccess(client, member.userId, storeId, 'edit');
   if (!z.uuid().safeParse(orderId).success) throw new OrderError('NOT_FOUND');
+  if (parsed.data.label && !shipping) throw new OrderError('VALIDATION', 'label');
+  // The label is bought first (the carrier is outside the transaction), and cancelled when the
+  // shipment is not saved.
+  const label =
+    parsed.data.label && shipping
+      ? await requestShipmentLabel(
+          client,
+          context,
+          shipping,
+          { storeId, orderId, locationId },
+          parsed.data.label,
+        )
+      : null;
+  const carrier = label ? label.appName : parsed.data.carrier;
+  const trackingNumber = label ? label.trackingNumber : parsed.data.trackingNumber;
   try {
     return await runInTenantContext(client, context, async (tx) => {
       const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
@@ -176,6 +299,18 @@ export async function createOrderFulfillment(
           locationId,
           carrier: carrier?.length ? carrier : null,
           trackingNumber: trackingNumber?.length ? trackingNumber : null,
+          ...(label
+            ? {
+                carrierAppId: label.appId,
+                shipmentRef: label.shipmentRef,
+                trackingUrl: label.trackingUrl,
+                labelUrl: label.labelUrl,
+                labelCost: label.cost,
+                trackingStatus: 'labelCreated' as const,
+                trackingUpdatedAt: new Date(),
+                codAmount: label.codAmount,
+              }
+            : {}),
         })
         .returning();
       if (!shipment) throw new Error('The shipment was not saved.');
@@ -215,11 +350,20 @@ export async function createOrderFulfillment(
       });
       await recordOutboxEvent(tx, storeId, {
         kind: 'order.fulfilled',
-        payload: { orderId, number: order.number, fulfillmentId: shipment.id, fulfillmentStatus },
+        payload: {
+          orderId,
+          number: order.number,
+          fulfillmentId: shipment.id,
+          fulfillmentStatus,
+          notify: parsed.data.notifyCustomer ?? true,
+        },
       });
       return collectStoreOrder(tx, orderId);
     });
   } catch (error) {
+    if (label && shipping) {
+      await cancelShippingLabel(shipping, storeId, label.appId, label.shipmentRef);
+    }
     if (error instanceof InventoryError && error.code === 'INSUFFICIENT_STOCK') {
       throw new OrderError('OUT_OF_STOCK', error.field);
     }
@@ -253,17 +397,10 @@ export async function markFulfillmentDelivered(
   return runInTenantContext(client, context, async (tx) => {
     const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
     if (!order) throw new OrderError('NOT_FOUND');
-    const [delivered] = await tx
-      .update(orderFulfillments)
-      .set({ status: 'delivered', deliveredAt: new Date() })
-      .where(
-        and(
-          eq(orderFulfillments.id, fulfillmentId),
-          eq(orderFulfillments.orderId, orderId),
-          eq(orderFulfillments.status, 'shipped'),
-        ),
-      )
-      .returning({ id: orderFulfillments.id });
+    const delivered = await markLockedFulfillmentDelivered(tx, order, fulfillmentId, {
+      type: 'member',
+      ...member,
+    });
     if (!delivered) {
       const [exists] = await tx
         .select({ id: orderFulfillments.id })
@@ -273,31 +410,64 @@ export async function markFulfillmentDelivered(
         );
       throw new OrderError(exists ? 'INVALID_STATE' : 'NOT_FOUND');
     }
-    const actor = { type: 'member', ...member } as const;
-    await recordOrderEvent(tx, { orderId, storeId, kind: 'delivered', actor });
-    await recordOutboxEvent(tx, storeId, {
-      kind: 'order.delivered',
-      payload: { orderId, number: order.number, fulfillmentId },
-    });
-    const [waiting] = await tx
-      .select({ id: orderFulfillments.id })
-      .from(orderFulfillments)
-      .where(and(eq(orderFulfillments.orderId, orderId), eq(orderFulfillments.status, 'shipped')));
-    const collected =
-      !waiting &&
-      order.fulfillmentStatus === 'fulfilled' &&
-      order.paymentMethod === 'cod' &&
-      order.paymentStatus === 'pending';
-    if (collected) {
-      await tx.update(orders).set({ paymentStatus: 'paid' }).where(eq(orders.id, orderId));
-      await recordOrderEvent(tx, { orderId, storeId, kind: 'markedPaid', actor });
-      await recordOutboxEvent(tx, storeId, {
-        kind: 'order.paid',
-        payload: { orderId, number: order.number },
-      });
-    }
     return collectStoreOrder(tx, orderId);
   });
+}
+
+/**
+ * Marks a shipment of a locked order delivered, by a member or by its carrier's tracking
+ * (P5-08). When every shipment of a fully shipped order is delivered, a cash-on-delivery order
+ * not yet paid becomes paid (`order.paid`): its cash was collected.
+ *
+ * @param tx - The store's transaction, holding the order's lock.
+ * @param order - The order.
+ * @param fulfillmentId - The shipment.
+ * @param actor - Who: a member, or the system for a carrier's event.
+ * @returns Whether the shipment was waiting and is now delivered.
+ * @see markFulfillmentDelivered - by a member.
+ */
+export async function markLockedFulfillmentDelivered(
+  tx: TenantTransaction,
+  order: typeof orders.$inferSelect,
+  fulfillmentId: string,
+  actor: Parameters<typeof recordOrderEvent>[1]['actor'],
+): Promise<boolean> {
+  const { id: orderId, storeId } = order;
+  const [delivered] = await tx
+    .update(orderFulfillments)
+    .set({ status: 'delivered', deliveredAt: new Date() })
+    .where(
+      and(
+        eq(orderFulfillments.id, fulfillmentId),
+        eq(orderFulfillments.orderId, orderId),
+        eq(orderFulfillments.status, 'shipped'),
+      ),
+    )
+    .returning({ id: orderFulfillments.id });
+  if (!delivered) return false;
+  await recordOrderEvent(tx, { orderId, storeId, kind: 'delivered', actor });
+  await recordOutboxEvent(tx, storeId, {
+    kind: 'order.delivered',
+    payload: { orderId, number: order.number, fulfillmentId },
+  });
+  const [waiting] = await tx
+    .select({ id: orderFulfillments.id })
+    .from(orderFulfillments)
+    .where(and(eq(orderFulfillments.orderId, orderId), eq(orderFulfillments.status, 'shipped')));
+  const collected =
+    !waiting &&
+    order.fulfillmentStatus === 'fulfilled' &&
+    order.paymentMethod === 'cod' &&
+    order.paymentStatus === 'pending';
+  if (collected) {
+    await tx.update(orders).set({ paymentStatus: 'paid' }).where(eq(orders.id, orderId));
+    await recordOrderEvent(tx, { orderId, storeId, kind: 'markedPaid', actor });
+    await recordOutboxEvent(tx, storeId, {
+      kind: 'order.paid',
+      payload: { orderId, number: order.number },
+    });
+  }
+  return true;
 }
 
 /** Where an order can ship from: a location, with each line's units on hand there. */

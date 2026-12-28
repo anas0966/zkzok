@@ -2,7 +2,7 @@
 
 # Module `apps`
 
-19 functions · calls into: core, db, permissions, stores, verification
+20 functions · calls into: core, db, permissions, stores, verification
 
 ### `addStoreApp`
 
@@ -95,6 +95,19 @@ connectApp(deps: AppConnectionDependencies, userId: string, storeId: string, app
 - **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`core.enableTestCardPayments`](core.md#enabletestcardpayments)
 - **See:** `readStoreAppConnection` — the connection opened for the app's provider.
 
+### `createAppEventColumns`
+
+The columns of an app's event handled once (payments' and shipping's webhooks, P5-05, P5-08): the store, the app, the provider's event id and type, and when it came. Built fresh for each kind's events table.
+
+```ts
+createAppEventColumns(): { id: import("drizzle-orm/column-builder").HasDefault<import("drizzle-orm/column-builder").IsPrimaryKey<import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/uuid").PgUUIDBuilderInitial<"id">>>>; storeId: import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/uuid").PgUUIDBuilderInitial<"store_id">>; appId: import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/text").PgTextBuilderInitial<"app_id", [string, ...string[]]>>; eventId: import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/text").PgTextBuilderInitial<"event_id", [string, ...string[]]>>; type: import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/text").PgTextBuilderInitial<"type", [string, ...string[]]>>; receivedAt: import("drizzle-orm/column-builder").HasDefault<import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/timestamp").PgTimestampBuilderInitial<"received_at">>>; }
+```
+
+- **File:** `packages/core/src/modules/apps/schema.ts:99`
+- **Returns:** The columns.
+- **Calls:** —
+- **Called by:** —
+
 ### `disconnectApp`
 
 Disconnects an app: its webhook endpoint is removed at the provider (when it can be) and the keys are deleted here. What the app did for the store stays on its orders.
@@ -125,7 +138,7 @@ findAppListing(appId: string): AppListing | undefined
 - **Param `appId`:** The app's id.
 - **Returns:** The listing, or `undefined` for an unknown id.
 - **Calls:** —
-- **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.listStoreAppConnectionRecords`](apps.md#liststoreappconnectionrecords), [`apps.readStoreAppConnection`](apps.md#readstoreappconnection), [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`shipping.listStoreCarriers`](shipping.md#liststorecarriers), [`shipping.saveShippingZone`](shipping.md#saveshippingzone)
+- **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.listStoreAppConnectionRecords`](apps.md#liststoreappconnectionrecords), [`apps.readStoreAppConnection`](apps.md#readstoreappconnection), [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`shipping.handleShippingWebhook`](shipping.md#handleshippingwebhook), [`shipping.listStoreCarriers`](shipping.md#liststorecarriers), [`shipping.requestShippingLabel`](shipping.md#requestshippinglabel), [`shipping.saveShippingZone`](shipping.md#saveshippingzone)
 
 ### `listAppConnections`
 
@@ -260,7 +273,7 @@ recordAppConnectionEvent(tx: TenantTransaction, appId: string, type: string): Pr
 - **Param `type`:** The provider's event type.
 - **Returns:** Resolves once kept.
 - **Calls:** —
-- **Called by:** [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook)
+- **Called by:** [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`shipping.handleShippingWebhook`](shipping.md#handleshippingwebhook)
 
 ### `registerAppConnectionsGraphql`
 

@@ -16,7 +16,14 @@ import {
   registerPaymentSimulatorRoutes,
   type PaymentSimulatorDependencies,
 } from './payment-simulator.ts';
-import { registerPaymentWebhookRoutes, type PaymentWebhookDependencies } from './payment-routes.ts';
+import {
+  registerShippingSimulatorRoutes,
+  type ShippingSimulatorDependencies,
+} from './shipping-simulator.ts';
+import {
+  registerAppWebhookRoutes,
+  type AppWebhookRoutesDependencies,
+} from './app-webhook-routes.ts';
 import {
   registerPlatformGraphqlRoute,
   type PlatformGraphqlRouteDependencies,
@@ -52,8 +59,10 @@ export interface ServerDependencies {
   readonly identity?: AuthRoutesDependencies;
   /** The admin GraphQL API; omitted in tests that only need health. */
   readonly graphql?: GraphqlRouteDependencies;
-  /** The payment apps' webhooks (P5-05). */
-  readonly paymentWebhooks?: PaymentWebhookDependencies;
+  /** The payment and shipping apps' webhooks (P5-05, P5-08). */
+  readonly appWebhooks?: AppWebhookRoutesDependencies;
+  /** The carrier simulator's pages (P5-08); only with `SHIPPING_SIMULATOR`. */
+  readonly shippingSimulator?: ShippingSimulatorDependencies;
   /** The payment simulator (P5-05); only with `PAYMENT_SIMULATOR`. */
   readonly paymentSimulator?: PaymentSimulatorDependencies;
   /** The platform admin's GraphQL API (P5-04); only with `PLATFORM_URL`. */
@@ -80,7 +89,7 @@ export interface ServerDependencies {
  * @see registerAuthRoutes - the identity routes.
  * @see registerGraphqlRoute - the admin GraphQL API.
  * @see registerPlatformGraphqlRoute - the platform admin's GraphQL API.
- * @see registerPaymentWebhookRoutes - the payment apps' webhooks.
+ * @see registerAppWebhookRoutes - the payment apps' webhooks.
  * @see registerPaymentSimulatorRoutes - the payment simulator.
  * @see registerStorefrontRoutes - the storefront's internal routes.
  * @see registerCheckoutRoutes - the checkout's routes.
@@ -93,7 +102,8 @@ export function buildServer({
   identity,
   graphql,
   platformGraphql,
-  paymentWebhooks,
+  appWebhooks,
+  shippingSimulator,
   paymentSimulator,
   storefront,
   checkout,
@@ -141,7 +151,10 @@ export function buildServer({
   if (identity) registerAuthRoutes(app, identity);
   if (graphql) registerGraphqlRoute(app, graphql);
   if (platformGraphql) registerPlatformGraphqlRoute(app, platformGraphql);
-  if (paymentWebhooks) registerPaymentWebhookRoutes(app, paymentWebhooks);
+  if (appWebhooks) registerAppWebhookRoutes(app, appWebhooks);
+  if (shippingSimulator && config.SHIPPING_SIMULATOR) {
+    registerShippingSimulatorRoutes(app, shippingSimulator);
+  }
   if (paymentSimulator && config.PAYMENT_SIMULATOR) {
     registerPaymentSimulatorRoutes(app, paymentSimulator);
   }

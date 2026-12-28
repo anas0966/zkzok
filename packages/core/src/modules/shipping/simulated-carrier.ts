@@ -30,14 +30,23 @@ export interface SimulatedShippingOptions {
 }
 
 /**
- * Derives the simulator's webhook secret from the server's secret, so the API (which hears
- * the webhooks) and the simulator's pages share it without another setting.
+ * Derives the simulator's keys from the server's secret, so the API (which hears the
+ * webhooks and serves the simulator's pages) needs no other setting: the key its event
+ * endpoint asks for, and the secret its webhooks are signed with.
  *
  * @param secret - The server's secret (`AUTH_SECRET`).
- * @returns The webhook secret.
+ * @returns The key and the webhook secret.
  */
-export function createShippingSimulatorSecret(secret: string): string {
-  return `whsec_${createHmac('sha256', secret).update('shipping-simulator:webhook').digest('hex')}`;
+export function createShippingSimulatorKeys(secret: string): {
+  readonly apiKey: string;
+  readonly webhookSecret: string;
+} {
+  const hashPurpose = (purpose: string) =>
+    createHmac('sha256', secret).update(`shipping-simulator:${purpose}`).digest('hex');
+  return {
+    apiKey: `ship_sim_${hashPurpose('api-key')}`,
+    webhookSecret: `whsec_${hashPurpose('webhook')}`,
+  };
 }
 
 /** The simulator's keys: `ship_<test|live>_sim_<8+ characters>`. */

@@ -322,6 +322,7 @@
   "account.not_shipped": "Not shipped yet.",
   "account.shipment.shipped": "On its way",
   "account.shipment.delivered": "Delivered",
+  "account.shipment.track": "Track your shipment",
   "account.address.add": "Add an address",
   "account.address.intro": "Used for delivery and filled in for you at checkout.",
   "account.address.default": "Default",

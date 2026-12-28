@@ -222,7 +222,13 @@ function buildOrderMessageFacts(
     locale: order.locale,
     order,
     ...(shipment
-      ? { shipment: { carrier: shipment.carrier, trackingNumber: shipment.trackingNumber } }
+      ? {
+          shipment: {
+            carrier: shipment.carrier,
+            trackingNumber: shipment.trackingNumber,
+            trackingUrl: shipment.trackingUrl,
+          },
+        }
       : {}),
     ...(typeof amount === 'number' ? { refundAmount: amount } : {}),
   };
@@ -246,6 +252,8 @@ export async function handleOrderMessageEvent(
   const orderId = delivery.payload['orderId'];
   if (!message || typeof orderId !== 'string') return;
   if (delivery.kind === 'order.placed' && delivery.payload['status'] === 'unconfirmed') return;
+  // The merchant chose not to tell the customer of this shipment (screen 57, P5-08).
+  if (delivery.kind === 'order.fulfilled' && delivery.payload['notify'] === false) return;
   const store = await readMessageStore(deps, delivery.storeId);
   if (!store) return;
   const { order, setting } = await runInTenantContext(

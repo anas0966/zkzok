@@ -6,6 +6,7 @@
  * @module orders
  */
 import { createStoreScopedPolicies } from '@zkzok/db';
+import type { ShipmentTrackingStatus } from '@zkzok/app-sdk/shipping';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -20,6 +21,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { customers } from '../customers/index.ts';
@@ -272,7 +274,8 @@ export const orderEvents = pgTable(
 
 /**
  * A shipment of an order (P4-07): units of its lines sent from one location, with the
- * carrier and tracking number typed by hand, then marked delivered.
+ * carrier and tracking number typed by hand, then marked delivered; or with a label bought
+ * from a shipping app, followed by its tracking and its cash remittance (P5-08).
  */
 export const orderFulfillments = pgTable(
   'order_fulfillments',
@@ -286,9 +289,29 @@ export const orderFulfillments = pgTable(
     status: text('status').$type<ShipmentStatus>().notNull().default('shipped'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    /** The shipping app the label was bought from (P5-08); `null` when tracked by hand. */
+    carrierAppId: text('carrier_app_id'),
+    /** The carrier's id of the shipment, which its tracking and remittances name. */
+    shipmentRef: text('shipment_ref'),
+    trackingUrl: text('tracking_url'),
+    labelUrl: text('label_url'),
+    /** What the label cost the merchant, in the order currency's minor unit. */
+    labelCost: bigint('label_cost', { mode: 'number' }),
+    /** The latest tracking event's state, and when it happened at the carrier. */
+    trackingStatus: text('tracking_status').$type<ShipmentTrackingStatus>(),
+    trackingUpdatedAt: timestamp('tracking_updated_at', { withTimezone: true }),
+    /** The cash the courier collects with this shipment (a cash-on-delivery order). */
+    codAmount: bigint('cod_amount', { mode: 'number' }),
+    /** When the carrier remitted that cash, in which batch and how much (P5-08). */
+    remittedAt: timestamp('remitted_at', { withTimezone: true }),
+    remittanceBatch: text('remittance_batch'),
+    remittedAmount: bigint('remitted_amount', { mode: 'number' }),
   },
   (table) => [
     index('order_fulfillments_order_idx').on(table.orderId),
+    uniqueIndex('order_fulfillments_shipment_unique')
+      .on(table.storeId, table.carrierAppId, table.shipmentRef)
+      .where(sql`${table.shipmentRef} is not null`),
     check('order_fulfillments_status_check', sql`${table.status} in ('shipped', 'delivered')`),
     ...createStoreScopedPolicies(table.storeId),
   ],

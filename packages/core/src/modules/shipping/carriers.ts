@@ -69,7 +69,7 @@ export const LIVE_RATE_TIMEOUT_MS = 3000;
 export const LIVE_RATE_CACHE_MS = 10 * 60_000;
 
 /** A box's size when the store has none (30 × 20 × 10 cm, no weight of its own). */
-const FALLBACK_BOX = { lengthCm: 30, widthCm: 20, heightCm: 10, weightGrams: 0 };
+export const FALLBACK_SHIPPING_BOX = { lengthCm: 30, widthCm: 20, heightCm: 10, weightGrams: 0 };
 
 /** Recent answers per registry (each test's registry has its own), by store, app and parcel. */
 const recentQuotes = new WeakMap<
@@ -167,7 +167,10 @@ export async function calculateLiveShippingRates(
     for (const appId of new Set(rates.map((rate) => rate.carrier.appId))) {
       found.set(appId, await resolveStoreCarrier(deps, tx, storeId, appId));
     }
-    return { box: (await readDefaultShippingPackage(tx)) ?? FALLBACK_BOX, carriers: found };
+    return {
+      box: (await readDefaultShippingPackage(tx)) ?? FALLBACK_SHIPPING_BOX,
+      carriers: found,
+    };
   });
   const parcel = {
     weightGrams: Math.max(1, order.itemsWeightGrams + box.weightGrams),

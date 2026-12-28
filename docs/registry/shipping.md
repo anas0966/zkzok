@@ -2,7 +2,7 @@
 
 # Module `shipping`
 
-23 functions · calls into: apps, core, db, permissions, stores
+26 functions · calls into: apps, core, db, permissions, stores
 
 ### `calculateLiveShippingRates`
 
@@ -31,24 +31,44 @@ Prices a parcel with each of a carrier's services: the base plus a price per sta
 calculateSimulatedParcelRates(services: readonly SimulatedService[], request: ShippingRateRequest): ShippingQuote[]
 ```
 
-- **File:** `packages/core/src/modules/shipping/simulated-carrier.ts:130`
+- **File:** `packages/core/src/modules/shipping/simulated-carrier.ts:139`
 - **Param `services`:** The carrier's services.
 - **Param `request`:** The parcel and where it goes.
 - **Returns:** The quotes.
 - **Calls:** —
 - **Called by:** —
 
-### `createShippingSimulatorSecret`
+### `cancelShippingLabel`
 
-Derives the simulator's webhook secret from the server's secret, so the API (which hears the webhooks) and the simulator's pages share it without another setting.
+Cancels a label (when the shipment it was bought for was not saved). Best effort: a carrier that refuses leaves an unused label the merchant can void at the carrier.
 
 ```ts
-createShippingSimulatorSecret(secret: string): string
+cancelShippingLabel(deps: ShippingCarrierDependencies, storeId: string, appId: string, shipmentRef: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/shipping/simulated-carrier.ts:39`
+- **File:** `packages/core/src/modules/shipping/labels.ts:155`
+- **Param `deps`:** The database, connectors, cipher and API address.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The shipping app.
+- **Param `shipmentRef`:** The carrier's id of the shipment.
+- **Returns:** Whether the carrier cancelled it.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier)
+- **Called by:** [`orders.createOrderFulfillment`](orders.md#createorderfulfillment)
+
+### `createShippingSimulatorKeys`
+
+Derives the simulator's keys from the server's secret, so the API (which hears the webhooks and serves the simulator's pages) needs no other setting: the key its event endpoint asks for, and the secret its webhooks are signed with.
+
+```ts
+createShippingSimulatorKeys(secret: string): {
+  readonly apiKey: string;
+  readonly webhookSecret: string;
+}
+```
+
+- **File:** `packages/core/src/modules/shipping/simulated-carrier.ts:40`
 - **Param `secret`:** The server's secret (`AUTH_SECRET`).
-- **Returns:** The webhook secret.
+- **Returns:** The key and the webhook secret.
 - **Calls:** —
 - **Called by:** [`api.createApiShippingSetup`](api.md#createapishippingsetup)
 
@@ -60,7 +80,7 @@ The shipping apps' connectors while the simulator plays them (P5-08): connected 
 createSimulatedShippingRegistry(options: SimulatedShippingOptions): ShippingAppRegistry
 ```
 
-- **File:** `packages/core/src/modules/shipping/simulated-carrier.ts:225`
+- **File:** `packages/core/src/modules/shipping/simulated-carrier.ts:234`
 - **Param `options`:** Where the simulator is and its secret.
 - **Returns:** The registry.
 - **Calls:** —
@@ -132,6 +152,26 @@ findShippingZoneOverlap(zone: Pick<ShippingZoneRule, 'countries' | 'regions'>, o
 - **Calls:** —
 - **Called by:** [`shipping.saveShippingZone`](shipping.md#saveshippingzone)
 
+### `handleShippingWebhook`
+
+Handles a shipping app's webhook for a store: the store's carrier checks it, an event seen before is left alone, a tracking update or a remittance goes to the orders, then the event is kept (and shown as the connection's last). The orders' handlers are idempotent, so an event applied but not yet kept is applied again harmlessly.
+
+```ts
+handleShippingWebhook(deps: ShippingCarrierDependencies & ShippingWebhookHandlers, appId: string, storeId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate'>
+```
+
+- **File:** `packages/core/src/modules/shipping/labels.ts:188`
+- **Param `deps`:** The database, connectors, cipher, API address and the orders' handlers.
+- **Param `appId`:** The app the webhook is addressed to.
+- **Param `storeId`:** The store, from the webhook's address.
+- **Param `headers`:** The request's headers.
+- **Param `body`:** The raw body.
+- **Returns:** `handled` or `duplicate`.
+- **Throws:** ShippingError `NOT_FOUND` (not a connected shipping app), `INVALID_SIGNATURE`.
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`apps.recordAppConnectionEvent`](apps.md#recordappconnectionevent), [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier)
+- **Called by:** [`api.createApiShippingSetup`](api.md#createapishippingsetup)
+- **See:** `requestShippingLabel` — the shipments it follows.
+
 ### `listAvailableShippingRates`
 
 Lists a zone's rates an order may use: those limited to regions only in those regions, and those with a subtotal condition only when the subtotal meets it.
@@ -192,7 +232,7 @@ Lists the store's connected shipping apps with their services (screens 42 and 12
 listStoreCarriers(deps: Omit<ShippingCarrierDependencies, 'cipher'>, userId: string, storeId: string): Promise<StoreCarrier[]>
 ```
 
-- **File:** `packages/core/src/modules/shipping/carriers.ts:248`
+- **File:** `packages/core/src/modules/shipping/carriers.ts:251`
 - **Param `deps`:** The database, connectors and API address.
 - **Param `userId`:** Who asks (settings: view).
 - **Param `storeId`:** The store.
@@ -261,7 +301,7 @@ readDefaultShippingPackage(tx: TenantTransaction): Promise<ShippingPackageRecord
 - **Param `tx`:** The store's transaction.
 - **Returns:** The default box.
 - **Calls:** —
-- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates)
+- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`shipping.requestShippingLabel`](shipping.md#requestshippinglabel)
 - **See:** `calculateLiveShippingRates` — its use.
 
 ### `registerShippingGraphql`
@@ -276,6 +316,24 @@ registerShippingGraphql(): void
 - **Returns:** Nothing.
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`shipping.deleteShippingPackage`](shipping.md#deleteshippingpackage), [`shipping.deleteShippingZone`](shipping.md#deleteshippingzone), [`shipping.listShippingPackages`](shipping.md#listshippingpackages), [`shipping.listShippingZones`](shipping.md#listshippingzones), [`shipping.listStoreCarriers`](shipping.md#liststorecarriers), [`shipping.saveShippingPackage`](shipping.md#saveshippingpackage), [`shipping.saveShippingZone`](shipping.md#saveshippingzone), [`shipping.updateShippingZoneCod`](shipping.md#updateshippingzonecod), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+
+### `requestShippingLabel`
+
+Buys a label from the store's shipping app: the parcel is the chosen box (or the default) at the typed weight; the same idempotency key buys once.
+
+```ts
+requestShippingLabel(deps: ShippingCarrierDependencies, storeId: string, request: ShippingLabelRequest): Promise<PurchasedShippingLabel>
+```
+
+- **File:** `packages/core/src/modules/shipping/labels.ts:96`
+- **Param `deps`:** The database, connectors, cipher and API address.
+- **Param `storeId`:** The store.
+- **Param `request`:** The service, parcel, addresses, recipient and key.
+- **Returns:** The label, its tracking number and what it cost.
+- **Throws:** ShippingError `VALIDATION` naming the field (`weightGrams`, `packageId`…), `CARRIER_UNAVAILABLE` (not a connected shipping app), `CARRIER_FAILED` (refused or unreachable: nothing was bought).
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.readDefaultShippingPackage`](shipping.md#readdefaultshippingpackage), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier)
+- **Called by:** —
+- **See:** `cancelShippingLabel` — undoing it.
 
 ### `requireShippingAccess`
 
@@ -311,7 +369,7 @@ resolveStoreCarrier(deps: Pick<ShippingCarrierDependencies, 'carriers' | 'cipher
 - **Param `appId`:** The app.
 - **Returns:** The carrier, or `null` without a working connection.
 - **Calls:** [`apps.readStoreAppConnection`](apps.md#readstoreappconnection)
-- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates)
+- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`shipping.cancelShippingLabel`](shipping.md#cancelshippinglabel), [`shipping.handleShippingWebhook`](shipping.md#handleshippingwebhook), [`shipping.requestShippingLabel`](shipping.md#requestshippinglabel)
 - **See:** `readStoreAppConnection` — the opened connection.
 
 ### `saveShippingPackage`

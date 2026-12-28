@@ -27,7 +27,22 @@ export {
   type ShippingZoneInput,
   type ShippingZoneRule,
 } from './rules.ts';
-export { shippingPackages, shippingProfiles, shippingRates, shippingZones } from './schema.ts';
+export {
+  shippingEvents,
+  shippingPackages,
+  shippingProfiles,
+  shippingRates,
+  shippingZones,
+} from './schema.ts';
+export {
+  cancelShippingLabel,
+  handleShippingWebhook,
+  requestShippingLabel,
+  type PurchasedShippingLabel,
+  type ShipmentTrackingUpdate,
+  type ShippingLabelRequest,
+  type ShippingWebhookHandlers,
+} from './labels.ts';
 export {
   deleteShippingPackage,
   listShippingPackages,
@@ -36,6 +51,7 @@ export {
   type ShippingPackageRecord,
 } from './packages.ts';
 export {
+  FALLBACK_SHIPPING_BOX,
   LIVE_RATE_CACHE_MS,
   LIVE_RATE_TIMEOUT_MS,
   describeLiveRateFallback,
@@ -50,7 +66,7 @@ export {
   type StoreCarrier,
 } from './carriers.ts';
 export {
-  createShippingSimulatorSecret,
+  createShippingSimulatorKeys,
   createSimulatedShippingRegistry,
   calculateSimulatedParcelRates,
   type SimulatedShippingOptions,

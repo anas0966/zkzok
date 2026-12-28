@@ -148,7 +148,8 @@ export async function startApiServer(
   // PAYMENT_SIMULATOR is on.
   const paymentSetup = createApiPaymentSetup(config, database, cipher, valkey);
   // Live shipping rates from the store's shipping apps (P5-08).
-  const shipping = createApiShippingSetup(config, database, cipher);
+  const shippingSetup = createApiShippingSetup(config, database, cipher);
+  const { shipping } = shippingSetup;
   const orderDependencies = {
     ...onlineStore,
     cipher,
@@ -168,9 +169,13 @@ export async function startApiServer(
       valkey: () => checkValkeyConnection(valkey),
     },
     identityChecks: { database },
-    paymentWebhooks: {
-      handleWebhook: (...args) => handlePaymentWebhook(paymentSetup.payments, ...args),
+    appWebhooks: {
+      payments: {
+        handleWebhook: (...args) => handlePaymentWebhook(paymentSetup.payments, ...args),
+      },
+      shipping: shippingSetup.webhook,
     },
+    ...(shippingSetup.simulator ? { shippingSimulator: shippingSetup.simulator } : {}),
     ...(paymentSetup.simulator ? { paymentSimulator: paymentSetup.simulator } : {}),
     identity: {
       auth,

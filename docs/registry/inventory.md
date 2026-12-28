@@ -2,7 +2,7 @@
 
 # Module `inventory`
 
-46 functions · calls into: audit, catalog, core, db, permissions, stores
+47 functions · calls into: audit, catalog, core, db, permissions, stores
 
 ### `applyIncomingChange`
 
@@ -538,6 +538,23 @@ parseInventoryInput(schema: S, input: unknown): z.output<S>
 - **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
 - **Called by:** [`inventory.applyInventoryAdjustment`](inventory.md#applyinventoryadjustment), [`inventory.applyInventoryCount`](inventory.md#applyinventorycount), [`inventory.createLocation`](inventory.md#createlocation), [`inventory.createStoreLocation`](inventory.md#createstorelocation), [`inventory.createTransfer`](inventory.md#createtransfer), [`inventory.listInventoryMovements`](inventory.md#listinventorymovements), [`inventory.listProductStock`](inventory.md#listproductstock), [`inventory.listStoreStock`](inventory.md#liststorestock), [`inventory.listTransferStock`](inventory.md#listtransferstock), [`inventory.listTransfers`](inventory.md#listtransfers), [`inventory.saveStoreInventorySettings`](inventory.md#savestoreinventorysettings), [`inventory.sortStoreLocations`](inventory.md#sortstorelocations), [`inventory.updateLocation`](inventory.md#updatelocation), [`inventory.updateStoreLocation`](inventory.md#updatestorelocation)
 
+### `readStockLocationAddress`
+
+Reads a store location's address, for a label bought from a carrier (P5-08). No access check: the caller's module checks its own area.
+
+```ts
+readStockLocationAddress(tx: TenantTransaction, storeId: string, locationId: string): Promise<StockLocationAddress | null>
+```
+
+- **File:** `packages/core/src/modules/inventory/locations.ts:685`
+- **Param `tx`:** The store's transaction.
+- **Param `storeId`:** The store.
+- **Param `locationId`:** The location.
+- **Returns:** Its name and address, or `null` when it is not one of the store's in use.
+- **Calls:** —
+- **Called by:** —
+- **See:** `listStockLocationIds` — the same link.
+
 ### `readStoreLocations`
 
 Reads a store's locations in priority order (screen 44).
@@ -580,7 +597,7 @@ Reads, for each of the store's locations still in use (priority order), the unit
 readVariantsOnHandByLocation(tx: TenantTransaction, storeId: string, variantIds: readonly string[]): Promise<LocationOnHand[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:686`
+- **File:** `packages/core/src/modules/inventory/locations.ts:728`
 - **Param `tx`:** The store's transaction.
 - **Param `storeId`:** The store.
 - **Param `variantIds`:** The variants.

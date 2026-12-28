@@ -49,6 +49,7 @@
   "label.payment": "Payment",
   "label.carrier": "Carrier",
   "label.trackingNumber": "Tracking number",
+  "label.trackShipment": "Track your shipment",
   "payment.cod": "Cash on delivery",
   "payment.bank_transfer": "Bank transfer",
   "footer": "{store_name} · Sent by zkzok for the store",

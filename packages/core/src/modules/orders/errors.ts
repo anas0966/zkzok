@@ -25,7 +25,9 @@ export type OrderErrorCode =
   | 'LIMIT_REACHED'
   | 'SEND_FAILED'
   /** Before verification, the store took its 50 orders this month (P5-03). */
-  | 'ORDER_LIMIT_REACHED';
+  | 'ORDER_LIMIT_REACHED'
+  /** The carrier refused the label or could not be reached; nothing shipped (P5-08). */
+  | 'CARRIER_FAILED';
 
 /** A refused checkout or order request. */
 export class OrderError extends ServiceError<OrderErrorCode> {}

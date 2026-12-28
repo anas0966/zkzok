@@ -638,6 +638,13 @@
       "when": 1798419186935,
       "tag": "0090_shipping_live_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1798422869011,
+      "tag": "0091_shipping_labels",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@
  * @module orders
  */
 import { CustomerAddressValueType } from '../customers/index.ts';
+import { SHIPMENT_TRACKING_STATUSES } from '@zkzok/app-sdk/shipping';
 import {
   builder,
   requireStoreArea,
@@ -32,6 +33,11 @@ import {
 } from './admin.ts';
 import { readStoreOrderUsage, type StoreOrderUsage } from './limits.ts';
 import { createOrderFulfillment, markFulfillmentDelivered } from './fulfillment.ts';
+import {
+  readCodRemittanceOverview,
+  type CodRemittanceOverview,
+  type CodShipmentRecord,
+} from './shipments.ts';
 import {
   OrderRefundType,
   OrderReturnType,
@@ -168,6 +174,75 @@ const OrderFulfillmentType = builder
         type: [OrderFulfillmentLineType],
         resolve: (shipment) => [...shipment.lines],
       }),
+      carrierAppId: t.exposeID('carrierAppId', {
+        nullable: true,
+        description: 'The shipping app its label was bought from (P5-08).',
+      }),
+      trackingUrl: t.exposeString('trackingUrl', { nullable: true }),
+      labelUrl: t.exposeString('labelUrl', { nullable: true }),
+      labelCost: t.field({
+        type: 'MinorAmount',
+        nullable: true,
+        resolve: (shipment) => shipment.labelCost,
+      }),
+      trackingStatus: t.field({
+        type: ShipmentTrackingStatusEnum,
+        nullable: true,
+        resolve: (shipment) => shipment.trackingStatus,
+      }),
+      trackingUpdatedAt: t.expose('trackingUpdatedAt', { type: 'DateTime', nullable: true }),
+      codAmount: t.field({
+        type: 'MinorAmount',
+        nullable: true,
+        description: 'The cash the courier collects with it.',
+        resolve: (shipment) => shipment.codAmount,
+      }),
+      remittedAt: t.expose('remittedAt', { type: 'DateTime', nullable: true }),
+      remittanceBatch: t.exposeString('remittanceBatch', { nullable: true }),
+    }),
+  });
+
+const ShipmentTrackingStatusEnum = builder.enumType('ShipmentTrackingStatus', {
+  values: SHIPMENT_TRACKING_STATUSES,
+});
+
+const CodShipmentType = builder.objectRef<CodShipmentRecord>('CodShipment').implement({
+  description: 'A cash-on-delivery shipment on the payouts page (screen 70).',
+  fields: (t) => ({
+    fulfillmentId: t.exposeID('fulfillmentId'),
+    orderId: t.exposeID('orderId'),
+    orderNumber: t.exposeInt('orderNumber'),
+    carrier: t.exposeString('carrier', { nullable: true }),
+    trackingNumber: t.exposeString('trackingNumber', { nullable: true }),
+    amount: t.field({ type: 'MinorAmount', resolve: (row) => row.amount }),
+    currency: t.exposeString('currency'),
+    deliveredAt: t.expose('deliveredAt', { type: 'DateTime', nullable: true }),
+    remittedAt: t.expose('remittedAt', { type: 'DateTime', nullable: true }),
+    remittanceBatch: t.exposeString('remittanceBatch', { nullable: true }),
+  }),
+});
+
+const CodRemittanceOverviewType = builder
+  .objectRef<CodRemittanceOverview>('CodRemittanceOverview')
+  .implement({
+    description: 'The couriers’ cash: delivered and not remitted yet, and the latest shipments.',
+    fields: (t) => ({
+      waiting: t.field({
+        type: [
+          builder.objectRef<CodRemittanceOverview['waiting'][number]>('CodWaitingTotal').implement({
+            fields: (f) => ({
+              currency: f.exposeString('currency'),
+              amount: f.field({ type: 'MinorAmount', resolve: (row) => row.amount }),
+              count: f.exposeInt('count'),
+            }),
+          }),
+        ],
+        resolve: (overview) => [...overview.waiting],
+      }),
+      shipments: t.field({
+        type: [CodShipmentType],
+        resolve: (overview) => [...overview.shipments],
+      }),
     }),
   });
 
@@ -178,12 +253,25 @@ const OrderFulfillmentLineInputType = builder.inputType('OrderFulfillmentLineInp
   }),
 });
 
+const OrderFulfillmentLabelInputType = builder.inputType('OrderFulfillmentLabelInput', {
+  description: 'A label to buy from a connected shipping app (P5-08, screen 57).',
+  fields: (t) => ({
+    appId: t.id({ required: true }),
+    service: t.string({ required: true }),
+    packageId: t.id(),
+    weightGrams: t.int({ required: true }),
+    idempotencyKey: t.string({ required: true }),
+  }),
+});
+
 const OrderFulfillmentInputType = builder.inputType('OrderFulfillmentInput', {
   fields: (t) => ({
     locationId: t.id({ required: true }),
     lines: t.field({ type: [OrderFulfillmentLineInputType], required: true }),
     carrier: t.string(),
     trackingNumber: t.string(),
+    label: t.field({ type: OrderFulfillmentLabelInputType }),
+    notifyCustomer: t.boolean(),
   }),
 });
 
@@ -285,6 +373,18 @@ export function registerOrdersGraphql(): typeof StoreOrderType {
   const writeScope = requireStoreArea('orders', 'edit');
   registerOrderReturnsGraphql(StoreOrderType);
   builder.queryFields((t) => ({
+    storeCodRemittances: t.field({
+      type: CodRemittanceOverviewType,
+      description: 'The couriers’ cash not remitted yet, and the latest COD shipments (70).',
+      authScopes: requireStoreArea('payouts', 'view'),
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) =>
+        readCodRemittanceOverview(
+          context.database,
+          requireViewer(context).viewer.userId,
+          storeId,
+        ).catch(rethrowAsGraphqlError),
+    }),
     storeOrders: t.field({
       type: OrderListPageType,
       description: 'A page of the store’s orders (screen 14).',
@@ -444,6 +544,26 @@ export function registerOrdersGraphql(): typeof StoreOrderType {
                 })),
                 ...(input.carrier ? { carrier: input.carrier } : {}),
                 ...(input.trackingNumber ? { trackingNumber: input.trackingNumber } : {}),
+                ...(input.label
+                  ? {
+                      label: {
+                        appId: input.label.appId,
+                        service: input.label.service,
+                        packageId: input.label.packageId ?? null,
+                        weightGrams: input.label.weightGrams,
+                        idempotencyKey: input.label.idempotencyKey,
+                      },
+                    }
+                  : {}),
+                ...(typeof input.notifyCustomer === 'boolean'
+                  ? { notifyCustomer: input.notifyCustomer }
+                  : {}),
+              },
+              {
+                database,
+                cipher: context.cipher,
+                carriers: context.shippingApps.carriers,
+                webhookBaseUrl: context.paymentApps.webhookBaseUrl,
               },
             ),
           (order) => ({

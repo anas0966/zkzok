@@ -58,7 +58,12 @@ export interface OrderMessageFacts {
   readonly locale: SupportedLocale;
   readonly order: OrderMessageOrder;
   /** The shipment a shipping update is about. */
-  readonly shipment?: { readonly carrier: string | null; readonly trackingNumber: string | null };
+  readonly shipment?: {
+    readonly carrier: string | null;
+    readonly trackingNumber: string | null;
+    /** Where the customer follows it at the carrier, for a label bought there (P5-08). */
+    readonly trackingUrl?: string | null | undefined;
+  };
   /** The amount a refund message is about, in minor units. */
   readonly refundAmount?: number;
 }
@@ -96,6 +101,7 @@ export function buildMessageValues(facts: OrderMessageFacts): Record<string, str
     store_name: facts.storeName,
     carrier: facts.shipment?.carrier ?? '',
     tracking_number: facts.shipment?.trackingNumber ?? '',
+    tracking_url: facts.shipment?.trackingUrl ?? '',
     refund_amount:
       facts.refundAmount === undefined
         ? ''
@@ -218,6 +224,15 @@ export function renderOrderMessageEmail(
                 : []),
             ],
           },
+          ...(facts.shipment.trackingUrl
+            ? [
+                {
+                  type: 'button' as const,
+                  label: t('label.trackShipment'),
+                  url: facts.shipment.trackingUrl,
+                },
+              ]
+            : []),
         ]
       : []),
     ...buildOrderBlocks(facts, t),

@@ -42,6 +42,6 @@ export {
   type AppConnectionView,
   type AppConnectorRegistry,
 } from './connections.ts';
-export { appConnections, storeApps } from './schema.ts';
+export { appConnections, createAppEventColumns, storeApps } from './schema.ts';
 export { registerAppsGraphql } from './graphql.ts';
 export { AppModeEnum, registerAppConnectionsGraphql } from './connections-graphql.ts';

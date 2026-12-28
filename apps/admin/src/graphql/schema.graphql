@@ -340,6 +340,34 @@ input CheckoutSettingsInput {
   postalCodeField: FieldRequirement
 }
 
+"""
+The couriers’ cash: delivered and not remitted yet, and the latest shipments.
+"""
+type CodRemittanceOverview {
+  shipments: [CodShipment!]!
+  waiting: [CodWaitingTotal!]!
+}
+
+"""A cash-on-delivery shipment on the payouts page (screen 70)."""
+type CodShipment {
+  amount: MinorAmount!
+  carrier: String
+  currency: String!
+  deliveredAt: DateTime
+  fulfillmentId: ID!
+  orderId: ID!
+  orderNumber: Int!
+  remittanceBatch: String
+  remittedAt: DateTime
+  trackingNumber: String
+}
+
+type CodWaitingTotal {
+  amount: MinorAmount!
+  count: Int!
+  currency: String!
+}
+
 """A group of products: picked by hand, or by conditions."""
 type Collection {
   conditions: [CollectionCondition!]!
@@ -1612,20 +1640,44 @@ enum OrderEventKind {
 """A shipment of an order from one location (P4-07)."""
 type OrderFulfillment {
   carrier: String
+
+  """The shipping app its label was bought from (P5-08)."""
+  carrierAppId: ID
+
+  """The cash the courier collects with it."""
+  codAmount: MinorAmount
   createdAt: DateTime!
   deliveredAt: DateTime
   id: ID!
+  labelCost: MinorAmount
+  labelUrl: String
   lines: [OrderFulfillmentLine!]!
   locationId: ID!
+  remittanceBatch: String
+  remittedAt: DateTime
   status: ShipmentStatus!
   trackingNumber: String
+  trackingStatus: ShipmentTrackingStatus
+  trackingUpdatedAt: DateTime
+  trackingUrl: String
 }
 
 input OrderFulfillmentInput {
   carrier: String
+  label: OrderFulfillmentLabelInput
   lines: [OrderFulfillmentLineInput!]!
   locationId: ID!
+  notifyCustomer: Boolean
   trackingNumber: String
+}
+
+"""A label to buy from a connected shipping app (P5-08, screen 57)."""
+input OrderFulfillmentLabelInput {
+  appId: ID!
+  idempotencyKey: String!
+  packageId: ID
+  service: String!
+  weightGrams: Int!
 }
 
 """Units of an order line in a shipment."""
@@ -2271,6 +2323,11 @@ type Query {
   """How shoppers check out (screen 41)."""
   storeCheckoutSettings(storeId: ID!): CheckoutSettings!
 
+  """
+  The couriers’ cash not remitted yet, and the latest COD shipments (70).
+  """
+  storeCodRemittances(storeId: ID!): CodRemittanceOverview!
+
   """A customer with their addresses and notes (screen 21)."""
   storeCustomer(customerId: ID!, storeId: ID!): StoreCustomer!
 
@@ -2574,6 +2631,15 @@ enum SetupStep {
 enum ShipmentStatus {
   delivered
   shipped
+}
+
+enum ShipmentTrackingStatus {
+  delivered
+  failedAttempt
+  inTransit
+  labelCreated
+  outForDelivery
+  returned
 }
 
 """

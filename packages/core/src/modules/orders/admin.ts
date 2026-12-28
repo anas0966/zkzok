@@ -8,6 +8,7 @@
  * @module orders
  */
 import { applyCustomerOrderTotals } from '../customers/index.ts';
+import type { ShipmentTrackingStatus } from '@zkzok/app-sdk/shipping';
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import {
   and,
@@ -189,6 +190,17 @@ export interface StoreOrderFulfillment {
   readonly createdAt: Date;
   readonly deliveredAt: Date | null;
   readonly lines: readonly { readonly orderLineId: string; readonly quantity: number }[];
+  /** A label bought from a shipping app (P5-08): the app, its links, cost and tracking. */
+  readonly carrierAppId: string | null;
+  readonly trackingUrl: string | null;
+  readonly labelUrl: string | null;
+  readonly labelCost: number | null;
+  readonly trackingStatus: ShipmentTrackingStatus | null;
+  readonly trackingUpdatedAt: Date | null;
+  /** The cash the courier collects, and when and in which batch it was remitted. */
+  readonly codAmount: number | null;
+  readonly remittedAt: Date | null;
+  readonly remittanceBatch: string | null;
 }
 
 /** A return of an order, as the admin shows it (P4-07b). */
@@ -593,6 +605,15 @@ export async function collectStoreOrder(
       status: shipment.status,
       createdAt: shipment.createdAt,
       deliveredAt: shipment.deliveredAt,
+      carrierAppId: shipment.carrierAppId,
+      trackingUrl: shipment.trackingUrl,
+      labelUrl: shipment.labelUrl,
+      labelCost: shipment.labelCost,
+      trackingStatus: shipment.trackingStatus,
+      trackingUpdatedAt: shipment.trackingUpdatedAt,
+      codAmount: shipment.codAmount,
+      remittedAt: shipment.remittedAt,
+      remittanceBatch: shipment.remittanceBatch,
       lines: shipped
         .filter((item) => item.fulfillmentId === shipment.id)
         .map((item) => ({ orderLineId: item.orderLineId, quantity: item.quantity })),

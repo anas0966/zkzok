@@ -12,7 +12,7 @@ Writes a cart reminder's short text, for SMS and the local WhatsApp inbox.
 buildCartReminderText(facts: CartReminderFacts): string
 ```
 
-- **File:** `packages/core/src/modules/messages/content.ts:352`
+- **File:** `packages/core/src/modules/messages/content.ts:367`
 - **Param `facts`:** The reminder.
 - **Returns:** The text.
 - **Calls:** [`notifications.readMessageText`](notifications.md#readmessagetext), [`notifications.renderMessageText`](notifications.md#rendermessagetext)
@@ -26,7 +26,7 @@ Builds the values a customer message's texts may use.
 buildMessageValues(facts: OrderMessageFacts): Record<string, string>
 ```
 
-- **File:** `packages/core/src/modules/messages/content.ts:91`
+- **File:** `packages/core/src/modules/messages/content.ts:96`
 - **Param `facts`:** The order and what the message is about.
 - **Returns:** The values by variable.
 - **Calls:** —
@@ -40,7 +40,7 @@ Writes a customer message's short text: the SMS itself, and what the local Whats
 buildOrderMessageText(message: CustomerMessage, facts: OrderMessageFacts): string
 ```
 
-- **File:** `packages/core/src/modules/messages/content.ts:237`
+- **File:** `packages/core/src/modules/messages/content.ts:252`
 - **Param `message`:** The message.
 - **Param `facts`:** The order and what the message is about.
 - **Returns:** The text.
@@ -55,7 +55,7 @@ Builds the worker's message consumers.
 createMessageConsumers(deps: MessageDependencies): OutboxConsumer[]
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:541`
+- **File:** `packages/core/src/modules/messages/consumers.ts:549`
 - **Param `deps`:** The dependencies.
 - **Returns:** `order-messages`, `staff-alerts` and `cart-reminders`.
 - **Calls:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent), [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent), [`messages.handleStaffAlertEvent`](messages.md#handlestaffalertevent)
@@ -72,7 +72,7 @@ Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email
 handleCartReminderEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:472`
+- **File:** `packages/core/src/modules/messages/consumers.ts:480`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -89,7 +89,7 @@ Handles an order event for its shopper: the message it means, on the channels th
 handleOrderMessageEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:241`
+- **File:** `packages/core/src/modules/messages/consumers.ts:247`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -105,7 +105,7 @@ Handles an event for the store's people: a new order or low stock, by email to e
 handleStaffAlertEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:392`
+- **File:** `packages/core/src/modules/messages/consumers.ts:400`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -134,7 +134,7 @@ Renders a cart reminder's email (170): the store, the heading and paragraph (the
 renderCartReminderEmail(facts: CartReminderFacts, texts: MessageTexts): RenderedMessageEmail
 ```
 
-- **File:** `packages/core/src/modules/messages/content.ts:321`
+- **File:** `packages/core/src/modules/messages/content.ts:336`
 - **Param `facts`:** The reminder.
 - **Param `texts`:** The merchant's texts in the shopper's language.
 - **Returns:** The email.
@@ -150,7 +150,7 @@ Renders a customer message's email (167, 168…): the store and order number, th
 renderOrderMessageEmail(message: CustomerMessage, facts: OrderMessageFacts, texts: MessageTexts): RenderedMessageEmail
 ```
 
-- **File:** `packages/core/src/modules/messages/content.ts:193`
+- **File:** `packages/core/src/modules/messages/content.ts:199`
 - **Param `message`:** The message.
 - **Param `facts`:** The order and what the message is about.
 - **Param `texts`:** The merchant's texts in the order's language.
@@ -167,7 +167,7 @@ Renders a staff alert's email: the heading, the line, the button to the admin, a
 renderStaffAlertEmail(alert: StaffAlert, facts: StaffAlertFacts): RenderedMessageEmail
 ```
 
-- **File:** `packages/core/src/modules/messages/content.ts:261`
+- **File:** `packages/core/src/modules/messages/content.ts:276`
 - **Param `alert`:** The alert.
 - **Param `facts`:** The store, the language, the admin's page and the values.
 - **Returns:** The email.

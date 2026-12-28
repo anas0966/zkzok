@@ -2,7 +2,7 @@
 
 # Module `api`
 
-34 functions · calls into: app-sdk, audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, shipping, team, verification
+35 functions · calls into: app-sdk, audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, shipping, team, verification
 
 ### `addFormBodyParser`
 
@@ -23,20 +23,20 @@ addFormBodyParser(scope: FastifyInstance): void
 Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.
 
 ```ts
-buildServer({ config, probes, identity, graphql, platformGraphql, paymentWebhooks, paymentSimulator, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance
+buildServer({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance
 ```
 
-- **File:** `apps/api/src/server.ts:90`
+- **File:** `apps/api/src/server.ts:99`
 - **Param `dependencies`:** Configuration and readiness probes.
 - **Returns:** The Fastify instance (plugins load on `ready`, `listen` or `inject`).
-- **Calls:** [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes), [`api.registerPaymentWebhookRoutes`](api.md#registerpaymentwebhookroutes), [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
+- **Calls:** [`api.registerAppWebhookRoutes`](api.md#registerappwebhookroutes), [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes), [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute), [`api.registerShippingSimulatorRoutes`](api.md#registershippingsimulatorroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `registerHealthRoutes` — the health endpoints.
 - **See:** `resolveLocale` — the request language.
 - **See:** `registerAuthRoutes` — the identity routes.
 - **See:** `registerGraphqlRoute` — the admin GraphQL API.
 - **See:** `registerPlatformGraphqlRoute` — the platform admin's GraphQL API.
-- **See:** `registerPaymentWebhookRoutes` — the payment apps' webhooks.
+- **See:** `registerAppWebhookRoutes` — the payment apps' webhooks.
 - **See:** `registerPaymentSimulatorRoutes` — the payment simulator.
 - **See:** `registerStorefrontRoutes` — the storefront's internal routes.
 - **See:** `registerCheckoutRoutes` — the checkout's routes.
@@ -146,18 +146,22 @@ createApiPaymentSetup(config: ApiConfig, database: DatabaseClient, cipher: Field
 
 ### `createApiShippingSetup`
 
-Builds the carrier services' dependencies.
+Builds the carrier services' dependencies, the carriers' webhook and, with `SHIPPING_SIMULATOR`, the simulator's pages.
 
 ```ts
-createApiShippingSetup(config: ApiConfig, database: DatabaseClient, cipher: FieldCipher): ShippingCarrierDependencies
+createApiShippingSetup(config: ApiConfig, database: DatabaseClient, cipher: FieldCipher): {
+  readonly shipping: ShippingCarrierDependencies;
+  readonly webhook: AppWebhookDependencies;
+  readonly simulator: ShippingSimulatorDependencies | null;
+}
 ```
 
-- **File:** `apps/api/src/shipping-setup.ts:25`
+- **File:** `apps/api/src/shipping-setup.ts:32`
 - **Param `config`:** The API's settings.
 - **Param `database`:** The database client.
 - **Param `cipher`:** Opens the merchants' keys.
-- **Returns:** The dependencies.
-- **Calls:** [`shipping.createShippingSimulatorSecret`](shipping.md#createshippingsimulatorsecret), [`shipping.createSimulatedShippingRegistry`](shipping.md#createsimulatedshippingregistry)
+- **Returns:** The dependencies, the webhook handler and the simulator's.
+- **Calls:** [`orders.applyShipmentRemittance`](orders.md#applyshipmentremittance), [`orders.applyShipmentTracking`](orders.md#applyshipmenttracking), [`shipping.createShippingSimulatorKeys`](shipping.md#createshippingsimulatorkeys), [`shipping.createSimulatedShippingRegistry`](shipping.md#createsimulatedshippingregistry), [`shipping.handleShippingWebhook`](shipping.md#handleshippingwebhook)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `createSimulatedShippingRegistry` — the carriers it plays.
 
@@ -331,6 +335,23 @@ registerAccountRoutes(scope: FastifyInstance, account: AccountServices, consume:
 - **Called by:** [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes)
 - **See:** `registerCheckoutRoutes` — the group it belongs to.
 
+### `registerAppWebhookRoutes`
+
+Registers the apps' webhook routes: 200 once handled (or seen before), 400 for a webhook that does not hold, 404 for an app the store has not connected. A failure inside answers 500, so the provider sends it again.
+
+```ts
+registerAppWebhookRoutes(app: FastifyInstance, deps: AppWebhookRoutesDependencies): void
+```
+
+- **File:** `apps/api/src/app-webhook-routes.ts:73`
+- **Param `app`:** The Fastify instance.
+- **Param `deps`:** The handlers of each kind.
+- **Returns:** Nothing; the routes are added to `app`.
+- **Calls:** —
+- **Called by:** [`api.buildServer`](api.md#buildserver)
+- **See:** `handlePaymentWebhook` — payments.
+- **See:** `handleShippingWebhook` — shipping.
+
 ### `registerAuthRoutes`
 
 Registers the identity routes under `/auth`. Unlisted Better Auth endpoints answer 404. Over the per-email limit: 429 `rate_limited` with `Retry-After`. Counter unreachable: 503 `unavailable` (fail closed).
@@ -356,7 +377,7 @@ Registers the checkout's routes under `/checkout/v1`: read the cart, add a line,
 registerCheckoutRoutes(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit, payments }: CheckoutRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/checkout-routes.ts:334`
+- **File:** `apps/api/src/checkout-routes.ts:335`
 - **Param `app`:** The Fastify server.
 - **Param `dependencies`:** The token, the cart's and orders' services and the limiter.
 - **Returns:** Nothing; the routes are registered in their own scope.
@@ -431,22 +452,6 @@ registerPaymentSimulatorRoutes(app: FastifyInstance, deps: PaymentSimulatorDepen
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `createSimulatedPaymentProvider` — the adapter that calls it.
 
-### `registerPaymentWebhookRoutes`
-
-Registers `POST /payments/v1/webhooks/:appId/:storeId`: 200 once handled (or seen before), 400 for a webhook that does not hold, 404 for an app the store has not connected. A failure inside answers 500, so the provider sends it again.
-
-```ts
-registerPaymentWebhookRoutes(app: FastifyInstance, { handleWebhook }: PaymentWebhookDependencies): void
-```
-
-- **File:** `apps/api/src/payment-routes.ts:51`
-- **Param `app`:** The Fastify instance.
-- **Param `deps`:** The webhook handler.
-- **Returns:** Nothing; the route is added to `app`.
-- **Calls:** —
-- **Called by:** [`api.buildServer`](api.md#buildserver)
-- **See:** `handlePaymentWebhook` — the handling.
-
 ### `registerPlatformGraphqlRoute`
 
 Registers `POST /platform/graphql`.
@@ -463,6 +468,22 @@ registerPlatformGraphqlRoute(app: FastifyInstance, { readPasskeySession, databas
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `createPlatformGraphqlSchema` — the schema.
 - **See:** `registerYogaRoute` — how it is served.
+
+### `registerShippingSimulatorRoutes`
+
+Registers the carrier simulator's pages: labels, tracking pages and the event endpoint.
+
+```ts
+registerShippingSimulatorRoutes(app: FastifyInstance, deps: ShippingSimulatorDependencies): void
+```
+
+- **File:** `apps/api/src/shipping-simulator.ts:107`
+- **Param `app`:** The Fastify instance.
+- **Param `deps`:** Its key, webhook secret and delivery.
+- **Returns:** Nothing; the routes are added to `app`.
+- **Calls:** [`app-sdk.signWebhookBody`](app-sdk.md#signwebhookbody), [`mail.encodeHtmlEntities`](mail.md#encodehtmlentities)
+- **Called by:** [`api.buildServer`](api.md#buildserver)
+- **See:** `createSimulatedShippingRegistry` — the carrier these pages belong to.
 
 ### `registerStorefrontRoutes`
 

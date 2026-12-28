@@ -585,7 +585,7 @@ Handles an account path (P4-08c): the sign-in page and its form for anyone; ever
 handleAccountRequest(context: AccountContext, route: AccountRouteParts): Promise<CheckoutResult>
 ```
 
-- **File:** `apps/storefront/src/account.ts:785`
+- **File:** `apps/storefront/src/account.ts:786`
 - **Param `context`:** The request, language, store, client and theme.
 - **Param `route`:** The page and the form.
 - **Returns:** Where to go, or the page's objects.
