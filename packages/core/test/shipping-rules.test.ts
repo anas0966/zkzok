@@ -63,6 +63,7 @@ describe('parseShippingZoneInput', () => {
           regions: [],
           cutoff: null,
           codAllowed: true,
+          carrier: null,
         },
       ],
     });

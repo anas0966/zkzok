@@ -58,6 +58,7 @@ function buildVariant(id: string, amountMinor: number, change: Record<string, un
     price: { amount: { amountMinor, currency: 'JOD' as const }, compareAt: null },
     available: true,
     availableUnits: null,
+    weightGrams: null,
     ...change,
   };
 }

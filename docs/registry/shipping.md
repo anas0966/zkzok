@@ -2,7 +2,88 @@
 
 # Module `shipping`
 
-10 functions · calls into: core, db, stores
+23 functions · calls into: apps, core, db, permissions, stores
+
+### `calculateLiveShippingRates`
+
+Prices a checkout's live rates: each app is asked once for the parcel (the cart's weight in the store's default box), within the time limit, and its services' quotes priced. A rate whose app does not answer takes its backup price, or is hidden (`null`) without one.
+
+```ts
+calculateLiveShippingRates(deps: ShippingCarrierDependencies, storeId: string, rates: readonly LiveRateToQuote[], order: LiveRateOrder, now: Date = new Date()): Promise<Map<string, LiveRatePrice | null>>
+```
+
+- **File:** `packages/core/src/modules/shipping/carriers.ts:150`
+- **Param `deps`:** The database, connectors, cipher and API address.
+- **Param `storeId`:** The store.
+- **Param `rates`:** The zone's live rates the order may use.
+- **Param `order`:** From where to where, the goods' weight and the currency.
+- **Param `now`:** The moment (tests set it).
+- **Returns:** Each rate's price, by rate id.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.describeLiveRateFallback`](shipping.md#describeliveratefallback), [`shipping.readDefaultShippingPackage`](shipping.md#readdefaultshippingpackage), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver)
+- **See:** `resolveStoreCarrier` — each app's carrier.
+
+### `calculateSimulatedParcelRates`
+
+Prices a parcel with each of a carrier's services: the base plus a price per started kilogram, three times over when it crosses a border.
+
+```ts
+calculateSimulatedParcelRates(services: readonly SimulatedService[], request: ShippingRateRequest): ShippingQuote[]
+```
+
+- **File:** `packages/core/src/modules/shipping/simulated-carrier.ts:130`
+- **Param `services`:** The carrier's services.
+- **Param `request`:** The parcel and where it goes.
+- **Returns:** The quotes.
+- **Calls:** —
+- **Called by:** —
+
+### `createShippingSimulatorSecret`
+
+Derives the simulator's webhook secret from the server's secret, so the API (which hears the webhooks) and the simulator's pages share it without another setting.
+
+```ts
+createShippingSimulatorSecret(secret: string): string
+```
+
+- **File:** `packages/core/src/modules/shipping/simulated-carrier.ts:39`
+- **Param `secret`:** The server's secret (`AUTH_SECRET`).
+- **Returns:** The webhook secret.
+- **Calls:** —
+- **Called by:** [`api.createApiShippingSetup`](api.md#createapishippingsetup)
+
+### `createSimulatedShippingRegistry`
+
+The shipping apps' connectors while the simulator plays them (P5-08): connected with an account number and a simulator key like a real carrier.
+
+```ts
+createSimulatedShippingRegistry(options: SimulatedShippingOptions): ShippingAppRegistry
+```
+
+- **File:** `packages/core/src/modules/shipping/simulated-carrier.ts:225`
+- **Param `options`:** Where the simulator is and its secret.
+- **Returns:** The registry.
+- **Calls:** —
+- **Called by:** [`api.createApiShippingSetup`](api.md#createapishippingsetup)
+- **See:** `calculateSimulatedParcelRates` — the rates it answers.
+
+### `deleteShippingPackage`
+
+Deletes a box; when it was the default, the next box becomes the default.
+
+```ts
+deleteShippingPackage(client: DatabaseClient, userId: string, storeId: string, packageId: string): Promise<ShippingPackageRecord>
+```
+
+- **File:** `packages/core/src/modules/shipping/packages.ts:150`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who deletes (settings: edit).
+- **Param `storeId`:** The store.
+- **Param `packageId`:** The box.
+- **Returns:** The deleted box.
+- **Throws:** ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.requireShippingAccess`](shipping.md#requireshippingaccess)
+- **Called by:** [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
 
 ### `deleteShippingZone`
 
@@ -12,15 +93,29 @@ Deletes a zone with its rates. Orders keep the rate's name and amount they copie
 deleteShippingZone(client: DatabaseClient, userId: string, storeId: string, zoneId: string): Promise<ShippingZoneRecord>
 ```
 
-- **File:** `packages/core/src/modules/shipping/zones.ts:324`
+- **File:** `packages/core/src/modules/shipping/zones.ts:346`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes it (needs settings: edit).
 - **Param `storeId`:** The store.
 - **Param `zoneId`:** The zone.
 - **Returns:** The deleted zone, for the audit log.
 - **Throws:** ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.requireShippingAccess`](shipping.md#requireshippingaccess)
 - **Called by:** [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
+
+### `describeLiveRateFallback`
+
+A live rate's price when its app does not answer: the merchant's backup price, or `null` to hide the rate.
+
+```ts
+describeLiveRateFallback(carrier: ShippingRateCarrier): LiveRatePrice | null
+```
+
+- **File:** `packages/core/src/modules/shipping/carriers.ts:87`
+- **Param `carrier`:** The rate's carrier.
+- **Returns:** The backup price, or `null`.
+- **Calls:** —
+- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates)
 
 ### `findShippingZoneOverlap`
 
@@ -30,7 +125,7 @@ Finds a destination a zone would cover that another zone already does: a country
 findShippingZoneOverlap(zone: Pick<ShippingZoneRule, 'countries' | 'regions'>, others: readonly Pick<ShippingZoneRule, 'countries' | 'regions'>[]): string | null
 ```
 
-- **File:** `packages/core/src/modules/shipping/rules.ts:286`
+- **File:** `packages/core/src/modules/shipping/rules.ts:342`
 - **Param `zone`:** The zone being saved.
 - **Param `others`:** The store's other zones.
 - **Returns:** The first shared country or region code, or `null`.
@@ -45,7 +140,7 @@ Lists a zone's rates an order may use: those limited to regions only in those re
 listAvailableShippingRates(zone: { readonly rates: readonly Rate[] }, order: { readonly region: string | null; readonly subtotal: number }): Rate[]
 ```
 
-- **File:** `packages/core/src/modules/shipping/rules.ts:339`
+- **File:** `packages/core/src/modules/shipping/rules.ts:395`
 - **Param `zone`:** The order's zone.
 - **Param `order`:** Its region and subtotal (in minor units).
 - **Param `order.region`:** The region, if known.
@@ -55,6 +150,23 @@ listAvailableShippingRates(zone: { readonly rates: readonly Rate[] }, order: { r
 - **Called by:** [`cart.listCartShippingRates`](cart.md#listcartshippingrates)
 - **See:** `selectShippingZone` — the zone.
 
+### `listShippingPackages`
+
+Lists the store's boxes, the default first (screen 42).
+
+```ts
+listShippingPackages(client: DatabaseClient, userId: string, storeId: string): Promise<ShippingPackageRecord[]>
+```
+
+- **File:** `packages/core/src/modules/shipping/packages.ts:70`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The boxes.
+- **Throws:** ShippingError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.requireShippingAccess`](shipping.md#requireshippingaccess)
+- **Called by:** [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
+
 ### `listShippingZones`
 
 Lists the store's shipping zones with their rates (screen 42).
@@ -63,14 +175,47 @@ Lists the store's shipping zones with their rates (screen 42).
 listShippingZones(client: DatabaseClient, userId: string, storeId: string): Promise<ShippingZoneRecord[]>
 ```
 
-- **File:** `packages/core/src/modules/shipping/zones.ts:183`
+- **File:** `packages/core/src/modules/shipping/zones.ts:196`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs settings: view).
 - **Param `storeId`:** The store.
 - **Returns:** The zones, in order.
 - **Throws:** ShippingError `NOT_FOUND`, `FORBIDDEN`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.requireShippingAccess`](shipping.md#requireshippingaccess)
 - **Called by:** [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
+
+### `listStoreCarriers`
+
+Lists the store's connected shipping apps with their services (screens 42 and 121).
+
+```ts
+listStoreCarriers(deps: Omit<ShippingCarrierDependencies, 'cipher'>, userId: string, storeId: string): Promise<StoreCarrier[]>
+```
+
+- **File:** `packages/core/src/modules/shipping/carriers.ts:248`
+- **Param `deps`:** The database, connectors and API address.
+- **Param `userId`:** Who asks (settings: view).
+- **Param `storeId`:** The store.
+- **Returns:** The carriers, in the order they were connected.
+- **Throws:** AppError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`apps.listAppConnections`](apps.md#listappconnections)
+- **Called by:** [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
+- **See:** `listAppConnections` — the connections.
+
+### `parseShippingPackageInput`
+
+Checks a box (screen 42): a name, three sides of 1 to 300 cm and its own weight up to 70 kg, in whole numbers.
+
+```ts
+parseShippingPackageInput(input: ShippingPackageInput): ShippingPackageRule
+```
+
+- **File:** `packages/core/src/modules/shipping/rules.ts:447`
+- **Param `input`:** The box as sent.
+- **Returns:** The checked box.
+- **Throws:** ShippingError `VALIDATION` naming the field.
+- **Calls:** —
+- **Called by:** [`shipping.saveShippingPackage`](shipping.md#saveshippingpackage)
 
 ### `parseShippingZoneInput`
 
@@ -80,7 +225,7 @@ Checks and normalizes a zone from the editor (screen 121): its name, its countri
 parseShippingZoneInput(input: ShippingZoneInput): ShippingZoneRule
 ```
 
-- **File:** `packages/core/src/modules/shipping/rules.ts:244`
+- **File:** `packages/core/src/modules/shipping/rules.ts:300`
 - **Param `input`:** The zone as sent.
 - **Returns:** The checked zone.
 - **Throws:** ShippingError `VALIDATION` naming the field (`name`, `countries`, `regions`, `codFee`, `rates`, `rates.1.price`…).
@@ -96,13 +241,28 @@ Reads the store's zones with their rates for a shopper's cart or checkout (P4-04
 readCheckoutShippingZones(client: DatabaseClient, storeId: string): Promise<ShippingZoneRecord[]>
 ```
 
-- **File:** `packages/core/src/modules/shipping/zones.ts:201`
+- **File:** `packages/core/src/modules/shipping/zones.ts:214`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Returns:** The zones, in order.
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`cart.describeCart`](cart.md#describecart), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery)
 - **See:** `selectShippingZone` — the zone for an address.
+
+### `readDefaultShippingPackage`
+
+Reads the box live rates are priced with: the store's default, or `null` without boxes.
+
+```ts
+readDefaultShippingPackage(tx: TenantTransaction): Promise<ShippingPackageRecord | null>
+```
+
+- **File:** `packages/core/src/modules/shipping/packages.ts:55`
+- **Param `tx`:** The store's transaction.
+- **Returns:** The default box.
+- **Calls:** —
+- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates)
+- **See:** `calculateLiveShippingRates` — its use.
 
 ### `registerShippingGraphql`
 
@@ -112,10 +272,66 @@ Adds the shipping query and mutations to the schema.
 registerShippingGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/shipping/graphql.ts:112`
+- **File:** `packages/core/src/modules/shipping/graphql.ts:196`
 - **Returns:** Nothing.
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`shipping.deleteShippingZone`](shipping.md#deleteshippingzone), [`shipping.listShippingZones`](shipping.md#listshippingzones), [`shipping.saveShippingZone`](shipping.md#saveshippingzone), [`shipping.updateShippingZoneCod`](shipping.md#updateshippingzonecod), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`shipping.deleteShippingPackage`](shipping.md#deleteshippingpackage), [`shipping.deleteShippingZone`](shipping.md#deleteshippingzone), [`shipping.listShippingPackages`](shipping.md#listshippingpackages), [`shipping.listShippingZones`](shipping.md#listshippingzones), [`shipping.listStoreCarriers`](shipping.md#liststorecarriers), [`shipping.saveShippingPackage`](shipping.md#saveshippingpackage), [`shipping.saveShippingZone`](shipping.md#saveshippingzone), [`shipping.updateShippingZoneCod`](shipping.md#updateshippingzonecod), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+
+### `requireShippingAccess`
+
+Checks the person's access to the store's settings.
+
+```ts
+requireShippingAccess(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope>
+```
+
+- **File:** `packages/core/src/modules/shipping/zones.ts:60`
+- **Param `client`:** The database client.
+- **Param `userId`:** The person.
+- **Param `storeId`:** The store.
+- **Param `required`:** View to read, edit to change.
+- **Returns:** The store's tenant context.
+- **Throws:** ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`shipping.deleteShippingPackage`](shipping.md#deleteshippingpackage), [`shipping.deleteShippingZone`](shipping.md#deleteshippingzone), [`shipping.listShippingPackages`](shipping.md#listshippingpackages), [`shipping.listShippingZones`](shipping.md#listshippingzones), [`shipping.saveShippingPackage`](shipping.md#saveshippingpackage), [`shipping.saveShippingZone`](shipping.md#saveshippingzone), [`shipping.updateShippingZoneCod`](shipping.md#updateshippingzonecod)
+- **See:** `resolveStoreAreaScope` — the access check.
+
+### `resolveStoreCarrier`
+
+Builds a store's carrier for a shipping app from its saved connection.
+
+```ts
+resolveStoreCarrier(deps: Pick<ShippingCarrierDependencies, 'carriers' | 'cipher' | 'webhookBaseUrl'>, tx: TenantTransaction, storeId: string, appId: string): Promise<ShippingCarrier | null>
+```
+
+- **File:** `packages/core/src/modules/shipping/carriers.ts:103`
+- **Param `deps`:** The connectors, cipher and API address.
+- **Param `tx`:** The store's transaction.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The carrier, or `null` without a working connection.
+- **Calls:** [`apps.readStoreAppConnection`](apps.md#readstoreappconnection)
+- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates)
+- **See:** `readStoreAppConnection` — the opened connection.
+
+### `saveShippingPackage`
+
+Saves a box: a new one without an id (at most 20), at the end. Marking it the default takes the mark from the other; the first box is the default whatever is sent.
+
+```ts
+saveShippingPackage(client: DatabaseClient, userId: string, storeId: string, packageId: string | null, input: ShippingPackageInput): Promise<ShippingPackageRecord>
+```
+
+- **File:** `packages/core/src/modules/shipping/packages.ts:91`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves (settings: edit).
+- **Param `storeId`:** The store.
+- **Param `packageId`:** The box, or `null` for a new one.
+- **Param `input`:** Its name, sides and weight.
+- **Returns:** The saved box.
+- **Throws:** ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `LIMIT_REACHED`, `VALIDATION`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.parseShippingPackageInput`](shipping.md#parseshippingpackageinput), [`shipping.requireShippingAccess`](shipping.md#requireshippingaccess)
+- **Called by:** [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
 
 ### `saveShippingZone`
 
@@ -125,7 +341,7 @@ Saves a zone whole (screen 121): a new one without an id, at the end; a saved on
 saveShippingZone(client: DatabaseClient, userId: string, storeId: string, zoneId: string | null, input: ShippingZoneInput): Promise<ShippingZoneRecord>
 ```
 
-- **File:** `packages/core/src/modules/shipping/zones.ts:223`
+- **File:** `packages/core/src/modules/shipping/zones.ts:236`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -133,7 +349,7 @@ saveShippingZone(client: DatabaseClient, userId: string, storeId: string, zoneId
 - **Param `input`:** The zone with its rates.
 - **Returns:** The saved zone.
 - **Throws:** ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `LIMIT_REACHED`, `VALIDATION` naming the field (`countries`, `regions`, `restOfWorld`, `rates.1.price`…).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.findShippingZoneOverlap`](shipping.md#findshippingzoneoverlap), [`shipping.parseShippingZoneInput`](shipping.md#parseshippingzoneinput)
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.findShippingZoneOverlap`](shipping.md#findshippingzoneoverlap), [`shipping.parseShippingZoneInput`](shipping.md#parseshippingzoneinput), [`shipping.requireShippingAccess`](shipping.md#requireshippingaccess)
 - **Called by:** [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
 - **See:** `parseShippingZoneInput` — the input's rules.
 
@@ -145,7 +361,7 @@ Picks the zone an order goes through: the one naming its region, else the one co
 selectShippingZone(zones: readonly Zone[], destination: ShippingDestination): Zone | null
 ```
 
-- **File:** `packages/core/src/modules/shipping/rules.ts:312`
+- **File:** `packages/core/src/modules/shipping/rules.ts:368`
 - **Param `zones`:** The store's zones.
 - **Param `destination`:** The order's country and region.
 - **Returns:** The zone, or `null` when the store does not ship there.
@@ -161,7 +377,7 @@ Turns cash on delivery on or off in a zone and sets its fee (screen 42's second 
 updateShippingZoneCod(client: DatabaseClient, userId: string, storeId: string, zoneId: string, input: ShippingZoneCodInput): Promise<ShippingZoneRecord>
 ```
 
-- **File:** `packages/core/src/modules/shipping/zones.ts:293`
+- **File:** `packages/core/src/modules/shipping/zones.ts:315`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes it (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -169,5 +385,5 @@ updateShippingZoneCod(client: DatabaseClient, userId: string, storeId: string, z
 - **Param `input`:** On or off, and the fee in minor units.
 - **Returns:** The zone.
 - **Throws:** ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`codFee`).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.requireShippingAccess`](shipping.md#requireshippingaccess)
 - **Called by:** [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)

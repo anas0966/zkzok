@@ -97,6 +97,8 @@
   "admin.activity.action.store.checkoutChanged": "غيّر إعدادات إتمام الشراء في {store}",
   "admin.activity.action.store.shippingZoneSaved": "حفظ منطقة الشحن {name} في {store}",
   "admin.activity.action.store.shippingZoneDeleted": "حذف منطقة الشحن {name} من {store}",
+  "admin.activity.action.store.shippingPackageSaved": "حفظ حجم الطرد {name} في {store}",
+  "admin.activity.action.store.shippingPackageDeleted": "حذف حجم الطرد {name} في {store}",
   "admin.activity.action.store.shippingCodChanged": "{enabled, select, true {شغّل} other {أوقف}} الدفع عند الاستلام في {name} في {store}",
   "admin.activity.action.store.taxRegionSaved": "حفظ منطقة الضريبة {country} في {store}",
   "admin.activity.action.store.taxRegionDeleted": "حذف منطقة الضريبة {country} من {store}",

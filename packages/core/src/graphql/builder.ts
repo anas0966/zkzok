@@ -6,6 +6,7 @@
 import type { FieldCipher } from '../field-cipher.ts';
 import type { DomainServices } from '../modules/domains/checks.ts';
 import type { PaymentAppRegistry } from '../modules/payments/catalog.ts';
+import type { ShippingAppRegistry } from '../modules/shipping/registry.ts';
 import SchemaBuilder from '@pothos/core';
 import ScopeAuthPlugin from '@pothos/plugin-scope-auth';
 import type { DatabaseClient } from '@zkzok/db';
@@ -109,6 +110,8 @@ export interface GraphqlContext {
     readonly apps: PaymentAppRegistry;
     readonly webhookBaseUrl: string;
   };
+  /** The shipping apps' connectors (P5-08): the simulator's until their adapters (P5-09). */
+  readonly shippingApps: { readonly carriers: ShippingAppRegistry };
   /** Sends emails the API triggers (team invitations). */
   readonly mailer: Mailer;
   /** Public origin of the admin, for links in emails. */

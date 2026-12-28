@@ -50,7 +50,7 @@ import {
   saveVerificationBusiness,
   saveVerificationOwner,
 } from '../src/modules/verification/index.ts';
-import { saveShippingZone } from '../src/modules/shipping/index.ts';
+import { saveShippingPackage, saveShippingZone } from '../src/modules/shipping/index.ts';
 import {
   cartCheckouts,
   cartLines,
@@ -214,6 +214,7 @@ const target = {
   redirectId: '',
   domainId: '',
   shippingZoneId: '',
+  shippingPackageId: '',
   taxRegionId: '',
   orderId: '',
   fulfillmentId: '',
@@ -469,6 +470,15 @@ beforeAll(async () => {
     rates: [{ name: 'Standard', price: 3000 }],
   });
   target.shippingZoneId = zone.id;
+  // A box the store ships in (P5-08): shipping_packages.
+  const box = await saveShippingPackage(client, tenantA.person.userId, storeId, null, {
+    name: 'Poly mailer',
+    lengthCm: 35,
+    widthCm: 45,
+    heightCm: 2,
+    weightGrams: 50,
+  });
+  target.shippingPackageId = box.id;
   // A shopper's cart with a line (P4-04a): carts, cart_lines (written directly: this store is
   // not public, so the cart's service would refuse it).
   await runInTenantContext(client, { storeId }, async (tx) => {
@@ -757,6 +767,7 @@ function createContext(userId: string): GraphqlContext {
     origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed: true }),
     paymentApps: { apps: () => null, webhookBaseUrl: 'https://api.zkzok.test' },
+    shippingApps: { carriers: () => null },
   };
 }
 
@@ -917,6 +928,8 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   saveStoreTaxSettings: () =>
     `mutation { saveStoreTaxSettings(storeId: "${a.storeId}", input: { pricesIncludeTax: false }) { pricesIncludeTax } }`,
   storeShippingZones: () => `{ storeShippingZones(storeId: "${a.storeId}") { id } }`,
+  storeShippingPackages: () => `{ storeShippingPackages(storeId: "${a.storeId}") { id } }`,
+  storeCarriers: () => `{ storeCarriers(storeId: "${a.storeId}") { appId } }`,
   storeApps: () => `{ storeApps(storeId: "${a.storeId}") { listing { id } } }`,
   appConnections: () => `{ appConnections(storeId: "${a.storeId}", category: payments) { appId } }`,
   storePayouts: () => `{ storePayouts(storeId: "${a.storeId}") { appId } }`,
@@ -994,6 +1007,10 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { saveShippingZone(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}", input: { name: "x", countries: ["JO"], rates: [{ name: "x", price: 1 }] }) { id } }`,
   updateShippingZoneCod: () =>
     `mutation { updateShippingZoneCod(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}", input: { codEnabled: true, codFee: 1 }) { id } }`,
+  saveShippingPackage: () =>
+    `mutation { saveShippingPackage(storeId: "${a.storeId}", packageId: "${target.shippingPackageId}", input: { name: "x", lengthCm: 1, widthCm: 1, heightCm: 1, weightGrams: 0 }) { id } }`,
+  deleteShippingPackage: () =>
+    `mutation { deleteShippingPackage(storeId: "${a.storeId}", packageId: "${target.shippingPackageId}") }`,
   deleteShippingZone: () =>
     `mutation { deleteShippingZone(storeId: "${a.storeId}", zoneId: "${target.shippingZoneId}") }`,
   installApp: () =>

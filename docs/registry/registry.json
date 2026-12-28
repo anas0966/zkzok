@@ -15367,6 +15367,44 @@
       ]
     },
     {
+      "id": "api.createApiShippingSetup",
+      "name": "createApiShippingSetup",
+      "module": "api",
+      "file": "apps/api/src/shipping-setup.ts",
+      "line": 25,
+      "signature": "(config: ApiConfig, database: DatabaseClient, cipher: FieldCipher): ShippingCarrierDependencies",
+      "summary": "Builds the carrier services' dependencies.",
+      "params": [
+        {
+          "name": "config",
+          "description": "The API's settings."
+        },
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "cipher",
+          "description": "Opens the merchants' keys."
+        }
+      ],
+      "returns": "The dependencies.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createSimulatedShippingRegistry",
+          "reason": "the carriers it plays."
+        }
+      ],
+      "calls": [
+        "shipping.createShippingSimulatorSecret",
+        "shipping.createSimulatedShippingRegistry"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "api.createValkeyClient",
       "name": "createValkeyClient",
       "module": "api",
@@ -15535,7 +15573,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 112,
+      "line": 121,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -15620,7 +15658,7 @@
       "name": "refuseForgedRequest",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 89,
+      "line": 91,
       "signature": "(request: FastifyRequest, reply: FastifyReply, trustedOrigins: ReadonlySet<string>): Promise<FastifyReply | undefined>",
       "summary": "Refuses requests a browser could forge from another site: a body that is not JSON (an HTML form) or an `Origin` that is not trusted.",
       "params": [
@@ -15765,8 +15803,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 115,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
+      "line": 117,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, shippingApps, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -16021,7 +16059,7 @@
       "name": "registerYogaRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 193,
+      "line": 197,
       "signature": "(app: FastifyInstance, path: string, origins: ReadonlySet<string>, yoga: FastifyYoga): void",
       "summary": "Serves a Yoga server on `POST path`, behind the forged-request guard.",
       "params": [
@@ -16119,7 +16157,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 85,
+      "line": 91,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -16144,6 +16182,7 @@
         "api.closeValkeyClient",
         "api.consumeRateLimit",
         "api.createApiPaymentSetup",
+        "api.createApiShippingSetup",
         "api.createValkeyClient",
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
@@ -16205,6 +16244,7 @@
         "payments.isStoreTakingCards",
         "payments.startOrderPayment",
         "payments.syncOrderPayment",
+        "shipping.calculateLiveShippingRates",
         "team.readInvitedEmail",
         "verification.createSimulatedIdentityVerifier"
       ],
@@ -16215,7 +16255,7 @@
       "name": "useQueryLimits",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 66,
+      "line": 68,
       "signature": "(): Plugin",
       "summary": "A Yoga plugin applying the query limits: the parser's token cap, then depth, alias and cost rules during validation.",
       "params": [],
@@ -16579,7 +16619,9 @@
         "apps.listStoreAppConnectionRecords",
         "apps.readStoreAppConnection",
         "apps.registerAppConnectionsGraphql",
-        "apps.registerAppsGraphql"
+        "apps.registerAppsGraphql",
+        "shipping.listStoreCarriers",
+        "shipping.saveShippingZone"
       ]
     },
     {
@@ -16619,7 +16661,8 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "apps.registerAppConnectionsGraphql"
+        "apps.registerAppConnectionsGraphql",
+        "shipping.listStoreCarriers"
       ]
     },
     {
@@ -16833,7 +16876,8 @@
         "apps.findAppListing"
       ],
       "calledBy": [
-        "payments.resolveStorePaymentApp"
+        "payments.resolveStorePaymentApp",
+        "shipping.resolveStoreCarrier"
       ]
     },
     {
@@ -16871,7 +16915,7 @@
       "name": "registerAppConnectionsGraphql",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections-graphql.ts",
-      "line": 126,
+      "line": 127,
       "signature": "(): void",
       "summary": "Adds the store's app connections: what an app asks for and the connections of a kind (settings: view), and connecting, checking and disconnecting (settings: edit).",
       "params": [],
@@ -17105,7 +17149,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 143,
+      "line": 145,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -22224,7 +22268,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 357,
+      "line": 360,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -22334,7 +22378,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 252,
+      "line": 255,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -22405,7 +22449,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 332,
+      "line": 335,
       "signature": "(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults). Given some keys, only their nulls go: the other fields keep `null`, which there means \"clear it\" (P4-03b's bank details).",
       "params": [
@@ -22481,7 +22525,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 379,
+      "line": 382,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -22526,7 +22570,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 237,
+      "line": 240,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -22575,7 +22619,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 215,
+      "line": 218,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -24619,9 +24663,13 @@
         "permissions.resolveStoreAccess",
         "permissions.resolveStoreAreaReach",
         "permissions.updateRole",
+        "shipping.calculateLiveShippingRates",
+        "shipping.deleteShippingPackage",
         "shipping.deleteShippingZone",
+        "shipping.listShippingPackages",
         "shipping.listShippingZones",
         "shipping.readCheckoutShippingZones",
+        "shipping.saveShippingPackage",
         "shipping.saveShippingZone",
         "shipping.updateShippingZoneCod",
         "stores.chooseStorePlan",
@@ -34467,7 +34515,7 @@
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 817,
+      "line": 820,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
       "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
@@ -34507,7 +34555,7 @@
       "name": "findOnlineStoreContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 856,
+      "line": 859,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>",
       "summary": "Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or, with a valid preview of the store (ADR-0022), a hidden or scheduled one too.",
       "params": [
@@ -34552,7 +34600,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 633,
+      "line": 635,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -34880,7 +34928,7 @@
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 792,
+      "line": 795,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -34914,7 +34962,7 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 604,
+      "line": 606,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
       "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
       "params": [
@@ -34954,7 +35002,7 @@
       "name": "listOnlineStoreVariants",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 738,
+      "line": 740,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, variantIds: readonly string[], choice: ShopperChoice = {}): Promise<StorefrontCartVariants | null>",
       "summary": "Reads some variants for a cart (P4-04): each published one with its product's title and address in the shopper's language, its first image, its price in their market and the units on sale. Variants of products that are not on sale, or of another store, are left out; the rest keep the order asked.",
       "params": [
@@ -35047,7 +35095,7 @@
       "name": "listSitemapEntries",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 909,
+      "line": 912,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, kind: SitemapKind, page = 1): Promise<{ readonly entries: SitemapEntry[]; readonly productPages: number } | null>",
       "summary": "Lists one sitemap file's addresses (P3-09): the home page and the visible content pages, the visible collections, or a page of the published products. A store shoppers cannot see, or one behind its password, has none.",
       "params": [
@@ -35490,7 +35538,7 @@
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 520,
+      "line": 522,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
       "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).",
       "params": [
@@ -36017,7 +36065,7 @@
       "name": "requestStoreAccess",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 1006,
+      "line": 1009,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>",
       "summary": "Lets a visitor into a password-protected store (P3-06d): the password checked, and an access token for the Worker's cookie.",
       "params": [
@@ -36136,7 +36184,7 @@
       "name": "resolveStoreRedirect",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 969,
+      "line": 972,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, path: string): Promise<{ readonly location: string } | null>",
       "summary": "Finds where a path no page answers redirects (P3-06d), and counts the visit. The path is tried as asked, then without a store language's prefix; a match without it keeps the prefix on a target of the store's own.",
       "params": [
@@ -36988,7 +37036,7 @@
       "name": "calculateCheckoutQuote",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 387,
+      "line": 484,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>",
       "summary": "Quotes the checkout: the cart delivered to a country (and governorate), its rates, the ways to pay there and, once both are chosen, the totals. Writes nothing.",
       "params": [
@@ -37313,7 +37361,7 @@
       "name": "confirmOrderWithCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 915,
+      "line": 1025,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>",
       "summary": "Confirms a cash-on-delivery order with its code, compared in constant time. Five wrong tries lock the code; it lasts ten minutes; a new one starts afresh. An order already confirmed answers as confirmed.",
       "params": [
@@ -37388,7 +37436,7 @@
       "name": "createOrder",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 457,
+      "line": 555,
       "signature": "(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>",
       "summary": "Places the shopper's order: everything is checked and priced again from the database (never from the form), then in one transaction the store's next number is taken, the counted units are reserved, the order is written with its fixed snapshot, the cart is deleted and `order.placed` is recorded. A cash-on-delivery order the store confirms by code waits (`unconfirmed`) and its code is sent once the order is saved; a transfer waits for its payment. The same idempotency key answers the same order, never a second one.",
       "params": [
@@ -37498,7 +37546,7 @@
       "name": "createOrderKeys",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 111,
+      "line": 125,
       "signature": "(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>",
       "summary": "Derives the checkout's keys from the server's secret: one for cash-on-delivery codes, one for tracking tokens, each good for nothing else.",
       "params": [
@@ -37720,7 +37768,7 @@
       "name": "findOrderIdByTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 788,
+      "line": 898,
       "signature": "(deps: Pick<OrderDependencies, 'database'>, storeId: string, token: string): Promise<string>",
       "summary": "Finds the order a tracking token opens, for the checkout's card payment (P5-05): the shopper's link is their only key to the order.",
       "params": [
@@ -38139,7 +38187,7 @@
       "name": "moveOrderToCashOnDelivery",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 810,
+      "line": 920,
       "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<{ readonly codeSent: boolean }>",
       "summary": "Moves a card order still waiting for its payment to cash on delivery (screen 146's other way to pay): the same order, its stock still held, with the zone's fee and the tax again, and a code to confirm it when the store asks for one. A card payment that still lands afterwards finds no card order and goes back (`payment.refundDue`).",
       "params": [
@@ -38295,7 +38343,7 @@
       "name": "readOrderByTrackingToken",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 976,
+      "line": 1086,
       "signature": "(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>",
       "summary": "Reads an order for its page (screen 31) by its tracking token: its amounts, address and lines as sold, the transfer's whole details while it waits for its payment, and where its code went while it waits for one.",
       "params": [
@@ -38840,7 +38888,7 @@
       "name": "sendOrderConfirmationCode",
       "module": "orders",
       "file": "packages/core/src/modules/orders/service.ts",
-      "line": 891,
+      "line": 1001,
       "signature": "(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>",
       "summary": "Sends a new cash-on-delivery code for an order waiting for one (screen 148's \"Resend code\" and \"Send by SMS instead\").",
       "params": [
@@ -40953,7 +41001,8 @@
         "messages.renderStoreMessagePreview",
         "online-store.resolveOnlineStoreScope",
         "orders.resolveOrderAreaScope",
-        "payments.requirePaymentAreaAccess"
+        "payments.requirePaymentAreaAccess",
+        "shipping.requireShippingAccess"
       ]
     },
     {
@@ -43127,11 +43176,171 @@
       ]
     },
     {
+      "id": "shipping.calculateLiveShippingRates",
+      "name": "calculateLiveShippingRates",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/carriers.ts",
+      "line": 150,
+      "signature": "(deps: ShippingCarrierDependencies, storeId: string, rates: readonly LiveRateToQuote[], order: LiveRateOrder, now: Date = new Date()): Promise<Map<string, LiveRatePrice | null>>",
+      "summary": "Prices a checkout's live rates: each app is asked once for the parcel (the cart's weight in the store's default box), within the time limit, and its services' quotes priced. A rate whose app does not answer takes its backup price, or is hidden (`null`) without one.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors, cipher and API address."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "rates",
+          "description": "The zone's live rates the order may use."
+        },
+        {
+          "name": "order",
+          "description": "From where to where, the goods' weight and the currency."
+        },
+        {
+          "name": "now",
+          "description": "The moment (tests set it)."
+        }
+      ],
+      "returns": "Each rate's price, by rate id.",
+      "throws": [],
+      "see": [
+        {
+          "target": "resolveStoreCarrier",
+          "reason": "each app's carrier."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "shipping.describeLiveRateFallback",
+        "shipping.readDefaultShippingPackage",
+        "shipping.resolveStoreCarrier"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "shipping.calculateSimulatedParcelRates",
+      "name": "calculateSimulatedParcelRates",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/simulated-carrier.ts",
+      "line": 130,
+      "signature": "(services: readonly SimulatedService[], request: ShippingRateRequest): ShippingQuote[]",
+      "summary": "Prices a parcel with each of a carrier's services: the base plus a price per started kilogram, three times over when it crosses a border.",
+      "params": [
+        {
+          "name": "services",
+          "description": "The carrier's services."
+        },
+        {
+          "name": "request",
+          "description": "The parcel and where it goes."
+        }
+      ],
+      "returns": "The quotes.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "shipping.createShippingSimulatorSecret",
+      "name": "createShippingSimulatorSecret",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/simulated-carrier.ts",
+      "line": 39,
+      "signature": "(secret: string): string",
+      "summary": "Derives the simulator's webhook secret from the server's secret, so the API (which hears the webhooks) and the simulator's pages share it without another setting.",
+      "params": [
+        {
+          "name": "secret",
+          "description": "The server's secret (`AUTH_SECRET`)."
+        }
+      ],
+      "returns": "The webhook secret.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.createApiShippingSetup"
+      ]
+    },
+    {
+      "id": "shipping.createSimulatedShippingRegistry",
+      "name": "createSimulatedShippingRegistry",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/simulated-carrier.ts",
+      "line": 225,
+      "signature": "(options: SimulatedShippingOptions): ShippingAppRegistry",
+      "summary": "The shipping apps' connectors while the simulator plays them (P5-08): connected with an account number and a simulator key like a real carrier.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Where the simulator is and its secret."
+        }
+      ],
+      "returns": "The registry.",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateSimulatedParcelRates",
+          "reason": "the rates it answers."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.createApiShippingSetup"
+      ]
+    },
+    {
+      "id": "shipping.deleteShippingPackage",
+      "name": "deleteShippingPackage",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/packages.ts",
+      "line": 150,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, packageId: string): Promise<ShippingPackageRecord>",
+      "summary": "Deletes a box; when it was the default, the next box becomes the default.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes (settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "packageId",
+          "description": "The box."
+        }
+      ],
+      "returns": "The deleted box.",
+      "throws": [
+        "ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "shipping.requireShippingAccess"
+      ],
+      "calledBy": [
+        "shipping.registerShippingGraphql"
+      ]
+    },
+    {
       "id": "shipping.deleteShippingZone",
       "name": "deleteShippingZone",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/zones.ts",
-      "line": 324,
+      "line": 346,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, zoneId: string): Promise<ShippingZoneRecord>",
       "summary": "Deletes a zone with its rates. Orders keep the rate's name and amount they copied (P4-05).",
       "params": [
@@ -43158,10 +43367,33 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "shipping.requireShippingAccess"
       ],
       "calledBy": [
         "shipping.registerShippingGraphql"
+      ]
+    },
+    {
+      "id": "shipping.describeLiveRateFallback",
+      "name": "describeLiveRateFallback",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/carriers.ts",
+      "line": 87,
+      "signature": "(carrier: ShippingRateCarrier): LiveRatePrice | null",
+      "summary": "A live rate's price when its app does not answer: the merchant's backup price, or `null` to hide the rate.",
+      "params": [
+        {
+          "name": "carrier",
+          "description": "The rate's carrier."
+        }
+      ],
+      "returns": "The backup price, or `null`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "shipping.calculateLiveShippingRates"
       ]
     },
     {
@@ -43169,7 +43401,7 @@
       "name": "findShippingZoneOverlap",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/rules.ts",
-      "line": 286,
+      "line": 342,
       "signature": "(zone: Pick<ShippingZoneRule, 'countries' | 'regions'>, others: readonly Pick<ShippingZoneRule, 'countries' | 'regions'>[]): string | null",
       "summary": "Finds a destination a zone would cover that another zone already does: a country both cover whole or in part where either covers it whole, or a region both name. A country split by regions between zones does not overlap.",
       "params": [
@@ -43195,7 +43427,7 @@
       "name": "listAvailableShippingRates",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/rules.ts",
-      "line": 339,
+      "line": 395,
       "signature": "(zone: { readonly rates: readonly Rate[] }, order: { readonly region: string | null; readonly subtotal: number }): Rate[]",
       "summary": "Lists a zone's rates an order may use: those limited to regions only in those regions, and those with a subtotal condition only when the subtotal meets it.",
       "params": [
@@ -43230,11 +43462,46 @@
       ]
     },
     {
+      "id": "shipping.listShippingPackages",
+      "name": "listShippingPackages",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/packages.ts",
+      "line": 70,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<ShippingPackageRecord[]>",
+      "summary": "Lists the store's boxes, the default first (screen 42).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The boxes.",
+      "throws": [
+        "ShippingError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "shipping.requireShippingAccess"
+      ],
+      "calledBy": [
+        "shipping.registerShippingGraphql"
+      ]
+    },
+    {
       "id": "shipping.listShippingZones",
       "name": "listShippingZones",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/zones.ts",
-      "line": 183,
+      "line": 196,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<ShippingZoneRecord[]>",
       "summary": "Lists the store's shipping zones with their rates (screen 42).",
       "params": [
@@ -43257,10 +43524,75 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "shipping.requireShippingAccess"
       ],
       "calledBy": [
         "shipping.registerShippingGraphql"
+      ]
+    },
+    {
+      "id": "shipping.listStoreCarriers",
+      "name": "listStoreCarriers",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/carriers.ts",
+      "line": 248,
+      "signature": "(deps: Omit<ShippingCarrierDependencies, 'cipher'>, userId: string, storeId: string): Promise<StoreCarrier[]>",
+      "summary": "Lists the store's connected shipping apps with their services (screens 42 and 121).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors and API address."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The carriers, in the order they were connected.",
+      "throws": [
+        "AppError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "listAppConnections",
+          "reason": "the connections."
+        }
+      ],
+      "calls": [
+        "apps.findAppListing",
+        "apps.listAppConnections"
+      ],
+      "calledBy": [
+        "shipping.registerShippingGraphql"
+      ]
+    },
+    {
+      "id": "shipping.parseShippingPackageInput",
+      "name": "parseShippingPackageInput",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/rules.ts",
+      "line": 447,
+      "signature": "(input: ShippingPackageInput): ShippingPackageRule",
+      "summary": "Checks a box (screen 42): a name, three sides of 1 to 300 cm and its own weight up to 70 kg, in whole numbers.",
+      "params": [
+        {
+          "name": "input",
+          "description": "The box as sent."
+        }
+      ],
+      "returns": "The checked box.",
+      "throws": [
+        "ShippingError `VALIDATION` naming the field."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "shipping.saveShippingPackage"
       ]
     },
     {
@@ -43268,7 +43600,7 @@
       "name": "parseShippingZoneInput",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/rules.ts",
-      "line": 244,
+      "line": 300,
       "signature": "(input: ShippingZoneInput): ShippingZoneRule",
       "summary": "Checks and normalizes a zone from the editor (screen 121): its name, its countries (of the platform's) and regions (of those countries), its cash-on-delivery fee, and 1 to 20 rates. A rest-of-countries zone has no countries of its own.",
       "params": [
@@ -43299,7 +43631,7 @@
       "name": "readCheckoutShippingZones",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/zones.ts",
-      "line": 201,
+      "line": 214,
       "signature": "(client: DatabaseClient, storeId: string): Promise<ShippingZoneRecord[]>",
       "summary": "Reads the store's zones with their rates for a shopper's cart or checkout (P4-04, P4-05): no person, the store's own context, so only the checkout's server calls it.",
       "params": [
@@ -43330,11 +43662,38 @@
       ]
     },
     {
+      "id": "shipping.readDefaultShippingPackage",
+      "name": "readDefaultShippingPackage",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/packages.ts",
+      "line": 55,
+      "signature": "(tx: TenantTransaction): Promise<ShippingPackageRecord | null>",
+      "summary": "Reads the box live rates are priced with: the store's default, or `null` without boxes.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        }
+      ],
+      "returns": "The default box.",
+      "throws": [],
+      "see": [
+        {
+          "target": "calculateLiveShippingRates",
+          "reason": "its use."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "shipping.calculateLiveShippingRates"
+      ]
+    },
+    {
       "id": "shipping.registerShippingGraphql",
       "name": "registerShippingGraphql",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/graphql.ts",
-      "line": 112,
+      "line": 196,
       "signature": "(): void",
       "summary": "Adds the shipping query and mutations to the schema.",
       "params": [],
@@ -43344,8 +43703,12 @@
       "calls": [
         "core.requireStoreArea",
         "core.requireViewer",
+        "shipping.deleteShippingPackage",
         "shipping.deleteShippingZone",
+        "shipping.listShippingPackages",
         "shipping.listShippingZones",
+        "shipping.listStoreCarriers",
+        "shipping.saveShippingPackage",
         "shipping.saveShippingZone",
         "shipping.updateShippingZoneCod",
         "stores.runStoreAudited"
@@ -43355,11 +43718,145 @@
       ]
     },
     {
+      "id": "shipping.requireShippingAccess",
+      "name": "requireShippingAccess",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/zones.ts",
+      "line": 60,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope>",
+      "summary": "Checks the person's access to the store's settings.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to change."
+        }
+      ],
+      "returns": "The store's tenant context.",
+      "throws": [
+        "ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [
+        {
+          "target": "resolveStoreAreaScope",
+          "reason": "the access check."
+        }
+      ],
+      "calls": [
+        "permissions.resolveStoreAreaScope"
+      ],
+      "calledBy": [
+        "shipping.deleteShippingPackage",
+        "shipping.deleteShippingZone",
+        "shipping.listShippingPackages",
+        "shipping.listShippingZones",
+        "shipping.saveShippingPackage",
+        "shipping.saveShippingZone",
+        "shipping.updateShippingZoneCod"
+      ]
+    },
+    {
+      "id": "shipping.resolveStoreCarrier",
+      "name": "resolveStoreCarrier",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/carriers.ts",
+      "line": 103,
+      "signature": "(deps: Pick<ShippingCarrierDependencies, 'carriers' | 'cipher' | 'webhookBaseUrl'>, tx: TenantTransaction, storeId: string, appId: string): Promise<ShippingCarrier | null>",
+      "summary": "Builds a store's carrier for a shipping app from its saved connection.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The connectors, cipher and API address."
+        },
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The carrier, or `null` without a working connection.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreAppConnection",
+          "reason": "the opened connection."
+        }
+      ],
+      "calls": [
+        "apps.readStoreAppConnection"
+      ],
+      "calledBy": [
+        "shipping.calculateLiveShippingRates"
+      ]
+    },
+    {
+      "id": "shipping.saveShippingPackage",
+      "name": "saveShippingPackage",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/packages.ts",
+      "line": 91,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, packageId: string | null, input: ShippingPackageInput): Promise<ShippingPackageRecord>",
+      "summary": "Saves a box: a new one without an id (at most 20), at the end. Marking it the default takes the mark from the other; the first box is the default whatever is sent.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves (settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "packageId",
+          "description": "The box, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "Its name, sides and weight."
+        }
+      ],
+      "returns": "The saved box.",
+      "throws": [
+        "ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `LIMIT_REACHED`, `VALIDATION`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "shipping.parseShippingPackageInput",
+        "shipping.requireShippingAccess"
+      ],
+      "calledBy": [
+        "shipping.registerShippingGraphql"
+      ]
+    },
+    {
       "id": "shipping.saveShippingZone",
       "name": "saveShippingZone",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/zones.ts",
-      "line": 223,
+      "line": 236,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, zoneId: string | null, input: ShippingZoneInput): Promise<ShippingZoneRecord>",
       "summary": "Saves a zone whole (screen 121): a new one without an id, at the end; a saved one keeps its place, and its rates are replaced. No destination may be covered by another zone, a store has one rest-of-countries zone and at most 50 zones.",
       "params": [
@@ -43395,9 +43892,11 @@
         }
       ],
       "calls": [
+        "apps.findAppListing",
         "db.runInTenantContext",
         "shipping.findShippingZoneOverlap",
-        "shipping.parseShippingZoneInput"
+        "shipping.parseShippingZoneInput",
+        "shipping.requireShippingAccess"
       ],
       "calledBy": [
         "shipping.registerShippingGraphql"
@@ -43408,7 +43907,7 @@
       "name": "selectShippingZone",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/rules.ts",
-      "line": 312,
+      "line": 368,
       "signature": "(zones: readonly Zone[], destination: ShippingDestination): Zone | null",
       "summary": "Picks the zone an order goes through: the one naming its region, else the one covering its country whole, else the rest of countries.",
       "params": [
@@ -43441,7 +43940,7 @@
       "name": "updateShippingZoneCod",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/zones.ts",
-      "line": 293,
+      "line": 315,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, zoneId: string, input: ShippingZoneCodInput): Promise<ShippingZoneRecord>",
       "summary": "Turns cash on delivery on or off in a zone and sets its fee (screen 42's second card).",
       "params": [
@@ -43472,7 +43971,8 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "shipping.requireShippingAccess"
       ],
       "calledBy": [
         "shipping.registerShippingGraphql"
@@ -51005,6 +51505,7 @@
       "payments",
       "permissions",
       "platform",
+      "shipping",
       "team",
       "verification"
     ],
@@ -51205,8 +51706,10 @@
     ],
     "registry": [],
     "shipping": [
+      "apps",
       "core",
       "db",
+      "permissions",
       "stores"
     ],
     "storefront": [

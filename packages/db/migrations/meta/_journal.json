@@ -631,6 +631,13 @@
       "when": 1798414735417,
       "tag": "0089_app_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798419186935,
+      "tag": "0090_shipping_live_rates",
+      "breakpoints": true
     }
   ]
 }

@@ -102,7 +102,8 @@ const AppCredentialInput = builder.inputType('AppCredentialInput', {
 });
 
 /**
- * The connections' dependencies of one request: every connectable app's connector.
+ * The connections' dependencies of one request: every connectable app's connector (payment
+ * and shipping apps).
  *
  * @param context - The request context.
  * @returns The database, connectors, cipher and webhook origin.
@@ -111,7 +112,7 @@ function readAppConnectionDependencies(context: GraphqlContext): AppConnectionDe
   return {
     database: context.database,
     cipher: context.cipher,
-    connectors: (appId) => context.paymentApps.apps(appId),
+    connectors: (appId) => context.paymentApps.apps(appId) ?? context.shippingApps.carriers(appId),
     webhookBaseUrl: context.paymentApps.webhookBaseUrl,
   };
 }

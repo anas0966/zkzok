@@ -40,6 +40,8 @@ export interface GraphqlRouteDependencies {
   readonly cipher: GraphqlContext['cipher'];
   /** The payment apps' connectors and the stores' webhook origin (P5-06). */
   readonly paymentApps: GraphqlContext['paymentApps'];
+  /** The shipping apps' connectors (P5-08). */
+  readonly shippingApps: GraphqlContext['shippingApps'];
   /** Origins allowed to call (the admin). */
   readonly trustedOrigins: readonly string[];
   /** The shared rate-limit counter. */
@@ -123,6 +125,7 @@ export function registerGraphqlRoute(
     domains,
     cipher,
     paymentApps,
+    shippingApps,
     trustedOrigins,
     consumeRateLimit,
     mailer,
@@ -158,6 +161,7 @@ export function registerGraphqlRoute(
         domains,
         cipher,
         paymentApps,
+        shippingApps,
         mailer,
         appUrl,
         media,

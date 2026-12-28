@@ -34,7 +34,13 @@ import {
 import { readInvitedEmail } from '@zkzok/core/team';
 import { createSimulatedIdentityVerifier } from '@zkzok/core/verification';
 import { checkDatabaseConnection, closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
+import {
+  calculateLiveShippingRates,
+  type LiveRateOrder,
+  type LiveRateToQuote,
+} from '@zkzok/core/shipping';
 import { readApiConfig } from './config.ts';
+import { createApiShippingSetup } from './shipping-setup.ts';
 import { readDomainsConfig } from '@zkzok/core/domains';
 import { readFieldCipherConfig } from '@zkzok/core/field-cipher';
 import { createNotificationChannels, readNotificationsConfig } from '@zkzok/core/notifications';
@@ -141,12 +147,19 @@ export async function startApiServer(
   // Card payments through the payment apps (P5-05): the simulator plays them while
   // PAYMENT_SIMULATOR is on.
   const paymentSetup = createApiPaymentSetup(config, database, cipher, valkey);
+  // Live shipping rates from the store's shipping apps (P5-08).
+  const shipping = createApiShippingSetup(config, database, cipher);
   const orderDependencies = {
     ...onlineStore,
     cipher,
     channels: createNotificationChannels(readNotificationsConfig(environment), mailer),
     ...createOrderKeys(config.AUTH_SECRET),
     isCardPaymentReady: (storeId: string) => isStoreTakingCards(paymentSetup.payments, storeId),
+    calculateLiveRates: (
+      storeId: string,
+      rates: readonly LiveRateToQuote[],
+      order: LiveRateOrder,
+    ) => calculateLiveShippingRates(shipping, storeId, rates, order),
   };
   const app = buildServer({
     config,
@@ -175,6 +188,7 @@ export async function startApiServer(
         apps: paymentSetup.payments.apps,
         webhookBaseUrl: paymentSetup.payments.webhookBaseUrl,
       },
+      shippingApps: { carriers: shipping.carriers },
       themePreviewKey,
       trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),

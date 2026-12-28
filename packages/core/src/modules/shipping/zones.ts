@@ -7,7 +7,12 @@
  */
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { asc, eq, inArray, ne } from 'drizzle-orm';
-import { resolveStoreAreaScope, type RequiredAccess } from '../permissions/index.ts';
+import { findAppListing } from '../apps/index.ts';
+import {
+  resolveStoreAreaScope,
+  type RequiredAccess,
+  type StoreAreaScope,
+} from '../permissions/index.ts';
 import { MAX_MINOR_AMOUNT } from '../stores/index.ts';
 import { ShippingError } from './errors.ts';
 import {
@@ -52,12 +57,12 @@ type RateRow = typeof shippingRates.$inferSelect;
  * @throws ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
  * @see resolveStoreAreaScope - the access check.
  */
-async function requireShippingAccess(
+export async function requireShippingAccess(
   client: DatabaseClient,
   userId: string,
   storeId: string,
   required: RequiredAccess,
-) {
+): Promise<StoreAreaScope> {
   const scope = await resolveStoreAreaScope(client, userId, storeId, 'settings', required);
   if (typeof scope === 'string') throw new ShippingError(scope);
   return scope;
@@ -90,6 +95,14 @@ function describeShippingZone(zone: ZoneRow, rates: readonly RateRow[]): Shippin
       regions: rate.regions,
       cutoff: rate.cutoff,
       codAllowed: rate.codAllowed,
+      carrier:
+        rate.carrierAppId && rate.carrierService
+          ? {
+              appId: rate.carrierAppId,
+              service: rate.carrierService,
+              fallbackPrice: rate.carrierFallbackPrice,
+            }
+          : null,
     })),
   };
 }
@@ -229,6 +242,12 @@ export async function saveShippingZone(
 ): Promise<ShippingZoneRecord> {
   const scope = await requireShippingAccess(client, userId, storeId, 'edit');
   const zone = parseShippingZoneInput(input);
+  zone.rates.forEach((rate, index) => {
+    // A live rate's app is one of the catalog's shipping apps.
+    if (rate.carrier && findAppListing(rate.carrier.appId)?.category !== 'shipping') {
+      throw new ShippingError('VALIDATION', `rates.${String(index)}.carrier`);
+    }
+  });
   return runInTenantContext(client, scope.context, async (tx) => {
     if (zoneId) await requireShippingZone(tx, zoneId);
     const profileId = await ensureDefaultShippingProfile(tx, storeId);
@@ -267,12 +286,15 @@ export async function saveShippingZone(
     if (!id) throw new Error('The shipping zone was not saved.');
     const savedZoneId = id;
     await tx.insert(shippingRates).values(
-      zone.rates.map((rate, position) => ({
+      zone.rates.map(({ carrier, ...rate }, position) => ({
         storeId,
         zoneId: savedZoneId,
         position,
         ...rate,
         regions: [...rate.regions],
+        carrierAppId: carrier?.appId ?? null,
+        carrierService: carrier?.service ?? null,
+        carrierFallbackPrice: carrier?.fallbackPrice ?? null,
       })),
     );
     return requireShippingZone(tx, savedZoneId);

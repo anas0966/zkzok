@@ -30,6 +30,8 @@ export const AUDIT_ACTIONS = [
   'store.paymentAppConnected',
   'store.paymentAppDisconnected',
   'store.appConnected',
+  'store.shippingPackageSaved',
+  'store.shippingPackageDeleted',
   'store.appDisconnected',
   'store.appAccessApproved',
   'store.verificationUpdated',

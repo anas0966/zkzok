@@ -39,6 +39,28 @@ export interface ShippingRateInput {
   readonly cutoff?: string | null | undefined;
   /** Whether cash on delivery may go with this rate (on by default). */
   readonly codAllowed?: boolean | null | undefined;
+  /**
+   * A live rate (P5-08): priced at checkout by a shipping app's service; `price` is then
+   * ignored and stored as 0.
+   */
+  readonly carrier?: ShippingRateCarrierInput | null | undefined;
+}
+
+/** A live rate's carrier as the editor sends it (screen 121). */
+export interface ShippingRateCarrierInput {
+  /** The shipping app (`aramex`). */
+  readonly appId: string;
+  /** Its service's code (`express`). */
+  readonly service: string;
+  /** In minor units: shown when the carrier does not answer in time; none hides the rate. */
+  readonly fallbackPrice?: number | null | undefined;
+}
+
+/** A checked live rate's carrier. */
+export interface ShippingRateCarrier {
+  readonly appId: string;
+  readonly service: string;
+  readonly fallbackPrice: number | null;
 }
 
 /** A zone as the editor sends it (screen 121). */
@@ -67,6 +89,8 @@ export interface ShippingRateRule {
   readonly regions: readonly string[];
   readonly cutoff: string | null;
   readonly codAllowed: boolean;
+  /** The carrier pricing it at checkout, for a live rate (P5-08). */
+  readonly carrier: ShippingRateCarrier | null;
 }
 
 /** A checked zone. */
@@ -85,6 +109,9 @@ export interface ShippingDestination {
   readonly country: string;
   readonly region: string | null;
 }
+
+/** An app's or a carrier service's code. */
+const CARRIER_CODE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,39}$/u;
 
 /** `HH:MM` on a 24-hour clock. */
 const CUTOFF_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
@@ -199,7 +226,8 @@ function parseShippingRate(
   if (minDays !== null && maxDays !== null && maxDays < minDays) {
     throw new ShippingError('VALIDATION', `${field}.maxDays`);
   }
-  const price = parseOptionalMinorAmount(rate.price, `${field}.price`);
+  const carrier = rate.carrier ? parseShippingRateCarrier(rate.carrier, field) : null;
+  const price = carrier ? 0 : parseOptionalMinorAmount(rate.price, `${field}.price`);
   if (price === null) throw new ShippingError('VALIDATION', `${field}.price`);
   const minSubtotal = parseOptionalMinorAmount(rate.minSubtotal, `${field}.minSubtotal`);
   const maxSubtotal = parseOptionalMinorAmount(rate.maxSubtotal, `${field}.maxSubtotal`);
@@ -227,6 +255,34 @@ function parseShippingRate(
     regions,
     cutoff: cutoff === '' ? null : cutoff,
     codAllowed: rate.codAllowed ?? true,
+    carrier,
+  };
+}
+
+/**
+ * Checks a live rate's carrier: the app's and service's codes, and the backup price.
+ *
+ * @param carrier - The carrier as sent.
+ * @param field - The rate's field (`rates.1`).
+ * @returns The checked carrier.
+ * @throws ShippingError `VALIDATION` on `rates.1.carrier` or `rates.1.carrier.fallbackPrice`.
+ */
+function parseShippingRateCarrier(
+  carrier: ShippingRateCarrierInput,
+  field: string,
+): ShippingRateCarrier {
+  const appId = carrier.appId.trim();
+  const service = carrier.service.trim();
+  if (!CARRIER_CODE_PATTERN.test(appId) || !CARRIER_CODE_PATTERN.test(service)) {
+    throw new ShippingError('VALIDATION', `${field}.carrier`);
+  }
+  return {
+    appId,
+    service,
+    fallbackPrice: parseOptionalMinorAmount(
+      carrier.fallbackPrice,
+      `${field}.carrier.fallbackPrice`,
+    ),
   };
 }
 
@@ -347,4 +403,60 @@ export function listAvailableShippingRates<Rate extends ShippingRateRule>(
       (rate.minSubtotal === null || order.subtotal >= rate.minSubtotal) &&
       (rate.maxSubtotal === null || order.subtotal <= rate.maxSubtotal),
   );
+}
+
+/** The most boxes a store keeps (screen 42). */
+export const MAX_SHIPPING_PACKAGES = 20;
+
+/** The longest side of a box, in centimetres. */
+export const MAX_PACKAGE_SIDE_CM = 300;
+
+/** The heaviest empty box, in grams. */
+export const MAX_PACKAGE_WEIGHT_GRAMS = 70_000;
+
+/** A box as screen 42 sends it. */
+export interface ShippingPackageInput {
+  readonly name: string;
+  readonly lengthCm: number;
+  readonly widthCm: number;
+  readonly heightCm: number;
+  /** The empty box's weight. */
+  readonly weightGrams: number;
+  /** Whether live rates price with it (the first box is the default anyway). */
+  readonly isDefault?: boolean | null | undefined;
+}
+
+/** A checked box. */
+export interface ShippingPackageRule {
+  readonly name: string;
+  readonly lengthCm: number;
+  readonly widthCm: number;
+  readonly heightCm: number;
+  readonly weightGrams: number;
+  readonly isDefault: boolean;
+}
+
+/**
+ * Checks a box (screen 42): a name, three sides of 1 to 300 cm and its own weight up to 70 kg,
+ * in whole numbers.
+ *
+ * @param input - The box as sent.
+ * @returns The checked box.
+ * @throws ShippingError `VALIDATION` naming the field.
+ */
+export function parseShippingPackageInput(input: ShippingPackageInput): ShippingPackageRule {
+  const readWhole = (value: number, field: string, min: number, max: number): number => {
+    if (!Number.isInteger(value) || value < min || value > max) {
+      throw new ShippingError('VALIDATION', field);
+    }
+    return value;
+  };
+  return {
+    name: parseShippingName(input.name, 'name'),
+    lengthCm: readWhole(input.lengthCm, 'lengthCm', 1, MAX_PACKAGE_SIDE_CM),
+    widthCm: readWhole(input.widthCm, 'widthCm', 1, MAX_PACKAGE_SIDE_CM),
+    heightCm: readWhole(input.heightCm, 'heightCm', 1, MAX_PACKAGE_SIDE_CM),
+    weightGrams: readWhole(input.weightGrams, 'weightGrams', 0, MAX_PACKAGE_WEIGHT_GRAMS),
+    isDefault: input.isDefault ?? false,
+  };
 }

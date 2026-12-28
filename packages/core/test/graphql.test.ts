@@ -58,6 +58,7 @@ function createContext(userId: string | null, allowed = true): GraphqlContext {
     media: { storage, urls: imgproxy },
     jobs: fakeJobs,
     paymentApps: { apps: () => null, webhookBaseUrl: 'https://api.zkzok.test' },
+    shippingApps: { carriers: () => null },
     origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed }),
   };

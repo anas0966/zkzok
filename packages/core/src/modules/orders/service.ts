@@ -45,9 +45,14 @@ import {
   type ShopperChoice,
 } from '../online-store/index.ts';
 import {
+  describeLiveRateFallback,
   listAvailableShippingRates,
   readCheckoutShippingZones,
   selectShippingZone,
+  type LiveRateOrder,
+  type LiveRatePrice,
+  type LiveRateToQuote,
+  type ShippingRateRecord,
 } from '../shipping/index.ts';
 import { readPublicStore, readPublicStoreAccount } from '../stores/index.ts';
 import { OrderError } from './errors.ts';
@@ -96,6 +101,15 @@ export interface OrderDependencies extends OnlineStoreDependencies {
    * currency (P5-05, P5-06, from the payments module). No cards when absent.
    */
   readonly isCardPaymentReady?: (storeId: string) => Promise<boolean>;
+  /**
+   * Prices a checkout's live rates with the store's shipping apps (P5-08, from the shipping
+   * module). Without it, live rates show their backup price.
+   */
+  readonly calculateLiveRates?: (
+    storeId: string,
+    rates: readonly LiveRateToQuote[],
+    order: LiveRateOrder,
+  ) => Promise<ReadonlyMap<string, LiveRatePrice | null>>;
   /** The key tracking tokens are made with. */
   readonly trackingKey: Buffer;
 }
@@ -285,6 +299,8 @@ async function readCheckoutFacts(
     accountId: store.account.accountId,
     currency,
     countries,
+    // Live rates are priced from the store's first market (its locations are the account's).
+    originCountry: store.shown.markets[0]?.country ?? countries[0] ?? '',
     cart,
     settings,
     payment,
@@ -297,14 +313,14 @@ async function readCheckoutFacts(
 type CheckoutFacts = Awaited<ReturnType<typeof readCheckoutFacts>>;
 
 /**
- * Works out the checkout from the facts and the shopper's choices: what blocks it, the rates
- * and ways to pay where the order goes, the chosen ones (the first by default) and the totals.
+ * Finds where a checkout's order goes: what blocks it, the zone of the address and the rates
+ * its order may use there.
  *
  * @param facts - The checkout's facts.
- * @param selection - Where, and the choices.
- * @returns The quote, with the zone's rate records for the order.
+ * @param selection - Where the order goes.
+ * @returns The block, the destination, its zone, the subtotal and the rates.
  */
-function describeCheckoutPlan(facts: CheckoutFacts, selection: CheckoutSelection) {
+function selectCheckoutDestination(facts: CheckoutFacts, selection: CheckoutSelection) {
   const { cart, currency } = facts;
   const counted = cart.lines.filter((line) => line.lineTotal !== null);
   const blocked: CheckoutBlock | null =
@@ -323,6 +339,87 @@ function describeCheckoutPlan(facts: CheckoutFacts, selection: CheckoutSelection
     : null;
   const subtotal = blocked === 'currency' ? 0 : cart.subtotal.amountMinor;
   const available = zone ? listAvailableShippingRates(zone, { region, subtotal }) : [];
+  return { blocked, country, region, zone, subtotal, available };
+}
+
+/**
+ * Prices the live rates a checkout may use (P5-08): the store's shipping apps asked for the
+ * cart's weight to the address, through the order dependencies; their backup prices when
+ * there is no one to ask.
+ *
+ * @param deps - The dependencies.
+ * @param storeId - The store.
+ * @param facts - The checkout's facts.
+ * @param selection - Where the order goes.
+ * @returns Each live rate's price, or `null` to hide it, by rate id.
+ * @see calculateLiveShippingRates - the shipping module's pricing.
+ */
+async function calculateCheckoutLiveRates(
+  deps: OrderDependencies,
+  storeId: string,
+  facts: CheckoutFacts,
+  selection: CheckoutSelection,
+): Promise<ReadonlyMap<string, LiveRatePrice | null>> {
+  const { country, region, available } = selectCheckoutDestination(facts, selection);
+  const live = available.flatMap((rate) =>
+    rate.carrier ? [{ id: rate.id, carrier: rate.carrier }] : [],
+  );
+  if (live.length === 0) return new Map();
+  if (!deps.calculateLiveRates) {
+    return new Map(live.map((rate) => [rate.id, describeLiveRateFallback(rate.carrier)]));
+  }
+  return deps.calculateLiveRates(storeId, live, {
+    origin: { country: facts.originCountry, region: null, city: null, postalCode: null },
+    destination: { country, region, city: null, postalCode: null },
+    itemsWeightGrams: facts.cart.lines.reduce(
+      (sum, line) => sum + (line.weightGrams ?? 0) * line.quantity,
+      0,
+    ),
+    currency: facts.currency,
+    codAmount: null,
+  });
+}
+
+/**
+ * Works out the checkout from the facts and the shopper's choices: what blocks it, the rates
+ * (live ones at their price, P5-08) and ways to pay where the order goes, the chosen ones (the
+ * first by default) and the totals.
+ *
+ * @param facts - The checkout's facts.
+ * @param selection - Where, and the choices.
+ * @param livePrices - The live rates' prices (`null` hides a rate).
+ * @returns The quote, with the zone's rate records for the order.
+ */
+function describeCheckoutPlan(
+  facts: CheckoutFacts,
+  selection: CheckoutSelection,
+  livePrices: ReadonlyMap<string, LiveRatePrice | null>,
+) {
+  const { cart, currency } = facts;
+  const {
+    blocked,
+    country,
+    zone,
+    subtotal,
+    available: listed,
+  } = selectCheckoutDestination(facts, selection);
+  const available = listed.flatMap(
+    (candidate): (ShippingRateRecord & { live: boolean | null })[] => {
+      if (!candidate.carrier) return [{ ...candidate, live: null }];
+      const priced = livePrices.get(candidate.id);
+      return priced
+        ? [
+            {
+              ...candidate,
+              price: priced.price,
+              minDays: priced.minDays ?? candidate.minDays,
+              maxDays: priced.maxDays ?? candidate.maxDays,
+              live: priced.live,
+            },
+          ]
+        : [];
+    },
+  );
   const rate = available.find((candidate) => candidate.id === selection.rateId) ?? available[0];
   // A card first, as screen 30 lists it, when the store takes cards (P5-05).
   const payments: CheckoutPayment[] = facts.cardReady ? [{ method: 'card', fee: 0 }] : [];
@@ -392,7 +489,8 @@ export async function calculateCheckoutQuote(
   choice: ShopperChoice = {},
 ): Promise<CheckoutQuote> {
   const facts = await readCheckoutFacts(deps, storeId, cartToken, choice);
-  return describeCheckoutPlan(facts, selection).quote;
+  const livePrices = await calculateCheckoutLiveRates(deps, storeId, facts, selection);
+  return describeCheckoutPlan(facts, selection, livePrices).quote;
 }
 
 /**
@@ -477,12 +575,15 @@ export async function createOrder(
     settings: facts.settings,
     countries: facts.countries,
   });
-  const { quote, rate, payment } = describeCheckoutPlan(facts, {
+  const selection = {
     country: details.country,
     region: details.region,
     rateId: input.rateId,
     paymentMethod: input.paymentMethod,
-  });
+  };
+  // The live rates are priced again; within 10 minutes the app's answer is the one shown.
+  const livePrices = await calculateCheckoutLiveRates(deps, storeId, facts, selection);
+  const { quote, rate, payment } = describeCheckoutPlan(facts, selection, livePrices);
   if (quote.blocked === 'currency') throw new OrderError('CURRENCY_UNSUPPORTED');
   if (quote.blocked === 'emptyCart') throw new OrderError('EMPTY_CART');
   if (quote.blocked === 'soldOut') {
@@ -579,6 +680,15 @@ export async function createOrder(
               name: rate.name,
               minDays: rate.minDays,
               maxDays: rate.maxDays,
+              ...(rate.carrier && rate.live !== null
+                ? {
+                    carrier: {
+                      appId: rate.carrier.appId,
+                      service: rate.carrier.service,
+                      live: rate.live,
+                    },
+                  }
+                : {}),
             },
             note: details.note,
             marketingConsent: details.marketingConsent,

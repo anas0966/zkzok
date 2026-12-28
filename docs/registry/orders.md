@@ -108,7 +108,7 @@ Quotes the checkout: the cart delivered to a country (and governorate), its rate
 calculateCheckoutQuote(deps: OrderDependencies, storeId: string, cartToken: string | null, selection: CheckoutSelection, choice: ShopperChoice = {}): Promise<CheckoutQuote>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:387`
+- **File:** `packages/core/src/modules/orders/service.ts:484`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `cartToken`:** The cart's token.
@@ -263,7 +263,7 @@ Confirms a cash-on-delivery order with its code, compared in constant time. Five
 confirmOrderWithCode(deps: OrderDependencies, storeId: string, token: string, code: string): Promise<OrderStatus>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:915`
+- **File:** `packages/core/src/modules/orders/service.ts:1025`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -297,7 +297,7 @@ Places the shopper's order: everything is checked and priced again from the data
 createOrder(deps: OrderDependencies, storeId: string, cartToken: string | null, input: PlaceOrderInput, choice: ShopperChoice = {}): Promise<PlacedOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:457`
+- **File:** `packages/core/src/modules/orders/service.ts:555`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `cartToken`:** The cart's token.
@@ -336,7 +336,7 @@ Derives the checkout's keys from the server's secret: one for cash-on-delivery c
 createOrderKeys(secret: string): Pick<OrderDependencies, 'codeKey' | 'trackingKey'>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:111`
+- **File:** `packages/core/src/modules/orders/service.ts:125`
 - **Param `secret`:** The server's secret (`AUTH_SECRET`).
 - **Returns:** The two keys, for `OrderDependencies`.
 - **Calls:** [`online-store.createStoreTokenKey`](online-store.md#createstoretokenkey)
@@ -448,7 +448,7 @@ Finds the order a tracking token opens, for the checkout's card payment (P5-05):
 findOrderIdByTrackingToken(deps: Pick<OrderDependencies, 'database'>, storeId: string, token: string): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:788`
+- **File:** `packages/core/src/modules/orders/service.ts:898`
 - **Param `deps`:** The database.
 - **Param `storeId`:** The store.
 - **Param `token`:** The token from the order's link.
@@ -642,7 +642,7 @@ Moves a card order still waiting for its payment to cash on delivery (screen 146
 moveOrderToCashOnDelivery(deps: OrderDependencies, storeId: string, token: string): Promise<{ readonly codeSent: boolean }>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:810`
+- **File:** `packages/core/src/modules/orders/service.ts:920`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -712,7 +712,7 @@ Reads an order for its page (screen 31) by its tracking token: its amounts, addr
 readOrderByTrackingToken(deps: OrderDependencies, storeId: string, token: string): Promise<OrderView>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:976`
+- **File:** `packages/core/src/modules/orders/service.ts:1086`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.
@@ -942,7 +942,7 @@ Sends a new cash-on-delivery code for an order waiting for one (screen 148's "Re
 sendOrderConfirmationCode(deps: OrderDependencies, storeId: string, token: string, first: 'whatsapp' | 'sms' = 'whatsapp'): Promise<ConfirmationCodeSent>
 ```
 
-- **File:** `packages/core/src/modules/orders/service.ts:891`
+- **File:** `packages/core/src/modules/orders/service.ts:1001`
 - **Param `deps`:** The dependencies.
 - **Param `storeId`:** The store.
 - **Param `token`:** The order's tracking token.

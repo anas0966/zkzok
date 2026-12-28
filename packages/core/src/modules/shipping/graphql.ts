@@ -1,7 +1,8 @@
 /**
  * Shipping in the admin's GraphQL schema (P4-03c): screen 42's zones and rates and screen
- * 121's editor, read with settings: view, changed with settings: edit and recorded in the
- * activity log by zone name.
+ * 121's editor with live rates from shipping apps (P5-08), the store's boxes and connected
+ * carriers; read with settings: view, changed with settings: edit and recorded in the activity
+ * log by name.
  * @module shipping
  */
 import {
@@ -10,7 +11,16 @@ import {
   requireViewer,
   rethrowAsGraphqlError,
 } from '../../graphql/builder.ts';
+import { AppModeEnum } from '../apps/index.ts';
 import { runStoreAudited } from '../stores/index.ts';
+import { listStoreCarriers, type StoreCarrier } from './carriers.ts';
+import {
+  deleteShippingPackage,
+  listShippingPackages,
+  saveShippingPackage,
+  type ShippingPackageRecord,
+} from './packages.ts';
+import type { ShippingRateCarrier } from './rules.ts';
 import {
   deleteShippingZone,
   listShippingZones,
@@ -19,6 +29,53 @@ import {
   type ShippingRateRecord,
   type ShippingZoneRecord,
 } from './zones.ts';
+
+const ShippingRateCarrierType = builder
+  .objectRef<ShippingRateCarrier>('ShippingRateCarrier')
+  .implement({
+    description: 'The shipping app pricing a live rate at checkout, and its backup price.',
+    fields: (t) => ({
+      appId: t.exposeID('appId'),
+      service: t.exposeString('service'),
+      fallbackPrice: t.field({
+        type: 'MinorAmount',
+        nullable: true,
+        description: 'Shown when the app does not answer in time; null hides the rate then.',
+        resolve: (carrier) => carrier.fallbackPrice,
+      }),
+    }),
+  });
+
+const ShippingPackageType = builder.objectRef<ShippingPackageRecord>('ShippingPackage').implement({
+  description: 'A box the store ships in (screen 42); live rates are priced with the default.',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    name: t.exposeString('name'),
+    lengthCm: t.exposeInt('lengthCm'),
+    widthCm: t.exposeInt('widthCm'),
+    heightCm: t.exposeInt('heightCm'),
+    weightGrams: t.exposeInt('weightGrams', { description: 'The empty box’s weight.' }),
+    isDefault: t.exposeBoolean('isDefault'),
+  }),
+});
+
+const StoreCarrierType = builder.objectRef<StoreCarrier>('StoreCarrier').implement({
+  description: 'A shipping app connected to the store, with its services (42, 121).',
+  fields: (t) => ({
+    appId: t.exposeID('appId'),
+    appName: t.exposeString('appName'),
+    mode: t.expose('mode', { type: AppModeEnum }),
+    status: t.exposeString('status', { description: '`connected` or `error`.' }),
+    services: t.field({
+      type: [
+        builder.objectRef<StoreCarrier['services'][number]>('CarrierService').implement({
+          fields: (f) => ({ code: f.exposeString('code'), name: f.exposeString('name') }),
+        }),
+      ],
+      resolve: (carrier) => [...carrier.services],
+    }),
+  }),
+});
 
 const ShippingRateType = builder.objectRef<ShippingRateRecord>('ShippingRate').implement({
   description: 'A delivery option of a zone, with its price and conditions (screen 121).',
@@ -52,6 +109,12 @@ const ShippingRateType = builder.objectRef<ShippingRateRecord>('ShippingRate').i
       description: 'The last order time for the estimate, `HH:MM`.',
     }),
     codAllowed: t.exposeBoolean('codAllowed'),
+    carrier: t.field({
+      type: ShippingRateCarrierType,
+      nullable: true,
+      description: 'A live rate’s shipping app and service (P5-08); null for a fixed price.',
+      resolve: (rate) => rate.carrier,
+    }),
   }),
 });
 
@@ -71,6 +134,26 @@ const ShippingZoneType = builder.objectRef<ShippingZoneRecord>('ShippingZone').i
   }),
 });
 
+const ShippingRateCarrierInputType = builder.inputType('ShippingRateCarrierInput', {
+  description: 'A live rate: the shipping app and service pricing it, and a backup price.',
+  fields: (t) => ({
+    appId: t.id({ required: true }),
+    service: t.string({ required: true }),
+    fallbackPrice: t.field({ type: 'MinorAmount' }),
+  }),
+});
+
+const ShippingPackageInputType = builder.inputType('ShippingPackageInput', {
+  fields: (t) => ({
+    name: t.string({ required: true }),
+    lengthCm: t.int({ required: true }),
+    widthCm: t.int({ required: true }),
+    heightCm: t.int({ required: true }),
+    weightGrams: t.int({ required: true }),
+    isDefault: t.boolean(),
+  }),
+});
+
 const ShippingRateInputType = builder.inputType('ShippingRateInput', {
   fields: (t) => ({
     name: t.string({ required: true }),
@@ -82,6 +165,7 @@ const ShippingRateInputType = builder.inputType('ShippingRateInput', {
     regions: t.stringList(),
     cutoff: t.string(),
     codAllowed: t.boolean(),
+    carrier: t.field({ type: ShippingRateCarrierInputType }),
   }),
 });
 
@@ -123,6 +207,32 @@ export function registerShippingGraphql(): void {
           rethrowAsGraphqlError,
         ),
     }),
+    storeShippingPackages: t.field({
+      type: [ShippingPackageType],
+      description: 'The boxes the store ships in, the default first (screen 42).',
+      authScopes: readScope,
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) =>
+        listShippingPackages(context.database, requireViewer(context).viewer.userId, storeId).catch(
+          rethrowAsGraphqlError,
+        ),
+    }),
+    storeCarriers: t.field({
+      type: [StoreCarrierType],
+      description: 'The shipping apps connected to the store, with their services (42, 121).',
+      authScopes: readScope,
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) =>
+        listStoreCarriers(
+          {
+            database: context.database,
+            carriers: context.shippingApps.carriers,
+            webhookBaseUrl: context.paymentApps.webhookBaseUrl,
+          },
+          requireViewer(context).viewer.userId,
+          storeId,
+        ).catch(rethrowAsGraphqlError),
+    }),
   }));
   builder.mutationFields((t) => ({
     saveShippingZone: t.field({
@@ -161,6 +271,39 @@ export function registerShippingGraphql(): void {
             details: { name: zone.name, enabled: zone.codEnabled },
           }),
         ),
+    }),
+    saveShippingPackage: t.field({
+      type: ShippingPackageType,
+      description: 'Saves a box; a new one without `packageId`.',
+      authScopes: writeScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        packageId: t.arg.id(),
+        input: t.arg({ type: ShippingPackageInputType, required: true }),
+      },
+      resolve: (_root, { storeId, packageId, input }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          (database, userId) =>
+            saveShippingPackage(database, userId, storeId, packageId ?? null, input),
+          (box) => ({ action: 'store.shippingPackageSaved', details: { name: box.name } }),
+        ),
+    }),
+    deleteShippingPackage: t.field({
+      type: 'ID',
+      description: 'Deletes a box; answers its id.',
+      authScopes: writeScope,
+      args: { storeId: t.arg.id({ required: true }), packageId: t.arg.id({ required: true }) },
+      resolve: async (_root, { storeId, packageId }, context) =>
+        (
+          await runStoreAudited(
+            context,
+            storeId,
+            (database, userId) => deleteShippingPackage(database, userId, storeId, packageId),
+            (box) => ({ action: 'store.shippingPackageDeleted', details: { name: box.name } }),
+          )
+        ).id,
     }),
     deleteShippingZone: t.field({
       type: 'ID',

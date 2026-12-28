@@ -270,6 +270,11 @@ enum BusinessType {
   soleProprietor
 }
 
+type CarrierService {
+  code: String!
+  name: String!
+}
+
 enum CartCheckoutRecovery {
   notSent
   opened
@@ -1338,6 +1343,9 @@ type Mutation {
   """Deletes a custom role nobody holds."""
   deleteRole(roleId: ID!): Boolean!
 
+  """Deletes a box; answers its id."""
+  deleteShippingPackage(packageId: ID!, storeId: ID!): ID!
+
   """Deletes a zone with its rates; answers its id."""
   deleteShippingZone(storeId: ID!, zoneId: ID!): ID!
 
@@ -1413,6 +1421,9 @@ type Mutation {
   Screen 18b: replaces a product’s texts in one of the store’s languages.
   """
   saveProductTranslation(input: ProductTranslationInput!, productId: ID!, storeId: ID!): ProductTranslation!
+
+  """Saves a box; a new one without `packageId`."""
+  saveShippingPackage(input: ShippingPackageInput!, packageId: ID, storeId: ID!): ShippingPackage!
 
   """Saves a zone with its rates; a new one without `zoneId`."""
   saveShippingZone(input: ShippingZoneInput!, storeId: ID!, zoneId: ID): ShippingZone!
@@ -2243,6 +2254,11 @@ type Query {
   """The App Store’s apps with their installation in the store (24, 108)."""
   storeApps(storeId: ID!): [StoreApp!]!
 
+  """
+  The shipping apps connected to the store, with their services (42, 121).
+  """
+  storeCarriers(storeId: ID!): [StoreCarrier!]!
+
   """A page of the store’s started checkouts (screen 63)."""
   storeCartCheckouts(page: Int, storeId: ID!): StoreCartCheckoutPage!
 
@@ -2303,6 +2319,9 @@ type Query {
 
   """A page of the store’s returns in one status (screen 59)."""
   storeReturns(page: Int, status: ReturnStatus, storeId: ID!): ReturnListPage!
+
+  """The boxes the store ships in, the default first (screen 42)."""
+  storeShippingPackages(storeId: ID!): [ShippingPackage!]!
 
   """The store’s shipping zones with their rates (screen 42)."""
   storeShippingZones(storeId: ID!): [ShippingZone!]!
@@ -2558,9 +2577,37 @@ enum ShipmentStatus {
 }
 
 """
+A box the store ships in (screen 42); live rates are priced with the default.
+"""
+type ShippingPackage {
+  heightCm: Int!
+  id: ID!
+  isDefault: Boolean!
+  lengthCm: Int!
+  name: String!
+
+  """The empty box’s weight."""
+  weightGrams: Int!
+  widthCm: Int!
+}
+
+input ShippingPackageInput {
+  heightCm: Int!
+  isDefault: Boolean
+  lengthCm: Int!
+  name: String!
+  weightGrams: Int!
+  widthCm: Int!
+}
+
+"""
 A delivery option of a zone, with its price and conditions (screen 121).
 """
 type ShippingRate {
+  """
+  A live rate’s shipping app and service (P5-08); null for a fixed price.
+  """
+  carrier: ShippingRateCarrier
   codAllowed: Boolean!
 
   """The last order time for the estimate, `HH:MM`."""
@@ -2583,7 +2630,28 @@ type ShippingRate {
   regions: [String!]!
 }
 
+"""
+The shipping app pricing a live rate at checkout, and its backup price.
+"""
+type ShippingRateCarrier {
+  appId: ID!
+
+  """Shown when the app does not answer in time; null hides the rate then."""
+  fallbackPrice: MinorAmount
+  service: String!
+}
+
+"""
+A live rate: the shipping app and service pricing it, and a backup price.
+"""
+input ShippingRateCarrierInput {
+  appId: ID!
+  fallbackPrice: MinorAmount
+  service: String!
+}
+
 input ShippingRateInput {
+  carrier: ShippingRateCarrierInput
   codAllowed: Boolean
   cutoff: String
   maxDays: Int
@@ -2700,6 +2768,17 @@ type Store {
 type StoreApp {
   installation: AppInstallation
   listing: AppListing!
+}
+
+"""A shipping app connected to the store, with its services (42, 121)."""
+type StoreCarrier {
+  appId: ID!
+  appName: String!
+  mode: AppMode!
+  services: [CarrierService!]!
+
+  """`connected` or `error`."""
+  status: String!
 }
 
 """A checkout a shopper started with a contact and left (screen 63)."""

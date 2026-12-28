@@ -82,6 +82,15 @@ const API_CONFIG = z.object({
    * production: it plays the providers until their adapters and keys arrive.
    */
   PAYMENT_SIMULATOR: z.stringbool().default(false),
+  /**
+   * Let the shipping apps use the in-process carrier simulator (P5-08). Never in production:
+   * it plays Aramex, SMSA and DHL until their adapters arrive (P5-09).
+   */
+  SHIPPING_SIMULATOR: z.stringbool().default(false),
+  /** The carrier simulator's pages (labels, tracking) as browsers reach them. */
+  SHIPPING_SIMULATOR_URL: z
+    .url({ protocol: /^https?$/ })
+    .default('http://127.0.0.1:3000/shipping-simulator'),
   /** The payment simulator as browsers reach it (its card fields and pages). */
   PAYMENT_SIMULATOR_URL: z
     .url({ protocol: /^https?$/ })

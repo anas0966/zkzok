@@ -56,6 +56,15 @@ export interface OrderShippingRate {
   readonly name: string;
   readonly minDays: number | null;
   readonly maxDays: number | null;
+  /**
+   * A live rate's shipping app and service (P5-08), and whether the app priced it (false: its
+   * backup price). Absent for a fixed price and on orders before P5-08.
+   */
+  readonly carrier?: {
+    readonly appId: string;
+    readonly service: string;
+    readonly live: boolean;
+  };
 }
 
 export const orders = pgTable(

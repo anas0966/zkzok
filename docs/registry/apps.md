@@ -125,7 +125,7 @@ findAppListing(appId: string): AppListing | undefined
 - **Param `appId`:** The app's id.
 - **Returns:** The listing, or `undefined` for an unknown id.
 - **Calls:** —
-- **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.listStoreAppConnectionRecords`](apps.md#liststoreappconnectionrecords), [`apps.readStoreAppConnection`](apps.md#readstoreappconnection), [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql)
+- **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.listStoreAppConnectionRecords`](apps.md#liststoreappconnectionrecords), [`apps.readStoreAppConnection`](apps.md#readstoreappconnection), [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`shipping.listStoreCarriers`](shipping.md#liststorecarriers), [`shipping.saveShippingZone`](shipping.md#saveshippingzone)
 
 ### `listAppConnections`
 
@@ -143,7 +143,7 @@ listAppConnections(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: stri
 - **Returns:** Each connection, without keys.
 - **Throws:** AppError `NOT_FOUND`, `FORBIDDEN` (settings: view).
 - **Calls:** [`apps.listStoreAppConnectionRecords`](apps.md#liststoreappconnectionrecords), [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql)
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`shipping.listStoreCarriers`](shipping.md#liststorecarriers)
 
 ### `listApprovedStoreAppIds`
 
@@ -243,7 +243,7 @@ readStoreAppConnection(deps: Pick<AppConnectionDependencies, 'cipher' | 'webhook
 - **Param `appId`:** The app.
 - **Returns:** The connection, or `null` when the app is not connected or its keys were refused.
 - **Calls:** [`apps.buildAppWebhookUrl`](apps.md#buildappwebhookurl), [`apps.findAppListing`](apps.md#findapplisting)
-- **Called by:** [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
+- **Called by:** [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier)
 - **See:** `connectApp` — the connection.
 
 ### `recordAppConnectionEvent`
@@ -270,7 +270,7 @@ Adds the store's app connections: what an app asks for and the connections of a 
 registerAppConnectionsGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/apps/connections-graphql.ts:126`
+- **File:** `packages/core/src/modules/apps/connections-graphql.ts:127`
 - **Returns:** Nothing.
 - **Calls:** [`apps.checkAppConnection`](apps.md#checkappconnection), [`apps.connectApp`](apps.md#connectapp), [`apps.disconnectApp`](apps.md#disconnectapp), [`apps.findAppListing`](apps.md#findapplisting), [`apps.listAppConnections`](apps.md#listappconnections), [`apps.readAppConnection`](apps.md#readappconnection), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)

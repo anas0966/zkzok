@@ -256,6 +256,8 @@ export interface StorefrontCartVariant {
   readonly available: boolean;
   /** The units a shopper may buy, or `null` when the variant sells without counting. */
   readonly availableUnits: number | null;
+  /** Its weight, for live shipping rates (P5-08); `null` when not set. */
+  readonly weightGrams: number | null;
 }
 
 /** A cart's variants with the market they are priced in (P4-04). */
@@ -765,6 +767,7 @@ export async function listOnlineStoreVariants(
           price: variant.price,
           available: variant.available,
           availableUnits: counted ? Math.max(0, units.get(variant.id) ?? 0) : null,
+          weightGrams: row?.weightGrams ?? null,
         });
       }
     }
