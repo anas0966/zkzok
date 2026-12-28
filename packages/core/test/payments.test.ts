@@ -5,6 +5,7 @@
 import { runInTenantContext } from '@zkzok/db';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { readAppConnection } from '../src/modules/apps/index.ts';
 import { registerOutboxConsumer } from '../src/modules/events/index.ts';
 import {
   calculateCheckoutQuote,
@@ -23,7 +24,6 @@ import {
   handlePaymentWebhook,
   isStoreTakingCards,
   listOrderPaymentAttempts,
-  connectPaymentApp,
   readOrderPaymentState,
   startOrderPayment,
 } from '../src/modules/payments/index.ts';
@@ -136,14 +136,14 @@ describe('the card option', () => {
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
     await markTestStoreVerified(client, shop.storeId);
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
-    const { addStoreApp } = await import('../src/modules/apps/index.ts');
+    const { addStoreApp, connectApp } = await import('../src/modules/apps/index.ts');
     await addStoreApp(client, shop.owner, shop.storeId, 'paypal', 'free');
     // PayPal has no provider in these dependencies.
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
     await addStoreApp(client, shop.owner, shop.storeId, 'stripe', 'free');
     // Installed, not yet connected with the merchant's keys (P5-06).
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
-    await connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', {
+    await connectApp(deps, shop.owner, shop.storeId, 'stripe', {
       mode: 'test',
       credentials: TEST_PAYMENT_KEYS,
     });
@@ -215,6 +215,14 @@ describe('paying by card', () => {
     expect(
       await handlePaymentWebhook(deps, 'stripe', shop.storeId, genuine.headers, genuine.body),
     ).toBe('duplicate');
+    // The connection's page shows the last event the app sent (ADR-0032).
+    expect(
+      (await readAppConnection(deps, readShopOwner(shop).userId, shop.storeId, 'stripe'))
+        ?.lastEvent,
+    ).toMatchObject({
+      type: expect.any(String) as unknown,
+      receivedAt: expect.any(Date) as unknown,
+    });
     const order = await findStoreOrder(
       client,
       readShopOwner(shop).userId,

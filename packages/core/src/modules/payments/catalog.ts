@@ -32,10 +32,6 @@ export interface ResolvedPaymentApp {
 /** Each payment app's connector (P5-06): the real adapters, or the simulator's. */
 export type PaymentAppRegistry = (appId: string) => PaymentAppConnector | null;
 
-/** A store's connection to a payment app: working, or refused at its last check. */
-export const PAYMENT_CONNECTION_STATUSES = ['connected', 'error'] as const;
-export type PaymentConnectionStatus = (typeof PAYMENT_CONNECTION_STATUSES)[number];
-
 /** What the payments services need. */
 export interface PaymentDependencies {
   readonly database: DatabaseClient;

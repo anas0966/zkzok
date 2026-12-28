@@ -7,10 +7,9 @@
  */
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
 import { readFieldCipherConfig, type FieldCipher } from '../field-cipher.ts';
-import { addStoreApp } from '../modules/apps/index.ts';
+import { addStoreApp, connectApp } from '../modules/apps/index.ts';
 import { saveStorePaymentSettings } from '../modules/checkout/index.ts';
 import {
-  connectPaymentApp,
   createSimulatedPaymentRegistry,
   type PaymentDependencies,
 } from '../modules/payments/index.ts';
@@ -202,7 +201,7 @@ export const TEST_PAYMENT_KEYS = {
  * @param storeId - The store.
  * @returns Resolves once the store takes cards.
  * @see markTestStoreVerified - the verification.
- * @see connectPaymentApp - the connection.
+ * @see connectApp - the connection.
  */
 export async function enableTestCardPayments(
   payments: PaymentDependencies,
@@ -211,7 +210,7 @@ export async function enableTestCardPayments(
 ): Promise<void> {
   await markTestStoreVerified(payments.database, storeId);
   await addStoreApp(payments.database, owner, storeId, 'stripe', 'free');
-  await connectPaymentApp(payments, owner, storeId, 'stripe', {
+  await connectApp({ ...payments, connectors: payments.apps }, owner, storeId, 'stripe', {
     mode: 'test',
     credentials: TEST_PAYMENT_KEYS,
   });

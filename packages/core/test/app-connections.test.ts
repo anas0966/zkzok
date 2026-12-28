@@ -1,20 +1,22 @@
-// Stores' connections to payment apps (P5-06, ADR-0031): keys checked with the provider before
+// Stores' connections to apps (P5-06, ADR-0031, ADR-0032), with a payment app: keys checked with the provider before
 // anything is saved, kept sealed and never read back, the webhook registered for the store,
 // connected again with the saved secret, checked, disconnected; and the shopper's return
 // reading the payment (PayPal's approved payment is taken).
 import { runInTenantContext } from '@zkzok/db';
 import { describe, expect, it } from 'vitest';
-import { addStoreApp } from '../src/modules/apps/index.ts';
+import {
+  AppError,
+  addStoreApp,
+  appConnections,
+  checkAppConnection,
+  connectApp,
+  disconnectApp,
+  listAppConnections,
+  readAppConnection,
+} from '../src/modules/apps/index.ts';
 import { createOrder } from '../src/modules/orders/index.ts';
 import {
-  PaymentError,
-  checkPaymentAppConnection,
-  connectPaymentApp,
-  disconnectPaymentApp,
   isStoreTakingCards,
-  listPaymentAppConnections,
-  paymentAppConnections,
-  readPaymentAppConnection,
   startOrderPayment,
   syncOrderPayment,
 } from '../src/modules/payments/index.ts';
@@ -53,14 +55,14 @@ async function createInstalledShop(): Promise<OrderShop> {
  * @param work - The call.
  * @returns Its code and field.
  */
-async function catchPaymentError(work: Promise<unknown>): Promise<[string, string | undefined]> {
+async function catchAppError(work: Promise<unknown>): Promise<[string, string | undefined]> {
   try {
     await work;
   } catch (error) {
-    if (error instanceof PaymentError) return [error.code, error.field];
+    if (error instanceof AppError) return [error.code, error.field];
     throw error;
   }
-  throw new Error('Expected a PaymentError.');
+  throw new Error('Expected an AppError.');
 }
 
 describe('connecting a payment app', () => {
@@ -68,8 +70,8 @@ describe('connecting a payment app', () => {
     const calls: FakeConnectorCalls = { registered: [], removed: [] };
     const deps = createPaymentDeps(createFakePaymentProvider(), calls);
     const shop = await createInstalledShop();
-    expect(await readPaymentAppConnection(deps, shop.owner, shop.storeId, 'stripe')).toBeNull();
-    const connected = await connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', {
+    expect(await readAppConnection(deps, shop.owner, shop.storeId, 'stripe')).toBeNull();
+    const connected = await connectApp(deps, shop.owner, shop.storeId, 'stripe', {
       mode: 'test',
       credentials: TEST_PAYMENT_KEYS,
     });
@@ -86,11 +88,11 @@ describe('connecting a payment app', () => {
     // Neither the answer nor the row holds the secret key or the webhook's secret in clear.
     expect(JSON.stringify(connected)).not.toContain(TEST_PAYMENT_KEYS.secretKey);
     const [row] = await runInTenantContext(client, { storeId: shop.storeId }, (tx) =>
-      tx.select().from(paymentAppConnections),
+      tx.select().from(appConnections),
     );
     expect(JSON.stringify(row)).not.toContain(TEST_PAYMENT_KEYS.secretKey);
     expect(JSON.stringify(row)).not.toContain('whsec_store');
-    expect(await listPaymentAppConnections(deps, shop.owner, shop.storeId)).toHaveLength(1);
+    expect(await listAppConnections(deps, shop.owner, shop.storeId, 'payments')).toHaveLength(1);
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(true);
   });
 
@@ -98,8 +100,8 @@ describe('connecting a payment app', () => {
     const deps = createPaymentDeps(createFakePaymentProvider());
     const shop = await createInstalledShop();
     const connect = (mode: 'test' | 'live', secretKey: string, publishableKey = 'pk_test_sim_1') =>
-      catchPaymentError(
-        connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', {
+      catchAppError(
+        connectApp(deps, shop.owner, shop.storeId, 'stripe', {
           mode,
           credentials: { publishableKey, secretKey },
         }),
@@ -109,7 +111,7 @@ describe('connecting a payment app', () => {
     expect(await connect('test', 'sk_test_down_1')).toEqual(['PROVIDER_UNREACHABLE', undefined]);
     expect(await connect('test', '')).toEqual(['VALIDATION', 'secretKey']);
     expect(await connect('test', 'sk test with spaces')).toEqual(['VALIDATION', 'secretKey']);
-    expect(await readPaymentAppConnection(deps, shop.owner, shop.storeId, 'stripe')).toBeNull();
+    expect(await readAppConnection(deps, shop.owner, shop.storeId, 'stripe')).toBeNull();
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
   });
 
@@ -119,17 +121,17 @@ describe('connecting a payment app', () => {
     const other = await createOrderShop();
     const input = { mode: 'test' as const, credentials: TEST_PAYMENT_KEYS };
     expect(
-      await catchPaymentError(connectPaymentApp(deps, other.owner, other.storeId, 'stripe', input)),
+      await catchAppError(connectApp(deps, other.owner, other.storeId, 'stripe', input)),
     ).toEqual(['NOT_FOUND', undefined]);
     expect(
-      await catchPaymentError(connectPaymentApp(deps, shop.owner, shop.storeId, 'reviews', input)),
+      await catchAppError(connectApp(deps, shop.owner, shop.storeId, 'reviews', input)),
     ).toEqual(['NOT_FOUND', undefined]);
     expect(
-      await catchPaymentError(connectPaymentApp(deps, other.owner, shop.storeId, 'stripe', input)),
+      await catchAppError(connectApp(deps, other.owner, shop.storeId, 'stripe', input)),
     ).toEqual(['NOT_FOUND', undefined]);
-    await connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', input);
+    await connectApp(deps, shop.owner, shop.storeId, 'stripe', input);
     expect(
-      await catchPaymentError(readPaymentAppConnection(deps, other.owner, shop.storeId, 'stripe')),
+      await catchAppError(readAppConnection(deps, other.owner, shop.storeId, 'stripe')),
     ).toEqual(['NOT_FOUND', undefined]);
   });
 
@@ -137,11 +139,11 @@ describe('connecting a payment app', () => {
     const calls: FakeConnectorCalls = { registered: [], removed: [] };
     const deps = createPaymentDeps(createFakePaymentProvider(), calls);
     const shop = await createInstalledShop();
-    await connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', {
+    await connectApp(deps, shop.owner, shop.storeId, 'stripe', {
       mode: 'test',
       credentials: TEST_PAYMENT_KEYS,
     });
-    const again = await connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', {
+    const again = await connectApp(deps, shop.owner, shop.storeId, 'stripe', {
       mode: 'test',
       credentials: { publishableKey: 'pk_test_sim_rotated', secretKey: '' },
     });
@@ -152,8 +154,8 @@ describe('connecting a payment app', () => {
     expect(calls.removed).toEqual(['we_1']);
     expect(calls.registered).toHaveLength(2);
     expect(
-      await catchPaymentError(
-        connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', {
+      await catchAppError(
+        connectApp(deps, shop.owner, shop.storeId, 'stripe', {
           mode: 'live',
           credentials: { publishableKey: 'pk_live_sim_1', secretKey: '' },
         }),
@@ -164,32 +166,33 @@ describe('connecting a payment app', () => {
   it('marks the connection as an error when its keys stop working, and the card option goes', async () => {
     const deps = createPaymentDeps(createFakePaymentProvider());
     const shop = await createInstalledShop();
-    await connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', {
+    await connectApp(deps, shop.owner, shop.storeId, 'stripe', {
       mode: 'test',
       credentials: TEST_PAYMENT_KEYS,
     });
-    expect(await checkPaymentAppConnection(deps, shop.owner, shop.storeId, 'stripe')).toMatchObject(
-      { status: 'connected', problem: null },
-    );
+    expect(await checkAppConnection(deps, shop.owner, shop.storeId, 'stripe')).toMatchObject({
+      status: 'connected',
+      problem: null,
+    });
     const connector = deps.apps('stripe');
     if (!connector) throw new Error('no connector');
-    const revoked = {
-      ...deps,
-      apps: () => ({ ...connector, checkCredentials: () => Promise.resolve('invalid' as const) }),
-    };
-    expect(
-      await checkPaymentAppConnection(revoked, shop.owner, shop.storeId, 'stripe'),
-    ).toMatchObject({ status: 'error', problem: 'invalid' });
+    const refusing = () => ({
+      ...connector,
+      checkCredentials: () => Promise.resolve('invalid' as const),
+    });
+    const revoked = { ...deps, apps: refusing, connectors: refusing };
+    expect(await checkAppConnection(revoked, shop.owner, shop.storeId, 'stripe')).toMatchObject({
+      status: 'error',
+      problem: 'invalid',
+    });
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
-    const down = {
-      ...deps,
-      apps: () => ({
-        ...connector,
-        checkCredentials: () => Promise.resolve('unreachable' as const),
-      }),
-    };
+    const unreachable = () => ({
+      ...connector,
+      checkCredentials: () => Promise.resolve('unreachable' as const),
+    });
+    const down = { ...deps, apps: unreachable, connectors: unreachable };
     expect(
-      await catchPaymentError(checkPaymentAppConnection(down, shop.owner, shop.storeId, 'stripe')),
+      await catchAppError(checkAppConnection(down, shop.owner, shop.storeId, 'stripe')),
     ).toEqual(['PROVIDER_UNREACHABLE', undefined]);
   });
 
@@ -197,17 +200,18 @@ describe('connecting a payment app', () => {
     const calls: FakeConnectorCalls = { registered: [], removed: [] };
     const deps = createPaymentDeps(createFakePaymentProvider(), calls);
     const shop = await createInstalledShop();
-    await connectPaymentApp(deps, shop.owner, shop.storeId, 'stripe', {
+    await connectApp(deps, shop.owner, shop.storeId, 'stripe', {
       mode: 'test',
       credentials: TEST_PAYMENT_KEYS,
     });
-    expect(await disconnectPaymentApp(deps, shop.owner, shop.storeId, 'stripe')).toBe('stripe');
+    expect(await disconnectApp(deps, shop.owner, shop.storeId, 'stripe')).toBe('stripe');
     expect(calls.removed).toEqual(['we_1']);
-    expect(await readPaymentAppConnection(deps, shop.owner, shop.storeId, 'stripe')).toBeNull();
+    expect(await readAppConnection(deps, shop.owner, shop.storeId, 'stripe')).toBeNull();
     expect(await isStoreTakingCards(deps, shop.storeId)).toBe(false);
-    expect(
-      await catchPaymentError(disconnectPaymentApp(deps, shop.owner, shop.storeId, 'stripe')),
-    ).toEqual(['NOT_FOUND', undefined]);
+    expect(await catchAppError(disconnectApp(deps, shop.owner, shop.storeId, 'stripe'))).toEqual([
+      'NOT_FOUND',
+      undefined,
+    ]);
   });
 });
 
@@ -240,9 +244,9 @@ describe('the shopper’s return', () => {
   });
 });
 
-describe('payment apps in GraphQL', () => {
-  const CONNECT = `mutation ($storeId: ID!, $appId: ID!, $mode: PaymentAppMode!, $credentials: [PaymentCredentialInput!]!) {
-    connectPaymentApp(storeId: $storeId, appId: $appId, mode: $mode, credentials: $credentials) {
+describe('app connections in GraphQL', () => {
+  const CONNECT = `mutation ($storeId: ID!, $appId: ID!, $mode: AppMode!, $credentials: [AppCredentialInput!]!) {
+    connectApp(storeId: $storeId, appId: $appId, mode: $mode, credentials: $credentials) {
       appId mode status secretHint publicKey
     }
   }`;
@@ -251,13 +255,13 @@ describe('payment apps in GraphQL', () => {
     const shop = await createInstalledShop();
     const { storeId, owner } = shop;
     expect(
-      readData<{ paymentAppSetup: unknown }>(
+      readData<{ appSetup: unknown }>(
         await runAs(
           owner,
-          `query ($storeId: ID!) { paymentAppSetup(storeId: $storeId, appId: "paypal") { fields { name secret } currencies } }`,
+          `query ($storeId: ID!) { appSetup(storeId: $storeId, appId: "paypal") { fields { name secret } currencies } }`,
           { storeId },
         ),
-      ).paymentAppSetup,
+      ).appSetup,
     ).toMatchObject({
       fields: [
         { name: 'clientId', secret: false },
@@ -283,7 +287,7 @@ describe('payment apps in GraphQL', () => {
         { name: 'secretKey', value: TEST_PAYMENT_KEYS.secretKey },
       ],
     });
-    expect(readData<{ connectPaymentApp: unknown }>(connected).connectPaymentApp).toEqual({
+    expect(readData<{ connectApp: unknown }>(connected).connectApp).toEqual({
       appId: 'stripe',
       mode: 'test',
       status: 'connected',
@@ -291,39 +295,39 @@ describe('payment apps in GraphQL', () => {
       publicKey: TEST_PAYMENT_KEYS.publishableKey,
     });
     expect(JSON.stringify(connected)).not.toContain(TEST_PAYMENT_KEYS.secretKey);
-    const read = readData<{ paymentAppConnections: { appId: string; lastEvent: unknown }[] }>(
+    const read = readData<{ appConnections: { appId: string; lastEvent: unknown }[] }>(
       await runAs(
         owner,
         `query ($storeId: ID!) {
-          paymentAppConnections(storeId: $storeId) { appId webhookUrl lastEvent { type } }
-          paymentAppConnection(storeId: $storeId, appId: "stripe") { appId currencies }
+          appConnections(storeId: $storeId, category: payments) { appId webhookUrl lastEvent { type } }
+          appConnection(storeId: $storeId, appId: "stripe") { appId currencies }
         }`,
         { storeId },
       ),
     );
-    expect(read.paymentAppConnections).toEqual([
+    expect(read.appConnections).toEqual([
       expect.objectContaining({ appId: 'stripe', lastEvent: null }),
     ]);
     expect(
-      readData<{ checkPaymentAppConnection: { status: string } }>(
+      readData<{ checkAppConnection: { status: string } }>(
         await runAs(
           owner,
-          `mutation ($storeId: ID!) { checkPaymentAppConnection(storeId: $storeId, appId: "stripe") { status } }`,
+          `mutation ($storeId: ID!) { checkAppConnection(storeId: $storeId, appId: "stripe") { status } }`,
           { storeId },
         ),
-      ).checkPaymentAppConnection.status,
+      ).checkAppConnection.status,
     ).toBe('connected');
     expect(
-      readData<{ disconnectPaymentApp: string }>(
+      readData<{ disconnectApp: string }>(
         await runAs(
           owner,
-          `mutation ($storeId: ID!) { disconnectPaymentApp(storeId: $storeId, appId: "stripe") }`,
+          `mutation ($storeId: ID!) { disconnectApp(storeId: $storeId, appId: "stripe") }`,
           { storeId },
         ),
-      ).disconnectPaymentApp,
+      ).disconnectApp,
     ).toBe('stripe');
     expect(
-      await readPaymentAppConnection(
+      await readAppConnection(
         createPaymentDeps(createFakePaymentProvider()),
         owner,
         storeId,

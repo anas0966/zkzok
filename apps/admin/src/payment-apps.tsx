@@ -12,11 +12,11 @@ import { I18nScope, useI18n } from '@zkzok/i18n/react';
 import { Badge, Button, Card, CardContent } from '@zkzok/ui';
 import { AppIcon, readAppText } from './app-parts.tsx';
 import {
-  buildPaymentConnectionsQueryKey,
+  buildAppConnectionsQueryKey,
   buildStoreAppsQueryKey,
-  requestPaymentConnections,
+  requestAppConnections,
   requestStoreApps,
-  type PaymentAppConnectionRecord,
+  type AppConnectionRecord,
   type StoreAppEntry,
 } from './apps-api.ts';
 import { loadAppsCatalog, type AppsCatalog } from './messages.ts';
@@ -37,7 +37,7 @@ export type PaymentAppState =
  */
 export function readPaymentAppState(
   entry: StoreAppEntry,
-  connection: PaymentAppConnectionRecord | undefined,
+  connection: AppConnectionRecord | undefined,
   currency: string,
 ): PaymentAppState {
   if (!entry.installation) return 'notInstalled';
@@ -110,8 +110,8 @@ function PaymentAppList({
     queryFn: () => requestStoreApps(storeId),
   });
   const connections = useQuery({
-    queryKey: buildPaymentConnectionsQueryKey(storeId),
-    queryFn: () => requestPaymentConnections(storeId),
+    queryKey: buildAppConnectionsQueryKey(storeId, 'payments'),
+    queryFn: () => requestAppConnections(storeId, 'payments'),
   });
   if (!apps.data || !connections.data) return null;
   const payments = apps.data.filter((entry) => entry.listing.category === 'payments');

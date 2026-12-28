@@ -67,6 +67,53 @@ enum AppCategory {
   shipping
 }
 
+"""A store’s connection to an app (25b); its keys never come back."""
+type AppConnection {
+  appId: ID!
+  category: AppConnectionCategory!
+  checkedAt: DateTime!
+  connectedAt: DateTime!
+  currencies: [String!]!
+  lastEvent: AppEvent
+  mode: AppMode!
+
+  """Why the last check failed: `invalid` or `modeMismatch`."""
+  problem: String
+  publicKey: String
+
+  """The secret key’s last 4 characters."""
+  secretHint: String!
+  status: AppConnectionStatus!
+  webhookUrl: String!
+}
+
+enum AppConnectionCategory {
+  payments
+  shipping
+}
+
+enum AppConnectionStatus {
+  connected
+  error
+}
+
+type AppCredentialField {
+  name: String!
+  secret: Boolean!
+}
+
+"""One key the app asks for, by its field name."""
+input AppCredentialInput {
+  name: String!
+  value: String!
+}
+
+"""An event the provider sent the store."""
+type AppEvent {
+  receivedAt: DateTime!
+  type: String!
+}
+
 """An app installed in the store, with the access its owner approved."""
 type AppInstallation {
   accessApprovedAt: DateTime
@@ -88,10 +135,21 @@ type AppListing {
   plans: [AppPlan!]!
 }
 
+enum AppMode {
+  live
+  test
+}
+
 """A plan of an app, priced on the store’s bill."""
 type AppPlan {
   id: ID!
   monthlyPriceUsd: Float!
+}
+
+"""An app’s key fields and the currencies it works in (25b)."""
+type AppSetup {
+  currencies: [String!]!
+  fields: [AppCredentialField!]!
 }
 
 type AreaPermission {
@@ -1185,7 +1243,7 @@ type Mutation {
   cancelTransfer(accountId: ID!, id: ID!): InventoryTransfer!
 
   """Checks a connected app’s keys with the provider again."""
-  checkPaymentAppConnection(appId: ID!, storeId: ID!): PaymentAppConnection!
+  checkAppConnection(appId: ID!, storeId: ID!): AppConnection!
 
   """Previews an import with a mapping and options; nothing is created."""
   checkProductImport(id: ID!, mapping: [ImportField]!, options: ImportOptionsInput!, storeId: ID!): ProductImport!
@@ -1206,7 +1264,7 @@ type Mutation {
   confirmVerificationDocument(kind: VerificationDocumentKind!, storeId: ID!): VerificationDocument!
 
   """Checks the merchant’s keys with the provider, then connects the app."""
-  connectPaymentApp(appId: ID!, credentials: [PaymentCredentialInput!]!, mode: PaymentAppMode!, storeId: ID!): PaymentAppConnection!
+  connectApp(appId: ID!, credentials: [AppCredentialInput!]!, mode: AppMode!, storeId: ID!): AppConnection!
   createCollection(input: CollectionInput!, storeId: ID!): Collection!
 
   """Creates a page; a taken address gets a number appended."""
@@ -1289,8 +1347,8 @@ type Mutation {
   """Removes an owner; answers their id."""
   deleteVerificationOwner(ownerId: ID!, storeId: ID!): ID!
 
-  """Disconnects a payment app: its keys are deleted; answers its id."""
-  disconnectPaymentApp(appId: ID!, storeId: ID!): ID!
+  """Disconnects an app: its keys are deleted; answers its id."""
+  disconnectApp(appId: ID!, storeId: ID!): ID!
 
   """
   Imports a CSV’s rows (up to 1,000): new paths added, known ones updated. Recorded in the activity log.
@@ -1746,41 +1804,6 @@ type OrderTotals {
   total: MinorAmount!
 }
 
-"""A store’s connection to a payment app (25b); its keys never come back."""
-type PaymentAppConnection {
-  appId: ID!
-  checkedAt: DateTime!
-  connectedAt: DateTime!
-  currencies: [String!]!
-  lastEvent: PaymentAppEvent
-  mode: PaymentAppMode!
-
-  """Why the last check failed: `invalid` or `modeMismatch`."""
-  problem: String
-  publicKey: String
-
-  """The secret key’s last 4 characters."""
-  secretHint: String!
-  status: PaymentConnectionStatus!
-  webhookUrl: String!
-}
-
-type PaymentAppCredentialField {
-  name: String!
-  secret: Boolean!
-}
-
-"""An event the provider sent the store."""
-type PaymentAppEvent {
-  receivedAt: DateTime!
-  type: String!
-}
-
-enum PaymentAppMode {
-  live
-  test
-}
-
 """
 A connected payment app on the payouts page, read live from its provider. A null read is one the provider does not offer.
 """
@@ -1790,16 +1813,10 @@ type PaymentAppPayouts {
   available: [ProviderAmount!]
   dashboardUrl: String!
   disputes: [ProviderDispute!]
-  mode: PaymentAppMode!
+  mode: AppMode!
   payouts: [ProviderPayout!]
   pending: [ProviderAmount!]
   unavailable: Boolean!
-}
-
-"""A payment app’s key fields and the currencies it charges in (25b)."""
-type PaymentAppSetup {
-  currencies: [String!]!
-  fields: [PaymentAppCredentialField!]!
 }
 
 enum PaymentAttemptStatus {
@@ -1808,17 +1825,6 @@ enum PaymentAttemptStatus {
   pending
   requiresAction
   succeeded
-}
-
-enum PaymentConnectionStatus {
-  connected
-  error
-}
-
-"""One key the app asks for, by its field name."""
-input PaymentCredentialInput {
-  name: String!
-  value: String!
 }
 
 enum PaymentMethod {
@@ -2154,6 +2160,15 @@ type Query {
   The account’s activity log (screen 86), newest first. Owners see everything; members only their stores.
   """
   activityLog(accountId: ID!, after: String, filter: ActivityFilterInput, first: Int!): AuditEventPage!
+
+  """An app’s connection, or null before it is connected (25b)."""
+  appConnection(appId: ID!, storeId: ID!): AppConnection
+
+  """The store’s connected apps of a kind (40, 42)."""
+  appConnections(category: AppConnectionCategory!, storeId: ID!): [AppConnection!]!
+
+  """What an app asks for; null for an app that is not connected by keys."""
+  appSetup(appId: ID!, storeId: ID!): AppSetup
   backgroundJob(id: ID!, storeId: ID!): BackgroundJob!
 
   """A store’s latest background jobs, newest first."""
@@ -2206,17 +2221,6 @@ type Query {
 
   """Where an order can ship from, with its lines’ units there (screen 57)."""
   orderFulfillmentLocations(orderId: ID!, storeId: ID!): [OrderFulfillmentLocation!]!
-
-  """A payment app’s connection, or null before it is connected (25b)."""
-  paymentAppConnection(appId: ID!, storeId: ID!): PaymentAppConnection
-
-  """The store’s connected payment apps (40)."""
-  paymentAppConnections(storeId: ID!): [PaymentAppConnection!]!
-
-  """
-  What a payment app asks for; null for an app that is not a payment app.
-  """
-  paymentAppSetup(appId: ID!, storeId: ID!): PaymentAppSetup
 
   """Screen 18: one product, everything the editor shows."""
   product(id: ID!, storeId: ID!): Product!

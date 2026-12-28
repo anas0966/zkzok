@@ -21,16 +21,16 @@ import {
 } from '@zkzok/ui';
 import { useState } from 'react';
 import {
-  buildPaymentConnectionsQueryKey,
-  requestPaymentAppSetup,
-  requestPaymentConnections,
-  submitPaymentAppConnection,
-  submitPaymentAppDisconnect,
-  submitPaymentConnectionCheck,
+  buildAppConnectionsQueryKey,
+  requestAppSetup,
+  requestAppConnections,
+  submitAppConnection,
+  submitAppDisconnect,
+  submitAppConnectionCheck,
   type AppListingRecord,
-  type PaymentAppConnectionRecord,
-  type PaymentAppModeValue,
-  type PaymentAppSetupRecord,
+  type AppConnectionRecord,
+  type AppModeValue,
+  type AppSetupRecord,
 } from './apps-api.ts';
 import { AppIcon } from './app-parts.tsx';
 import { GraphqlRequestError } from './graphql-client.ts';
@@ -87,7 +87,7 @@ function isKnownCredentialField(name: string): name is CredentialFieldName {
  * @returns The state.
  */
 export function readPaymentConnectionState(
-  connection: PaymentAppConnectionRecord | undefined,
+  connection: AppConnectionRecord | undefined,
 ): 'connected' | 'error' | 'notConnected' {
   if (!connection) return 'notConnected';
   return connection.status === 'error' ? 'error' : 'connected';
@@ -118,11 +118,11 @@ export function PaymentAppConnectScreen({
   const app = listing.name;
   const setup = useQuery({
     queryKey: ['paymentAppSetup', storeId, listing.id],
-    queryFn: () => requestPaymentAppSetup(storeId, listing.id),
+    queryFn: () => requestAppSetup(storeId, listing.id),
   });
   const connections = useQuery({
-    queryKey: buildPaymentConnectionsQueryKey(storeId),
-    queryFn: () => requestPaymentConnections(storeId),
+    queryKey: buildAppConnectionsQueryKey(storeId, listing.category),
+    queryFn: () => requestAppConnections(storeId, listing.category),
   });
   if (!setup.data || !connections.data) return null;
   const connection = connections.data.find((row) => row.appId === listing.id);
@@ -224,7 +224,7 @@ function PaymentKeysPrivacyCard({
   connection,
 }: {
   readonly app: string;
-  readonly connection: PaymentAppConnectionRecord | undefined;
+  readonly connection: AppConnectionRecord | undefined;
 }): React.JSX.Element {
   const { t, locale } = useI18n<AppsCatalog>();
   return (
@@ -266,15 +266,15 @@ function PaymentKeysCard({
 }: {
   readonly storeId: string;
   readonly listing: AppListingRecord;
-  readonly setup: PaymentAppSetupRecord;
-  readonly connection: PaymentAppConnectionRecord | undefined;
+  readonly setup: AppSetupRecord;
+  readonly connection: AppConnectionRecord | undefined;
   readonly canEdit: boolean;
 }): React.JSX.Element {
   const { t } = useI18n<AppsCatalog>();
   const app = listing.name;
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const [mode, setMode] = useState<PaymentAppModeValue>(connection?.mode ?? 'test');
+  const [mode, setMode] = useState<AppModeValue>(connection?.mode ?? 'test');
   const [values, setValues] = useState<Record<string, string>>(() =>
     connection?.publicKey
       ? Object.fromEntries(
@@ -288,7 +288,7 @@ function PaymentKeysCard({
   const keepsSecret = connection?.mode === mode;
   const save = useMutation({
     mutationFn: () =>
-      submitPaymentAppConnection(
+      submitAppConnection(
         storeId,
         listing.id,
         mode,
@@ -304,7 +304,9 @@ function PaymentKeysCard({
             .map((field) => [field.name, current[field.name] ?? '']),
         ),
       );
-      await queryClient.invalidateQueries({ queryKey: buildPaymentConnectionsQueryKey(storeId) });
+      await queryClient.invalidateQueries({
+        queryKey: buildAppConnectionsQueryKey(storeId, listing.category),
+      });
       showToast({ variant: 'success', title: t('apps.connect.keys.done', { app }) });
     },
   });
@@ -422,7 +424,7 @@ function PaymentWebhookCard({
 }: {
   readonly storeId: string;
   readonly listing: AppListingRecord;
-  readonly connection: PaymentAppConnectionRecord;
+  readonly connection: AppConnectionRecord;
   readonly canEdit: boolean;
 }): React.JSX.Element {
   const { t, locale } = useI18n<AppsCatalog>();
@@ -430,9 +432,11 @@ function PaymentWebhookCard({
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const check = useMutation({
-    mutationFn: () => submitPaymentConnectionCheck(storeId, listing.id),
+    mutationFn: () => submitAppConnectionCheck(storeId, listing.id),
     onSuccess: async (checked) => {
-      await queryClient.invalidateQueries({ queryKey: buildPaymentConnectionsQueryKey(storeId) });
+      await queryClient.invalidateQueries({
+        queryKey: buildAppConnectionsQueryKey(storeId, listing.category),
+      });
       showToast(
         checked.status === 'connected'
           ? { variant: 'success', title: t('apps.connect.webhook.checked', { app }) }
@@ -509,9 +513,11 @@ function DisconnectButton({
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const disconnect = useMutation({
-    mutationFn: () => submitPaymentAppDisconnect(storeId, listing.id),
+    mutationFn: () => submitAppDisconnect(storeId, listing.id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: buildPaymentConnectionsQueryKey(storeId) });
+      await queryClient.invalidateQueries({
+        queryKey: buildAppConnectionsQueryKey(storeId, listing.category),
+      });
       setOpen(false);
       showToast({ variant: 'success', title: t('apps.connect.disconnected', { app }) });
     },

@@ -14,7 +14,7 @@ import {
 } from '@zkzok/db';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { listApprovedStoreAppIds } from '../apps/index.ts';
+import { listApprovedStoreAppIds, recordAppConnectionEvent } from '../apps/index.ts';
 import { PermanentDeliveryError, recordOutboxEvent, type OutboxConsumer } from '../events/index.ts';
 import {
   applyCardPaymentToOrder,
@@ -378,6 +378,7 @@ export async function handlePaymentWebhook(
         .onConflictDoNothing()
         .returning({ id: paymentEvents.id });
       if (!fresh) return 'duplicate';
+      await recordAppConnectionEvent(tx, appId, event.type);
       await recordOutboxEvent(tx, storeId, {
         kind: 'payment.disputeOpened',
         payload: { appId, ...dispute },
@@ -410,6 +411,7 @@ export async function handlePaymentWebhook(
       .onConflictDoNothing()
       .returning({ id: paymentEvents.id });
     if (!fresh) return 'duplicate';
+    await recordAppConnectionEvent(tx, appId, event.type);
     if (refund && event.refundRef) {
       await applyProviderRefund(tx, storeId, event.refundRef, refund.status);
       return 'handled';

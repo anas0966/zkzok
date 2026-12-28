@@ -6,7 +6,11 @@
  */
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { eq } from 'drizzle-orm';
-import { resolveStoreAreaScope, type RequiredAccess } from '../permissions/index.ts';
+import {
+  resolveStoreAreaScope,
+  type RequiredAccess,
+  type StoreAreaScope,
+} from '../permissions/index.ts';
 import {
   APP_CATALOG,
   findAppListing,
@@ -50,12 +54,12 @@ type StoreAppRow = typeof storeApps.$inferSelect;
  * @throws AppError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
  * @see resolveStoreAreaScope - the access check.
  */
-async function requireAppsAccess(
+export async function requireAppsAccess(
   client: DatabaseClient,
   userId: string,
   storeId: string,
   required: RequiredAccess,
-) {
+): Promise<StoreAreaScope> {
   const scope = await resolveStoreAreaScope(client, userId, storeId, 'settings', required);
   if (typeof scope === 'string') throw new AppError(scope);
   return scope;

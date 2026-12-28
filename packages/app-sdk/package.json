@@ -3,8 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The contracts apps implement (ADR-0030): a payment provider's operations and its signed webhooks. Shipping comes with P5-08.",
+  "description": "The contracts apps implement (ADR-0030, ADR-0032): the connection every app shares, a payment provider's operations and the signed webhooks. Shipping comes with P5-08.",
   "exports": {
+    "./connections": "./src/connections.ts",
     "./payments": "./src/payments.ts"
   },
   "scripts": {

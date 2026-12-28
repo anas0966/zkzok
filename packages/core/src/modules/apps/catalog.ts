@@ -10,6 +10,10 @@ import { hasAccess, type AccessLevel, type PermissionArea } from '../permissions
 export const APP_CATEGORIES = ['payments', 'shipping'] as const;
 export type AppCategory = (typeof APP_CATEGORIES)[number];
 
+/** A store's connection to an app: working, or refused at its last check (ADR-0032). */
+export const APP_CONNECTION_STATUSES = ['connected', 'error'] as const;
+export type AppConnectionStatus = (typeof APP_CONNECTION_STATUSES)[number];
+
 /** One thing an app asks of a store: an area of its data, read or changed (screen 25's rows). */
 export interface AppAccess {
   readonly area: PermissionArea;

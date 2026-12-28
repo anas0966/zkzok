@@ -13,9 +13,9 @@ import type {
   ProviderPayout,
 } from '@zkzok/app-sdk/payments';
 import { runInTenantContext } from '@zkzok/db';
+import { listStoreAppConnectionRecords } from '../apps/index.ts';
 import type { PaymentAppRegistry, PaymentDependencies } from './catalog.ts';
 import { requirePaymentAreaAccess, resolveStorePaymentApp } from './connections.ts';
-import { paymentAppConnections } from './schema.ts';
 
 /** One connected payment app on the payouts page. */
 export interface PaymentAppPayouts {
@@ -78,10 +78,7 @@ export async function readStorePayoutsOverview(
 ): Promise<PaymentAppPayouts[]> {
   const context = await requirePaymentAreaAccess(deps.database, userId, storeId, 'payouts', 'view');
   const apps = await runInTenantContext(deps.database, context, async (tx) => {
-    const rows = await tx
-      .select()
-      .from(paymentAppConnections)
-      .orderBy(paymentAppConnections.createdAt);
+    const rows = await listStoreAppConnectionRecords(tx, 'payments');
     return Promise.all(
       rows.map(async (row) => ({
         row,

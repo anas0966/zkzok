@@ -624,6 +624,13 @@
       "when": 1798352379075,
       "tag": "0088_payment_app_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798414735417,
+      "tag": "0089_app_connections",
+      "breakpoints": true
     }
   ]
 }

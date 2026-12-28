@@ -43,13 +43,8 @@ import {
 } from '../src/modules/inventory/index.ts';
 import { confirmMediaUpload, requestMediaUpload } from '../src/modules/media/index.ts';
 import { sendNotification } from '../src/modules/notifications/index.ts';
-import {
-  paymentAppConnections,
-  paymentAttempts,
-  paymentEvents,
-  paymentRefunds,
-} from '../src/modules/payments/index.ts';
-import { addStoreApp } from '../src/modules/apps/index.ts';
+import { paymentAttempts, paymentEvents, paymentRefunds } from '../src/modules/payments/index.ts';
+import { addStoreApp, appConnections } from '../src/modules/apps/index.ts';
 import {
   requestVerificationDocumentUpload,
   saveVerificationBusiness,
@@ -415,8 +410,8 @@ beforeAll(async () => {
       idempotencyKey: `sweep:${crypto.randomUUID()}`,
       amount: 100,
     });
-    // A store's sealed keys for its payment app (P5-06): payment_app_connections.
-    await tx.insert(paymentAppConnections).values({
+    // A store's sealed keys for its payment app (P5-06, ADR-0032): app_connections.
+    await tx.insert(appConnections).values({
       storeId,
       appId: 'stripe',
       mode: 'test',
@@ -923,14 +918,12 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { saveStoreTaxSettings(storeId: "${a.storeId}", input: { pricesIncludeTax: false }) { pricesIncludeTax } }`,
   storeShippingZones: () => `{ storeShippingZones(storeId: "${a.storeId}") { id } }`,
   storeApps: () => `{ storeApps(storeId: "${a.storeId}") { listing { id } } }`,
-  paymentAppConnections: () => `{ paymentAppConnections(storeId: "${a.storeId}") { appId } }`,
+  appConnections: () => `{ appConnections(storeId: "${a.storeId}", category: payments) { appId } }`,
   storePayouts: () => `{ storePayouts(storeId: "${a.storeId}") { appId } }`,
   unpaidOrderTotals: () =>
     `{ unpaidOrderTotals(storeId: "${a.storeId}", paymentMethod: bank_transfer) { count } }`,
-  paymentAppSetup: () =>
-    `{ paymentAppSetup(storeId: "${a.storeId}", appId: "stripe") { currencies } }`,
-  paymentAppConnection: () =>
-    `{ paymentAppConnection(storeId: "${a.storeId}", appId: "stripe") { appId } }`,
+  appSetup: () => `{ appSetup(storeId: "${a.storeId}", appId: "stripe") { currencies } }`,
+  appConnection: () => `{ appConnection(storeId: "${a.storeId}", appId: "stripe") { appId } }`,
   storeVerification: () => `{ storeVerification(storeId: "${a.storeId}") { status legalName } }`,
   storeOrders: () => `{ storeOrders(storeId: "${a.storeId}") { total } }`,
   storeOrderUsage: () => `{ storeOrderUsage(storeId: "${a.storeId}") { ordersThisMonth } }`,
@@ -1006,12 +999,11 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   installApp: () =>
     `mutation { installApp(storeId: "${a.storeId}", appId: "smsa", planId: "free") { appId } }`,
   uninstallApp: () => `mutation { uninstallApp(storeId: "${a.storeId}", appId: "dhl") }`,
-  connectPaymentApp: () =>
-    `mutation { connectPaymentApp(storeId: "${a.storeId}", appId: "stripe", mode: test, credentials: [{ name: "secretKey", value: "sk_test_sim_x" }]) { appId } }`,
-  checkPaymentAppConnection: () =>
-    `mutation { checkPaymentAppConnection(storeId: "${a.storeId}", appId: "stripe") { appId } }`,
-  disconnectPaymentApp: () =>
-    `mutation { disconnectPaymentApp(storeId: "${a.storeId}", appId: "stripe") }`,
+  connectApp: () =>
+    `mutation { connectApp(storeId: "${a.storeId}", appId: "stripe", mode: test, credentials: [{ name: "secretKey", value: "sk_test_sim_x" }]) { appId } }`,
+  checkAppConnection: () =>
+    `mutation { checkAppConnection(storeId: "${a.storeId}", appId: "stripe") { appId } }`,
+  disconnectApp: () => `mutation { disconnectApp(storeId: "${a.storeId}", appId: "stripe") }`,
   approveAppAccess: () =>
     `mutation { approveAppAccess(storeId: "${a.storeId}", appId: "dhl") { appId } }`,
   saveVerificationBusiness: () =>

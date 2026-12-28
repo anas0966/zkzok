@@ -47,9 +47,10 @@ export const FAKE_APP_LISTINGS = [
   plans: [{ id: 'free', monthlyPriceUsd: 0 }],
 }));
 
-/** A payment app's connection as the API returns it. */
-interface FakePaymentConnection {
+/** An app's connection as the API returns it (ADR-0032). */
+interface FakeAppConnection {
   appId: string;
+  category: 'payments' | 'shipping';
   mode: 'test' | 'live';
   status: 'connected' | 'error';
   problem: string | null;
@@ -68,7 +69,7 @@ export const fakeApps: {
   installs: string[];
   removals: string[];
   approvals: string[];
-  connections: FakePaymentConnection[];
+  connections: FakeAppConnection[];
   /** Every key set sent to connect, as sent. */
   connects: Record<string, string>[];
   /** The payouts page's reads per connected app (P5-07). */
@@ -106,12 +107,10 @@ export function resetFakeApps(): void {
  * @param appId - The app.
  * @param change - What differs from a working test-mode connection.
  */
-export function addFakeConnection(
-  appId: string,
-  change: Partial<FakePaymentConnection> = {},
-): void {
+export function addFakeConnection(appId: string, change: Partial<FakeAppConnection> = {}): void {
   fakeApps.connections.push({
     appId,
+    category: ['aramex', 'smsa', 'dhl'].includes(appId) ? 'shipping' : 'payments',
     mode: 'test',
     status: 'connected',
     problem: null,
@@ -127,13 +126,13 @@ export function addFakeConnection(
 }
 
 /**
- * Answers the payment app connection operations (P5-06).
+ * Answers the app connection operations (P5-06, ADR-0032).
  *
  * @param query - The operation.
  * @param variables - Its variables.
  * @returns The response, or `null` for another operation.
  */
-function answerPaymentConnectionsGraphql(
+function answerAppConnectionsGraphql(
   query: string,
   variables: Record<string, unknown>,
 ): Response | null {
@@ -145,10 +144,14 @@ function answerPaymentConnectionsGraphql(
   if (query.includes('query UnpaidOrderTotals')) {
     return buildGraphqlReply({ unpaidOrderTotals: fakeApps.unpaidTransfers });
   }
-  if (query.includes('query PaymentAppConnections')) {
-    return buildGraphqlReply({ paymentAppConnections: fakeApps.connections });
+  if (query.includes('query AppConnections')) {
+    return buildGraphqlReply({
+      appConnections: fakeApps.connections.filter(
+        (connection) => connection.category === variables['category'],
+      ),
+    });
   }
-  if (query.includes('query PaymentAppSetup')) {
+  if (query.includes('query AppSetup')) {
     const fields =
       appId === 'paypal'
         ? [
@@ -160,10 +163,10 @@ function answerPaymentConnectionsGraphql(
             { name: 'secretKey', secret: true },
           ];
     return buildGraphqlReply({
-      paymentAppSetup: { fields, currencies: appId === 'paypal' ? ['USD', 'EUR'] : ['JOD', 'USD'] },
+      appSetup: { fields, currencies: appId === 'paypal' ? ['USD', 'EUR'] : ['JOD', 'USD'] },
     });
   }
-  if (query.includes('mutation ConnectPaymentApp')) {
+  if (query.includes('mutation ConnectApp')) {
     const mode = variables['mode'] === 'live' ? 'live' : 'test';
     const sent = Object.fromEntries(
       (variables['credentials'] as { name: string; value: string }[]).map((item) => [
@@ -185,17 +188,17 @@ function answerPaymentConnectionsGraphql(
       publicKey,
       secretHint: secret === '' ? (saved?.secretHint ?? '') : secret.slice(-4),
     });
-    return buildGraphqlReply({ connectPaymentApp: connection() });
+    return buildGraphqlReply({ connectApp: connection() });
   }
-  if (query.includes('mutation CheckPaymentAppConnection')) {
+  if (query.includes('mutation CheckAppConnection')) {
     const found = connection();
     return found
-      ? buildGraphqlReply({ checkPaymentAppConnection: found })
+      ? buildGraphqlReply({ checkAppConnection: found })
       : buildGraphqlRefusal('NOT_FOUND');
   }
-  if (query.includes('mutation DisconnectPaymentApp')) {
+  if (query.includes('mutation DisconnectApp')) {
     fakeApps.connections = fakeApps.connections.filter((item) => item.appId !== appId);
-    return buildGraphqlReply({ disconnectPaymentApp: appId });
+    return buildGraphqlReply({ disconnectApp: appId });
   }
   return null;
 }
@@ -233,7 +236,7 @@ export function answerAppsGraphql(
 ): Response | null {
   const appId = typeof variables['appId'] === 'string' ? variables['appId'] : '';
   const installation = () => fakeApps.installations.find((item) => item.appId === appId);
-  const connections = answerPaymentConnectionsGraphql(query, variables);
+  const connections = answerAppConnectionsGraphql(query, variables);
   if (connections) return connections;
   if (query.includes('query StoreApps')) {
     return buildGraphqlReply({

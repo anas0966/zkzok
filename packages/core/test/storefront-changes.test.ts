@@ -60,7 +60,7 @@ const UNWATCHED_TABLES = [
   'payment_attempts',
   'payment_events',
   'payment_refunds',
-  'payment_app_connections',
+  'app_connections',
   'store_order_counters',
   'store_checkout_settings',
   'store_payment_settings',

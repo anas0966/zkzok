@@ -12,6 +12,7 @@ import {
 } from '@zkzok/app-sdk/payments';
 import { randomBytes } from 'node:crypto';
 import { createLocalFieldCipher } from '../src/field-cipher.ts';
+import type { AppConnectionDependencies } from '../src/modules/apps/index.ts';
 import type { PaymentDependencies } from '../src/modules/payments/index.ts';
 import { enableTestCardPayments } from '../src/testing/verification.ts';
 import { createOrderShop, type OrderShop } from './order-harness.ts';
@@ -268,13 +269,15 @@ export function createFakeConnector(
 export function createPaymentDeps(
   provider: PaymentProvider,
   calls?: FakeConnectorCalls,
-): PaymentDependencies {
+): PaymentDependencies & AppConnectionDependencies {
   const connector = createFakeConnector(provider, calls);
+  const apps = (appId: string) => (appId === 'stripe' ? connector : null);
   return {
     database: client,
     cipher: TEST_CIPHER,
     webhookBaseUrl: 'https://api.zkzok.test',
-    apps: (appId) => (appId === 'stripe' ? connector : null),
+    apps,
+    connectors: apps,
   };
 }
 

@@ -26,8 +26,11 @@ export const AUDIT_ACTIONS = [
   'store.cartRecoveryChanged',
   'store.appInstalled',
   'store.appUninstalled',
+  // Payment apps' connections before ADR-0032 (kept for the rows recorded then).
   'store.paymentAppConnected',
   'store.paymentAppDisconnected',
+  'store.appConnected',
+  'store.appDisconnected',
   'store.appAccessApproved',
   'store.verificationUpdated',
   'store.verificationSubmitted',

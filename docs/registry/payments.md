@@ -2,45 +2,7 @@
 
 # Module `payments`
 
-34 functions · calls into: app-sdk, apps, core, db, events, orders, permissions, stores
-
-### `checkPaymentAppConnection`
-
-Checks a saved connection's keys with the provider again ("Check connection"): a refused key marks the connection as an error, and the card option goes until it is fixed.
-
-```ts
-checkPaymentAppConnection(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView>
-```
-
-- **File:** `packages/core/src/modules/payments/connections.ts:403`
-- **Param `deps`:** The database, connectors, cipher and API address.
-- **Param `userId`:** The member.
-- **Param `storeId`:** The store.
-- **Param `appId`:** The app.
-- **Returns:** The connection as it now is.
-- **Throws:** PaymentError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `PROVIDER_UNREACHABLE` (nothing changes).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`payments.requirePaymentAreaAccess`](payments.md#requirepaymentareaaccess)
-- **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
-
-### `connectPaymentApp`
-
-Connects a payment app with the merchant's keys: checks them with the provider (and their mode), registers the store's webhook, then saves them sealed. Connecting again replaces the keys and the webhook; a secret left empty keeps the saved one. Nothing is saved when the provider refuses them.
-
-```ts
-connectPaymentApp(deps: PaymentDependencies, userId: string, storeId: string, appId: string, input: PaymentAppConnectInput): Promise<PaymentAppConnectionView>
-```
-
-- **File:** `packages/core/src/modules/payments/connections.ts:312`
-- **Param `deps`:** The database, connectors, cipher and API address.
-- **Param `userId`:** The member.
-- **Param `storeId`:** The store.
-- **Param `appId`:** The app (installed and approved).
-- **Param `input`:** The mode and keys.
-- **Returns:** The connection, without keys.
-- **Throws:** PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `VALIDATION` (a missing key, on its field), `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`payments.requirePaymentAreaAccess`](payments.md#requirepaymentareaaccess)
-- **Called by:** [`core.enableTestCardPayments`](core.md#enabletestcardpayments), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
-- **See:** `resolveStorePaymentApp` — the provider built from it.
+29 functions · calls into: app-sdk, apps, core, db, events, orders, permissions
 
 ### `createFirstPartyPaymentRegistry`
 
@@ -66,7 +28,7 @@ The payments module's event consumer: refunds the orders send to the payment app
 createPaymentConsumers(deps: PaymentDependencies): OutboxConsumer[]
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:579`
+- **File:** `packages/core/src/modules/payments/service.ts:581`
 - **Param `deps`:** The database and the providers.
 - **Returns:** The consumer.
 - **Calls:** —
@@ -217,24 +179,6 @@ createTapProvider(secretKey: string, webhookUrl: string, options: TapOptions = {
 - **Called by:** [`payments.createTapConnector`](payments.md#createtapconnector)
 - **See:** `createTapConnector` — its connection.
 
-### `disconnectPaymentApp`
-
-Disconnects a payment app: its webhook endpoint is removed at the provider (when it can be) and the keys are deleted here. The card option goes with them; attempts stay on their orders.
-
-```ts
-disconnectPaymentApp(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<string>
-```
-
-- **File:** `packages/core/src/modules/payments/connections.ts:459`
-- **Param `deps`:** The database, connectors and cipher.
-- **Param `userId`:** The member.
-- **Param `storeId`:** The store.
-- **Param `appId`:** The app.
-- **Returns:** The app's id.
-- **Throws:** PaymentError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`payments.requirePaymentAreaAccess`](payments.md#requirepaymentareaaccess)
-- **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
-
 ### `formatMajorAmount`
 
 Writes a minor-unit amount in major units with the currency's decimals, e.g. 52000 JOD → `52.000`, 1999 USD → `19.99`.
@@ -267,7 +211,7 @@ handlePaymentWebhook(deps: PaymentDependencies, appId: string, storeId: string, 
 - **Param `body`:** The raw body.
 - **Returns:** `handled`, `duplicate` (seen before) or `ignored` (not one of ours).
 - **Throws:** PaymentError `NOT_FOUND` (no such app or connection), `INVALID_SIGNATURE`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
+- **Calls:** [`apps.recordAppConnectionEvent`](apps.md#recordappconnectionevent), [`db.runInTenantContext`](db.md#runintenantcontext), [`events.recordOutboxEvent`](events.md#recordoutboxevent), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `startOrderPayment` — the payment it answers.
 
@@ -279,7 +223,7 @@ Tells whether a connected app charges in a currency.
 isPaymentAppCurrency(deps: Pick<PaymentDependencies, 'apps'>, appId: string, currency: string): boolean
 ```
 
-- **File:** `packages/core/src/modules/payments/connections.ts:193`
+- **File:** `packages/core/src/modules/payments/connections.ts:75`
 - **Param `deps`:** The connectors.
 - **Param `appId`:** The app.
 - **Param `currency`:** The ISO currency.
@@ -321,23 +265,6 @@ listOrderPaymentAttempts(client: DatabaseClient, userId: string, storeId: string
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.requireOrdersAccess`](orders.md#requireordersaccess)
 - **Called by:** [`payments.registerPaymentsGraphql`](payments.md#registerpaymentsgraphql)
 - **See:** `findStoreOrder` — the order itself.
-
-### `listPaymentAppConnections`
-
-Lists a store's payment app connections, for settings · payments (40).
-
-```ts
-listPaymentAppConnections(deps: PaymentDependencies, userId: string, storeId: string): Promise<PaymentAppConnectionView[]>
-```
-
-- **File:** `packages/core/src/modules/payments/connections.ts:277`
-- **Param `deps`:** The database, connectors and API address.
-- **Param `userId`:** The member.
-- **Param `storeId`:** The store.
-- **Returns:** Each connection, without keys.
-- **Throws:** PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: view).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`payments.requirePaymentAreaAccess`](payments.md#requirepaymentareaaccess)
-- **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
 
 ### `readCredentialProblem`
 
@@ -401,24 +328,6 @@ readOrderPaymentState(database: DatabaseClient, storeId: string, orderId: string
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`orders.readCardOrderForPayment`](orders.md#readcardorderforpayment)
 - **Called by:** [`payments.syncOrderPayment`](payments.md#syncorderpayment)
 
-### `readPaymentAppConnection`
-
-Reads a store's connection to a payment app, without its keys.
-
-```ts
-readPaymentAppConnection(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView | null>
-```
-
-- **File:** `packages/core/src/modules/payments/connections.ts:246`
-- **Param `deps`:** The database, connectors and API address.
-- **Param `userId`:** The member.
-- **Param `storeId`:** The store.
-- **Param `appId`:** The app.
-- **Returns:** The connection, or `null` when the app is not connected.
-- **Throws:** PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: view).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`payments.requirePaymentAreaAccess`](payments.md#requirepaymentareaaccess)
-- **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
-
 ### `readStorePayoutsOverview`
 
 Reads a store's payouts page: every connected payment app's balance, payouts and disputes, from its provider, in parallel; reused for a minute per store and app (reconnecting with other keys reads afresh).
@@ -434,23 +343,23 @@ readStorePayoutsOverview(deps: PaymentDependencies, userId: string, storeId: str
 - **Param `now`:** The moment of reading (tests set it).
 - **Returns:** Each connected app's reads, in the order they were connected.
 - **Throws:** PaymentError `NOT_FOUND`, `FORBIDDEN` (payouts: view).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`payments.requirePaymentAreaAccess`](payments.md#requirepaymentareaaccess), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
+- **Calls:** [`apps.listStoreAppConnectionRecords`](apps.md#liststoreappconnectionrecords), [`db.runInTenantContext`](db.md#runintenantcontext), [`payments.requirePaymentAreaAccess`](payments.md#requirepaymentareaaccess), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
 - **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
 - **See:** `resolveStorePaymentApp` — the provider of each app.
 
 ### `registerPaymentAppsGraphql`
 
-Adds the store's payment app connections: their reads (settings: view) and connecting, checking and disconnecting them (settings: edit, audited without keys); and the payouts page's live reads (payouts: view, P5-07).
+Adds the payouts page's live reads (payouts: view, P5-07). The connections themselves are the apps module's (ADR-0032).
 
 ```ts
 registerPaymentAppsGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/payments/graphql.ts:237`
+- **File:** `packages/core/src/modules/payments/graphql.ts:142`
 - **Returns:** Nothing.
-- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`payments.checkPaymentAppConnection`](payments.md#checkpaymentappconnection), [`payments.connectPaymentApp`](payments.md#connectpaymentapp), [`payments.disconnectPaymentApp`](payments.md#disconnectpaymentapp), [`payments.listPaymentAppConnections`](payments.md#listpaymentappconnections), [`payments.readPaymentAppConnection`](payments.md#readpaymentappconnection), [`payments.readStorePayoutsOverview`](payments.md#readstorepayoutsoverview), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`payments.readStorePayoutsOverview`](payments.md#readstorepayoutsoverview)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
-- **See:** `connectPaymentApp` — connecting.
+- **See:** `readStorePayoutsOverview` — the reads.
 
 ### `registerPaymentsGraphql`
 
@@ -460,7 +369,7 @@ Adds a card order's payment attempts to the admin's order.
 registerPaymentsGraphql(storeOrderType: ReturnType<ReturnType<typeof builder.objectRef<StoreOrder>>['implement']>): void
 ```
 
-- **File:** `packages/core/src/modules/payments/graphql.ts:371`
+- **File:** `packages/core/src/modules/payments/graphql.ts:166`
 - **Param `storeOrderType`:** The orders module's order type.
 - **Returns:** Nothing.
 - **Calls:** [`core.requireViewer`](core.md#requireviewer), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
@@ -486,13 +395,13 @@ requestProvider(fetcher: typeof fetch, request: ProviderRequest, readCode: (answ
 
 ### `requirePaymentAreaAccess`
 
-Requires the member's access to an area of the store: settings for its payment apps (P5-02), payouts for its payouts page (P5-07).
+Requires the member's access to an area of the store: settings for its payment settings (P5-02), payouts for its payouts page (P5-07).
 
 ```ts
 requirePaymentAreaAccess(client: DatabaseClient, userId: string, storeId: string, area: 'settings' | 'payouts', required: RequiredAccess): Promise<StoreAreaScope['context']>
 ```
 
-- **File:** `packages/core/src/modules/payments/connections.ts:80`
+- **File:** `packages/core/src/modules/payments/connections.ts:29`
 - **Param `client`:** The database client.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -501,25 +410,25 @@ requirePaymentAreaAccess(client: DatabaseClient, userId: string, storeId: string
 - **Returns:** The member's context in the store.
 - **Throws:** PaymentError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
-- **Called by:** [`payments.checkPaymentAppConnection`](payments.md#checkpaymentappconnection), [`payments.connectPaymentApp`](payments.md#connectpaymentapp), [`payments.disconnectPaymentApp`](payments.md#disconnectpaymentapp), [`payments.listPaymentAppConnections`](payments.md#listpaymentappconnections), [`payments.readPaymentAppConnection`](payments.md#readpaymentappconnection), [`payments.readStorePayoutsOverview`](payments.md#readstorepayoutsoverview)
+- **Called by:** [`payments.readStorePayoutsOverview`](payments.md#readstorepayoutsoverview)
 
 ### `resolveStorePaymentApp`
 
-Builds a store's provider for an app from its saved connection: the keys opened for that store and app only.
+Builds a store's provider for a payment app from its saved connection: the keys opened for that store and app only.
 
 ```ts
 resolveStorePaymentApp(deps: PaymentDependencies, tx: TenantTransaction, storeId: string, appId: string): Promise<ResolvedPaymentApp | null>
 ```
 
-- **File:** `packages/core/src/modules/payments/connections.ts:156`
+- **File:** `packages/core/src/modules/payments/connections.ts:54`
 - **Param `deps`:** The connectors, cipher and API address.
 - **Param `tx`:** The store's transaction.
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
 - **Returns:** The provider, or `null` without a working connection.
-- **Calls:** —
+- **Calls:** [`apps.readStoreAppConnection`](apps.md#readstoreappconnection)
 - **Called by:** [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`payments.readStorePayoutsOverview`](payments.md#readstorepayoutsoverview), [`payments.startOrderPayment`](payments.md#startorderpayment), [`payments.syncOrderPayment`](payments.md#syncorderpayment)
-- **See:** `connectPaymentApp` — the connection.
+- **See:** `readStoreAppConnection` — the opened connection.
 
 ### `startOrderPayment`
 
@@ -549,7 +458,7 @@ Reads a card order's open payment from its provider and applies it, for the shop
 syncOrderPayment(deps: PaymentDependencies, storeId: string, orderId: string): Promise<OrderPaymentState>
 ```
 
-- **File:** `packages/core/src/modules/payments/service.ts:434`
+- **File:** `packages/core/src/modules/payments/service.ts:436`
 - **Param `deps`:** The database, connectors and cipher.
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.

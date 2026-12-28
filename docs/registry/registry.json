@@ -1033,6 +1033,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildAppConnectionsQueryKey",
+      "name": "buildAppConnectionsQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 186,
+      "signature": "(storeId: string, category: AppConnectionCategoryValue): unknown[]",
+      "summary": "The query key of the store's app connections of a kind (25b, 40 and 42 read it).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "category",
+          "description": "Payments or shipping."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.PaymentAppConnectScreen"
+      ]
+    },
+    {
       "id": "admin.buildCollectionListQuery",
       "name": "buildCollectionListQuery",
       "module": "admin",
@@ -1469,28 +1495,6 @@
       "calledBy": [
         "admin.buildOrderListQuery",
         "admin.useOrderChange"
-      ]
-    },
-    {
-      "id": "admin.buildPaymentConnectionsQueryKey",
-      "name": "buildPaymentConnectionsQueryKey",
-      "module": "admin",
-      "file": "apps/admin/src/apps-api.ts",
-      "line": 184,
-      "signature": "(storeId: string): unknown[]",
-      "summary": "The query key of the store's payment app connections (25b and 40 read it).",
-      "params": [
-        {
-          "name": "storeId",
-          "description": "The store."
-        }
-      ],
-      "returns": "The key.",
-      "throws": [],
-      "see": [],
-      "calls": [],
-      "calledBy": [
-        "admin.PaymentAppConnectScreen"
       ]
     },
     {
@@ -7308,10 +7312,10 @@
       "throws": [],
       "see": [],
       "calls": [
-        "admin.buildPaymentConnectionsQueryKey",
+        "admin.buildAppConnectionsQueryKey",
         "admin.readPaymentConnectionState",
-        "admin.requestPaymentAppSetup",
-        "admin.requestPaymentConnections",
+        "admin.requestAppConnections",
+        "admin.requestAppSetup",
         "i18n.useI18n"
       ],
       "calledBy": []
@@ -8210,7 +8214,7 @@
       "module": "admin",
       "file": "apps/admin/src/payment-apps.tsx",
       "line": 38,
-      "signature": "(entry: StoreAppEntry, connection: PaymentAppConnectionRecord | undefined, currency: string): PaymentAppState",
+      "signature": "(entry: StoreAppEntry, connection: AppConnectionRecord | undefined, currency: string): PaymentAppState",
       "summary": "Tells a payment app's state in the store: not installed, waiting for its owner's approval of what it asks now, not connected with keys yet, refused at its last check, connected but not charging in the store's currency, or connected.",
       "params": [
         {
@@ -8238,7 +8242,7 @@
       "module": "admin",
       "file": "apps/admin/src/payment-app-connect.tsx",
       "line": 89,
-      "signature": "(connection: PaymentAppConnectionRecord | undefined): 'connected' | 'error' | 'notConnected'",
+      "signature": "(connection: AppConnectionRecord | undefined): 'connected' | 'error' | 'notConnected'",
       "summary": "Reads the connection's state for its badge and the 40 card: connected, refused at its last check, or not connected yet.",
       "params": [
         {
@@ -8922,6 +8926,62 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestAppConnections",
+      "name": "requestAppConnections",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 200,
+      "signature": "(storeId: string, category: AppConnectionCategoryValue): Promise<AppConnectionRecord[]>",
+      "summary": "Reads the store's app connections of a kind.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "category",
+          "description": "Payments or shipping."
+        }
+      ],
+      "returns": "Each connected app.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.PaymentAppConnectScreen"
+      ]
+    },
+    {
+      "id": "admin.requestAppSetup",
+      "name": "requestAppSetup",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 217,
+      "signature": "(storeId: string, appId: string): Promise<AppSetupRecord | null>",
+      "summary": "Reads what an app asks for before it is connected (25b).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "Its fields and currencies, or `null` when the API has no connector for it.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.PaymentAppConnectScreen"
+      ]
+    },
+    {
       "id": "admin.requestCartRecoverySummary",
       "name": "requestCartRecoverySummary",
       "module": "admin",
@@ -9153,6 +9213,8 @@
         "admin.publishThemeDraft",
         "admin.removeTeamMemberAccess",
         "admin.removeWarehouseFromStore",
+        "admin.requestAppConnections",
+        "admin.requestAppSetup",
         "admin.requestCartRecoverySummary",
         "admin.requestCheckoutSettings",
         "admin.requestContentPage",
@@ -9162,8 +9224,6 @@
         "admin.requestIdentityCheck",
         "admin.requestMenus",
         "admin.requestOwnerRemoval",
-        "admin.requestPaymentAppSetup",
-        "admin.requestPaymentConnections",
         "admin.requestPaymentSettings",
         "admin.requestRedirects",
         "admin.requestSenderDomainCheck",
@@ -9210,6 +9270,9 @@
         "admin.sortStoreLocationLinks",
         "admin.startImportJob",
         "admin.submitAppAccessApproval",
+        "admin.submitAppConnection",
+        "admin.submitAppConnectionCheck",
+        "admin.submitAppDisconnect",
         "admin.submitAppInstall",
         "admin.submitAppUninstall",
         "admin.submitCartReminder",
@@ -9232,9 +9295,6 @@
         "admin.submitOrderPayment",
         "admin.submitOrderRefund",
         "admin.submitOrderReturn",
-        "admin.submitPaymentAppConnection",
-        "admin.submitPaymentAppDisconnect",
-        "admin.submitPaymentConnectionCheck",
         "admin.submitPaymentSettings",
         "admin.submitPrimaryDomain",
         "admin.submitProductTranslation",
@@ -9368,58 +9428,6 @@
       "calls": [],
       "calledBy": [
         "admin.ForgotPasswordPage"
-      ]
-    },
-    {
-      "id": "admin.requestPaymentAppSetup",
-      "name": "requestPaymentAppSetup",
-      "module": "admin",
-      "file": "apps/admin/src/apps-api.ts",
-      "line": 212,
-      "signature": "(storeId: string, appId: string): Promise<PaymentAppSetupRecord | null>",
-      "summary": "Reads what a payment app asks for before it is connected (25b).",
-      "params": [
-        {
-          "name": "storeId",
-          "description": "The store."
-        },
-        {
-          "name": "appId",
-          "description": "The app."
-        }
-      ],
-      "returns": "Its fields and currencies, or `null` when the API has no connector for it.",
-      "throws": [],
-      "see": [],
-      "calls": [
-        "admin.requestGraphql"
-      ],
-      "calledBy": [
-        "admin.PaymentAppConnectScreen"
-      ]
-    },
-    {
-      "id": "admin.requestPaymentConnections",
-      "name": "requestPaymentConnections",
-      "module": "admin",
-      "file": "apps/admin/src/apps-api.ts",
-      "line": 194,
-      "signature": "(storeId: string): Promise<PaymentAppConnectionRecord[]>",
-      "summary": "Reads the store's payment app connections (P5-06).",
-      "params": [
-        {
-          "name": "storeId",
-          "description": "The store."
-        }
-      ],
-      "returns": "Each connected app.",
-      "throws": [],
-      "see": [],
-      "calls": [
-        "admin.requestGraphql"
-      ],
-      "calledBy": [
-        "admin.PaymentAppConnectScreen"
       ]
     },
     {
@@ -11895,6 +11903,99 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitAppConnection",
+      "name": "submitAppConnection",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 236,
+      "signature": "(storeId: string, appId: string, mode: AppModeValue, credentials: Readonly<Record<string, string>>): Promise<AppConnectionRecord>",
+      "summary": "Connects an app with the merchant's keys: the API checks them with the provider first.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        },
+        {
+          "name": "mode",
+          "description": "Test or live."
+        },
+        {
+          "name": "credentials",
+          "description": "The keys by field name (a secret left empty keeps the saved one)."
+        }
+      ],
+      "returns": "The connection.",
+      "throws": [
+        "GraphqlRequestError `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`, `VALIDATION` (on the field)."
+      ],
+      "see": [
+        {
+          "target": "buildAppConnectionsQueryKey",
+          "reason": "the reads it changes."
+        }
+      ],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitAppConnectionCheck",
+      "name": "submitAppConnectionCheck",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 259,
+      "signature": "(storeId: string, appId: string): Promise<AppConnectionRecord>",
+      "summary": "Checks a connected app's keys with its provider again.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The connection as it now is.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitAppDisconnect",
+      "name": "submitAppDisconnect",
+      "module": "admin",
+      "file": "apps/admin/src/apps-api.ts",
+      "line": 273,
+      "signature": "(storeId: string, appId: string): Promise<string>",
+      "summary": "Disconnects an app: its keys are deleted.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The app's id.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitAppInstall",
       "name": "submitAppInstall",
       "module": "admin",
@@ -12576,99 +12677,6 @@
       "throws": [
         "GraphqlRequestError `VALIDATION` (`lines`, `reason`), `INVALID_STATE`."
       ],
-      "see": [],
-      "calls": [
-        "admin.requestGraphql"
-      ],
-      "calledBy": []
-    },
-    {
-      "id": "admin.submitPaymentAppConnection",
-      "name": "submitPaymentAppConnection",
-      "module": "admin",
-      "file": "apps/admin/src/apps-api.ts",
-      "line": 231,
-      "signature": "(storeId: string, appId: string, mode: PaymentAppModeValue, credentials: Readonly<Record<string, string>>): Promise<PaymentAppConnectionRecord>",
-      "summary": "Connects a payment app with the merchant's keys: the API checks them with the provider first.",
-      "params": [
-        {
-          "name": "storeId",
-          "description": "The store."
-        },
-        {
-          "name": "appId",
-          "description": "The app."
-        },
-        {
-          "name": "mode",
-          "description": "Test or live."
-        },
-        {
-          "name": "credentials",
-          "description": "The keys by field name (a secret left empty keeps the saved one)."
-        }
-      ],
-      "returns": "The connection.",
-      "throws": [
-        "GraphqlRequestError `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`, `VALIDATION` (on the field)."
-      ],
-      "see": [
-        {
-          "target": "buildPaymentConnectionsQueryKey",
-          "reason": "the reads it changes."
-        }
-      ],
-      "calls": [
-        "admin.requestGraphql"
-      ],
-      "calledBy": []
-    },
-    {
-      "id": "admin.submitPaymentAppDisconnect",
-      "name": "submitPaymentAppDisconnect",
-      "module": "admin",
-      "file": "apps/admin/src/apps-api.ts",
-      "line": 269,
-      "signature": "(storeId: string, appId: string): Promise<string>",
-      "summary": "Disconnects a payment app: its keys are deleted.",
-      "params": [
-        {
-          "name": "storeId",
-          "description": "The store."
-        },
-        {
-          "name": "appId",
-          "description": "The app."
-        }
-      ],
-      "returns": "The app's id.",
-      "throws": [],
-      "see": [],
-      "calls": [
-        "admin.requestGraphql"
-      ],
-      "calledBy": []
-    },
-    {
-      "id": "admin.submitPaymentConnectionCheck",
-      "name": "submitPaymentConnectionCheck",
-      "module": "admin",
-      "file": "apps/admin/src/apps-api.ts",
-      "line": 254,
-      "signature": "(storeId: string, appId: string): Promise<PaymentAppConnectionRecord>",
-      "summary": "Checks a connected app's keys with its provider again.",
-      "params": [
-        {
-          "name": "storeId",
-          "description": "The store."
-        },
-        {
-          "name": "appId",
-          "description": "The app."
-        }
-      ],
-      "returns": "The connection as it now is.",
-      "throws": [],
       "see": [],
       "calls": [
         "admin.requestGraphql"
@@ -16231,8 +16239,8 @@
       "id": "app-sdk.signWebhookBody",
       "name": "signWebhookBody",
       "module": "app-sdk",
-      "file": "packages/app-sdk/src/payments.ts",
-      "line": 366,
+      "file": "packages/app-sdk/src/connections.ts",
+      "line": 122,
       "signature": "(secret: string, body: string, now: Date = new Date()): string",
       "summary": "Signs a webhook body the way providers commonly do: `t=<seconds>,v1=<HMAC-SHA256 of \"<seconds>.<body>\">`.",
       "params": [
@@ -16266,8 +16274,8 @@
       "id": "app-sdk.verifyWebhookSignature",
       "name": "verifyWebhookSignature",
       "module": "app-sdk",
-      "file": "packages/app-sdk/src/payments.ts",
-      "line": 382,
+      "file": "packages/app-sdk/src/connections.ts",
+      "line": 138,
       "signature": "(secret: string, body: string, header: string | null, now: Date = new Date()): boolean",
       "summary": "Checks a webhook signature in constant time, and that it was signed within the tolerance.",
       "params": [
@@ -16307,7 +16315,7 @@
       "name": "addStoreApp",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 157,
+      "line": 161,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string, planId: string): Promise<StoreAppInstallation>",
       "summary": "Installs an app in the store on one of its plans, approving what it asks for now (screen 25's dialog).",
       "params": [
@@ -16339,6 +16347,7 @@
       "see": [],
       "calls": [
         "apps.findAppListing",
+        "apps.requireAppsAccess",
         "db.runInTenantContext",
         "verification.isStoreVerified"
       ],
@@ -16352,7 +16361,7 @@
       "name": "approveStoreAppAccess",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 219,
+      "line": 223,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>",
       "summary": "Approves what an installed app asks for now (screen 108's \"Review permissions\").",
       "params": [
@@ -16380,6 +16389,7 @@
       "see": [],
       "calls": [
         "apps.findAppListing",
+        "apps.requireAppsAccess",
         "db.runInTenantContext"
       ],
       "calledBy": [
@@ -16387,11 +16397,170 @@
       ]
     },
     {
+      "id": "apps.buildAppWebhookUrl",
+      "name": "buildAppWebhookUrl",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections.ts",
+      "line": 121,
+      "signature": "(webhookBaseUrl: string, storeId: string, appId: string): string",
+      "summary": "The store's webhook address for an app at the platform: under its kind's routes (`/payments/v1/webhooks/…`, `/shipping/v1/webhooks/…`).",
+      "params": [
+        {
+          "name": "webhookBaseUrl",
+          "description": "The API's public address."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The address.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "apps.connectApp",
+        "apps.readStoreAppConnection"
+      ]
+    },
+    {
+      "id": "apps.checkAppConnection",
+      "name": "checkAppConnection",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections.ts",
+      "line": 428,
+      "signature": "(deps: AppConnectionDependencies, userId: string, storeId: string, appId: string): Promise<AppConnectionView>",
+      "summary": "Checks a saved connection's keys with the provider again (\"Check connection\"): a refused key marks the connection as an error, and the app stops being offered until it is fixed.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors, cipher and API address."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The connection as it now is.",
+      "throws": [
+        "AppError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `PROVIDER_UNREACHABLE` (nothing changes)."
+      ],
+      "see": [],
+      "calls": [
+        "apps.requireAppsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "apps.registerAppConnectionsGraphql"
+      ]
+    },
+    {
+      "id": "apps.connectApp",
+      "name": "connectApp",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections.ts",
+      "line": 353,
+      "signature": "(deps: AppConnectionDependencies, userId: string, storeId: string, appId: string, input: AppConnectInput): Promise<AppConnectionView>",
+      "summary": "Connects an app with the merchant's keys: checks them with the provider (and their mode), registers the store's webhook, then saves them sealed. Connecting again replaces the keys and the webhook; a secret left empty keeps the saved one. Nothing is saved when the provider refuses them.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors, cipher and API address."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app (installed and approved)."
+        },
+        {
+          "name": "input",
+          "description": "The mode and keys."
+        }
+      ],
+      "returns": "The connection, without keys.",
+      "throws": [
+        "AppError `NOT_FOUND`, `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `VALIDATION` (a missing key, on its field), `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`."
+      ],
+      "see": [
+        {
+          "target": "readStoreAppConnection",
+          "reason": "the connection opened for the app's provider."
+        }
+      ],
+      "calls": [
+        "apps.buildAppWebhookUrl",
+        "apps.requireAppsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "apps.registerAppConnectionsGraphql",
+        "core.enableTestCardPayments"
+      ]
+    },
+    {
+      "id": "apps.disconnectApp",
+      "name": "disconnectApp",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections.ts",
+      "line": 473,
+      "signature": "(deps: Omit<AppConnectionDependencies, 'webhookBaseUrl'>, userId: string, storeId: string, appId: string): Promise<string>",
+      "summary": "Disconnects an app: its webhook endpoint is removed at the provider (when it can be) and the keys are deleted here. What the app did for the store stays on its orders.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors and cipher."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The app's id.",
+      "throws": [
+        "AppError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit)."
+      ],
+      "see": [],
+      "calls": [
+        "apps.requireAppsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "apps.registerAppConnectionsGraphql"
+      ]
+    },
+    {
       "id": "apps.findAppListing",
       "name": "findAppListing",
       "module": "apps",
       "file": "packages/core/src/modules/apps/catalog.ts",
-      "line": 69,
+      "line": 73,
       "signature": "(appId: string): AppListing | undefined",
       "summary": "Finds an app in the catalog.",
       "params": [
@@ -16407,8 +16576,50 @@
       "calledBy": [
         "apps.addStoreApp",
         "apps.approveStoreAppAccess",
-        "apps.registerAppsGraphql",
-        "payments.registerPaymentAppsGraphql"
+        "apps.listStoreAppConnectionRecords",
+        "apps.readStoreAppConnection",
+        "apps.registerAppConnectionsGraphql",
+        "apps.registerAppsGraphql"
+      ]
+    },
+    {
+      "id": "apps.listAppConnections",
+      "name": "listAppConnections",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections.ts",
+      "line": 295,
+      "signature": "(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: string, storeId: string, category: AppCategory): Promise<AppConnectionView[]>",
+      "summary": "Lists a store's app connections of one kind, for settings · payments (40) and shipping (42).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors and API address."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "category",
+          "description": "Payments or shipping."
+        }
+      ],
+      "returns": "Each connection, without keys.",
+      "throws": [
+        "AppError `NOT_FOUND`, `FORBIDDEN` (settings: view)."
+      ],
+      "see": [],
+      "calls": [
+        "apps.listStoreAppConnectionRecords",
+        "apps.requireAppsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "apps.registerAppConnectionsGraphql"
       ]
     },
     {
@@ -16416,7 +16627,7 @@
       "name": "listApprovedStoreAppIds",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 128,
+      "line": 132,
       "signature": "(tx: TenantTransaction, category: AppListing['category']): Promise<string[]>",
       "summary": "Lists the apps installed in a store, in its own context (the checkout's read, P5-05): those whose access the owner approved.",
       "params": [
@@ -16447,7 +16658,7 @@
       "name": "listMissingAppAccess",
       "module": "apps",
       "file": "packages/core/src/modules/apps/catalog.ts",
-      "line": 82,
+      "line": 86,
       "signature": "(asked: readonly AppAccess[], granted: readonly AppAccess[]): AppAccess[]",
       "summary": "Lists what an app asks for that the store has not approved: an area it has no grant on, or a change where only reading was approved (screen 108's \"Updated permissions\").",
       "params": [
@@ -16476,11 +16687,45 @@
       ]
     },
     {
+      "id": "apps.listStoreAppConnectionRecords",
+      "name": "listStoreAppConnectionRecords",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections.ts",
+      "line": 173,
+      "signature": "(tx: TenantTransaction, category: AppCategory): Promise<AppConnectionRecord[]>",
+      "summary": "Lists a store's connections to apps of one kind, in the order they were connected.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "category",
+          "description": "Payments or shipping."
+        }
+      ],
+      "returns": "The connections, sealed.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreAppConnection",
+          "reason": "opening one."
+        }
+      ],
+      "calls": [
+        "apps.findAppListing"
+      ],
+      "calledBy": [
+        "apps.listAppConnections",
+        "payments.readStorePayoutsOverview"
+      ]
+    },
+    {
       "id": "apps.listStoreApps",
       "name": "listStoreApps",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 106,
+      "line": 110,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreAppRecord[]>",
       "summary": "Lists the catalog with each app's installation in the store (screens 24 and 108).",
       "params": [
@@ -16503,10 +16748,154 @@
       ],
       "see": [],
       "calls": [
+        "apps.requireAppsAccess",
         "db.runInTenantContext"
       ],
       "calledBy": [
         "apps.registerAppsGraphql"
+      ]
+    },
+    {
+      "id": "apps.readAppConnection",
+      "name": "readAppConnection",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections.ts",
+      "line": 272,
+      "signature": "(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: string, storeId: string, appId: string): Promise<AppConnectionView | null>",
+      "summary": "Reads a store's connection to an app, without its keys.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors and API address."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The connection, or `null` when the app is not connected.",
+      "throws": [
+        "AppError `NOT_FOUND`, `FORBIDDEN` (settings: view)."
+      ],
+      "see": [],
+      "calls": [
+        "apps.requireAppsAccess",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "apps.registerAppConnectionsGraphql"
+      ]
+    },
+    {
+      "id": "apps.readStoreAppConnection",
+      "name": "readStoreAppConnection",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections.ts",
+      "line": 192,
+      "signature": "(deps: Pick<AppConnectionDependencies, 'cipher' | 'webhookBaseUrl'>, tx: TenantTransaction, storeId: string, appId: string): Promise<AppConnection | null>",
+      "summary": "Opens a store's working connection to an app, for its kind to build the provider: the keys opened for that store and app only.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The cipher and API address."
+        },
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        }
+      ],
+      "returns": "The connection, or `null` when the app is not connected or its keys were refused.",
+      "throws": [],
+      "see": [
+        {
+          "target": "connectApp",
+          "reason": "the connection."
+        }
+      ],
+      "calls": [
+        "apps.buildAppWebhookUrl",
+        "apps.findAppListing"
+      ],
+      "calledBy": [
+        "payments.resolveStorePaymentApp"
+      ]
+    },
+    {
+      "id": "apps.recordAppConnectionEvent",
+      "name": "recordAppConnectionEvent",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections.ts",
+      "line": 221,
+      "signature": "(tx: TenantTransaction, appId: string, type: string): Promise<void>",
+      "summary": "Keeps the last event an app sent a store, for its connection's page (25b). Called by the app kind's webhook handler once the event is handled.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "appId",
+          "description": "The app."
+        },
+        {
+          "name": "type",
+          "description": "The provider's event type."
+        }
+      ],
+      "returns": "Resolves once kept.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "payments.handlePaymentWebhook"
+      ]
+    },
+    {
+      "id": "apps.registerAppConnectionsGraphql",
+      "name": "registerAppConnectionsGraphql",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections-graphql.ts",
+      "line": 126,
+      "signature": "(): void",
+      "summary": "Adds the store's app connections: what an app asks for and the connections of a kind (settings: view), and connecting, checking and disconnecting (settings: edit).",
+      "params": [],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "connectApp",
+          "reason": "connecting."
+        }
+      ],
+      "calls": [
+        "apps.checkAppConnection",
+        "apps.connectApp",
+        "apps.disconnectApp",
+        "apps.findAppListing",
+        "apps.listAppConnections",
+        "apps.readAppConnection",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
       ]
     },
     {
@@ -16540,7 +16929,7 @@
       "name": "removeStoreApp",
       "module": "apps",
       "file": "packages/core/src/modules/apps/installs.ts",
-      "line": 195,
+      "line": 199,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>",
       "summary": "Removes an app from the store: it keeps no access. Installing it again asks afresh.",
       "params": [
@@ -16567,10 +16956,62 @@
       ],
       "see": [],
       "calls": [
+        "apps.requireAppsAccess",
         "db.runInTenantContext"
       ],
       "calledBy": [
         "apps.registerAppsGraphql"
+      ]
+    },
+    {
+      "id": "apps.requireAppsAccess",
+      "name": "requireAppsAccess",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/installs.ts",
+      "line": 57,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope>",
+      "summary": "Checks the member's access to the store's apps.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to change."
+        }
+      ],
+      "returns": "The store's scope.",
+      "throws": [
+        "AppError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [
+        {
+          "target": "resolveStoreAreaScope",
+          "reason": "the access check."
+        }
+      ],
+      "calls": [
+        "permissions.resolveStoreAreaScope"
+      ],
+      "calledBy": [
+        "apps.addStoreApp",
+        "apps.approveStoreAppAccess",
+        "apps.checkAppConnection",
+        "apps.connectApp",
+        "apps.disconnectApp",
+        "apps.listAppConnections",
+        "apps.listStoreApps",
+        "apps.readAppConnection",
+        "apps.removeStoreApp"
       ]
     },
     {
@@ -16664,7 +17105,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 140,
+      "line": 143,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -21466,6 +21907,7 @@
       ],
       "calls": [
         "accounts.registerAccountGraphql",
+        "apps.registerAppConnectionsGraphql",
         "apps.registerAppsGraphql",
         "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
@@ -21678,7 +22120,7 @@
       "name": "createTestPaymentDependencies",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 172,
+      "line": 171,
       "signature": "(database: DatabaseClient, environment: Readonly<Record<string, string | undefined>>): PaymentDependencies",
       "summary": "The payments' dependencies browser tests connect apps with: the payment simulator's connectors and the API's own cipher (`FIELD_ENCRYPTION_KEY`), so the API opens the keys.",
       "params": [
@@ -21710,7 +22152,7 @@
       "name": "enableTestCardPayments",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 207,
+      "line": 206,
       "signature": "(payments: PaymentDependencies, owner: string, storeId: string): Promise<void>",
       "summary": "Lets a store take cards in tests (P5-05, P5-06): verified at once, with Stripe installed and connected with test keys (the payment simulator stands in for it while `PAYMENT_SIMULATOR` is on).",
       "params": [
@@ -21735,14 +22177,14 @@
           "reason": "the verification."
         },
         {
-          "target": "connectPaymentApp",
+          "target": "connectApp",
           "reason": "the connection."
         }
       ],
       "calls": [
         "apps.addStoreApp",
-        "core.markTestStoreVerified",
-        "payments.connectPaymentApp"
+        "apps.connectApp",
+        "core.markTestStoreVerified"
       ],
       "calledBy": []
     },
@@ -21806,7 +22248,7 @@
       "name": "markTestStoreVerified",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 148,
+      "line": 147,
       "signature": "(database: DatabaseClient, storeId: string): Promise<void>",
       "summary": "Marks a store's business verified at once, as the platform's review would (P5-04): for tests that need a store taking cards (P5-05), not the verification itself.",
       "params": [
@@ -22057,6 +22499,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "apps.registerAppConnectionsGraphql",
         "apps.registerAppsGraphql",
         "cart.registerCartGraphql",
         "checkout.registerCheckoutGraphql",
@@ -22099,6 +22542,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "apps.registerAppConnectionsGraphql",
         "apps.registerAppsGraphql",
         "audit.runAccountAudited",
         "cart.registerCartGraphql",
@@ -22175,7 +22619,7 @@
       "name": "saveTestVerification",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 101,
+      "line": 100,
       "signature": "(deps: TestVerificationDependencies, owner: string, storeId: string): Promise<void>",
       "summary": "Fills every step of a company's verification, ready to submit: the business, a director whose identity check passed, the four documents, and the bank account.",
       "params": [
@@ -22257,7 +22701,7 @@
       "name": "uploadTestVerificationDocument",
       "module": "core",
       "file": "packages/core/src/testing/verification.ts",
-      "line": 73,
+      "line": 72,
       "signature": "(deps: Pick<TestVerificationDependencies, 'database' | 'storage' | 'upload'>, owner: string, storeId: string, kind: DocumentKind, bytes: Uint8Array<ArrayBuffer> = TEST_VERIFICATION_PDF): Promise<VerificationDocumentRecord>",
       "summary": "Uploads one document with its form and confirms it.",
       "params": [
@@ -23989,7 +24433,12 @@
         "accounts.setAccountMemberRole",
         "apps.addStoreApp",
         "apps.approveStoreAppAccess",
+        "apps.checkAppConnection",
+        "apps.connectApp",
+        "apps.disconnectApp",
+        "apps.listAppConnections",
         "apps.listStoreApps",
+        "apps.readAppConnection",
         "apps.removeStoreApp",
         "audit.listAuditEvents",
         "audit.recordAuditEvent",
@@ -24149,15 +24598,10 @@
         "orders.readOrderUsageInContext",
         "orders.runLockedOrderChange",
         "orders.sumUnpaidStoreOrders",
-        "payments.checkPaymentAppConnection",
-        "payments.connectPaymentApp",
-        "payments.disconnectPaymentApp",
         "payments.handlePaymentWebhook",
         "payments.isStoreTakingCards",
         "payments.listOrderPaymentAttempts",
-        "payments.listPaymentAppConnections",
         "payments.readOrderPaymentState",
-        "payments.readPaymentAppConnection",
         "payments.readStorePayoutsOverview",
         "payments.startOrderPayment",
         "payments.syncOrderPayment",
@@ -38542,94 +38986,6 @@
       ]
     },
     {
-      "id": "payments.checkPaymentAppConnection",
-      "name": "checkPaymentAppConnection",
-      "module": "payments",
-      "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 403,
-      "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView>",
-      "summary": "Checks a saved connection's keys with the provider again (\"Check connection\"): a refused key marks the connection as an error, and the card option goes until it is fixed.",
-      "params": [
-        {
-          "name": "deps",
-          "description": "The database, connectors, cipher and API address."
-        },
-        {
-          "name": "userId",
-          "description": "The member."
-        },
-        {
-          "name": "storeId",
-          "description": "The store."
-        },
-        {
-          "name": "appId",
-          "description": "The app."
-        }
-      ],
-      "returns": "The connection as it now is.",
-      "throws": [
-        "PaymentError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `PROVIDER_UNREACHABLE` (nothing changes)."
-      ],
-      "see": [],
-      "calls": [
-        "db.runInTenantContext",
-        "payments.requirePaymentAreaAccess"
-      ],
-      "calledBy": [
-        "payments.registerPaymentAppsGraphql"
-      ]
-    },
-    {
-      "id": "payments.connectPaymentApp",
-      "name": "connectPaymentApp",
-      "module": "payments",
-      "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 312,
-      "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string, input: PaymentAppConnectInput): Promise<PaymentAppConnectionView>",
-      "summary": "Connects a payment app with the merchant's keys: checks them with the provider (and their mode), registers the store's webhook, then saves them sealed. Connecting again replaces the keys and the webhook; a secret left empty keeps the saved one. Nothing is saved when the provider refuses them.",
-      "params": [
-        {
-          "name": "deps",
-          "description": "The database, connectors, cipher and API address."
-        },
-        {
-          "name": "userId",
-          "description": "The member."
-        },
-        {
-          "name": "storeId",
-          "description": "The store."
-        },
-        {
-          "name": "appId",
-          "description": "The app (installed and approved)."
-        },
-        {
-          "name": "input",
-          "description": "The mode and keys."
-        }
-      ],
-      "returns": "The connection, without keys.",
-      "throws": [
-        "PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `VALIDATION` (a missing key, on its field), `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`."
-      ],
-      "see": [
-        {
-          "target": "resolveStorePaymentApp",
-          "reason": "the provider built from it."
-        }
-      ],
-      "calls": [
-        "db.runInTenantContext",
-        "payments.requirePaymentAreaAccess"
-      ],
-      "calledBy": [
-        "core.enableTestCardPayments",
-        "payments.registerPaymentAppsGraphql"
-      ]
-    },
-    {
       "id": "payments.createFirstPartyPaymentRegistry",
       "name": "createFirstPartyPaymentRegistry",
       "module": "payments",
@@ -38669,7 +39025,7 @@
       "name": "createPaymentConsumers",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 579,
+      "line": 581,
       "signature": "(deps: PaymentDependencies): OutboxConsumer[]",
       "summary": "The payments module's event consumer: refunds the orders send to the payment app (`order.refundSubmitted`), and payments that came after their order ended (`payment.refundDue`).",
       "params": [
@@ -38986,45 +39342,6 @@
       ]
     },
     {
-      "id": "payments.disconnectPaymentApp",
-      "name": "disconnectPaymentApp",
-      "module": "payments",
-      "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 459,
-      "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<string>",
-      "summary": "Disconnects a payment app: its webhook endpoint is removed at the provider (when it can be) and the keys are deleted here. The card option goes with them; attempts stay on their orders.",
-      "params": [
-        {
-          "name": "deps",
-          "description": "The database, connectors and cipher."
-        },
-        {
-          "name": "userId",
-          "description": "The member."
-        },
-        {
-          "name": "storeId",
-          "description": "The store."
-        },
-        {
-          "name": "appId",
-          "description": "The app."
-        }
-      ],
-      "returns": "The app's id.",
-      "throws": [
-        "PaymentError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit)."
-      ],
-      "see": [],
-      "calls": [
-        "db.runInTenantContext",
-        "payments.requirePaymentAreaAccess"
-      ],
-      "calledBy": [
-        "payments.registerPaymentAppsGraphql"
-      ]
-    },
-    {
       "id": "payments.formatMajorAmount",
       "name": "formatMajorAmount",
       "module": "payments",
@@ -39099,6 +39416,7 @@
         }
       ],
       "calls": [
+        "apps.recordAppConnectionEvent",
         "db.runInTenantContext",
         "events.recordOutboxEvent",
         "payments.resolveStorePaymentApp"
@@ -39112,7 +39430,7 @@
       "name": "isPaymentAppCurrency",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 193,
+      "line": 75,
       "signature": "(deps: Pick<PaymentDependencies, 'apps'>, appId: string, currency: string): boolean",
       "summary": "Tells whether a connected app charges in a currency.",
       "params": [
@@ -39211,41 +39529,6 @@
       ],
       "calledBy": [
         "payments.registerPaymentsGraphql"
-      ]
-    },
-    {
-      "id": "payments.listPaymentAppConnections",
-      "name": "listPaymentAppConnections",
-      "module": "payments",
-      "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 277,
-      "signature": "(deps: PaymentDependencies, userId: string, storeId: string): Promise<PaymentAppConnectionView[]>",
-      "summary": "Lists a store's payment app connections, for settings · payments (40).",
-      "params": [
-        {
-          "name": "deps",
-          "description": "The database, connectors and API address."
-        },
-        {
-          "name": "userId",
-          "description": "The member."
-        },
-        {
-          "name": "storeId",
-          "description": "The store."
-        }
-      ],
-      "returns": "Each connection, without keys.",
-      "throws": [
-        "PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: view)."
-      ],
-      "see": [],
-      "calls": [
-        "db.runInTenantContext",
-        "payments.requirePaymentAreaAccess"
-      ],
-      "calledBy": [
-        "payments.registerPaymentAppsGraphql"
       ]
     },
     {
@@ -39367,45 +39650,6 @@
       ]
     },
     {
-      "id": "payments.readPaymentAppConnection",
-      "name": "readPaymentAppConnection",
-      "module": "payments",
-      "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 246,
-      "signature": "(deps: PaymentDependencies, userId: string, storeId: string, appId: string): Promise<PaymentAppConnectionView | null>",
-      "summary": "Reads a store's connection to a payment app, without its keys.",
-      "params": [
-        {
-          "name": "deps",
-          "description": "The database, connectors and API address."
-        },
-        {
-          "name": "userId",
-          "description": "The member."
-        },
-        {
-          "name": "storeId",
-          "description": "The store."
-        },
-        {
-          "name": "appId",
-          "description": "The app."
-        }
-      ],
-      "returns": "The connection, or `null` when the app is not connected.",
-      "throws": [
-        "PaymentError `NOT_FOUND`, `FORBIDDEN` (settings: view)."
-      ],
-      "see": [],
-      "calls": [
-        "db.runInTenantContext",
-        "payments.requirePaymentAreaAccess"
-      ],
-      "calledBy": [
-        "payments.registerPaymentAppsGraphql"
-      ]
-    },
-    {
       "id": "payments.readStorePayoutsOverview",
       "name": "readStorePayoutsOverview",
       "module": "payments",
@@ -39442,6 +39686,7 @@
         }
       ],
       "calls": [
+        "apps.listStoreAppConnectionRecords",
         "db.runInTenantContext",
         "payments.requirePaymentAreaAccess",
         "payments.resolveStorePaymentApp"
@@ -39455,29 +39700,22 @@
       "name": "registerPaymentAppsGraphql",
       "module": "payments",
       "file": "packages/core/src/modules/payments/graphql.ts",
-      "line": 237,
+      "line": 142,
       "signature": "(): void",
-      "summary": "Adds the store's payment app connections: their reads (settings: view) and connecting, checking and disconnecting them (settings: edit, audited without keys); and the payouts page's live reads (payouts: view, P5-07).",
+      "summary": "Adds the payouts page's live reads (payouts: view, P5-07). The connections themselves are the apps module's (ADR-0032).",
       "params": [],
       "returns": "Nothing.",
       "throws": [],
       "see": [
         {
-          "target": "connectPaymentApp",
-          "reason": "connecting."
+          "target": "readStorePayoutsOverview",
+          "reason": "the reads."
         }
       ],
       "calls": [
-        "apps.findAppListing",
         "core.requireStoreArea",
         "core.requireViewer",
-        "payments.checkPaymentAppConnection",
-        "payments.connectPaymentApp",
-        "payments.disconnectPaymentApp",
-        "payments.listPaymentAppConnections",
-        "payments.readPaymentAppConnection",
-        "payments.readStorePayoutsOverview",
-        "stores.runStoreAudited"
+        "payments.readStorePayoutsOverview"
       ],
       "calledBy": [
         "core.createGraphqlSchema"
@@ -39488,7 +39726,7 @@
       "name": "registerPaymentsGraphql",
       "module": "payments",
       "file": "packages/core/src/modules/payments/graphql.ts",
-      "line": 371,
+      "line": 166,
       "signature": "(storeOrderType: ReturnType<ReturnType<typeof builder.objectRef<StoreOrder>>['implement']>): void",
       "summary": "Adds a card order's payment attempts to the admin's order.",
       "params": [
@@ -39553,9 +39791,9 @@
       "name": "requirePaymentAreaAccess",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 80,
+      "line": 29,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, area: 'settings' | 'payouts', required: RequiredAccess): Promise<StoreAreaScope['context']>",
-      "summary": "Requires the member's access to an area of the store: settings for its payment apps (P5-02), payouts for its payouts page (P5-07).",
+      "summary": "Requires the member's access to an area of the store: settings for its payment settings (P5-02), payouts for its payouts page (P5-07).",
       "params": [
         {
           "name": "client",
@@ -39587,11 +39825,6 @@
         "permissions.resolveStoreAreaScope"
       ],
       "calledBy": [
-        "payments.checkPaymentAppConnection",
-        "payments.connectPaymentApp",
-        "payments.disconnectPaymentApp",
-        "payments.listPaymentAppConnections",
-        "payments.readPaymentAppConnection",
         "payments.readStorePayoutsOverview"
       ]
     },
@@ -39600,9 +39833,9 @@
       "name": "resolveStorePaymentApp",
       "module": "payments",
       "file": "packages/core/src/modules/payments/connections.ts",
-      "line": 156,
+      "line": 54,
       "signature": "(deps: PaymentDependencies, tx: TenantTransaction, storeId: string, appId: string): Promise<ResolvedPaymentApp | null>",
-      "summary": "Builds a store's provider for an app from its saved connection: the keys opened for that store and app only.",
+      "summary": "Builds a store's provider for a payment app from its saved connection: the keys opened for that store and app only.",
       "params": [
         {
           "name": "deps",
@@ -39625,11 +39858,13 @@
       "throws": [],
       "see": [
         {
-          "target": "connectPaymentApp",
-          "reason": "the connection."
+          "target": "readStoreAppConnection",
+          "reason": "the opened connection."
         }
       ],
-      "calls": [],
+      "calls": [
+        "apps.readStoreAppConnection"
+      ],
       "calledBy": [
         "payments.handlePaymentWebhook",
         "payments.readStorePayoutsOverview",
@@ -39691,7 +39926,7 @@
       "name": "syncOrderPayment",
       "module": "payments",
       "file": "packages/core/src/modules/payments/service.ts",
-      "line": 434,
+      "line": 436,
       "signature": "(deps: PaymentDependencies, storeId: string, orderId: string): Promise<OrderPaymentState>",
       "summary": "Reads a card order's open payment from its provider and applies it, for the shopper coming back from the provider's page: the result shows even before the webhook lands (and PayPal's approved payment is taken).",
       "params": [
@@ -40709,6 +40944,7 @@
         "stores.findUserStore"
       ],
       "calledBy": [
+        "apps.requireAppsAccess",
         "catalog.requireCatalogAccess",
         "checkout.requireCheckoutSettingsAccess",
         "imports.requireImportAccess",
@@ -46998,6 +47234,7 @@
         "stores.readStoreAuditTarget"
       ],
       "calledBy": [
+        "apps.registerAppConnectionsGraphql",
         "apps.registerAppsGraphql",
         "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
@@ -47016,7 +47253,6 @@
         "online-store.registerStoreSettingsGraphql",
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
-        "payments.registerPaymentAppsGraphql",
         "shipping.registerShippingGraphql",
         "verification.registerVerificationGraphql"
       ]
@@ -50948,8 +51184,7 @@
       "db",
       "events",
       "orders",
-      "permissions",
-      "stores"
+      "permissions"
     ],
     "permissions": [
       "accounts",

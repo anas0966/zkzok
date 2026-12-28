@@ -2,7 +2,7 @@
 
 # Module `apps`
 
-8 functions · calls into: core, db, permissions, stores, verification
+19 functions · calls into: core, db, permissions, stores, verification
 
 ### `addStoreApp`
 
@@ -12,7 +12,7 @@ Installs an app in the store on one of its plans, approving what it asks for now
 addStoreApp(client: DatabaseClient, userId: string, storeId: string, appId: string, planId: string): Promise<StoreAppInstallation>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:157`
+- **File:** `packages/core/src/modules/apps/installs.ts:161`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who installs (needs settings: edit).
 - **Param `storeId`:** The store.
@@ -20,7 +20,7 @@ addStoreApp(client: DatabaseClient, userId: string, storeId: string, appId: stri
 - **Param `planId`:** One of its plans.
 - **Returns:** The installation.
 - **Throws:** AppError `NOT_FOUND` (app), `VALIDATION` (plan), `ALREADY_INSTALLED`, `FORBIDDEN`, `ARCHIVED`, `VERIFICATION_REQUIRED` (a payments app before the business is verified).
-- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.isStoreVerified`](verification.md#isstoreverified)
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext), [`verification.isStoreVerified`](verification.md#isstoreverified)
 - **Called by:** [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`core.enableTestCardPayments`](core.md#enabletestcardpayments)
 
 ### `approveStoreAppAccess`
@@ -31,15 +31,87 @@ Approves what an installed app asks for now (screen 108's "Review permissions").
 approveStoreAppAccess(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:219`
+- **File:** `packages/core/src/modules/apps/installs.ts:223`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who approves (needs settings: edit).
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
 - **Returns:** The installation, nothing missing.
 - **Throws:** AppError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`apps.registerAppsGraphql`](apps.md#registerappsgraphql)
+
+### `buildAppWebhookUrl`
+
+The store's webhook address for an app at the platform: under its kind's routes (`/payments/v1/webhooks/…`, `/shipping/v1/webhooks/…`).
+
+```ts
+buildAppWebhookUrl(webhookBaseUrl: string, storeId: string, appId: string): string
+```
+
+- **File:** `packages/core/src/modules/apps/connections.ts:121`
+- **Param `webhookBaseUrl`:** The API's public address.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The address.
+- **Calls:** —
+- **Called by:** [`apps.connectApp`](apps.md#connectapp), [`apps.readStoreAppConnection`](apps.md#readstoreappconnection)
+
+### `checkAppConnection`
+
+Checks a saved connection's keys with the provider again ("Check connection"): a refused key marks the connection as an error, and the app stops being offered until it is fixed.
+
+```ts
+checkAppConnection(deps: AppConnectionDependencies, userId: string, storeId: string, appId: string): Promise<AppConnectionView>
+```
+
+- **File:** `packages/core/src/modules/apps/connections.ts:428`
+- **Param `deps`:** The database, connectors, cipher and API address.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The connection as it now is.
+- **Throws:** AppError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `PROVIDER_UNREACHABLE` (nothing changes).
+- **Calls:** [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql)
+
+### `connectApp`
+
+Connects an app with the merchant's keys: checks them with the provider (and their mode), registers the store's webhook, then saves them sealed. Connecting again replaces the keys and the webhook; a secret left empty keeps the saved one. Nothing is saved when the provider refuses them.
+
+```ts
+connectApp(deps: AppConnectionDependencies, userId: string, storeId: string, appId: string, input: AppConnectInput): Promise<AppConnectionView>
+```
+
+- **File:** `packages/core/src/modules/apps/connections.ts:353`
+- **Param `deps`:** The database, connectors, cipher and API address.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app (installed and approved).
+- **Param `input`:** The mode and keys.
+- **Returns:** The connection, without keys.
+- **Throws:** AppError `NOT_FOUND`, `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `VALIDATION` (a missing key, on its field), `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`.
+- **Calls:** [`apps.buildAppWebhookUrl`](apps.md#buildappwebhookurl), [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`core.enableTestCardPayments`](core.md#enabletestcardpayments)
+- **See:** `readStoreAppConnection` — the connection opened for the app's provider.
+
+### `disconnectApp`
+
+Disconnects an app: its webhook endpoint is removed at the provider (when it can be) and the keys are deleted here. What the app did for the store stays on its orders.
+
+```ts
+disconnectApp(deps: Omit<AppConnectionDependencies, 'webhookBaseUrl'>, userId: string, storeId: string, appId: string): Promise<string>
+```
+
+- **File:** `packages/core/src/modules/apps/connections.ts:473`
+- **Param `deps`:** The database, connectors and cipher.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The app's id.
+- **Throws:** AppError `NOT_FOUND` (not connected), `FORBIDDEN` (settings: edit).
+- **Calls:** [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql)
 
 ### `findAppListing`
 
@@ -49,11 +121,29 @@ Finds an app in the catalog.
 findAppListing(appId: string): AppListing | undefined
 ```
 
-- **File:** `packages/core/src/modules/apps/catalog.ts:69`
+- **File:** `packages/core/src/modules/apps/catalog.ts:73`
 - **Param `appId`:** The app's id.
 - **Returns:** The listing, or `undefined` for an unknown id.
 - **Calls:** —
-- **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
+- **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.listStoreAppConnectionRecords`](apps.md#liststoreappconnectionrecords), [`apps.readStoreAppConnection`](apps.md#readstoreappconnection), [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql)
+
+### `listAppConnections`
+
+Lists a store's app connections of one kind, for settings · payments (40) and shipping (42).
+
+```ts
+listAppConnections(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: string, storeId: string, category: AppCategory): Promise<AppConnectionView[]>
+```
+
+- **File:** `packages/core/src/modules/apps/connections.ts:295`
+- **Param `deps`:** The database, connectors and API address.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `category`:** Payments or shipping.
+- **Returns:** Each connection, without keys.
+- **Throws:** AppError `NOT_FOUND`, `FORBIDDEN` (settings: view).
+- **Calls:** [`apps.listStoreAppConnectionRecords`](apps.md#liststoreappconnectionrecords), [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql)
 
 ### `listApprovedStoreAppIds`
 
@@ -63,7 +153,7 @@ Lists the apps installed in a store, in its own context (the checkout's read, P5
 listApprovedStoreAppIds(tx: TenantTransaction, category: AppListing['category']): Promise<string[]>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:128`
+- **File:** `packages/core/src/modules/apps/installs.ts:132`
 - **Param `tx`:** The store's transaction.
 - **Param `category`:** Only the apps of this category.
 - **Returns:** The installed apps' ids, in the catalog's order.
@@ -79,13 +169,29 @@ Lists what an app asks for that the store has not approved: an area it has no gr
 listMissingAppAccess(asked: readonly AppAccess[], granted: readonly AppAccess[]): AppAccess[]
 ```
 
-- **File:** `packages/core/src/modules/apps/catalog.ts:82`
+- **File:** `packages/core/src/modules/apps/catalog.ts:86`
 - **Param `asked`:** What the app asks for now.
 - **Param `granted`:** What the owner approved.
 - **Returns:** The requests not covered, in the app's order.
 - **Calls:** [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** [`apps.listApprovedStoreAppIds`](apps.md#listapprovedstoreappids)
 - **See:** `hasAccess` — the same comparison as members' grants.
+
+### `listStoreAppConnectionRecords`
+
+Lists a store's connections to apps of one kind, in the order they were connected.
+
+```ts
+listStoreAppConnectionRecords(tx: TenantTransaction, category: AppCategory): Promise<AppConnectionRecord[]>
+```
+
+- **File:** `packages/core/src/modules/apps/connections.ts:173`
+- **Param `tx`:** The store's transaction.
+- **Param `category`:** Payments or shipping.
+- **Returns:** The connections, sealed.
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting)
+- **Called by:** [`apps.listAppConnections`](apps.md#listappconnections), [`payments.readStorePayoutsOverview`](payments.md#readstorepayoutsoverview)
+- **See:** `readStoreAppConnection` — opening one.
 
 ### `listStoreApps`
 
@@ -95,14 +201,80 @@ Lists the catalog with each app's installation in the store (screens 24 and 108)
 listStoreApps(client: DatabaseClient, userId: string, storeId: string): Promise<StoreAppRecord[]>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:106`
+- **File:** `packages/core/src/modules/apps/installs.ts:110`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads (needs settings: view).
 - **Param `storeId`:** The store.
 - **Returns:** Every app, in the catalog's order.
 - **Throws:** AppError `NOT_FOUND`, `FORBIDDEN`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`apps.registerAppsGraphql`](apps.md#registerappsgraphql)
+
+### `readAppConnection`
+
+Reads a store's connection to an app, without its keys.
+
+```ts
+readAppConnection(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: string, storeId: string, appId: string): Promise<AppConnectionView | null>
+```
+
+- **File:** `packages/core/src/modules/apps/connections.ts:272`
+- **Param `deps`:** The database, connectors and API address.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The connection, or `null` when the app is not connected.
+- **Throws:** AppError `NOT_FOUND`, `FORBIDDEN` (settings: view).
+- **Calls:** [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql)
+
+### `readStoreAppConnection`
+
+Opens a store's working connection to an app, for its kind to build the provider: the keys opened for that store and app only.
+
+```ts
+readStoreAppConnection(deps: Pick<AppConnectionDependencies, 'cipher' | 'webhookBaseUrl'>, tx: TenantTransaction, storeId: string, appId: string): Promise<AppConnection | null>
+```
+
+- **File:** `packages/core/src/modules/apps/connections.ts:192`
+- **Param `deps`:** The cipher and API address.
+- **Param `tx`:** The store's transaction.
+- **Param `storeId`:** The store.
+- **Param `appId`:** The app.
+- **Returns:** The connection, or `null` when the app is not connected or its keys were refused.
+- **Calls:** [`apps.buildAppWebhookUrl`](apps.md#buildappwebhookurl), [`apps.findAppListing`](apps.md#findapplisting)
+- **Called by:** [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp)
+- **See:** `connectApp` — the connection.
+
+### `recordAppConnectionEvent`
+
+Keeps the last event an app sent a store, for its connection's page (25b). Called by the app kind's webhook handler once the event is handled.
+
+```ts
+recordAppConnectionEvent(tx: TenantTransaction, appId: string, type: string): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/apps/connections.ts:221`
+- **Param `tx`:** The store's transaction.
+- **Param `appId`:** The app.
+- **Param `type`:** The provider's event type.
+- **Returns:** Resolves once kept.
+- **Calls:** —
+- **Called by:** [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook)
+
+### `registerAppConnectionsGraphql`
+
+Adds the store's app connections: what an app asks for and the connections of a kind (settings: view), and connecting, checking and disconnecting (settings: edit).
+
+```ts
+registerAppConnectionsGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/apps/connections-graphql.ts:126`
+- **Returns:** Nothing.
+- **Calls:** [`apps.checkAppConnection`](apps.md#checkappconnection), [`apps.connectApp`](apps.md#connectapp), [`apps.disconnectApp`](apps.md#disconnectapp), [`apps.findAppListing`](apps.md#findapplisting), [`apps.listAppConnections`](apps.md#listappconnections), [`apps.readAppConnection`](apps.md#readappconnection), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **See:** `connectApp` — connecting.
 
 ### `registerAppsGraphql`
 
@@ -125,12 +297,31 @@ Removes an app from the store: it keeps no access. Installing it again asks afre
 removeStoreApp(client: DatabaseClient, userId: string, storeId: string, appId: string): Promise<StoreAppInstallation>
 ```
 
-- **File:** `packages/core/src/modules/apps/installs.ts:195`
+- **File:** `packages/core/src/modules/apps/installs.ts:199`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who removes it (needs settings: edit).
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
 - **Returns:** The removed installation, for the audit log.
 - **Throws:** AppError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`apps.registerAppsGraphql`](apps.md#registerappsgraphql)
+
+### `requireAppsAccess`
+
+Checks the member's access to the store's apps.
+
+```ts
+requireAppsAccess(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<StoreAreaScope>
+```
+
+- **File:** `packages/core/src/modules/apps/installs.ts:57`
+- **Param `client`:** The database client.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `required`:** View to read, edit to change.
+- **Returns:** The store's scope.
+- **Throws:** AppError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.approveStoreAppAccess`](apps.md#approvestoreappaccess), [`apps.checkAppConnection`](apps.md#checkappconnection), [`apps.connectApp`](apps.md#connectapp), [`apps.disconnectApp`](apps.md#disconnectapp), [`apps.listAppConnections`](apps.md#listappconnections), [`apps.listStoreApps`](apps.md#liststoreapps), [`apps.readAppConnection`](apps.md#readappconnection), [`apps.removeStoreApp`](apps.md#removestoreapp)
+- **See:** `resolveStoreAreaScope` — the access check.

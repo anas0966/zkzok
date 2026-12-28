@@ -57,7 +57,7 @@ createGraphqlSchema(): GraphQLSchema
 
 - **File:** `packages/core/src/graphql/schema.ts:56`
 - **Returns:** The executable schema.
-- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`cart.registerCartGraphql`](cart.md#registercartgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql), [`payments.registerPaymentsGraphql`](payments.md#registerpaymentsgraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
+- **Calls:** [`accounts.registerAccountGraphql`](accounts.md#registeraccountgraphql), [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`cart.registerCartGraphql`](cart.md#registercartgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql), [`payments.registerPaymentsGraphql`](payments.md#registerpaymentsgraphql), [`permissions.registerPermissionGraphql`](permissions.md#registerpermissiongraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql), [`stores.registerStoreGraphql`](stores.md#registerstoregraphql), [`team.registerTeamGraphql`](team.md#registerteamgraphql), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
 - **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`core.renderGraphqlSchema`](core.md#rendergraphqlschema)
 - **See:** `registerStoreGraphql` — the stores module's part.
 
@@ -152,7 +152,7 @@ The payments' dependencies browser tests connect apps with: the payment simulato
 createTestPaymentDependencies(database: DatabaseClient, environment: Readonly<Record<string, string | undefined>>): PaymentDependencies
 ```
 
-- **File:** `packages/core/src/testing/verification.ts:172`
+- **File:** `packages/core/src/testing/verification.ts:171`
 - **Param `database`:** The database client.
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The dependencies.
@@ -168,15 +168,15 @@ Lets a store take cards in tests (P5-05, P5-06): verified at once, with Stripe i
 enableTestCardPayments(payments: PaymentDependencies, owner: string, storeId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/testing/verification.ts:207`
+- **File:** `packages/core/src/testing/verification.ts:206`
 - **Param `payments`:** The payments' dependencies (the simulator's or a test's connectors).
 - **Param `owner`:** The store's owner.
 - **Param `storeId`:** The store.
 - **Returns:** Resolves once the store takes cards.
-- **Calls:** [`apps.addStoreApp`](apps.md#addstoreapp), [`core.markTestStoreVerified`](core.md#markteststoreverified), [`payments.connectPaymentApp`](payments.md#connectpaymentapp)
+- **Calls:** [`apps.addStoreApp`](apps.md#addstoreapp), [`apps.connectApp`](apps.md#connectapp), [`core.markTestStoreVerified`](core.md#markteststoreverified)
 - **Called by:** —
 - **See:** `markTestStoreVerified` — the verification.
-- **See:** `connectPaymentApp` — the connection.
+- **See:** `connectApp` — the connection.
 
 ### `isUniqueViolation`
 
@@ -216,7 +216,7 @@ Marks a store's business verified at once, as the platform's review would (P5-04
 markTestStoreVerified(database: DatabaseClient, storeId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/testing/verification.ts:148`
+- **File:** `packages/core/src/testing/verification.ts:147`
 - **Param `database`:** The database client.
 - **Param `storeId`:** The store.
 - **Returns:** Resolves once verified.
@@ -348,7 +348,7 @@ requireStoreArea(area: StoreFieldArea, access: 'view' | 'edit'): (
 - **Param `access`:** View to read, edit to change.
 - **Returns:** The scope builder for `authScopes`.
 - **Calls:** —
-- **Called by:** [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`cart.registerCartGraphql`](cart.md#registercartgraphql), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`cart.registerCartGraphql`](cart.md#registercartgraphql), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
 
 ### `requireViewer`
 
@@ -363,7 +363,7 @@ requireViewer(context: GraphqlContext): SignedInGraphqlContext
 - **Returns:** The same context, with a viewer.
 - **Throws:** GraphQLError `UNAUTHENTICATED` when there is none (should not happen behind the scope).
 - **Calls:** —
-- **Called by:** [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`audit.runAccountAudited`](audit.md#runaccountaudited), [`cart.registerCartGraphql`](cart.md#registercartgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql), [`payments.registerPaymentsGraphql`](payments.md#registerpaymentsgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`apps.registerAppsGraphql`](apps.md#registerappsgraphql), [`audit.runAccountAudited`](audit.md#runaccountaudited), [`cart.registerCartGraphql`](cart.md#registercartgraphql), [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql), [`catalog.registerCollectionGraphql`](catalog.md#registercollectiongraphql), [`catalog.registerProductLocalizationGraphql`](catalog.md#registerproductlocalizationgraphql), [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`checkout.registerCheckoutGraphql`](checkout.md#registercheckoutgraphql), [`checkout.registerTaxGraphql`](checkout.md#registertaxgraphql), [`customers.registerCustomersGraphql`](customers.md#registercustomersgraphql), [`domains.registerDomainGraphql`](domains.md#registerdomaingraphql), [`imports.registerImportGraphql`](imports.md#registerimportgraphql), [`inventory.registerInventoryGraphql`](inventory.md#registerinventorygraphql), [`jobs.registerJobGraphql`](jobs.md#registerjobgraphql), [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`online-store.registerMenuGraphql`](online-store.md#registermenugraphql), [`online-store.registerOnlineStoreGraphql`](online-store.md#registeronlinestoregraphql), [`online-store.registerStoreSettingsGraphql`](online-store.md#registerstoresettingsgraphql), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql), [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql), [`payments.registerPaymentsGraphql`](payments.md#registerpaymentsgraphql), [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql), [`verification.registerVerificationGraphql`](verification.md#registerverificationgraphql)
 
 ### `rethrowAsGraphqlError`
 
@@ -403,7 +403,7 @@ Fills every step of a company's verification, ready to submit: the business, a d
 saveTestVerification(deps: TestVerificationDependencies, owner: string, storeId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/testing/verification.ts:101`
+- **File:** `packages/core/src/testing/verification.ts:100`
 - **Param `deps`:** The database, the storage, the cipher, the identity verifier and the uploader.
 - **Param `owner`:** The store's owner.
 - **Param `storeId`:** The store.
@@ -438,7 +438,7 @@ Uploads one document with its form and confirms it.
 uploadTestVerificationDocument(deps: Pick<TestVerificationDependencies, 'database' | 'storage' | 'upload'>, owner: string, storeId: string, kind: DocumentKind, bytes: Uint8Array<ArrayBuffer> = TEST_VERIFICATION_PDF): Promise<VerificationDocumentRecord>
 ```
 
-- **File:** `packages/core/src/testing/verification.ts:73`
+- **File:** `packages/core/src/testing/verification.ts:72`
 - **Param `deps`:** The database, the storage and the uploader.
 - **Param `owner`:** The store's owner.
 - **Param `storeId`:** The store.
