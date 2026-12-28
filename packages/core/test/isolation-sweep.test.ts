@@ -941,6 +941,8 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   storeApps: () => `{ storeApps(storeId: "${a.storeId}") { listing { id } } }`,
   appConnections: () => `{ appConnections(storeId: "${a.storeId}", category: payments) { appId } }`,
   storePayouts: () => `{ storePayouts(storeId: "${a.storeId}") { appId } }`,
+  orderLabelQuotes: () =>
+    `{ orderLabelQuotes(storeId: "${a.storeId}", orderId: "${target.orderId}", locationId: "${target.orderId}", weightGrams: 500) { codAmount } }`,
   storeCodRemittances: () =>
     `{ storeCodRemittances(storeId: "${a.storeId}") { waiting { count } } }`,
   unpaidOrderTotals: () =>

@@ -210,6 +210,10 @@ const FulfillPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOrdersCatalog, import('./fulfill-page.tsx')),
   'FulfillPage',
 );
+const PackingSlipPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOrdersCatalog, import('./packing-slip-page.tsx')),
+  'PackingSlipPage',
+);
 // The abandoned checkouts (P4-10b), with the orders' messages.
 const AbandonedCheckoutsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOrdersCatalog, import('./abandoned-page.tsx')),
@@ -581,6 +585,8 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('orders/returns/$returnId', ReturnPage),
       createStoreSectionRoute('orders/$orderId', OrderPage),
       createStoreSectionRoute('orders/$orderId/fulfill', FulfillPage),
+      // The packing slip to print (P5-08), full screen without prices.
+      createStoreSectionRoute('orders/$orderId/packing-slip', PackingSlipPage),
       createRoute({
         getParentRoute: () => storeRoute,
         path: 'products',

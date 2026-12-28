@@ -2,7 +2,7 @@
 
 # Module `shipping`
 
-26 functions · calls into: apps, core, db, permissions, stores
+28 functions · calls into: apps, core, db, permissions, stores
 
 ### `calculateLiveShippingRates`
 
@@ -19,7 +19,7 @@ calculateLiveShippingRates(deps: ShippingCarrierDependencies, storeId: string, r
 - **Param `order`:** From where to where, the goods' weight and the currency.
 - **Param `now`:** The moment (tests set it).
 - **Returns:** Each rate's price, by rate id.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.describeLiveRateFallback`](shipping.md#describeliveratefallback), [`shipping.readDefaultShippingPackage`](shipping.md#readdefaultshippingpackage), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.describeLiveRateFallback`](shipping.md#describeliveratefallback), [`shipping.readDefaultShippingPackage`](shipping.md#readdefaultshippingpackage), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier), [`shipping.waitAtMost`](shipping.md#waitatmost)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `resolveStoreCarrier` — each app's carrier.
 
@@ -46,7 +46,7 @@ Cancels a label (when the shipment it was bought for was not saved). Best effort
 cancelShippingLabel(deps: ShippingCarrierDependencies, storeId: string, appId: string, shipmentRef: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/shipping/labels.ts:155`
+- **File:** `packages/core/src/modules/shipping/labels.ts:264`
 - **Param `deps`:** The database, connectors, cipher and API address.
 - **Param `storeId`:** The store.
 - **Param `appId`:** The shipping app.
@@ -160,7 +160,7 @@ Handles a shipping app's webhook for a store: the store's carrier checks it, an 
 handleShippingWebhook(deps: ShippingCarrierDependencies & ShippingWebhookHandlers, appId: string, storeId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate'>
 ```
 
-- **File:** `packages/core/src/modules/shipping/labels.ts:188`
+- **File:** `packages/core/src/modules/shipping/labels.ts:297`
 - **Param `deps`:** The database, connectors, cipher, API address and the orders' handlers.
 - **Param `appId`:** The app the webhook is addressed to.
 - **Param `storeId`:** The store, from the webhook's address.
@@ -301,7 +301,7 @@ readDefaultShippingPackage(tx: TenantTransaction): Promise<ShippingPackageRecord
 - **Param `tx`:** The store's transaction.
 - **Returns:** The default box.
 - **Calls:** —
-- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`shipping.requestShippingLabel`](shipping.md#requestshippinglabel)
+- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`shipping.requestShipmentLabelQuotes`](shipping.md#requestshipmentlabelquotes), [`shipping.requestShippingLabel`](shipping.md#requestshippinglabel)
 - **See:** `calculateLiveShippingRates` — its use.
 
 ### `registerShippingGraphql`
@@ -317,6 +317,24 @@ registerShippingGraphql(): void
 - **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`shipping.deleteShippingPackage`](shipping.md#deleteshippingpackage), [`shipping.deleteShippingZone`](shipping.md#deleteshippingzone), [`shipping.listShippingPackages`](shipping.md#listshippingpackages), [`shipping.listShippingZones`](shipping.md#listshippingzones), [`shipping.listStoreCarriers`](shipping.md#liststorecarriers), [`shipping.saveShippingPackage`](shipping.md#saveshippingpackage), [`shipping.saveShippingZone`](shipping.md#saveshippingzone), [`shipping.updateShippingZoneCod`](shipping.md#updateshippingzonecod), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
+### `requestShipmentLabelQuotes`
+
+Prices a parcel with each of the store's connected carriers, within the live rates' time limit: a carrier that fails or is late is left out.
+
+```ts
+requestShipmentLabelQuotes(deps: ShippingCarrierDependencies, storeId: string, request: LabelQuoteRequest): Promise<CarrierLabelQuote[]>
+```
+
+- **File:** `packages/core/src/modules/shipping/labels.ts:184`
+- **Param `deps`:** The database, connectors, cipher and API address.
+- **Param `storeId`:** The store.
+- **Param `request`:** The box, the weight, the addresses and the currency.
+- **Returns:** Each carrier's services that go there, cheapest first.
+- **Throws:** ShippingError `VALIDATION` (`weightGrams`, `packageId`).
+- **Calls:** [`apps.findAppListing`](apps.md#findapplisting), [`apps.listStoreAppConnectionRecords`](apps.md#liststoreappconnectionrecords), [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.readDefaultShippingPackage`](shipping.md#readdefaultshippingpackage), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier), [`shipping.waitAtMost`](shipping.md#waitatmost)
+- **Called by:** [`orders.readOrderLabelQuotes`](orders.md#readorderlabelquotes)
+- **See:** `requestShippingLabel` — buying one.
+
 ### `requestShippingLabel`
 
 Buys a label from the store's shipping app: the parcel is the chosen box (or the default) at the typed weight; the same idempotency key buys once.
@@ -325,7 +343,7 @@ Buys a label from the store's shipping app: the parcel is the chosen box (or the
 requestShippingLabel(deps: ShippingCarrierDependencies, storeId: string, request: ShippingLabelRequest): Promise<PurchasedShippingLabel>
 ```
 
-- **File:** `packages/core/src/modules/shipping/labels.ts:96`
+- **File:** `packages/core/src/modules/shipping/labels.ts:102`
 - **Param `deps`:** The database, connectors, cipher and API address.
 - **Param `storeId`:** The store.
 - **Param `request`:** The service, parcel, addresses, recipient and key.
@@ -369,7 +387,7 @@ resolveStoreCarrier(deps: Pick<ShippingCarrierDependencies, 'carriers' | 'cipher
 - **Param `appId`:** The app.
 - **Returns:** The carrier, or `null` without a working connection.
 - **Calls:** [`apps.readStoreAppConnection`](apps.md#readstoreappconnection)
-- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`shipping.cancelShippingLabel`](shipping.md#cancelshippinglabel), [`shipping.handleShippingWebhook`](shipping.md#handleshippingwebhook), [`shipping.requestShippingLabel`](shipping.md#requestshippinglabel)
+- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`shipping.cancelShippingLabel`](shipping.md#cancelshippinglabel), [`shipping.handleShippingWebhook`](shipping.md#handleshippingwebhook), [`shipping.requestShipmentLabelQuotes`](shipping.md#requestshipmentlabelquotes), [`shipping.requestShippingLabel`](shipping.md#requestshippinglabel)
 - **See:** `readStoreAppConnection` — the opened connection.
 
 ### `saveShippingPackage`
@@ -445,3 +463,19 @@ updateShippingZoneCod(client: DatabaseClient, userId: string, storeId: string, z
 - **Throws:** ShippingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`codFee`).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`shipping.requireShippingAccess`](shipping.md#requireshippingaccess)
 - **Called by:** [`shipping.registerShippingGraphql`](shipping.md#registershippinggraphql)
+
+### `waitAtMost`
+
+Waits for a promise, at most some milliseconds.
+
+```ts
+waitAtMost(work: Promise<Value>, timeoutMs: number): Promise<Value>
+```
+
+- **File:** `packages/core/src/modules/shipping/carriers.ts:123`
+- **Param `work`:** The promise.
+- **Param `timeoutMs`:** The limit.
+- **Returns:** Its value.
+- **Throws:** Error when late, or the promise's own error.
+- **Calls:** —
+- **Called by:** [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`shipping.requestShipmentLabelQuotes`](shipping.md#requestshipmentlabelquotes)

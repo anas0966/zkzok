@@ -270,6 +270,18 @@ enum BusinessType {
   soleProprietor
 }
 
+"""A connected carrier’s price for a shipment’s label, by service."""
+type CarrierLabelQuote {
+  amount: MinorAmount!
+  appId: ID!
+  appName: String!
+  currency: String!
+  maxDays: Int
+  minDays: Int
+  service: String!
+  serviceName: String!
+}
+
 type CarrierService {
   code: String!
   name: String!
@@ -1708,6 +1720,15 @@ type OrderFulfillmentLocationLine {
   orderLineId: ID!
 }
 
+"""
+What each connected carrier charges for the label, and the cash to collect.
+"""
+type OrderLabelQuotes {
+  """The cash the courier collects (a cash-on-delivery order not paid yet)."""
+  codAmount: MinorAmount
+  quotes: [CarrierLabelQuote!]!
+}
+
 """A line as it was sold."""
 type OrderLine {
   countsStock: Boolean!
@@ -2284,6 +2305,9 @@ type Query {
 
   """Where an order can ship from, with its lines’ units there (screen 57)."""
   orderFulfillmentLocations(orderId: ID!, storeId: ID!): [OrderFulfillmentLocation!]!
+
+  """Prices a shipment’s label with each connected carrier (screen 57)."""
+  orderLabelQuotes(locationId: ID!, orderId: ID!, packageId: ID, storeId: ID!, weightGrams: Int!): OrderLabelQuotes!
 
   """Screen 18: one product, everything the editor shows."""
   product(id: ID!, storeId: ID!): Product!

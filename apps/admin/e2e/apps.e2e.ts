@@ -1,6 +1,7 @@
 // The App Store against the real API (docs/tasks/P5-02-apps-foundation.md): an owner finds DHL
-// by name, reads what it can access and installs it in the store; the installed apps list
-// it; uninstalling removes it; the activity log records both.
+// by name, reads what it can access and installs it in the store, which opens its connect
+// screen (25b, P5-08); the installed apps list it; uninstalling removes it; the activity log
+// records both.
 import { expect, test } from '@playwright/test';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
 import {
@@ -41,9 +42,14 @@ test('an owner installs DHL from the App Store and uninstalls it', async ({ page
     page.getByText(matchMessage(text['apps.install.done'], { app: 'DHL' })),
   ).toBeVisible();
 
+  // A shipping app is then connected with the store's own carrier account (25b, P5-08).
+  await expect(
+    page.getByLabel(text['apps.connect.field.accountNumber'], { exact: true }),
+  ).toBeVisible();
+
   // The installed apps (108): DHL, then uninstalled.
   await closeToasts(page);
-  await page.getByRole('link', { name: text['apps.details.manage'] }).click();
+  await page.goto(`${ADMIN_URL}/s/${storeId}/apps/installed`);
   await expect(
     page.getByRole('heading', { level: 1, name: text['apps.installed.title'] }),
   ).toBeVisible();

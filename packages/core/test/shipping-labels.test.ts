@@ -14,6 +14,7 @@ import {
   createOrderFulfillment,
   findStoreOrder,
   readCodRemittanceOverview,
+  readOrderLabelQuotes,
 } from '../src/modules/orders/index.ts';
 import { orderFulfillments } from '../src/modules/orders/schema.ts';
 import {
@@ -149,6 +150,34 @@ function sendCarrierEvent(
 }
 
 describe('a shipment with a label', () => {
+  it('prices the label with each connected carrier, cheapest first', async () => {
+    const shipping = createShippingDeps();
+    const { shop, order } = await createShippingShop(shipping);
+    const quoted = await readOrderLabelQuotes(
+      client,
+      shop.owner,
+      shop.storeId,
+      order.id,
+      { locationId: shop.warehouseId, packageId: null, weightGrams: 800 },
+      shipping,
+    );
+    expect(quoted.codAmount).toBe(order.totals.total);
+    expect(quoted.quotes.map((quote) => [quote.serviceName, quote.amount])).toEqual([
+      ['Standard', 3_000],
+      ['Express', 5_000],
+    ]);
+    await expect(
+      readOrderLabelQuotes(
+        client,
+        shop.owner,
+        shop.storeId,
+        order.id,
+        { locationId: shop.warehouseId, packageId: null, weightGrams: 0 },
+        shipping,
+      ),
+    ).rejects.toMatchObject({ code: 'VALIDATION', field: 'weightGrams' });
+  });
+
   it('buys the label, keeps its number, links and cost, and the cash to collect', async () => {
     const shipping = createShippingDeps();
     const { shop, order } = await createShippingShop(shipping);

@@ -242,7 +242,7 @@ export async function signInAsNewUser(
 }
 
 /** The admin's texts in one language. */
-type AdminText = (typeof TEXT)['en'];
+export type AdminText = (typeof TEXT)['en'];
 
 /** Below this width the admin uses the phone layout: tab bar, "More" page, no sidebar. */
 const PHONE_LAYOUT_MAX_WIDTH = 767;

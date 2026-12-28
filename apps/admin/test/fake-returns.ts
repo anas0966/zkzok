@@ -105,14 +105,27 @@ export function answerReturnsGraphql(
     fakeOrders.inputs.push(input);
     return applyFakeChange(order, 'createOrderFulfillment', (current) => {
       const lines = readFakeLines(input['lines']);
+      // A label bought from a shipping app (P5-08) comes back with the carrier's facts.
+      const label = input['label'] as { appId: string } | null | undefined;
+      const number = `SIM-${String(current.fulfillments.length + 1)}`;
       current.fulfillments.push({
         id: `shipment-${String(current.fulfillments.length + 1)}`,
         locationId: readFakeText(input['locationId']),
-        carrier: readFakeText(input['carrier']) || null,
-        trackingNumber: readFakeText(input['trackingNumber']) || null,
+        carrier: label ? 'Aramex' : readFakeText(input['carrier']) || null,
+        trackingNumber: label ? number : readFakeText(input['trackingNumber']) || null,
         status: 'shipped',
         createdAt: NOW,
         deliveredAt: null,
+        carrierAppId: label?.appId ?? null,
+        trackingUrl: label ? `https://track.example/${number}` : null,
+        labelUrl: label ? `https://labels.example/${number}.pdf` : null,
+        labelCost: label ? 3000 : null,
+        trackingStatus: label ? 'labelCreated' : null,
+        trackingUpdatedAt: label ? NOW : null,
+        codAmount:
+          label && current.paymentMethod === 'cod' ? (current.totals['total'] ?? null) : null,
+        remittedAt: null,
+        remittanceBatch: null,
         lines,
       });
       for (const item of lines) {

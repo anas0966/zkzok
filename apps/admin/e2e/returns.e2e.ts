@@ -6,43 +6,22 @@
 import { expect, test } from '@playwright/test';
 import { formatNumber } from '@zkzok/i18n';
 import { expectNoAccessibilityViolations, readTestMatrix } from '@zkzok/testing';
-import { ADMIN_URL, TEXT, createProductAsNewUser, matchMessage } from './session.ts';
-import {
-  createStockedLocation,
-  findOrderLink,
-  placeShopperOrder,
-  prepareStoreSales,
-} from './shop-orders.ts';
+import { ADMIN_URL, TEXT, matchMessage } from './session.ts';
+import { openOrderFulfilPage, openStockedStore, placeShopperOrder } from './shop-orders.ts';
 
 test('an owner fulfils an order, then receives a return and refunds it', async ({
   page,
 }, testInfo) => {
   const { locale } = readTestMatrix(testInfo.project.name);
   const text = TEXT[locale];
-  const { storeId, variantIds } = await createProductAsNewUser(page, {
-    title: 'Linen Shirt',
-    status: 'active',
-    variants: [{ sku: 'LS-M', priceMinor: 49_000 }],
-  });
-  const variantId = variantIds[0] ?? '';
-  await createStockedLocation(page, storeId, variantId, 'Abdoun', 10);
-  await prepareStoreSales(page, storeId);
+  const { storeId, variantId } = await openStockedStore(page);
   const number = await placeShopperOrder(page, storeId, variantId, {
     firstName: 'Ahmad',
     paymentMethod: 'cod',
   });
 
   // The order, confirmed by hand, then fulfilled from the shop (57).
-  await page.goto(`${ADMIN_URL}/s/${storeId}/orders`);
-  await findOrderLink(page, number).first().click();
-  await page.getByRole('button', { name: text['orders.action.confirm'], exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: text['orders.action.confirm'], exact: true })
-    .click();
-  await expect(page.getByText(text['orders.toast.confirmed'], { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: text['orders.action.fulfill'] }).click();
-  await expect(page.getByRole('heading', { level: 1, name: text['fulfill.title'] })).toBeVisible();
+  await openOrderFulfilPage(page, text, storeId, number);
   // Ten on hand at the shop, the number as the language writes it (the message is a plural).
   await expect(
     page.getByText(new RegExp(`^\\W*${formatNumber(locale, 10)}\\W*\\s`, 'u')),

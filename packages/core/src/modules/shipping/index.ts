@@ -37,7 +37,10 @@ export {
 export {
   cancelShippingLabel,
   handleShippingWebhook,
+  requestShipmentLabelQuotes,
   requestShippingLabel,
+  type CarrierLabelQuote,
+  type LabelQuoteRequest,
   type PurchasedShippingLabel,
   type ShipmentTrackingUpdate,
   type ShippingLabelRequest,

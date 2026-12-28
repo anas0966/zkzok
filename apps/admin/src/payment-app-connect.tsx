@@ -1,6 +1,6 @@
 /**
- * Connecting a payment app with the merchant's own keys (Figma 25b and its states 25c; P5-06,
- * ADR-0031): the keys of a mode, checked with the provider before anything is saved; the
+ * Connecting an app with the merchant's own keys (Figma 25b and its states 25c; P5-06,
+ * ADR-0031; shipping apps too, P5-08, ADR-0032): the keys of a mode, checked with the provider before anything is saved; the
  * store's webhook address and its last event; what the checkout gets; and disconnecting. The
  * secret never comes back: only its last 4 characters.
  * @module admin
@@ -49,7 +49,8 @@ const KEY_PAGES: Readonly<Record<string, string>> = {
 const REGISTERED_WEBHOOK_APPS = new Set(['stripe', 'paypal']);
 
 /** The key fields the admin has texts for. */
-type CredentialFieldName = 'publishableKey' | 'secretKey' | 'clientId' | 'clientSecret';
+type CredentialFieldName =
+  'publishableKey' | 'secretKey' | 'clientId' | 'clientSecret' | 'accountNumber' | 'apiKey';
 
 /** The refusals of a connection that have their own message. */
 const CONNECT_ERRORS = ['CREDENTIALS_INVALID', 'MODE_MISMATCH', 'PROVIDER_UNREACHABLE'] as const;
@@ -76,7 +77,14 @@ const CHECKED_FORMAT: Intl.DateTimeFormatOptions = {
  * @returns True for a known field.
  */
 function isKnownCredentialField(name: string): name is CredentialFieldName {
-  return ['publishableKey', 'secretKey', 'clientId', 'clientSecret'].includes(name);
+  return [
+    'publishableKey',
+    'secretKey',
+    'clientId',
+    'clientSecret',
+    'accountNumber',
+    'apiKey',
+  ].includes(name);
 }
 
 /**
@@ -94,7 +102,7 @@ export function readPaymentConnectionState(
 }
 
 /**
- * The connect screen of an installed payment app (25b).
+ * The connect screen of an installed payment or shipping app (25b).
  *
  * @param props - The store, the app and whether the member may change it.
  * @param props.storeId - The store.
@@ -103,7 +111,7 @@ export function readPaymentConnectionState(
  * @param props.canEdit - Whether the member has settings: edit.
  * @returns The screen.
  */
-export function PaymentAppConnectScreen({
+export function AppConnectScreen({
   storeId,
   currency,
   listing,
@@ -128,6 +136,7 @@ export function PaymentAppConnectScreen({
   const connection = connections.data.find((row) => row.appId === listing.id);
   const state = readPaymentConnectionState(connection);
   const supported = setup.data.currencies.includes(currency);
+  const shipping = listing.category === 'shipping';
   return (
     <section className="grid gap-4">
       <header className="flex flex-wrap items-center gap-4">
@@ -143,19 +152,19 @@ export function PaymentAppConnectScreen({
             )}
           </span>
           <p className="text-body-small text-muted-foreground">
-            {t('apps.connect.tagline', { app })}
+            {t(shipping ? 'apps.connect.shipping.tagline' : 'apps.connect.tagline', { app })}
           </p>
         </div>
         {connection && canEdit && <DisconnectButton storeId={storeId} listing={listing} />}
       </header>
       {connection?.status === 'error' && (
         <Alert variant="destructive" title={t('apps.connect.errorAlert.title', { app })}>
-          {t('apps.connect.errorAlert.description')}
+          {t(shipping ? 'apps.connect.shipping.errorAlert' : 'apps.connect.errorAlert.description')}
         </Alert>
       )}
       {connection?.status === 'connected' && connection.mode === 'test' && (
         <Alert variant="warning" title={t('apps.connect.testAlert.title')}>
-          {t('apps.connect.testAlert.description')}
+          {t(shipping ? 'apps.connect.shipping.testAlert' : 'apps.connect.testAlert.description')}
         </Alert>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-3">
@@ -177,33 +186,44 @@ export function PaymentAppConnectScreen({
           )}
         </div>
         <div className="grid gap-4">
-          <Card>
-            <CardHeader title={t('apps.connect.checkout.title')} />
-            <CardContent className="grid gap-3 text-body-small">
-              <p className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-muted-foreground">
-                  {t('apps.connect.checkout.currency', { currency })}
-                </span>
-                <Badge variant={supported ? 'success' : 'destructive'}>
-                  {t(
-                    supported
-                      ? 'apps.connect.checkout.supported'
-                      : 'apps.connect.checkout.unsupported',
-                  )}
-                </Badge>
-              </p>
-              {!supported && (
-                <p className="text-muted-foreground">
-                  {t('apps.connect.checkout.unsupportedNote', { app, currency })}
+          {shipping ? (
+            <Card>
+              <CardHeader title={t('apps.connect.shipping.usage.title')} />
+              <CardContent className="grid gap-3 text-body-small text-muted-foreground">
+                <p>{t('apps.connect.shipping.usage.rates', { app })}</p>
+                <p>{t('apps.connect.shipping.usage.labels', { app })}</p>
+                <p>{t('apps.connect.shipping.usage.tracking', { app })}</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader title={t('apps.connect.checkout.title')} />
+              <CardContent className="grid gap-3 text-body-small">
+                <p className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-muted-foreground">
+                    {t('apps.connect.checkout.currency', { currency })}
+                  </span>
+                  <Badge variant={supported ? 'success' : 'destructive'}>
+                    {t(
+                      supported
+                        ? 'apps.connect.checkout.supported'
+                        : 'apps.connect.checkout.unsupported',
+                    )}
+                  </Badge>
                 </p>
-              )}
-              <p className="flex flex-wrap justify-between gap-2">
-                <span className="text-muted-foreground">{t('apps.connect.checkout.page')}</span>
-                <span>{t('apps.connect.checkout.pageValue', { app })}</span>
-              </p>
-              <p className="text-muted-foreground">{t('apps.connect.checkout.cards', { app })}</p>
-            </CardContent>
-          </Card>
+                {!supported && (
+                  <p className="text-muted-foreground">
+                    {t('apps.connect.checkout.unsupportedNote', { app, currency })}
+                  </p>
+                )}
+                <p className="flex flex-wrap justify-between gap-2">
+                  <span className="text-muted-foreground">{t('apps.connect.checkout.page')}</span>
+                  <span>{t('apps.connect.checkout.pageValue', { app })}</span>
+                </p>
+                <p className="text-muted-foreground">{t('apps.connect.checkout.cards', { app })}</p>
+              </CardContent>
+            </Card>
+          )}
           <PaymentKeysPrivacyCard app={app} connection={connection} />
         </div>
       </div>
@@ -451,11 +471,17 @@ function PaymentWebhookCard({
   return (
     <Card>
       <CardHeader
-        title={t('apps.connect.webhook.title')}
+        title={t(
+          listing.category === 'shipping'
+            ? 'apps.connect.shipping.webhook.title'
+            : 'apps.connect.webhook.title',
+        )}
         description={t(
-          REGISTERED_WEBHOOK_APPS.has(listing.id)
-            ? 'apps.connect.webhook.registered'
-            : 'apps.connect.webhook.perPayment',
+          listing.category === 'shipping'
+            ? 'apps.connect.shipping.webhook.description'
+            : REGISTERED_WEBHOOK_APPS.has(listing.id)
+              ? 'apps.connect.webhook.registered'
+              : 'apps.connect.webhook.perPayment',
           { app },
         )}
       >
@@ -539,7 +565,12 @@ function DisconnectButton({
         open={open}
         onOpenChange={setOpen}
         title={t('apps.connect.disconnectDialog.title', { app })}
-        description={t('apps.connect.disconnectDialog.description', { app })}
+        description={t(
+          listing.category === 'shipping'
+            ? 'apps.connect.shipping.disconnect'
+            : 'apps.connect.disconnectDialog.description',
+          { app },
+        )}
         confirmLabel={t('apps.connect.disconnectDialog.confirm')}
         pending={disconnect.isPending}
         onConfirm={() => {

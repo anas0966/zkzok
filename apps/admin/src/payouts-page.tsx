@@ -1,7 +1,7 @@
 /**
  * Payments & payouts (Figma 70, P5-07): where the store's money is. Each connected payment
  * app's balance and payouts, read live from its provider; the couriers' cash-on-delivery
- * collections (waiting for the courier apps, P5-09); bank transfers to confirm; and the
+ * collections, reported by the shipping apps (P5-08); bank transfers to confirm; and the
  * disputes, answered in the provider's dashboard. Payouts: view; confirming a transfer needs
  * orders: edit, the export payouts: export.
  * @module admin
@@ -33,6 +33,7 @@ import {
   type IconName,
 } from '@zkzok/ui';
 import { buildProductQueryKey, LoadErrorAlert } from './catalog-shared.tsx';
+import { CodRemittancesPanel, describeCodWaiting, useCodRemittances } from './cod-remittances.tsx';
 import { buildCsv, downloadCsvFile } from './csv.ts';
 import { loadSalesCatalog, type SalesCatalog } from './messages.ts';
 import { submitOrderPayment } from './orders-api.ts';
@@ -44,6 +45,7 @@ import {
   requestUnpaidTransfers,
   type PaymentAppPayoutsRecord,
   type ProviderDisputeRecord,
+  type CodRemittanceRecord,
 } from './payouts-api.ts';
 import { fetchProductStore } from './products-api.ts';
 import { readStoreIdParam } from './store-route.ts';
@@ -194,6 +196,9 @@ function PayoutsScreen(): React.JSX.Element {
     queryKey: buildStorePayoutsQueryKey(storeId),
     queryFn: () => requestStorePayouts(storeId),
   });
+  const remittances = useCodRemittances(storeId);
+  const codWaiting = describeCodWaiting(locale, remittances.data);
+  const codCount = (remittances.data?.waiting ?? []).reduce((sum, row) => sum + row.count, 0);
   const transfers = useQuery({
     queryKey: buildUnpaidTransfersQueryKey(storeId),
     queryFn: () => requestUnpaidTransfers(storeId),
@@ -291,8 +296,12 @@ function PayoutsScreen(): React.JSX.Element {
         <SummaryCard
           icon="truck"
           title={t('sales.payouts.card.cod')}
-          value={t('sales.payouts.card.codValue')}
-          note={t('sales.payouts.card.codNote')}
+          value={codWaiting ?? t('sales.payouts.card.codValue')}
+          note={
+            codWaiting
+              ? t('sales.payouts.card.codWaiting', { count: codCount })
+              : t('sales.payouts.card.codNote')
+          }
         />
         {canSeeOrders && (
           <SummaryCard
@@ -353,6 +362,7 @@ function PayoutsScreen(): React.JSX.Element {
           apps={apps}
           canSeeOrders={canSeeOrders}
           canMarkPaid={hasAccess(readPermission('orders'), 'edit')}
+          remittances={remittances.data}
         />
       )}
     </section>
@@ -404,6 +414,7 @@ function downloadPayoutsCsv(
  * @param props.apps - The connected apps.
  * @param props.canSeeOrders - Whether the member sees orders (the transfers tab).
  * @param props.canMarkPaid - Whether the member may mark a transfer received.
+ * @param props.remittances - The couriers' cash on delivery, if read.
  * @returns The tabs.
  */
 function PayoutsTabs({
@@ -411,11 +422,13 @@ function PayoutsTabs({
   apps,
   canSeeOrders,
   canMarkPaid,
+  remittances,
 }: {
   readonly storeId: string;
   readonly apps: readonly PaymentAppPayoutsRecord[];
   readonly canSeeOrders: boolean;
   readonly canMarkPaid: boolean;
+  readonly remittances: CodRemittanceRecord | undefined;
 }): React.JSX.Element {
   const { t, locale } = useI18n<SalesCatalog>();
   const disputes = listAppDisputes(apps);
@@ -481,7 +494,7 @@ function PayoutsTabs({
         </TabsContent>
       ))}
       <TabsContent value="cod" className="pt-4">
-        <EmptyState icon="truck" title={t('sales.payouts.empty.cod')} />
+        <CodRemittancesPanel storeId={storeId} remittances={remittances} />
       </TabsContent>
       {canSeeOrders && (
         <TabsContent value="transfers" className="pt-4">

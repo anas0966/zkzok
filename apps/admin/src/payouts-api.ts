@@ -1,7 +1,8 @@
 /**
  * GraphQL operations of the payouts page (Figma 70, P5-07), typed from the API's schema
  * (ADR-0015): each connected payment app's balance, payouts and disputes, read live from its
- * provider, and the bank transfers waiting for the merchant's check.
+ * provider, the bank transfers waiting for the merchant's check, and the cash the couriers
+ * collected on delivery (P5-08).
  * @module admin
  */
 import { requestGraphql } from './graphql-client.ts';
@@ -79,4 +80,39 @@ export function buildUnpaidTransfersQueryKey(storeId: string): unknown[] {
  */
 export async function requestUnpaidTransfers(storeId: string): Promise<UnpaidOrderTotalRecord[]> {
   return (await requestGraphql(UNPAID_ORDER_TOTALS, { storeId })).unpaidOrderTotals;
+}
+
+const COD_REMITTANCES = parseGraphql(`
+  query StoreCodRemittances($storeId: ID!) {
+    storeCodRemittances(storeId: $storeId) {
+      waiting { currency count amount }
+      shipments {
+        fulfillmentId orderId orderNumber carrier trackingNumber amount currency
+        deliveredAt remittedAt remittanceBatch
+      }
+    }
+  }
+`);
+
+/** The couriers' cash on delivery: the totals still with them, and each shipment (70). */
+export type CodRemittanceRecord = ResultOf<typeof COD_REMITTANCES>['storeCodRemittances'];
+
+/**
+ * The query key of the couriers' cash on delivery.
+ *
+ * @param storeId - The store.
+ * @returns The key.
+ */
+export function buildCodRemittancesQueryKey(storeId: string): unknown[] {
+  return ['storeCodRemittances', storeId];
+}
+
+/**
+ * Reads the cash the couriers collected and what they have paid over (70, payouts: view).
+ *
+ * @param storeId - The store.
+ * @returns The totals waiting per currency, and the shipments, newest first.
+ */
+export async function requestCodRemittances(storeId: string): Promise<CodRemittanceRecord> {
+  return (await requestGraphql(COD_REMITTANCES, { storeId })).storeCodRemittances;
 }

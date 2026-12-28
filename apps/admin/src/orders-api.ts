@@ -22,6 +22,8 @@ const STORE_ORDER_FIELDS = parseGraphql(`
     }
     fulfillments {
       id locationId carrier trackingNumber status createdAt deliveredAt
+      carrierAppId trackingUrl labelUrl labelCost trackingStatus trackingUpdatedAt
+      codAmount remittedAt remittanceBatch
       lines { orderLineId quantity }
     }
     returns {

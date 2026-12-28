@@ -2,7 +2,12 @@
 // tests (P4-06b, P4-07c).
 import { randomInt } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { createProductAsNewUser, requestGraphqlAsPage } from './session.ts';
+import {
+  ADMIN_URL,
+  createProductAsNewUser,
+  requestGraphqlAsPage,
+  type AdminText,
+} from './session.ts';
 
 /** The API, as the storefront Worker calls it. */
 /** The API the Worker's checkout routes answer at (e2e). */
@@ -303,4 +308,55 @@ export async function openStoreWithOrder(
     paymentMethod: 'cod',
   });
   return { storeId, variantId, number };
+}
+
+/**
+ * Opens a store that sells a stocked shirt, as a new owner: ten units at its shop "Abdoun",
+ * Jordan with Standard shipping, cash on delivery and bank transfers (P4-07c, P5-08).
+ *
+ * @param page - The new owner's page.
+ * @returns The store and the shirt's variant.
+ * @see createStockedLocation - the shop.
+ * @see prepareStoreSales - the shipping and payments.
+ */
+export async function openStockedStore(
+  page: Page,
+): Promise<{ storeId: string; variantId: string }> {
+  const { storeId, variantIds } = await createProductAsNewUser(page, {
+    title: 'Linen Shirt',
+    status: 'active',
+    variants: [{ sku: 'LS-M', priceMinor: 49_000 }],
+  });
+  const variantId = variantIds[0] ?? '';
+  await createStockedLocation(page, storeId, variantId, 'Abdoun', 10);
+  await prepareStoreSales(page, storeId);
+  return { storeId, variantId };
+}
+
+/**
+ * Opens an order from the orders list, confirms it by hand, and opens its fulfil page (57).
+ *
+ * @param page - The owner's page.
+ * @param text - The admin's texts in the test's language.
+ * @param storeId - The store.
+ * @param number - The order's number.
+ * @returns Resolves on the fulfil page.
+ * @see findOrderLink - the order's row.
+ */
+export async function openOrderFulfilPage(
+  page: Page,
+  text: AdminText,
+  storeId: string,
+  number: number,
+): Promise<void> {
+  await page.goto(`${ADMIN_URL}/s/${storeId}/orders`);
+  await findOrderLink(page, number).first().click();
+  await page.getByRole('button', { name: text['orders.action.confirm'], exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: text['orders.action.confirm'], exact: true })
+    .click();
+  await expect(page.getByText(text['orders.toast.confirmed'], { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: text['orders.action.fulfill'] }).click();
+  await expect(page.getByRole('heading', { level: 1, name: text['fulfill.title'] })).toBeVisible();
 }

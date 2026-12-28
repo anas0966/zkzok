@@ -532,7 +532,7 @@
       "name": "AccountSwitcher",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 63,
+      "line": 64,
       "signature": "(): React.JSX.Element | null",
       "summary": "The account switcher (top of the sidebar): the current account and its store count; with several accounts, a menu to change it.",
       "params": [],
@@ -704,7 +704,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 395,
+      "line": 396,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page. Below 768px the sidebar and header give way to a top bar and a tab bar (Figma 213, 224b).",
       "params": [],
@@ -753,7 +753,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 197,
+      "line": 198,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -767,6 +767,48 @@
       ],
       "calls": [
         "admin.fetchApiHealth",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.AppConnectScreen",
+      "name": "AppConnectScreen",
+      "module": "admin",
+      "file": "apps/admin/src/payment-app-connect.tsx",
+      "line": 114,
+      "signature": "({ storeId, currency, listing, canEdit, }: { readonly storeId: string; readonly currency: string; readonly listing: AppListingRecord; readonly canEdit: boolean; }): React.JSX.Element | null",
+      "summary": "The connect screen of an installed payment or shipping app (25b).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, the app and whether the member may change it."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.currency",
+          "description": "The store's currency."
+        },
+        {
+          "name": "props.listing",
+          "description": "The app."
+        },
+        {
+          "name": "props.canEdit",
+          "description": "Whether the member has settings: edit."
+        }
+      ],
+      "returns": "The screen.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildAppConnectionsQueryKey",
+        "admin.readPaymentConnectionState",
+        "admin.requestAppConnections",
+        "admin.requestAppSetup",
         "i18n.useI18n"
       ],
       "calledBy": []
@@ -1055,7 +1097,29 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.PaymentAppConnectScreen"
+        "admin.AppConnectScreen"
+      ]
+    },
+    {
+      "id": "admin.buildCodRemittancesQueryKey",
+      "name": "buildCodRemittancesQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/payouts-api.ts",
+      "line": 106,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the couriers' cash on delivery.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.useCodRemittances"
       ]
     },
     {
@@ -1408,6 +1472,36 @@
       ]
     },
     {
+      "id": "admin.buildOrderLabelQuotesQueryKey",
+      "name": "buildOrderLabelQuotesQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 273,
+      "signature": "(storeId: string, orderId: string, parcel: LabelQuoteParcel): unknown[]",
+      "summary": "The query key of a shipment's label quotes.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "parcel",
+          "description": "The location, box and weight."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.useOrderLabelQuotes"
+      ]
+    },
+    {
       "id": "admin.buildOrderListInput",
       "name": "buildOrderListInput",
       "module": "admin",
@@ -1674,11 +1768,34 @@
       ]
     },
     {
+      "id": "admin.buildShippingPackagesQueryKey",
+      "name": "buildShippingPackagesQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 172,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of a store's boxes.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ShipmentMethodCard",
+        "admin.ShippingPackagesCard"
+      ]
+    },
+    {
       "id": "admin.buildShippingZonesQueryKey",
       "name": "buildShippingZonesQueryKey",
       "module": "admin",
       "file": "apps/admin/src/shipping-api.ts",
-      "line": 58,
+      "line": 62,
       "signature": "(storeId: string): unknown[]",
       "summary": "The query key of a store's shipping zones.",
       "params": [
@@ -1753,14 +1870,39 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.ShippingCarriersCard"
+      ]
+    },
+    {
+      "id": "admin.buildStoreCarriersQueryKey",
+      "name": "buildStoreCarriersQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 224,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the store's connected carriers.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ShippingCarriersCard",
+        "admin.ShippingZoneDialog"
+      ]
     },
     {
       "id": "admin.buildStoreOrderQueryKey",
       "name": "buildStoreOrderQueryKey",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 88,
+      "line": 90,
       "signature": "(storeId: string, orderId: string): unknown[]",
       "summary": "The query key of one order.",
       "params": [
@@ -1784,7 +1926,7 @@
       "name": "buildStorePayoutsQueryKey",
       "module": "admin",
       "file": "apps/admin/src/payouts-api.ts",
-      "line": 48,
+      "line": 49,
       "signature": "(storeId: string): unknown[]",
       "summary": "The query key of the store's payouts reads.",
       "params": [
@@ -1854,7 +1996,7 @@
       "name": "buildUnpaidTransfersQueryKey",
       "module": "admin",
       "file": "apps/admin/src/payouts-api.ts",
-      "line": 69,
+      "line": 70,
       "signature": "(storeId: string): unknown[]",
       "summary": "The query key of the bank transfers waiting.",
       "params": [
@@ -2039,7 +2181,7 @@
       "name": "calculateZoneDeliveryDays",
       "module": "admin",
       "file": "apps/admin/src/shipping-form.ts",
-      "line": 212,
+      "line": 235,
       "signature": "(rates: readonly Pick<ShippingRateRecord, 'minDays' | 'maxDays'>[]): { readonly min: number; readonly max: number } | null",
       "summary": "Sums up a zone's delivery days for screen 42's second card: the fastest rate's first day to the slowest rate's last.",
       "params": [
@@ -2197,7 +2339,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 380,
+      "line": 384,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -2266,6 +2408,38 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.CodRemittancesPanel",
+      "name": "CodRemittancesPanel",
+      "module": "admin",
+      "file": "apps/admin/src/cod-remittances.tsx",
+      "line": 73,
+      "signature": "({ storeId, remittances, }: { readonly storeId: string; readonly remittances: CodRemittanceRecord | undefined; }): React.JSX.Element",
+      "summary": "The cash-on-delivery tab: each shipment, its order, courier and tracking number, the cash, when it was delivered, and remitted (with the batch) or still with the courier.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store and its couriers' cash."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store, for the orders' links."
+        },
+        {
+          "name": "props.remittances",
+          "description": "The couriers' cash, if read."
+        }
+      ],
+      "returns": "The panel.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.formatOrderMoney",
+        "i18n.formatDate",
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -2928,7 +3102,7 @@
       "name": "convertShippingRateToForm",
       "module": "admin",
       "file": "apps/admin/src/shipping-form.ts",
-      "line": 75,
+      "line": 81,
       "signature": "(rate: ShippingRateRecord | null, currency: StoreCurrency, name = ''): ShippingRateForm",
       "summary": "Turns a saved rate into the editor's form, or makes a new one.",
       "params": [
@@ -2961,7 +3135,7 @@
       "name": "convertShippingZoneFormToInput",
       "module": "admin",
       "file": "apps/admin/src/shipping-form.ts",
-      "line": 143,
+      "line": 153,
       "signature": "(form: ShippingZoneForm, currency: StoreCurrency): { readonly input: ShippingZoneInput } | { readonly errors: ShippingFormErrors }",
       "summary": "Checks the editor's form and turns it into what the API saves. What the server checks against the store's other zones (overlaps) is left to it.",
       "params": [
@@ -2994,7 +3168,7 @@
       "name": "convertShippingZoneToForm",
       "module": "admin",
       "file": "apps/admin/src/shipping-form.ts",
-      "line": 103,
+      "line": 113,
       "signature": "(zone: ShippingZoneRecord | null, currency: StoreCurrency, rateName: string): ShippingZoneForm",
       "summary": "Turns a saved zone into the editor's form, or makes a new one with one rate.",
       "params": [
@@ -3147,7 +3321,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 730,
+      "line": 736,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -3675,6 +3849,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.describeCodWaiting",
+      "name": "describeCodWaiting",
+      "module": "admin",
+      "file": "apps/admin/src/cod-remittances.tsx",
+      "line": 54,
+      "signature": "(locale: Parameters<typeof formatOrderMoney>[0], remittances: CodRemittanceRecord | undefined): string | null",
+      "summary": "Describes the cash still with the couriers for the summary card (\"JOD 52.000 · USD 10.00\").",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "remittances",
+          "description": "The couriers' cash, if read."
+        }
+      ],
+      "returns": "The figure, or `null` when nothing waits.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.formatOrderMoney"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.describeCollectionRules",
       "name": "describeCollectionRules",
       "module": "admin",
@@ -3714,7 +3914,7 @@
       "name": "describeOrderPartItems",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 107,
+      "line": 108,
       "signature": "(order: StoreOrderRecord, lines: readonly { readonly orderLineId: string; readonly quantity: number }[], locale: string): string",
       "summary": "Names a part's items: \"title × units\", one after another.",
       "params": [
@@ -3738,6 +3938,32 @@
       "calledBy": [
         "admin.OrderReturnsCard",
         "admin.OrderShipmentsCard"
+      ]
+    },
+    {
+      "id": "admin.describePackageSize",
+      "name": "describePackageSize",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-carriers.tsx",
+      "line": 67,
+      "signature": "(t: ReturnType<typeof useI18n<SalesCatalog>>['t'], box: Pick<ShippingPackageRecord, 'lengthCm' | 'widthCm' | 'heightCm' | 'weightGrams'>): string",
+      "summary": "Describes a box's size and own weight (\"35 × 45 × 2 cm · 0.05 kg\").",
+      "params": [
+        {
+          "name": "t",
+          "description": "The messages."
+        },
+        {
+          "name": "box",
+          "description": "The box."
+        }
+      ],
+      "returns": "The text.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ShippingPackagesCard"
       ]
     },
     {
@@ -3769,7 +3995,7 @@
       "name": "describeRateCondition",
       "module": "admin",
       "file": "apps/admin/src/shipping-page.tsx",
-      "line": 130,
+      "line": 131,
       "signature": "(t: Translate, locale: SupportedLocale, rate: Pick<ShippingRateRecord, 'regions' | 'minSubtotal' | 'maxSubtotal'>, currency: StoreCurrency): string",
       "summary": "Describes a rate's condition: the governorates it is limited to and the order's price.",
       "params": [
@@ -3804,7 +4030,7 @@
       "name": "describeRateName",
       "module": "admin",
       "file": "apps/admin/src/shipping-page.tsx",
-      "line": 109,
+      "line": 110,
       "signature": "(t: Translate, rate: Pick<ShippingRateRecord, 'name' | 'minDays' | 'maxDays'>): string",
       "summary": "Describes a rate's name with its delivery days (\"Standard · 2–3 days\", \"Express · next day\").",
       "params": [
@@ -3938,7 +4164,7 @@
       "name": "describeZoneDestinations",
       "module": "admin",
       "file": "apps/admin/src/shipping-page.tsx",
-      "line": 74,
+      "line": 75,
       "signature": "(t: Translate, locale: SupportedLocale, zone: Pick<ShippingZoneRecord, 'countries' | 'regions' | 'restOfWorld'>): string",
       "summary": "Describes where a zone ships: every other country; a country with all or some of its governorates; or the count of its countries.",
       "params": [
@@ -4990,6 +5216,30 @@
       "calledBy": []
     },
     {
+      "id": "admin.findChosenLabelQuote",
+      "name": "findChosenLabelQuote",
+      "module": "admin",
+      "file": "apps/admin/src/fulfill-shipping.tsx",
+      "line": 87,
+      "signature": "(method: ShipmentMethod, quotes: OrderLabelQuotesRecord | undefined): OrderLabelQuotesRecord['quotes'][number] | null",
+      "summary": "Finds the quote the method picked.",
+      "params": [
+        {
+          "name": "method",
+          "description": "The method."
+        },
+        {
+          "name": "quotes",
+          "description": "The carriers' quotes."
+        }
+      ],
+      "returns": "The quote, or `null` for a shipment typed by hand.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.findFormField",
       "name": "findFormField",
       "module": "admin",
@@ -5265,8 +5515,11 @@
         "stores.formatMinorAmount"
       ],
       "calledBy": [
+        "admin.CodRemittancesPanel",
         "admin.OrderReturnsCard",
         "admin.RefundDialog",
+        "admin.ShipmentMethodCard",
+        "admin.describeCodWaiting",
         "admin.describeRefundToast"
       ]
     },
@@ -5304,7 +5557,7 @@
       "name": "formatProviderAmount",
       "module": "admin",
       "file": "apps/admin/src/payouts-page.tsx",
-      "line": 87,
+      "line": 89,
       "signature": "(locale: SupportedLocale, amount: number, currency: string): string",
       "summary": "Formats an amount in a currency's minor unit, whatever the currency (providers may hold currencies the store does not sell in).",
       "params": [
@@ -5468,7 +5721,7 @@
       "name": "FulfillPage",
       "module": "admin",
       "file": "apps/admin/src/fulfill-page.tsx",
-      "line": 46,
+      "line": 41,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 57 with the orders' messages.",
       "params": [],
@@ -5533,7 +5786,7 @@
       "name": "InstalledAppsPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 532,
+      "line": 518,
       "signature": "(): React.JSX.Element",
       "summary": "The installed apps (108).",
       "params": [],
@@ -5732,7 +5985,7 @@
       "name": "LineUnitsField",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 65,
+      "line": 66,
       "signature": "({ label, value, max, onChange, }: { readonly label: string; readonly value: number; readonly max: number; readonly onChange: (units: number) => void; }): React.JSX.Element",
       "summary": "Units of a line to take: a number field with \"of N\" beside it.",
       "params": [
@@ -5825,7 +6078,7 @@
       "name": "listOpenDisputes",
       "module": "admin",
       "file": "apps/admin/src/payouts-page.tsx",
-      "line": 117,
+      "line": 119,
       "signature": "(apps: readonly PaymentAppPayoutsRecord[]): AppDispute[]",
       "summary": "Lists the disputes still open (a response due, or under review), the nearest deadline first.",
       "params": [
@@ -5835,6 +6088,26 @@
         }
       ],
       "returns": "The open disputes with their app.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.listPackingSlipLines",
+      "name": "listPackingSlipLines",
+      "module": "admin",
+      "file": "apps/admin/src/packing-slip-page.tsx",
+      "line": 39,
+      "signature": "(order: Pick<StoreOrderRecord, 'lines'>): { readonly line: StoreOrderRecord['lines'][number]; readonly quantity: number }[]",
+      "summary": "The lines a slip lists: those with units still to ship, or every line once all have shipped (a slip printed again for a shipment already sent).",
+      "params": [
+        {
+          "name": "order",
+          "description": "The order."
+        }
+      ],
+      "returns": "Each line with the units the slip shows.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -6879,7 +7152,7 @@
       "name": "OrderAddressBlock",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 322,
+      "line": 392,
       "signature": "({ address, }: { readonly address: ShownAddress; }): React.JSX.Element",
       "summary": "An address: name, company, street, place and country (an order's, or a customer's).",
       "params": [
@@ -6929,6 +7202,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.OrderLoadState",
+      "name": "OrderLoadState",
+      "module": "admin",
+      "file": "apps/admin/src/order-parts.tsx",
+      "line": 597,
+      "signature": "({ error, cards, }: { readonly error: unknown; readonly cards: number; }): React.JSX.Element",
+      "summary": "An order's page while it loads, or when it cannot be read: skeleton cards, \"not found\" for an order of another store or none, or the error with a retry (17, 57, the packing slip).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The read's error and the cards to sketch."
+        },
+        {
+          "name": "props.error",
+          "description": "The order's (or its page's) read error, if any."
+        },
+        {
+          "name": "props.cards",
+          "description": "How many skeleton cards."
+        }
+      ],
+      "returns": "The state.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.OrderPage",
       "name": "OrderPage",
       "module": "admin",
@@ -6948,7 +7251,7 @@
       "name": "OrderReturnsCard",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 212,
+      "line": 282,
       "signature": "({ order, storeId, canRefund, pending, onRefundStep, }: { readonly order: StoreOrderRecord; readonly storeId: string; readonly canRefund: boolean; readonly pending: boolean; readonly onRefundStep: (step: OrderPartStep, refundId: string) => void; }): React.JSX.Element",
       "summary": "The returns and refunds card: each return (to its page) and each refund, a refund awaiting approval with \"Approve\" and \"Decline\".",
       "params": [
@@ -6993,9 +7296,9 @@
       "name": "OrderShipmentsCard",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 132,
+      "line": 134,
       "signature": "({ order, locationNames, canEdit, pending, onDelivered, }: { readonly order: StoreOrderRecord; readonly locationNames: ReadonlyMap<string, string>; readonly canEdit: boolean; readonly pending: boolean; readonly onDelivered: (fulfillmentId: string) => void; }): React.JSX.Element",
-      "summary": "The shipments card (17 after P4-07): each shipment's location, items, carrier and tracking number, and \"Mark delivered\" until it is.",
+      "summary": "The shipments card (17 after P4-07): each shipment's location, items, carrier and tracking number, and \"Mark delivered\" until it is; a label's tracking status, tracking page and label, and the cash the courier collects with whether it was remitted (P5-08).",
       "params": [
         {
           "name": "props",
@@ -7067,6 +7370,21 @@
       "calls": [
         "i18n.useI18n"
       ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.PackingSlipPage",
+      "name": "PackingSlipPage",
+      "module": "admin",
+      "file": "apps/admin/src/packing-slip-page.tsx",
+      "line": 24,
+      "signature": "(): React.JSX.Element",
+      "summary": "The packing slip with the orders' messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
       "calledBy": []
     },
     {
@@ -7279,48 +7597,6 @@
       "calledBy": []
     },
     {
-      "id": "admin.PaymentAppConnectScreen",
-      "name": "PaymentAppConnectScreen",
-      "module": "admin",
-      "file": "apps/admin/src/payment-app-connect.tsx",
-      "line": 106,
-      "signature": "({ storeId, currency, listing, canEdit, }: { readonly storeId: string; readonly currency: string; readonly listing: AppListingRecord; readonly canEdit: boolean; }): React.JSX.Element | null",
-      "summary": "The connect screen of an installed payment app (25b).",
-      "params": [
-        {
-          "name": "props",
-          "description": "The store, the app and whether the member may change it."
-        },
-        {
-          "name": "props.storeId",
-          "description": "The store."
-        },
-        {
-          "name": "props.currency",
-          "description": "The store's currency."
-        },
-        {
-          "name": "props.listing",
-          "description": "The app."
-        },
-        {
-          "name": "props.canEdit",
-          "description": "Whether the member has settings: edit."
-        }
-      ],
-      "returns": "The screen.",
-      "throws": [],
-      "see": [],
-      "calls": [
-        "admin.buildAppConnectionsQueryKey",
-        "admin.readPaymentConnectionState",
-        "admin.requestAppConnections",
-        "admin.requestAppSetup",
-        "i18n.useI18n"
-      ],
-      "calledBy": []
-    },
-    {
       "id": "admin.PaymentsPage",
       "name": "PaymentsPage",
       "module": "admin",
@@ -7340,7 +7616,7 @@
       "name": "PayoutsPage",
       "module": "admin",
       "file": "apps/admin/src/payouts-page.tsx",
-      "line": 128,
+      "line": 130,
       "signature": "(): React.JSX.Element",
       "summary": "The payouts page (70).",
       "params": [],
@@ -8241,7 +8517,7 @@
       "name": "readPaymentConnectionState",
       "module": "admin",
       "file": "apps/admin/src/payment-app-connect.tsx",
-      "line": 89,
+      "line": 97,
       "signature": "(connection: AppConnectionRecord | undefined): 'connected' | 'error' | 'notConnected'",
       "summary": "Reads the connection's state for its badge and the 40 card: connected, refused at its last check, or not connected yet.",
       "params": [
@@ -8255,7 +8531,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.PaymentAppConnectScreen"
+        "admin.AppConnectScreen"
       ]
     },
     {
@@ -8454,6 +8730,29 @@
       ]
     },
     {
+      "id": "admin.readShipmentWeight",
+      "name": "readShipmentWeight",
+      "module": "admin",
+      "file": "apps/admin/src/fulfill-shipping.tsx",
+      "line": 70,
+      "signature": "(method: ShipmentMethod): number | null",
+      "summary": "Reads the typed weight when it is one a label can be asked for.",
+      "params": [
+        {
+          "name": "method",
+          "description": "The method."
+        }
+      ],
+      "returns": "The grams, or `null`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.ShipmentMethodCard",
+        "admin.useOrderLabelQuotes"
+      ]
+    },
+    {
       "id": "admin.readSignInSearch",
       "name": "readSignInSearch",
       "module": "admin",
@@ -8591,7 +8890,7 @@
       "name": "readUnitsInput",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 50,
+      "line": 51,
       "signature": "(text: string, max: number): number",
       "summary": "Reads units typed in a field: a whole number from 0 to the most allowed.",
       "params": [
@@ -8950,7 +9249,7 @@
         "admin.requestGraphql"
       ],
       "calledBy": [
-        "admin.PaymentAppConnectScreen"
+        "admin.AppConnectScreen"
       ]
     },
     {
@@ -8978,7 +9277,7 @@
         "admin.requestGraphql"
       ],
       "calledBy": [
-        "admin.PaymentAppConnectScreen"
+        "admin.AppConnectScreen"
       ]
     },
     {
@@ -9024,6 +9323,30 @@
         "admin.requestGraphql"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.requestCodRemittances",
+      "name": "requestCodRemittances",
+      "module": "admin",
+      "file": "apps/admin/src/payouts-api.ts",
+      "line": 116,
+      "signature": "(storeId: string): Promise<CodRemittanceRecord>",
+      "summary": "Reads the cash the couriers collected and what they have paid over (70, payouts: view).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The totals waiting per currency, and the shipments, newest first.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.useCodRemittances"
+      ]
     },
     {
       "id": "admin.requestContentPage",
@@ -9217,19 +9540,23 @@
         "admin.requestAppSetup",
         "admin.requestCartRecoverySummary",
         "admin.requestCheckoutSettings",
+        "admin.requestCodRemittances",
         "admin.requestContentPage",
         "admin.requestContentPages",
         "admin.requestDomainCheck",
         "admin.requestFulfillmentLocations",
         "admin.requestIdentityCheck",
         "admin.requestMenus",
+        "admin.requestOrderLabelQuotes",
         "admin.requestOwnerRemoval",
         "admin.requestPaymentSettings",
         "admin.requestRedirects",
         "admin.requestSenderDomainCheck",
+        "admin.requestShippingPackages",
         "admin.requestShippingZones",
         "admin.requestStoreAlertPreferences",
         "admin.requestStoreApps",
+        "admin.requestStoreCarriers",
         "admin.requestStoreCartCheckouts",
         "admin.requestStoreCartRecovery",
         "admin.requestStoreCustomer",
@@ -9299,6 +9626,8 @@
         "admin.submitPrimaryDomain",
         "admin.submitProductTranslation",
         "admin.submitReturnReceipt",
+        "admin.submitShippingPackage",
+        "admin.submitShippingPackageDeletion",
         "admin.submitShippingZone",
         "admin.submitShippingZoneCod",
         "admin.submitShippingZoneDeletion",
@@ -9377,6 +9706,40 @@
         "admin.requestGraphql"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.requestOrderLabelQuotes",
+      "name": "requestOrderLabelQuotes",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 290,
+      "signature": "(storeId: string, orderId: string, parcel: LabelQuoteParcel): Promise<OrderLabelQuotesRecord>",
+      "summary": "Asks each connected carrier what a label for this shipment costs (57, orders: edit).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "parcel",
+          "description": "The location it leaves from, the box and the weight in grams."
+        }
+      ],
+      "returns": "The quotes, cheapest first, and the cash the courier collects.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` on `weightGrams`, `packageId` or `locationId`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.useOrderLabelQuotes"
+      ]
     },
     {
       "id": "admin.requestOwnerRemoval",
@@ -9507,11 +9870,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestShippingPackages",
+      "name": "requestShippingPackages",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 182,
+      "signature": "(storeId: string): Promise<ShippingPackageRecord[]>",
+      "summary": "Reads the store's boxes, the default first (42).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The boxes.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ShipmentMethodCard",
+        "admin.ShippingPackagesCard"
+      ]
+    },
+    {
       "id": "admin.requestShippingZones",
       "name": "requestShippingZones",
       "module": "admin",
       "file": "apps/admin/src/shipping-api.ts",
-      "line": 68,
+      "line": 72,
       "signature": "(storeId: string): Promise<ShippingZoneRecord[]>",
       "summary": "Reads the store's shipping zones with their rates (42).",
       "params": [
@@ -9570,7 +9958,34 @@
       "calls": [
         "admin.requestGraphql"
       ],
-      "calledBy": []
+      "calledBy": [
+        "admin.ShippingCarriersCard"
+      ]
+    },
+    {
+      "id": "admin.requestStoreCarriers",
+      "name": "requestStoreCarriers",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 234,
+      "signature": "(storeId: string): Promise<StoreCarrierRecord[]>",
+      "summary": "Reads the shipping apps connected to the store, with their services.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The carriers.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ShippingCarriersCard",
+        "admin.ShippingZoneDialog"
+      ]
     },
     {
       "id": "admin.requestStoreCartCheckouts",
@@ -9749,7 +10164,7 @@
       "name": "requestStoreOrder",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 100,
+      "line": 102,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Reads an order with its lines and timeline (17).",
       "params": [
@@ -9827,7 +10242,7 @@
       "name": "requestStorePayouts",
       "module": "admin",
       "file": "apps/admin/src/payouts-api.ts",
-      "line": 59,
+      "line": 60,
       "signature": "(storeId: string): Promise<PaymentAppPayoutsRecord[]>",
       "summary": "Reads each connected payment app's balance, payouts and disputes (70).",
       "params": [
@@ -10019,7 +10434,7 @@
       "name": "requestUnpaidTransfers",
       "module": "admin",
       "file": "apps/admin/src/payouts-api.ts",
-      "line": 80,
+      "line": 81,
       "signature": "(storeId: string): Promise<UnpaidOrderTotalRecord[]>",
       "summary": "Reads the bank transfers waiting for the merchant's check, per currency (70).",
       "params": [
@@ -10953,11 +11368,126 @@
       "calledBy": []
     },
     {
+      "id": "admin.ShipmentMethodCard",
+      "name": "ShipmentMethodCard",
+      "module": "admin",
+      "file": "apps/admin/src/fulfill-shipping.tsx",
+      "line": 135,
+      "signature": "({ storeId, currency, quotes, quotesFailed, method, onChange, }: { readonly storeId: string; readonly currency: string; readonly quotes: OrderLabelQuotesRecord | undefined; readonly quotesFailed: boolean; readonly method: ShipmentMethod; readonly onChange: (change: Partial<ShipmentMethod>) => void; }): React.JSX.Element",
+      "summary": "The shipping card: the carriers' labels with their prices and days, or tracking typed by hand; the box and weight a label is priced for; the cash to collect; telling the customer.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, the order's currency, the quotes and the method."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.currency",
+          "description": "The order's currency."
+        },
+        {
+          "name": "props.quotes",
+          "description": "The carriers' quotes, if read."
+        },
+        {
+          "name": "props.quotesFailed",
+          "description": "Whether asking the carriers failed."
+        },
+        {
+          "name": "props.method",
+          "description": "The method."
+        },
+        {
+          "name": "props.onChange",
+          "description": "Receives the change."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildShippingPackagesQueryKey",
+        "admin.formatOrderMoney",
+        "admin.readShipmentWeight",
+        "admin.requestShippingPackages",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ShippingCarriersCard",
+      "name": "ShippingCarriersCard",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-carriers.tsx",
+      "line": 352,
+      "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
+      "summary": "\"Carriers & labels\": the App Store's shipping apps with where each stands for the store: connected (its mode), installed waiting for its keys, or not installed.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildStoreAppsQueryKey",
+        "admin.buildStoreCarriersQueryKey",
+        "admin.requestStoreApps",
+        "admin.requestStoreCarriers",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.ShippingPackagesCard",
+      "name": "ShippingPackagesCard",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-carriers.tsx",
+      "line": 88,
+      "signature": "({ storeId, canEdit, }: { readonly storeId: string; readonly canEdit: boolean; }): React.JSX.Element",
+      "summary": "The package sizes card: each box with its size, the default marked; add, edit and delete with settings: edit.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store and whether the member may change it."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.canEdit",
+          "description": "Whether the member has settings: edit."
+        }
+      ],
+      "returns": "The card.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildShippingPackagesQueryKey",
+        "admin.describePackageSize",
+        "admin.requestShippingPackages",
+        "admin.submitShippingPackageDeletion",
+        "i18n.useI18n",
+        "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.ShippingPage",
       "name": "ShippingPage",
       "module": "admin",
       "file": "apps/admin/src/shipping-page.tsx",
-      "line": 162,
+      "line": 163,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 42 with its messages.",
       "params": [],
@@ -10972,7 +11502,7 @@
       "name": "ShippingZoneDialog",
       "module": "admin",
       "file": "apps/admin/src/shipping-zone-dialog.tsx",
-      "line": 89,
+      "line": 92,
       "signature": "({ storeId, zone, restTaken, currency, onClose, }: ShippingZoneDialogProps): React.JSX.Element",
       "summary": "The zone editor dialog.",
       "params": [
@@ -10986,10 +11516,12 @@
       "see": [],
       "calls": [
         "admin.buildShippingZonesQueryKey",
+        "admin.buildStoreCarriersQueryKey",
         "admin.convertShippingRateToForm",
         "admin.convertShippingZoneFormToInput",
         "admin.convertShippingZoneToForm",
         "admin.parseOptionalAmount",
+        "admin.requestStoreCarriers",
         "admin.submitShippingZone",
         "i18n.useI18n",
         "stores.formatMinorAmount",
@@ -12436,7 +12968,7 @@
       "name": "submitOrderCancellation",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 146,
+      "line": 148,
       "signature": "(storeId: string, orderId: string, reason: string): Promise<StoreOrderRecord>",
       "summary": "Cancels an order with a reason.",
       "params": [
@@ -12468,7 +13000,7 @@
       "name": "submitOrderConfirmation",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 130,
+      "line": 132,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Confirms a cash-on-delivery order by hand.",
       "params": [
@@ -12528,7 +13060,7 @@
       "name": "submitOrderNote",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 163,
+      "line": 165,
       "signature": "(storeId: string, orderId: string, note: string): Promise<StoreOrderRecord>",
       "summary": "Writes a team note on an order.",
       "params": [
@@ -12596,7 +13128,7 @@
       "name": "submitOrderPayment",
       "module": "admin",
       "file": "apps/admin/src/orders-api.ts",
-      "line": 115,
+      "line": 117,
       "signature": "(storeId: string, orderId: string): Promise<StoreOrderRecord>",
       "summary": "Marks a bank-transfer order paid.",
       "params": [
@@ -12813,11 +13345,71 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitShippingPackage",
+      "name": "submitShippingPackage",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 195,
+      "signature": "(storeId: string, packageId: string | null, input: ShippingPackageInput): Promise<ShippingPackageRecord>",
+      "summary": "Saves a box; a new one without an id.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "packageId",
+          "description": "The box, or `null` for a new one."
+        },
+        {
+          "name": "input",
+          "description": "Its name, sides and weight."
+        }
+      ],
+      "returns": "The saved box.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` naming the field, `LIMIT_REACHED`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitShippingPackageDeletion",
+      "name": "submitShippingPackageDeletion",
+      "module": "admin",
+      "file": "apps/admin/src/shipping-api.ts",
+      "line": 211,
+      "signature": "(storeId: string, packageId: string): Promise<void>",
+      "summary": "Deletes a box (the next becomes the default when it was).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "packageId",
+          "description": "The box."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.ShippingPackagesCard"
+      ]
+    },
+    {
       "id": "admin.submitShippingZone",
       "name": "submitShippingZone",
       "module": "admin",
       "file": "apps/admin/src/shipping-api.ts",
-      "line": 82,
+      "line": 86,
       "signature": "(storeId: string, zoneId: string | null, input: ShippingZoneInput): Promise<ShippingZoneRecord>",
       "summary": "Saves a zone whole with its rates (121).",
       "params": [
@@ -12851,7 +13443,7 @@
       "name": "submitShippingZoneCod",
       "module": "admin",
       "file": "apps/admin/src/shipping-api.ts",
-      "line": 100,
+      "line": 104,
       "signature": "(storeId: string, zoneId: string, input: { readonly codEnabled: boolean; readonly codFee: number }): Promise<ShippingZoneRecord>",
       "summary": "Turns cash on delivery on or off in a zone and sets its fee (42's second card).",
       "params": [
@@ -12889,7 +13481,7 @@
       "name": "submitShippingZoneDeletion",
       "module": "admin",
       "file": "apps/admin/src/shipping-api.ts",
-      "line": 115,
+      "line": 119,
       "signature": "(storeId: string, zoneId: string): Promise<void>",
       "summary": "Deletes a zone with its rates.",
       "params": [
@@ -13356,7 +13948,7 @@
       "name": "TeamNoteForm",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 434,
+      "line": 504,
       "signature": "({ label, placeholder, postLabel, maxLength, pending, onNote, }: { readonly label: string; readonly placeholder: string; readonly postLabel: string; readonly maxLength: number; readonly pending: boolean; readonly onNote: (note: string) => Promise<boolean>; }): React.JSX.Element",
       "summary": "The team's note box (orders 17, customers 21): a note and \"Post\"; cleared once saved.",
       "params": [
@@ -13455,7 +14047,7 @@
       "name": "TimelineEntry",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 488,
+      "line": 558,
       "signature": "({ text, note, at, strong, }: { readonly text: string; readonly note: string | null; readonly at: string; readonly strong: boolean; }): React.JSX.Element",
       "summary": "One entry of a timeline: what happened, its note, and when.",
       "params": [
@@ -13494,7 +14086,7 @@
       "name": "toggleZoneCountry",
       "module": "admin",
       "file": "apps/admin/src/shipping-form.ts",
-      "line": 229,
+      "line": 252,
       "signature": "(form: ShippingZoneForm, country: string, on: boolean): ShippingZoneForm",
       "summary": "Turns a country on or off in the zone's form: off drops its regions too.",
       "params": [
@@ -14142,6 +14734,29 @@
       "calledBy": []
     },
     {
+      "id": "admin.useCodRemittances",
+      "name": "useCodRemittances",
+      "module": "admin",
+      "file": "apps/admin/src/cod-remittances.tsx",
+      "line": 38,
+      "signature": "(storeId: string): ReturnType<typeof useQuery<CodRemittanceRecord>>",
+      "summary": "Reads the couriers' cash on delivery for the page.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The query.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildCodRemittancesQueryKey",
+        "admin.requestCodRemittances"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.useColorThemeChoice",
       "name": "useColorThemeChoice",
       "module": "admin",
@@ -14343,7 +14958,7 @@
       "name": "useOrderChange",
       "module": "admin",
       "file": "apps/admin/src/order-parts.tsx",
-      "line": 378,
+      "line": 448,
       "signature": "(storeId: string, keys: readonly unknown[][], onSettled: () => void): UseMutationResult<{ changed: StoreOrderRecord; done: string }, Error, OrderChange>",
       "summary": "Changes an order from its page or a return's (17, 60): the answer replaces the order under the page's keys, a toast tells what happened, and the lists are read again. A change refused because the order moved on (`INVALID_STATE`) reads it again as it now is.",
       "params": [
@@ -14368,6 +14983,42 @@
         "admin.buildStoreReturnsQueryKey",
         "i18n.useI18n",
         "ui.useToast"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.useOrderLabelQuotes",
+      "name": "useOrderLabelQuotes",
+      "module": "admin",
+      "file": "apps/admin/src/fulfill-shipping.tsx",
+      "line": 105,
+      "signature": "(storeId: string, orderId: string, locationId: string, method: ShipmentMethod): ReturnType<typeof useQuery<OrderLabelQuotesRecord>>",
+      "summary": "Reads the carriers' quotes for the shipment's box and weight, kept while a new one loads.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "locationId",
+          "description": "Where it leaves from."
+        },
+        {
+          "name": "method",
+          "description": "The method (its box and weight)."
+        }
+      ],
+      "returns": "The query.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildOrderLabelQuotesQueryKey",
+        "admin.readShipmentWeight",
+        "admin.requestOrderLabelQuotes"
       ],
       "calledBy": []
     },
@@ -16680,6 +17331,7 @@
         "apps.registerAppsGraphql",
         "shipping.handleShippingWebhook",
         "shipping.listStoreCarriers",
+        "shipping.requestShipmentLabelQuotes",
         "shipping.requestShippingLabel",
         "shipping.saveShippingZone"
       ]
@@ -16820,7 +17472,8 @@
       ],
       "calledBy": [
         "apps.listAppConnections",
-        "payments.readStorePayoutsOverview"
+        "payments.readStorePayoutsOverview",
+        "shipping.requestShipmentLabelQuotes"
       ]
     },
     {
@@ -24735,6 +25388,7 @@
         "shipping.listShippingPackages",
         "shipping.listShippingZones",
         "shipping.readCheckoutShippingZones",
+        "shipping.requestShipmentLabelQuotes",
         "shipping.requestShippingLabel",
         "shipping.saveShippingPackage",
         "shipping.saveShippingZone",
@@ -27453,6 +28107,7 @@
         "i18n.toIntlLocale"
       ],
       "calledBy": [
+        "admin.CodRemittancesPanel",
         "admin.StoresPage",
         "admin.SubscriptionsPage",
         "admin.describeCollectionRules",
@@ -28017,11 +28672,13 @@
         "admin.AddressDialog",
         "admin.AdminShell",
         "admin.ApiStatusBadge",
+        "admin.AppConnectScreen",
         "admin.AuthErrorAlert",
         "admin.AuthLayout",
         "admin.BackupCodeList",
         "admin.BankDetailsDialog",
         "admin.CatalogNav",
+        "admin.CodRemittancesPanel",
         "admin.CollectionProductsCard",
         "admin.CollectionRulesCard",
         "admin.ConfirmDialog",
@@ -28048,13 +28705,13 @@
         "admin.OnlineStoreHeader",
         "admin.OrderAddressBlock",
         "admin.OrderBadges",
+        "admin.OrderLoadState",
         "admin.OrderReturnsCard",
         "admin.OrderShipmentsCard",
         "admin.OrganizationCard",
         "admin.PasskeysDialog",
         "admin.PasswordInput",
         "admin.PasswordRules",
-        "admin.PaymentAppConnectScreen",
         "admin.PermissionMatrix",
         "admin.PickOneDialog",
         "admin.PricingCard",
@@ -28068,6 +28725,9 @@
         "admin.RouteErrorPage",
         "admin.SeoCard",
         "admin.SetupLayout",
+        "admin.ShipmentMethodCard",
+        "admin.ShippingCarriersCard",
+        "admin.ShippingPackagesCard",
         "admin.ShippingZoneDialog",
         "admin.SignInPage",
         "admin.SignUpPage",
@@ -37668,7 +38328,7 @@
       "name": "createOrderFulfillment",
       "module": "orders",
       "file": "packages/core/src/modules/orders/fulfillment.ts",
-      "line": 218,
+      "line": 309,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, input: OrderFulfillmentInput, shipping?: ShippingCarrierDependencies): Promise<StoreOrder>",
       "summary": "Ships units of a confirmed order from one of the store's locations: each line up to what is left to ship; a counted line's units leave that location's stock (a `fulfilled` movement) and their reservation is lifted; the order's fulfilment status follows, and `order.fulfilled` is recorded.",
       "params": [
@@ -38115,7 +38775,7 @@
       "name": "listOrderFulfillmentLocations",
       "module": "orders",
       "file": "packages/core/src/modules/orders/fulfillment.ts",
-      "line": 492,
+      "line": 583,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<OrderFulfillmentLocation[]>",
       "summary": "Reads where an order can ship from (screen 57): the store's locations in priority order, with each line's units on hand there (`null` for a variant that counts no stock there).",
       "params": [
@@ -38239,7 +38899,7 @@
       "name": "markFulfillmentDelivered",
       "module": "orders",
       "file": "packages/core/src/modules/orders/fulfillment.ts",
-      "line": 386,
+      "line": 477,
       "signature": "(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, fulfillmentId: string): Promise<StoreOrder>",
       "summary": "Marks a shipment delivered. When every shipment of a fully shipped order is delivered, a cash-on-delivery order not yet paid becomes paid (`order.paid`): its cash was collected.",
       "params": [
@@ -38284,7 +38944,7 @@
       "name": "markLockedFulfillmentDelivered",
       "module": "orders",
       "file": "packages/core/src/modules/orders/fulfillment.ts",
-      "line": 429,
+      "line": 520,
       "signature": "(tx: TenantTransaction, order: typeof orders.$inferSelect, fulfillmentId: string, actor: Parameters<typeof recordOrderEvent>[1]['actor']): Promise<boolean>",
       "summary": "Marks a shipment of a locked order delivered, by a member or by its carrier's tracking (P5-08). When every shipment of a fully shipped order is delivered, a cash-on-delivery order not yet paid becomes paid (`order.paid`): its cash was collected.",
       "params": [
@@ -38629,6 +39289,58 @@
       ]
     },
     {
+      "id": "orders.readOrderLabelQuotes",
+      "name": "readOrderLabelQuotes",
+      "module": "orders",
+      "file": "packages/core/src/modules/orders/fulfillment.ts",
+      "line": 191,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, orderId: string, parcel: { readonly locationId: string; readonly packageId: string | null; readonly weightGrams: number; }, shipping: ShippingCarrierDependencies): Promise<{ readonly codAmount: number | null; readonly quotes: readonly CarrierLabelQuote[] }>",
+      "summary": "Prices a shipment's label with each of the store's connected carriers (screen 57): the chosen box at the typed weight, from the location to the order's address.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (orders: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "orderId",
+          "description": "The order."
+        },
+        {
+          "name": "parcel",
+          "description": "Where it leaves from, the box and the weight."
+        },
+        {
+          "name": "shipping",
+          "description": "The carrier services."
+        }
+      ],
+      "returns": "Each carrier's services and prices, with the cash the courier would collect.",
+      "throws": [
+        "OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE`, `VALIDATION` (`locationId`, `weightGrams`)."
+      ],
+      "see": [
+        {
+          "target": "requestShipmentLabelQuotes",
+          "reason": "the carriers' quotes."
+        }
+      ],
+      "calls": [
+        "orders.requireOrdersAccess",
+        "shipping.requestShipmentLabelQuotes"
+      ],
+      "calledBy": [
+        "orders.registerOrdersGraphql"
+      ]
+    },
+    {
       "id": "orders.readOrderUsageInContext",
       "name": "readOrderUsageInContext",
       "module": "orders",
@@ -38840,7 +39552,7 @@
       "name": "registerOrdersGraphql",
       "module": "orders",
       "file": "packages/core/src/modules/orders/graphql.ts",
-      "line": 371,
+      "line": 409,
       "signature": "(): typeof StoreOrderType",
       "summary": "Adds the orders' queries and mutations to the schema.",
       "params": [],
@@ -38859,6 +39571,7 @@
         "orders.markFulfillmentDelivered",
         "orders.markOrderPaid",
         "orders.readCodRemittanceOverview",
+        "orders.readOrderLabelQuotes",
         "orders.readStoreOrderUsage",
         "orders.registerOrderReturnsGraphql",
         "orders.sumUnpaidStoreOrders",
@@ -39003,6 +39716,7 @@
         "orders.listStoreReturns",
         "orders.markFulfillmentDelivered",
         "orders.markOrderPaid",
+        "orders.readOrderLabelQuotes",
         "orders.readStoreOrderUsage",
         "orders.sumUnpaidStoreOrders",
         "payments.listOrderPaymentAttempts"
@@ -43472,7 +44186,8 @@
         "db.runInTenantContext",
         "shipping.describeLiveRateFallback",
         "shipping.readDefaultShippingPackage",
-        "shipping.resolveStoreCarrier"
+        "shipping.resolveStoreCarrier",
+        "shipping.waitAtMost"
       ],
       "calledBy": [
         "api.startApiServer"
@@ -43507,7 +44222,7 @@
       "name": "cancelShippingLabel",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/labels.ts",
-      "line": 155,
+      "line": 264,
       "signature": "(deps: ShippingCarrierDependencies, storeId: string, appId: string, shipmentRef: string): Promise<boolean>",
       "summary": "Cancels a label (when the shipment it was bought for was not saved). Best effort: a carrier that refuses leaves an unused label the merchant can void at the carrier.",
       "params": [
@@ -43719,7 +44434,7 @@
       "name": "handleShippingWebhook",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/labels.ts",
-      "line": 188,
+      "line": 297,
       "signature": "(deps: ShippingCarrierDependencies & ShippingWebhookHandlers, appId: string, storeId: string, headers: Headers, body: string): Promise<'handled' | 'duplicate'>",
       "summary": "Handles a shipping app's webhook for a store: the store's carrier checks it, an event seen before is left alone, a tracking update or a remittance goes to the orders, then the event is kept (and shown as the connection's last). The orders' handlers are idempotent, so an event applied but not yet kept is applied again harmlessly.",
       "params": [
@@ -44028,6 +44743,7 @@
       "calls": [],
       "calledBy": [
         "shipping.calculateLiveShippingRates",
+        "shipping.requestShipmentLabelQuotes",
         "shipping.requestShippingLabel"
       ]
     },
@@ -44061,11 +44777,55 @@
       ]
     },
     {
+      "id": "shipping.requestShipmentLabelQuotes",
+      "name": "requestShipmentLabelQuotes",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/labels.ts",
+      "line": 184,
+      "signature": "(deps: ShippingCarrierDependencies, storeId: string, request: LabelQuoteRequest): Promise<CarrierLabelQuote[]>",
+      "summary": "Prices a parcel with each of the store's connected carriers, within the live rates' time limit: a carrier that fails or is late is left out.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "The database, connectors, cipher and API address."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "request",
+          "description": "The box, the weight, the addresses and the currency."
+        }
+      ],
+      "returns": "Each carrier's services that go there, cheapest first.",
+      "throws": [
+        "ShippingError `VALIDATION` (`weightGrams`, `packageId`)."
+      ],
+      "see": [
+        {
+          "target": "requestShippingLabel",
+          "reason": "buying one."
+        }
+      ],
+      "calls": [
+        "apps.findAppListing",
+        "apps.listStoreAppConnectionRecords",
+        "db.runInTenantContext",
+        "shipping.readDefaultShippingPackage",
+        "shipping.resolveStoreCarrier",
+        "shipping.waitAtMost"
+      ],
+      "calledBy": [
+        "orders.readOrderLabelQuotes"
+      ]
+    },
+    {
       "id": "shipping.requestShippingLabel",
       "name": "requestShippingLabel",
       "module": "shipping",
       "file": "packages/core/src/modules/shipping/labels.ts",
-      "line": 96,
+      "line": 102,
       "signature": "(deps: ShippingCarrierDependencies, storeId: string, request: ShippingLabelRequest): Promise<PurchasedShippingLabel>",
       "summary": "Buys a label from the store's shipping app: the parcel is the chosen box (or the default) at the typed weight; the same idempotency key buys once.",
       "params": [
@@ -44190,6 +44950,7 @@
         "shipping.calculateLiveShippingRates",
         "shipping.cancelShippingLabel",
         "shipping.handleShippingWebhook",
+        "shipping.requestShipmentLabelQuotes",
         "shipping.requestShippingLabel"
       ]
     },
@@ -44362,6 +45123,35 @@
       ],
       "calledBy": [
         "shipping.registerShippingGraphql"
+      ]
+    },
+    {
+      "id": "shipping.waitAtMost",
+      "name": "waitAtMost",
+      "module": "shipping",
+      "file": "packages/core/src/modules/shipping/carriers.ts",
+      "line": 123,
+      "signature": "(work: Promise<Value>, timeoutMs: number): Promise<Value>",
+      "summary": "Waits for a promise, at most some milliseconds.",
+      "params": [
+        {
+          "name": "work",
+          "description": "The promise."
+        },
+        {
+          "name": "timeoutMs",
+          "description": "The limit."
+        }
+      ],
+      "returns": "Its value.",
+      "throws": [
+        "Error when late, or the promise's own error."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "shipping.calculateLiveShippingRates",
+        "shipping.requestShipmentLabelQuotes"
       ]
     },
     {
@@ -50759,6 +51549,7 @@
         "admin.MemberAccessDialog",
         "admin.PasskeysDialog",
         "admin.RemoveMemberDialog",
+        "admin.ShippingPackagesCard",
         "admin.ShippingZoneDialog",
         "admin.TransferOwnershipDialog",
         "admin.TranslationsPanel",

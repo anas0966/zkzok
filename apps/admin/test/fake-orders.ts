@@ -55,6 +55,16 @@ export interface FakeOrder {
     status: 'shipped' | 'delivered';
     createdAt: string;
     deliveredAt: string | null;
+    /** A label's facts (P5-08); absent on a shipment typed by hand. */
+    carrierAppId?: string | null;
+    trackingUrl?: string | null;
+    labelUrl?: string | null;
+    labelCost?: number | null;
+    trackingStatus?: string | null;
+    trackingUpdatedAt?: string | null;
+    codAmount?: number | boolean | null;
+    remittedAt?: string | null;
+    remittanceBatch?: string | null;
     lines: FakePartLine[];
   }[];
   returns: {

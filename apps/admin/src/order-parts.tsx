@@ -16,6 +16,7 @@ import type { OrdersCatalog } from './messages.ts';
 import { type StoreOrderRecord } from './orders-api.ts';
 import { buildOrderListQueryKey } from './orders-list-api.ts';
 import { formatOrderMoney, formatOrderTime } from './orders-page.tsx';
+import { EditorLoadState } from './product-editor/editor-chrome.tsx';
 import {
   buildStoreReturnsQueryKey,
   formatReturnNumber,
@@ -119,7 +120,8 @@ export function describeOrderPartItems(
 
 /**
  * The shipments card (17 after P4-07): each shipment's location, items, carrier and tracking
- * number, and "Mark delivered" until it is.
+ * number, and "Mark delivered" until it is; a label's tracking status, tracking page and label,
+ * and the cash the courier collects with whether it was remitted (P5-08).
  *
  * @param props - The order, the locations' names, and the delivery action.
  * @param props.order - The order's shipments.
@@ -182,6 +184,7 @@ export function OrderShipmentsCard({
                   {[shipment.carrier, shipment.trackingNumber].filter(Boolean).join(' · ')}
                 </p>
               )}
+              <ShipmentCarrierFacts order={order} shipment={shipment} />
               <p className="text-body-small text-muted-foreground">
                 {shipment.deliveredAt
                   ? t('shipments.delivered', {
@@ -194,6 +197,73 @@ export function OrderShipmentsCard({
         </ol>
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * A label's facts on a shipment (P5-08): the carrier's last tracking status, links to its
+ * tracking page and to the label, and the cash collected on delivery with its remittance.
+ *
+ * @param props - The order (its currency) and the shipment.
+ * @param props.order - The order.
+ * @param props.shipment - The shipment.
+ * @returns The facts, or nothing for a shipment without a label or cash to collect.
+ */
+function ShipmentCarrierFacts({
+  order,
+  shipment,
+}: {
+  readonly order: StoreOrderRecord;
+  readonly shipment: StoreOrderRecord['fulfillments'][number];
+}): React.JSX.Element | null {
+  const { t, locale } = useI18n<OrdersCatalog>();
+  if (!shipment.carrierAppId && shipment.codAmount == null) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-body-small">
+      {shipment.trackingStatus && (
+        <Badge
+          variant={
+            shipment.trackingStatus === 'failedAttempt' || shipment.trackingStatus === 'returned'
+              ? 'destructive'
+              : 'secondary'
+          }
+        >
+          {t(`shipments.tracking.${shipment.trackingStatus}`)}
+        </Badge>
+      )}
+      {shipment.trackingUrl && (
+        <a
+          href={shipment.trackingUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-4"
+        >
+          {t('shipments.trackLink')}
+        </a>
+      )}
+      {shipment.labelUrl && (
+        <a
+          href={shipment.labelUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-4"
+        >
+          {t('shipments.labelLink')}
+        </a>
+      )}
+      {shipment.codAmount != null && (
+        <span className="text-muted-foreground">
+          {shipment.remittedAt
+            ? t('shipments.codRemitted', {
+                amount: formatOrderMoney(locale, shipment.codAmount, order.currency),
+                date: formatOrderTime(locale, shipment.remittedAt),
+              })
+            : t('shipments.codWaiting', {
+                amount: formatOrderMoney(locale, shipment.codAmount, order.currency),
+              })}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -512,5 +582,35 @@ export function TimelineEntry({
         {formatOrderTime(locale, at)}
       </time>
     </li>
+  );
+}
+
+/**
+ * An order's page while it loads, or when it cannot be read: skeleton cards, "not found" for
+ * an order of another store or none, or the error with a retry (17, 57, the packing slip).
+ *
+ * @param props - The read's error and the cards to sketch.
+ * @param props.error - The order's (or its page's) read error, if any.
+ * @param props.cards - How many skeleton cards.
+ * @returns The state.
+ */
+export function OrderLoadState({
+  error,
+  cards,
+}: {
+  readonly error: unknown;
+  readonly cards: number;
+}): React.JSX.Element {
+  const { t } = useI18n<OrdersCatalog>();
+  const missing = error instanceof GraphqlRequestError && error.code === 'NOT_FOUND';
+  return (
+    <section className="p-4 md:p-6">
+      <EditorLoadState
+        missing={missing}
+        failed={Boolean(error) && !missing}
+        errorTitle={t('orders.detail.error')}
+        cards={cards}
+      />
+    </section>
   );
 }

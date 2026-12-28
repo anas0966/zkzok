@@ -15,10 +15,16 @@ import type {
 import { runInTenantContext } from '@zkzok/db';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { findAppListing, recordAppConnectionEvent } from '../apps/index.ts';
+import {
+  findAppListing,
+  listStoreAppConnectionRecords,
+  recordAppConnectionEvent,
+} from '../apps/index.ts';
 import {
   FALLBACK_SHIPPING_BOX,
+  LIVE_RATE_TIMEOUT_MS,
   resolveStoreCarrier,
+  waitAtMost,
   type ShippingCarrierDependencies,
 } from './carriers.ts';
 import { ShippingError } from './errors.ts';
@@ -140,6 +146,109 @@ export async function requestShippingLabel(
       throw new ShippingError('CARRIER_FAILED');
     });
   return { ...shipment, appId: request.appId, appName: listing.name, service: request.service };
+}
+
+/** A carrier's price for a label, by service (screen 57). */
+export interface CarrierLabelQuote {
+  readonly appId: string;
+  readonly appName: string;
+  readonly service: string;
+  readonly serviceName: string;
+  readonly amount: number;
+  readonly currency: string;
+  readonly minDays: number | null;
+  readonly maxDays: number | null;
+}
+
+/** A parcel to price with the store's carriers. */
+export interface LabelQuoteRequest {
+  readonly packageId: string | null;
+  readonly weightGrams: number;
+  readonly origin: ShippingAddress;
+  readonly destination: ShippingAddress;
+  readonly currency: string;
+  readonly codAmount: number | null;
+}
+
+/**
+ * Prices a parcel with each of the store's connected carriers, within the live rates' time
+ * limit: a carrier that fails or is late is left out.
+ *
+ * @param deps - The database, connectors, cipher and API address.
+ * @param storeId - The store.
+ * @param request - The box, the weight, the addresses and the currency.
+ * @returns Each carrier's services that go there, cheapest first.
+ * @throws ShippingError `VALIDATION` (`weightGrams`, `packageId`).
+ * @see requestShippingLabel - buying one.
+ */
+export async function requestShipmentLabelQuotes(
+  deps: ShippingCarrierDependencies,
+  storeId: string,
+  request: LabelQuoteRequest,
+): Promise<CarrierLabelQuote[]> {
+  if (
+    !Number.isInteger(request.weightGrams) ||
+    request.weightGrams < 1 ||
+    request.weightGrams > MAX_PACKAGE_WEIGHT_GRAMS
+  ) {
+    throw new ShippingError('VALIDATION', 'weightGrams');
+  }
+  const { carriers, box } = await runInTenantContext(deps.database, { storeId }, async (tx) => {
+    const chosen = request.packageId
+      ? (
+          await tx.select().from(shippingPackages).where(eq(shippingPackages.id, request.packageId))
+        )[0]
+      : await readDefaultShippingPackage(tx);
+    if (request.packageId && !chosen) throw new ShippingError('VALIDATION', 'packageId');
+    const connected = (await listStoreAppConnectionRecords(tx, 'shipping')).filter(
+      (row) => row.status === 'connected',
+    );
+    const found = await Promise.all(
+      connected.map(async (row) => ({
+        appId: row.appId,
+        carrier: await resolveStoreCarrier(deps, tx, storeId, row.appId),
+      })),
+    );
+    return { carriers: found, box: chosen ?? FALLBACK_SHIPPING_BOX };
+  });
+  const answers = await Promise.all(
+    carriers.map(async ({ appId, carrier }) => {
+      if (!carrier) return [];
+      const quotes = await waitAtMost(
+        Promise.resolve().then(() =>
+          carrier.quoteRates({
+            origin: request.origin,
+            destination: request.destination,
+            parcel: {
+              weightGrams: request.weightGrams,
+              lengthCm: box.lengthCm,
+              widthCm: box.widthCm,
+              heightCm: box.heightCm,
+            },
+            currency: request.currency,
+            codAmount: request.codAmount,
+          }),
+        ),
+        deps.quoteTimeoutMs ?? LIVE_RATE_TIMEOUT_MS,
+      ).catch(() => []);
+      const connector = deps.carriers(appId);
+      return quotes
+        .filter((quote) => quote.currency === request.currency)
+        .map((quote) => ({
+          appId,
+          appName: findAppListing(appId)?.name ?? appId,
+          service: quote.service,
+          serviceName:
+            connector?.services.find((service) => service.code === quote.service)?.name ??
+            quote.service,
+          amount: quote.amount,
+          currency: quote.currency,
+          minDays: quote.minDays,
+          maxDays: quote.maxDays,
+        }));
+    }),
+  );
+  return answers.flat().sort((a, b) => a.amount - b.amount);
 }
 
 /**

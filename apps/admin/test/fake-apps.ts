@@ -76,6 +76,8 @@ export const fakeApps: {
   payouts: Record<string, unknown>[];
   /** The bank transfers waiting, per currency. */
   unpaidTransfers: { currency: string; count: number; amount: number }[];
+  /** The couriers' cash on delivery (P5-08). */
+  codRemittances: { waiting: Record<string, unknown>[]; shipments: Record<string, unknown>[] };
 } = {
   installations: [],
   installs: [],
@@ -85,6 +87,7 @@ export const fakeApps: {
   connects: [],
   payouts: [],
   unpaidTransfers: [],
+  codRemittances: { waiting: [], shipments: [] },
 };
 
 /**
@@ -99,6 +102,7 @@ export function resetFakeApps(): void {
   fakeApps.connects = [];
   fakeApps.payouts = [];
   fakeApps.unpaidTransfers = [];
+  fakeApps.codRemittances = { waiting: [], shipments: [] };
 }
 
 /**
@@ -141,6 +145,9 @@ function answerAppConnectionsGraphql(
   if (query.includes('query StorePayouts')) {
     return buildGraphqlReply({ storePayouts: fakeApps.payouts });
   }
+  if (query.includes('query StoreCodRemittances')) {
+    return buildGraphqlReply({ storeCodRemittances: fakeApps.codRemittances });
+  }
   if (query.includes('query UnpaidOrderTotals')) {
     return buildGraphqlReply({ unpaidOrderTotals: fakeApps.unpaidTransfers });
   }
@@ -158,10 +165,15 @@ function answerAppConnectionsGraphql(
             { name: 'clientId', secret: false },
             { name: 'clientSecret', secret: true },
           ]
-        : [
-            { name: 'publishableKey', secret: false },
-            { name: 'secretKey', secret: true },
-          ];
+        : ['aramex', 'smsa', 'dhl'].includes(appId)
+          ? [
+              { name: 'accountNumber', secret: false },
+              { name: 'apiKey', secret: true },
+            ]
+          : [
+              { name: 'publishableKey', secret: false },
+              { name: 'secretKey', secret: true },
+            ];
     return buildGraphqlReply({
       appSetup: { fields, currencies: appId === 'paypal' ? ['USD', 'EUR'] : ['JOD', 'USD'] },
     });

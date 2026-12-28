@@ -37,9 +37,10 @@ import { SESSION_QUERY_KEY, SESSION_STALE_MS, useSignOut } from './session.ts';
 
 /**
  * Screens without the sidebar and top bar: the theme editor (19, P3-06a) and the business
- * verification wizard (151–155, P5-03b).
+ * verification wizard (151–155, P5-03b), and the packing slip to print (P5-08).
  */
-const FULL_SCREEN_PATH = /^\/s\/[^/]+\/(?:online-store\/themes\/editor|verification\/[\w-]+)\/?$/u;
+const FULL_SCREEN_PATH =
+  /^\/s\/[^/]+\/(?:online-store\/themes\/editor|verification\/[\w-]+|orders\/[\w-]+\/packing-slip)\/?$/u;
 
 /** The current store's sections: path under `/s/$storeId`, icon and label key. */
 const STORE_NAVIGATION = [

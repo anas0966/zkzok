@@ -58,7 +58,13 @@ describe('an app’s page (25)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Install app' }));
     expect(await screen.findByText(matchReading('DHL is installed.'))).toBeInTheDocument();
     expect(fakeApps.installs).toEqual(['dhl']);
-    expect(await screen.findByText('Installed')).toBeInTheDocument();
+    // A shipping app is then connected with the merchant's own carrier keys (25b, P5-08).
+    expect(
+      await screen.findByText(matchReading('DHL ships your orders with your own account')),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Account number')).toBeInTheDocument();
+    expect(screen.getByLabelText('API key')).toBeInTheDocument();
+    expect(screen.getByText('What it does for your store')).toBeInTheDocument();
   });
 
   it('says a payments app waits for the business’s verification', async () => {

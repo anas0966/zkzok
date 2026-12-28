@@ -30,6 +30,7 @@ export {
 } from './admin.ts';
 export {
   createOrderFulfillment,
+  readOrderLabelQuotes,
   markFulfillmentDelivered,
   type OrderFulfillmentInput,
   listOrderFulfillmentLocations,

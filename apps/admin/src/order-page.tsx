@@ -40,6 +40,7 @@ import {
 import { RefundDialog, ReturnDialog, describeRefundable } from './order-dialogs.tsx';
 import {
   OrderAddressBlock,
+  OrderLoadState,
   OrderReturnsCard,
   OrderShipmentsCard,
   TeamNoteForm,
@@ -47,7 +48,6 @@ import {
   useOrderChange,
 } from './order-parts.tsx';
 import { OrderBadges, formatOrderMoney, formatOrderTime } from './orders-page.tsx';
-import { EditorLoadState } from './product-editor/editor-chrome.tsx';
 import { fetchProductStore } from './products-api.ts';
 import { readStoreIdParam } from './store-route.ts';
 import {
@@ -419,19 +419,7 @@ function OrderScreen(): React.JSX.Element {
     setReason('');
   });
 
-  if (!order.data) {
-    const missing = order.error instanceof GraphqlRequestError && order.error.code === 'NOT_FOUND';
-    return (
-      <section className="p-4 md:p-6">
-        <EditorLoadState
-          missing={missing}
-          failed={Boolean(order.error) && !missing}
-          errorTitle={t('orders.detail.error')}
-          cards={3}
-        />
-      </section>
-    );
-  }
+  if (!order.data) return <OrderLoadState error={order.error} cards={3} />;
   const current = order.data;
   const number = String(current.number);
   const itemCount = current.lines.reduce((sum, line) => sum + line.quantity, 0);

@@ -99,6 +99,50 @@ describe('payments & payouts (70)', () => {
     );
   });
 
+  it('shows the cash the couriers hold, and each delivery remitted or not (P5-08)', async () => {
+    fakeApps.codRemittances = {
+      waiting: [{ currency: 'JOD', count: 1, amount: 52_000 }],
+      shipments: [
+        {
+          fulfillmentId: 'shipment-1',
+          orderId: 'order-1042',
+          orderNumber: 1042,
+          carrier: 'Aramex',
+          trackingNumber: 'SIM-1',
+          amount: 52_000,
+          currency: 'JOD',
+          deliveredAt: '2026-12-01T10:00:00.000Z',
+          remittedAt: null,
+          remittanceBatch: null,
+        },
+        {
+          fulfillmentId: 'shipment-2',
+          orderId: 'order-1041',
+          orderNumber: 1041,
+          carrier: 'Aramex',
+          trackingNumber: 'SIM-2',
+          amount: 18_500,
+          currency: 'JOD',
+          deliveredAt: '2026-11-28T10:00:00.000Z',
+          remittedAt: '2026-12-02T10:00:00.000Z',
+          remittanceBatch: 'RB-77',
+        },
+      ],
+    };
+    renderAdmin(PAGE);
+    expect(
+      await screen.findByText(matchReading('1 delivery waiting for the courier’s payment')),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'COD remittances' }));
+    expect(await screen.findByText('With the courier')).toBeInTheDocument();
+    expect(screen.getByText(matchReading('Remitted Dec 2, 2026'))).toBeInTheDocument();
+    expect(screen.getByText('RB-77')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: matchReading('#1042') })).toHaveAttribute(
+      'href',
+      '/s/store-done/orders/order-1042',
+    );
+  });
+
   it('lists the bank transfers to confirm and marks one received', async () => {
     fakeApps.unpaidTransfers = [{ currency: 'JOD', count: 1, amount: 64_000 }];
     fakeOrders.orders = [

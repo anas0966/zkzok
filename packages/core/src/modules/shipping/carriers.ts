@@ -120,7 +120,7 @@ export async function resolveStoreCarrier(
  * @returns Its value.
  * @throws Error when late, or the promise's own error.
  */
-async function waitAtMost<Value>(work: Promise<Value>, timeoutMs: number): Promise<Value> {
+export async function waitAtMost<Value>(work: Promise<Value>, timeoutMs: number): Promise<Value> {
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {

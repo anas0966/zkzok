@@ -30,7 +30,7 @@ import {
 } from '@zkzok/ui';
 import { useState } from 'react';
 import { AppIcon, readAppText } from './app-parts.tsx';
-import { PaymentAppConnectScreen } from './payment-app-connect.tsx';
+import { AppConnectScreen } from './payment-app-connect.tsx';
 import {
   buildStoreAppsQueryKey,
   requestStoreApps,
@@ -348,12 +348,13 @@ function AppDetailsScreen(): React.JSX.Element {
       {t('apps.details.back')}
     </Link>
   );
-  // An installed payment app is connected with the merchant's own keys here (25b, P5-06).
-  if (installation && listing.category === 'payments') {
+  // An installed app (payments or shipping, the catalog's two kinds) is connected with the
+  // merchant's own keys here (25b, P5-06, P5-08).
+  if (installation) {
     return (
       <section className="grid gap-4 p-4 md:p-6">
         {back}
-        <PaymentAppConnectScreen
+        <AppConnectScreen
           storeId={storeId}
           currency={currency}
           listing={listing}
@@ -371,31 +372,16 @@ function AppDetailsScreen(): React.JSX.Element {
           <h1 className="text-heading-h3">{listing.name}</h1>
           <p className="text-body-small text-muted-foreground">{t('apps.byPlatform')}</p>
         </div>
-        {installation ? (
-          <Badge variant="success">{t('apps.badge.installed')}</Badge>
-        ) : (
-          canEdit && (
-            <Button
-              onClick={() => {
-                setInstalling(true);
-              }}
-            >
-              {t('apps.details.install')}
-            </Button>
-          )
+        {canEdit && (
+          <Button
+            onClick={() => {
+              setInstalling(true);
+            }}
+          >
+            {t('apps.details.install')}
+          </Button>
         )}
       </header>
-      {installation && (
-        <Alert variant="info" title={t('apps.details.installedNote', { store: storeName })}>
-          <Link
-            to="/s/$storeId/apps/installed"
-            params={{ storeId }}
-            className="text-label-default underline"
-          >
-            {t('apps.details.manage')}
-          </Link>
-        </Alert>
-      )}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader title={t('apps.details.about')} />

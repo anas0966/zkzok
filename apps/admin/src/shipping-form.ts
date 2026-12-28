@@ -22,6 +22,12 @@ export interface ShippingRateForm {
   readonly regions: readonly string[];
   readonly cutoff: string;
   readonly codAllowed: boolean;
+  /** A fixed price, or priced at checkout by a shipping app (P5-08). */
+  readonly kind: 'fixed' | 'live';
+  readonly carrierAppId: string;
+  readonly carrierService: string;
+  /** A live rate's backup price; empty hides the rate when the app does not answer. */
+  readonly fallbackPrice: string;
 }
 
 /** A zone as the editor types it. */
@@ -89,6 +95,10 @@ export function convertShippingRateToForm(
     regions: rate?.regions ?? [],
     cutoff: rate?.cutoff ?? '',
     codAllowed: rate?.codAllowed ?? true,
+    kind: rate?.carrier ? 'live' : 'fixed',
+    carrierAppId: rate?.carrier?.appId ?? '',
+    carrierService: rate?.carrier?.service ?? '',
+    fallbackPrice: formatOptionalAmount(rate?.carrier?.fallbackPrice ?? null, currency),
   };
 }
 
@@ -153,9 +163,15 @@ export function convertShippingZoneFormToInput(
   const rates = form.rates.map((rate, index) => {
     const field = `rates.${String(index)}`;
     if (rate.name.trim() === '') errors[`${field}.name`] = 'required';
-    const price = parseOptionalAmount(rate.price, currency);
+    const live = rate.kind === 'live';
+    const price = live ? 0 : parseOptionalAmount(rate.price, currency);
     if (price === null || price === undefined) {
       errors[`${field}.price`] = price === null ? 'required' : 'invalid';
+    }
+    const fallbackPrice = live ? parseOptionalAmount(rate.fallbackPrice, currency) : null;
+    if (fallbackPrice === undefined) errors[`${field}.carrier.fallbackPrice`] = 'invalid';
+    if (live && (rate.carrierAppId === '' || rate.carrierService === '')) {
+      errors[`${field}.carrier`] = 'required';
     }
     const minDays = parseOptionalDays(rate.minDays);
     const maxDays = parseOptionalDays(rate.maxDays);
@@ -186,6 +202,13 @@ export function convertShippingZoneFormToInput(
       regions: form.restOfWorld ? [] : [...rate.regions],
       cutoff: rate.cutoff.trim() || null,
       codAllowed: rate.codAllowed,
+      carrier: live
+        ? {
+            appId: rate.carrierAppId,
+            service: rate.carrierService,
+            fallbackPrice: fallbackPrice ?? null,
+          }
+        : null,
     };
   });
   if (Object.keys(errors).length > 0) return { errors };

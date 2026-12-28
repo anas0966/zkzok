@@ -53,6 +53,7 @@ import {
   type ShippingZoneRecord,
 } from './shipping-api.ts';
 import { calculateZoneDeliveryDays } from './shipping-form.ts';
+import { ShippingCarriersCard, ShippingPackagesCard } from './shipping-carriers.tsx';
 import { ShippingZoneDialog } from './shipping-zone-dialog.tsx';
 import { StoreSettingsLayout } from './store-settings-nav.tsx';
 
@@ -352,6 +353,10 @@ function ShippingSettings(): React.JSX.Element {
         </Card>
       )}
 
+      {/* The boxes and the shipping apps (P5-08). */}
+      <ShippingPackagesCard storeId={storeId} canEdit={canEdit} />
+      <ShippingCarriersCard storeId={storeId} />
+
       {editing && (
         <ShippingZoneDialog
           storeId={storeId}
@@ -439,9 +444,15 @@ function ZonesTable({
                 )}
               </TableCell>
               <TableCell>{describeRateName(t, rate)}</TableCell>
-              <TableCell>{describeRateCondition(t, locale, rate, currency)}</TableCell>
+              <TableCell>
+                {rate.carrier
+                  ? t('sales.shipping.condition.atCheckout')
+                  : describeRateCondition(t, locale, rate, currency)}
+              </TableCell>
               <TableCell className="text-end">
-                {rate.price === 0 ? (
+                {rate.carrier ? (
+                  <Badge variant="info">{t('sales.shipping.rate.live')}</Badge>
+                ) : rate.price === 0 ? (
                   <Badge variant="success">{t('sales.shipping.free')}</Badge>
                 ) : (
                   formatMinorAmount(locale, rate.price, currency)

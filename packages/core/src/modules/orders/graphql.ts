@@ -7,6 +7,7 @@
  */
 import { CustomerAddressValueType } from '../customers/index.ts';
 import { SHIPMENT_TRACKING_STATUSES } from '@zkzok/app-sdk/shipping';
+import type { CarrierLabelQuote } from '../shipping/index.ts';
 import {
   builder,
   requireStoreArea,
@@ -32,7 +33,11 @@ import {
   type UnpaidOrderTotal,
 } from './admin.ts';
 import { readStoreOrderUsage, type StoreOrderUsage } from './limits.ts';
-import { createOrderFulfillment, markFulfillmentDelivered } from './fulfillment.ts';
+import {
+  createOrderFulfillment,
+  markFulfillmentDelivered,
+  readOrderLabelQuotes,
+} from './fulfillment.ts';
 import {
   readCodRemittanceOverview,
   type CodRemittanceOverview,
@@ -206,6 +211,39 @@ const ShipmentTrackingStatusEnum = builder.enumType('ShipmentTrackingStatus', {
   values: SHIPMENT_TRACKING_STATUSES,
 });
 
+/** The label quotes of a shipment (screen 57). */
+interface OrderLabelQuotes {
+  readonly codAmount: number | null;
+  readonly quotes: readonly CarrierLabelQuote[];
+}
+
+const CarrierLabelQuoteType = builder.objectRef<CarrierLabelQuote>('CarrierLabelQuote').implement({
+  description: 'A connected carrier’s price for a shipment’s label, by service.',
+  fields: (t) => ({
+    appId: t.exposeID('appId'),
+    appName: t.exposeString('appName'),
+    service: t.exposeString('service'),
+    serviceName: t.exposeString('serviceName'),
+    amount: t.field({ type: 'MinorAmount', resolve: (quote) => quote.amount }),
+    currency: t.exposeString('currency'),
+    minDays: t.exposeInt('minDays', { nullable: true }),
+    maxDays: t.exposeInt('maxDays', { nullable: true }),
+  }),
+});
+
+const OrderLabelQuotesType = builder.objectRef<OrderLabelQuotes>('OrderLabelQuotes').implement({
+  description: 'What each connected carrier charges for the label, and the cash to collect.',
+  fields: (t) => ({
+    codAmount: t.field({
+      type: 'MinorAmount',
+      nullable: true,
+      description: 'The cash the courier collects (a cash-on-delivery order not paid yet).',
+      resolve: (quotes) => quotes.codAmount,
+    }),
+    quotes: t.field({ type: [CarrierLabelQuoteType], resolve: (quotes) => [...quotes.quotes] }),
+  }),
+});
+
 const CodShipmentType = builder.objectRef<CodShipmentRecord>('CodShipment').implement({
   description: 'A cash-on-delivery shipment on the payouts page (screen 70).',
   fields: (t) => ({
@@ -373,6 +411,32 @@ export function registerOrdersGraphql(): typeof StoreOrderType {
   const writeScope = requireStoreArea('orders', 'edit');
   registerOrderReturnsGraphql(StoreOrderType);
   builder.queryFields((t) => ({
+    orderLabelQuotes: t.field({
+      type: OrderLabelQuotesType,
+      description: 'Prices a shipment’s label with each connected carrier (screen 57).',
+      authScopes: writeScope,
+      args: {
+        storeId: t.arg.id({ required: true }),
+        orderId: t.arg.id({ required: true }),
+        locationId: t.arg.id({ required: true }),
+        packageId: t.arg.id(),
+        weightGrams: t.arg.int({ required: true }),
+      },
+      resolve: (_root, { storeId, orderId, locationId, packageId, weightGrams }, context) =>
+        readOrderLabelQuotes(
+          context.database,
+          requireViewer(context).viewer.userId,
+          storeId,
+          orderId,
+          { locationId, packageId: packageId ?? null, weightGrams },
+          {
+            database: context.database,
+            cipher: context.cipher,
+            carriers: context.shippingApps.carriers,
+            webhookBaseUrl: context.paymentApps.webhookBaseUrl,
+          },
+        ).catch(rethrowAsGraphqlError),
+    }),
     storeCodRemittances: t.field({
       type: CodRemittanceOverviewType,
       description: 'The couriers’ cash not remitted yet, and the latest COD shipments (70).',

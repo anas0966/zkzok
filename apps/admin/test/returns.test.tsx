@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { fakeCatalog } from './fake-catalog.ts';
 import { buildFakeOrder, fakeOrders, resetFakeOrders, type FakeOrder } from './fake-orders.ts';
+import { fakeShipping, resetFakeShipping } from './fake-shipping.ts';
 
 // Radix Select's pointer and scroll calls; jsdom has no layout.
 Element.prototype.hasPointerCapture = () => false;
@@ -56,6 +57,7 @@ function buildDeliveredOrder(): FakeOrder {
 
 beforeEach(() => {
   resetFakeOrders();
+  resetFakeShipping();
   fakeCatalog.level = 'edit';
   stubApi({ signedIn: true });
 });
@@ -83,6 +85,7 @@ describe('fulfilling an order (57)', () => {
     expect(fakeOrders.inputs.at(-1)).toEqual({
       locationId: 'location-amman',
       lines: [{ orderLineId: 'line-1042', quantity: 2 }],
+      notifyCustomer: true,
       carrier: 'Aramex',
       trackingNumber: 'AX123',
     });
@@ -95,6 +98,56 @@ describe('fulfilling an order (57)', () => {
       await screen.findByText('Shipment marked delivered.', { exact: true }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mark delivered' })).not.toBeInTheDocument();
+  });
+
+  it('buys a label from a connected carrier, without telling the customer', async () => {
+    fakeOrders.orders = [buildTwoShirtOrder()];
+    fakeShipping.labelQuotes = [
+      {
+        appId: 'aramex',
+        appName: 'Aramex',
+        service: 'standard',
+        serviceName: 'Standard',
+        amount: 3000,
+        currency: 'JOD',
+        minDays: 2,
+        maxDays: 3,
+      },
+    ];
+    renderAdmin(`${ORDER}/fulfill`);
+    await userEvent.click(
+      await screen.findByRole('radio', {
+        name: /^Buy a label with \W*Aramex\W* · \W*Standard/u,
+      }),
+    );
+    await userEvent.clear(screen.getByLabelText('Weight (g)'));
+    await userEvent.type(screen.getByLabelText('Weight (g)'), '800');
+    expect(screen.queryByLabelText('Tracking number')).not.toBeInTheDocument();
+    expect(await screen.findByText(matchReading('Aramex label'))).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Send the customer the shipping notice with tracking' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Buy label & fulfill' }));
+    expect(await screen.findByText('Items fulfilled.', { exact: true })).toBeInTheDocument();
+    expect(fakeOrders.inputs.at(-1)).toMatchObject({
+      notifyCustomer: false,
+      label: { appId: 'aramex', service: 'standard', packageId: null, weightGrams: 800 },
+    });
+    expect(fakeShipping.quoteRequests.at(-1)).toMatchObject({ weightGrams: 800 });
+    // The order shows the label's tracking status and links.
+    expect(await screen.findByText('Label created')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Track shipment' })).toHaveAttribute(
+      'href',
+      'https://track.example/SIM-1',
+    );
+  });
+
+  it('prints a packing slip without prices', async () => {
+    fakeOrders.orders = [buildTwoShirtOrder()];
+    renderAdmin(`${ORDER}/packing-slip`);
+    expect(await screen.findByRole('heading', { name: 'Packing slip' })).toBeInTheDocument();
+    expect(screen.getByText('Linen Shirt')).toBeInTheDocument();
+    expect(screen.queryByText(/JOD/u)).not.toBeInTheDocument();
   });
 
   it('keeps a location without enough stock from shipping', async () => {

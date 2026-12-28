@@ -4,7 +4,7 @@
  * time below the list. The zone saves whole; the server's refusals name their field.
  * @module admin
  */
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MARKET_COUNTRY_CODES, type StoreCurrency } from '@zkzok/core/stores/catalog';
 import { formatMinorAmount } from '@zkzok/core/stores/money';
 import { listCountryRegions, readRegionName } from '@zkzok/core/stores/regions';
@@ -31,6 +31,9 @@ import {
   buildShippingZonesQueryKey,
   submitShippingZone,
   type ShippingZoneRecord,
+  buildStoreCarriersQueryKey,
+  requestStoreCarriers,
+  type StoreCarrierRecord,
 } from './shipping-api.ts';
 import {
   convertShippingRateToForm,
@@ -100,6 +103,10 @@ export function ShippingZoneDialog({
     convertShippingZoneToForm(zone, currency, t('sales.shipping.rate.newName')),
   );
   const [selected, setSelected] = useState<string | null>(form.rates[0]?.key ?? null);
+  const carriers = useQuery({
+    queryKey: buildStoreCarriersQueryKey(storeId),
+    queryFn: () => requestStoreCarriers(storeId),
+  });
   const [errors, setErrors] = useState<ShippingFormErrors>({});
   const save = useMutation({
     mutationFn: (input: Parameters<typeof submitShippingZone>[2]) =>
@@ -307,6 +314,7 @@ export function ShippingZoneDialog({
               currency={currency}
               coveredRegions={form.restOfWorld ? [] : listCoveredRegions(form)}
               codFee={form.codEnabled ? codFee : null}
+              carriers={carriers.data ?? []}
               readError={readError}
               onChange={(change) => {
                 updateRate(rate.key, change);
@@ -521,7 +529,11 @@ function RateSummary({
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <span className="text-body-semibold">
-          {price ? formatMinorAmount(locale, price, currency) : t('sales.shipping.free')}
+          {rate.kind === 'live'
+            ? t('sales.shipping.rate.live')
+            : price
+              ? formatMinorAmount(locale, price, currency)
+              : t('sales.shipping.free')}
         </span>
         <IconButton
           icon="pencil"
@@ -553,6 +565,7 @@ function RateSummary({
  * @param props.currency - The store's currency.
  * @param props.coveredRegions - The governorates the zone covers.
  * @param props.codFee - The zone's formatted fee, or `null` without cash on delivery.
+ * @param props.carriers - The shipping apps connected to the store (for a live rate).
  * @param props.readError - Reads a field's error.
  * @param props.onChange - Receives the change.
  * @returns The panel.
@@ -563,6 +576,7 @@ function RatePanel({
   currency,
   coveredRegions,
   codFee,
+  carriers,
   readError,
   onChange,
 }: {
@@ -571,6 +585,7 @@ function RatePanel({
   readonly currency: StoreCurrency;
   readonly coveredRegions: readonly string[];
   readonly codFee: string | null;
+  readonly carriers: readonly StoreCarrierRecord[];
   readonly readError: (field: string) => string | undefined;
   readonly onChange: (change: Partial<ShippingRateForm>) => void;
 }): React.JSX.Element {
@@ -598,17 +613,51 @@ function RatePanel({
             }}
           />
         </FormField>
-        <AmountField
-          label={t('sales.shipping.rate.price')}
-          helper={t('sales.shipping.rate.priceHelp')}
-          value={rate.price}
-          currency={currency}
-          readOnly={false}
-          error={readFieldError('price')}
-          onChange={(price) => {
-            onChange({ price });
-          }}
-        />
+        {(carriers.length > 0 || rate.kind === 'live') && (
+          <FormField label={t('sales.shipping.rate.kind')}>
+            <FilterSelect
+              label={t('sales.shipping.rate.kind')}
+              value={rate.kind}
+              options={[
+                ['fixed', t('sales.shipping.rate.kindFixed')],
+                ['live', t('sales.shipping.rate.kindLive')],
+              ]}
+              onChange={(value) => {
+                const carrier = carriers[0];
+                onChange(
+                  value === 'live'
+                    ? {
+                        kind: 'live',
+                        carrierAppId: rate.carrierAppId || (carrier?.appId ?? ''),
+                        carrierService: rate.carrierService || (carrier?.services[0]?.code ?? ''),
+                      }
+                    : { kind: 'fixed' },
+                );
+              }}
+            />
+          </FormField>
+        )}
+        {rate.kind === 'live' ? (
+          <LiveRateFields
+            rate={rate}
+            currency={currency}
+            carriers={carriers}
+            readFieldError={readFieldError}
+            onChange={onChange}
+          />
+        ) : (
+          <AmountField
+            label={t('sales.shipping.rate.price')}
+            helper={t('sales.shipping.rate.priceHelp')}
+            value={rate.price}
+            currency={currency}
+            readOnly={false}
+            error={readFieldError('price')}
+            onChange={(price) => {
+              onChange({ price });
+            }}
+          />
+        )}
         <FormField label={t('sales.shipping.rate.minDays')} error={readFieldError('minDays')}>
           <Input
             type="number"
@@ -720,5 +769,70 @@ function RatePanel({
         />
       )}
     </section>
+  );
+}
+
+/**
+ * A live rate's fields (P5-08): the shipping app and its service that price it at checkout,
+ * and the backup price shown when the app does not answer in time.
+ *
+ * @param props - The rate, the currency, the connected carriers, the errors and the handler.
+ * @param props.rate - The rate's form.
+ * @param props.currency - The store's currency.
+ * @param props.carriers - The shipping apps connected to the store.
+ * @param props.readFieldError - Reads one of the rate's field errors.
+ * @param props.onChange - Receives the change.
+ * @returns The fields.
+ */
+function LiveRateFields({
+  rate,
+  currency,
+  carriers,
+  readFieldError,
+  onChange,
+}: {
+  readonly rate: ShippingRateForm;
+  readonly currency: StoreCurrency;
+  readonly carriers: readonly StoreCarrierRecord[];
+  readonly readFieldError: (name: string) => string | undefined;
+  readonly onChange: (change: Partial<ShippingRateForm>) => void;
+}): React.JSX.Element {
+  const { t } = useI18n<SalesCatalog>();
+  const carrier = carriers.find((candidate) => candidate.appId === rate.carrierAppId);
+  return (
+    <>
+      <FormField label={t('sales.shipping.rate.carrier')} error={readFieldError('carrier')}>
+        <FilterSelect
+          label={t('sales.shipping.rate.carrier')}
+          value={rate.carrierAppId}
+          options={carriers.map((candidate) => [candidate.appId, candidate.appName])}
+          onChange={(appId) => {
+            const chosen = carriers.find((candidate) => candidate.appId === appId);
+            onChange({ carrierAppId: appId, carrierService: chosen?.services[0]?.code ?? '' });
+          }}
+        />
+      </FormField>
+      <FormField label={t('sales.shipping.rate.service')}>
+        <FilterSelect
+          label={t('sales.shipping.rate.service')}
+          value={rate.carrierService}
+          options={(carrier?.services ?? []).map((service) => [service.code, service.name])}
+          onChange={(service) => {
+            onChange({ carrierService: service });
+          }}
+        />
+      </FormField>
+      <AmountField
+        label={t('sales.shipping.rate.fallback')}
+        helper={t('sales.shipping.rate.fallbackHelp')}
+        value={rate.fallbackPrice}
+        currency={currency}
+        readOnly={false}
+        error={readFieldError('carrier.fallbackPrice')}
+        onChange={(fallbackPrice) => {
+          onChange({ fallbackPrice });
+        }}
+      />
+    </>
   );
 }

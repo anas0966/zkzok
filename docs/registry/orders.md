@@ -2,7 +2,7 @@
 
 # Module `orders`
 
-61 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, shipping, stores, verification
+62 functions · calls into: cart, checkout, core, customers, db, events, inventory, notifications, online-store, permissions, shipping, stores, verification
 
 ### `addOrderNote`
 
@@ -350,7 +350,7 @@ Ships units of a confirmed order from one of the store's locations: each line up
 createOrderFulfillment(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, input: OrderFulfillmentInput, shipping?: ShippingCarrierDependencies): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/fulfillment.ts:218`
+- **File:** `packages/core/src/modules/orders/fulfillment.ts:309`
 - **Param `client`:** The database client.
 - **Param `member`:** Who ships (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -566,7 +566,7 @@ Reads where an order can ship from (screen 57): the store's locations in priorit
 listOrderFulfillmentLocations(client: DatabaseClient, userId: string, storeId: string, orderId: string): Promise<OrderFulfillmentLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/orders/fulfillment.ts:492`
+- **File:** `packages/core/src/modules/orders/fulfillment.ts:583`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs orders: view).
 - **Param `storeId`:** The store.
@@ -621,7 +621,7 @@ Marks a shipment delivered. When every shipment of a fully shipped order is deli
 markFulfillmentDelivered(client: DatabaseClient, member: OrderMember, storeId: string, orderId: string, fulfillmentId: string): Promise<StoreOrder>
 ```
 
-- **File:** `packages/core/src/modules/orders/fulfillment.ts:386`
+- **File:** `packages/core/src/modules/orders/fulfillment.ts:477`
 - **Param `client`:** The database client.
 - **Param `member`:** Who marks it (needs orders: edit).
 - **Param `storeId`:** The store.
@@ -640,7 +640,7 @@ Marks a shipment of a locked order delivered, by a member or by its carrier's tr
 markLockedFulfillmentDelivered(tx: TenantTransaction, order: typeof orders.$inferSelect, fulfillmentId: string, actor: Parameters<typeof recordOrderEvent>[1]['actor']): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/orders/fulfillment.ts:429`
+- **File:** `packages/core/src/modules/orders/fulfillment.ts:520`
 - **Param `tx`:** The store's transaction, holding the order's lock.
 - **Param `order`:** The order.
 - **Param `fulfillmentId`:** The shipment.
@@ -790,6 +790,27 @@ readOrderByTrackingToken(deps: OrderDependencies, storeId: string, token: string
 - **Calls:** [`checkout.readShopperPaymentSettings`](checkout.md#readshopperpaymentsettings), [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.maskPhoneNumber`](notifications.md#maskphonenumber), [`orders.describeOrderTotals`](orders.md#describeordertotals)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 
+### `readOrderLabelQuotes`
+
+Prices a shipment's label with each of the store's connected carriers (screen 57): the chosen box at the typed weight, from the location to the order's address.
+
+```ts
+readOrderLabelQuotes(client: DatabaseClient, userId: string, storeId: string, orderId: string, parcel: { readonly locationId: string; readonly packageId: string | null; readonly weightGrams: number; }, shipping: ShippingCarrierDependencies): Promise<{ readonly codAmount: number | null; readonly quotes: readonly CarrierLabelQuote[] }>
+```
+
+- **File:** `packages/core/src/modules/orders/fulfillment.ts:191`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (orders: edit).
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Param `parcel`:** Where it leaves from, the box and the weight.
+- **Param `shipping`:** The carrier services.
+- **Returns:** Each carrier's services and prices, with the cash the courier would collect.
+- **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE`, `VALIDATION` (`locationId`, `weightGrams`).
+- **Calls:** [`orders.requireOrdersAccess`](orders.md#requireordersaccess), [`shipping.requestShipmentLabelQuotes`](shipping.md#requestshipmentlabelquotes)
+- **Called by:** [`orders.registerOrdersGraphql`](orders.md#registerordersgraphql)
+- **See:** `requestShipmentLabelQuotes` — the carriers' quotes.
+
 ### `readOrderUsageInContext`
 
 Reads the month's orders against the limit in a context already resolved: the merchant's, or the store's own for the platform admin (127b).
@@ -885,9 +906,9 @@ Adds the orders' queries and mutations to the schema.
 registerOrdersGraphql(): typeof StoreOrderType
 ```
 
-- **File:** `packages/core/src/modules/orders/graphql.ts:371`
+- **File:** `packages/core/src/modules/orders/graphql.ts:409`
 - **Returns:** The order's type, for the modules that add to it (card payments, P5-05).
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readCodRemittanceOverview`](orders.md#readcodremittanceoverview), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readCodRemittanceOverview`](orders.md#readcodremittanceoverview), [`orders.readOrderLabelQuotes`](orders.md#readorderlabelquotes), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.registerOrderReturnsGraphql`](orders.md#registerorderreturnsgraphql), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
 ### `rejectOrderReturn`
@@ -944,7 +965,7 @@ requireOrdersAccess(client: DatabaseClient, userId: string, storeId: string, req
 - **Returns:** The store's tenant context (person, account, store).
 - **Throws:** OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE` (an archived store).
 - **Calls:** [`orders.resolveOrderAreaScope`](orders.md#resolveorderareascope)
-- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
+- **Called by:** [`orders.addOrderNote`](orders.md#addordernote), [`orders.cancelOrder`](orders.md#cancelorder), [`orders.confirmOrderManually`](orders.md#confirmordermanually), [`orders.createOrderFulfillment`](orders.md#createorderfulfillment), [`orders.createOrderReturn`](orders.md#createorderreturn), [`orders.findStoreOrder`](orders.md#findstoreorder), [`orders.findStoreReturn`](orders.md#findstorereturn), [`orders.listOrderFulfillmentLocations`](orders.md#listorderfulfillmentlocations), [`orders.listStoreOrders`](orders.md#liststoreorders), [`orders.listStoreReturns`](orders.md#liststorereturns), [`orders.markFulfillmentDelivered`](orders.md#markfulfillmentdelivered), [`orders.markOrderPaid`](orders.md#markorderpaid), [`orders.readOrderLabelQuotes`](orders.md#readorderlabelquotes), [`orders.readStoreOrderUsage`](orders.md#readstoreorderusage), [`orders.sumUnpaidStoreOrders`](orders.md#sumunpaidstoreorders), [`payments.listOrderPaymentAttempts`](payments.md#listorderpaymentattempts)
 - **See:** `resolveOrderAreaScope` — the check, with the area.
 
 ### `resolveOrderAreaScope`

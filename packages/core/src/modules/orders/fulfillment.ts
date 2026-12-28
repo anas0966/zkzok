@@ -6,6 +6,7 @@
  * once never ship more than was ordered.
  * @module orders
  */
+import type { ShippingAddress } from '@zkzok/app-sdk/shipping';
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -21,7 +22,9 @@ import {
 import {
   ShippingError,
   cancelShippingLabel,
+  requestShipmentLabelQuotes,
   requestShippingLabel,
+  type CarrierLabelQuote,
   type PurchasedShippingLabel,
   type ShippingCarrierDependencies,
 } from '../shipping/index.ts';
@@ -112,6 +115,118 @@ async function releaseShippedReservation(
   }
 }
 
+/**
+ * Reads what a label of an order's shipment needs (P5-08): the order (confirmed), the
+ * location's address it leaves from, the order's address, and the cash the courier collects
+ * on a cash-on-delivery order not paid yet (what earlier shipments did not already collect).
+ *
+ * @param client - The database client.
+ * @param context - The store's context.
+ * @param target - The store, order and location.
+ * @param target.storeId - The store.
+ * @param target.orderId - The order.
+ * @param target.locationId - Where it leaves from.
+ * @returns The facts.
+ * @throws OrderError `NOT_FOUND`, `INVALID_STATE`, `VALIDATION` (`locationId`).
+ */
+async function readShipmentLabelFacts(
+  client: DatabaseClient,
+  context: Parameters<typeof runInTenantContext>[1],
+  target: { readonly storeId: string; readonly orderId: string; readonly locationId: string },
+): Promise<{
+  readonly order: typeof orders.$inferSelect;
+  readonly origin: ShippingAddress;
+  readonly destination: ShippingAddress;
+  readonly codAmount: number | null;
+}> {
+  const { storeId, orderId, locationId } = target;
+  const facts = await runInTenantContext(client, context, async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId));
+    if (!order) throw new OrderError('NOT_FOUND');
+    if (order.status !== 'confirmed') throw new OrderError('INVALID_STATE');
+    const location = await readStockLocationAddress(tx, storeId, locationId);
+    if (!location) throw new OrderError('VALIDATION', 'locationId');
+    const [collected] = await tx
+      .select({
+        amount: sql<number>`coalesce(sum(${orderFulfillments.codAmount}), 0)`.mapWith(Number),
+      })
+      .from(orderFulfillments)
+      .where(eq(orderFulfillments.orderId, orderId));
+    return { order, location, collected: collected?.amount ?? 0 };
+  });
+  const { order, location } = facts;
+  const owed =
+    order.paymentMethod === 'cod' && order.paymentStatus === 'pending'
+      ? Math.max(0, order.total - facts.collected)
+      : 0;
+  const address = order.shippingAddress;
+  return {
+    order,
+    origin: { country: location.country, region: null, city: location.city, postalCode: null },
+    destination: {
+      country: address.country,
+      region: address.region,
+      city: address.city,
+      postalCode: address.postalCode,
+    },
+    codAmount: owed > 0 ? owed : null,
+  };
+}
+
+/**
+ * Prices a shipment's label with each of the store's connected carriers (screen 57): the
+ * chosen box at the typed weight, from the location to the order's address.
+ *
+ * @param client - The database client.
+ * @param userId - Who asks (orders: edit).
+ * @param storeId - The store.
+ * @param orderId - The order.
+ * @param parcel - Where it leaves from, the box and the weight.
+ * @param shipping - The carrier services.
+ * @returns Each carrier's services and prices, with the cash the courier would collect.
+ * @throws OrderError `NOT_FOUND`, `FORBIDDEN`, `INVALID_STATE`, `VALIDATION` (`locationId`,
+ *   `weightGrams`).
+ * @see requestShipmentLabelQuotes - the carriers' quotes.
+ */
+export async function readOrderLabelQuotes(
+  client: DatabaseClient,
+  userId: string,
+  storeId: string,
+  orderId: string,
+  parcel: {
+    readonly locationId: string;
+    readonly packageId: string | null;
+    readonly weightGrams: number;
+  },
+  shipping: ShippingCarrierDependencies,
+): Promise<{ readonly codAmount: number | null; readonly quotes: readonly CarrierLabelQuote[] }> {
+  const context = await requireOrdersAccess(client, userId, storeId, 'edit');
+  if (!z.uuid().safeParse(orderId).success || !z.uuid().safeParse(parcel.locationId).success) {
+    throw new OrderError('NOT_FOUND');
+  }
+  const facts = await readShipmentLabelFacts(client, context, {
+    storeId,
+    orderId,
+    locationId: parcel.locationId,
+  });
+  try {
+    const quotes = await requestShipmentLabelQuotes(shipping, storeId, {
+      packageId: parcel.packageId,
+      weightGrams: parcel.weightGrams,
+      origin: facts.origin,
+      destination: facts.destination,
+      currency: facts.order.currency,
+      codAmount: facts.codAmount,
+    });
+    return { codAmount: facts.codAmount, quotes };
+  } catch (error) {
+    if (error instanceof ShippingError) {
+      throw new OrderError('VALIDATION', error.field ?? 'weightGrams');
+    }
+    throw error;
+  }
+}
+
 /** A label bought for a shipment, as the shipment keeps it. */
 type ShipmentLabel = PurchasedShippingLabel & { readonly codAmount: number | null };
 
@@ -140,26 +255,12 @@ async function requestShipmentLabel(
   target: { readonly storeId: string; readonly orderId: string; readonly locationId: string },
   label: NonNullable<z.infer<typeof FULFILLMENT_INPUT>['label']>,
 ): Promise<ShipmentLabel> {
-  const { storeId, orderId, locationId } = target;
-  const facts = await runInTenantContext(client, context, async (tx) => {
-    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId));
-    if (!order) throw new OrderError('NOT_FOUND');
-    if (order.status !== 'confirmed') throw new OrderError('INVALID_STATE');
-    const origin = await readStockLocationAddress(tx, storeId, locationId);
-    if (!origin) throw new OrderError('VALIDATION', 'locationId');
-    const [collected] = await tx
-      .select({
-        amount: sql<number>`coalesce(sum(${orderFulfillments.codAmount}), 0)`.mapWith(Number),
-      })
-      .from(orderFulfillments)
-      .where(eq(orderFulfillments.orderId, orderId));
-    return { order, origin, collected: collected?.amount ?? 0 };
-  });
-  const { order, origin } = facts;
-  const owed =
-    order.paymentMethod === 'cod' && order.paymentStatus === 'pending'
-      ? Math.max(0, order.total - facts.collected)
-      : 0;
+  const { storeId } = target;
+  const { order, origin, destination, codAmount } = await readShipmentLabelFacts(
+    client,
+    context,
+    target,
+  );
   const address = order.shippingAddress;
   try {
     const bought = await requestShippingLabel(shipping, storeId, {
@@ -167,18 +268,8 @@ async function requestShipmentLabel(
       service: label.service,
       packageId: label.packageId ?? null,
       weightGrams: label.weightGrams,
-      origin: {
-        country: origin.country,
-        region: null,
-        city: origin.city,
-        postalCode: null,
-      },
-      destination: {
-        country: address.country,
-        region: address.region,
-        city: address.city,
-        postalCode: address.postalCode,
-      },
+      origin,
+      destination,
       recipient: {
         name: `${address.firstName} ${address.lastName}`.trim(),
         phone: address.phone,
@@ -186,10 +277,10 @@ async function requestShipmentLabel(
       },
       reference: `#${String(order.number)}`,
       currency: order.currency,
-      codAmount: owed > 0 ? owed : null,
+      codAmount,
       idempotencyKey: label.idempotencyKey,
     });
-    return { ...bought, codAmount: owed > 0 ? owed : null };
+    return { ...bought, codAmount };
   } catch (error) {
     if (!(error instanceof ShippingError)) throw error;
     if (error.code === 'CARRIER_FAILED') throw new OrderError('CARRIER_FAILED');

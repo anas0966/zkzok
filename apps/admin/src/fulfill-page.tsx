@@ -1,42 +1,37 @@
 /**
- * Fulfilling an order (Figma 57; P4-07c): the location it ships from, the units of each line
- * left to ship with what is on hand there, the carrier and tracking number typed by hand, where
- * it goes, and a summary. Shipping labels, packing slips and splitting across locations come
- * with the carriers' apps; one shipment leaves one location (the owner's decision).
+ * Fulfilling an order (Figma 57; P4-07c, P5-08): the location it ships from, the units of each
+ * line left to ship with what is on hand there, how it goes (a label bought from a connected
+ * shipping app, or tracking typed by hand), where it goes, a summary with the label's cost, and
+ * the packing slip to print. One shipment leaves one location (the owner's decision).
  * @module admin
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { I18nScope, useI18n } from '@zkzok/i18n/react';
-import {
-  Alert,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  FormField,
-  Icon,
-  Input,
-  useToast,
-} from '@zkzok/ui';
+import { Alert, Button, Card, CardContent, CardHeader, Icon, useToast } from '@zkzok/ui';
 import { useState } from 'react';
 import { FilterSelect } from './filter-select.tsx';
 import { GraphqlRequestError } from './graphql-client.ts';
 import { loadOrdersCatalog, type OrdersCatalog } from './messages.ts';
 import { readOrderIdParam } from './order-page.tsx';
-import { LineUnitsField, OrderAddressBlock } from './order-parts.tsx';
+import { LineUnitsField, OrderAddressBlock, OrderLoadState } from './order-parts.tsx';
 import { buildStoreOrderQueryKey, requestStoreOrder, type StoreOrderRecord } from './orders-api.ts';
 import { buildOrderListQueryKey } from './orders-list-api.ts';
-import { EditorLoadState } from './product-editor/editor-chrome.tsx';
+import {
+  DEFAULT_SHIPMENT_METHOD,
+  findChosenLabelQuote,
+  readShipmentWeight,
+  ShipmentMethodCard,
+  useOrderLabelQuotes,
+  type ShipmentMethod,
+} from './fulfill-shipping.tsx';
+import { formatOrderMoney } from './orders-page.tsx';
 import { readStoreIdParam } from './store-route.ts';
 import {
   requestFulfillmentLocations,
   submitOrderFulfillment,
   type FulfillmentLocationRecord,
 } from './returns-api.ts';
-
-/** The longest carrier name and tracking number (as the API). */
-const MAX_TRACKING = 100;
 
 /**
  * Screen 57 with the orders' messages.
@@ -72,7 +67,6 @@ function FulfillScreen(): React.JSX.Element {
   const params = useParams({ strict: false }) as unknown;
   const storeId = readStoreIdParam(params);
   const orderId = readOrderIdParam(params);
-  const { t } = useI18n<OrdersCatalog>();
   const order = useQuery({
     queryKey: buildStoreOrderQueryKey(storeId, orderId),
     queryFn: () => requestStoreOrder(storeId, orderId),
@@ -84,17 +78,7 @@ function FulfillScreen(): React.JSX.Element {
     queryFn: () => requestFulfillmentLocations(storeId, orderId),
   });
   if (!order.data || !places.data) {
-    const missing = order.error instanceof GraphqlRequestError && order.error.code === 'NOT_FOUND';
-    return (
-      <section className="p-4 md:p-6">
-        <EditorLoadState
-          missing={missing}
-          failed={Boolean(order.error ?? places.error) && !missing}
-          errorTitle={t('orders.detail.error')}
-          cards={3}
-        />
-      </section>
-    );
+    return <OrderLoadState error={order.error ?? places.error} cards={3} />;
   }
   return <FulfillForm storeId={storeId} order={order.data} places={places.data} />;
 }
@@ -117,14 +101,18 @@ function FulfillForm({
   readonly order: StoreOrderRecord;
   readonly places: readonly FulfillmentLocationRecord[];
 }): React.JSX.Element {
-  const { t } = useI18n<OrdersCatalog>();
+  const { t, locale } = useI18n<OrdersCatalog>();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [locationId, setLocationId] = useState(places[0]?.locationId ?? '');
   const [units, setUnits] = useState(() => listUnitsLeft(order));
-  const [carrier, setCarrier] = useState('');
-  const [trackingNumber, setTrackingNumber] = useState('');
+  const [method, setMethod] = useState<ShipmentMethod>(DEFAULT_SHIPMENT_METHOD);
+  // One key per page, so a retried purchase never buys a second label.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const quotes = useOrderLabelQuotes(storeId, order.id, locationId, method);
+  const quote = findChosenLabelQuote(method, quotes.data);
+  const weightGrams = readShipmentWeight(method);
   const place = places.find((candidate) => candidate.locationId === locationId);
   const left = listUnitsLeft(order);
   const readOnHand = (lineId: string) =>
@@ -142,8 +130,21 @@ function FulfillForm({
       submitOrderFulfillment(storeId, order.id, {
         locationId,
         lines: chosen.map((line) => ({ orderLineId: line.id, quantity: units[line.id] ?? 0 })),
-        ...(carrier.trim() ? { carrier } : {}),
-        ...(trackingNumber.trim() ? { trackingNumber } : {}),
+        notifyCustomer: method.notifyCustomer,
+        ...(quote && weightGrams !== null
+          ? {
+              label: {
+                appId: quote.appId,
+                service: quote.service,
+                packageId: method.packageId || null,
+                weightGrams,
+                idempotencyKey,
+              },
+            }
+          : {
+              ...(method.carrier.trim() ? { carrier: method.carrier } : {}),
+              ...(method.trackingNumber.trim() ? { trackingNumber: method.trackingNumber } : {}),
+            }),
       }),
     onSuccess: async (changed) => {
       queryClient.setQueryData(key, changed);
@@ -169,6 +170,10 @@ function FulfillForm({
         const fresh = await requestStoreOrder(storeId, order.id);
         queryClient.setQueryData(key, fresh);
         setUnits(listUnitsLeft(fresh));
+        return;
+      }
+      if (error instanceof GraphqlRequestError && error.code === 'CARRIER_FAILED') {
+        showToast({ variant: 'error', title: t('fulfill.error.carrier') });
         return;
       }
       showToast({ variant: 'error', title: t('orders.toast.failed') });
@@ -265,30 +270,16 @@ function FulfillForm({
               </ul>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader title={t('fulfill.tracking')} description={t('fulfill.trackingBody')} />
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField label={t('fulfill.carrier')}>
-                <Input
-                  value={carrier}
-                  maxLength={MAX_TRACKING}
-                  onChange={(event) => {
-                    setCarrier(event.target.value);
-                  }}
-                />
-              </FormField>
-              <FormField label={t('fulfill.trackingNumber')}>
-                <Input
-                  dir="ltr"
-                  value={trackingNumber}
-                  maxLength={MAX_TRACKING}
-                  onChange={(event) => {
-                    setTrackingNumber(event.target.value);
-                  }}
-                />
-              </FormField>
-            </CardContent>
-          </Card>
+          <ShipmentMethodCard
+            storeId={storeId}
+            currency={order.currency}
+            quotes={quotes.data}
+            quotesFailed={quotes.isError}
+            method={method}
+            onChange={(change) => {
+              setMethod((current) => ({ ...current, ...change }));
+            }}
+          />
         </div>
         <div className="grid gap-4">
           <Card>
@@ -314,15 +305,42 @@ function FulfillForm({
                   <dt className="text-muted-foreground">{t('fulfill.summaryFrom')}</dt>
                   <dd>{place?.name ?? ''}</dd>
                 </div>
+                {quote && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">
+                      {t('fulfill.summaryLabel', { carrier: quote.appName })}
+                    </dt>
+                    <dd className="tabular-nums">
+                      {formatOrderMoney(locale, quote.amount, quote.currency)}
+                    </dd>
+                  </div>
+                )}
               </dl>
               <Button
-                disabled={Boolean(blocked) || !place || count === 0 || short || fulfil.isPending}
+                disabled={
+                  Boolean(blocked) ||
+                  !place ||
+                  count === 0 ||
+                  short ||
+                  fulfil.isPending ||
+                  (method.choice !== 'manual' && (!quote || weightGrams === null))
+                }
                 onClick={() => {
                   fulfil.mutate();
                 }}
               >
                 <Icon name="truck" size={16} />
-                {t('fulfill.submit')}
+                {t(quote ? 'fulfill.submitLabel' : 'fulfill.submit')}
+              </Button>
+              <Button asChild variant="outline">
+                <Link
+                  to="/s/$storeId/orders/$orderId/packing-slip"
+                  params={{ storeId, orderId: order.id }}
+                  target="_blank"
+                >
+                  <Icon name="file" size={16} />
+                  {t('fulfill.packingSlip')}
+                </Link>
               </Button>
             </CardContent>
           </Card>

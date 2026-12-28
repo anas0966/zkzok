@@ -20,6 +20,37 @@ type FakeZone = ReturnType<typeof parseShippingZoneInput> & {
 export const fakeShipping = {
   zones: [] as FakeZone[],
   saves: [] as Record<string, unknown>[],
+  /** The store's boxes (P5-08). */
+  packages: [] as {
+    id: string;
+    name: string;
+    lengthCm: number;
+    widthCm: number;
+    heightCm: number;
+    weightGrams: number;
+    isDefault: boolean;
+  }[],
+  /** What the connected carriers ask for a label (57); none without a shipping app. */
+  labelQuotes: [] as {
+    appId: string;
+    appName: string;
+    service: string;
+    serviceName: string;
+    amount: number;
+    currency: string;
+    minDays: number | null;
+    maxDays: number | null;
+  }[],
+  /** The parcels the quotes were asked for. */
+  quoteRequests: [] as Record<string, unknown>[],
+  /** The shipping apps connected to the store, with their services. */
+  carriers: [] as {
+    appId: string;
+    appName: string;
+    mode: 'test' | 'live';
+    status: string;
+    services: { code: string; name: string }[];
+  }[],
 };
 
 /** The next id the fake hands out. */
@@ -42,6 +73,10 @@ function createFakeShippingId(kind: string): string {
 export function resetFakeShipping(): void {
   fakeShipping.zones = [];
   fakeShipping.saves = [];
+  fakeShipping.packages = [];
+  fakeShipping.carriers = [];
+  fakeShipping.labelQuotes = [];
+  fakeShipping.quoteRequests = [];
 }
 
 /**
@@ -103,6 +138,37 @@ export function answerShippingGraphql(
     return buildGraphqlReply({
       updateShippingZoneCod: fakeShipping.zones.find((zone) => zone.id === zoneId),
     });
+  }
+  if (query.includes('query StoreShippingPackages')) {
+    return buildGraphqlReply({ storeShippingPackages: fakeShipping.packages });
+  }
+  if (query.includes('query OrderLabelQuotes')) {
+    fakeShipping.quoteRequests.push(variables);
+    return buildGraphqlReply({
+      orderLabelQuotes: { codAmount: null, quotes: fakeShipping.labelQuotes },
+    });
+  }
+  if (query.includes('query StoreCarriers')) {
+    return buildGraphqlReply({ storeCarriers: fakeShipping.carriers });
+  }
+  if (query.includes('mutation SaveShippingPackage')) {
+    const input = variables['input'] as Omit<(typeof fakeShipping.packages)[number], 'id'>;
+    const packageId = (variables['packageId'] as string | null | undefined) ?? null;
+    const isDefault = input.isDefault || fakeShipping.packages.length === 0;
+    const saved = { ...input, id: packageId ?? createFakeShippingId('package'), isDefault };
+    fakeShipping.packages = [
+      ...fakeShipping.packages
+        .filter((box) => box.id !== saved.id)
+        .map((box) => (isDefault ? { ...box, isDefault: false } : box)),
+      saved,
+    ];
+    return buildGraphqlReply({ saveShippingPackage: saved });
+  }
+  if (query.includes('mutation DeleteShippingPackage')) {
+    fakeShipping.packages = fakeShipping.packages.filter(
+      (box) => box.id !== variables['packageId'],
+    );
+    return buildGraphqlReply({ deleteShippingPackage: variables['packageId'] });
   }
   if (query.includes('mutation DeleteShippingZone')) {
     fakeShipping.zones = fakeShipping.zones.filter((zone) => zone.id !== zoneId);

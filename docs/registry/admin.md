@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-559 functions · calls into: catalog, i18n, identity, orders, permissions, stores, ui
+582 functions · calls into: catalog, i18n, identity, orders, permissions, stores, ui
 
 ### `AbandonedCheckoutsPage`
 
@@ -66,7 +66,7 @@ The account switcher (top of the sidebar): the current account and its store cou
 AccountSwitcher(): React.JSX.Element | null
 ```
 
-- **File:** `apps/admin/src/shell.tsx:63`
+- **File:** `apps/admin/src/shell.tsx:64`
 - **Returns:** The switcher.
 - **Calls:** [`admin.chooseCurrentAccount`](admin.md#choosecurrentaccount), [`admin.useAccountStores`](admin.md#useaccountstores), [`admin.useCurrentAccount`](admin.md#usecurrentaccount), [`i18n.useI18n`](i18n.md#usei18n), [`ui.readInitials`](ui.md#readinitials)
 - **Called by:** —
@@ -168,7 +168,7 @@ The page frame: sidebar with the current page marked, a header with the API stat
 AdminShell(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:395`
+- **File:** `apps/admin/src/shell.tsx:396`
 - **Returns:** The shell around the current route.
 - **Calls:** [`admin.useAccountStores`](admin.md#useaccountstores), [`admin.useColorThemeChoice`](admin.md#usecolorthemechoice), [`i18n.useI18n`](i18n.md#usei18n), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —
@@ -197,11 +197,29 @@ Shows whether the API answers: checking, connected or unavailable.
 ApiStatusBadge(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shell.tsx:197`
+- **File:** `apps/admin/src/shell.tsx:198`
 - **Returns:** The status badge.
 - **Calls:** [`admin.fetchApiHealth`](admin.md#fetchapihealth), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 - **See:** `fetchApiHealth` — the check.
+
+### `AppConnectScreen`
+
+The connect screen of an installed payment or shipping app (25b).
+
+```ts
+AppConnectScreen({ storeId, currency, listing, canEdit, }: { readonly storeId: string; readonly currency: string; readonly listing: AppListingRecord; readonly canEdit: boolean; }): React.JSX.Element | null
+```
+
+- **File:** `apps/admin/src/payment-app-connect.tsx:114`
+- **Param `props`:** The store, the app and whether the member may change it.
+- **Param `props.storeId`:** The store.
+- **Param `props.currency`:** The store's currency.
+- **Param `props.listing`:** The app.
+- **Param `props.canEdit`:** Whether the member has settings: edit.
+- **Returns:** The screen.
+- **Calls:** [`admin.buildAppConnectionsQueryKey`](admin.md#buildappconnectionsquerykey), [`admin.readPaymentConnectionState`](admin.md#readpaymentconnectionstate), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestAppSetup`](admin.md#requestappsetup), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
 
 ### `AppIcon`
 
@@ -377,7 +395,21 @@ buildAppConnectionsQueryKey(storeId: string, category: AppConnectionCategoryValu
 - **Param `category`:** Payments or shipping.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** [`admin.PaymentAppConnectScreen`](admin.md#paymentappconnectscreen)
+- **Called by:** [`admin.AppConnectScreen`](admin.md#appconnectscreen)
+
+### `buildCodRemittancesQueryKey`
+
+The query key of the couriers' cash on delivery.
+
+```ts
+buildCodRemittancesQueryKey(storeId: string): unknown[]
+```
+
+- **File:** `apps/admin/src/payouts-api.ts:106`
+- **Param `storeId`:** The store.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`admin.useCodRemittances`](admin.md#usecodremittances)
 
 ### `buildCollectionListQuery`
 
@@ -578,6 +610,22 @@ buildOnlineStoreQueryKey(storeId: string, ...parts: readonly unknown[]): unknown
 - **Calls:** —
 - **Called by:** [`admin.buildContentPageQueryKey`](admin.md#buildcontentpagequerykey), [`admin.buildMenuQueryKey`](admin.md#buildmenuquerykey), [`admin.buildPreferencesQueryKey`](admin.md#buildpreferencesquerykey), [`admin.buildRedirectQueryKey`](admin.md#buildredirectquerykey), [`admin.useOnlineStoreAccess`](admin.md#useonlinestoreaccess)
 
+### `buildOrderLabelQuotesQueryKey`
+
+The query key of a shipment's label quotes.
+
+```ts
+buildOrderLabelQuotesQueryKey(storeId: string, orderId: string, parcel: LabelQuoteParcel): unknown[]
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:273`
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Param `parcel`:** The location, box and weight.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`admin.useOrderLabelQuotes`](admin.md#useorderlabelquotes)
+
 ### `buildOrderListInput`
 
 The list query's input for the address's parameters: what the page and the early read both send, so the early answer matches the page's request exactly (P5-01).
@@ -727,6 +775,20 @@ buildSalesSettingsQueryKey(storeId: string, part: 'payments' | 'checkout'): unkn
 - **Calls:** —
 - **Called by:** [`admin.BankDetailsDialog`](admin.md#bankdetailsdialog)
 
+### `buildShippingPackagesQueryKey`
+
+The query key of a store's boxes.
+
+```ts
+buildShippingPackagesQueryKey(storeId: string): unknown[]
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:172`
+- **Param `storeId`:** The store.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`admin.ShipmentMethodCard`](admin.md#shipmentmethodcard), [`admin.ShippingPackagesCard`](admin.md#shippingpackagescard)
+
 ### `buildShippingZonesQueryKey`
 
 The query key of a store's shipping zones.
@@ -735,7 +797,7 @@ The query key of a store's shipping zones.
 buildShippingZonesQueryKey(storeId: string): unknown[]
 ```
 
-- **File:** `apps/admin/src/shipping-api.ts:58`
+- **File:** `apps/admin/src/shipping-api.ts:62`
 - **Param `storeId`:** The store.
 - **Returns:** The key.
 - **Calls:** —
@@ -771,7 +833,21 @@ buildStoreAppsQueryKey(storeId: string): unknown[]
 - **Param `storeId`:** The store.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`admin.ShippingCarriersCard`](admin.md#shippingcarrierscard)
+
+### `buildStoreCarriersQueryKey`
+
+The query key of the store's connected carriers.
+
+```ts
+buildStoreCarriersQueryKey(storeId: string): unknown[]
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:224`
+- **Param `storeId`:** The store.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`admin.ShippingCarriersCard`](admin.md#shippingcarrierscard), [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog)
 
 ### `buildStoreOrderQueryKey`
 
@@ -781,7 +857,7 @@ The query key of one order.
 buildStoreOrderQueryKey(storeId: string, orderId: string): unknown[]
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:88`
+- **File:** `apps/admin/src/orders-api.ts:90`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The key.
@@ -796,7 +872,7 @@ The query key of the store's payouts reads.
 buildStorePayoutsQueryKey(storeId: string): unknown[]
 ```
 
-- **File:** `apps/admin/src/payouts-api.ts:48`
+- **File:** `apps/admin/src/payouts-api.ts:49`
 - **Param `storeId`:** The store.
 - **Returns:** The key.
 - **Calls:** —
@@ -840,7 +916,7 @@ The query key of the bank transfers waiting.
 buildUnpaidTransfersQueryKey(storeId: string): unknown[]
 ```
 
-- **File:** `apps/admin/src/payouts-api.ts:69`
+- **File:** `apps/admin/src/payouts-api.ts:70`
 - **Param `storeId`:** The store.
 - **Returns:** The key.
 - **Calls:** —
@@ -946,7 +1022,7 @@ Sums up a zone's delivery days for screen 42's second card: the fastest rate's f
 calculateZoneDeliveryDays(rates: readonly Pick<ShippingRateRecord, 'minDays' | 'maxDays'>[]): { readonly min: number; readonly max: number } | null
 ```
 
-- **File:** `apps/admin/src/shipping-form.ts:212`
+- **File:** `apps/admin/src/shipping-form.ts:235`
 - **Param `rates`:** The zone's rates.
 - **Returns:** The range, or `null` when no rate gives days.
 - **Calls:** —
@@ -1047,7 +1123,7 @@ Picks the store `/` opens: the saved current store while it is open (not archive
 chooseStoreHomeId(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null
 ```
 
-- **File:** `apps/admin/src/router.tsx:380`
+- **File:** `apps/admin/src/router.tsx:384`
 - **Param `stores`:** The person's stores.
 - **Param `savedId`:** The saved current store, if any.
 - **Returns:** The store's id, or `null` when no store is open (the hub, `/stores`, then).
@@ -1082,6 +1158,22 @@ CodeInput({ value, onChange, length = 6 }: CodeInputProps): React.JSX.Element
 - **Param `props`:** Value, change handler and expected length.
 - **Returns:** The input.
 - **Calls:** —
+- **Called by:** —
+
+### `CodRemittancesPanel`
+
+The cash-on-delivery tab: each shipment, its order, courier and tracking number, the cash, when it was delivered, and remitted (with the batch) or still with the courier.
+
+```ts
+CodRemittancesPanel({ storeId, remittances, }: { readonly storeId: string; readonly remittances: CodRemittanceRecord | undefined; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/cod-remittances.tsx:73`
+- **Param `props`:** The store and its couriers' cash.
+- **Param `props.storeId`:** The store, for the orders' links.
+- **Param `props.remittances`:** The couriers' cash, if read.
+- **Returns:** The panel.
+- **Calls:** [`admin.formatOrderMoney`](admin.md#formatordermoney), [`i18n.formatDate`](i18n.md#formatdate), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `CollectionEditorPage`
@@ -1474,7 +1566,7 @@ Turns a saved rate into the editor's form, or makes a new one.
 convertShippingRateToForm(rate: ShippingRateRecord | null, currency: StoreCurrency, name = ''): ShippingRateForm
 ```
 
-- **File:** `apps/admin/src/shipping-form.ts:75`
+- **File:** `apps/admin/src/shipping-form.ts:81`
 - **Param `rate`:** The rate, or `null` for a new one.
 - **Param `currency`:** The store's currency.
 - **Param `name`:** A new rate's name.
@@ -1490,7 +1582,7 @@ Checks the editor's form and turns it into what the API saves. What the server c
 convertShippingZoneFormToInput(form: ShippingZoneForm, currency: StoreCurrency): { readonly input: ShippingZoneInput } | { readonly errors: ShippingFormErrors }
 ```
 
-- **File:** `apps/admin/src/shipping-form.ts:143`
+- **File:** `apps/admin/src/shipping-form.ts:153`
 - **Param `form`:** The form.
 - **Param `currency`:** The store's currency.
 - **Returns:** The input, or the refused fields.
@@ -1506,7 +1598,7 @@ Turns a saved zone into the editor's form, or makes a new one with one rate.
 convertShippingZoneToForm(zone: ShippingZoneRecord | null, currency: StoreCurrency, rateName: string): ShippingZoneForm
 ```
 
-- **File:** `apps/admin/src/shipping-form.ts:103`
+- **File:** `apps/admin/src/shipping-form.ts:113`
 - **Param `zone`:** The zone, or `null` for a new one.
 - **Param `currency`:** The store's currency.
 - **Param `rateName`:** A new zone's first rate name ("Standard").
@@ -1586,7 +1678,7 @@ Creates the admin router: guest screens, the signed-in shell and its sections.
 createAdminRouter(queryClient: QueryClient, history?: RouterHistory): AdminRouter
 ```
 
-- **File:** `apps/admin/src/router.tsx:730`
+- **File:** `apps/admin/src/router.tsx:736`
 - **Param `queryClient`:** The app's query client, used by the session guards.
 - **Param `history`:** Browser history by default; memory history in tests.
 - **Returns:** The router.
@@ -1909,6 +2001,21 @@ deleteStoreRedirects(storeId: string, ids: readonly string[]): Promise<number>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `describeCodWaiting`
+
+Describes the cash still with the couriers for the summary card ("JOD 52.000 · USD 10.00").
+
+```ts
+describeCodWaiting(locale: Parameters<typeof formatOrderMoney>[0], remittances: CodRemittanceRecord | undefined): string | null
+```
+
+- **File:** `apps/admin/src/cod-remittances.tsx:54`
+- **Param `locale`:** The admin's language.
+- **Param `remittances`:** The couriers' cash, if read.
+- **Returns:** The figure, or `null` when nothing waits.
+- **Calls:** [`admin.formatOrderMoney`](admin.md#formatordermoney)
+- **Called by:** —
+
 ### `describeCollectionRules`
 
 Describes a collection's conditions, or when it becomes visible (a manual collection).
@@ -1934,13 +2041,28 @@ Names a part's items: "title × units", one after another.
 describeOrderPartItems(order: StoreOrderRecord, lines: readonly { readonly orderLineId: string; readonly quantity: number }[], locale: string): string
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:107`
+- **File:** `apps/admin/src/order-parts.tsx:108`
 - **Param `order`:** The order, for its lines' titles.
 - **Param `lines`:** The part's lines.
 - **Param `locale`:** The language, for the separator.
 - **Returns:** The text.
 - **Calls:** —
 - **Called by:** [`admin.OrderReturnsCard`](admin.md#orderreturnscard), [`admin.OrderShipmentsCard`](admin.md#ordershipmentscard)
+
+### `describePackageSize`
+
+Describes a box's size and own weight ("35 × 45 × 2 cm · 0.05 kg").
+
+```ts
+describePackageSize(t: ReturnType<typeof useI18n<SalesCatalog>>['t'], box: Pick<ShippingPackageRecord, 'lengthCm' | 'widthCm' | 'heightCm' | 'weightGrams'>): string
+```
+
+- **File:** `apps/admin/src/shipping-carriers.tsx:67`
+- **Param `t`:** The messages.
+- **Param `box`:** The box.
+- **Returns:** The text.
+- **Calls:** —
+- **Called by:** [`admin.ShippingPackagesCard`](admin.md#shippingpackagescard)
 
 ### `describeProductStatus`
 
@@ -1965,7 +2087,7 @@ Describes a rate's condition: the governorates it is limited to and the order's 
 describeRateCondition(t: Translate, locale: SupportedLocale, rate: Pick<ShippingRateRecord, 'regions' | 'minSubtotal' | 'maxSubtotal'>, currency: StoreCurrency): string
 ```
 
-- **File:** `apps/admin/src/shipping-page.tsx:130`
+- **File:** `apps/admin/src/shipping-page.tsx:131`
 - **Param `t`:** The messages.
 - **Param `locale`:** The admin's language.
 - **Param `rate`:** The rate.
@@ -1982,7 +2104,7 @@ Describes a rate's name with its delivery days ("Standard · 2–3 days", "Expre
 describeRateName(t: Translate, rate: Pick<ShippingRateRecord, 'name' | 'minDays' | 'maxDays'>): string
 ```
 
-- **File:** `apps/admin/src/shipping-page.tsx:109`
+- **File:** `apps/admin/src/shipping-page.tsx:110`
 - **Param `t`:** The messages.
 - **Param `rate`:** The rate.
 - **Returns:** The text.
@@ -2062,7 +2184,7 @@ Describes where a zone ships: every other country; a country with all or some of
 describeZoneDestinations(t: Translate, locale: SupportedLocale, zone: Pick<ShippingZoneRecord, 'countries' | 'regions' | 'restOfWorld'>): string
 ```
 
-- **File:** `apps/admin/src/shipping-page.tsx:74`
+- **File:** `apps/admin/src/shipping-page.tsx:75`
 - **Param `t`:** The messages.
 - **Param `locale`:** The admin's language.
 - **Param `zone`:** The zone.
@@ -2668,6 +2790,21 @@ FilterSelect({ label, value, onChange, options, className = 'w-44', }: FilterSel
 - **Calls:** —
 - **Called by:** —
 
+### `findChosenLabelQuote`
+
+Finds the quote the method picked.
+
+```ts
+findChosenLabelQuote(method: ShipmentMethod, quotes: OrderLabelQuotesRecord | undefined): OrderLabelQuotesRecord['quotes'][number] | null
+```
+
+- **File:** `apps/admin/src/fulfill-shipping.tsx:87`
+- **Param `method`:** The method.
+- **Param `quotes`:** The carriers' quotes.
+- **Returns:** The quote, or `null` for a shipment typed by hand.
+- **Calls:** —
+- **Called by:** —
+
 ### `findFormField`
 
 Finds which form field a server refusal names, so it shows where the server would. With options, the server's single-variant fields map to the shared cards.
@@ -2829,7 +2966,7 @@ formatOrderMoney(locale: SupportedLocale, amount: number, currency: string): str
 - **Param `currency`:** The order's currency, as the API gives it.
 - **Returns:** The amount ("JOD 49.000").
 - **Calls:** [`stores.formatMinorAmount`](stores.md#formatminoramount)
-- **Called by:** [`admin.OrderReturnsCard`](admin.md#orderreturnscard), [`admin.RefundDialog`](admin.md#refunddialog), [`admin.describeRefundToast`](admin.md#describerefundtoast)
+- **Called by:** [`admin.CodRemittancesPanel`](admin.md#codremittancespanel), [`admin.OrderReturnsCard`](admin.md#orderreturnscard), [`admin.RefundDialog`](admin.md#refunddialog), [`admin.ShipmentMethodCard`](admin.md#shipmentmethodcard), [`admin.describeCodWaiting`](admin.md#describecodwaiting), [`admin.describeRefundToast`](admin.md#describerefundtoast)
 
 ### `formatOrderTime`
 
@@ -2854,7 +2991,7 @@ Formats an amount in a currency's minor unit, whatever the currency (providers m
 formatProviderAmount(locale: SupportedLocale, amount: number, currency: string): string
 ```
 
-- **File:** `apps/admin/src/payouts-page.tsx:87`
+- **File:** `apps/admin/src/payouts-page.tsx:89`
 - **Param `locale`:** The admin's language.
 - **Param `amount`:** In minor units.
 - **Param `currency`:** The ISO currency.
@@ -2946,7 +3083,7 @@ Screen 57 with the orders' messages.
 FulfillPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/fulfill-page.tsx:46`
+- **File:** `apps/admin/src/fulfill-page.tsx:41`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -2989,7 +3126,7 @@ The installed apps (108).
 InstalledAppsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/apps-page.tsx:532`
+- **File:** `apps/admin/src/apps-page.tsx:518`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -3116,7 +3253,7 @@ Units of a line to take: a number field with "of N" beside it.
 LineUnitsField({ label, value, max, onChange, }: { readonly label: string; readonly value: number; readonly max: number; readonly onChange: (units: number) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:65`
+- **File:** `apps/admin/src/order-parts.tsx:66`
 - **Param `props`:** The field's name, value, most allowed and change handler.
 - **Param `props.label`:** Names the field for assistive technology.
 - **Param `props.value`:** The units.
@@ -3165,9 +3302,23 @@ Lists the disputes still open (a response due, or under review), the nearest dea
 listOpenDisputes(apps: readonly PaymentAppPayoutsRecord[]): AppDispute[]
 ```
 
-- **File:** `apps/admin/src/payouts-page.tsx:117`
+- **File:** `apps/admin/src/payouts-page.tsx:119`
 - **Param `apps`:** The connected apps.
 - **Returns:** The open disputes with their app.
+- **Calls:** —
+- **Called by:** —
+
+### `listPackingSlipLines`
+
+The lines a slip lists: those with units still to ship, or every line once all have shipped (a slip printed again for a shipment already sent).
+
+```ts
+listPackingSlipLines(order: Pick<StoreOrderRecord, 'lines'>): { readonly line: StoreOrderRecord['lines'][number]; readonly quantity: number }[]
+```
+
+- **File:** `apps/admin/src/packing-slip-page.tsx:39`
+- **Param `order`:** The order.
+- **Returns:** Each line with the units the slip shows.
 - **Calls:** —
 - **Called by:** —
 
@@ -3788,7 +3939,7 @@ An address: name, company, street, place and country (an order's, or a customer'
 OrderAddressBlock({ address, }: { readonly address: ShownAddress; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:322`
+- **File:** `apps/admin/src/order-parts.tsx:392`
 - **Param `props`:** The address.
 - **Param `props.address`:** The address.
 - **Returns:** The address.
@@ -3807,6 +3958,22 @@ OrderBadges({ order, }: { readonly order: Pick<OrderListRow, 'paymentStatus' | '
 - **Param `props`:** The order.
 - **Param `props.order`:** Its payment status and status.
 - **Returns:** The badges.
+- **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `OrderLoadState`
+
+An order's page while it loads, or when it cannot be read: skeleton cards, "not found" for an order of another store or none, or the error with a retry (17, 57, the packing slip).
+
+```ts
+OrderLoadState({ error, cards, }: { readonly error: unknown; readonly cards: number; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/order-parts.tsx:597`
+- **Param `props`:** The read's error and the cards to sketch.
+- **Param `props.error`:** The order's (or its page's) read error, if any.
+- **Param `props.cards`:** How many skeleton cards.
+- **Returns:** The state.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
@@ -3831,7 +3998,7 @@ The returns and refunds card: each return (to its page) and each refund, a refun
 OrderReturnsCard({ order, storeId, canRefund, pending, onRefundStep, }: { readonly order: StoreOrderRecord; readonly storeId: string; readonly canRefund: boolean; readonly pending: boolean; readonly onRefundStep: (step: OrderPartStep, refundId: string) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:212`
+- **File:** `apps/admin/src/order-parts.tsx:282`
 - **Param `props`:** The order, the store, and the refund answer.
 - **Param `props.order`:** The order's returns and refunds.
 - **Param `props.storeId`:** The store, for the returns' links.
@@ -3844,13 +4011,13 @@ OrderReturnsCard({ order, storeId, canRefund, pending, onRefundStep, }: { readon
 
 ### `OrderShipmentsCard`
 
-The shipments card (17 after P4-07): each shipment's location, items, carrier and tracking number, and "Mark delivered" until it is.
+The shipments card (17 after P4-07): each shipment's location, items, carrier and tracking number, and "Mark delivered" until it is; a label's tracking status, tracking page and label, and the cash the courier collects with whether it was remitted (P5-08).
 
 ```ts
 OrderShipmentsCard({ order, locationNames, canEdit, pending, onDelivered, }: { readonly order: StoreOrderRecord; readonly locationNames: ReadonlyMap<string, string>; readonly canEdit: boolean; readonly pending: boolean; readonly onDelivered: (fulfillmentId: string) => void; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:132`
+- **File:** `apps/admin/src/order-parts.tsx:134`
 - **Param `props`:** The order, the locations' names, and the delivery action.
 - **Param `props.order`:** The order's shipments.
 - **Param `props.locationNames`:** Each location's name by id.
@@ -3886,6 +4053,19 @@ OrganizationCard({ form, onChange, readOnly, suggestions, }: CardProps & { reado
 - **Param `props`:** The form, suggestions and handlers.
 - **Returns:** The card.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `PackingSlipPage`
+
+The packing slip with the orders' messages.
+
+```ts
+PackingSlipPage(): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/packing-slip-page.tsx:24`
+- **Returns:** The page.
+- **Calls:** —
 - **Called by:** —
 
 ### `parseGraphql`
@@ -4006,24 +4186,6 @@ PaymentAppCards({ storeId, currency, }: { readonly storeId: string; readonly cur
 - **Calls:** —
 - **Called by:** —
 
-### `PaymentAppConnectScreen`
-
-The connect screen of an installed payment app (25b).
-
-```ts
-PaymentAppConnectScreen({ storeId, currency, listing, canEdit, }: { readonly storeId: string; readonly currency: string; readonly listing: AppListingRecord; readonly canEdit: boolean; }): React.JSX.Element | null
-```
-
-- **File:** `apps/admin/src/payment-app-connect.tsx:106`
-- **Param `props`:** The store, the app and whether the member may change it.
-- **Param `props.storeId`:** The store.
-- **Param `props.currency`:** The store's currency.
-- **Param `props.listing`:** The app.
-- **Param `props.canEdit`:** Whether the member has settings: edit.
-- **Returns:** The screen.
-- **Calls:** [`admin.buildAppConnectionsQueryKey`](admin.md#buildappconnectionsquerykey), [`admin.readPaymentConnectionState`](admin.md#readpaymentconnectionstate), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestAppSetup`](admin.md#requestappsetup), [`i18n.useI18n`](i18n.md#usei18n)
-- **Called by:** —
-
 ### `PaymentsPage`
 
 Screen 40 with its messages.
@@ -4045,7 +4207,7 @@ The payouts page (70).
 PayoutsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/payouts-page.tsx:128`
+- **File:** `apps/admin/src/payouts-page.tsx:130`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -4628,11 +4790,11 @@ Reads the connection's state for its badge and the 40 card: connected, refused a
 readPaymentConnectionState(connection: AppConnectionRecord | undefined): 'connected' | 'error' | 'notConnected'
 ```
 
-- **File:** `apps/admin/src/payment-app-connect.tsx:89`
+- **File:** `apps/admin/src/payment-app-connect.tsx:97`
 - **Param `connection`:** The connection, if any.
 - **Returns:** The state.
 - **Calls:** —
-- **Called by:** [`admin.PaymentAppConnectScreen`](admin.md#paymentappconnectscreen)
+- **Called by:** [`admin.AppConnectScreen`](admin.md#appconnectscreen)
 
 ### `readProductListSearch`
 
@@ -4752,6 +4914,20 @@ readSettingsValue(form: ThemeSettingsForm, path: readonly SettingsPathStep[]): u
 - **Calls:** —
 - **Called by:** [`admin.listThemeValues`](admin.md#listthemevalues), [`admin.readLocalizedText`](admin.md#readlocalizedtext)
 
+### `readShipmentWeight`
+
+Reads the typed weight when it is one a label can be asked for.
+
+```ts
+readShipmentWeight(method: ShipmentMethod): number | null
+```
+
+- **File:** `apps/admin/src/fulfill-shipping.tsx:70`
+- **Param `method`:** The method.
+- **Returns:** The grams, or `null`.
+- **Calls:** —
+- **Called by:** [`admin.ShipmentMethodCard`](admin.md#shipmentmethodcard), [`admin.useOrderLabelQuotes`](admin.md#useorderlabelquotes)
+
 ### `readSignInSearch`
 
 Reads the sign-in parameters.
@@ -4844,7 +5020,7 @@ Reads units typed in a field: a whole number from 0 to the most allowed.
 readUnitsInput(text: string, max: number): number
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:50`
+- **File:** `apps/admin/src/order-parts.tsx:51`
 - **Param `text`:** What was typed.
 - **Param `max`:** The most allowed.
 - **Returns:** The units.
@@ -5054,7 +5230,7 @@ requestAppConnections(storeId: string, category: AppConnectionCategoryValue): Pr
 - **Param `category`:** Payments or shipping.
 - **Returns:** Each connected app.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.PaymentAppConnectScreen`](admin.md#paymentappconnectscreen)
+- **Called by:** [`admin.AppConnectScreen`](admin.md#appconnectscreen)
 
 ### `requestAppSetup`
 
@@ -5069,7 +5245,7 @@ requestAppSetup(storeId: string, appId: string): Promise<AppSetupRecord | null>
 - **Param `appId`:** The app.
 - **Returns:** Its fields and currencies, or `null` when the API has no connector for it.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.PaymentAppConnectScreen`](admin.md#paymentappconnectscreen)
+- **Called by:** [`admin.AppConnectScreen`](admin.md#appconnectscreen)
 
 ### `requestCartRecoverySummary`
 
@@ -5098,6 +5274,20 @@ requestCheckoutSettings(storeId: string): Promise<CheckoutSettingsRecord>
 - **Returns:** The settings.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `requestCodRemittances`
+
+Reads the cash the couriers collected and what they have paid over (70, payouts: view).
+
+```ts
+requestCodRemittances(storeId: string): Promise<CodRemittanceRecord>
+```
+
+- **File:** `apps/admin/src/payouts-api.ts:116`
+- **Param `storeId`:** The store.
+- **Returns:** The totals waiting per currency, and the shipments, newest first.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.useCodRemittances`](admin.md#usecodremittances)
 
 ### `requestContentPage`
 
@@ -5174,7 +5364,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestAppSetup`](admin.md#requestappsetup), [`admin.requestCartRecoverySummary`](admin.md#requestcartrecoverysummary), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestFulfillmentLocations`](admin.md#requestfulfillmentlocations), [`admin.requestIdentityCheck`](admin.md#requestidentitycheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestOwnerRemoval`](admin.md#requestownerremoval), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestShippingZones`](admin.md#requestshippingzones), [`admin.requestStoreAlertPreferences`](admin.md#requeststorealertpreferences), [`admin.requestStoreApps`](admin.md#requeststoreapps), [`admin.requestStoreCartCheckouts`](admin.md#requeststorecartcheckouts), [`admin.requestStoreCartRecovery`](admin.md#requeststorecartrecovery), [`admin.requestStoreCustomer`](admin.md#requeststorecustomer), [`admin.requestStoreCustomers`](admin.md#requeststorecustomers), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStoreMessagePreview`](admin.md#requeststoremessagepreview), [`admin.requestStoreMessageSettings`](admin.md#requeststoremessagesettings), [`admin.requestStoreOrder`](admin.md#requeststoreorder), [`admin.requestStoreOrderUsage`](admin.md#requeststoreorderusage), [`admin.requestStoreOrders`](admin.md#requeststoreorders), [`admin.requestStorePayouts`](admin.md#requeststorepayouts), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestStoreReturn`](admin.md#requeststorereturn), [`admin.requestStoreReturns`](admin.md#requeststorereturns), [`admin.requestStoreTaxes`](admin.md#requeststoretaxes), [`admin.requestStoreVerification`](admin.md#requeststoreverification), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.requestUnpaidTransfers`](admin.md#requestunpaidtransfers), [`admin.requestVerificationSubmission`](admin.md#requestverificationsubmission), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitAppAccessApproval`](admin.md#submitappaccessapproval), [`admin.submitAppConnection`](admin.md#submitappconnection), [`admin.submitAppConnectionCheck`](admin.md#submitappconnectioncheck), [`admin.submitAppDisconnect`](admin.md#submitappdisconnect), [`admin.submitAppInstall`](admin.md#submitappinstall), [`admin.submitAppUninstall`](admin.md#submitappuninstall), [`admin.submitCartReminder`](admin.md#submitcartreminder), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitCustomerAddress`](admin.md#submitcustomeraddress), [`admin.submitCustomerAddressDeletion`](admin.md#submitcustomeraddressdeletion), [`admin.submitCustomerDetails`](admin.md#submitcustomerdetails), [`admin.submitCustomerNote`](admin.md#submitcustomernote), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitFulfillmentDelivered`](admin.md#submitfulfillmentdelivered), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitNewCustomer`](admin.md#submitnewcustomer), [`admin.submitOrderCancellation`](admin.md#submitordercancellation), [`admin.submitOrderConfirmation`](admin.md#submitorderconfirmation), [`admin.submitOrderFulfillment`](admin.md#submitorderfulfillment), [`admin.submitOrderNote`](admin.md#submitordernote), [`admin.submitOrderPartStep`](admin.md#submitorderpartstep), [`admin.submitOrderPayment`](admin.md#submitorderpayment), [`admin.submitOrderRefund`](admin.md#submitorderrefund), [`admin.submitOrderReturn`](admin.md#submitorderreturn), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitReturnReceipt`](admin.md#submitreturnreceipt), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`admin.submitShippingZoneCod`](admin.md#submitshippingzonecod), [`admin.submitShippingZoneDeletion`](admin.md#submitshippingzonedeletion), [`admin.submitStoreAlertPreference`](admin.md#submitstorealertpreference), [`admin.submitStoreCartRecovery`](admin.md#submitstorecartrecovery), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitStoreMessageSetting`](admin.md#submitstoremessagesetting), [`admin.submitTaxRegion`](admin.md#submittaxregion), [`admin.submitTaxRegionDeletion`](admin.md#submittaxregiondeletion), [`admin.submitTaxSettings`](admin.md#submittaxsettings), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.submitVerificationBusiness`](admin.md#submitverificationbusiness), [`admin.submitVerificationDocument`](admin.md#submitverificationdocument), [`admin.submitVerificationOwner`](admin.md#submitverificationowner), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestAppSetup`](admin.md#requestappsetup), [`admin.requestCartRecoverySummary`](admin.md#requestcartrecoverysummary), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestCodRemittances`](admin.md#requestcodremittances), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestFulfillmentLocations`](admin.md#requestfulfillmentlocations), [`admin.requestIdentityCheck`](admin.md#requestidentitycheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestOrderLabelQuotes`](admin.md#requestorderlabelquotes), [`admin.requestOwnerRemoval`](admin.md#requestownerremoval), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestShippingPackages`](admin.md#requestshippingpackages), [`admin.requestShippingZones`](admin.md#requestshippingzones), [`admin.requestStoreAlertPreferences`](admin.md#requeststorealertpreferences), [`admin.requestStoreApps`](admin.md#requeststoreapps), [`admin.requestStoreCarriers`](admin.md#requeststorecarriers), [`admin.requestStoreCartCheckouts`](admin.md#requeststorecartcheckouts), [`admin.requestStoreCartRecovery`](admin.md#requeststorecartrecovery), [`admin.requestStoreCustomer`](admin.md#requeststorecustomer), [`admin.requestStoreCustomers`](admin.md#requeststorecustomers), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStoreMessagePreview`](admin.md#requeststoremessagepreview), [`admin.requestStoreMessageSettings`](admin.md#requeststoremessagesettings), [`admin.requestStoreOrder`](admin.md#requeststoreorder), [`admin.requestStoreOrderUsage`](admin.md#requeststoreorderusage), [`admin.requestStoreOrders`](admin.md#requeststoreorders), [`admin.requestStorePayouts`](admin.md#requeststorepayouts), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestStoreReturn`](admin.md#requeststorereturn), [`admin.requestStoreReturns`](admin.md#requeststorereturns), [`admin.requestStoreTaxes`](admin.md#requeststoretaxes), [`admin.requestStoreVerification`](admin.md#requeststoreverification), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.requestUnpaidTransfers`](admin.md#requestunpaidtransfers), [`admin.requestVerificationSubmission`](admin.md#requestverificationsubmission), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitAppAccessApproval`](admin.md#submitappaccessapproval), [`admin.submitAppConnection`](admin.md#submitappconnection), [`admin.submitAppConnectionCheck`](admin.md#submitappconnectioncheck), [`admin.submitAppDisconnect`](admin.md#submitappdisconnect), [`admin.submitAppInstall`](admin.md#submitappinstall), [`admin.submitAppUninstall`](admin.md#submitappuninstall), [`admin.submitCartReminder`](admin.md#submitcartreminder), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitCustomerAddress`](admin.md#submitcustomeraddress), [`admin.submitCustomerAddressDeletion`](admin.md#submitcustomeraddressdeletion), [`admin.submitCustomerDetails`](admin.md#submitcustomerdetails), [`admin.submitCustomerNote`](admin.md#submitcustomernote), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitFulfillmentDelivered`](admin.md#submitfulfillmentdelivered), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitNewCustomer`](admin.md#submitnewcustomer), [`admin.submitOrderCancellation`](admin.md#submitordercancellation), [`admin.submitOrderConfirmation`](admin.md#submitorderconfirmation), [`admin.submitOrderFulfillment`](admin.md#submitorderfulfillment), [`admin.submitOrderNote`](admin.md#submitordernote), [`admin.submitOrderPartStep`](admin.md#submitorderpartstep), [`admin.submitOrderPayment`](admin.md#submitorderpayment), [`admin.submitOrderRefund`](admin.md#submitorderrefund), [`admin.submitOrderReturn`](admin.md#submitorderreturn), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitReturnReceipt`](admin.md#submitreturnreceipt), [`admin.submitShippingPackage`](admin.md#submitshippingpackage), [`admin.submitShippingPackageDeletion`](admin.md#submitshippingpackagedeletion), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`admin.submitShippingZoneCod`](admin.md#submitshippingzonecod), [`admin.submitShippingZoneDeletion`](admin.md#submitshippingzonedeletion), [`admin.submitStoreAlertPreference`](admin.md#submitstorealertpreference), [`admin.submitStoreCartRecovery`](admin.md#submitstorecartrecovery), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitStoreMessageSetting`](admin.md#submitstoremessagesetting), [`admin.submitTaxRegion`](admin.md#submittaxregion), [`admin.submitTaxRegionDeletion`](admin.md#submittaxregiondeletion), [`admin.submitTaxSettings`](admin.md#submittaxsettings), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.submitVerificationBusiness`](admin.md#submitverificationbusiness), [`admin.submitVerificationDocument`](admin.md#submitverificationdocument), [`admin.submitVerificationOwner`](admin.md#submitverificationowner), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
 - **See:** `parseGraphql` — typed documents.
 - **See:** `startGraphqlRequestEarly` — an answer asked for before the app loaded.
 
@@ -5207,6 +5397,23 @@ requestMenus(storeId: string): Promise<readonly MenuRecord[]>
 - **Returns:** The menus.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `requestOrderLabelQuotes`
+
+Asks each connected carrier what a label for this shipment costs (57, orders: edit).
+
+```ts
+requestOrderLabelQuotes(storeId: string, orderId: string, parcel: LabelQuoteParcel): Promise<OrderLabelQuotesRecord>
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:290`
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Param `parcel`:** The location it leaves from, the box and the weight in grams.
+- **Returns:** The quotes, cheapest first, and the cash the courier collects.
+- **Throws:** GraphqlRequestError `VALIDATION` on `weightGrams`, `packageId` or `locationId`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.useOrderLabelQuotes`](admin.md#useorderlabelquotes)
 
 ### `requestOwnerRemoval`
 
@@ -5283,6 +5490,20 @@ requestSenderDomainCheck(storeId: string): Promise<SenderDomainRecord>
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `requestShippingPackages`
+
+Reads the store's boxes, the default first (42).
+
+```ts
+requestShippingPackages(storeId: string): Promise<ShippingPackageRecord[]>
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:182`
+- **Param `storeId`:** The store.
+- **Returns:** The boxes.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ShipmentMethodCard`](admin.md#shipmentmethodcard), [`admin.ShippingPackagesCard`](admin.md#shippingpackagescard)
+
 ### `requestShippingZones`
 
 Reads the store's shipping zones with their rates (42).
@@ -5291,7 +5512,7 @@ Reads the store's shipping zones with their rates (42).
 requestShippingZones(storeId: string): Promise<ShippingZoneRecord[]>
 ```
 
-- **File:** `apps/admin/src/shipping-api.ts:68`
+- **File:** `apps/admin/src/shipping-api.ts:72`
 - **Param `storeId`:** The store.
 - **Returns:** The zones, in order.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
@@ -5323,7 +5544,21 @@ requestStoreApps(storeId: string): Promise<StoreAppEntry[]>
 - **Param `storeId`:** The store.
 - **Returns:** Every app, in the catalog's order.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** —
+- **Called by:** [`admin.ShippingCarriersCard`](admin.md#shippingcarrierscard)
+
+### `requestStoreCarriers`
+
+Reads the shipping apps connected to the store, with their services.
+
+```ts
+requestStoreCarriers(storeId: string): Promise<StoreCarrierRecord[]>
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:234`
+- **Param `storeId`:** The store.
+- **Returns:** The carriers.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ShippingCarriersCard`](admin.md#shippingcarrierscard), [`admin.ShippingZoneDialog`](admin.md#shippingzonedialog)
 
 ### `requestStoreCartCheckouts`
 
@@ -5436,7 +5671,7 @@ Reads an order with its lines and timeline (17).
 requestStoreOrder(storeId: string, orderId: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:100`
+- **File:** `apps/admin/src/orders-api.ts:102`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -5481,7 +5716,7 @@ Reads each connected payment app's balance, payouts and disputes (70).
 requestStorePayouts(storeId: string): Promise<PaymentAppPayoutsRecord[]>
 ```
 
-- **File:** `apps/admin/src/payouts-api.ts:59`
+- **File:** `apps/admin/src/payouts-api.ts:60`
 - **Param `storeId`:** The store.
 - **Returns:** The apps, in the order they were connected.
 - **Throws:** GraphqlRequestError `FORBIDDEN` without payouts: view.
@@ -5598,7 +5833,7 @@ Reads the bank transfers waiting for the merchant's check, per currency (70).
 requestUnpaidTransfers(storeId: string): Promise<UnpaidOrderTotalRecord[]>
 ```
 
-- **File:** `apps/admin/src/payouts-api.ts:80`
+- **File:** `apps/admin/src/payouts-api.ts:81`
 - **Param `storeId`:** The store.
 - **Returns:** One total per currency.
 - **Throws:** GraphqlRequestError `FORBIDDEN` without orders: view.
@@ -6121,6 +6356,57 @@ SetupLayout(): React.JSX.Element
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
+### `ShipmentMethodCard`
+
+The shipping card: the carriers' labels with their prices and days, or tracking typed by hand; the box and weight a label is priced for; the cash to collect; telling the customer.
+
+```ts
+ShipmentMethodCard({ storeId, currency, quotes, quotesFailed, method, onChange, }: { readonly storeId: string; readonly currency: string; readonly quotes: OrderLabelQuotesRecord | undefined; readonly quotesFailed: boolean; readonly method: ShipmentMethod; readonly onChange: (change: Partial<ShipmentMethod>) => void; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/fulfill-shipping.tsx:135`
+- **Param `props`:** The store, the order's currency, the quotes and the method.
+- **Param `props.storeId`:** The store.
+- **Param `props.currency`:** The order's currency.
+- **Param `props.quotes`:** The carriers' quotes, if read.
+- **Param `props.quotesFailed`:** Whether asking the carriers failed.
+- **Param `props.method`:** The method.
+- **Param `props.onChange`:** Receives the change.
+- **Returns:** The card.
+- **Calls:** [`admin.buildShippingPackagesQueryKey`](admin.md#buildshippingpackagesquerykey), [`admin.formatOrderMoney`](admin.md#formatordermoney), [`admin.readShipmentWeight`](admin.md#readshipmentweight), [`admin.requestShippingPackages`](admin.md#requestshippingpackages), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `ShippingCarriersCard`
+
+"Carriers & labels": the App Store's shipping apps with where each stands for the store: connected (its mode), installed waiting for its keys, or not installed.
+
+```ts
+ShippingCarriersCard({ storeId }: { readonly storeId: string }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/shipping-carriers.tsx:352`
+- **Param `props`:** The store.
+- **Param `props.storeId`:** The store.
+- **Returns:** The card.
+- **Calls:** [`admin.buildStoreAppsQueryKey`](admin.md#buildstoreappsquerykey), [`admin.buildStoreCarriersQueryKey`](admin.md#buildstorecarriersquerykey), [`admin.requestStoreApps`](admin.md#requeststoreapps), [`admin.requestStoreCarriers`](admin.md#requeststorecarriers), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
+### `ShippingPackagesCard`
+
+The package sizes card: each box with its size, the default marked; add, edit and delete with settings: edit.
+
+```ts
+ShippingPackagesCard({ storeId, canEdit, }: { readonly storeId: string; readonly canEdit: boolean; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/shipping-carriers.tsx:88`
+- **Param `props`:** The store and whether the member may change it.
+- **Param `props.storeId`:** The store.
+- **Param `props.canEdit`:** Whether the member has settings: edit.
+- **Returns:** The card.
+- **Calls:** [`admin.buildShippingPackagesQueryKey`](admin.md#buildshippingpackagesquerykey), [`admin.describePackageSize`](admin.md#describepackagesize), [`admin.requestShippingPackages`](admin.md#requestshippingpackages), [`admin.submitShippingPackageDeletion`](admin.md#submitshippingpackagedeletion), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+
 ### `ShippingPage`
 
 Screen 42 with its messages.
@@ -6129,7 +6415,7 @@ Screen 42 with its messages.
 ShippingPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shipping-page.tsx:162`
+- **File:** `apps/admin/src/shipping-page.tsx:163`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -6142,10 +6428,10 @@ The zone editor dialog.
 ShippingZoneDialog({ storeId, zone, restTaken, currency, onClose, }: ShippingZoneDialogProps): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/shipping-zone-dialog.tsx:89`
+- **File:** `apps/admin/src/shipping-zone-dialog.tsx:92`
 - **Param `props`:** The store, the zone, whether the rest of countries is taken, the currency, and closing.
 - **Returns:** The dialog.
-- **Calls:** [`admin.buildShippingZonesQueryKey`](admin.md#buildshippingzonesquerykey), [`admin.convertShippingRateToForm`](admin.md#convertshippingratetoform), [`admin.convertShippingZoneFormToInput`](admin.md#convertshippingzoneformtoinput), [`admin.convertShippingZoneToForm`](admin.md#convertshippingzonetoform), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`i18n.useI18n`](i18n.md#usei18n), [`stores.formatMinorAmount`](stores.md#formatminoramount), [`ui.useToast`](ui.md#usetoast)
+- **Calls:** [`admin.buildShippingZonesQueryKey`](admin.md#buildshippingzonesquerykey), [`admin.buildStoreCarriersQueryKey`](admin.md#buildstorecarriersquerykey), [`admin.convertShippingRateToForm`](admin.md#convertshippingratetoform), [`admin.convertShippingZoneFormToInput`](admin.md#convertshippingzoneformtoinput), [`admin.convertShippingZoneToForm`](admin.md#convertshippingzonetoform), [`admin.parseOptionalAmount`](admin.md#parseoptionalamount), [`admin.requestStoreCarriers`](admin.md#requeststorecarriers), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`i18n.useI18n`](i18n.md#usei18n), [`stores.formatMinorAmount`](stores.md#formatminoramount), [`ui.useToast`](ui.md#usetoast)
 - **Called by:** —
 
 ### `shouldRetryUnlessMissing`
@@ -6967,7 +7253,7 @@ Cancels an order with a reason.
 submitOrderCancellation(storeId: string, orderId: string, reason: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:146`
+- **File:** `apps/admin/src/orders-api.ts:148`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Param `reason`:** Why (may be empty).
@@ -6984,7 +7270,7 @@ Confirms a cash-on-delivery order by hand.
 submitOrderConfirmation(storeId: string, orderId: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:130`
+- **File:** `apps/admin/src/orders-api.ts:132`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -7017,7 +7303,7 @@ Writes a team note on an order.
 submitOrderNote(storeId: string, orderId: string, note: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:163`
+- **File:** `apps/admin/src/orders-api.ts:165`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Param `note`:** The note.
@@ -7052,7 +7338,7 @@ Marks a bank-transfer order paid.
 submitOrderPayment(storeId: string, orderId: string): Promise<StoreOrderRecord>
 ```
 
-- **File:** `apps/admin/src/orders-api.ts:115`
+- **File:** `apps/admin/src/orders-api.ts:117`
 - **Param `storeId`:** The store.
 - **Param `orderId`:** The order.
 - **Returns:** The order.
@@ -7160,6 +7446,38 @@ submitReturnReceipt(storeId: string, orderId: string, returnId: string, location
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
+### `submitShippingPackage`
+
+Saves a box; a new one without an id.
+
+```ts
+submitShippingPackage(storeId: string, packageId: string | null, input: ShippingPackageInput): Promise<ShippingPackageRecord>
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:195`
+- **Param `storeId`:** The store.
+- **Param `packageId`:** The box, or `null` for a new one.
+- **Param `input`:** Its name, sides and weight.
+- **Returns:** The saved box.
+- **Throws:** GraphqlRequestError `VALIDATION` naming the field, `LIMIT_REACHED`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `submitShippingPackageDeletion`
+
+Deletes a box (the next becomes the default when it was).
+
+```ts
+submitShippingPackageDeletion(storeId: string, packageId: string): Promise<void>
+```
+
+- **File:** `apps/admin/src/shipping-api.ts:211`
+- **Param `storeId`:** The store.
+- **Param `packageId`:** The box.
+- **Returns:** Nothing.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.ShippingPackagesCard`](admin.md#shippingpackagescard)
+
 ### `submitShippingZone`
 
 Saves a zone whole with its rates (121).
@@ -7168,7 +7486,7 @@ Saves a zone whole with its rates (121).
 submitShippingZone(storeId: string, zoneId: string | null, input: ShippingZoneInput): Promise<ShippingZoneRecord>
 ```
 
-- **File:** `apps/admin/src/shipping-api.ts:82`
+- **File:** `apps/admin/src/shipping-api.ts:86`
 - **Param `storeId`:** The store.
 - **Param `zoneId`:** The zone, or `null` for a new one.
 - **Param `input`:** The zone.
@@ -7185,7 +7503,7 @@ Turns cash on delivery on or off in a zone and sets its fee (42's second card).
 submitShippingZoneCod(storeId: string, zoneId: string, input: { readonly codEnabled: boolean; readonly codFee: number }): Promise<ShippingZoneRecord>
 ```
 
-- **File:** `apps/admin/src/shipping-api.ts:100`
+- **File:** `apps/admin/src/shipping-api.ts:104`
 - **Param `storeId`:** The store.
 - **Param `zoneId`:** The zone.
 - **Param `input`:** On or off, and the fee in minor units.
@@ -7203,7 +7521,7 @@ Deletes a zone with its rates.
 submitShippingZoneDeletion(storeId: string, zoneId: string): Promise<void>
 ```
 
-- **File:** `apps/admin/src/shipping-api.ts:115`
+- **File:** `apps/admin/src/shipping-api.ts:119`
 - **Param `storeId`:** The store.
 - **Param `zoneId`:** The zone.
 - **Returns:** Nothing.
@@ -7465,7 +7783,7 @@ The team's note box (orders 17, customers 21): a note and "Post"; cleared once s
 TeamNoteForm({ label, placeholder, postLabel, maxLength, pending, onNote, }: { readonly label: string; readonly placeholder: string; readonly postLabel: string; readonly maxLength: number; readonly pending: boolean; readonly onNote: (note: string) => Promise<boolean>; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:434`
+- **File:** `apps/admin/src/order-parts.tsx:504`
 - **Param `props`:** The box's name, placeholder and button, the longest note, and the save.
 - **Param `props.label`:** Names the box.
 - **Param `props.placeholder`:** What to write.
@@ -7524,7 +7842,7 @@ One entry of a timeline: what happened, its note, and when.
 TimelineEntry({ text, note, at, strong, }: { readonly text: string; readonly note: string | null; readonly at: string; readonly strong: boolean; }): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:488`
+- **File:** `apps/admin/src/order-parts.tsx:558`
 - **Param `props`:** The text, the note, the time, and whether the text stands out.
 - **Param `props.text`:** What happened (or who wrote the note).
 - **Param `props.note`:** The note, if any.
@@ -7542,7 +7860,7 @@ Turns a country on or off in the zone's form: off drops its regions too.
 toggleZoneCountry(form: ShippingZoneForm, country: string, on: boolean): ShippingZoneForm
 ```
 
-- **File:** `apps/admin/src/shipping-form.ts:229`
+- **File:** `apps/admin/src/shipping-form.ts:252`
 - **Param `form`:** The form.
 - **Param `country`:** The country code.
 - **Param `on`:** Whether the zone covers it.
@@ -7887,6 +8205,20 @@ useCatalogStoreAccess(storeId: string): CatalogStoreAccess
 - **Calls:** [`admin.buildProductStoreQuery`](admin.md#buildproductstorequery), [`permissions.hasAccess`](permissions.md#hasaccess)
 - **Called by:** —
 
+### `useCodRemittances`
+
+Reads the couriers' cash on delivery for the page.
+
+```ts
+useCodRemittances(storeId: string): ReturnType<typeof useQuery<CodRemittanceRecord>>
+```
+
+- **File:** `apps/admin/src/cod-remittances.tsx:38`
+- **Param `storeId`:** The store.
+- **Returns:** The query.
+- **Calls:** [`admin.buildCodRemittancesQueryKey`](admin.md#buildcodremittancesquerykey), [`admin.requestCodRemittances`](admin.md#requestcodremittances)
+- **Called by:** —
+
 ### `useColorThemeChoice`
 
 The theme and a way to change it, kept in step across every switch.
@@ -8014,12 +8346,29 @@ Changes an order from its page or a return's (17, 60): the answer replaces the o
 useOrderChange(storeId: string, keys: readonly unknown[][], onSettled: () => void): UseMutationResult<{ changed: StoreOrderRecord; done: string }, Error, OrderChange>
 ```
 
-- **File:** `apps/admin/src/order-parts.tsx:378`
+- **File:** `apps/admin/src/order-parts.tsx:448`
 - **Param `storeId`:** The store.
 - **Param `keys`:** The query keys holding the order.
 - **Param `onSettled`:** Closes what opened the change (a dialog).
 - **Returns:** The mutation.
 - **Calls:** [`admin.buildOrderListQueryKey`](admin.md#buildorderlistquerykey), [`admin.buildStoreReturnsQueryKey`](admin.md#buildstorereturnsquerykey), [`i18n.useI18n`](i18n.md#usei18n), [`ui.useToast`](ui.md#usetoast)
+- **Called by:** —
+
+### `useOrderLabelQuotes`
+
+Reads the carriers' quotes for the shipment's box and weight, kept while a new one loads.
+
+```ts
+useOrderLabelQuotes(storeId: string, orderId: string, locationId: string, method: ShipmentMethod): ReturnType<typeof useQuery<OrderLabelQuotesRecord>>
+```
+
+- **File:** `apps/admin/src/fulfill-shipping.tsx:105`
+- **Param `storeId`:** The store.
+- **Param `orderId`:** The order.
+- **Param `locationId`:** Where it leaves from.
+- **Param `method`:** The method (its box and weight).
+- **Returns:** The query.
+- **Calls:** [`admin.buildOrderLabelQuotesQueryKey`](admin.md#buildorderlabelquotesquerykey), [`admin.readShipmentWeight`](admin.md#readshipmentweight), [`admin.requestOrderLabelQuotes`](admin.md#requestorderlabelquotes)
 - **Called by:** —
 
 ### `usePasskeys`

@@ -10,6 +10,9 @@ import { matchReading, renderAdmin, stubApi } from './admin-harness.tsx';
 import { fakeCatalog } from './fake-catalog.ts';
 import { fakeShipping, resetFakeShipping } from './fake-shipping.ts';
 
+// Radix Select scrolls its options into view, which jsdom lacks.
+Element.prototype.scrollIntoView = () => undefined;
+
 const SHIPPING = '/s/store-done/settings/shipping';
 
 beforeEach(() => {
@@ -135,5 +138,110 @@ describe('the shipping screen (42)', () => {
     renderAdmin(SHIPPING);
     expect(await screen.findByText('You can view these settings only.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add zone' })).not.toBeInTheDocument();
+  });
+});
+
+describe('boxes, carriers and live rates (P5-08)', () => {
+  it('adds a box, which becomes the default, and deletes it', async () => {
+    renderAdmin(SHIPPING);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add package' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add a package size' }));
+    await userEvent.type(dialog.getByLabelText('Name'), 'Poly mailer');
+    await userEvent.type(dialog.getByLabelText('Length (cm)'), '35');
+    await userEvent.type(dialog.getByLabelText('Width (cm)'), '45');
+    await userEvent.type(dialog.getByLabelText('Height (cm)'), '400');
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(dialog.getByText('Check this value.')).toBeInTheDocument();
+    await userEvent.clear(dialog.getByLabelText('Height (cm)'));
+    await userEvent.type(dialog.getByLabelText('Height (cm)'), '2');
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Package saved.')).toBeInTheDocument();
+    expect(screen.getByText('Poly mailer')).toBeInTheDocument();
+    expect(screen.getByText(matchReading('35 × 45 × 2 cm · 0 kg'))).toBeInTheDocument();
+    expect(fakeShipping.packages[0]?.isDefault).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: matchReading('Delete Poly mailer') }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete package' }));
+    expect(await screen.findByText('Package deleted.')).toBeInTheDocument();
+    expect(fakeShipping.packages).toEqual([]);
+  });
+
+  it('edits a box, and shows a carrier whose keys stopped working', async () => {
+    fakeShipping.packages = [
+      {
+        id: 'package-1',
+        name: 'Small box',
+        lengthCm: 20,
+        widthCm: 15,
+        heightCm: 10,
+        weightGrams: 150,
+        isDefault: true,
+      },
+    ];
+    fakeShipping.carriers = [
+      { appId: 'aramex', appName: 'Aramex', mode: 'live', status: 'error', services: [] },
+    ];
+    renderAdmin(SHIPPING);
+    expect(await screen.findByText('Connection error')).toBeInTheDocument();
+    expect(screen.getByText('App · live')).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', { name: matchReading('Edit Small box') }),
+    );
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit package size' }));
+    expect(dialog.getByLabelText('Empty weight (g)')).toHaveValue(150);
+    await userEvent.clear(dialog.getByLabelText('Name'));
+    await userEvent.type(dialog.getByLabelText('Name'), 'Medium box');
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Package saved.')).toBeInTheDocument();
+    expect(fakeShipping.packages).toMatchObject([{ id: 'package-1', name: 'Medium box' }]);
+  });
+
+  it('lists the shipping apps: to install, or connected', async () => {
+    fakeShipping.carriers = [
+      { appId: 'aramex', appName: 'Aramex', mode: 'test', status: 'connected', services: [] },
+    ];
+    renderAdmin(SHIPPING);
+    expect(await screen.findByText('Carriers & labels')).toBeInTheDocument();
+    expect(await screen.findByText('Connected')).toBeInTheDocument();
+    expect(screen.getByText('App · test mode')).toBeInTheDocument();
+    const install = screen.getAllByRole('link', { name: 'Install app' });
+    expect(install[0]).toHaveAttribute('href', '/s/store-done/apps/smsa');
+  });
+
+  it('saves a live rate with its carrier, service and backup price', async () => {
+    fakeShipping.carriers = [
+      {
+        appId: 'aramex',
+        appName: 'Aramex',
+        mode: 'test',
+        status: 'connected',
+        services: [
+          { code: 'standard', name: 'Standard' },
+          { code: 'express', name: 'Express' },
+        ],
+      },
+    ];
+    renderAdmin(SHIPPING);
+    const dialog = await fillJordanZone();
+    await userEvent.click(dialog.getByRole('combobox', { name: 'Pricing' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Live from a carrier' }));
+    expect(dialog.queryByLabelText('Price')).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('combobox', { name: 'Service' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Express' }));
+    await userEvent.type(dialog.getByLabelText('Backup price'), '7');
+    await userEvent.click(dialog.getByRole('button', { name: 'Save zone' }));
+    expect(await screen.findByText('Zone saved.')).toBeInTheDocument();
+    expect(fakeShipping.saves[0]).toMatchObject({
+      rates: [
+        {
+          name: 'Standard',
+          price: 0,
+          carrier: { appId: 'aramex', service: 'express', fallbackPrice: 7000 },
+        },
+      ],
+    });
+    const [zonesTable] = screen.getAllByRole('table');
+    if (!zonesTable) throw new Error('The zones table is missing.');
+    expect(within(zonesTable).getByText('Calculated at checkout')).toBeInTheDocument();
+    expect(within(zonesTable).getByText('Live')).toBeInTheDocument();
   });
 });
