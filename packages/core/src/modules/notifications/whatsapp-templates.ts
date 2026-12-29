@@ -129,6 +129,8 @@ export interface WhatsappTemplateDependencies {
 
 /** A template as the store's people read it (screen 47, the app's page). */
 export interface WhatsappTemplateView {
+  /** The store message it carries (screen 47 shows its status by the WhatsApp switch). */
+  readonly message: CustomerMessage;
   readonly name: string;
   readonly language: WhatsappTemplateLanguage;
   readonly category: string;
@@ -312,10 +314,20 @@ export async function submitWhatsappTemplates(
  * @returns The templates.
  */
 async function readWhatsappTemplateViews(tx: TenantTransaction): Promise<WhatsappTemplateView[]> {
-  const order = Object.values(PLATFORM_WHATSAPP_TEMPLATES).map((template) => template.name);
+  const platform = Object.entries(PLATFORM_WHATSAPP_TEMPLATES) as [
+    CustomerMessage,
+    WhatsappTemplateDefinition,
+  ][];
+  const order = platform.map(([, template]) => template.name);
   const rows = await tx.select().from(whatsappTemplates);
   return rows
+    .flatMap((row) => {
+      const message = platform.find(([, template]) => template.name === row.name)?.[0];
+      // A name the platform no longer submits (none yet) belongs to no message.
+      return message ? [{ ...row, message }] : [];
+    })
     .map((row) => ({
+      message: row.message,
       name: row.name,
       language: row.language as WhatsappTemplateLanguage,
       category: row.category,

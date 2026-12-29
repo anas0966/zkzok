@@ -510,11 +510,11 @@ Registers the WhatsApp webhook (and, locally, the simulator's events).
 registerWhatsappRoutes(app: FastifyInstance, deps: WhatsappRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/whatsapp-routes.ts:75`
+- **File:** `apps/api/src/whatsapp-routes.ts:92`
 - **Param `app`:** The server.
 - **Param `deps`:** Database, the Meta app's secret and verify token, and whether to simulate.
 - **Returns:** Nothing.
-- **Calls:** [`notifications.buildSimulatedWhatsappWebhook`](notifications.md#buildsimulatedwhatsappwebhook), [`notifications.handleWhatsappWebhook`](notifications.md#handlewhatsappwebhook), [`notifications.readMetaWebhookChallenge`](notifications.md#readmetawebhookchallenge), [`notifications.signMetaWebhookBody`](notifications.md#signmetawebhookbody), [`notifications.verifyMetaWebhookSignature`](notifications.md#verifymetawebhooksignature)
+- **Calls:** [`notifications.buildSimulatedWhatsappWebhook`](notifications.md#buildsimulatedwhatsappwebhook), [`notifications.handleWhatsappWebhook`](notifications.md#handlewhatsappwebhook), [`notifications.readMetaWebhookChallenge`](notifications.md#readmetawebhookchallenge), [`notifications.renderWhatsappSignupPage`](notifications.md#renderwhatsappsignuppage), [`notifications.signMetaWebhookBody`](notifications.md#signmetawebhookbody), [`notifications.verifyMetaWebhookSignature`](notifications.md#verifymetawebhooksignature)
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `handleWhatsappWebhook` — what an event changes.
 

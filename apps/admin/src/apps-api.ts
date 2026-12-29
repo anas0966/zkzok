@@ -117,7 +117,8 @@ export async function submitAppAccessApproval(storeId: string, appId: string): P
   return (await requestGraphql(APPROVE_APP_ACCESS, { storeId, appId })).approveAppAccess.appId;
 }
 
-const APP_CONNECTION_FIELDS = parseGraphql(`
+/** A connection's fields: every screen that reads or changes a connection selects them. */
+export const APP_CONNECTION_FIELDS = parseGraphql(`
   fragment AppConnectionFields on AppConnection {
     appId category mode status problem secretHint publicKey webhookUrl checkedAt currencies
     connectedAt lastEvent { type receivedAt }

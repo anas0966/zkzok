@@ -59,6 +59,8 @@ interface E2eShopper {
   readonly firstName: string;
   readonly paymentMethod: 'cod' | 'bank_transfer' | 'card';
   readonly email?: string;
+  /** The customer's number (E.164); a random Jordanian one otherwise. */
+  readonly phone?: string;
 }
 
 /**
@@ -107,7 +109,7 @@ export async function startShopperCart(
  * @param page - Any page (for its request context).
  * @param storeId - The store.
  * @param cartToken - The cart's token.
- * @param shopper - The customer's name, way to pay and email.
+ * @param shopper - The customer's name, way to pay, email and number.
  * @returns The order's number and its tracking token (the shopper's key to its page).
  */
 export async function submitCartOrder(
@@ -128,7 +130,7 @@ export async function submitCartOrder(
     data: {
       idempotencyKey: `e2e-${String(randomInt(1e9))}-order-key`,
       email: shopper.email ?? 'shopper@example.com',
-      phone: `+96279${String(randomInt(1e7)).padStart(7, '0')}`,
+      phone: shopper.phone ?? `+96279${String(randomInt(1e7)).padStart(7, '0')}`,
       firstName: shopper.firstName,
       lastName: 'Saleh',
       address1: 'Rainbow St 12',

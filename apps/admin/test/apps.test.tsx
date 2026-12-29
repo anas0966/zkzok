@@ -34,7 +34,7 @@ describe('the App Store (24)', () => {
   it('lists the apps, searches them and filters a category', async () => {
     renderAdmin('/s/store-done/apps');
     expect(await screen.findByRole('heading', { level: 1, name: 'App Store' })).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.getAllByRole('listitem')).toHaveLength(7);
     await userEvent.type(screen.getByRole('searchbox', { name: /Search apps/u }), 'dhl');
     expect(await screen.findByRole('link', { name: /DHL/u })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
@@ -44,6 +44,10 @@ describe('the App Store (24)', () => {
       expect.stringContaining('Stripe'),
       expect.stringContaining('PayPal'),
       expect.stringContaining('Tap'),
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Messaging' }));
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringContaining('WhatsApp Business'),
     ]);
   });
 });

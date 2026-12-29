@@ -34,6 +34,7 @@ export {
   buildSimulatedWhatsappWebhook,
   createSimulatedMetaGraph,
   createSimulatedMetaSecrets,
+  SIMULATED_LATEST_MESSAGE,
   SIMULATED_WHATSAPP_NUMBER,
   type SimulatedMetaGraph,
   type SimulatedMetaGraphState,
@@ -121,3 +122,15 @@ export {
   type StoreMessageSetting,
   type StoreMessageSettingInput,
 } from './settings.ts';
+export {
+  listWhatsappSends,
+  WHATSAPP_DELIVERY_STATUSES,
+  type WhatsappDeliveryStatus,
+  type WhatsappSendView,
+} from './whatsapp-sends.ts';
+export {
+  renderWhatsappSignupPage,
+  WHATSAPP_SIGNUP_CHANNEL,
+  type WhatsappSignupPage,
+  type WhatsappSignupPageOptions,
+} from './whatsapp-signup-page.ts';

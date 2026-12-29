@@ -98,6 +98,7 @@ const QUERY_SCOPES: Record<string, string> = {
   orderLabelQuotes: 'store:orders:edit',
   whatsappSignup: 'store:settings:view',
   whatsappTemplates: 'store:settings:view',
+  whatsappSends: 'store:settings:view',
   unpaidOrderTotals: 'store:orders:view',
   storeVerification: 'store:settings:view',
   storeTaxRegions: 'store:settings:view',

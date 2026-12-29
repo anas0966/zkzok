@@ -2,7 +2,7 @@
 
 # Module `admin`
 
-582 functions · calls into: catalog, i18n, identity, orders, permissions, stores, ui
+591 functions · calls into: catalog, i18n, identity, orders, permissions, stores, ui
 
 ### `AbandonedCheckoutsPage`
 
@@ -203,6 +203,26 @@ ApiStatusBadge(): React.JSX.Element
 - **Called by:** —
 - **See:** `fetchApiHealth` — the check.
 
+### `AppConnectHeader`
+
+A connected app's header (25b): its icon, name and connection state, what it does, and "Disconnect" for a member who may change it. The WhatsApp app's page uses it too.
+
+```ts
+AppConnectHeader({ storeId, listing, connection, canEdit, tagline, children, }: { readonly storeId: string; readonly listing: AppListingRecord; readonly connection: AppConnectionRecord | undefined; readonly canEdit: boolean; readonly tagline: string; readonly children?: React.ReactNode; }): React.JSX.Element
+```
+
+- **File:** `apps/admin/src/payment-app-connect.tsx:248`
+- **Param `props`:** The store, the app, its connection, the member's right and the tagline.
+- **Param `props.storeId`:** The store.
+- **Param `props.listing`:** The app.
+- **Param `props.connection`:** Its connection, if any.
+- **Param `props.canEdit`:** Whether the member has settings: edit.
+- **Param `props.tagline`:** What the app does for the store.
+- **Param `props.children`:** More badges by the state (the mode), if any.
+- **Returns:** The header.
+- **Calls:** [`admin.readPaymentConnectionState`](admin.md#readpaymentconnectionstate), [`i18n.useI18n`](i18n.md#usei18n)
+- **Called by:** —
+
 ### `AppConnectScreen`
 
 The connect screen of an installed payment or shipping app (25b).
@@ -211,14 +231,14 @@ The connect screen of an installed payment or shipping app (25b).
 AppConnectScreen({ storeId, currency, listing, canEdit, }: { readonly storeId: string; readonly currency: string; readonly listing: AppListingRecord; readonly canEdit: boolean; }): React.JSX.Element | null
 ```
 
-- **File:** `apps/admin/src/payment-app-connect.tsx:114`
+- **File:** `apps/admin/src/payment-app-connect.tsx:121`
 - **Param `props`:** The store, the app and whether the member may change it.
 - **Param `props.storeId`:** The store.
 - **Param `props.currency`:** The store's currency.
 - **Param `props.listing`:** The app.
 - **Param `props.canEdit`:** Whether the member has settings: edit.
 - **Returns:** The screen.
-- **Calls:** [`admin.buildAppConnectionsQueryKey`](admin.md#buildappconnectionsquerykey), [`admin.readPaymentConnectionState`](admin.md#readpaymentconnectionstate), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestAppSetup`](admin.md#requestappsetup), [`i18n.useI18n`](i18n.md#usei18n)
+- **Calls:** [`admin.buildAppConnectionsQueryKey`](admin.md#buildappconnectionsquerykey), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestAppSetup`](admin.md#requestappsetup), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `AppIcon`
@@ -238,13 +258,13 @@ AppIcon({ name }: { readonly name: string }): React.JSX.Element
 
 ### `AppPage`
 
-An app's page with its install dialog (25), or an installed payment app's connect screen (25b).
+An app's page with its install dialog (25), or an installed app's connect screen (25b).
 
 ```ts
 AppPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/apps-page.tsx:314`
+- **File:** `apps/admin/src/apps-page.tsx:315`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -257,7 +277,7 @@ The App Store (24).
 AppsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/apps-page.tsx:212`
+- **File:** `apps/admin/src/apps-page.tsx:213`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -390,12 +410,12 @@ The query key of the store's app connections of a kind (25b, 40 and 42 read it).
 buildAppConnectionsQueryKey(storeId: string, category: AppConnectionCategoryValue): unknown[]
 ```
 
-- **File:** `apps/admin/src/apps-api.ts:186`
+- **File:** `apps/admin/src/apps-api.ts:187`
 - **Param `storeId`:** The store.
 - **Param `category`:** Payments or shipping.
 - **Returns:** The key.
 - **Calls:** —
-- **Called by:** [`admin.AppConnectScreen`](admin.md#appconnectscreen)
+- **Called by:** [`admin.AppConnectScreen`](admin.md#appconnectscreen), [`admin.WhatsappConnectScreen`](admin.md#whatsappconnectscreen)
 
 ### `buildCodRemittancesQueryKey`
 
@@ -936,6 +956,35 @@ buildVerificationQueryKey(storeId: string, part: 'verification' | 'usage'): unkn
 - **Returns:** The key.
 - **Calls:** —
 - **Called by:** [`admin.VerificationDocumentRow`](admin.md#verificationdocumentrow), [`admin.VerificationOwnersStep`](admin.md#verificationownersstep)
+
+### `buildWhatsappAppQueryKey`
+
+The query key of the app's page data (47 reads the templates from it too).
+
+```ts
+buildWhatsappAppQueryKey(storeId: string): unknown[]
+```
+
+- **File:** `apps/admin/src/whatsapp-api.ts:104`
+- **Param `storeId`:** The store.
+- **Returns:** The key.
+- **Calls:** —
+- **Called by:** [`admin.WhatsappConnectScreen`](admin.md#whatsappconnectscreen)
+
+### `buildWhatsappSignupUrl`
+
+Builds the connect window's address.
+
+```ts
+buildWhatsappSignupUrl(state: string, locale: string): string
+```
+
+- **File:** `apps/admin/src/whatsapp-api.ts:156`
+- **Param `state`:** The random value the window echoes with its result.
+- **Param `locale`:** The admin's language, for the window's texts.
+- **Returns:** The address.
+- **Calls:** —
+- **Called by:** —
 
 ### `BulkVisibilityBar`
 
@@ -3126,7 +3175,7 @@ The installed apps (108).
 InstalledAppsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/apps-page.tsx:518`
+- **File:** `apps/admin/src/apps-page.tsx:523`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -3893,7 +3942,7 @@ Screen 47 with its messages.
 NotificationsPage(): React.JSX.Element
 ```
 
-- **File:** `apps/admin/src/notifications-page.tsx:77`
+- **File:** `apps/admin/src/notifications-page.tsx:86`
 - **Returns:** The page.
 - **Calls:** —
 - **Called by:** —
@@ -4790,11 +4839,11 @@ Reads the connection's state for its badge and the 40 card: connected, refused a
 readPaymentConnectionState(connection: AppConnectionRecord | undefined): 'connected' | 'error' | 'notConnected'
 ```
 
-- **File:** `apps/admin/src/payment-app-connect.tsx:97`
+- **File:** `apps/admin/src/payment-app-connect.tsx:104`
 - **Param `connection`:** The connection, if any.
 - **Returns:** The state.
 - **Calls:** —
-- **Called by:** [`admin.AppConnectScreen`](admin.md#appconnectscreen)
+- **Called by:** [`admin.AppConnectHeader`](admin.md#appconnectheader)
 
 ### `readProductListSearch`
 
@@ -5055,6 +5104,36 @@ readVerifyEmailSearch(search: Record<string, unknown>): VerifyEmailSearch
 - **Calls:** —
 - **Called by:** [`admin.VerifyEmailPage`](admin.md#verifyemailpage)
 
+### `readWhatsappMessageStatus`
+
+Reads a store message's template status for 47: the least ready of its languages, since a customer in that language gets the platform's number until it is approved.
+
+```ts
+readWhatsappMessageStatus(templates: readonly Pick<WhatsappTemplateRecord, 'message' | 'status'>[], message: WhatsappTemplateRecord['message']): WhatsappTemplateStatusValue | null
+```
+
+- **File:** `apps/admin/src/whatsapp-api.ts:168`
+- **Param `templates`:** The store's templates.
+- **Param `message`:** The store message.
+- **Returns:** The status, or `null` when no template carries it.
+- **Calls:** —
+- **Called by:** —
+
+### `readWhatsappSignupAnswer`
+
+Reads the connect window's answer: the result to connect with, a cancellation or an error, or nothing when it is not this window's (another state, another shape).
+
+```ts
+readWhatsappSignupAnswer(posted: unknown, state: string): WhatsappSignupResult | 'CANCEL' | 'ERROR' | null
+```
+
+- **File:** `apps/admin/src/whatsapp-app-connect.tsx:107`
+- **Param `posted`:** What the window posted.
+- **Param `state`:** This page's state.
+- **Returns:** The answer, or `null`.
+- **Calls:** —
+- **Called by:** —
+
 ### `RecentActivityCard`
 
 The recent activity card of the stores page (07), with the log's messages.
@@ -5225,12 +5304,12 @@ Reads the store's app connections of a kind.
 requestAppConnections(storeId: string, category: AppConnectionCategoryValue): Promise<AppConnectionRecord[]>
 ```
 
-- **File:** `apps/admin/src/apps-api.ts:200`
+- **File:** `apps/admin/src/apps-api.ts:201`
 - **Param `storeId`:** The store.
 - **Param `category`:** Payments or shipping.
 - **Returns:** Each connected app.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
-- **Called by:** [`admin.AppConnectScreen`](admin.md#appconnectscreen)
+- **Called by:** [`admin.AppConnectScreen`](admin.md#appconnectscreen), [`admin.WhatsappConnectScreen`](admin.md#whatsappconnectscreen)
 
 ### `requestAppSetup`
 
@@ -5240,7 +5319,7 @@ Reads what an app asks for before it is connected (25b).
 requestAppSetup(storeId: string, appId: string): Promise<AppSetupRecord | null>
 ```
 
-- **File:** `apps/admin/src/apps-api.ts:217`
+- **File:** `apps/admin/src/apps-api.ts:218`
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
 - **Returns:** Its fields and currencies, or `null` when the API has no connector for it.
@@ -5364,7 +5443,7 @@ requestGraphql(operation: TadaDocumentNode<T, V>, ...[variables]: Record<string,
 - **Returns:** The `data` of the answer.
 - **Throws:** GraphqlRequestError with the first error's code, or `NETWORK`.
 - **Calls:** —
-- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestAppSetup`](admin.md#requestappsetup), [`admin.requestCartRecoverySummary`](admin.md#requestcartrecoverysummary), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestCodRemittances`](admin.md#requestcodremittances), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestFulfillmentLocations`](admin.md#requestfulfillmentlocations), [`admin.requestIdentityCheck`](admin.md#requestidentitycheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestOrderLabelQuotes`](admin.md#requestorderlabelquotes), [`admin.requestOwnerRemoval`](admin.md#requestownerremoval), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestShippingPackages`](admin.md#requestshippingpackages), [`admin.requestShippingZones`](admin.md#requestshippingzones), [`admin.requestStoreAlertPreferences`](admin.md#requeststorealertpreferences), [`admin.requestStoreApps`](admin.md#requeststoreapps), [`admin.requestStoreCarriers`](admin.md#requeststorecarriers), [`admin.requestStoreCartCheckouts`](admin.md#requeststorecartcheckouts), [`admin.requestStoreCartRecovery`](admin.md#requeststorecartrecovery), [`admin.requestStoreCustomer`](admin.md#requeststorecustomer), [`admin.requestStoreCustomers`](admin.md#requeststorecustomers), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStoreMessagePreview`](admin.md#requeststoremessagepreview), [`admin.requestStoreMessageSettings`](admin.md#requeststoremessagesettings), [`admin.requestStoreOrder`](admin.md#requeststoreorder), [`admin.requestStoreOrderUsage`](admin.md#requeststoreorderusage), [`admin.requestStoreOrders`](admin.md#requeststoreorders), [`admin.requestStorePayouts`](admin.md#requeststorepayouts), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestStoreReturn`](admin.md#requeststorereturn), [`admin.requestStoreReturns`](admin.md#requeststorereturns), [`admin.requestStoreTaxes`](admin.md#requeststoretaxes), [`admin.requestStoreVerification`](admin.md#requeststoreverification), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.requestUnpaidTransfers`](admin.md#requestunpaidtransfers), [`admin.requestVerificationSubmission`](admin.md#requestverificationsubmission), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitAppAccessApproval`](admin.md#submitappaccessapproval), [`admin.submitAppConnection`](admin.md#submitappconnection), [`admin.submitAppConnectionCheck`](admin.md#submitappconnectioncheck), [`admin.submitAppDisconnect`](admin.md#submitappdisconnect), [`admin.submitAppInstall`](admin.md#submitappinstall), [`admin.submitAppUninstall`](admin.md#submitappuninstall), [`admin.submitCartReminder`](admin.md#submitcartreminder), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitCustomerAddress`](admin.md#submitcustomeraddress), [`admin.submitCustomerAddressDeletion`](admin.md#submitcustomeraddressdeletion), [`admin.submitCustomerDetails`](admin.md#submitcustomerdetails), [`admin.submitCustomerNote`](admin.md#submitcustomernote), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitFulfillmentDelivered`](admin.md#submitfulfillmentdelivered), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitNewCustomer`](admin.md#submitnewcustomer), [`admin.submitOrderCancellation`](admin.md#submitordercancellation), [`admin.submitOrderConfirmation`](admin.md#submitorderconfirmation), [`admin.submitOrderFulfillment`](admin.md#submitorderfulfillment), [`admin.submitOrderNote`](admin.md#submitordernote), [`admin.submitOrderPartStep`](admin.md#submitorderpartstep), [`admin.submitOrderPayment`](admin.md#submitorderpayment), [`admin.submitOrderRefund`](admin.md#submitorderrefund), [`admin.submitOrderReturn`](admin.md#submitorderreturn), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitReturnReceipt`](admin.md#submitreturnreceipt), [`admin.submitShippingPackage`](admin.md#submitshippingpackage), [`admin.submitShippingPackageDeletion`](admin.md#submitshippingpackagedeletion), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`admin.submitShippingZoneCod`](admin.md#submitshippingzonecod), [`admin.submitShippingZoneDeletion`](admin.md#submitshippingzonedeletion), [`admin.submitStoreAlertPreference`](admin.md#submitstorealertpreference), [`admin.submitStoreCartRecovery`](admin.md#submitstorecartrecovery), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitStoreMessageSetting`](admin.md#submitstoremessagesetting), [`admin.submitTaxRegion`](admin.md#submittaxregion), [`admin.submitTaxRegionDeletion`](admin.md#submittaxregiondeletion), [`admin.submitTaxSettings`](admin.md#submittaxsettings), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.submitVerificationBusiness`](admin.md#submitverificationbusiness), [`admin.submitVerificationDocument`](admin.md#submitverificationdocument), [`admin.submitVerificationOwner`](admin.md#submitverificationowner), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
+- **Called by:** [`admin.acceptTeamInvitation`](admin.md#acceptteaminvitation), [`admin.addOwnStoreLocation`](admin.md#addownstorelocation), [`admin.archiveAccountStore`](admin.md#archiveaccountstore), [`admin.cancelImportJob`](admin.md#cancelimportjob), [`admin.checkSubdomain`](admin.md#checksubdomain), [`admin.clearProductTranslation`](admin.md#clearproducttranslation), [`admin.createAccountRole`](admin.md#createaccountrole), [`admin.createThemePreviewUrl`](admin.md#createthemepreviewurl), [`admin.deleteAccountRole`](admin.md#deleteaccountrole), [`admin.deleteStoreCollections`](admin.md#deletestorecollections), [`admin.deleteStoreContentPages`](admin.md#deletestorecontentpages), [`admin.deleteStoreMenu`](admin.md#deletestoremenu), [`admin.deleteStoreProducts`](admin.md#deletestoreproducts), [`admin.deleteStoreRedirects`](admin.md#deletestoreredirects), [`admin.fetchAccountRoles`](admin.md#fetchaccountroles), [`admin.fetchActivityPage`](admin.md#fetchactivitypage), [`admin.fetchCatalogFacets`](admin.md#fetchcatalogfacets), [`admin.fetchCollectionList`](admin.md#fetchcollectionlist), [`admin.fetchCollectionPreview`](admin.md#fetchcollectionpreview), [`admin.fetchCollectionRecord`](admin.md#fetchcollectionrecord), [`admin.fetchImportJob`](admin.md#fetchimportjob), [`admin.fetchImportRecord`](admin.md#fetchimportrecord), [`admin.fetchInvitationPreview`](admin.md#fetchinvitationpreview), [`admin.fetchLocationList`](admin.md#fetchlocationlist), [`admin.fetchLocationRecord`](admin.md#fetchlocationrecord), [`admin.fetchLocationStock`](admin.md#fetchlocationstock), [`admin.fetchMovementList`](admin.md#fetchmovementlist), [`admin.fetchMyAccounts`](admin.md#fetchmyaccounts), [`admin.fetchMyStores`](admin.md#fetchmystores), [`admin.fetchOnlineStoreContext`](admin.md#fetchonlinestorecontext), [`admin.fetchProductList`](admin.md#fetchproductlist), [`admin.fetchProductRecord`](admin.md#fetchproductrecord), [`admin.fetchProductStockList`](admin.md#fetchproductstocklist), [`admin.fetchProductStore`](admin.md#fetchproductstore), [`admin.fetchSetupOptions`](admin.md#fetchsetupoptions), [`admin.fetchSetupStore`](admin.md#fetchsetupstore), [`admin.fetchStockLocationList`](admin.md#fetchstocklocationlist), [`admin.fetchStoreLocationList`](admin.md#fetchstorelocationlist), [`admin.fetchStoreStockPage`](admin.md#fetchstorestockpage), [`admin.fetchTeamInvitations`](admin.md#fetchteaminvitations), [`admin.fetchTeamMembers`](admin.md#fetchteammembers), [`admin.fetchTransferList`](admin.md#fetchtransferlist), [`admin.fetchTransferStockRows`](admin.md#fetchtransferstockrows), [`admin.importStoreRedirects`](admin.md#importstoreredirects), [`admin.linkWarehouseToStore`](admin.md#linkwarehousetostore), [`admin.publishThemeDraft`](admin.md#publishthemedraft), [`admin.removeTeamMemberAccess`](admin.md#removeteammemberaccess), [`admin.removeWarehouseFromStore`](admin.md#removewarehousefromstore), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestAppSetup`](admin.md#requestappsetup), [`admin.requestCartRecoverySummary`](admin.md#requestcartrecoverysummary), [`admin.requestCheckoutSettings`](admin.md#requestcheckoutsettings), [`admin.requestCodRemittances`](admin.md#requestcodremittances), [`admin.requestContentPage`](admin.md#requestcontentpage), [`admin.requestContentPages`](admin.md#requestcontentpages), [`admin.requestDomainCheck`](admin.md#requestdomaincheck), [`admin.requestFulfillmentLocations`](admin.md#requestfulfillmentlocations), [`admin.requestIdentityCheck`](admin.md#requestidentitycheck), [`admin.requestMenus`](admin.md#requestmenus), [`admin.requestOrderLabelQuotes`](admin.md#requestorderlabelquotes), [`admin.requestOwnerRemoval`](admin.md#requestownerremoval), [`admin.requestPaymentSettings`](admin.md#requestpaymentsettings), [`admin.requestRedirects`](admin.md#requestredirects), [`admin.requestSenderDomainCheck`](admin.md#requestsenderdomaincheck), [`admin.requestShippingPackages`](admin.md#requestshippingpackages), [`admin.requestShippingZones`](admin.md#requestshippingzones), [`admin.requestStoreAlertPreferences`](admin.md#requeststorealertpreferences), [`admin.requestStoreApps`](admin.md#requeststoreapps), [`admin.requestStoreCarriers`](admin.md#requeststorecarriers), [`admin.requestStoreCartCheckouts`](admin.md#requeststorecartcheckouts), [`admin.requestStoreCartRecovery`](admin.md#requeststorecartrecovery), [`admin.requestStoreCustomer`](admin.md#requeststorecustomer), [`admin.requestStoreCustomers`](admin.md#requeststorecustomers), [`admin.requestStoreDomains`](admin.md#requeststoredomains), [`admin.requestStoreMessagePreview`](admin.md#requeststoremessagepreview), [`admin.requestStoreMessageSettings`](admin.md#requeststoremessagesettings), [`admin.requestStoreOrder`](admin.md#requeststoreorder), [`admin.requestStoreOrderUsage`](admin.md#requeststoreorderusage), [`admin.requestStoreOrders`](admin.md#requeststoreorders), [`admin.requestStorePayouts`](admin.md#requeststorepayouts), [`admin.requestStorePreferences`](admin.md#requeststorepreferences), [`admin.requestStoreReturn`](admin.md#requeststorereturn), [`admin.requestStoreReturns`](admin.md#requeststorereturns), [`admin.requestStoreTaxes`](admin.md#requeststoretaxes), [`admin.requestStoreVerification`](admin.md#requeststoreverification), [`admin.requestThemeDraft`](admin.md#requestthemedraft), [`admin.requestThemeVersions`](admin.md#requestthemeversions), [`admin.requestUnpaidTransfers`](admin.md#requestunpaidtransfers), [`admin.requestVerificationSubmission`](admin.md#requestverificationsubmission), [`admin.requestWhatsappApp`](admin.md#requestwhatsappapp), [`admin.resendTeamInvitation`](admin.md#resendteaminvitation), [`admin.restoreAccountStore`](admin.md#restoreaccountstore), [`admin.revokeTeamInvitation`](admin.md#revoketeaminvitation), [`admin.saveCollection`](admin.md#savecollection), [`admin.saveContentPage`](admin.md#savecontentpage), [`admin.saveLocationRecord`](admin.md#savelocationrecord), [`admin.saveMenu`](admin.md#savemenu), [`admin.saveProduct`](admin.md#saveproduct), [`admin.saveProductImages`](admin.md#saveproductimages), [`admin.saveProductMarketPrices`](admin.md#saveproductmarketprices), [`admin.saveRedirect`](admin.md#saveredirect), [`admin.saveStoreDetails`](admin.md#savestoredetails), [`admin.saveStoreMarkets`](admin.md#savestoremarkets), [`admin.saveStorePlan`](admin.md#savestoreplan), [`admin.saveTeamMemberAccess`](admin.md#saveteammemberaccess), [`admin.saveThemeDraftSettings`](admin.md#savethemedraftsettings), [`admin.sendTeamInvitation`](admin.md#sendteaminvitation), [`admin.sortStoreLocationLinks`](admin.md#sortstorelocationlinks), [`admin.startImportJob`](admin.md#startimportjob), [`admin.submitAppAccessApproval`](admin.md#submitappaccessapproval), [`admin.submitAppConnection`](admin.md#submitappconnection), [`admin.submitAppConnectionCheck`](admin.md#submitappconnectioncheck), [`admin.submitAppDisconnect`](admin.md#submitappdisconnect), [`admin.submitAppInstall`](admin.md#submitappinstall), [`admin.submitAppUninstall`](admin.md#submitappuninstall), [`admin.submitCartReminder`](admin.md#submitcartreminder), [`admin.submitCheckoutSettings`](admin.md#submitcheckoutsettings), [`admin.submitCustomerAddress`](admin.md#submitcustomeraddress), [`admin.submitCustomerAddressDeletion`](admin.md#submitcustomeraddressdeletion), [`admin.submitCustomerDetails`](admin.md#submitcustomerdetails), [`admin.submitCustomerNote`](admin.md#submitcustomernote), [`admin.submitDomainRemoval`](admin.md#submitdomainremoval), [`admin.submitFulfillmentDelivered`](admin.md#submitfulfillmentdelivered), [`admin.submitImportChoices`](admin.md#submitimportchoices), [`admin.submitInventoryAdjustment`](admin.md#submitinventoryadjustment), [`admin.submitInventorySettings`](admin.md#submitinventorysettings), [`admin.submitNewCustomer`](admin.md#submitnewcustomer), [`admin.submitOrderCancellation`](admin.md#submitordercancellation), [`admin.submitOrderConfirmation`](admin.md#submitorderconfirmation), [`admin.submitOrderFulfillment`](admin.md#submitorderfulfillment), [`admin.submitOrderNote`](admin.md#submitordernote), [`admin.submitOrderPartStep`](admin.md#submitorderpartstep), [`admin.submitOrderPayment`](admin.md#submitorderpayment), [`admin.submitOrderRefund`](admin.md#submitorderrefund), [`admin.submitOrderReturn`](admin.md#submitorderreturn), [`admin.submitPaymentSettings`](admin.md#submitpaymentsettings), [`admin.submitPrimaryDomain`](admin.md#submitprimarydomain), [`admin.submitProductTranslation`](admin.md#submitproducttranslation), [`admin.submitReturnReceipt`](admin.md#submitreturnreceipt), [`admin.submitShippingPackage`](admin.md#submitshippingpackage), [`admin.submitShippingPackageDeletion`](admin.md#submitshippingpackagedeletion), [`admin.submitShippingZone`](admin.md#submitshippingzone), [`admin.submitShippingZoneCod`](admin.md#submitshippingzonecod), [`admin.submitShippingZoneDeletion`](admin.md#submitshippingzonedeletion), [`admin.submitStoreAlertPreference`](admin.md#submitstorealertpreference), [`admin.submitStoreCartRecovery`](admin.md#submitstorecartrecovery), [`admin.submitStoreDomain`](admin.md#submitstoredomain), [`admin.submitStoreMessageSetting`](admin.md#submitstoremessagesetting), [`admin.submitTaxRegion`](admin.md#submittaxregion), [`admin.submitTaxRegionDeletion`](admin.md#submittaxregiondeletion), [`admin.submitTaxSettings`](admin.md#submittaxsettings), [`admin.submitTransfer`](admin.md#submittransfer), [`admin.submitVerificationBusiness`](admin.md#submitverificationbusiness), [`admin.submitVerificationDocument`](admin.md#submitverificationdocument), [`admin.submitVerificationOwner`](admin.md#submitverificationowner), [`admin.submitWhatsappNumber`](admin.md#submitwhatsappnumber), [`admin.submitWhatsappTemplatesRetry`](admin.md#submitwhatsapptemplatesretry), [`admin.transferOwnership`](admin.md#transferownership), [`admin.updateAccountRole`](admin.md#updateaccountrole), [`admin.updateCollectionsPublished`](admin.md#updatecollectionspublished), [`admin.updateContentPagesPublished`](admin.md#updatecontentpagespublished), [`admin.updateLocationArchived`](admin.md#updatelocationarchived), [`admin.updateProductsStatus`](admin.md#updateproductsstatus), [`admin.updateStoreLocationLink`](admin.md#updatestorelocationlink), [`admin.updateTransferState`](admin.md#updatetransferstate), [`admin.uploadImportFile`](admin.md#uploadimportfile), [`admin.uploadProductImage`](admin.md#uploadproductimage), [`admin.writeStorePreferences`](admin.md#writestorepreferences)
 - **See:** `parseGraphql` — typed documents.
 - **See:** `startGraphqlRequestEarly` — an answer asked for before the app loaded.
 
@@ -5854,6 +5933,20 @@ requestVerificationSubmission(storeId: string): Promise<StoreVerificationRecord>
 - **Throws:** GraphqlRequestError `INCOMPLETE` naming the first missing item, `LOCKED`.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
+
+### `requestWhatsappApp`
+
+Reads the app's page: the signup's mode, the templates and the latest messages.
+
+```ts
+requestWhatsappApp(storeId: string): Promise<WhatsappAppRecord>
+```
+
+- **File:** `apps/admin/src/whatsapp-api.ts:114`
+- **Param `storeId`:** The store.
+- **Returns:** What the page shows.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** [`admin.WhatsappConnectScreen`](admin.md#whatsappconnectscreen)
 
 ### `resendTeamInvitation`
 
@@ -6966,7 +7059,7 @@ Connects an app with the merchant's keys: the API checks them with the provider 
 submitAppConnection(storeId: string, appId: string, mode: AppModeValue, credentials: Readonly<Record<string, string>>): Promise<AppConnectionRecord>
 ```
 
-- **File:** `apps/admin/src/apps-api.ts:236`
+- **File:** `apps/admin/src/apps-api.ts:237`
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
 - **Param `mode`:** Test or live.
@@ -6985,7 +7078,7 @@ Checks a connected app's keys with its provider again.
 submitAppConnectionCheck(storeId: string, appId: string): Promise<AppConnectionRecord>
 ```
 
-- **File:** `apps/admin/src/apps-api.ts:259`
+- **File:** `apps/admin/src/apps-api.ts:260`
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
 - **Returns:** The connection as it now is.
@@ -7000,7 +7093,7 @@ Disconnects an app: its keys are deleted.
 submitAppDisconnect(storeId: string, appId: string): Promise<string>
 ```
 
-- **File:** `apps/admin/src/apps-api.ts:273`
+- **File:** `apps/admin/src/apps-api.ts:274`
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
 - **Returns:** The app's id.
@@ -7703,6 +7796,37 @@ submitVerificationOwner(storeId: string, ownerId: string | null, input: Verifica
 - **Param `input`:** The owner.
 - **Returns:** The owner's id.
 - **Throws:** GraphqlRequestError `VALIDATION` (`ownershipPercent` past 100% or under 25% for a shareholder, `owners` past ten), `LOCKED`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+
+### `submitWhatsappNumber`
+
+Connects the store's number with what Meta's window returned; the API exchanges the code, registers the number and submits the platform's templates.
+
+```ts
+submitWhatsappNumber(storeId: string, result: WhatsappSignupResult): Promise<AppConnectionRecord>
+```
+
+- **File:** `apps/admin/src/whatsapp-api.ts:129`
+- **Param `storeId`:** The store.
+- **Param `result`:** Meta's code, the account and the number.
+- **Returns:** The connection.
+- **Throws:** GraphqlRequestError `CREDENTIALS_INVALID` (an expired code, an account another store has), `PROVIDER_UNREACHABLE`.
+- **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
+- **Called by:** —
+- **See:** `buildWhatsappAppQueryKey` — the reads it changes, with the connections.
+
+### `submitWhatsappTemplatesRetry`
+
+Sends Meta again the templates it rejected or never took.
+
+```ts
+submitWhatsappTemplatesRetry(storeId: string): Promise<WhatsappTemplateRecord[]>
+```
+
+- **File:** `apps/admin/src/whatsapp-api.ts:143`
+- **Param `storeId`:** The store.
+- **Returns:** The templates.
 - **Calls:** [`admin.requestGraphql`](admin.md#requestgraphql)
 - **Called by:** —
 
@@ -8632,6 +8756,23 @@ WarehousesPage(): React.JSX.Element
 - **File:** `apps/admin/src/warehouses-page.tsx:161`
 - **Returns:** The page.
 - **Calls:** —
+- **Called by:** —
+
+### `WhatsappConnectScreen`
+
+The WhatsApp Business app's page (25b for messaging).
+
+```ts
+WhatsappConnectScreen({ storeId, listing, canEdit, }: { readonly storeId: string; readonly listing: AppListingRecord; readonly canEdit: boolean; }): React.JSX.Element | null
+```
+
+- **File:** `apps/admin/src/whatsapp-app-connect.tsx:136`
+- **Param `props`:** The store, the app and whether the member may change it.
+- **Param `props.storeId`:** The store.
+- **Param `props.listing`:** The app.
+- **Param `props.canEdit`:** Whether the member has settings: edit.
+- **Returns:** The page.
+- **Calls:** [`admin.buildAppConnectionsQueryKey`](admin.md#buildappconnectionsquerykey), [`admin.buildWhatsappAppQueryKey`](admin.md#buildwhatsappappquerykey), [`admin.requestAppConnections`](admin.md#requestappconnections), [`admin.requestWhatsappApp`](admin.md#requestwhatsappapp), [`i18n.formatDate`](i18n.md#formatdate), [`i18n.useI18n`](i18n.md#usei18n)
 - **Called by:** —
 
 ### `WizardHeader`

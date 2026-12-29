@@ -17,12 +17,16 @@ import { AppConnectionType, connectApp, readAppConnectionDependencies } from '..
 import { readStoreMessageOrigin } from '../domains/index.ts';
 import {
   CUSTOMER_MESSAGES,
+  NOTIFICATION_PURPOSES,
   STAFF_ALERTS,
+  WHATSAPP_DELIVERY_STATUSES,
   WHATSAPP_TEMPLATE_STATUSES,
+  listWhatsappSends,
   listWhatsappTemplates,
   retryWhatsappTemplates,
   submitWhatsappTemplates,
   type WhatsappSetup,
+  type WhatsappSendView,
   type WhatsappTemplateView,
   listMemberAlertPreferences,
   listStoreMessageSettings,
@@ -88,12 +92,42 @@ const WhatsappTemplateStatusEnum = builder.enumType('WhatsappTemplateStatus', {
 const WhatsappTemplateType = builder.objectRef<WhatsappTemplateView>('WhatsappTemplate').implement({
   description: 'A platform template in the store’s own WhatsApp account, with Meta’s review.',
   fields: (t) => ({
+    message: t.field({ type: CustomerMessageEnum, resolve: (template) => template.message }),
     name: t.exposeString('name'),
     language: t.field({ type: MessageLocaleEnum, resolve: (template) => template.language }),
     category: t.exposeString('category'),
     status: t.field({ type: WhatsappTemplateStatusEnum, resolve: (template) => template.status }),
     reason: t.exposeString('reason', { nullable: true }),
     updatedAt: t.expose('updatedAt', { type: 'DateTime' }),
+  }),
+});
+
+const NotificationPurposeEnum = builder.enumType('NotificationPurpose', {
+  values: NOTIFICATION_PURPOSES,
+});
+
+const WhatsappSendStatusEnum = builder.enumType('WhatsappSendStatus', {
+  values: ['sent', 'failed'] as const,
+});
+
+const WhatsappDeliveryStatusEnum = builder.enumType('WhatsappDeliveryStatus', {
+  values: WHATSAPP_DELIVERY_STATUSES,
+});
+
+const WhatsappSendType = builder.objectRef<WhatsappSendView>('WhatsappSend').implement({
+  description: 'A WhatsApp message the store sent, with what Meta reported after (masked number).',
+  fields: (t) => ({
+    id: t.exposeID('id'),
+    purpose: t.field({ type: NotificationPurposeEnum, resolve: (send) => send.purpose }),
+    recipientMask: t.exposeString('recipientMask'),
+    status: t.field({ type: WhatsappSendStatusEnum, resolve: (send) => send.status }),
+    deliveryStatus: t.field({
+      type: WhatsappDeliveryStatusEnum,
+      nullable: true,
+      resolve: (send) => send.deliveryStatus,
+    }),
+    sentAt: t.expose('sentAt', { type: 'DateTime' }),
+    deliveryUpdatedAt: t.expose('deliveryUpdatedAt', { type: 'DateTime', nullable: true }),
   }),
 });
 
@@ -226,6 +260,16 @@ export function registerMessagesGraphql(): void {
           requireViewer(context).viewer.userId,
           storeId,
         ).catch(rethrowAsGraphqlError),
+    }),
+    whatsappSends: t.field({
+      type: [WhatsappSendType],
+      description: 'The store’s latest WhatsApp messages, newest first.',
+      authScopes: readScope,
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) =>
+        listWhatsappSends(context.database, requireViewer(context).viewer.userId, storeId).catch(
+          rethrowAsGraphqlError,
+        ),
     }),
     storeAlertPreferences: t.field({
       type: [MemberAlertPreferenceType],

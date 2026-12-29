@@ -31,6 +31,7 @@ import {
 import { useState } from 'react';
 import { AppIcon, readAppText } from './app-parts.tsx';
 import { AppConnectScreen } from './payment-app-connect.tsx';
+import { WhatsappConnectScreen } from './whatsapp-app-connect.tsx';
 import {
   buildStoreAppsQueryKey,
   requestStoreApps,
@@ -307,7 +308,7 @@ function AppStoreScreen(): React.JSX.Element {
 }
 
 /**
- * An app's page with its install dialog (25), or an installed payment app's connect screen (25b).
+ * An app's page with its install dialog (25), or an installed app's connect screen (25b).
  *
  * @returns The page.
  */
@@ -348,18 +349,22 @@ function AppDetailsScreen(): React.JSX.Element {
       {t('apps.details.back')}
     </Link>
   );
-  // An installed app (payments or shipping, the catalog's two kinds) is connected with the
-  // merchant's own keys here (25b, P5-06, P5-08).
+  // An installed app is connected here (25b): payments and shipping with the merchant's own
+  // keys (P5-06, P5-08), WhatsApp through Meta's window (P5-10).
   if (installation) {
     return (
       <section className="grid gap-4 p-4 md:p-6">
         {back}
-        <AppConnectScreen
-          storeId={storeId}
-          currency={currency}
-          listing={listing}
-          canEdit={canEdit}
-        />
+        {listing.category === 'messaging' ? (
+          <WhatsappConnectScreen storeId={storeId} listing={listing} canEdit={canEdit} />
+        ) : (
+          <AppConnectScreen
+            storeId={storeId}
+            currency={currency}
+            listing={listing}
+            canEdit={canEdit}
+          />
+        )}
       </section>
     );
   }

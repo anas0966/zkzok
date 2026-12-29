@@ -1,4 +1,4 @@
-// The App Store in memory for the admin's jsdom tests (P5-02, P5-06): the platform's six apps
+// The App Store in memory for the admin's jsdom tests (P5-02, P5-06): the platform's seven apps
 // as the API lists them, installs, removals and approvals, an installed app asking for more
 // than was approved, and payment apps connected with keys (a key of the other mode, or one
 // containing `reject`, is refused; the secret only comes back as its last 4 characters).
@@ -31,6 +31,11 @@ const SHIPPING_ACCESS: FakeAppAccess[] = [
   { area: 'warehouses', level: 'view' },
 ];
 
+const MESSAGING_ACCESS: FakeAppAccess[] = [
+  { area: 'orders', level: 'view' },
+  { area: 'customers', level: 'view' },
+];
+
 /** The apps, as the core's catalog lists them. */
 export const FAKE_APP_LISTINGS = [
   ['stripe', 'Stripe', 'payments'],
@@ -39,18 +44,24 @@ export const FAKE_APP_LISTINGS = [
   ['aramex', 'Aramex', 'shipping'],
   ['smsa', 'SMSA', 'shipping'],
   ['dhl', 'DHL', 'shipping'],
+  ['whatsapp', 'WhatsApp Business', 'messaging'],
 ].map(([id = '', name = '', category = '']) => ({
   id,
   name,
   category,
-  access: category === 'payments' ? PAYMENT_ACCESS : SHIPPING_ACCESS,
+  access:
+    category === 'payments'
+      ? PAYMENT_ACCESS
+      : category === 'messaging'
+        ? MESSAGING_ACCESS
+        : SHIPPING_ACCESS,
   plans: [{ id: 'free', monthlyPriceUsd: 0 }],
 }));
 
 /** An app's connection as the API returns it (ADR-0032). */
 interface FakeAppConnection {
   appId: string;
-  category: 'payments' | 'shipping';
+  category: 'payments' | 'shipping' | 'messaging';
   mode: 'test' | 'live';
   status: 'connected' | 'error';
   problem: string | null;
@@ -114,7 +125,11 @@ export function resetFakeApps(): void {
 export function addFakeConnection(appId: string, change: Partial<FakeAppConnection> = {}): void {
   fakeApps.connections.push({
     appId,
-    category: ['aramex', 'smsa', 'dhl'].includes(appId) ? 'shipping' : 'payments',
+    category: ['aramex', 'smsa', 'dhl'].includes(appId)
+      ? 'shipping'
+      : appId === 'whatsapp'
+        ? 'messaging'
+        : 'payments',
     mode: 'test',
     status: 'connected',
     problem: null,

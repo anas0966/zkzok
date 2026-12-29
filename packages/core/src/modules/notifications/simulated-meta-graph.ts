@@ -8,8 +8,8 @@
  */
 import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
-import { sql } from 'drizzle-orm';
-import { whatsappTemplates } from './schema.ts';
+import { desc, eq, sql } from 'drizzle-orm';
+import { notificationSends, whatsappTemplates } from './schema.ts';
 
 /** What the simulator holds, for tests to read. */
 export interface SimulatedMetaGraphState {
@@ -76,6 +76,15 @@ function refuse(code: number, status: number): Response {
 }
 
 /**
+ * Builds a simulated id of Meta's length (15 digits; `randomInt`'s range stays under 2^48).
+ *
+ * @returns The id.
+ */
+export function generateSimulatedMetaId(): string {
+  return `${String(randomInt(100_000, 1_000_000))}${String(randomInt(0, 1_000_000_000)).padStart(9, '0')}`;
+}
+
+/**
  * Creates the simulated Graph API.
  *
  * @returns Its fetch, and what it holds.
@@ -124,8 +133,7 @@ export function createSimulatedMetaGraph(): SimulatedMetaGraph {
     }
     if (method === 'POST' && edge === 'message_templates') {
       const template = body as { name?: unknown; language?: unknown; category?: unknown };
-      // 15 digits, as Meta's ids (randomInt's range stays under 2^48).
-      const templateId = `${String(randomInt(100_000, 1_000_000))}${String(randomInt(0, 1_000_000_000)).padStart(9, '0')}`;
+      const templateId = generateSimulatedMetaId();
       state.templates.set(templateId, {
         name: String(template.name),
         language: String(template.language),
@@ -153,9 +161,15 @@ export interface SimulatedWhatsappEvents {
   readonly account: string;
   /** Meta's review of every template submitted there: `APPROVED`, `REJECTED`, `PAUSED`… */
   readonly templates?: string | undefined;
-  /** Message statuses, by the message's id. */
+  /**
+   * Message statuses, by the message's id; `latest` stands for the store's latest WhatsApp
+   * message (the local channel's ids never leave the platform, so tests cannot know them).
+   */
   readonly statuses?: readonly { readonly id: string; readonly status: string }[] | undefined;
 }
+
+/** The id that stands for the store's latest WhatsApp message. */
+export const SIMULATED_LATEST_MESSAGE = 'latest';
 
 /**
  * Builds the body Meta would send for the events asked: one `message_template_status_update`
@@ -170,11 +184,11 @@ export async function buildSimulatedWhatsappWebhook(
   events: SimulatedWhatsappEvents,
 ): Promise<string> {
   const changes: unknown[] = [];
+  const [found] = await database.db.execute<{ store_id: string | null }>(
+    sql`select find_whatsapp_store(${events.account}) as store_id`,
+  );
+  const storeId = found?.store_id ?? null;
   if (events.templates) {
-    const [found] = await database.db.execute<{ store_id: string | null }>(
-      sql`select find_whatsapp_store(${events.account}) as store_id`,
-    );
-    const storeId = found?.store_id;
     const rows = storeId
       ? await runInTenantContext(database, { storeId }, (tx) =>
           tx.select({ id: whatsappTemplates.metaTemplateId }).from(whatsappTemplates),
@@ -190,11 +204,26 @@ export async function buildSimulatedWhatsappWebhook(
   }
   if (events.statuses?.length) {
     const timestamp = String(Math.floor(Date.now() / 1000));
+    const [latest] =
+      storeId && events.statuses.some((status) => status.id === SIMULATED_LATEST_MESSAGE)
+        ? await runInTenantContext(database, { storeId }, (tx) =>
+            tx
+              .select({ id: notificationSends.providerMessageId })
+              .from(notificationSends)
+              .where(eq(notificationSends.channel, 'whatsapp'))
+              .orderBy(desc(notificationSends.createdAt), desc(notificationSends.id))
+              .limit(1),
+          )
+        : [];
     changes.push({
       field: 'messages',
       value: {
         messaging_product: 'whatsapp',
-        statuses: events.statuses.map((status) => ({ ...status, timestamp })),
+        statuses: events.statuses.map((status) => ({
+          ...status,
+          id: status.id === SIMULATED_LATEST_MESSAGE ? (latest?.id ?? status.id) : status.id,
+          timestamp,
+        })),
       },
     });
   }

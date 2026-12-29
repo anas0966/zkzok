@@ -121,9 +121,9 @@ Adds the store messages' queries and mutations to the schema.
 registerMessagesGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/messages/graphql.ts:175`
+- **File:** `packages/core/src/modules/messages/graphql.ts:209`
 - **Returns:** Nothing.
-- **Calls:** [`apps.connectApp`](apps.md#connectapp), [`apps.readAppConnectionDependencies`](apps.md#readappconnectiondependencies), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`notifications.listStoreMessageSettings`](notifications.md#liststoremessagesettings), [`notifications.listWhatsappTemplates`](notifications.md#listwhatsapptemplates), [`notifications.retryWhatsappTemplates`](notifications.md#retrywhatsapptemplates), [`notifications.saveMemberAlertPreference`](notifications.md#savememberalertpreference), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting), [`notifications.submitWhatsappTemplates`](notifications.md#submitwhatsapptemplates), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`apps.connectApp`](apps.md#connectapp), [`apps.readAppConnectionDependencies`](apps.md#readappconnectiondependencies), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`notifications.listStoreMessageSettings`](notifications.md#liststoremessagesettings), [`notifications.listWhatsappSends`](notifications.md#listwhatsappsends), [`notifications.listWhatsappTemplates`](notifications.md#listwhatsapptemplates), [`notifications.retryWhatsappTemplates`](notifications.md#retrywhatsapptemplates), [`notifications.saveMemberAlertPreference`](notifications.md#savememberalertpreference), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting), [`notifications.submitWhatsappTemplates`](notifications.md#submitwhatsapptemplates), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
 ### `renderCartReminderEmail`

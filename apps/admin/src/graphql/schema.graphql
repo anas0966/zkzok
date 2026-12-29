@@ -1596,6 +1596,20 @@ type Mutation {
   verifyStoreSenderDomain(storeId: ID!): SenderDomain!
 }
 
+enum NotificationPurpose {
+  abandonedCheckout
+  codConfirmation
+  customerSignIn
+  disputeOpened
+  lowStock
+  newOrder
+  orderCancelled
+  orderConfirmation
+  orderLimit
+  orderRefunded
+  shippingUpdate
+}
+
 type OptionTranslation {
   name: String
   optionId: ID!
@@ -2455,6 +2469,9 @@ type Query {
   """
   unpaidOrderTotals(paymentMethod: PaymentMethod!, storeId: ID!): [UnpaidOrderTotal!]!
   viewer: Viewer!
+
+  """The store’s latest WhatsApp messages, newest first."""
+  whatsappSends(storeId: ID!): [WhatsappSend!]!
 
   """
   Embedded Signup’s settings; null until the platform’s Meta app is set up.
@@ -3502,6 +3519,30 @@ type Viewer {
   name: String!
 }
 
+enum WhatsappDeliveryStatus {
+  delivered
+  failed
+  read
+}
+
+"""
+A WhatsApp message the store sent, with what Meta reported after (masked number).
+"""
+type WhatsappSend {
+  deliveryStatus: WhatsappDeliveryStatus
+  deliveryUpdatedAt: DateTime
+  id: ID!
+  purpose: NotificationPurpose!
+  recipientMask: String!
+  sentAt: DateTime!
+  status: WhatsappSendStatus!
+}
+
+enum WhatsappSendStatus {
+  failed
+  sent
+}
+
 """What the admin needs to open Meta’s Embedded Signup (public values)."""
 type WhatsappSignup {
   appId: String!
@@ -3515,6 +3556,7 @@ A platform template in the store’s own WhatsApp account, with Meta’s review.
 type WhatsappTemplate {
   category: String!
   language: MessageLocale!
+  message: CustomerMessage!
   name: String!
   reason: String
   status: WhatsappTemplateStatus!

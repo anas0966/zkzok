@@ -2,7 +2,7 @@
 
 # Module `notifications`
 
-45 functions · calls into: apps, config, db, permissions, stores
+48 functions · calls into: apps, config, db, i18n, mail, permissions, stores
 
 ### `applyWhatsappTemplateStatus`
 
@@ -12,7 +12,7 @@ Applies Meta's `message_template_status_update` to the store's template, by Meta
 applyWhatsappTemplateStatus(tx: TenantTransaction, metaTemplateId: string, event: unknown, reason: unknown): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:401`
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:413`
 - **Param `tx`:** The store's transaction.
 - **Param `metaTemplateId`:** Meta's id of the template.
 - **Param `event`:** Meta's new status.
@@ -29,7 +29,7 @@ Builds the body Meta would send for the events asked: one `message_template_stat
 buildSimulatedWhatsappWebhook(database: DatabaseClient, events: SimulatedWhatsappEvents): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/notifications/simulated-meta-graph.ts:168`
+- **File:** `packages/core/src/modules/notifications/simulated-meta-graph.ts:182`
 - **Param `database`:** The database client.
 - **Param `events`:** The account and what happened.
 - **Returns:** The webhook's body (to sign and send to the platform's address).
@@ -44,7 +44,7 @@ Builds the request that creates a template in a store's account: its body with e
 buildWhatsappTemplateRequest(template: WhatsappTemplateDefinition, language: WhatsappTemplateLanguage, storefrontOrigin: string): Record<string, unknown>
 ```
 
-- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:176`
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:178`
 - **Param `template`:** The platform's template.
 - **Param `language`:** Its language.
 - **Param `storefrontOrigin`:** The store's address, e.g. `https://urban.example.com`.
@@ -135,9 +135,9 @@ Creates the simulated Graph API.
 createSimulatedMetaGraph(): SimulatedMetaGraph
 ```
 
-- **File:** `packages/core/src/modules/notifications/simulated-meta-graph.ts:83`
+- **File:** `packages/core/src/modules/notifications/simulated-meta-graph.ts:92`
 - **Returns:** Its fetch, and what it holds.
-- **Calls:** —
+- **Calls:** [`notifications.generateSimulatedMetaId`](notifications.md#generatesimulatedmetaid)
 - **Called by:** [`notifications.createWhatsappSetup`](notifications.md#createwhatsappsetup)
 
 ### `createSimulatedMetaSecrets`
@@ -203,6 +203,19 @@ createWhatsappSetup(config: NotificationsConfig, authSecret: string): WhatsappSe
 - **Calls:** [`notifications.createSimulatedMetaGraph`](notifications.md#createsimulatedmetagraph), [`notifications.createSimulatedMetaSecrets`](notifications.md#createsimulatedmetasecrets), [`notifications.createWhatsappConnector`](notifications.md#createwhatsappconnector)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `createWhatsappConnector` — the connector.
+
+### `generateSimulatedMetaId`
+
+Builds a simulated id of Meta's length (15 digits; `randomInt`'s range stays under 2^48).
+
+```ts
+generateSimulatedMetaId(): string
+```
+
+- **File:** `packages/core/src/modules/notifications/simulated-meta-graph.ts:83`
+- **Returns:** The id.
+- **Calls:** —
+- **Called by:** [`notifications.createSimulatedMetaGraph`](notifications.md#createsimulatedmetagraph), [`notifications.renderWhatsappSignupPage`](notifications.md#renderwhatsappsignuppage)
 
 ### `handleWhatsappWebhook`
 
@@ -275,7 +288,7 @@ Whether a template is approved in the store's account, in its language.
 isWhatsappTemplateApproved(tx: TenantTransaction, name: string, language: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:380`
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:392`
 - **Param `tx`:** The store's transaction.
 - **Param `name`:** The template's name.
 - **Param `language`:** Its language.
@@ -347,6 +360,24 @@ listStoreMessageSettings(client: DatabaseClient, userId: string, storeId: string
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.requireMessageSettingsAccess`](notifications.md#requiremessagesettingsaccess)
 - **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
 
+### `listWhatsappSends`
+
+Lists the store's latest WhatsApp messages with what Meta reported (settings: view).
+
+```ts
+listWhatsappSends(database: DatabaseClient, userId: string, storeId: string): Promise<WhatsappSendView[]>
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-sends.ts:42`
+- **Param `database`:** The database client.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Returns:** The latest messages, newest first.
+- **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.requireMessageSettingsAccess`](notifications.md#requiremessagesettingsaccess)
+- **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
+- **See:** `requireMessageSettingsAccess` — the access the page needs.
+
 ### `listWhatsappTemplates`
 
 Lists the store's WhatsApp templates with their status (settings: view).
@@ -355,7 +386,7 @@ Lists the store's WhatsApp templates with their status (settings: view).
 listWhatsappTemplates(database: DatabaseClient, userId: string, storeId: string): Promise<WhatsappTemplateView[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:341`
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:353`
 - **Param `database`:** The database client.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -432,7 +463,7 @@ Reads the part of a page's address a link button adds after the store's address.
 readLinkSuffix(page: string): string
 ```
 
-- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:215`
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:217`
 - **Param `page`:** The page, e.g. `https://urban.example.com/orders/1042?t=…`.
 - **Returns:** Its path and query without the leading slash, e.g. `orders/1042?t=…`.
 - **Calls:** —
@@ -521,7 +552,7 @@ Turns Meta's status (on creation or in `message_template_status_update`) into th
 readWhatsappTemplateStatus(status: unknown): WhatsappTemplateStatus
 ```
 
-- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:147`
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:149`
 - **Param `status`:** Meta's, e.g. `APPROVED`, `REJECTED`, `PAUSED`.
 - **Returns:** The platform's status; an unknown one reads as pending.
 - **Calls:** —
@@ -541,6 +572,21 @@ renderMessageText(text: string, values: Readonly<Record<string, string>>): strin
 - **Returns:** The text filled.
 - **Calls:** —
 - **Called by:** [`messages.buildCartReminderText`](messages.md#buildcartremindertext), [`messages.buildOrderMessageText`](messages.md#buildordermessagetext), [`messages.renderCartReminderEmail`](messages.md#rendercartreminderemail), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail)
+
+### `renderWhatsappSignupPage`
+
+Renders the connect window: Meta's Embedded Signup with its SDK, or the simulator's stand-in.
+
+```ts
+renderWhatsappSignupPage(options: WhatsappSignupPageOptions): WhatsappSignupPage
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-signup-page.ts:140`
+- **Param `options`:** Meta's app or the simulator, Graph's version, the admin's state and the language.
+- **Returns:** The page and its policy.
+- **Calls:** [`i18n.createTranslator`](i18n.md#createtranslator), [`i18n.getTextDirection`](i18n.md#gettextdirection), [`mail.encodeHtmlEntities`](mail.md#encodehtmlentities), [`notifications.generateSimulatedMetaId`](notifications.md#generatesimulatedmetaid)
+- **Called by:** [`api.registerWhatsappRoutes`](api.md#registerwhatsapproutes)
+- **See:** `createWhatsappSetup` — where the signup's values come from.
 
 ### `requestMetaGraph`
 
@@ -574,7 +620,7 @@ requireMessageSettingsAccess(client: DatabaseClient, userId: string, storeId: st
 - **Returns:** The store's tenant context.
 - **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
-- **Called by:** [`notifications.listStoreMessageSettings`](notifications.md#liststoremessagesettings), [`notifications.listWhatsappTemplates`](notifications.md#listwhatsapptemplates), [`notifications.retryWhatsappTemplates`](notifications.md#retrywhatsapptemplates), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting)
+- **Called by:** [`notifications.listStoreMessageSettings`](notifications.md#liststoremessagesettings), [`notifications.listWhatsappSends`](notifications.md#listwhatsappsends), [`notifications.listWhatsappTemplates`](notifications.md#listwhatsapptemplates), [`notifications.retryWhatsappTemplates`](notifications.md#retrywhatsapptemplates), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting)
 - **See:** `resolveStoreAreaScope` — the access check.
 
 ### `reserveMessageDelivery`
@@ -604,7 +650,7 @@ Submits again the templates Meta rejected or never took (settings: edit).
 retryWhatsappTemplates(deps: WhatsappTemplateDependencies, userId: string, storeId: string, storefrontOrigin: string): Promise<WhatsappTemplateView[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:362`
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:374`
 - **Param `deps`:** Database, cipher and Graph.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -695,7 +741,7 @@ Submits the platform's templates to a connected store's WhatsApp account: each n
 submitWhatsappTemplates(deps: WhatsappTemplateDependencies, storeId: string, storefrontOrigin: string): Promise<WhatsappTemplateView[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:236`
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:238`
 - **Param `deps`:** Database, cipher and Graph.
 - **Param `storeId`:** The store (its number connected).
 - **Param `storefrontOrigin`:** The store's address, for the link buttons.

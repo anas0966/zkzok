@@ -33,6 +33,7 @@ import {
   useToast,
 } from '@zkzok/ui';
 import { useState } from 'react';
+import { buildAppConnectionsQueryKey, requestAppConnections } from './apps-api.ts';
 import { buildProductQueryKey } from './catalog-shared.tsx';
 import { buildDomainsQueryKey, requestStoreDomains } from './domains-api.ts';
 import { loadNotificationsCatalog, type NotificationsCatalog } from './messages.ts';
@@ -52,6 +53,14 @@ import { fetchProductStore } from './products-api.ts';
 import { readStoreIdParam, useDebouncedValue } from './store-route.ts';
 import { SegmentedChoice } from './segmented-choice.tsx';
 import { StoreSettingsLayout } from './store-settings-nav.tsx';
+import {
+  buildWhatsappAppQueryKey,
+  readWhatsappMessageStatus,
+  requestWhatsappApp,
+  WHATSAPP_APP_ID,
+  WHATSAPP_TEMPLATE_BADGES,
+  type WhatsappTemplateStatusValue,
+} from './whatsapp-api.ts';
 
 /** The messages the platform always sends: the purchase and sign-in need them. */
 const ALWAYS_ON_MESSAGES = ['codConfirmation', 'customerSignIn'] as const;
@@ -105,6 +114,20 @@ function NotificationsScreen(): React.JSX.Element {
   const domains = useQuery({
     queryKey: buildDomainsQueryKey(storeId),
     queryFn: () => requestStoreDomains(storeId),
+  });
+  // The store's own WhatsApp number (P5-10): its messages go from it once their template is
+  // approved, so each shows its template's review.
+  const messaging = useQuery({
+    queryKey: buildAppConnectionsQueryKey(storeId, 'messaging'),
+    queryFn: () => requestAppConnections(storeId, 'messaging'),
+  });
+  const storeNumber =
+    messaging.data?.find((row) => row.appId === WHATSAPP_APP_ID && row.status === 'connected')
+      ?.publicKey ?? null;
+  const whatsapp = useQuery({
+    queryKey: buildWhatsappAppQueryKey(storeId),
+    queryFn: () => requestWhatsappApp(storeId),
+    enabled: storeNumber !== null,
   });
   const save = useMutation({
     mutationFn: (change: {
@@ -172,9 +195,28 @@ function NotificationsScreen(): React.JSX.Element {
                 : t('notifications.customer.sentFromPlatform', { store: store.data.name })
             }
           />
-          <CardContent>
+          <CardContent className="flex flex-col gap-3">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-small text-muted-foreground">
+              <span>
+                {storeNumber
+                  ? t('notifications.customer.whatsappFrom', { number: storeNumber })
+                  : t('notifications.customer.whatsappFromPlatform')}
+              </span>
+              <Link
+                to="/s/$storeId/apps/$appId"
+                params={{ storeId, appId: WHATSAPP_APP_ID }}
+                className="text-label-default text-foreground underline-offset-4 hover:underline"
+              >
+                {t('notifications.whatsappSettings')}
+              </Link>
+            </p>
             <MessagesTable
               rows={messages.data}
+              readWhatsappStatus={
+                storeNumber && whatsapp.data
+                  ? (message) => readWhatsappMessageStatus(whatsapp.data.whatsappTemplates, message)
+                  : null
+              }
               canEdit={canEdit}
               pending={save.isPending}
               onToggle={(row, channel, enabled) => {
@@ -218,6 +260,8 @@ function NotificationsScreen(): React.JSX.Element {
  *
  * @param props - The messages, the right to change them, and the actions.
  * @param props.rows - The messages.
+ * @param props.readWhatsappStatus - A message's template review in the store's own WhatsApp
+ *   account, or `null` while the platform's number sends.
  * @param props.canEdit - Whether the member may change them.
  * @param props.pending - Whether a change is being saved.
  * @param props.onToggle - Turns a channel on or off.
@@ -226,12 +270,15 @@ function NotificationsScreen(): React.JSX.Element {
  */
 function MessagesTable({
   rows,
+  readWhatsappStatus,
   canEdit,
   pending,
   onToggle,
   onEdit,
 }: {
   readonly rows: readonly StoreMessageSettingRecord[];
+  readonly readWhatsappStatus:
+    ((message: CustomerMessageName) => WhatsappTemplateStatusValue | null) | null;
   readonly canEdit: boolean;
   readonly pending: boolean;
   readonly onToggle: (
@@ -262,21 +309,37 @@ function MessagesTable({
               <TableCell>
                 <MessageName message={row.message} />
               </TableCell>
-              {(['email', 'whatsapp'] as const).map((channel) => (
-                <TableCell key={channel}>
-                  <Switch
-                    aria-label={t('notifications.channelLabel', {
-                      channel: t(`notifications.column.${channel}`),
-                      message: name,
-                    })}
-                    checked={channel === 'email' ? row.emailEnabled : row.whatsappEnabled}
-                    disabled={!canEdit || pending}
-                    onCheckedChange={(enabled) => {
-                      onToggle(row, channel, enabled);
-                    }}
-                  />
-                </TableCell>
-              ))}
+              {(['email', 'whatsapp'] as const).map((channel) => {
+                const review = channel === 'whatsapp' ? readWhatsappStatus?.(row.message) : null;
+                return (
+                  <TableCell key={channel}>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Switch
+                        aria-label={t('notifications.channelLabel', {
+                          channel: t(`notifications.column.${channel}`),
+                          message: name,
+                        })}
+                        checked={channel === 'email' ? row.emailEnabled : row.whatsappEnabled}
+                        disabled={!canEdit || pending}
+                        onCheckedChange={(enabled) => {
+                          onToggle(row, channel, enabled);
+                        }}
+                      />
+                      {review && (
+                        <Badge
+                          variant={WHATSAPP_TEMPLATE_BADGES[review]}
+                          aria-label={t('notifications.whatsappTemplate.label', {
+                            message: name,
+                            status: t(`notifications.whatsappTemplate.${review}`),
+                          })}
+                        >
+                          {t(`notifications.whatsappTemplate.${review}`)}
+                        </Badge>
+                      )}
+                    </span>
+                  </TableCell>
+                );
+              })}
               <TableCell className="text-end">
                 {canEdit && (
                   <Button

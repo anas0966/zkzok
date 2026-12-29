@@ -1,0 +1,13 @@
+{
+  "title": "Connect WhatsApp Business",
+  "intro": "Meta will ask you to sign in, choose or create your WhatsApp Business account, and verify your number. When you finish, this window closes and your number appears in the admin.",
+  "start": "Continue with Meta",
+  "waiting": "Finish the steps in Meta’s window…",
+  "cancelled": "Connecting was cancelled. You can close this window.",
+  "failed": "Meta could not finish connecting. Close this window and try again.",
+  "done": "Done. You can close this window.",
+  "simulated.title": "Meta (simulator)",
+  "simulated.intro": "A development stand-in for Meta’s signup: finishing connects a simulated WhatsApp Business account.",
+  "simulated.finish": "Finish",
+  "simulated.cancel": "Cancel"
+}

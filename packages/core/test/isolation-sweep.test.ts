@@ -1052,6 +1052,7 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   retryWhatsappTemplates: () =>
     `mutation { retryWhatsappTemplates(storeId: "${a.storeId}") { name } }`,
   whatsappTemplates: () => `{ whatsappTemplates(storeId: "${a.storeId}") { name } }`,
+  whatsappSends: () => `{ whatsappSends(storeId: "${a.storeId}") { id } }`,
   whatsappSignup: () => `{ whatsappSignup(storeId: "${a.storeId}") { appId } }`,
   approveAppAccess: () =>
     `mutation { approveAppAccess(storeId: "${a.storeId}", appId: "dhl") { appId } }`,

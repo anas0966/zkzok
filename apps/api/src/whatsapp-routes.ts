@@ -4,6 +4,8 @@
  * (`X-Hub-Signature-256`, the app's secret) over the body as sent, before reading it. While
  * WhatsApp is local, `POST /whatsapp-simulator/events` (with the verify token as a bearer)
  * makes the simulator report template reviews and message statuses through the same address.
+ * `GET /messaging/v1/whatsapp/signup` is the window the admin opens to connect a number: Meta's
+ * Embedded Signup under its own policy, or the simulator's stand-in (part 2).
  * @module api
  */
 import { timingSafeEqual } from 'node:crypto';
@@ -12,8 +14,10 @@ import {
   handleWhatsappWebhook,
   META_SIGNATURE_HEADER,
   readMetaWebhookChallenge,
+  renderWhatsappSignupPage,
   signMetaWebhookBody,
   verifyMetaWebhookSignature,
+  type WhatsappSetup,
 } from '@zkzok/core/notifications';
 import type { DatabaseClient } from '@zkzok/db';
 import type { FastifyInstance } from 'fastify';
@@ -21,6 +25,9 @@ import { z } from 'zod';
 
 /** The webhook's address, as set on the Meta app. */
 export const WHATSAPP_WEBHOOK_PATH = '/messaging/v1/webhooks/whatsapp';
+
+/** The connect window's address (under the API, so on the admin's origin through `/api`). */
+export const WHATSAPP_SIGNUP_PATH = '/messaging/v1/whatsapp/signup';
 
 /** What the routes need. */
 export interface WhatsappRoutesDependencies {
@@ -31,7 +38,17 @@ export interface WhatsappRoutesDependencies {
   readonly verifyToken: string;
   /** The simulator's events route, only while WhatsApp is local. */
   readonly simulator: boolean;
+  /** Embedded Signup's public values (or the simulator's), `null` without a Meta app. */
+  readonly signup: WhatsappSetup['signup'];
+  /** Graph's version, for Meta's SDK. */
+  readonly apiVersion: string;
 }
+
+/** The connect window's query: the admin's random state, and its language. */
+const SIGNUP_QUERY = z.object({
+  state: z.string().regex(/^[\w-]{16,64}$/u),
+  lang: z.enum(['ar', 'en']).optional(),
+});
 
 /** Meta's events can be large (many statuses); more is refused. */
 const WEBHOOK_BODY_LIMIT_BYTES = 256 * 1024;
@@ -92,6 +109,23 @@ export function registerWhatsappRoutes(
       );
       if (challenge === null) return reply.code(403).send({ error: { code: 'forbidden' } });
       return reply.type('text/plain').send(challenge);
+    });
+    scope.get(WHATSAPP_SIGNUP_PATH, async (request, reply) => {
+      const query = SIGNUP_QUERY.safeParse(request.query);
+      if (!deps.signup) return reply.code(404).send({ error: { code: 'not_found' } });
+      if (!query.success) return reply.code(400).send({ error: { code: 'invalid_request' } });
+      const page = renderWhatsappSignupPage({
+        signup: deps.signup,
+        apiVersion: deps.apiVersion,
+        state: query.data.state,
+        locale: query.data.lang ?? request.locale,
+      });
+      return reply
+        .header('content-security-policy', page.contentSecurityPolicy)
+        .header('cross-origin-opener-policy', page.crossOriginOpenerPolicy)
+        .header('cache-control', 'no-store')
+        .type('text/html; charset=utf-8')
+        .send(page.html);
     });
     scope.post(WHATSAPP_WEBHOOK_PATH, async (request, reply) => {
       const signature = request.headers[META_SIGNATURE_HEADER];

@@ -26,6 +26,8 @@ import {
   type NotificationChannel,
   type NotificationMessage,
   type SimulatedMetaGraph,
+  buildSimulatedWhatsappWebhook,
+  SIMULATED_LATEST_MESSAGE,
 } from '../src/modules/notifications/index.ts';
 import { createOrderShop, type OrderShop } from './order-harness.ts';
 import { TEST_CIPHER } from './payment-harness.ts';
@@ -216,19 +218,27 @@ describe('the platform’s templates in the store’s account', () => {
       STORE_ORIGIN,
     );
     const result = readData<{
-      whatsappTemplates: { name: string; status: string }[];
+      whatsappTemplates: { message: string; name: string; status: string }[];
       whatsappSignup: { simulated: boolean } | null;
     }>(
       await runAs(
         shop.owner,
         `query ($storeId: ID!) {
-          whatsappTemplates(storeId: $storeId) { name status }
+          whatsappTemplates(storeId: $storeId) { message name status }
           whatsappSignup(storeId: $storeId) { simulated }
         }`,
         { storeId: shop.storeId },
       ),
     );
     expect(result.whatsappTemplates).toHaveLength(10);
+    // Each template says which store message it carries (screen 47's badge).
+    expect(result.whatsappTemplates[0]).toMatchObject({
+      message: 'orderConfirmation',
+      name: 'order_confirmed',
+    });
+    expect(
+      result.whatsappTemplates.find((template) => template.name === 'cart_reminder')?.message,
+    ).toBe('abandonedCheckout');
     expect(result.whatsappSignup).toEqual({ simulated: true });
   });
 });
@@ -398,6 +408,26 @@ describe('which number sends a store’s message', () => {
         .where(eq(notificationSends.providerMessageId, result.providerMessageId)),
     );
     expect(row?.deliveryStatus).toBe('read');
+    // The simulator's `latest` stands for this message (tests cannot know local ids).
+    const simulated = await buildSimulatedWhatsappWebhook(client, {
+      account: shop.wabaId,
+      statuses: [{ id: SIMULATED_LATEST_MESSAGE, status: 'read' }],
+    });
+    expect(simulated).toContain(`"id":"${result.providerMessageId}"`);
+    // The app's page lists it, masked, with what Meta reported.
+    const sends = readData<{
+      whatsappSends: { purpose: string; recipientMask: string; deliveryStatus: string | null }[];
+    }>(
+      await runAs(
+        shop.owner,
+        `query ($storeId: ID!) {
+          whatsappSends(storeId: $storeId) { purpose recipientMask status deliveryStatus }
+        }`,
+        { storeId: shop.storeId },
+      ),
+    ).whatsappSends;
+    expect(sends[0]).toMatchObject({ purpose: 'orderConfirmation', deliveryStatus: 'read' });
+    expect(sends[0]?.recipientMask).toContain('•');
   });
 
   it('refuses marketing on the platform’s number, so the next channel takes it', async () => {

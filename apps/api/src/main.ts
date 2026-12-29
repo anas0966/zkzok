@@ -193,6 +193,8 @@ export async function startApiServer(
       appSecret: whatsapp.appSecret,
       verifyToken: whatsapp.verifyToken,
       simulator: notificationsConfig.WHATSAPP_PROVIDER === 'local',
+      signup: whatsapp.signup,
+      apiVersion: whatsapp.graph.apiVersion,
     },
     identity: {
       auth,

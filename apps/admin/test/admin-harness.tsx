@@ -15,6 +15,7 @@ import { answerAbandonedGraphql } from './fake-abandoned.ts';
 import { answerAppsGraphql } from './fake-apps.ts';
 import { answerCustomersGraphql } from './fake-customers.ts';
 import { answerNotificationsGraphql } from './fake-notifications.ts';
+import { answerWhatsappGraphql } from './fake-whatsapp.ts';
 import { answerOrdersGraphql } from './fake-orders.ts';
 import { answerReturnsGraphql } from './fake-returns.ts';
 import { answerShippingGraphql } from './fake-shipping.ts';
@@ -96,6 +97,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
   // The apps screens (P5-02), against the fake App Store.
   const apps = answerAppsGraphql(query, variables);
   if (apps) return apps;
+  // The WhatsApp Business app (P5-10), against the fake signup and templates.
+  const whatsapp = answerWhatsappGraphql(query, variables);
+  if (whatsapp) return whatsapp;
   // Fulfilment, returns and refunds (P4-07c), on the fake orders.
   const returns = answerReturnsGraphql(query, variables);
   if (returns) return returns;

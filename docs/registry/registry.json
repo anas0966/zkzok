@@ -772,11 +772,58 @@
       "calledBy": []
     },
     {
+      "id": "admin.AppConnectHeader",
+      "name": "AppConnectHeader",
+      "module": "admin",
+      "file": "apps/admin/src/payment-app-connect.tsx",
+      "line": 248,
+      "signature": "({ storeId, listing, connection, canEdit, tagline, children, }: { readonly storeId: string; readonly listing: AppListingRecord; readonly connection: AppConnectionRecord | undefined; readonly canEdit: boolean; readonly tagline: string; readonly children?: React.ReactNode; }): React.JSX.Element",
+      "summary": "A connected app's header (25b): its icon, name and connection state, what it does, and \"Disconnect\" for a member who may change it. The WhatsApp app's page uses it too.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, the app, its connection, the member's right and the tagline."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.listing",
+          "description": "The app."
+        },
+        {
+          "name": "props.connection",
+          "description": "Its connection, if any."
+        },
+        {
+          "name": "props.canEdit",
+          "description": "Whether the member has settings: edit."
+        },
+        {
+          "name": "props.tagline",
+          "description": "What the app does for the store."
+        },
+        {
+          "name": "props.children",
+          "description": "More badges by the state (the mode), if any."
+        }
+      ],
+      "returns": "The header.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.readPaymentConnectionState",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.AppConnectScreen",
       "name": "AppConnectScreen",
       "module": "admin",
       "file": "apps/admin/src/payment-app-connect.tsx",
-      "line": 114,
+      "line": 121,
       "signature": "({ storeId, currency, listing, canEdit, }: { readonly storeId: string; readonly currency: string; readonly listing: AppListingRecord; readonly canEdit: boolean; }): React.JSX.Element | null",
       "summary": "The connect screen of an installed payment or shipping app (25b).",
       "params": [
@@ -806,7 +853,6 @@
       "see": [],
       "calls": [
         "admin.buildAppConnectionsQueryKey",
-        "admin.readPaymentConnectionState",
         "admin.requestAppConnections",
         "admin.requestAppSetup",
         "i18n.useI18n"
@@ -842,9 +888,9 @@
       "name": "AppPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 314,
+      "line": 315,
       "signature": "(): React.JSX.Element",
-      "summary": "An app's page with its install dialog (25), or an installed payment app's connect screen (25b).",
+      "summary": "An app's page with its install dialog (25), or an installed app's connect screen (25b).",
       "params": [],
       "returns": "The page.",
       "throws": [],
@@ -857,7 +903,7 @@
       "name": "AppsPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 212,
+      "line": 213,
       "signature": "(): React.JSX.Element",
       "summary": "The App Store (24).",
       "params": [],
@@ -1079,7 +1125,7 @@
       "name": "buildAppConnectionsQueryKey",
       "module": "admin",
       "file": "apps/admin/src/apps-api.ts",
-      "line": 186,
+      "line": 187,
       "signature": "(storeId: string, category: AppConnectionCategoryValue): unknown[]",
       "summary": "The query key of the store's app connections of a kind (25b, 40 and 42 read it).",
       "params": [
@@ -1097,7 +1143,8 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.AppConnectScreen"
+        "admin.AppConnectScreen",
+        "admin.WhatsappConnectScreen"
       ]
     },
     {
@@ -2037,6 +2084,52 @@
         "admin.VerificationDocumentRow",
         "admin.VerificationOwnersStep"
       ]
+    },
+    {
+      "id": "admin.buildWhatsappAppQueryKey",
+      "name": "buildWhatsappAppQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/whatsapp-api.ts",
+      "line": 104,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the app's page data (47 reads the templates from it too).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.WhatsappConnectScreen"
+      ]
+    },
+    {
+      "id": "admin.buildWhatsappSignupUrl",
+      "name": "buildWhatsappSignupUrl",
+      "module": "admin",
+      "file": "apps/admin/src/whatsapp-api.ts",
+      "line": 156,
+      "signature": "(state: string, locale: string): string",
+      "summary": "Builds the connect window's address.",
+      "params": [
+        {
+          "name": "state",
+          "description": "The random value the window echoes with its result."
+        },
+        {
+          "name": "locale",
+          "description": "The admin's language, for the window's texts."
+        }
+      ],
+      "returns": "The address.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.BulkVisibilityBar",
@@ -5786,7 +5879,7 @@
       "name": "InstalledAppsPage",
       "module": "admin",
       "file": "apps/admin/src/apps-page.tsx",
-      "line": 518,
+      "line": 523,
       "signature": "(): React.JSX.Element",
       "summary": "The installed apps (108).",
       "params": [],
@@ -7074,7 +7167,7 @@
       "name": "NotificationsPage",
       "module": "admin",
       "file": "apps/admin/src/notifications-page.tsx",
-      "line": 77,
+      "line": 86,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 47 with its messages.",
       "params": [],
@@ -8517,7 +8610,7 @@
       "name": "readPaymentConnectionState",
       "module": "admin",
       "file": "apps/admin/src/payment-app-connect.tsx",
-      "line": 97,
+      "line": 104,
       "signature": "(connection: AppConnectionRecord | undefined): 'connected' | 'error' | 'notConnected'",
       "summary": "Reads the connection's state for its badge and the 40 card: connected, refused at its last check, or not connected yet.",
       "params": [
@@ -8531,7 +8624,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "admin.AppConnectScreen"
+        "admin.AppConnectHeader"
       ]
     },
     {
@@ -8957,6 +9050,54 @@
       ]
     },
     {
+      "id": "admin.readWhatsappMessageStatus",
+      "name": "readWhatsappMessageStatus",
+      "module": "admin",
+      "file": "apps/admin/src/whatsapp-api.ts",
+      "line": 168,
+      "signature": "(templates: readonly Pick<WhatsappTemplateRecord, 'message' | 'status'>[], message: WhatsappTemplateRecord['message']): WhatsappTemplateStatusValue | null",
+      "summary": "Reads a store message's template status for 47: the least ready of its languages, since a customer in that language gets the platform's number until it is approved.",
+      "params": [
+        {
+          "name": "templates",
+          "description": "The store's templates."
+        },
+        {
+          "name": "message",
+          "description": "The store message."
+        }
+      ],
+      "returns": "The status, or `null` when no template carries it.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readWhatsappSignupAnswer",
+      "name": "readWhatsappSignupAnswer",
+      "module": "admin",
+      "file": "apps/admin/src/whatsapp-app-connect.tsx",
+      "line": 107,
+      "signature": "(posted: unknown, state: string): WhatsappSignupResult | 'CANCEL' | 'ERROR' | null",
+      "summary": "Reads the connect window's answer: the result to connect with, a cancellation or an error, or nothing when it is not this window's (another state, another shape).",
+      "params": [
+        {
+          "name": "posted",
+          "description": "What the window posted."
+        },
+        {
+          "name": "state",
+          "description": "This page's state."
+        }
+      ],
+      "returns": "The answer, or `null`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.RecentActivityCard",
       "name": "RecentActivityCard",
       "module": "admin",
@@ -9229,7 +9370,7 @@
       "name": "requestAppConnections",
       "module": "admin",
       "file": "apps/admin/src/apps-api.ts",
-      "line": 200,
+      "line": 201,
       "signature": "(storeId: string, category: AppConnectionCategoryValue): Promise<AppConnectionRecord[]>",
       "summary": "Reads the store's app connections of a kind.",
       "params": [
@@ -9249,7 +9390,8 @@
         "admin.requestGraphql"
       ],
       "calledBy": [
-        "admin.AppConnectScreen"
+        "admin.AppConnectScreen",
+        "admin.WhatsappConnectScreen"
       ]
     },
     {
@@ -9257,7 +9399,7 @@
       "name": "requestAppSetup",
       "module": "admin",
       "file": "apps/admin/src/apps-api.ts",
-      "line": 217,
+      "line": 218,
       "signature": "(storeId: string, appId: string): Promise<AppSetupRecord | null>",
       "summary": "Reads what an app asks for before it is connected (25b).",
       "params": [
@@ -9577,6 +9719,7 @@
         "admin.requestThemeVersions",
         "admin.requestUnpaidTransfers",
         "admin.requestVerificationSubmission",
+        "admin.requestWhatsappApp",
         "admin.resendTeamInvitation",
         "admin.restoreAccountStore",
         "admin.revokeTeamInvitation",
@@ -9642,6 +9785,8 @@
         "admin.submitVerificationBusiness",
         "admin.submitVerificationDocument",
         "admin.submitVerificationOwner",
+        "admin.submitWhatsappNumber",
+        "admin.submitWhatsappTemplatesRetry",
         "admin.transferOwnership",
         "admin.updateAccountRole",
         "admin.updateCollectionsPublished",
@@ -10476,6 +10621,30 @@
         "admin.requestGraphql"
       ],
       "calledBy": []
+    },
+    {
+      "id": "admin.requestWhatsappApp",
+      "name": "requestWhatsappApp",
+      "module": "admin",
+      "file": "apps/admin/src/whatsapp-api.ts",
+      "line": 114,
+      "signature": "(storeId: string): Promise<WhatsappAppRecord>",
+      "summary": "Reads the app's page: the signup's mode, the templates and the latest messages.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "What the page shows.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.WhatsappConnectScreen"
+      ]
     },
     {
       "id": "admin.resendTeamInvitation",
@@ -12439,7 +12608,7 @@
       "name": "submitAppConnection",
       "module": "admin",
       "file": "apps/admin/src/apps-api.ts",
-      "line": 236,
+      "line": 237,
       "signature": "(storeId: string, appId: string, mode: AppModeValue, credentials: Readonly<Record<string, string>>): Promise<AppConnectionRecord>",
       "summary": "Connects an app with the merchant's keys: the API checks them with the provider first.",
       "params": [
@@ -12480,7 +12649,7 @@
       "name": "submitAppConnectionCheck",
       "module": "admin",
       "file": "apps/admin/src/apps-api.ts",
-      "line": 259,
+      "line": 260,
       "signature": "(storeId: string, appId: string): Promise<AppConnectionRecord>",
       "summary": "Checks a connected app's keys with its provider again.",
       "params": [
@@ -12506,7 +12675,7 @@
       "name": "submitAppDisconnect",
       "module": "admin",
       "file": "apps/admin/src/apps-api.ts",
-      "line": 273,
+      "line": 274,
       "signature": "(storeId: string, appId: string): Promise<string>",
       "summary": "Disconnects an app: its keys are deleted.",
       "params": [
@@ -13828,6 +13997,61 @@
       "throws": [
         "GraphqlRequestError `VALIDATION` (`ownershipPercent` past 100% or under 25% for a shareholder, `owners` past ten), `LOCKED`."
       ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitWhatsappNumber",
+      "name": "submitWhatsappNumber",
+      "module": "admin",
+      "file": "apps/admin/src/whatsapp-api.ts",
+      "line": 129,
+      "signature": "(storeId: string, result: WhatsappSignupResult): Promise<AppConnectionRecord>",
+      "summary": "Connects the store's number with what Meta's window returned; the API exchanges the code, registers the number and submits the platform's templates.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "result",
+          "description": "Meta's code, the account and the number."
+        }
+      ],
+      "returns": "The connection.",
+      "throws": [
+        "GraphqlRequestError `CREDENTIALS_INVALID` (an expired code, an account another store has), `PROVIDER_UNREACHABLE`."
+      ],
+      "see": [
+        {
+          "target": "buildWhatsappAppQueryKey",
+          "reason": "the reads it changes, with the connections."
+        }
+      ],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitWhatsappTemplatesRetry",
+      "name": "submitWhatsappTemplatesRetry",
+      "module": "admin",
+      "file": "apps/admin/src/whatsapp-api.ts",
+      "line": 143,
+      "signature": "(storeId: string): Promise<WhatsappTemplateRecord[]>",
+      "summary": "Sends Meta again the templates it rejected or never took.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The templates.",
+      "throws": [],
       "see": [],
       "calls": [
         "admin.requestGraphql"
@@ -15463,6 +15687,45 @@
       "calledBy": []
     },
     {
+      "id": "admin.WhatsappConnectScreen",
+      "name": "WhatsappConnectScreen",
+      "module": "admin",
+      "file": "apps/admin/src/whatsapp-app-connect.tsx",
+      "line": 136,
+      "signature": "({ storeId, listing, canEdit, }: { readonly storeId: string; readonly listing: AppListingRecord; readonly canEdit: boolean; }): React.JSX.Element | null",
+      "summary": "The WhatsApp Business app's page (25b for messaging).",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, the app and whether the member may change it."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.listing",
+          "description": "The app."
+        },
+        {
+          "name": "props.canEdit",
+          "description": "Whether the member has settings: edit."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildAppConnectionsQueryKey",
+        "admin.buildWhatsappAppQueryKey",
+        "admin.requestAppConnections",
+        "admin.requestWhatsappApp",
+        "i18n.formatDate",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.WizardHeader",
       "name": "WizardHeader",
       "module": "admin",
@@ -16753,7 +17016,7 @@
       "name": "registerWhatsappRoutes",
       "module": "api",
       "file": "apps/api/src/whatsapp-routes.ts",
-      "line": 75,
+      "line": 92,
       "signature": "(app: FastifyInstance, deps: WhatsappRoutesDependencies): void",
       "summary": "Registers the WhatsApp webhook (and, locally, the simulator's events).",
       "params": [
@@ -16778,6 +17041,7 @@
         "notifications.buildSimulatedWhatsappWebhook",
         "notifications.handleWhatsappWebhook",
         "notifications.readMetaWebhookChallenge",
+        "notifications.renderWhatsappSignupPage",
         "notifications.signMetaWebhookBody",
         "notifications.verifyMetaWebhookSignature"
       ],
@@ -25376,6 +25640,7 @@
         "notifications.listMemberAlertPreferences",
         "notifications.listNotificationSends",
         "notifications.listStoreMessageSettings",
+        "notifications.listWhatsappSends",
         "notifications.listWhatsappTemplates",
         "notifications.saveMemberAlertPreference",
         "notifications.saveStoreMessageSetting",
@@ -28086,6 +28351,7 @@
         "i18n.I18nProvider",
         "i18n.I18nScope",
         "identity.renderIdentityEmail",
+        "notifications.renderWhatsappSignupPage",
         "storefront.translateThemeText",
         "team.renderTeamEmail"
       ]
@@ -28178,6 +28444,7 @@
         "admin.CodRemittancesPanel",
         "admin.StoresPage",
         "admin.SubscriptionsPage",
+        "admin.WhatsappConnectScreen",
         "admin.describeCollectionRules",
         "admin.formatOrderTime",
         "i18n.I18nProvider"
@@ -28398,6 +28665,7 @@
         "i18n.I18nProvider",
         "i18n.applyDocumentLocale",
         "mail.renderEmailDocument",
+        "notifications.renderWhatsappSignupPage",
         "storefront.handleCartAction",
         "storefront.renderPlatformPage",
         "storefront.renderStorefrontPage"
@@ -28740,6 +29008,7 @@
         "admin.AddressDialog",
         "admin.AdminShell",
         "admin.ApiStatusBadge",
+        "admin.AppConnectHeader",
         "admin.AppConnectScreen",
         "admin.AuthErrorAlert",
         "admin.AuthLayout",
@@ -28820,6 +29089,7 @@
         "admin.VerificationDocumentRow",
         "admin.VerificationOwnersStep",
         "admin.VerifyEmailPage",
+        "admin.WhatsappConnectScreen",
         "admin.WizardHeader",
         "admin.useCustomerMutation",
         "admin.useOrderChange",
@@ -32481,7 +32751,8 @@
       "calledBy": [
         "api.registerIdentityCheckRoutes",
         "api.registerPaymentSimulatorRoutes",
-        "api.registerShippingSimulatorRoutes"
+        "api.registerShippingSimulatorRoutes",
+        "notifications.renderWhatsappSignupPage"
       ]
     },
     {
@@ -33278,7 +33549,7 @@
       "name": "registerMessagesGraphql",
       "module": "messages",
       "file": "packages/core/src/modules/messages/graphql.ts",
-      "line": 175,
+      "line": 209,
       "signature": "(): void",
       "summary": "Adds the store messages' queries and mutations to the schema.",
       "params": [],
@@ -33293,6 +33564,7 @@
         "messages.renderStoreMessagePreview",
         "notifications.listMemberAlertPreferences",
         "notifications.listStoreMessageSettings",
+        "notifications.listWhatsappSends",
         "notifications.listWhatsappTemplates",
         "notifications.retryWhatsappTemplates",
         "notifications.saveMemberAlertPreference",
@@ -33471,7 +33743,7 @@
       "name": "applyWhatsappTemplateStatus",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
-      "line": 401,
+      "line": 413,
       "signature": "(tx: TenantTransaction, metaTemplateId: string, event: unknown, reason: unknown): Promise<boolean>",
       "summary": "Applies Meta's `message_template_status_update` to the store's template, by Meta's id.",
       "params": [
@@ -33505,7 +33777,7 @@
       "name": "buildSimulatedWhatsappWebhook",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/simulated-meta-graph.ts",
-      "line": 168,
+      "line": 182,
       "signature": "(database: DatabaseClient, events: SimulatedWhatsappEvents): Promise<string>",
       "summary": "Builds the body Meta would send for the events asked: one `message_template_status_update` per template the store submitted, and a `messages` change with the statuses.",
       "params": [
@@ -33533,7 +33805,7 @@
       "name": "buildWhatsappTemplateRequest",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
-      "line": 176,
+      "line": 178,
       "signature": "(template: WhatsappTemplateDefinition, language: WhatsappTemplateLanguage, storefrontOrigin: string): Record<string, unknown>",
       "summary": "Builds the request that creates a template in a store's account: its body with examples, and a link button whose last part is the page (the store's address goes before it).",
       "params": [
@@ -33699,14 +33971,16 @@
       "name": "createSimulatedMetaGraph",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/simulated-meta-graph.ts",
-      "line": 83,
+      "line": 92,
       "signature": "(): SimulatedMetaGraph",
       "summary": "Creates the simulated Graph API.",
       "params": [],
       "returns": "Its fetch, and what it holds.",
       "throws": [],
       "see": [],
-      "calls": [],
+      "calls": [
+        "notifications.generateSimulatedMetaId"
+      ],
       "calledBy": [
         "notifications.createWhatsappSetup"
       ]
@@ -33827,6 +34101,24 @@
       "calledBy": [
         "api.startApiServer",
         "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "notifications.generateSimulatedMetaId",
+      "name": "generateSimulatedMetaId",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/simulated-meta-graph.ts",
+      "line": 83,
+      "signature": "(): string",
+      "summary": "Builds a simulated id of Meta's length (15 digits; `randomInt`'s range stays under 2^48).",
+      "params": [],
+      "returns": "The id.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.createSimulatedMetaGraph",
+        "notifications.renderWhatsappSignupPage"
       ]
     },
     {
@@ -33957,7 +34249,7 @@
       "name": "isWhatsappTemplateApproved",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
-      "line": 380,
+      "line": 392,
       "signature": "(tx: TenantTransaction, name: string, language: string): Promise<boolean>",
       "summary": "Whether a template is approved in the store's account, in its language.",
       "params": [
@@ -34104,11 +34396,51 @@
       ]
     },
     {
+      "id": "notifications.listWhatsappSends",
+      "name": "listWhatsappSends",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-sends.ts",
+      "line": 42,
+      "signature": "(database: DatabaseClient, userId: string, storeId: string): Promise<WhatsappSendView[]>",
+      "summary": "Lists the store's latest WhatsApp messages with what Meta reported (settings: view).",
+      "params": [
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The latest messages, newest first.",
+      "throws": [
+        "NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "requireMessageSettingsAccess",
+          "reason": "the access the page needs."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "notifications.requireMessageSettingsAccess"
+      ],
+      "calledBy": [
+        "messages.registerMessagesGraphql"
+      ]
+    },
+    {
       "id": "notifications.listWhatsappTemplates",
       "name": "listWhatsappTemplates",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
-      "line": 341,
+      "line": 353,
       "signature": "(database: DatabaseClient, userId: string, storeId: string): Promise<WhatsappTemplateView[]>",
       "summary": "Lists the store's WhatsApp templates with their status (settings: view).",
       "params": [
@@ -34253,7 +34585,7 @@
       "name": "readLinkSuffix",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
-      "line": 215,
+      "line": 217,
       "signature": "(page: string): string",
       "summary": "Reads the part of a page's address a link button adds after the store's address.",
       "params": [
@@ -34413,7 +34745,7 @@
       "name": "readWhatsappTemplateStatus",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
-      "line": 147,
+      "line": 149,
       "signature": "(status: unknown): WhatsappTemplateStatus",
       "summary": "Turns Meta's status (on creation or in `message_template_status_update`) into the platform's.",
       "params": [
@@ -34459,6 +34791,38 @@
         "messages.renderCartReminderEmail",
         "messages.renderOrderMessageEmail",
         "messages.renderStaffAlertEmail"
+      ]
+    },
+    {
+      "id": "notifications.renderWhatsappSignupPage",
+      "name": "renderWhatsappSignupPage",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-signup-page.ts",
+      "line": 140,
+      "signature": "(options: WhatsappSignupPageOptions): WhatsappSignupPage",
+      "summary": "Renders the connect window: Meta's Embedded Signup with its SDK, or the simulator's stand-in.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Meta's app or the simulator, Graph's version, the admin's state and the language."
+        }
+      ],
+      "returns": "The page and its policy.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createWhatsappSetup",
+          "reason": "where the signup's values come from."
+        }
+      ],
+      "calls": [
+        "i18n.createTranslator",
+        "i18n.getTextDirection",
+        "mail.encodeHtmlEntities",
+        "notifications.generateSimulatedMetaId"
+      ],
+      "calledBy": [
+        "api.registerWhatsappRoutes"
       ]
     },
     {
@@ -34531,6 +34895,7 @@
       ],
       "calledBy": [
         "notifications.listStoreMessageSettings",
+        "notifications.listWhatsappSends",
         "notifications.listWhatsappTemplates",
         "notifications.retryWhatsappTemplates",
         "notifications.saveStoreMessageSetting"
@@ -34581,7 +34946,7 @@
       "name": "retryWhatsappTemplates",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
-      "line": 362,
+      "line": 374,
       "signature": "(deps: WhatsappTemplateDependencies, userId: string, storeId: string, storefrontOrigin: string): Promise<WhatsappTemplateView[]>",
       "summary": "Submits again the templates Meta rejected or never took (settings: edit).",
       "params": [
@@ -34777,7 +35142,7 @@
       "name": "submitWhatsappTemplates",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
-      "line": 236,
+      "line": 238,
       "signature": "(deps: WhatsappTemplateDependencies, storeId: string, storefrontOrigin: string): Promise<WhatsappTemplateView[]>",
       "summary": "Submits the platform's templates to a connected store's WhatsApp account: each name and language not yet pending or approved there. A template Meta refuses to take is kept as `failed`, to submit again.",
       "params": [
@@ -53555,6 +53920,8 @@
       "apps",
       "config",
       "db",
+      "i18n",
+      "mail",
       "permissions",
       "stores"
     ],

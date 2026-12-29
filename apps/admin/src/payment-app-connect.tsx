@@ -62,6 +62,13 @@ const CONNECTION_BADGES = {
   notConnected: 'outline',
 } as const;
 
+/** What disconnecting each kind of app does, in its confirmation. */
+const DISCONNECT_DESCRIPTIONS = {
+  payments: 'apps.connect.disconnectDialog.description',
+  shipping: 'apps.connect.shipping.disconnect',
+  messaging: 'apps.whatsapp.disconnect',
+} as const;
+
 /** The time format of the last event and the last check. */
 const CHECKED_FORMAT: Intl.DateTimeFormatOptions = {
   day: 'numeric',
@@ -134,29 +141,23 @@ export function AppConnectScreen({
   });
   if (!setup.data || !connections.data) return null;
   const connection = connections.data.find((row) => row.appId === listing.id);
-  const state = readPaymentConnectionState(connection);
   const supported = setup.data.currencies.includes(currency);
   const shipping = listing.category === 'shipping';
   return (
     <section className="grid gap-4">
-      <header className="flex flex-wrap items-center gap-4">
-        <AppIcon name={app} />
-        <div className="grid min-w-0 flex-1 gap-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <h1 className="text-heading-h3">{app}</h1>
-            <Badge variant={CONNECTION_BADGES[state]}>{t(`apps.connect.state.${state}`)}</Badge>
-            {connection && (
-              <Badge variant={connection.mode === 'test' ? 'warning' : 'secondary'}>
-                {t(`apps.connect.mode.${connection.mode}`)}
-              </Badge>
-            )}
-          </span>
-          <p className="text-body-small text-muted-foreground">
-            {t(shipping ? 'apps.connect.shipping.tagline' : 'apps.connect.tagline', { app })}
-          </p>
-        </div>
-        {connection && canEdit && <DisconnectButton storeId={storeId} listing={listing} />}
-      </header>
+      <AppConnectHeader
+        storeId={storeId}
+        listing={listing}
+        connection={connection}
+        canEdit={canEdit}
+        tagline={t(shipping ? 'apps.connect.shipping.tagline' : 'apps.connect.tagline', { app })}
+      >
+        {connection && (
+          <Badge variant={connection.mode === 'test' ? 'warning' : 'secondary'}>
+            {t(`apps.connect.mode.${connection.mode}`)}
+          </Badge>
+        )}
+      </AppConnectHeader>
       {connection?.status === 'error' && (
         <Alert variant="destructive" title={t('apps.connect.errorAlert.title', { app })}>
           {t(shipping ? 'apps.connect.shipping.errorAlert' : 'apps.connect.errorAlert.description')}
@@ -228,6 +229,52 @@ export function AppConnectScreen({
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * A connected app's header (25b): its icon, name and connection state, what it does, and
+ * "Disconnect" for a member who may change it. The WhatsApp app's page uses it too.
+ *
+ * @param props - The store, the app, its connection, the member's right and the tagline.
+ * @param props.storeId - The store.
+ * @param props.listing - The app.
+ * @param props.connection - Its connection, if any.
+ * @param props.canEdit - Whether the member has settings: edit.
+ * @param props.tagline - What the app does for the store.
+ * @param props.children - More badges by the state (the mode), if any.
+ * @returns The header.
+ */
+export function AppConnectHeader({
+  storeId,
+  listing,
+  connection,
+  canEdit,
+  tagline,
+  children,
+}: {
+  readonly storeId: string;
+  readonly listing: AppListingRecord;
+  readonly connection: AppConnectionRecord | undefined;
+  readonly canEdit: boolean;
+  readonly tagline: string;
+  readonly children?: React.ReactNode;
+}): React.JSX.Element {
+  const { t } = useI18n<AppsCatalog>();
+  const state = readPaymentConnectionState(connection);
+  return (
+    <header className="flex flex-wrap items-center gap-4">
+      <AppIcon name={listing.name} />
+      <div className="grid min-w-0 flex-1 gap-1">
+        <span className="flex flex-wrap items-center gap-2">
+          <h1 className="text-heading-h3">{listing.name}</h1>
+          <Badge variant={CONNECTION_BADGES[state]}>{t(`apps.connect.state.${state}`)}</Badge>
+          {children}
+        </span>
+        <p className="text-body-small text-muted-foreground">{tagline}</p>
+      </div>
+      {connection && canEdit && <DisconnectButton storeId={storeId} listing={listing} />}
+    </header>
   );
 }
 
@@ -519,7 +566,7 @@ function PaymentWebhookCard({
 }
 
 /**
- * Disconnects the app after a confirmation: its keys are deleted.
+ * Disconnects the app after a confirmation: its keys (or its token) are deleted.
  *
  * @param props - The store and the app.
  * @param props.storeId - The store.
@@ -565,12 +612,7 @@ function DisconnectButton({
         open={open}
         onOpenChange={setOpen}
         title={t('apps.connect.disconnectDialog.title', { app })}
-        description={t(
-          listing.category === 'shipping'
-            ? 'apps.connect.shipping.disconnect'
-            : 'apps.connect.disconnectDialog.description',
-          { app },
-        )}
+        description={t(DISCONNECT_DESCRIPTIONS[listing.category], { app })}
         confirmLabel={t('apps.connect.disconnectDialog.confirm')}
         pending={disconnect.isPending}
         onConfirm={() => {
