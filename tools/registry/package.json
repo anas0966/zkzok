@@ -12,8 +12,8 @@
     "test": "vitest run",
     "lint": "eslint ."
   },
-  "dependencies": {
-    "ts-morph": "29.1.0"
+  "devDependencies": {
+    "ts-morph": "29.1.1"
   },
   "exports": {
     "./workspace": "./src/workspace.ts"
