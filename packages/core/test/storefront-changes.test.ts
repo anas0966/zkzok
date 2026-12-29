@@ -72,6 +72,9 @@ const UNWATCHED_TABLES = [
   'shipping_events',
   'shipping_zones',
   'store_redirect_hits',
+  // Billing (P5-12): never on a page; a store closed for its subscription changes `stores`.
+  'store_subscriptions',
+  'billing_invoices',
   'store_sender_domains',
   'store_role_assignments',
   'storefront_changes',

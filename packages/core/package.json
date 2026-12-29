@@ -28,6 +28,7 @@
     "./orders/amounts": "./src/modules/orders/amounts.ts",
     "./orders": "./src/modules/orders/index.ts",
     "./search": "./src/modules/search/index.ts",
+    "./billing": "./src/modules/billing/index.ts",
     "./graphql": "./src/graphql/index.ts",
     "./identity": "./src/modules/identity/index.ts",
     "./identity/password-policy": "./src/modules/identity/password-policy.ts",

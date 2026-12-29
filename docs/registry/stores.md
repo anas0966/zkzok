@@ -2,7 +2,7 @@
 
 # Module `stores`
 
-34 functions · calls into: accounts, audit, core, db, i18n
+37 functions · calls into: accounts, audit, core, db, i18n
 
 ### `archiveStore`
 
@@ -12,7 +12,7 @@ Archives a store (screen 07): it leaves the lists and switchers, and its setting
 archiveStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:462`
+- **File:** `packages/core/src/modules/stores/service.ts:464`
 - **Param `client`:** The database client.
 - **Param `userId`:** The owner.
 - **Param `storeId`:** The store.
@@ -45,7 +45,7 @@ Finds a store's next charge: the trial's end while it lasts, then every month or
 calculateNextRenewal(trialEndsAt: Date | string | null, interval: BillingInterval | null, now: Date = new Date()): Date | null
 ```
 
-- **File:** `packages/core/src/modules/stores/catalog.ts:176`
+- **File:** `packages/core/src/modules/stores/catalog.ts:182`
 - **Param `trialEndsAt`:** When the free trial ends (or ended).
 - **Param `interval`:** Monthly or yearly billing.
 - **Param `now`:** The current time.
@@ -62,7 +62,7 @@ Checks a subdomain against the rules and the platform-wide registry.
 checkSubdomainAvailability(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:256`
+- **File:** `packages/core/src/modules/stores/service.ts:258`
 - **Param `client`:** The database client.
 - **Param `input`:** The typed address.
 - **Returns:** The normalised subdomain and why it cannot be used (`null` when free).
@@ -77,7 +77,7 @@ Screen 05: records the plan and starts the free trial (no charge before phase 5)
 chooseStorePlan(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:419`
+- **File:** `packages/core/src/modules/stores/service.ts:421`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -112,7 +112,7 @@ Screen 03: creates a store, and the person's first account when they have none. 
 createStore(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:284`
+- **File:** `packages/core/src/modules/stores/service.ts:286`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person creating it (becomes the account owner).
 - **Param `input`:** Name, subdomain, industry, country and selling stage.
@@ -146,7 +146,7 @@ Reads one of the person's stores.
 findUserStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:208`
+- **File:** `packages/core/src/modules/stores/service.ts:210`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -162,7 +162,7 @@ Finds which of the person's accounts holds a store (permissions evaluate roles t
 findUserStoreAccount(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:137`
+- **File:** `packages/core/src/modules/stores/service.ts:139`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -260,7 +260,7 @@ Lists an account's stores by name, oldest first, in the account's context. The c
 listAccountStoreNames(client: DatabaseClient, accountId: string): Promise<StoreName[]>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:187`
+- **File:** `packages/core/src/modules/stores/service.ts:189`
 - **Param `client`:** The database client.
 - **Param `accountId`:** The account.
 - **Returns:** Ids and names.
@@ -290,7 +290,7 @@ Lists the stores in all of the person's accounts: by account (oldest membership 
 listUserStores(client: DatabaseClient, userId: string): Promise<Store[]>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:154`
+- **File:** `packages/core/src/modules/stores/service.ts:156`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Returns:** The stores.
@@ -397,7 +397,7 @@ Reads where an action in a store is recorded (P2-11): the store's account, the s
 readStoreAuditTarget(client: DatabaseClient, userId: string, storeId: string): Promise<StoreAuditTarget>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:235`
+- **File:** `packages/core/src/modules/stores/service.ts:237`
 - **Param `client`:** The database client (the action's transaction).
 - **Param `userId`:** The person who acted.
 - **Param `storeId`:** The store.
@@ -407,6 +407,21 @@ readStoreAuditTarget(client: DatabaseClient, userId: string, storeId: string): P
 - **Called by:** [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **See:** `findUserStore` — the store.
 
+### `readStoreBillingFacts`
+
+Reads what billing needs of a store, in the account's transaction.
+
+```ts
+readStoreBillingFacts(tx: TenantTransaction, storeId: string): Promise<StoreBillingFacts | null>
+```
+
+- **File:** `packages/core/src/modules/stores/service.ts:555`
+- **Param `tx`:** The account's transaction.
+- **Param `storeId`:** The store.
+- **Returns:** The facts, or null when the store is not the account's.
+- **Calls:** —
+- **Called by:** [`billing.ensureStoreSubscription`](billing.md#ensurestoresubscription)
+
 ### `readStoreStatus`
 
 Tells where a store stands: archived, still in the setup wizard, in its free trial, or active (charging starts in phase 5; until then a finished trial reads as active).
@@ -415,13 +430,45 @@ Tells where a store stands: archived, still in the setup wizard, in its free tri
 readStoreStatus(store: StoreStatusFacts, now: Date = new Date()): StoreStatus
 ```
 
-- **File:** `packages/core/src/modules/stores/catalog.ts:157`
+- **File:** `packages/core/src/modules/stores/catalog.ts:163`
 - **Param `store`:** Setup step, trial end and archive date.
 - **Param `now`:** The current time.
 - **Returns:** The status.
 - **Calls:** —
 - **Called by:** —
 - **See:** `calculateNextRenewal` — its next charge.
+
+### `recordStoreLock`
+
+Closes a store for its subscription, or opens it again (P5-12). The storefront learns of it through the store's change (the `stores` table is watched, P3-07).
+
+```ts
+recordStoreLock(tx: TenantTransaction, storeId: string, reason: StoreLockReason | null, now: Date = new Date()): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/stores/service.ts:585`
+- **Param `tx`:** The account's transaction.
+- **Param `storeId`:** The store.
+- **Param `reason`:** Why it closes, or null to open it.
+- **Param `now`:** The current time.
+- **Calls:** —
+- **Called by:** —
+
+### `recordStorePlan`
+
+Records the plan a store's subscription moved to (P5-12), so the screens that read the store's plan show it.
+
+```ts
+recordStorePlan(tx: TenantTransaction, storeId: string, plan: NonNullable<Store['plan']>, interval: BillingInterval): Promise<void>
+```
+
+- **File:** `packages/core/src/modules/stores/service.ts:606`
+- **Param `tx`:** The account's transaction.
+- **Param `storeId`:** The store.
+- **Param `plan`:** The plan.
+- **Param `interval`:** Monthly or yearly.
+- **Calls:** —
+- **Called by:** —
 
 ### `registerStoreGraphql`
 
@@ -444,7 +491,7 @@ Restores an archived store (screen 07). Only an account owner may do it.
 restoreStore(client: DatabaseClient, userId: string, storeId: string): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:480`
+- **File:** `packages/core/src/modules/stores/service.ts:482`
 - **Param `client`:** The database client.
 - **Param `userId`:** The owner.
 - **Param `storeId`:** The store.
@@ -510,7 +557,7 @@ Screen 03 again (from "Back" or settings): saves the details; a new address rele
 updateStoreDetails(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:339`
+- **File:** `packages/core/src/modules/stores/service.ts:341`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -528,7 +575,7 @@ Screen 04: saves languages, currencies and markets, and moves the wizard to the 
 updateStoreMarkets(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:383`
+- **File:** `packages/core/src/modules/stores/service.ts:385`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** Their store.
@@ -546,7 +593,7 @@ Sets the domain a store's addresses lead to (P3-08a, ADR-0026): one of its activ
 writeStorePrimaryHost(tx: TenantTransaction, storeId: string, hostname: string | null): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/stores/service.ts:525`
+- **File:** `packages/core/src/modules/stores/service.ts:527`
 - **Param `tx`:** The store's account transaction.
 - **Param `storeId`:** The store.
 - **Param `hostname`:** The domain, or null.

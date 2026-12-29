@@ -18669,6 +18669,812 @@
       ]
     },
     {
+      "id": "billing.addCalendarMonths",
+      "name": "addCalendarMonths",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/rules.ts",
+      "line": 91,
+      "signature": "(date: Date, months: number): Date",
+      "summary": "Adds whole months to a date the way a calendar does: the 31st becomes the last day of a shorter month, and the time of day stays.",
+      "params": [
+        {
+          "name": "date",
+          "description": "The start."
+        },
+        {
+          "name": "months",
+          "description": "How many months (may be negative)."
+        }
+      ],
+      "returns": "The new date.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "billing.calculatePeriodEnd",
+        "billing.ensureStoreSubscription"
+      ]
+    },
+    {
+      "id": "billing.calculatePeriodEnd",
+      "name": "calculatePeriodEnd",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/rules.ts",
+      "line": 108,
+      "signature": "(start: Date, period: BillingPeriod): Date",
+      "summary": "Finds the end of a billing period that starts on a date.",
+      "params": [
+        {
+          "name": "start",
+          "description": "The period's start."
+        },
+        {
+          "name": "period",
+          "description": "Monthly or yearly."
+        }
+      ],
+      "returns": "The end (the next period's start).",
+      "throws": [],
+      "see": [
+        {
+          "target": "addCalendarMonths",
+          "reason": "the calendar arithmetic."
+        }
+      ],
+      "calls": [
+        "billing.addCalendarMonths"
+      ],
+      "calledBy": [
+        "billing.runSubscriptionPayment"
+      ]
+    },
+    {
+      "id": "billing.calculateProration",
+      "name": "calculateProration",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/rules.ts",
+      "line": 137,
+      "signature": "(change: { readonly paidCents: number; readonly newCents: number; readonly periodStart: Date; readonly periodEnd: Date; readonly now: Date; }): { readonly creditCents: number; readonly chargeCents: number; readonly remainingDays: number }",
+      "summary": "Works out a plan change in the middle of a period (screen 92): the unused part of what was paid comes back as a credit, and the new plan is charged for the rest of the period. Both are rounded to the cent toward the store (credit up, charge down), so a change never costs a cent more than its share.",
+      "params": [
+        {
+          "name": "change",
+          "description": "The prices and the period."
+        },
+        {
+          "name": "change.paidCents",
+          "description": "What the current period cost."
+        },
+        {
+          "name": "change.newCents",
+          "description": "What a whole period costs on the new plan."
+        },
+        {
+          "name": "change.periodStart",
+          "description": "The current period's start."
+        },
+        {
+          "name": "change.periodEnd",
+          "description": "Its end."
+        },
+        {
+          "name": "change.now",
+          "description": "When the change happens."
+        }
+      ],
+      "returns": "The credit for the unused part, the charge for the rest, and the remaining days.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "billing.canAddWithinPlan",
+      "name": "canAddWithinPlan",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/rules.ts",
+      "line": 210,
+      "signature": "(plan: BillingPlan, limit: 'staffSeats' | 'locations', used: number): boolean",
+      "summary": "Tells whether a store may add one more of something a plan limits.",
+      "params": [
+        {
+          "name": "plan",
+          "description": "The store's plan."
+        },
+        {
+          "name": "limit",
+          "description": "Staff seats or locations."
+        },
+        {
+          "name": "used",
+          "description": "How many it has now."
+        }
+      ],
+      "returns": "True when one more fits.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "billing.createInvoice",
+      "name": "createInvoice",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/engine.ts",
+      "line": 175,
+      "signature": "(tx: TenantTransaction, subscription: StoreSubscription, period: { readonly start: Date; readonly end: Date }, lines: readonly { readonly kind: 'plan' | 'app' | 'proration' | 'credit'; readonly details: Record<string, string>; readonly amountCents: number; }[], now: Date): Promise<BillingInvoice>",
+      "summary": "Issues an invoice for a store's period: its plan line, and any other lines given.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "subscription",
+          "description": "The subscription."
+        },
+        {
+          "name": "period",
+          "description": "The period billed."
+        },
+        {
+          "name": "period.start",
+          "description": "Its start."
+        },
+        {
+          "name": "period.end",
+          "description": "Its end."
+        },
+        {
+          "name": "lines",
+          "description": "The lines (plan, apps, proration), in cents."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The invoice.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "billing.formatInvoiceNumber"
+      ],
+      "calledBy": [
+        "billing.runSubscriptionPayment"
+      ]
+    },
+    {
+      "id": "billing.createSimulatedBillingGateway",
+      "name": "createSimulatedBillingGateway",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/gateway.ts",
+      "line": 117,
+      "signature": "(options: { readonly secret: string; readonly pageUrl: string; }): BillingGateway & {\n  /**\n   * Signs the card chosen on the simulator's page into a setup reference.\n   *\n   * @param accountId - The account.\n   * @param digits - The test card's last digits.\n   * @returns The reference the return address carries.\n   */\n  signCardSetup(accountId: string, digits: SimulatedCardDigits): string;\n}",
+      "summary": "Creates the simulator: its page lives at `pageUrl` (served by the API, P5-12 part 2), and its setup references are signed with a key derived from the server's secret.",
+      "params": [
+        {
+          "name": "options",
+          "description": "The server's secret and the simulator page's address."
+        },
+        {
+          "name": "options.secret",
+          "description": "The server's secret (`AUTH_SECRET`)."
+        },
+        {
+          "name": "options.pageUrl",
+          "description": "The page where a test card is chosen."
+        }
+      ],
+      "returns": "The gateway, and how the page signs the card chosen.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "billing.ensureStoreSubscription",
+      "name": "ensureStoreSubscription",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/engine.ts",
+      "line": 92,
+      "signature": "(tx: TenantTransaction, storeId: string, now: Date): Promise<StoreSubscription | null>",
+      "summary": "Starts a store's subscription when its setup is done: its trial, on the plan chosen in screen 05, at the plan's price kept for 12 months. A store that has one keeps it.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The subscription, or null for a store still in setup or archived.",
+      "throws": [],
+      "see": [
+        {
+          "target": "readStoreBillingFacts",
+          "reason": "the store's plan and trial."
+        }
+      ],
+      "calls": [
+        "billing.addCalendarMonths",
+        "billing.readBillingPlan",
+        "billing.readPlanPrice",
+        "stores.readStoreBillingFacts"
+      ],
+      "calledBy": [
+        "billing.runBillingPass"
+      ]
+    },
+    {
+      "id": "billing.findDueDunningStep",
+      "name": "findDueDunningStep",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/rules.ts",
+      "line": 163,
+      "signature": "(failedAt: Date, stepsTaken: number, now: Date): { readonly step: DunningStep; readonly index: number } | null",
+      "summary": "Finds the dunning step due for a failed charge: the last step whose day has come and that was not taken yet.",
+      "params": [
+        {
+          "name": "failedAt",
+          "description": "When the first charge of the invoice failed."
+        },
+        {
+          "name": "stepsTaken",
+          "description": "How many steps of the schedule were taken already."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The step and its index, or null when none is due.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "billing.findOpenInvoice",
+      "name": "findOpenInvoice",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/engine.ts",
+      "line": 406,
+      "signature": "(tx: TenantTransaction, storeId: string): Promise<BillingInvoice | null>",
+      "summary": "Reads a subscription's oldest open invoice.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The invoice, or null.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "billing.readStoreBilling",
+        "billing.runSubscriptionPayment"
+      ]
+    },
+    {
+      "id": "billing.formatInvoiceNumber",
+      "name": "formatInvoiceNumber",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/rules.ts",
+      "line": 226,
+      "signature": "(year: number, sequence: number): string",
+      "summary": "Formats an invoice number: the year and a sequence of at least three digits (`INV-2026-011`).",
+      "params": [
+        {
+          "name": "year",
+          "description": "The year it was issued."
+        },
+        {
+          "name": "sequence",
+          "description": "Its number in the platform's sequence."
+        }
+      ],
+      "returns": "The number.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "billing.createInvoice"
+      ]
+    },
+    {
+      "id": "billing.listPlanExcess",
+      "name": "listPlanExcess",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/rules.ts",
+      "line": 189,
+      "signature": "(plan: BillingPlan, usage: PlanUsage): { readonly limit: 'staffSeats' | 'locations'; readonly excess: number }[]",
+      "summary": "Lists what a store uses beyond a plan's limits (screen 92 \"what changes\").",
+      "params": [
+        {
+          "name": "plan",
+          "description": "The plan."
+        },
+        {
+          "name": "usage",
+          "description": "What the store uses."
+        }
+      ],
+      "returns": "Each limit passed, with how many must go; empty when the store fits.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "billing.readBillingPlan",
+      "name": "readBillingPlan",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/engine.ts",
+      "line": 63,
+      "signature": "(tx: TenantTransaction, planId: BillingPlanId): Promise<BillingPlan>",
+      "summary": "Reads a plan as it is published.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "Any transaction (plans are public)."
+        },
+        {
+          "name": "planId",
+          "description": "The plan."
+        }
+      ],
+      "returns": "The plan.",
+      "throws": [
+        "Error when the plan does not exist (the migration seeds them all)."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "billing.ensureStoreSubscription",
+        "billing.readStoreBilling",
+        "billing.runSubscriptionStep"
+      ]
+    },
+    {
+      "id": "billing.readPlanPrice",
+      "name": "readPlanPrice",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/rules.ts",
+      "line": 119,
+      "signature": "(plan: BillingPlan, period: BillingPeriod): number",
+      "summary": "Reads a plan's price for a billing period, in cents.",
+      "params": [
+        {
+          "name": "plan",
+          "description": "The plan."
+        },
+        {
+          "name": "period",
+          "description": "Monthly or yearly."
+        }
+      ],
+      "returns": "The price of one period.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "billing.ensureStoreSubscription"
+      ]
+    },
+    {
+      "id": "billing.readStoreBilling",
+      "name": "readStoreBilling",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/service.ts",
+      "line": 115,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreBilling>",
+      "summary": "Reads a store's billing (screen 39), starting its subscription on first read.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads (needs settings: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The subscription, plan, card, open invoice and invoices.",
+      "throws": [
+        "BillingError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "billing.findOpenInvoice",
+        "billing.readBillingPlan"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "billing.retryStorePayment",
+      "name": "retryStorePayment",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/service.ts",
+      "line": 266,
+      "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, notify: BillingNotifier, now: Date = new Date()): Promise<GatewayCharge>",
+      "summary": "Pays what a closed or past-due store owes, now, with the account's card (\"Retry\").",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "gateway",
+          "description": "The gateway."
+        },
+        {
+          "name": "userId",
+          "description": "Who pays (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "notify",
+          "description": "Where the owner is told."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "What the charge did.",
+      "throws": [
+        "BillingError `NOT_FOUND`, `FORBIDDEN`, `NO_PAYMENT_METHOD`, `NOT_ALLOWED` (nothing owed)."
+      ],
+      "see": [],
+      "calls": [
+        "billing.runSubscriptionPayment"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "billing.runBillingPass",
+      "name": "runBillingPass",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/pass.ts",
+      "line": 57,
+      "signature": "(client: DatabaseClient, gateway: BillingGateway, notify: BillingNotifier, now: Date = new Date(), log: (message: string) => void = console.error): Promise<number>",
+      "summary": "Runs one billing pass.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "gateway",
+          "description": "The gateway."
+        },
+        {
+          "name": "notify",
+          "description": "Where the owners are told."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        },
+        {
+          "name": "log",
+          "description": "Where a store's failure goes."
+        }
+      ],
+      "returns": "How many subscriptions were started or moved on.",
+      "throws": [],
+      "see": [
+        {
+          "target": "runSubscriptionStep",
+          "reason": "one store's step."
+        }
+      ],
+      "calls": [
+        "billing.ensureStoreSubscription",
+        "billing.runSubscriptionStep",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "billing.startBillingWorker"
+      ]
+    },
+    {
+      "id": "billing.runInvoiceCharge",
+      "name": "runInvoiceCharge",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/engine.ts",
+      "line": 231,
+      "signature": "(tx: TenantTransaction, gateway: BillingGateway, invoice: BillingInvoice, subscription: StoreSubscription, now: Date): Promise<GatewayCharge | null>",
+      "summary": "Charges an open invoice once more: a new attempt with its own idempotency key, then the invoice paid, or marked failed (the dunning schedule counts from its first failure).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "gateway",
+          "description": "The gateway."
+        },
+        {
+          "name": "invoice",
+          "description": "The invoice."
+        },
+        {
+          "name": "subscription",
+          "description": "Its subscription (for the card)."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "What the charge did, or null when the account has no card (nothing tried).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "billing.runSubscriptionPayment"
+      ]
+    },
+    {
+      "id": "billing.runSubscriptionPayment",
+      "name": "runSubscriptionPayment",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/engine.ts",
+      "line": 555,
+      "signature": "(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<GatewayCharge | null>",
+      "summary": "Pays what a closed or past-due store owes, at once (a new card, or the owner's \"Retry\"): the open invoice charged; a store closed by its trial or a cancellation billed for a period starting now. Paid, the store opens.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "gateway",
+          "description": "The gateway."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        },
+        {
+          "name": "notify",
+          "description": "Where the owner is told."
+        }
+      ],
+      "returns": "What the charge did, or null when nothing was owed or no card is saved.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "billing.calculatePeriodEnd",
+        "billing.createInvoice",
+        "billing.findOpenInvoice",
+        "billing.runInvoiceCharge"
+      ],
+      "calledBy": [
+        "billing.retryStorePayment",
+        "billing.saveCardFromSetup"
+      ]
+    },
+    {
+      "id": "billing.runSubscriptionStep",
+      "name": "runSubscriptionStep",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/engine.ts",
+      "line": 482,
+      "signature": "(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<string>",
+      "summary": "Moves one store's subscription on, as time requires: the trial's end, a period's end (its renewal, cancellation or pause), or the next dunning step. Nothing happens when nothing is due.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "gateway",
+          "description": "The gateway."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        },
+        {
+          "name": "notify",
+          "description": "Where the owner is told."
+        }
+      ],
+      "returns": "What happened: `trial`, `renewed`, `cancelled`, `paused`, a dunning step, or `none`.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "billing.readBillingPlan"
+      ],
+      "calledBy": [
+        "billing.runBillingPass"
+      ]
+    },
+    {
+      "id": "billing.saveCardFromSetup",
+      "name": "saveCardFromSetup",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/service.ts",
+      "line": 212,
+      "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, setupRef: string, notify: BillingNotifier, now: Date = new Date()): Promise<{ readonly card: BillingCard; readonly charge: GatewayCharge | null }>",
+      "summary": "Saves the card a finished setup returned as the account's default, then pays what the store owes with it, if anything (a closed store opens).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "gateway",
+          "description": "The gateway."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store whose screen asks."
+        },
+        {
+          "name": "setupRef",
+          "description": "The setup's reference, from the gateway's return."
+        },
+        {
+          "name": "notify",
+          "description": "Where the owner is told of a charge."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The card, and what paying did (null when nothing was owed).",
+      "throws": [
+        "BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`setupRef`: not this account's, or not finished)."
+      ],
+      "see": [
+        {
+          "target": "runSubscriptionPayment",
+          "reason": "paying what is owed."
+        }
+      ],
+      "calls": [
+        "billing.runSubscriptionPayment"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "billing.startBillingWorker",
+      "name": "startBillingWorker",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/pass.ts",
+      "line": 112,
+      "signature": "(client: DatabaseClient, gateway: BillingGateway, notify: BillingNotifier, log: (message: string) => void = console.error): Promise<BillingWorker>",
+      "summary": "Starts the billing pass every five minutes (passes never overlap).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "gateway",
+          "description": "The gateway."
+        },
+        {
+          "name": "notify",
+          "description": "Where the owners are told."
+        },
+        {
+          "name": "log",
+          "description": "Where failures go."
+        }
+      ],
+      "returns": "The worker.",
+      "throws": [],
+      "see": [
+        {
+          "target": "runBillingPass",
+          "reason": "one pass."
+        }
+      ],
+      "calls": [
+        "billing.runBillingPass",
+        "db.startNotifiedPasses"
+      ],
+      "calledBy": [
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "billing.startCardSetup",
+      "name": "startCardSetup",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/service.ts",
+      "line": 159,
+      "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, request: { readonly email: string; readonly name: string; readonly returnUrl: string }, now: Date = new Date()): Promise<{ readonly url: string }>",
+      "summary": "Opens the gateway's page where the owner saves the account's card.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "gateway",
+          "description": "The gateway."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs settings: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store whose screen asks."
+        },
+        {
+          "name": "request",
+          "description": "The person's contact, and where the page comes back."
+        },
+        {
+          "name": "request.email",
+          "description": "Their email."
+        },
+        {
+          "name": "request.name",
+          "description": "Their name."
+        },
+        {
+          "name": "request.returnUrl",
+          "description": "The admin's address to come back to."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "The page's address.",
+      "throws": [
+        "BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "bundle-budget.listInitialScripts",
       "name": "listInitialScripts",
       "module": "bundle-budget",
@@ -25933,6 +26739,7 @@
         "apps.removeStoreApp",
         "audit.listAuditEvents",
         "audit.recordAuditEvent",
+        "billing.runBillingPass",
         "cart.addCartLine",
         "cart.applyCartReminderOptOut",
         "cart.describeCart",
@@ -26260,6 +27067,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "billing.startBillingWorker",
         "events.startOutboxDispatcher",
         "online-store.startStorefrontCachePublisher",
         "search.startProductIndexer"
@@ -50096,7 +50904,7 @@
       "name": "archiveStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 462,
+      "line": 464,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
       "summary": "Archives a store (screen 07): it leaves the lists and switchers, and its settings are frozen until restored. Only an account owner may do it.",
       "params": [
@@ -50157,7 +50965,7 @@
       "name": "calculateNextRenewal",
       "module": "stores",
       "file": "packages/core/src/modules/stores/catalog.ts",
-      "line": 176,
+      "line": 182,
       "signature": "(trialEndsAt: Date | string | null, interval: BillingInterval | null, now: Date = new Date()): Date | null",
       "summary": "Finds a store's next charge: the trial's end while it lasts, then every month or year from that day.",
       "params": [
@@ -50193,7 +51001,7 @@
       "name": "checkSubdomainAvailability",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 256,
+      "line": 258,
       "signature": "(client: DatabaseClient, input: string): Promise<{ subdomain: string; problem: SubdomainProblem | null }>",
       "summary": "Checks a subdomain against the rules and the platform-wide registry.",
       "params": [
@@ -50220,7 +51028,7 @@
       "name": "chooseStorePlan",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 419,
+      "line": 421,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StorePlanInput, now: Date = new Date()): Promise<Store>",
       "summary": "Screen 05: records the plan and starts the free trial (no charge before phase 5); completes the wizard. Choosing again keeps the original trial end.",
       "params": [
@@ -50297,7 +51105,7 @@
       "name": "createStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 284,
+      "line": 286,
       "signature": "(client: DatabaseClient, userId: string, input: StoreDetailsInput, targetAccountId?: string): Promise<Store>",
       "summary": "Screen 03: creates a store, and the person's first account when they have none. The address is claimed in the same transaction as the store.",
       "params": [
@@ -50373,7 +51181,7 @@
       "name": "findUserStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 208,
+      "line": 210,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store | null>",
       "summary": "Reads one of the person's stores.",
       "params": [
@@ -50403,7 +51211,7 @@
       "name": "findUserStoreAccount",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 137,
+      "line": 139,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<string | null>",
       "summary": "Finds which of the person's accounts holds a store (permissions evaluate roles there).",
       "params": [
@@ -50614,7 +51422,7 @@
       "name": "listAccountStoreNames",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 187,
+      "line": 189,
       "signature": "(client: DatabaseClient, accountId: string): Promise<StoreName[]>",
       "summary": "Lists an account's stores by name, oldest first, in the account's context. The caller has checked the asker's link to the account (a member, or an invitation's token).",
       "params": [
@@ -50675,7 +51483,7 @@
       "name": "listUserStores",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 154,
+      "line": 156,
       "signature": "(client: DatabaseClient, userId: string): Promise<Store[]>",
       "summary": "Lists the stores in all of the person's accounts: by account (oldest membership first), then oldest first, with one query for the stores whatever the number of accounts (P2-01).",
       "params": [
@@ -50883,7 +51691,7 @@
       "name": "readStoreAuditTarget",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 235,
+      "line": 237,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreAuditTarget>",
       "summary": "Reads where an action in a store is recorded (P2-11): the store's account, the store itself (so only people who see it see the event), and its name as it is now.",
       "params": [
@@ -50916,11 +51724,37 @@
       ]
     },
     {
+      "id": "stores.readStoreBillingFacts",
+      "name": "readStoreBillingFacts",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 555,
+      "signature": "(tx: TenantTransaction, storeId: string): Promise<StoreBillingFacts | null>",
+      "summary": "Reads what billing needs of a store, in the account's transaction.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The facts, or null when the store is not the account's.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "billing.ensureStoreSubscription"
+      ]
+    },
+    {
       "id": "stores.readStoreStatus",
       "name": "readStoreStatus",
       "module": "stores",
       "file": "packages/core/src/modules/stores/catalog.ts",
-      "line": 157,
+      "line": 163,
       "signature": "(store: StoreStatusFacts, now: Date = new Date()): StoreStatus",
       "summary": "Tells where a store stands: archived, still in the setup wizard, in its free trial, or active (charging starts in phase 5; until then a finished trial reads as active).",
       "params": [
@@ -50941,6 +51775,70 @@
           "reason": "its next charge."
         }
       ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "stores.recordStoreLock",
+      "name": "recordStoreLock",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 585,
+      "signature": "(tx: TenantTransaction, storeId: string, reason: StoreLockReason | null, now: Date = new Date()): Promise<void>",
+      "summary": "Closes a store for its subscription, or opens it again (P5-12). The storefront learns of it through the store's change (the `stores` table is watched, P3-07).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "reason",
+          "description": "Why it closes, or null to open it."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        }
+      ],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "stores.recordStorePlan",
+      "name": "recordStorePlan",
+      "module": "stores",
+      "file": "packages/core/src/modules/stores/service.ts",
+      "line": 606,
+      "signature": "(tx: TenantTransaction, storeId: string, plan: NonNullable<Store['plan']>, interval: BillingInterval): Promise<void>",
+      "summary": "Records the plan a store's subscription moved to (P5-12), so the screens that read the store's plan show it.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "plan",
+          "description": "The plan."
+        },
+        {
+          "name": "interval",
+          "description": "Monthly or yearly."
+        }
+      ],
+      "returns": "",
+      "throws": [],
+      "see": [],
       "calls": [],
       "calledBy": []
     },
@@ -50966,7 +51864,7 @@
       "name": "restoreStore",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 480,
+      "line": 482,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<Store>",
       "summary": "Restores an archived store (screen 07). Only an account owner may do it.",
       "params": [
@@ -51112,7 +52010,7 @@
       "name": "updateStoreDetails",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 339,
+      "line": 341,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreDetailsInput): Promise<Store>",
       "summary": "Screen 03 again (from \"Back\" or settings): saves the details; a new address releases the old one in the same transaction.",
       "params": [
@@ -51150,7 +52048,7 @@
       "name": "updateStoreMarkets",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 383,
+      "line": 385,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: StoreMarketsInput): Promise<Store>",
       "summary": "Screen 04: saves languages, currencies and markets, and moves the wizard to the plan.",
       "params": [
@@ -51189,7 +52087,7 @@
       "name": "writeStorePrimaryHost",
       "module": "stores",
       "file": "packages/core/src/modules/stores/service.ts",
-      "line": 525,
+      "line": 527,
       "signature": "(tx: TenantTransaction, storeId: string, hostname: string | null): Promise<void>",
       "summary": "Sets the domain a store's addresses lead to (P3-08a, ADR-0026): one of its active own domains, or null for its free address. The domains module checks the domain first.",
       "params": [
@@ -54738,7 +55636,7 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 60,
+      "line": 61,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), the cancellation of orders whose time ran out (P4-06) and the cart reminders (P4-10), and runs until a stop signal.",
       "params": [
@@ -54778,6 +55676,8 @@
         }
       ],
       "calls": [
+        "billing.createSimulatedBillingGateway",
+        "billing.startBillingWorker",
         "cart.createCartRecoveryKey",
         "cart.startCartReminderChecker",
         "config.loadConfig",
@@ -54865,6 +55765,10 @@
       "core",
       "db",
       "identity"
+    ],
+    "billing": [
+      "db",
+      "stores"
     ],
     "bundle-budget": [],
     "cart": [
@@ -55099,6 +56003,7 @@
       "stores"
     ],
     "worker": [
+      "billing",
       "cart",
       "config",
       "core",

@@ -138,6 +138,12 @@ export const STORE_STATUSES = ['setup', 'trial', 'active', 'archived'] as const;
 /** One store status. */
 export type StoreStatus = (typeof STORE_STATUSES)[number];
 
+/** Why billing closed a store (P5-12). */
+export const STORE_LOCK_REASONS = ['trialEnded', 'unpaid', 'cancelled', 'paused'] as const;
+
+/** One reason. */
+export type StoreLockReason = (typeof STORE_LOCK_REASONS)[number];
+
 /** What a store's status depends on. */
 export interface StoreStatusFacts {
   readonly setupStep: string;

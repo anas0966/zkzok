@@ -23,6 +23,8 @@ import {
   STORE_PLANS,
   STOREFRONT_LANGUAGES,
   TRIAL_DAYS,
+  type BillingInterval,
+  type StoreLockReason,
 } from './catalog.ts';
 import { stores, storeSubdomains } from './schema.ts';
 import { findSubdomainProblem, normalizeSubdomain, type SubdomainProblem } from './subdomain.ts';
@@ -528,4 +530,84 @@ export async function writeStorePrimaryHost(
   hostname: string | null,
 ): Promise<void> {
   await tx.update(stores).set({ primaryHost: hostname }).where(eq(stores.id, storeId));
+}
+
+/** What billing reads of a store (P5-12). */
+export interface StoreBillingFacts {
+  readonly id: string;
+  readonly accountId: string;
+  readonly name: string;
+  readonly setupStep: string;
+  readonly plan: Store['plan'];
+  readonly billingInterval: Store['billingInterval'];
+  readonly trialEndsAt: Date | null;
+  readonly archivedAt: Date | null;
+  readonly lockReason: StoreLockReason | null;
+}
+
+/**
+ * Reads what billing needs of a store, in the account's transaction.
+ *
+ * @param tx - The account's transaction.
+ * @param storeId - The store.
+ * @returns The facts, or null when the store is not the account's.
+ */
+export async function readStoreBillingFacts(
+  tx: TenantTransaction,
+  storeId: string,
+): Promise<StoreBillingFacts | null> {
+  const [row] = await tx
+    .select({
+      id: stores.id,
+      accountId: stores.accountId,
+      name: stores.name,
+      setupStep: stores.setupStep,
+      plan: stores.plan,
+      billingInterval: stores.billingInterval,
+      trialEndsAt: stores.trialEndsAt,
+      archivedAt: stores.archivedAt,
+      lockReason: stores.lockReason,
+    })
+    .from(stores)
+    .where(eq(stores.id, storeId));
+  return row ?? null;
+}
+
+/**
+ * Closes a store for its subscription, or opens it again (P5-12). The storefront learns of it
+ * through the store's change (the `stores` table is watched, P3-07).
+ *
+ * @param tx - The account's transaction.
+ * @param storeId - The store.
+ * @param reason - Why it closes, or null to open it.
+ * @param now - The current time.
+ */
+export async function recordStoreLock(
+  tx: TenantTransaction,
+  storeId: string,
+  reason: StoreLockReason | null,
+  now: Date = new Date(),
+): Promise<void> {
+  await tx
+    .update(stores)
+    .set(reason ? { lockedAt: now, lockReason: reason } : { lockedAt: null, lockReason: null })
+    .where(eq(stores.id, storeId));
+}
+
+/**
+ * Records the plan a store's subscription moved to (P5-12), so the screens that read the
+ * store's plan show it.
+ *
+ * @param tx - The account's transaction.
+ * @param storeId - The store.
+ * @param plan - The plan.
+ * @param interval - Monthly or yearly.
+ */
+export async function recordStorePlan(
+  tx: TenantTransaction,
+  storeId: string,
+  plan: NonNullable<Store['plan']>,
+  interval: BillingInterval,
+): Promise<void> {
+  await tx.update(stores).set({ plan, billingInterval: interval }).where(eq(stores.id, storeId));
 }

@@ -22,6 +22,7 @@ import {
   startProductIndexer,
   type ProductIndexer,
 } from '@zkzok/core/search';
+import { createSimulatedBillingGateway, startBillingWorker } from '@zkzok/core/billing';
 import { createSmtpMailer } from '@zkzok/core/mail';
 import { createMessageConsumers } from '@zkzok/core/messages';
 import {
@@ -77,6 +78,8 @@ export async function startJobWorker(
       // The stores' own keys for the payment apps (P5-06) are opened with the field cipher.
       FIELD_ENCRYPTION_KEY: z.string().optional(),
       PAYMENT_WEBHOOK_ORIGIN: z.url().default('http://127.0.0.1:3000'),
+      // Subscriptions (P5-12): the simulator's page where a test card is saved.
+      BILLING_SIMULATOR_URL: z.url().default('http://127.0.0.1:3000/billing-simulator'),
     }),
     environment,
   );
@@ -112,6 +115,21 @@ export async function startJobWorker(
   } else {
     console.warn('MEILI_URL is not set: product search stays in the database.');
   }
+  // Subscriptions renewed, charged and followed up every five minutes (P5-12, ADR-0035): the
+  // simulator plays the gateway while PAYMENT_SIMULATOR is on, until Stripe's adapter (1b).
+  // The owner's emails arrive with part 2; until then the notices are dropped.
+  const billingSecret = config.PAYMENT_SIMULATOR ? config.AUTH_SECRET : undefined;
+  const billing = billingSecret
+    ? await startBillingWorker(
+        database,
+        createSimulatedBillingGateway({
+          secret: billingSecret,
+          pageUrl: config.BILLING_SIMULATOR_URL,
+        }),
+        () => Promise.resolve(),
+      )
+    : null;
+  if (!billing) console.warn('No billing gateway: subscriptions are not charged.');
   // Pending domains are checked every few minutes (P3-08a, ADR-0026).
   const stopDomainChecks = startDomainChecker({ database, ...domains });
   // Orders never confirmed or paid in time are cancelled every minute (P4-06).
@@ -192,6 +210,7 @@ export async function startJobWorker(
   } finally {
     await publisher?.stop();
     await indexer?.stop();
+    await billing?.stop();
     await dispatcher.stop();
     await stopDomainChecks();
     await stopOrderExpiry();

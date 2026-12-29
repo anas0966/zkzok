@@ -12,6 +12,7 @@ import { sql } from 'drizzle-orm';
 import { index, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { accounts } from '../accounts/index.ts';
 import type {
+  StoreLockReason,
   BillingInterval,
   Industry,
   MarketCountry,
@@ -67,6 +68,13 @@ export const stores = pgTable(
     plan: text('plan').$type<StorePlanId>(),
     billingInterval: text('billing_interval').$type<BillingInterval>(),
     trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
+    /**
+     * Set by billing (P5-12) while the store is closed for its subscription: the storefront
+     * shows "back soon" and checkout refuses. Nothing is deleted; paying reopens it.
+     */
+    lockedAt: timestamp('locked_at', { withTimezone: true }),
+    /** Why it is closed: `trialEnded`, `unpaid`, `cancelled` or `paused`. */
+    lockReason: text('lock_reason').$type<StoreLockReason>(),
     /** Set by the owner (screen 07): hidden from lists and switchers, settings frozen. */
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     /** Who created it; a user of the identity module (no cross-module foreign key). */

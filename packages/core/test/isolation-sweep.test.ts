@@ -21,6 +21,13 @@ import { startStoreJob } from '../src/modules/jobs/index.ts';
 import { recordRedirectVisit } from '../src/modules/online-store/redirects.ts';
 import { createSearchSynonyms } from '../src/modules/search/index.ts';
 import {
+  billingCharges,
+  billingInvoiceLines,
+  billingInvoices,
+  billingPaymentMethods,
+  storeSubscriptions,
+} from '../src/modules/billing/index.ts';
+import {
   createContentPage,
   createMenu,
   createRedirect,
@@ -436,6 +443,60 @@ beforeAll(async () => {
       credentials: 'v1.sealed',
       secretHint: 'ab12',
       connectedBy: tenantA.person.userId,
+    });
+  });
+  // A store's subscription with a card, an invoice, its line and a charge (P5-12):
+  // store_subscriptions, billing_payment_methods, billing_invoices, billing_invoice_lines and
+  // billing_charges, all the account's.
+  await runInTenantContext(client, { accountId }, async (tx) => {
+    const [card] = await tx
+      .insert(billingPaymentMethods)
+      .values({
+        accountId,
+        gateway: 'simulator',
+        customerRef: 'cus_sweep',
+        methodRef: `pm_sweep_${randomUUID()}`,
+        brand: 'visa',
+        last4: '4242',
+        expMonth: 12,
+        expYear: 2030,
+        isDefault: true,
+      })
+      .returning({ id: billingPaymentMethods.id });
+    await tx.insert(storeSubscriptions).values({
+      storeId,
+      accountId,
+      planId: 'pro',
+      period: 'monthly',
+      status: 'active',
+      priceCents: 7900,
+      priceLockedUntil: new Date('2030-01-01T00:00:00Z'),
+      paymentMethodId: card?.id ?? null,
+    });
+    const [invoice] = await tx
+      .insert(billingInvoices)
+      .values({
+        number: `INV-SWEEP-${randomUUID().slice(0, 8)}`,
+        accountId,
+        storeId,
+        status: 'paid',
+        totalCents: 7900,
+        periodStart: new Date('2026-12-01T00:00:00Z'),
+        periodEnd: new Date('2027-01-01T00:00:00Z'),
+      })
+      .returning({ id: billingInvoices.id });
+    const invoiceId = invoice?.id ?? '';
+    await tx
+      .insert(billingInvoiceLines)
+      .values({ invoiceId, accountId, kind: 'plan', amountCents: 7900 });
+    await tx.insert(billingCharges).values({
+      invoiceId,
+      accountId,
+      attempt: 1,
+      idempotencyKey: `invoice:${invoiceId}:1`,
+      gateway: 'simulator',
+      status: 'succeeded',
+      amountCents: 7900,
     });
   });
   // A redirect with a visit, preferences and a password (P3-06d): store_redirects,

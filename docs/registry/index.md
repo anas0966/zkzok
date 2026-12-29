@@ -13,6 +13,7 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [app-sdk](app-sdk.md) | 2 | 1 | — |
 | [apps](apps.md) | 21 | 6 | [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md), [verification](verification.md) |
 | [audit](audit.md) | 8 | 3 | [accounts](accounts.md), [core](core.md), [db](db.md), [identity](identity.md) |
+| [billing](billing.md) | 22 | 5 | [db](db.md), [stores](stores.md) |
 | [bundle-budget](bundle-budget.md) | 2 | 1 | — |
 | [cart](cart.md) | 34 | 5 | [checkout](checkout.md), [core](core.md), [db](db.md), [events](events.md), [online-store](online-store.md), [permissions](permissions.md), [shipping](shipping.md), [stores](stores.md) |
 | [catalog](catalog.md) | 73 | 18 | [audit](audit.md), [core](core.md), [db](db.md), [jobs](jobs.md), [media](media.md), [permissions](permissions.md), [stores](stores.md) |
@@ -45,9 +46,9 @@ Search `registry.json` before writing a new function (CLAUDE.md rule 3).
 | [search](search.md) | 19 | 6 | [audit](audit.md), [catalog](catalog.md), [core](core.md), [db](db.md), [stores](stores.md) |
 | [shipping](shipping.md) | 28 | 7 | [apps](apps.md), [core](core.md), [db](db.md), [permissions](permissions.md), [stores](stores.md) |
 | [storefront](storefront.md) | 87 | 27 | [i18n](i18n.md), [online-store](online-store.md), [stores](stores.md), [ui](ui.md) |
-| [stores](stores.md) | 34 | 8 | [accounts](accounts.md), [audit](audit.md), [core](core.md), [db](db.md), [i18n](i18n.md) |
+| [stores](stores.md) | 37 | 8 | [accounts](accounts.md), [audit](audit.md), [core](core.md), [db](db.md), [i18n](i18n.md) |
 | [team](team.md) | 16 | 4 | [accounts](accounts.md), [db](db.md), [i18n](i18n.md), [identity](identity.md), [mail](mail.md), [permissions](permissions.md), [stores](stores.md) |
 | [testing](testing.md) | 15 | 9 | — |
 | [ui](ui.md) | 64 | 28 | — |
 | [verification](verification.md) | 31 | 5 | [checkout](checkout.md), [core](core.md), [db](db.md), [media](media.md), [stores](stores.md) |
-| [worker](worker.md) | 1 | 1 | [cart](cart.md), [config](config.md), [core](core.md), [db](db.md), [domains](domains.md), [events](events.md), [jobs](jobs.md), [mail](mail.md), [media](media.md), [messages](messages.md), [notifications](notifications.md), [online-store](online-store.md), [orders](orders.md), [payments](payments.md), [search](search.md) |
+| [worker](worker.md) | 1 | 1 | [billing](billing.md), [cart](cart.md), [config](config.md), [core](core.md), [db](db.md), [domains](domains.md), [events](events.md), [jobs](jobs.md), [mail](mail.md), [media](media.md), [messages](messages.md), [notifications](notifications.md), [online-store](online-store.md), [orders](orders.md), [payments](payments.md), [search](search.md) |
