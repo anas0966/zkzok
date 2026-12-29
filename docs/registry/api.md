@@ -2,7 +2,7 @@
 
 # Module `api`
 
-37 functions · calls into: app-sdk, audit, billing, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, search, shipping, team, verification
+38 functions · calls into: app-sdk, audit, billing, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, search, shipping, team, verification
 
 ### `addFormBodyParser`
 
@@ -16,20 +16,20 @@ addFormBodyParser(scope: FastifyInstance): void
 - **Param `scope`:** The routes' scope (not the whole API).
 - **Returns:** Nothing; the parser is added to the scope.
 - **Calls:** —
-- **Called by:** [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes)
+- **Called by:** [`api.registerBillingSimulatorRoutes`](api.md#registerbillingsimulatorroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes)
 
 ### `buildServer`
 
 Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.
 
 ```ts
-buildServer({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, whatsapp, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance
+buildServer({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, whatsapp, storefront, checkout, identityChecks, billingSimulator, logStream, }: ServerDependencies): FastifyInstance
 ```
 
-- **File:** `apps/api/src/server.ts:102`
+- **File:** `apps/api/src/server.ts:108`
 - **Param `dependencies`:** Configuration and readiness probes.
 - **Returns:** The Fastify instance (plugins load on `ready`, `listen` or `inject`).
-- **Calls:** [`api.registerAppWebhookRoutes`](api.md#registerappwebhookroutes), [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes), [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute), [`api.registerShippingSimulatorRoutes`](api.md#registershippingsimulatorroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`api.registerWhatsappRoutes`](api.md#registerwhatsapproutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
+- **Calls:** [`api.registerAppWebhookRoutes`](api.md#registerappwebhookroutes), [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerBillingSimulatorRoutes`](api.md#registerbillingsimulatorroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes), [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute), [`api.registerShippingSimulatorRoutes`](api.md#registershippingsimulatorroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`api.registerWhatsappRoutes`](api.md#registerwhatsapproutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `registerHealthRoutes` — the health endpoints.
 - **See:** `resolveLocale` — the request language.
@@ -131,13 +131,14 @@ Builds the billing gateway the admin's GraphQL uses, and its webhook.
 createApiBillingSetup(config: ApiConfig, database: DatabaseClient): {
   readonly billing?: NonNullable<GraphqlContext['billing']>;
   readonly webhook?: BillingWebhookDependencies;
+  readonly simulator?: BillingSimulatorRoutesDependencies;
 }
 ```
 
-- **File:** `apps/api/src/billing-setup.ts:24`
+- **File:** `apps/api/src/billing-setup.ts:26`
 - **Param `config`:** The API's settings.
 - **Param `database`:** The database client.
-- **Returns:** The gateway with where notices go, and the webhook; both absent without a gateway.
+- **Returns:** The gateway with where notices go, the webhook, and the simulator's page while it plays the gateway; all absent without a gateway.
 - **Calls:** [`billing.createSimulatedBillingGateway`](billing.md#createsimulatedbillinggateway), [`billing.syncBillingWebhook`](billing.md#syncbillingwebhook), [`payments.createStripeBillingGateway`](payments.md#createstripebillinggateway)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `createStripeBillingGateway` — Stripe.
@@ -389,6 +390,22 @@ registerAuthRoutes(app: FastifyInstance, { auth, appUrl, consumeRateLimit }: Aut
 - **Called by:** [`api.buildServer`](api.md#buildserver)
 - **See:** `createIdentityAuth` — the service behind the routes.
 - **See:** `consumeRateLimit` — the counter.
+
+### `registerBillingSimulatorRoutes`
+
+Serves the simulator's page under `/billing-simulator`: the test cards for an account, and the bank's question for a charge, whose answer goes through the billing webhook's own path.
+
+```ts
+registerBillingSimulatorRoutes(app: FastifyInstance, deps: BillingSimulatorRoutesDependencies): void
+```
+
+- **File:** `apps/api/src/billing-simulator-routes.ts:84`
+- **Param `app`:** The server.
+- **Param `deps`:** The gateway, the database and the admin's origin.
+- **Returns:** Nothing; the routes are added to `app`.
+- **Calls:** [`api.addFormBodyParser`](api.md#addformbodyparser), [`billing.syncBillingWebhook`](billing.md#syncbillingwebhook), [`mail.encodeHtmlEntities`](mail.md#encodehtmlentities)
+- **Called by:** [`api.buildServer`](api.md#buildserver)
+- **See:** `syncBillingWebhook` — the answer's effect.
 
 ### `registerCheckoutRoutes`
 

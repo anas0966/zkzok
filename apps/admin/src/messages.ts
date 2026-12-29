@@ -10,6 +10,7 @@ import type appsEn from '../messages/apps/en.json';
 import type adminEn from '../messages/en.json';
 import type inventoryEn from '../messages/inventory/en.json';
 import type onlineStoreEn from '../messages/online-store/en.json';
+import type billingEn from '../messages/billing/en.json';
 import type domainsEn from '../messages/domains/en.json';
 import type notificationsEn from '../messages/notifications/en.json';
 import type customersEn from '../messages/customers/en.json';
@@ -108,6 +109,24 @@ export async function loadDomainsCatalog(locale: SupportedLocale): Promise<typeo
     locale === 'ar'
       ? await import('../messages/domains/ar.json')
       : await import('../messages/domains/en.json');
+  return messages.default;
+}
+
+/** The billing screens' keys (39 and 92, P5-12), on top of the admin's. */
+export type BillingCatalog = AdminCatalog & typeof billingEn;
+
+/**
+ * Loads one language's billing messages, with the screens' routes (not the first page).
+ *
+ * @param locale - The language.
+ * @returns The section's messages.
+ * @see loadDomainsCatalog - the domains'.
+ */
+export async function loadBillingCatalog(locale: SupportedLocale): Promise<typeof billingEn> {
+  const messages =
+    locale === 'ar'
+      ? await import('../messages/billing/ar.json')
+      : await import('../messages/billing/en.json');
   return messages.default;
 }
 

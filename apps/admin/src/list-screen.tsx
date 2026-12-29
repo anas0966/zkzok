@@ -32,6 +32,7 @@ import { ConfirmDialog } from './product-editor/editor-chrome.tsx';
  * `selectRow`, `error.load`, `empty.title`, `empty.body`, `deleteDialog.title|body|confirm`).
  */
 export type ListMessages =
+  | 'admin.billing'
   | 'admin.collections'
   | 'admin.domains'
   | 'onlineStore.pages'

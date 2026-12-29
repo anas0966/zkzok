@@ -1,12 +1,15 @@
 /**
- * The pages of the shell: the account notices, home, not found, and the route error.
+ * The pages of the shell: the account notices, a store closed for its subscription (78), home,
+ * not found, and the route error.
  * @module admin
  */
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useParams } from '@tanstack/react-router';
 import { useI18n } from '@zkzok/i18n/react';
 import { Alert, Button, EmptyState } from '@zkzok/ui';
+import { buildProductStoreQuery } from './catalog-reads.ts';
 import type { AdminCatalog } from './messages.ts';
+import { readStoreIdParam } from './store-route.ts';
 import { MY_STORES_QUERY, MY_ACCOUNTS_QUERY } from './session.ts';
 
 /**
@@ -41,6 +44,88 @@ export function AccountNotices(): React.JSX.Element | null {
 }
 
 /**
+ * A store closed for its subscription (Figma 78, P5-12), on every page of the store: its
+ * storefront shows "back soon" and its checkout is closed, until a plan or a payment opens it.
+ *
+ * @param props - The store.
+ * @param props.storeId - The store.
+ * @returns The banner, or nothing while the store is open.
+ */
+export function StoreClosedNotice({
+  storeId,
+}: {
+  readonly storeId: string;
+}): React.JSX.Element | null {
+  const { t } = useI18n<AdminCatalog>();
+  const store = useQuery(buildProductStoreQuery(storeId));
+  const reason = store.data?.lockReason;
+  if (!store.data || !reason) return null;
+  return (
+    <Alert variant="destructive" title={t('admin.closed.banner', { store: store.data.name })}>
+      <Button className="mt-2" asChild>
+        <Link
+          to={
+            reason === 'unpaid'
+              ? '/s/$storeId/settings/billing'
+              : '/s/$storeId/settings/billing/change'
+          }
+          params={{ storeId }}
+        >
+          {reason === 'unpaid' ? t('admin.closed.pay') : t('admin.closed.choosePlan')}
+        </Link>
+      </Button>
+    </Alert>
+  );
+}
+
+/**
+ * The home of a store closed for its subscription (78): why, that nothing is lost, and the way
+ * back.
+ *
+ * @param props - The store's id, name and why it closed.
+ * @param props.storeId - The store.
+ * @param props.name - Its name.
+ * @param props.reason - Why it closed.
+ * @returns The panel.
+ */
+function StoreClosedHome({
+  storeId,
+  name,
+  reason,
+}: {
+  readonly storeId: string;
+  readonly name: string;
+  readonly reason: 'trialEnded' | 'unpaid' | 'cancelled' | 'paused';
+}): React.JSX.Element {
+  const { t } = useI18n<AdminCatalog>();
+  return (
+    <div className="flex flex-1 items-center justify-center p-6">
+      <EmptyState
+        icon="clock"
+        title={t(`admin.closed.title.${reason}`)}
+        description={t(reason === 'unpaid' ? 'admin.closed.bodyUnpaid' : 'admin.closed.body', {
+          store: name,
+        })}
+        actions={
+          <Button asChild>
+            <Link
+              to={
+                reason === 'unpaid'
+                  ? '/s/$storeId/settings/billing'
+                  : '/s/$storeId/settings/billing/change'
+              }
+              params={{ storeId }}
+            >
+              {reason === 'unpaid' ? t('admin.closed.pay') : t('admin.closed.choosePlan')}
+            </Link>
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
+/**
  * A store's home: a welcome until the dashboard arrives, and a way back into an unfinished
  * setup (after "Save & exit").
  *
@@ -48,7 +133,14 @@ export function AccountNotices(): React.JSX.Element | null {
  */
 export function HomePage(): React.JSX.Element {
   const { t } = useI18n<AdminCatalog>();
+  const storeId = readStoreIdParam(useParams({ strict: false }) as unknown);
+  const store = useQuery({ ...buildProductStoreQuery(storeId), enabled: storeId !== '' });
   const stores = useQuery(MY_STORES_QUERY);
+  if (store.data?.lockReason) {
+    return (
+      <StoreClosedHome storeId={storeId} name={store.data.name} reason={store.data.lockReason} />
+    );
+  }
   const unfinished = stores.data?.find((store) => store.setupStep !== 'done');
   return (
     <section className="flex flex-col gap-4">

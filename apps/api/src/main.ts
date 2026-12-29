@@ -193,6 +193,7 @@ export async function startApiServer(
       valkey: () => checkValkeyConnection(valkey),
     },
     identityChecks: { database },
+    ...(billingSetup.simulator ? { billingSimulator: billingSetup.simulator } : {}),
     appWebhooks: {
       payments: {
         handleWebhook: (...args) => handlePaymentWebhook(paymentSetup.payments, ...args),

@@ -11,6 +11,8 @@ import sharedEn from '@zkzok/i18n/messages/en.json' with { type: 'json' };
 import activityAr from '../messages/activity/ar.json' with { type: 'json' };
 import activityEn from '../messages/activity/en.json' with { type: 'json' };
 import appsAr from '../messages/apps/ar.json' with { type: 'json' };
+import billingAr from '../messages/billing/ar.json' with { type: 'json' };
+import billingEn from '../messages/billing/en.json' with { type: 'json' };
 import appsEn from '../messages/apps/en.json' with { type: 'json' };
 import ar from '../messages/ar.json' with { type: 'json' };
 import en from '../messages/en.json' with { type: 'json' };
@@ -49,6 +51,7 @@ export const TEXT = {
     ...customersAr,
     ...notificationsAr,
     ...appsAr,
+    ...billingAr,
   },
   en: {
     ...sharedEn,
@@ -64,6 +67,7 @@ export const TEXT = {
     ...customersEn,
     ...notificationsEn,
     ...appsEn,
+    ...billingEn,
   },
 } as const;
 

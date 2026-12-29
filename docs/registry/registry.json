@@ -515,7 +515,7 @@
       "name": "AccountNotices",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 18,
+      "line": 21,
       "signature": "(): React.JSX.Element | null",
       "summary": "What keeps a member from their stores, on every page of the admin: two-factor asked by their invitation, or no store given yet.",
       "params": [],
@@ -1068,6 +1068,21 @@
       "calledBy": []
     },
     {
+      "id": "admin.BillingPage",
+      "name": "BillingPage",
+      "module": "admin",
+      "file": "apps/admin/src/billing-page.tsx",
+      "line": 97,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 39 with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildAbandonedQueryKey",
       "name": "buildAbandonedQueryKey",
       "module": "admin",
@@ -1147,6 +1162,26 @@
         "admin.AppConnectScreen",
         "admin.WhatsappConnectScreen"
       ]
+    },
+    {
+      "id": "admin.buildBillingQueryKey",
+      "name": "buildBillingQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/billing-api.ts",
+      "line": 94,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of a store's billing.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.buildCodRemittancesQueryKey",
@@ -1797,6 +1832,8 @@
       ],
       "calledBy": [
         "admin.CommandPalette",
+        "admin.HomePage",
+        "admin.StoreClosedNotice",
         "admin.startCollectionsPageReads",
         "admin.startProductsPageReads",
         "admin.useCatalogStoreAccess"
@@ -2208,7 +2245,7 @@
       "name": "BulkVisibilityBar",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 350,
+      "line": 351,
       "signature": "({ screen, messages, pending, onPublish, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onPublish?: (published: boolean) => void; }): React.JSX.Element | null",
       "summary": "The bar of bulk actions on the chosen rows: show and hide (for a list whose rows have a visibility), and delete (once confirmed).",
       "params": [
@@ -2340,6 +2377,30 @@
       "calledBy": [
         "admin.TranslationsPanel"
       ]
+    },
+    {
+      "id": "admin.calculateUsagePercent",
+      "name": "calculateUsagePercent",
+      "module": "admin",
+      "file": "apps/admin/src/billing-page.tsx",
+      "line": 87,
+      "signature": "(used: number, limit: number | null): number",
+      "summary": "Calculates what share a plan's limit is used, for its bar.",
+      "params": [
+        {
+          "name": "used",
+          "description": "What the store uses."
+        },
+        {
+          "name": "limit",
+          "description": "The plan's limit, or null for unlimited."
+        }
+      ],
+      "returns": "The share, from 0 to 100 (0 when unlimited).",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
     },
     {
       "id": "admin.calculateZoneDeliveryDays",
@@ -2504,7 +2565,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 388,
+      "line": 398,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -3529,7 +3590,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 742,
+      "line": 754,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -3895,7 +3956,7 @@
       "name": "DeleteRowsDialog",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 308,
+      "line": 309,
       "signature": "({ screen, messages, pending, onConfirm, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onConfirm: (ids: readonly string[]) => void; }): React.JSX.Element",
       "summary": "The dialog that confirms deleting the rows waiting for it.",
       "params": [
@@ -5586,6 +5647,32 @@
       "calledBy": []
     },
     {
+      "id": "admin.formatBillingDate",
+      "name": "formatBillingDate",
+      "module": "admin",
+      "file": "apps/admin/src/billing-page.tsx",
+      "line": 344,
+      "signature": "(locale: 'en' | 'ar', value: string | null | undefined): string",
+      "summary": "Formats a billing date (\"Dec 12, 2026\"), or nothing without one.",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The admin's language."
+        },
+        {
+          "name": "value",
+          "description": "The ISO date."
+        }
+      ],
+      "returns": "The date.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "i18n.formatDate"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.formatCheckoutNumber",
       "name": "formatCheckoutNumber",
       "module": "admin",
@@ -5970,7 +6057,7 @@
       "name": "HomePage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 49,
+      "line": 134,
       "signature": "(): React.JSX.Element",
       "summary": "A store's home: a welcome until the dashboard arrives, and a way back into an unfinished setup (after \"Save & exit\").",
       "params": [],
@@ -5978,6 +6065,8 @@
       "throws": [],
       "see": [],
       "calls": [
+        "admin.buildProductStoreQuery",
+        "admin.readStoreIdParam",
         "i18n.useI18n"
       ],
       "calledBy": []
@@ -6443,7 +6532,7 @@
       "name": "ListStates",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 105,
+      "line": 106,
       "signature": "({ messages, failed, loaded, empty, onRetry, emptyIcon, emptyAction, children, }: ListStatesProps): React.JSX.Element",
       "summary": "Shows a list's state: the alert when it cannot load, placeholders while it loads, the empty state, or its rows.",
       "params": [
@@ -6554,7 +6643,7 @@
       "name": "loadActivityCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 219,
+      "line": 238,
       "signature": "(locale: SupportedLocale): Promise<typeof activityEn>",
       "summary": "Loads one language's activity-log messages, with the log's screens (P2-11: they left the first page's catalog, which only needs the log's title).",
       "params": [
@@ -6579,7 +6668,7 @@
       "name": "loadAdminCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 31,
+      "line": 32,
       "signature": "(locale: SupportedLocale): Promise<AdminCatalog>",
       "summary": "Loads one language's catalog: the shared messages merged with the admin's own.",
       "params": [
@@ -6604,7 +6693,7 @@
       "name": "loadAppsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 144,
+      "line": 163,
       "signature": "(locale: SupportedLocale): Promise<typeof appsEn>",
       "summary": "Loads one language's apps messages, with the screens' route (not the first page).",
       "params": [
@@ -6625,11 +6714,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.loadBillingCatalog",
+      "name": "loadBillingCatalog",
+      "module": "admin",
+      "file": "apps/admin/src/messages.ts",
+      "line": 125,
+      "signature": "(locale: SupportedLocale): Promise<typeof billingEn>",
+      "summary": "Loads one language's billing messages, with the screens' routes (not the first page).",
+      "params": [
+        {
+          "name": "locale",
+          "description": "The language."
+        }
+      ],
+      "returns": "The section's messages.",
+      "throws": [],
+      "see": [
+        {
+          "target": "loadDomainsCatalog",
+          "reason": "the domains'."
+        }
+      ],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.loadCustomersCatalog",
       "name": "loadCustomersCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 237,
+      "line": 256,
       "signature": "(locale: SupportedLocale): Promise<typeof customersEn>",
       "summary": "Loads one language's customers messages, with their routes (not the first page).",
       "params": [
@@ -6654,7 +6768,7 @@
       "name": "loadDomainsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 106,
+      "line": 107,
       "signature": "(locale: SupportedLocale): Promise<typeof domainsEn>",
       "summary": "Loads one language's domains messages, with the screen's route (not the first page).",
       "params": [
@@ -6709,7 +6823,7 @@
       "name": "loadInventoryCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 68,
+      "line": 69,
       "signature": "(locale: SupportedLocale): Promise<typeof inventoryEn>",
       "summary": "Loads one language's inventory messages, with the inventory routes (not the first page).",
       "params": [
@@ -6734,7 +6848,7 @@
       "name": "loadNotificationsCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 124,
+      "line": 143,
       "signature": "(locale: SupportedLocale): Promise<typeof notificationsEn>",
       "summary": "Loads one language's notifications messages, with the screen's route (not the first page).",
       "params": [
@@ -6759,7 +6873,7 @@
       "name": "loadOnlineStoreCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 86,
+      "line": 87,
       "signature": "(locale: SupportedLocale): Promise<typeof onlineStoreEn>",
       "summary": "Loads one language's online store messages, with its routes (not the first page).",
       "params": [
@@ -6784,7 +6898,7 @@
       "name": "loadOrdersCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 200,
+      "line": 219,
       "signature": "(locale: SupportedLocale): Promise<typeof ordersEn>",
       "summary": "Loads one language's orders messages, with their routes (not the first page).",
       "params": [
@@ -6809,7 +6923,7 @@
       "name": "loadProductCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 50,
+      "line": 51,
       "signature": "(locale: SupportedLocale): Promise<typeof productsEn>",
       "summary": "Loads one language's products-section messages. They ship with the product routes, not the first page (P2-05: keeps the first load under its 200 KB budget, `pnpm budget`).",
       "params": [
@@ -6834,7 +6948,7 @@
       "name": "loadSalesCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 182,
+      "line": 201,
       "signature": "(locale: SupportedLocale): Promise<typeof salesEn>",
       "summary": "Loads one language's sales settings messages, with their routes (not the first page).",
       "params": [
@@ -6859,7 +6973,7 @@
       "name": "loadVerificationCatalog",
       "module": "admin",
       "file": "apps/admin/src/messages.ts",
-      "line": 162,
+      "line": 181,
       "signature": "(locale: SupportedLocale): Promise<typeof verificationEn>",
       "summary": "Loads one language's verification messages, with the screens' routes (not the first page).",
       "params": [
@@ -7291,7 +7405,7 @@
       "name": "NotFoundPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 75,
+      "line": 167,
       "signature": "(): React.JSX.Element",
       "summary": "\"Not found\": an unknown address, or a store the person cannot see (never revealing which).",
       "params": [],
@@ -7910,6 +8024,21 @@
       "calledBy": []
     },
     {
+      "id": "admin.PlanChangePage",
+      "name": "PlanChangePage",
+      "module": "admin",
+      "file": "apps/admin/src/plan-change-page.tsx",
+      "line": 59,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 92 with its messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.PreferencesPage",
       "name": "PreferencesPage",
       "module": "admin",
@@ -8314,6 +8443,26 @@
         }
       ],
       "returns": "The parameters.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.readDeclineKey",
+      "name": "readDeclineKey",
+      "module": "admin",
+      "file": "apps/admin/src/billing-page.tsx",
+      "line": 74,
+      "signature": "(code: string | null | undefined): (typeof NAMED_DECLINES)[number] | 'other'",
+      "summary": "Reads a bank refusal as one of the screens' messages.",
+      "params": [
+        {
+          "name": "code",
+          "description": "The gateway's decline code."
+        }
+      ],
+      "returns": "The message key's last part.",
       "throws": [],
       "see": [],
       "calls": [],
@@ -8769,6 +8918,26 @@
       ]
     },
     {
+      "id": "admin.readPlanParam",
+      "name": "readPlanParam",
+      "module": "admin",
+      "file": "apps/admin/src/plan-change-page.tsx",
+      "line": 50,
+      "signature": "(value: unknown): SubscribablePlan | null",
+      "summary": "Reads a plan from the address, when it names one.",
+      "params": [
+        {
+          "name": "value",
+          "description": "The `plan` search value."
+        }
+      ],
+      "returns": "The plan, or null.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readProductListSearch",
       "name": "readProductListSearch",
       "module": "admin",
@@ -9047,7 +9216,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "admin.HomePage"
+      ]
     },
     {
       "id": "admin.readSynonymSaveError",
@@ -9584,6 +9755,45 @@
       ]
     },
     {
+      "id": "admin.requestBillingPlans",
+      "name": "requestBillingPlans",
+      "module": "admin",
+      "file": "apps/admin/src/billing-api.ts",
+      "line": 113,
+      "signature": "(): Promise<readonly BillingPlanRecord[]>",
+      "summary": "Reads the plans a store may choose, cheapest first.",
+      "params": [],
+      "returns": "The plans.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestCardSetupPage",
+      "name": "requestCardSetupPage",
+      "module": "admin",
+      "file": "apps/admin/src/billing-api.ts",
+      "line": 139,
+      "signature": "(storeId: string): Promise<string>",
+      "summary": "Opens the gateway's page to save the account's card.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store whose billing page it returns to."
+        }
+      ],
+      "returns": "The page's address.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestCartRecoverySummary",
       "name": "requestCartRecoverySummary",
       "module": "admin",
@@ -9842,6 +10052,8 @@
         "admin.removeWarehouseFromStore",
         "admin.requestAppConnections",
         "admin.requestAppSetup",
+        "admin.requestBillingPlans",
+        "admin.requestCardSetupPage",
         "admin.requestCartRecoverySummary",
         "admin.requestCheckoutSettings",
         "admin.requestCodRemittances",
@@ -9855,6 +10067,7 @@
         "admin.requestOwnerRemoval",
         "admin.requestPaletteResults",
         "admin.requestPaymentSettings",
+        "admin.requestPlanChangePreview",
         "admin.requestRedirects",
         "admin.requestSearchSynonyms",
         "admin.requestSenderDomainCheck",
@@ -9862,6 +10075,7 @@
         "admin.requestShippingZones",
         "admin.requestStoreAlertPreferences",
         "admin.requestStoreApps",
+        "admin.requestStoreBilling",
         "admin.requestStoreCarriers",
         "admin.requestStoreCartCheckouts",
         "admin.requestStoreCartRecovery",
@@ -9910,6 +10124,7 @@
         "admin.submitAppDisconnect",
         "admin.submitAppInstall",
         "admin.submitAppUninstall",
+        "admin.submitBillingCard",
         "admin.submitCartReminder",
         "admin.submitCheckoutSettings",
         "admin.submitCustomerAddress",
@@ -9930,7 +10145,9 @@
         "admin.submitOrderPayment",
         "admin.submitOrderRefund",
         "admin.submitOrderReturn",
+        "admin.submitPaymentRetry",
         "admin.submitPaymentSettings",
+        "admin.submitPlanChange",
         "admin.submitPrimaryDomain",
         "admin.submitProductTranslation",
         "admin.submitReturnReceipt",
@@ -9943,6 +10160,7 @@
         "admin.submitStoreCartRecovery",
         "admin.submitStoreDomain",
         "admin.submitStoreMessageSetting",
+        "admin.submitSubscriptionEnd",
         "admin.submitTaxRegion",
         "admin.submitTaxRegionDeletion",
         "admin.submitTaxSettings",
@@ -10158,6 +10376,36 @@
       "calledBy": []
     },
     {
+      "id": "admin.requestPlanChangePreview",
+      "name": "requestPlanChangePreview",
+      "module": "admin",
+      "file": "apps/admin/src/billing-api.ts",
+      "line": 125,
+      "signature": "(storeId: string, planId: SubscribablePlan, period: BillingPeriod): Promise<PlanChangePreviewRecord>",
+      "summary": "Reads what moving to a plan costs today and what must be removed first (92).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "planId",
+          "description": "The plan."
+        },
+        {
+          "name": "period",
+          "description": "Its billing period."
+        }
+      ],
+      "returns": "The preview.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.requestRedirects",
       "name": "requestRedirects",
       "module": "admin",
@@ -10325,6 +10573,28 @@
       "calledBy": [
         "admin.ShippingCarriersCard"
       ]
+    },
+    {
+      "id": "admin.requestStoreBilling",
+      "name": "requestStoreBilling",
+      "module": "admin",
+      "file": "apps/admin/src/billing-api.ts",
+      "line": 104,
+      "signature": "(storeId: string): Promise<StoreBillingRecord>",
+      "summary": "Reads a store's billing (39).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "Its subscription, plan, card, usage and invoices.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.requestStoreCarriers",
@@ -11086,7 +11356,7 @@
       "name": "RouteErrorPage",
       "module": "admin",
       "file": "apps/admin/src/pages.tsx",
-      "line": 99,
+      "line": 191,
       "signature": "({ reset }: { readonly reset: () => void }): React.JSX.Element",
       "summary": "A page that failed to load: says so, without internals, and offers a retry.",
       "params": [
@@ -11627,7 +11897,7 @@
       "name": "SelectableListTable",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 193,
+      "line": 194,
       "signature": "({ screen, messages, label, selectable, rows, readName, headers, renderCells, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly label: string; readonly selectable: boolean; readonly rows: readonly Row[]; readonly readName: (row: Row) => string; readonly headers: ReactNode; readonly renderCells: (row: Row) => ReactNode; }): React.JSX.Element | null",
       "summary": "The wide screens' table: a box per row to choose it (and one for all) for those who may act on them, the list's own columns, and the actions column (not drawn on a phone).",
       "params": [
@@ -12196,7 +12466,7 @@
       "name": "StackedRows",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 154,
+      "line": 155,
       "signature": "({ screen, rows, renderBody, renderMenu, }: { readonly screen: SelectableListScreen; readonly rows: readonly Row[]; readonly renderBody: (row: Row) => ReactNode; readonly renderMenu: (row: Row) => ReactNode; }): React.JSX.Element | null",
       "summary": "The phones' list: each row stacked as a card, its menu at the end (not drawn on a wide screen).",
       "params": [
@@ -12666,6 +12936,33 @@
       "calledBy": []
     },
     {
+      "id": "admin.StoreClosedNotice",
+      "name": "StoreClosedNotice",
+      "module": "admin",
+      "file": "apps/admin/src/pages.tsx",
+      "line": 54,
+      "signature": "({ storeId, }: { readonly storeId: string; }): React.JSX.Element | null",
+      "summary": "A store closed for its subscription (Figma 78, P5-12), on every page of the store: its storefront shows \"back soon\" and its checkout is closed, until a plan or a payment opens it.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The banner, or nothing while the store is open.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.buildProductStoreQuery",
+        "i18n.useI18n"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.StoreDetailsPage",
       "name": "StoreDetailsPage",
       "module": "admin",
@@ -12747,7 +13044,7 @@
       "name": "StoreSettingsLayout",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 82,
+      "line": 86,
       "signature": "({ storeId, children, }: { readonly storeId: string; readonly children: ReactNode; }): React.JSX.Element",
       "summary": "A settings page's layout: the side list, then the page (stacked on phones).",
       "params": [
@@ -12775,7 +13072,7 @@
       "name": "StoreSettingsNav",
       "module": "admin",
       "file": "apps/admin/src/store-settings-nav.tsx",
-      "line": 55,
+      "line": 59,
       "signature": "({ storeId }: { readonly storeId: string }): React.JSX.Element",
       "summary": "The store's settings navigation; the router marks the current page.",
       "params": [
@@ -13012,6 +13309,34 @@
       ],
       "returns": "The app's id.",
       "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitBillingCard",
+      "name": "submitBillingCard",
+      "module": "admin",
+      "file": "apps/admin/src/billing-api.ts",
+      "line": 151,
+      "signature": "(storeId: string, setupRef: string): Promise<ResultOf<typeof SAVE_CARD>['saveBillingCard']>",
+      "summary": "Saves the card a finished setup returned, then pays what the store owes.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "setupRef",
+          "description": "The setup, as the return address carries it."
+        }
+      ],
+      "returns": "The card's last digits, and the charge made, if any.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` for a setup that is not this account's."
+      ],
       "see": [],
       "calls": [
         "admin.requestGraphql"
@@ -13651,6 +13976,28 @@
       "calledBy": []
     },
     {
+      "id": "admin.submitPaymentRetry",
+      "name": "submitPaymentRetry",
+      "module": "admin",
+      "file": "apps/admin/src/billing-api.ts",
+      "line": 164,
+      "signature": "(storeId: string): Promise<BillingChargeRecord>",
+      "summary": "Pays what a closed or past-due store owes now.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "What the charge did.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.submitPaymentSettings",
       "name": "submitPaymentSettings",
       "module": "admin",
@@ -13679,6 +14026,38 @@
       "calledBy": [
         "admin.BankDetailsDialog"
       ]
+    },
+    {
+      "id": "admin.submitPlanChange",
+      "name": "submitPlanChange",
+      "module": "admin",
+      "file": "apps/admin/src/billing-api.ts",
+      "line": 177,
+      "signature": "(storeId: string, planId: SubscribablePlan, period: BillingPeriod): Promise<void>",
+      "summary": "Moves the store to a plan and period now, charging the difference.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "planId",
+          "description": "The plan."
+        },
+        {
+          "name": "period",
+          "description": "The period."
+        }
+      ],
+      "returns": "Resolves once changed.",
+      "throws": [
+        "GraphqlRequestError `PLAN_LIMIT` past the plan's limits, `PAYMENT_FAILED`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
     },
     {
       "id": "admin.submitPrimaryDomain",
@@ -14044,6 +14423,32 @@
         }
       ],
       "returns": "The message after saving.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.submitSubscriptionEnd",
+      "name": "submitSubscriptionEnd",
+      "module": "admin",
+      "file": "apps/admin/src/billing-api.ts",
+      "line": 192,
+      "signature": "(storeId: string, choice: 'cancel' | 'pause' | 'resume'): Promise<void>",
+      "summary": "Cancels or pauses the store at its period's end, or carries it on.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "choice",
+          "description": "What happens at the period's end."
+        }
+      ],
+      "returns": "Resolves once scheduled.",
       "throws": [],
       "see": [],
       "calls": [
@@ -15605,7 +16010,7 @@
       "name": "useSelectableListScreen",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 72,
+      "line": 73,
       "signature": "(): SelectableListScreen",
       "summary": "Holds a list screen's layout and selection: which rows are chosen, and which wait for their deletion to be confirmed.",
       "params": [],
@@ -16289,6 +16694,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "api.registerBillingSimulatorRoutes",
         "api.registerIdentityCheckRoutes",
         "api.registerPaymentSimulatorRoutes"
       ]
@@ -16298,8 +16704,8 @@
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 102,
-      "signature": "({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, whatsapp, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance",
+      "line": 108,
+      "signature": "({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, whatsapp, storefront, checkout, identityChecks, billingSimulator, logStream, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -16358,6 +16764,7 @@
       "calls": [
         "api.registerAppWebhookRoutes",
         "api.registerAuthRoutes",
+        "api.registerBillingSimulatorRoutes",
         "api.registerCheckoutRoutes",
         "api.registerGraphqlRoute",
         "api.registerHealthRoutes",
@@ -16532,8 +16939,8 @@
       "name": "createApiBillingSetup",
       "module": "api",
       "file": "apps/api/src/billing-setup.ts",
-      "line": 24,
-      "signature": "(config: ApiConfig, database: DatabaseClient): {\n  readonly billing?: NonNullable<GraphqlContext['billing']>;\n  readonly webhook?: BillingWebhookDependencies;\n}",
+      "line": 26,
+      "signature": "(config: ApiConfig, database: DatabaseClient): {\n  readonly billing?: NonNullable<GraphqlContext['billing']>;\n  readonly webhook?: BillingWebhookDependencies;\n  readonly simulator?: BillingSimulatorRoutesDependencies;\n}",
       "summary": "Builds the billing gateway the admin's GraphQL uses, and its webhook.",
       "params": [
         {
@@ -16545,7 +16952,7 @@
           "description": "The database client."
         }
       ],
-      "returns": "The gateway with where notices go, and the webhook; both absent without a gateway.",
+      "returns": "The gateway with where notices go, the webhook, and the simulator's page while it plays the gateway; all absent without a gateway.",
       "throws": [],
       "see": [
         {
@@ -17039,6 +17446,41 @@
         }
       ],
       "calls": [],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
+      "id": "api.registerBillingSimulatorRoutes",
+      "name": "registerBillingSimulatorRoutes",
+      "module": "api",
+      "file": "apps/api/src/billing-simulator-routes.ts",
+      "line": 84,
+      "signature": "(app: FastifyInstance, deps: BillingSimulatorRoutesDependencies): void",
+      "summary": "Serves the simulator's page under `/billing-simulator`: the test cards for an account, and the bank's question for a charge, whose answer goes through the billing webhook's own path.",
+      "params": [
+        {
+          "name": "app",
+          "description": "The server."
+        },
+        {
+          "name": "deps",
+          "description": "The gateway, the database and the admin's origin."
+        }
+      ],
+      "returns": "Nothing; the routes are added to `app`.",
+      "throws": [],
+      "see": [
+        {
+          "target": "syncBillingWebhook",
+          "reason": "the answer's effect."
+        }
+      ],
+      "calls": [
+        "api.addFormBodyParser",
+        "billing.syncBillingWebhook",
+        "mail.encodeHtmlEntities"
+      ],
       "calledBy": [
         "api.buildServer"
       ]
@@ -19795,7 +20237,8 @@
         "db.runInTenantContext"
       ],
       "calledBy": [
-        "api.createApiBillingSetup"
+        "api.createApiBillingSetup",
+        "api.registerBillingSimulatorRoutes"
       ]
     },
     {
@@ -30107,6 +30550,7 @@
         "admin.SubscriptionsPage",
         "admin.WhatsappConnectScreen",
         "admin.describeCollectionRules",
+        "admin.formatBillingDate",
         "admin.formatOrderTime",
         "i18n.I18nProvider"
       ]
@@ -30732,6 +31176,7 @@
         "admin.SignUpPage",
         "admin.StatusCard",
         "admin.StockStatusBadge",
+        "admin.StoreClosedNotice",
         "admin.StoreReadyPage",
         "admin.StoreSettingsNav",
         "admin.StoreStatusBadge",
@@ -34437,6 +34882,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "api.registerBillingSimulatorRoutes",
         "api.registerIdentityCheckRoutes",
         "api.registerPaymentSimulatorRoutes",
         "api.registerShippingSimulatorRoutes",
@@ -52718,7 +53164,7 @@
       "name": "registerStoreGraphql",
       "module": "stores",
       "file": "packages/core/src/modules/stores/graphql.ts",
-      "line": 395,
+      "line": 407,
       "signature": "(): readonly string[]",
       "summary": "Marks the stores module's GraphQL types as registered; importing this file adds them to the shared builder, and `createGraphqlSchema` calls this to make that explicit.",
       "params": [],

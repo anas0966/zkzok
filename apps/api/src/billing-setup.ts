@@ -9,6 +9,7 @@ import type { GraphqlContext } from '@zkzok/core/graphql';
 import type { DatabaseClient } from '@zkzok/db';
 import { createStripeBillingGateway } from '@zkzok/payment-apps';
 import type { BillingWebhookDependencies } from './app-webhook-routes.ts';
+import type { BillingSimulatorRoutesDependencies } from './billing-simulator-routes.ts';
 import type { ApiConfig } from './config.ts';
 
 /**
@@ -16,7 +17,8 @@ import type { ApiConfig } from './config.ts';
  *
  * @param config - The API's settings.
  * @param database - The database client.
- * @returns The gateway with where notices go, and the webhook; both absent without a gateway.
+ * @returns The gateway with where notices go, the webhook, and the simulator's page while it
+ *   plays the gateway; all absent without a gateway.
  * @see createStripeBillingGateway - Stripe.
  * @see createSimulatedBillingGateway - the simulator.
  * @see syncBillingWebhook - the webhook's work.
@@ -27,22 +29,28 @@ export function createApiBillingSetup(
 ): {
   readonly billing?: NonNullable<GraphqlContext['billing']>;
   readonly webhook?: BillingWebhookDependencies;
+  readonly simulator?: BillingSimulatorRoutesDependencies;
 } {
+  // The owner's emails arrive with part 2; until then the notices are dropped.
+  const notify = (): Promise<void> => Promise.resolve();
+  // The simulator's page is served by this API behind the admin's `/api`.
+  const simulated = config.PAYMENT_SIMULATOR
+    ? createSimulatedBillingGateway({
+        secret: config.AUTH_SECRET,
+        pageUrl: `${config.APP_URL}/api/billing-simulator`,
+      })
+    : null;
   const gateway = config.STRIPE_BILLING_SECRET_KEY
     ? createStripeBillingGateway({
         secretKey: config.STRIPE_BILLING_SECRET_KEY,
         webhookSecret: config.STRIPE_BILLING_WEBHOOK_SECRET ?? null,
       })
-    : config.PAYMENT_SIMULATOR
-      ? createSimulatedBillingGateway({
-          secret: config.AUTH_SECRET,
-          pageUrl: `${config.APP_URL}/billing-simulator`,
-        })
-      : null;
+    : simulated;
   if (!gateway) return {};
-  // The owner's emails arrive with part 2; until then the notices are dropped.
-  const notify = (): Promise<void> => Promise.resolve();
   return {
+    ...(simulated && gateway === simulated
+      ? { simulator: { database, gateway: simulated, notify, appUrl: config.APP_URL } }
+      : {}),
     billing: { gateway, notify },
     webhook: {
       gatewayId: gateway.id,

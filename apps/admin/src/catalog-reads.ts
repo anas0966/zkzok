@@ -23,7 +23,7 @@ const STORE_CONTEXT = parseGraphql(`
   query ProductStore($id: ID!) {
     store(id: $id) {
       id accountId country name address defaultCurrency defaultLanguage languages primaryMarket
-      otherMarkets
+      otherMarkets lockReason
       permissions { area level export }
     }
   }

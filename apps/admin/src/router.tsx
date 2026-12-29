@@ -24,6 +24,7 @@ import {
   loadAppsCatalog,
   loadInventoryCatalog,
   loadOnlineStoreCatalog,
+  loadBillingCatalog,
   loadDomainsCatalog,
   loadNotificationsCatalog,
   loadCustomersCatalog,
@@ -230,6 +231,15 @@ const ReturnPage = lazyRouteComponent(
 const TaxesPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadSalesCatalog, import('./taxes-page.tsx')),
   'TaxesPage',
+);
+// Plan & billing (39) and changing the plan (92), P5-12: one chunk.
+const BillingPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadBillingCatalog, import('./billing-page.tsx')),
+  'BillingPage',
+);
+const PlanChangePage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadBillingCatalog, import('./plan-change-page.tsx')),
+  'PlanChangePage',
 );
 const DomainsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadDomainsCatalog, import('./domains-page.tsx')),
@@ -689,6 +699,8 @@ const routeTree = rootRoute.addChildren([
       createStoreSectionRoute('settings/shipping', ShippingPage),
       createStoreSectionRoute('settings/taxes', TaxesPage),
       createStoreSectionRoute('settings/domains', DomainsPage),
+      createStoreSectionRoute('settings/billing', BillingPage),
+      createStoreSectionRoute('settings/billing/change', PlanChangePage),
       // Its notifications (P4-09b, screen 47).
       createStoreSectionRoute('settings/notifications', NotificationsPage),
       createStoreSectionRoute('apps', AppsPage),

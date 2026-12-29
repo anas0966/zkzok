@@ -20,6 +20,7 @@ import { answerOrdersGraphql } from './fake-orders.ts';
 import { answerReturnsGraphql } from './fake-returns.ts';
 import { answerShippingGraphql } from './fake-shipping.ts';
 import { answerTaxGraphql } from './fake-taxes.ts';
+import { answerBillingGraphql } from './fake-billing.ts';
 import { answerDomainGraphql } from './fake-domains.ts';
 import { answerOnlineStoreGraphql } from './fake-online-store.ts';
 
@@ -115,6 +116,9 @@ export function answerGraphql(body: Record<string, unknown>, stores: FakeStore[]
   // The payments and checkout screens (P4-03b), against the fake settings.
   const sales = answerSalesGraphql(query, variables);
   if (sales) return sales;
+  // The billing screens (P5-12), against the fake billing.
+  const billing = answerBillingGraphql(query, variables);
+  if (billing) return billing;
   // The domains screen (P3-08b), against the fake domains.
   const domains = answerDomainGraphql(query, variables);
   if (domains) return domains;

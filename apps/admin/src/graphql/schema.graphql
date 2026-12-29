@@ -3013,6 +3013,9 @@ type Store {
   id: ID!
   industry: Industry!
   languages: [StorefrontLanguage!]!
+
+  """Why the store is closed for its subscription, or null while open (78)."""
+  lockReason: StoreLockReason
   name: String!
   otherMarkets: [Country!]!
 
@@ -3180,6 +3183,14 @@ type StoreLocation {
   pickup: Boolean!
   priority: Int!
   shared: Boolean!
+}
+
+"""Why billing closed a store (P5-12): its storefront shows “back soon”."""
+enum StoreLockReason {
+  cancelled
+  paused
+  trialEnded
+  unpaid
 }
 
 input StoreMarketsInput {

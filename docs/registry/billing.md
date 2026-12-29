@@ -516,7 +516,7 @@ syncBillingWebhook(client: DatabaseClient, gateway: BillingGateway, headers: Hea
 - **Param `now`:** The current time (tests pass one).
 - **Returns:** `ignored` for a webhook that does not hold or is about something else, else what it changed.
 - **Calls:** [`billing.recordWebhookCharge`](billing.md#recordwebhookcharge), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`api.createApiBillingSetup`](api.md#createapibillingsetup)
+- **Called by:** [`api.createApiBillingSetup`](api.md#createapibillingsetup), [`api.registerBillingSimulatorRoutes`](api.md#registerbillingsimulatorroutes)
 - **See:** `recordWebhookCharge` — the change.
 
 ### `updateStorePlan`

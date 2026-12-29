@@ -22,6 +22,10 @@ import {
 } from './shipping-simulator.ts';
 import { registerWhatsappRoutes, type WhatsappRoutesDependencies } from './whatsapp-routes.ts';
 import {
+  registerBillingSimulatorRoutes,
+  type BillingSimulatorRoutesDependencies,
+} from './billing-simulator-routes.ts';
+import {
   registerAppWebhookRoutes,
   type AppWebhookRoutesDependencies,
 } from './app-webhook-routes.ts';
@@ -76,6 +80,8 @@ export interface ServerDependencies {
   readonly checkout?: CheckoutRoutesDependencies;
   /** The identity provider's simulator page (P5-03b); only with `IDENTITY_SIMULATOR`. */
   readonly identityChecks?: IdentityCheckRoutesDependencies;
+  /** The billing gateway's simulator page (P5-12); only with `PAYMENT_SIMULATOR`. */
+  readonly billingSimulator?: BillingSimulatorRoutesDependencies;
   /** Where log lines go; standard output when omitted (tests pass a collector). */
   readonly logStream?: { write: (line: string) => void };
 }
@@ -112,6 +118,7 @@ export function buildServer({
   storefront,
   checkout,
   identityChecks,
+  billingSimulator,
   logStream,
 }: ServerDependencies): FastifyInstance {
   const app = Fastify({
@@ -166,5 +173,8 @@ export function buildServer({
   if (storefront) registerStorefrontRoutes(app, storefront);
   if (checkout) registerCheckoutRoutes(app, checkout);
   if (identityChecks && config.IDENTITY_SIMULATOR) registerIdentityCheckRoutes(app, identityChecks);
+  if (billingSimulator && config.PAYMENT_SIMULATOR) {
+    registerBillingSimulatorRoutes(app, billingSimulator);
+  }
   return app;
 }

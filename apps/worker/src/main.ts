@@ -80,7 +80,7 @@ export async function startJobWorker(
       PAYMENT_WEBHOOK_ORIGIN: z.url().default('http://127.0.0.1:3000'),
       // Subscriptions (P5-12): the simulator's page where a test card is saved, and the
       // platform's own Stripe key, which takes over from the simulator when set.
-      BILLING_SIMULATOR_URL: z.url().default('http://127.0.0.1:3000/billing-simulator'),
+      BILLING_SIMULATOR_URL: z.url().default('http://localhost:4320/api/billing-simulator'),
       STRIPE_BILLING_SECRET_KEY: z
         .string()
         .regex(/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/u)

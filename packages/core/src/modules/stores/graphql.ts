@@ -19,6 +19,7 @@ import {
   SELLING_STAGES,
   STORE_CURRENCIES,
   STORE_PLANS,
+  STORE_LOCK_REASONS,
   STORE_STATUSES,
   STOREFRONT_LANGUAGES,
   TRIAL_DAYS,
@@ -57,6 +58,11 @@ const SubdomainProblemEnum = builder.enumType('SubdomainProblem', {
 });
 
 const StoreStatusEnum = builder.enumType('StoreStatus', { values: STORE_STATUSES });
+
+const StoreLockReasonEnum = builder.enumType('StoreLockReason', {
+  description: 'Why billing closed a store (P5-12): its storefront shows “back soon”.',
+  values: STORE_LOCK_REASONS,
+});
 
 export const StoreType = builder.objectRef<Store>('Store').implement({
   description: 'A store in one of the signed-in person’s accounts.',
@@ -119,6 +125,12 @@ export const StoreType = builder.objectRef<Store>('Store').implement({
       type: 'DateTime',
       nullable: true,
       resolve: (store) => store.archivedAt,
+    }),
+    lockReason: t.field({
+      type: StoreLockReasonEnum,
+      nullable: true,
+      description: 'Why the store is closed for its subscription, or null while open (78).',
+      resolve: (store) => store.lockReason,
     }),
     status: t.field({
       type: StoreStatusEnum,

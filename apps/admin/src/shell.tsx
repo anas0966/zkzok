@@ -33,7 +33,7 @@ import {
 } from './current-account.ts';
 import { useAccountStores } from './hub-parts.tsx';
 import type { AdminCatalog } from './messages.ts';
-import { AccountNotices } from './pages.tsx';
+import { AccountNotices, StoreClosedNotice } from './pages.tsx';
 import { lazy, Suspense, useCallback, useState } from 'react';
 import { useColorThemeChoice } from './preferences.ts';
 import { SESSION_QUERY_KEY, SESSION_STALE_MS, useSignOut } from './session.ts';
@@ -532,6 +532,7 @@ export function AdminShell(): React.JSX.Element {
         {/* On a phone the tab bar covers the bottom, so the page leaves room for it. */}
         <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 pb-24 md:p-6">
           <AccountNotices />
+          {paletteStoreId && <StoreClosedNotice storeId={paletteStoreId} />}
           <Outlet />
         </main>
         <PhoneTabBar pathname={pathname} />

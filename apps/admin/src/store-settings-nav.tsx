@@ -1,5 +1,6 @@
 /**
- * The store settings' side list (Figma 40–42, 44 and 46): payments and checkout (P4-03b),
+ * The store settings' side list (Figma 39–42, 44 and 46): plan and billing (P5-12), payments
+ * and checkout (P4-03b),
  * shipping (P4-03c), taxes (P4-03d, 43),
  * locations (P2-07), domains (P3-08b) and notifications (P4-09b, 47);
  * the other settings of the design join it with their tasks. Its texts are the admin's own,
@@ -15,6 +16,7 @@ import type { AdminCatalog } from './messages.ts';
 /** The settings pages, in the design's order. */
 const SETTINGS_PAGES: readonly {
   readonly to:
+    | '/s/$storeId/settings/billing'
     | '/s/$storeId/settings/payments'
     | '/s/$storeId/settings/checkout'
     | '/s/$storeId/settings/shipping'
@@ -24,6 +26,7 @@ const SETTINGS_PAGES: readonly {
     | '/s/$storeId/settings/notifications';
   readonly icon: IconName;
   readonly label:
+    | 'admin.settingsNav.billing'
     | 'admin.settingsNav.payments'
     | 'admin.settingsNav.checkout'
     | 'admin.settingsNav.shipping'
@@ -32,6 +35,7 @@ const SETTINGS_PAGES: readonly {
     | 'admin.settingsNav.domains'
     | 'admin.settingsNav.notifications';
 }[] = [
+  { to: '/s/$storeId/settings/billing', icon: 'receipt', label: 'admin.settingsNav.billing' },
   { to: '/s/$storeId/settings/payments', icon: 'card', label: 'admin.settingsNav.payments' },
   { to: '/s/$storeId/settings/checkout', icon: 'cart', label: 'admin.settingsNav.checkout' },
   { to: '/s/$storeId/settings/shipping', icon: 'truck', label: 'admin.settingsNav.shipping' },
