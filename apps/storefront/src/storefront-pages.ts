@@ -69,6 +69,9 @@ const SEARCH_SORTS = ['created_desc', 'price_asc', 'price_desc', 'title_asc'] as
 /** A collection's own order: no `sort` sent, so the collection decides. */
 const FEATURED_SORT = 'featured';
 
+/** A search's own order (P5-11): no `sort` sent, so the most relevant come first. */
+const RELEVANCE_SORT = 'relevance';
+
 /** The longest search accepted, as the platform's. */
 const MAX_QUERY_LENGTH = 100;
 
@@ -538,11 +541,14 @@ export async function renderStorefrontPage(
       }
       case 'search': {
         const query = (url.searchParams.get('q') ?? '').trim().slice(0, MAX_QUERY_LENGTH);
-        const { sort, page } = readListingQuery(url, SEARCH_SORTS);
+        // Words have a relevance, the most relevant first; no words, the newest first.
+        const sorts = query ? [RELEVANCE_SORT, ...SEARCH_SORTS] : [...SEARCH_SORTS];
+        const { sort, page } = readListingQuery(url, sorts);
+        const chosenSort = sort && sort !== RELEVANCE_SORT ? sort : undefined;
         const products = await api.listProducts(store.id, {
           ...choice,
           ...(query ? { q: query } : {}),
-          sort: sort ?? 'created_desc',
+          ...(chosenSort || !query ? { sort: chosenSort ?? 'created_desc' } : {}),
           page,
           pageSize: LISTING_PAGE_SIZE,
         });
@@ -564,8 +570,8 @@ export async function renderStorefrontPage(
                 pageSize: LISTING_PAGE_SIZE,
                 pageCount: 0,
               },
-              sort ?? 'created_desc',
-              SEARCH_SORTS,
+              sort ?? (query ? RELEVANCE_SORT : 'created_desc'),
+              sorts,
               query,
             ),
           },

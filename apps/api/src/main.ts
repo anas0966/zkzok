@@ -71,6 +71,7 @@ import {
   sendCustomerSignInCode,
 } from '@zkzok/core/customers';
 import { readMediaConfig } from '@zkzok/core/media';
+import { createProductSearch, createSearchEngine, readSearchConfig } from '@zkzok/core/search';
 import { consumeRateLimit, createValkeyRateLimitStorage } from './rate-limit.ts';
 import { createApiPaymentSetup } from './payment-setup.ts';
 import { buildServer } from './server.ts';
@@ -140,11 +141,20 @@ export async function startApiServer(
   // The storefront's reads run in the public store context, with signed image links (P3-03),
   // and show a theme draft for a valid preview token (P3-06a).
   // A protected store's visitors get access tokens signed with another derived key (P3-06d).
+  // Product search by Meilisearch (P5-11, ADR-0034): each store's searches through its own
+  // token; without the engine, or when it fails, the database searches as before.
+  const searchConfig = readSearchConfig(environment);
+  const productSearch = searchConfig
+    ? createProductSearch(createSearchEngine(searchConfig), (message) => {
+        console.warn(message);
+      })
+    : undefined;
   const onlineStore = {
     database,
     urls: media.urls,
     previewKey: themePreviewKey,
     accessKey: createStoreAccessKey(config.AUTH_SECRET),
+    ...(productSearch ? { productSearch } : {}),
   };
   // The checkout's orders (P4-05): codes go by WhatsApp then SMS (the local inbox in
   // development), the transfer's IBAN is opened for its order's page only.
@@ -214,6 +224,7 @@ export async function startApiServer(
       },
       shippingApps: { carriers: shipping.carriers },
       messagingApps: { whatsapp },
+      ...(productSearch ? { productSearch } : {}),
       themePreviewKey,
       trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),

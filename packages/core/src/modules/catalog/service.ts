@@ -51,6 +51,7 @@ import {
   type ProductStatus,
 } from './rules.ts';
 import { collections, productMedia, productOptions, products, productVariants } from './schema.ts';
+import { matchProductIds, type ProductSearch } from './search-port.ts';
 
 /** A table whose rows have a handle unique in their store (products, collections, pages). */
 export type HandleTable = PgTable & {
@@ -526,6 +527,8 @@ export async function readCoverImages(
  * @param userId - Who asks (needs products: view).
  * @param storeId - The store.
  * @param query - Tab, search, filters and page.
+ * @param productSearch - The search engine (P5-11), if any; the database matches without it,
+ *   or when it cannot answer.
  * @returns The page, the total and the count per tab.
  * @throws CatalogError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`.
  */
@@ -534,11 +537,16 @@ export async function listProducts(
   userId: string,
   storeId: string,
   query: ProductListQuery = {},
+  productSearch?: ProductSearch,
 ): Promise<ProductListPage> {
   const scope = await requireCatalogAccess(client, userId, storeId, 'view');
   const parsed = parseCatalogInput(PRODUCT_LIST_QUERY, query);
   const filters: SQL[] = [eq(products.storeId, storeId)];
-  if (parsed.search) {
+  const found = parsed.search
+    ? await productSearch?.findProductIds(storeId, parsed.search, 'admin')
+    : null;
+  if (found) filters.push(matchProductIds(found));
+  else if (parsed.search) {
     const bySku = sql`exists (select 1 from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID} and ${matchSearchText(productVariants.sku, parsed.search)})`;
     filters.push(sql`(${matchSearchText(products.title, parsed.search)} or ${bySku})`);
   }

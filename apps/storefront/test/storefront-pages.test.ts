@@ -187,6 +187,10 @@ describe('the store’s pages', () => {
     expect(second.html).not.toContain('rel="next"');
     const ignored = await openPage('/search?sort=evil&page=-3');
     expect(ignored.html).toMatch(/<option value="created_desc" selected>/u);
+    // With words, the most relevant come first, and no order is asked of the API.
+    const searched = await openPage(`/search?q=${encodeURIComponent('منتج')}`);
+    expect(searched.html).toMatch(/<option value="relevance" selected>/u);
+    expect(searched.html).toContain('الأكثر صلة');
   });
 
   it('shows a collection with its description and products', async () => {

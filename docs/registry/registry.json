@@ -16577,7 +16577,7 @@
       "name": "refuseForgedRequest",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 93,
+      "line": 95,
       "signature": "(request: FastifyRequest, reply: FastifyReply, trustedOrigins: ReadonlySet<string>): Promise<FastifyReply | undefined>",
       "summary": "Refuses requests a browser could forge from another site: a body that is not JSON (an HTML form) or an `Origin` that is not trusted.",
       "params": [
@@ -16757,8 +16757,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 119,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, shippingApps, messagingApps, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
+      "line": 121,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, shippingApps, messagingApps, productSearch, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -17054,7 +17054,7 @@
       "name": "registerYogaRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 201,
+      "line": 205,
       "signature": "(app: FastifyInstance, path: string, origins: ReadonlySet<string>, yoga: FastifyYoga): void",
       "summary": "Serves a Yoga server on `POST path`, behind the forged-request guard.",
       "params": [
@@ -17152,7 +17152,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 95,
+      "line": 96,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -17240,6 +17240,9 @@
         "payments.isStoreTakingCards",
         "payments.startOrderPayment",
         "payments.syncOrderPayment",
+        "search.createProductSearch",
+        "search.createSearchEngine",
+        "search.readSearchConfig",
         "shipping.calculateLiveShippingRates",
         "team.readInvitedEmail",
         "verification.createSimulatedIdentityVerifier"
@@ -17251,7 +17254,7 @@
       "name": "useQueryLimits",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 70,
+      "line": 72,
       "signature": "(): Plugin",
       "summary": "A Yoga plugin applying the query limits: the parser's token cap, then depth, alias and cost rules during validation.",
       "params": [],
@@ -19669,7 +19672,7 @@
       "name": "buildCollectionFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 208,
+      "line": 209,
       "signature": "(match: CollectionMatch, conditions: readonly CollectionCondition[]): SQL",
       "summary": "Joins a collection's conditions: every one, or any one.",
       "params": [
@@ -19703,7 +19706,7 @@
       "name": "buildCollectionMembershipFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 720,
+      "line": 735,
       "signature": "(tx: TenantTransaction, collectionId: string): Promise<SQL>",
       "summary": "Builds the SQL test on `products` for \"is in this collection\", for other modules' filters (the inventory screen's collection filter, P2-08). A collection not in the store holds none.",
       "params": [
@@ -19736,7 +19739,7 @@
       "name": "buildConditionFilter",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 161,
+      "line": 162,
       "signature": "(condition: CollectionCondition): SQL",
       "summary": "Turns one condition into SQL on `products`, with its value bound (never spliced in). Text comparisons ignore case.",
       "params": [
@@ -19764,7 +19767,7 @@
       "name": "buildMembershipCondition",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 254,
+      "line": 255,
       "signature": "(membership: CollectionMembership | null): SQL | undefined",
       "summary": "Tells as SQL on `products` whether a product is in a collection: picked (manual), or meeting its conditions. For counts and filters, where the manual order's join is not needed.",
       "params": [
@@ -19820,11 +19823,34 @@
       ]
     },
     {
+      "id": "catalog.buildProductIdArray",
+      "name": "buildProductIdArray",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/search-port.ts",
+      "line": 93,
+      "signature": "(ids: readonly string[]): SQL",
+      "summary": "Builds a SQL array of product ids, for `any()` and `array_position()`.",
+      "params": [
+        {
+          "name": "ids",
+          "description": "The ids (UUIDs, from the search engine)."
+        }
+      ],
+      "returns": "The `uuid[]` expression.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "catalog.matchProductIds",
+        "catalog.readCollectionProducts"
+      ]
+    },
+    {
       "id": "catalog.buildVariantStock",
       "name": "buildVariantStock",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 148,
+      "line": 149,
       "signature": "(variantIds: SQL): SQL",
       "summary": "Builds the available stock of some variants from the registered source (inventory's).",
       "params": [
@@ -19853,7 +19879,7 @@
       "name": "createCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 469,
+      "line": 484,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Creates a collection; a taken handle gets a number appended.",
       "params": [
@@ -19928,7 +19954,7 @@
       "name": "createProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 349,
+      "line": 350,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Creates a product with its options and variants. The handle comes from the input or the title, with a number added when taken.",
       "params": [
@@ -20005,7 +20031,7 @@
       "name": "deleteCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 657,
+      "line": 672,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[]): Promise<CatalogDeletion>",
       "summary": "Deletes collections (never their products), and tells which images they released, so the caller can have unused images cleaned up (P2-09).",
       "params": [
@@ -20048,7 +20074,7 @@
       "name": "deleteProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 664,
+      "line": 672,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<CatalogDeletion>",
       "summary": "Deletes products (their variants, options, translations and images' places go with them), and tells which images they released, so the caller can have unused images cleaned up.",
       "params": [
@@ -20136,7 +20162,7 @@
       "name": "escapeLikePattern",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 134,
+      "line": 135,
       "signature": "(text: string): string",
       "summary": "Escapes a text for a literal match inside `ilike`.",
       "params": [
@@ -20159,7 +20185,7 @@
       "name": "escapeRegex",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 176,
+      "line": 177,
       "signature": "(text: string): string",
       "summary": "Escapes a text for use inside a PostgreSQL regular expression.",
       "params": [
@@ -20181,7 +20207,7 @@
       "name": "findFreeHandle",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 105,
+      "line": 106,
       "signature": "(tx: TenantTransaction, table: HandleTable, storeId: string, wanted: string, ownId?: string): Promise<string>",
       "summary": "Finds a free handle in the store, among the rows of one table: the wanted one, or it with `-2`, `-3`… appended.",
       "params": [
@@ -20228,7 +20254,7 @@
       "name": "findProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 436,
+      "line": 437,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>",
       "summary": "Reads a product with its options, variants, translations and market prices.",
       "params": [
@@ -20269,7 +20295,7 @@
       "name": "findPublishedProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 110,
+      "line": 119,
       "signature": "(tx: TenantTransaction, handle: string): Promise<ProductDetails | null>",
       "summary": "Reads a published product by its address, with its options, variants, translations, market prices and ready images.",
       "params": [
@@ -20302,7 +20328,7 @@
       "name": "findStoreCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 548,
+      "line": 563,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string): Promise<CollectionDetails>",
       "summary": "Reads a collection with its image and products.",
       "params": [
@@ -20367,7 +20393,7 @@
       "name": "findVisibleCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 260,
+      "line": 269,
       "signature": "(tx: TenantTransaction, handle: string): Promise<VisibleCollection | null>",
       "summary": "Reads a visible collection by its address.",
       "params": [
@@ -20473,7 +20499,7 @@
       "name": "listCatalogFacets",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 742,
+      "line": 750,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>",
       "summary": "Lists the product types, vendors and tags a store's products use, for the filters and the editor's suggestions.",
       "params": [
@@ -20534,7 +20560,7 @@
       "name": "listCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 569,
+      "line": 584,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<CollectionListItem[]>",
       "summary": "Lists a store's collections, newest first, each with its image and product count.",
       "params": [
@@ -20625,7 +20651,7 @@
       "name": "listMatchingProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 625,
+      "line": 640,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, rules: CollectionRulesInput, limit: number): Promise<CollectionPreview>",
       "summary": "Shows which products conditions would select, before the collection is saved.",
       "params": [
@@ -20698,8 +20724,8 @@
       "name": "listProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 532,
-      "signature": "(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>",
+      "line": 535,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}, productSearch?: ProductSearch): Promise<ProductListPage>",
       "summary": "Lists a store's products, most recently changed first: by status tab, search (title or SKU) and filters (type, vendor, tag), a page at a time.",
       "params": [
         {
@@ -20717,6 +20743,10 @@
         {
           "name": "query",
           "description": "Tab, search, filters and page."
+        },
+        {
+          "name": "productSearch",
+          "description": "The search engine (P5-11), if any; the database matches without it, or when it cannot answer."
         }
       ],
       "returns": "The page, the total and the count per tab.",
@@ -20725,6 +20755,7 @@
       ],
       "see": [],
       "calls": [
+        "catalog.matchProductIds",
         "catalog.matchSearchText",
         "catalog.parseCatalogInput",
         "catalog.readCoverImages",
@@ -20736,11 +20767,37 @@
       ]
     },
     {
+      "id": "catalog.listProductSearchDocuments",
+      "name": "listProductSearchDocuments",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/search-port.ts",
+      "line": 35,
+      "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<ProductSearchDocument[]>",
+      "summary": "Reads the search documents of a store's products; an id with no product (deleted) has none.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "productIds",
+          "description": "The products."
+        }
+      ],
+      "returns": "Their documents.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "search.syncSearchChanges"
+      ]
+    },
+    {
       "id": "catalog.listProductTitleTranslations",
       "name": "listProductTitleTranslations",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 211,
+      "line": 220,
       "signature": "(tx: TenantTransaction, productIds: readonly string[], locale: StorefrontLanguage): Promise<Map<string, string>>",
       "summary": "Reads the titles of some products in one language, for lists.",
       "params": [
@@ -20800,7 +20857,7 @@
       "name": "listPublishedProductPaths",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 291,
+      "line": 300,
       "signature": "(tx: TenantTransaction, page: { readonly offset: number; readonly limit: number }): Promise<{ readonly total: number; readonly items: PublishedPath[] }>",
       "summary": "Lists published products' addresses a page at a time, oldest first, for the sitemap (P3-09): only the handle and the last change, far lighter than a list's cards.",
       "params": [
@@ -20839,7 +20896,7 @@
       "name": "listPublishedProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 66,
+      "line": 72,
       "signature": "(tx: TenantTransaction, query: PublishedProductQuery): Promise<{ readonly total: number; readonly items: PublishedProductRow[] }>",
       "summary": "Lists published products a page at a time: all of them, a search, or a collection's (its picked products, or those meeting its conditions), in the order asked, narrowed by the shopper's filters (P3-05b).",
       "params": [
@@ -20866,6 +20923,7 @@
       ],
       "calls": [
         "catalog.buildProductFilterCondition",
+        "catalog.matchProductIds",
         "catalog.matchSearchText",
         "catalog.readCollectionProducts"
       ],
@@ -20876,7 +20934,7 @@
       "name": "listPublishedVariantProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 130,
+      "line": 139,
       "signature": "(tx: TenantTransaction, variantIds: readonly string[]): Promise<ProductDetails[]>",
       "summary": "Reads the published products some variants belong to, with their details (a cart's lines, P4-04). The public policies leave out a variant whose product is not on sale.",
       "params": [
@@ -20909,7 +20967,7 @@
       "name": "listPublishedVariants",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 159,
+      "line": 168,
       "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<PublishedVariantRow[]>",
       "summary": "Reads the variants of some published products, in their order.",
       "params": [
@@ -20927,6 +20985,28 @@
       "see": [],
       "calls": [],
       "calledBy": []
+    },
+    {
+      "id": "catalog.listStoreProductIds",
+      "name": "listStoreProductIds",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/search-port.ts",
+      "line": 82,
+      "signature": "(tx: TenantTransaction): Promise<string[]>",
+      "summary": "Lists every product id of the store (a reindex of its search documents).",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        }
+      ],
+      "returns": "The ids.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "search.requestStoreReindex"
+      ]
     },
     {
       "id": "catalog.listStoreVariants",
@@ -20972,7 +21052,7 @@
       "name": "listUsedMediaIds",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 697,
+      "line": 705,
       "signature": "(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Set<string>>",
       "summary": "Tells which of some images a product or a collection of the store still uses, so a cleanup deletes only the others (P2-09).",
       "params": [
@@ -21020,7 +21100,7 @@
       "name": "listVariantMarketPrices",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 186,
+      "line": 195,
       "signature": "(tx: TenantTransaction, variantIds: readonly string[], market: MarketCountry): Promise<(typeof variantMarketPrices.$inferSelect)[]>",
       "summary": "Reads the fixed prices of some variants in one market.",
       "params": [
@@ -21082,7 +21162,7 @@
       "name": "listVisibleCollectionPaths",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 311,
+      "line": 320,
       "signature": "(tx: TenantTransaction): Promise<PublishedPath[]>",
       "summary": "Lists the visible collections' addresses, by handle, for the sitemap (P3-09).",
       "params": [
@@ -21104,7 +21184,7 @@
       "name": "listVisibleCollections",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/public-reads.ts",
-      "line": 241,
+      "line": 250,
       "signature": "(tx: TenantTransaction): Promise<VisibleCollection[]>",
       "summary": "Lists the visible collections, by title.",
       "params": [
@@ -21124,11 +21204,37 @@
       ]
     },
     {
+      "id": "catalog.matchProductIds",
+      "name": "matchProductIds",
+      "module": "catalog",
+      "file": "packages/core/src/modules/catalog/search-port.ts",
+      "line": 106,
+      "signature": "(ids: readonly string[]): SQL",
+      "summary": "Tells as SQL on `products` whether a product is among ids (none: no product).",
+      "params": [
+        {
+          "name": "ids",
+          "description": "The ids."
+        }
+      ],
+      "returns": "The condition.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "catalog.buildProductIdArray"
+      ],
+      "calledBy": [
+        "catalog.listProducts",
+        "catalog.listPublishedProducts",
+        "catalog.readCollectionProducts"
+      ]
+    },
+    {
       "id": "catalog.matchSearchText",
       "name": "matchSearchText",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 160,
+      "line": 161,
       "signature": "(column: SQLWrapper, text: string, place: SearchTextPlace = 'anywhere'): SQL",
       "summary": "Matches a text column against what a person typed (P2-12): case ignored, `%` and `_` literal, and Arabic folded on both sides, so \"احمر\" finds \"أحمر\" and \"قهوه\" finds \"قهوة\".",
       "params": [
@@ -21192,7 +21298,8 @@
       ],
       "calls": [],
       "calledBy": [
-        "catalog.matchSearchText"
+        "catalog.matchSearchText",
+        "search.createProductSearch"
       ]
     },
     {
@@ -21244,7 +21351,7 @@
       "name": "readCollectionImages",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 350,
+      "line": 365,
       "signature": "(tx: TenantTransaction, rows: readonly Collection[]): Promise<Map<string, MediaAsset>>",
       "summary": "Reads collections' images that are still ready, by media id.",
       "params": [
@@ -21274,7 +21381,7 @@
       "name": "readCollectionProducts",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 286,
+      "line": 292,
       "signature": "(tx: TenantTransaction, query: CollectionProductQuery): Promise<CollectionPreview>",
       "summary": "Reads products in order, with how many there are in all: a collection's (its picked ones or those meeting its conditions), or all, optionally narrowed. The admin's collection screens and the online store's lists (P3-03) share it.",
       "params": [
@@ -21297,6 +21404,8 @@
       ],
       "calls": [
         "catalog.buildCollectionFilter",
+        "catalog.buildProductIdArray",
+        "catalog.matchProductIds",
         "catalog.readCoverImages"
       ],
       "calledBy": [
@@ -21309,7 +21418,7 @@
       "name": "readCoverImages",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 496,
+      "line": 497,
       "signature": "(tx: TenantTransaction, productIds: readonly string[]): Promise<Map<string, MediaAsset>>",
       "summary": "Reads the first image of each listed product.",
       "params": [
@@ -21415,7 +21524,7 @@
       "name": "registerHandleChangeListener",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 89,
+      "line": 90,
       "signature": "(listener: HandleChangeListener): void",
       "summary": "Registers a listener for address changes; a module calls it once at start-up (dependency inversion: catalog does not import the module). Registering the same listener again does nothing.",
       "params": [
@@ -21476,7 +21585,7 @@
       "name": "registerProductStockSource",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 136,
+      "line": 137,
       "signature": "(source: ProductStockSource): void",
       "summary": "Registers how stock is summed for `inventory_stock` conditions; the inventory module calls it once at start-up (dependency inversion: catalog does not import inventory).",
       "params": [
@@ -21794,7 +21903,7 @@
       "name": "setCollectionsPublished",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 692,
+      "line": 707,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>",
       "summary": "Shows or hides collections on the online store in one go.",
       "params": [
@@ -21885,7 +21994,7 @@
       "name": "setProductsStatus",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 623,
+      "line": 631,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>",
       "summary": "Moves products to a status (activate, archive, back to draft) in one go.",
       "params": [
@@ -21929,7 +22038,7 @@
       "name": "updateCollection",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/collections.ts",
-      "line": 509,
+      "line": 524,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, collectionId: string, input: CollectionInput): Promise<CollectionDetails>",
       "summary": "Saves a collection as sent (its picked products are replaced). The handle changes only when one is sent; a taken one is refused, since the merchant chose it.",
       "params": [
@@ -21980,7 +22089,7 @@
       "name": "updateProduct",
       "module": "catalog",
       "file": "packages/core/src/modules/catalog/service.ts",
-      "line": 391,
+      "line": 392,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>",
       "summary": "Saves a product: its fields, options and variants as sent. Variants sent with their id keep it; those left out are deleted. The handle changes only when one is sent (a taken one is refused, not renumbered, since the merchant chose it).",
       "params": [
@@ -23311,7 +23420,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 363,
+      "line": 366,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -23421,7 +23530,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 258,
+      "line": 261,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -23492,7 +23601,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 338,
+      "line": 341,
       "signature": "(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults). Given some keys, only their nulls go: the other fields keep `null`, which there means \"clear it\" (P4-03b's bank details).",
       "params": [
@@ -23568,7 +23677,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 385,
+      "line": 388,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -23613,7 +23722,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 243,
+      "line": 246,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -23662,7 +23771,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 221,
+      "line": 224,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -25713,6 +25822,8 @@
         "permissions.resolveStoreAccess",
         "permissions.resolveStoreAreaReach",
         "permissions.updateRole",
+        "search.requestStoreReindex",
+        "search.syncSearchChanges",
         "shipping.calculateLiveShippingRates",
         "shipping.cancelShippingLabel",
         "shipping.deleteShippingPackage",
@@ -25855,7 +25966,8 @@
       "calls": [],
       "calledBy": [
         "events.startOutboxDispatcher",
-        "online-store.startStorefrontCachePublisher"
+        "online-store.startStorefrontCachePublisher",
+        "search.startProductIndexer"
       ]
     },
     {
@@ -36367,7 +36479,7 @@
       "name": "findOnlineStoreCollection",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 820,
+      "line": 833,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, request: ProductListRequest = {}): Promise<{\n  collection: StorefrontCollection;\n  products: StorefrontProductPage;\n  facets: StorefrontFacets;\n} | null>",
       "summary": "Reads a collection page: the collection, a page of its published products (in its own order unless another is asked) narrowed by the shopper's filters, and the counts beside each filter value (P3-05b).",
       "params": [
@@ -36407,7 +36519,7 @@
       "name": "findOnlineStoreContentPage",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 859,
+      "line": 872,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<{ page: StorefrontContentPage; preview: boolean } | null>",
       "summary": "Reads a content page by its address (P3-06b) in the shopper's language: a visible one, or, with a valid preview of the store (ADR-0022), a hidden or scheduled one too.",
       "params": [
@@ -36452,7 +36564,7 @@
       "name": "findOnlineStoreProduct",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 635,
+      "line": 648,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, handle: string, choice: ShopperChoice = {}): Promise<StorefrontProduct | null>",
       "summary": "Reads a product page: texts and options in the shopper's language (the store's where not translated), each variant's price in the market and availability, and its images.",
       "params": [
@@ -36780,7 +36892,7 @@
       "name": "listOnlineStoreCollections",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 795,
+      "line": 808,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontCollection[] | null>",
       "summary": "Lists the visible collections.",
       "params": [
@@ -36814,13 +36926,13 @@
       "name": "listOnlineStoreProducts",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 606,
+      "line": 615,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, request: ProductListRequest = {}): Promise<StorefrontProductPage | null>",
-      "summary": "Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.",
+      "summary": "Lists published products as cards: a search (the engine's, P5-11; else the database's, Arabic folded, P2-12), an order, a page. The engine is asked before the store's read opens, so no transaction waits on it.",
       "params": [
         {
           "name": "dependencies",
-          "description": "Database and image links."
+          "description": "Database, image links and the search engine."
         },
         {
           "name": "storeId",
@@ -36854,7 +36966,7 @@
       "name": "listOnlineStoreVariants",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 740,
+      "line": 753,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, variantIds: readonly string[], choice: ShopperChoice = {}): Promise<StorefrontCartVariants | null>",
       "summary": "Reads some variants for a cart (P4-04): each published one with its product's title and address in the shopper's language, its first image, its price in their market and the units on sale. Variants of products that are not on sale, or of another store, are left out; the rest keep the order asked.",
       "params": [
@@ -36947,7 +37059,7 @@
       "name": "listSitemapEntries",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 912,
+      "line": 925,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, kind: SitemapKind, page = 1): Promise<{ readonly entries: SitemapEntry[]; readonly productPages: number } | null>",
       "summary": "Lists one sitemap file's addresses (P3-09): the home page and the visible content pages, the visible collections, or a page of the published products. A store shoppers cannot see, or one behind its password, has none.",
       "params": [
@@ -37390,7 +37502,7 @@
       "name": "readOnlineStore",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 522,
+      "line": 529,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, choice: ShopperChoice = {}): Promise<StorefrontStore | null>",
       "summary": "Reads the public store in the shopper's language and market, with its published theme settings (P3-04b), or its draft's for a valid preview token (P3-06a, ADR-0022).",
       "params": [
@@ -37917,7 +38029,7 @@
       "name": "requestStoreAccess",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 1009,
+      "line": 1022,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, password: string): Promise<{ readonly token: string; readonly expiresAt: Date } | null>",
       "summary": "Lets a visitor into a password-protected store (P3-06d): the password checked, and an access token for the Worker's cookie.",
       "params": [
@@ -38036,7 +38148,7 @@
       "name": "resolveStoreRedirect",
       "module": "online-store",
       "file": "packages/core/src/modules/online-store/service.ts",
-      "line": 972,
+      "line": 985,
       "signature": "(dependencies: OnlineStoreDependencies, storeId: string, path: string): Promise<{ readonly location: string } | null>",
       "summary": "Finds where a path no page answers redirects (P3-06d), and counts the visit. The path is tried as asked, then without a store language's prefix; a match without it keeps the prefix on a target of the store's own.",
       "params": [
@@ -45237,6 +45349,275 @@
       ]
     },
     {
+      "id": "search.createProductSearch",
+      "name": "createProductSearch",
+      "module": "search",
+      "file": "packages/core/src/modules/search/product-search.ts",
+      "line": 63,
+      "signature": "(engine: SearchEngine, log: (message: string) => void = () => undefined): ProductSearch",
+      "summary": "Creates the catalog's search engine: a store's products, most relevant first, through the store's token; `null` when the engine cannot answer.",
+      "params": [
+        {
+          "name": "engine",
+          "description": "The engine."
+        },
+        {
+          "name": "log",
+          "description": "Where a failed search is noted (the API's logger)."
+        }
+      ],
+      "returns": "The search the catalog reads with.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStoreSearchToken",
+          "reason": "the token."
+        }
+      ],
+      "calls": [
+        "catalog.normalizeSearchText",
+        "search.createStoreSearchToken",
+        "search.readProductSearchKey"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
+      "id": "search.createSearchEngine",
+      "name": "createSearchEngine",
+      "module": "search",
+      "file": "packages/core/src/modules/search/engine.ts",
+      "line": 76,
+      "signature": "(config: SearchConfig): SearchEngine",
+      "summary": "Creates the engine's client (the master key: indexing and keys only).",
+      "params": [
+        {
+          "name": "config",
+          "description": "The engine's settings."
+        }
+      ],
+      "returns": "The engine.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer",
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "search.createStoreSearchToken",
+      "name": "createStoreSearchToken",
+      "module": "search",
+      "file": "packages/core/src/modules/search/product-search.ts",
+      "line": 40,
+      "signature": "(key: Pick<Key, 'key' | 'uid'>, index: string, storeId: string): Promise<string>",
+      "summary": "Makes a store's search token: signed with the index's search key, its filter fixed to the store, so even a search that forgets the store sees nothing else.",
+      "params": [
+        {
+          "name": "key",
+          "description": "The index's search-only key."
+        },
+        {
+          "name": "index",
+          "description": "The product index."
+        },
+        {
+          "name": "storeId",
+          "description": "The store (a UUID)."
+        }
+      ],
+      "returns": "The token.",
+      "throws": [
+        "Error for a store id that is not a UUID."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "search.createProductSearch"
+      ]
+    },
+    {
+      "id": "search.ensureProductIndex",
+      "name": "ensureProductIndex",
+      "module": "search",
+      "file": "packages/core/src/modules/search/engine.ts",
+      "line": 94,
+      "signature": "(engine: SearchEngine): Promise<void>",
+      "summary": "Makes sure the product index exists with its settings (the worker, on start; tests too).",
+      "params": [
+        {
+          "name": "engine",
+          "description": "The engine."
+        }
+      ],
+      "returns": "Nothing, once the settings are applied.",
+      "throws": [
+        "Error when the engine refuses."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "search.readProductSearchKey",
+      "name": "readProductSearchKey",
+      "module": "search",
+      "file": "packages/core/src/modules/search/engine.ts",
+      "line": 127,
+      "signature": "(engine: SearchEngine): Promise<Key>",
+      "summary": "Finds the index's search-only key, or creates it: every store's token is signed with it.",
+      "params": [
+        {
+          "name": "engine",
+          "description": "The engine."
+        }
+      ],
+      "returns": "The key (its value and uid).",
+      "throws": [
+        "Error when the engine cannot be reached."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "search.createProductSearch"
+      ]
+    },
+    {
+      "id": "search.readSearchConfig",
+      "name": "readSearchConfig",
+      "module": "search",
+      "file": "packages/core/src/modules/search/engine.ts",
+      "line": 57,
+      "signature": "(environment: Readonly<Record<string, string | undefined>>): SearchConfig | null",
+      "summary": "Reads the engine's settings from the environment.",
+      "params": [
+        {
+          "name": "environment",
+          "description": "The process environment."
+        }
+      ],
+      "returns": "The settings, or `null` when no engine is set (search stays in the database).",
+      "throws": [
+        "ZodError when a value is malformed, or the URL comes without the key."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.startApiServer",
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "search.requestStoreReindex",
+      "name": "requestStoreReindex",
+      "module": "search",
+      "file": "packages/core/src/modules/search/indexer.ts",
+      "line": 141,
+      "signature": "(client: DatabaseClient, storeId: string): Promise<number>",
+      "summary": "Notes every product of a store for indexing (a reindex, or its synonyms changed): the ids are read under the store's own RLS; the database function only writes them.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "How many products were noted.",
+      "throws": [],
+      "see": [
+        {
+          "target": "listStoreProductIds",
+          "reason": "the store's products."
+        }
+      ],
+      "calls": [
+        "catalog.listStoreProductIds",
+        "db.runInTenantContext"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "search.startProductIndexer",
+      "name": "startProductIndexer",
+      "module": "search",
+      "file": "packages/core/src/modules/search/indexer.ts",
+      "line": 166,
+      "signature": "(client: DatabaseClient, engine: SearchEngine, log: (message: string) => void = console.error): Promise<ProductIndexer>",
+      "summary": "Starts indexing: a pass on each trigger notification and every 30 seconds; passes never overlap, and a failed one is logged and retried by the next.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "engine",
+          "description": "The engine."
+        },
+        {
+          "name": "log",
+          "description": "Where failures go (the worker's logger)."
+        }
+      ],
+      "returns": "The indexer.",
+      "throws": [],
+      "see": [
+        {
+          "target": "syncSearchChanges",
+          "reason": "one pass."
+        }
+      ],
+      "calls": [
+        "db.startNotifiedPasses",
+        "search.syncSearchChanges"
+      ],
+      "calledBy": [
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "search.syncSearchChanges",
+      "name": "syncSearchChanges",
+      "module": "search",
+      "file": "packages/core/src/modules/search/indexer.ts",
+      "line": 99,
+      "signature": "(client: DatabaseClient, engine: SearchEngine): Promise<number>",
+      "summary": "Runs one indexing pass: the changed products' documents sent, the deleted ones removed.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "engine",
+          "description": "The engine."
+        }
+      ],
+      "returns": "How many products were indexed or removed.",
+      "throws": [
+        "Error when the engine refuses or cannot be reached (the outbox stays)."
+      ],
+      "see": [
+        {
+          "target": "listProductSearchDocuments",
+          "reason": "each document, read through the catalog."
+        }
+      ],
+      "calls": [
+        "catalog.listProductSearchDocuments",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "search.startProductIndexer"
+      ]
+    },
+    {
       "id": "shipping.calculateLiveShippingRates",
       "name": "calculateLiveShippingRates",
       "module": "shipping",
@@ -48713,7 +49094,7 @@
       "name": "renderStorefrontPage",
       "module": "storefront",
       "file": "apps/storefront/src/storefront-pages.ts",
-      "line": 359,
+      "line": 362,
       "signature": "(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>",
       "summary": "Reads a store's page: the page's data and its template. A product, collection or content page that is not public renders the not-found template (status 404).",
       "params": [
@@ -53670,7 +54051,7 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 53,
+      "line": 60,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), the cancellation of orders whose time ran out (P4-06) and the cart reminders (P4-10), and runs until a stop signal.",
       "params": [
@@ -53736,7 +54117,11 @@
         "payments.createFirstPartyPaymentRegistry",
         "payments.createPaymentConsumers",
         "payments.createPaymentSimulatorKeys",
-        "payments.createSimulatedPaymentRegistry"
+        "payments.createSimulatedPaymentRegistry",
+        "search.createSearchEngine",
+        "search.ensureProductIndex",
+        "search.readSearchConfig",
+        "search.startProductIndexer"
       ],
       "calledBy": []
     }
@@ -53775,6 +54160,7 @@
       "payments",
       "permissions",
       "platform",
+      "search",
       "shipping",
       "team",
       "verification"
@@ -53979,6 +54365,10 @@
       "ui"
     ],
     "registry": [],
+    "search": [
+      "catalog",
+      "db"
+    ],
     "shipping": [
       "apps",
       "core",
@@ -54031,7 +54421,8 @@
       "notifications",
       "online-store",
       "orders",
-      "payments"
+      "payments",
+      "search"
     ]
   }
 }

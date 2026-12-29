@@ -7,6 +7,7 @@ import type { FieldCipher } from '../field-cipher.ts';
 import type { DomainServices } from '../modules/domains/checks.ts';
 import type { PaymentAppRegistry } from '../modules/payments/catalog.ts';
 import type { ShippingAppRegistry } from '../modules/shipping/registry.ts';
+import type { ProductSearch } from '../product-search.ts';
 import type { WhatsappSetup } from '../modules/notifications/whatsapp-connector.ts';
 import SchemaBuilder from '@pothos/core';
 import ScopeAuthPlugin from '@pothos/plugin-scope-auth';
@@ -121,6 +122,8 @@ export interface GraphqlContext {
   readonly appUrl: string;
   /** Object storage and image links for product media (P2-03, P2-04). */
   readonly media: { readonly storage: MediaStorage; readonly urls: MediaUrlBuilder };
+  /** The product search engine (P5-11, ADR-0034); without it the database searches. */
+  readonly productSearch?: ProductSearch;
   /** Starts and cancels background workflows (Temporal, P2-09). */
   readonly jobs: JobStarter;
   /** Checks business owners' identity (P5-03): the provider, or its local simulator. */

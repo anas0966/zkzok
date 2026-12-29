@@ -568,6 +568,9 @@ importers:
       image-size:
         specifier: 2.4.0
         version: 2.4.0
+      meilisearch:
+        specifier: 0.64.2
+        version: 0.64.2
       nodemailer:
         specifier: 11.3.0
         version: 11.3.0
@@ -5160,6 +5163,10 @@ packages:
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
+
+  meilisearch@0.64.2:
+    resolution: {integrity: sha512-LjHDaLUvfUQrjF9ESprXDKKH7gBZ5JoRM4bHLYV/PWbymHMi33NvLNnLhg6mWrKvvZRi3yTxUzKTCXX71mWt/g==}
+    engines: {node: ^20.19.0 || >=22.12.0}
 
   memfs@4.80.1:
     resolution: {integrity: sha512-TpBOB/np/5Uw1c9Z+NHhrbVVrnvfGyUMM0imlMaMB8pe3glseKeHDPFViNsg59tnoeAI6ubHCs3tWdzqBq3YdQ==}
@@ -10469,6 +10476,8 @@ snapshots:
   manage-path@2.0.0: {}
 
   math-intrinsics@1.1.0: {}
+
+  meilisearch@0.64.2: {}
 
   memfs@4.80.1:
     dependencies:

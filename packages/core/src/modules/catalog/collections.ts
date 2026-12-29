@@ -30,6 +30,7 @@ import {
   type ProductStatus,
 } from './rules.ts';
 import { collectionProducts, collections, products, productVariants } from './schema.ts';
+import { buildProductIdArray, matchProductIds } from './search-port.ts';
 import {
   OUTER_PRODUCT_ID,
   findFreeHandle,
@@ -271,6 +272,11 @@ export interface CollectionProductQuery {
   readonly limit: number | null;
   /** How many to skip first. */
   readonly offset?: number;
+  /**
+   * Only these products, most relevant first: the search engine's ranking (P5-11,
+   * ADR-0034); `sortOrder` is then not used.
+   */
+  readonly relevance?: readonly string[];
 }
 
 /**
@@ -296,8 +302,17 @@ export async function readCollectionProducts(
         ? buildCollectionFilter(membership.match, membership.conditions)
         : undefined,
     query.filter,
+    query.relevance ? matchProductIds(query.relevance) : undefined,
   );
   const sortOrder = query.sortOrder === 'manual' && !manual ? 'created_desc' : query.sortOrder;
+  const order =
+    query.relevance && query.relevance.length > 0
+      ? [
+          sql`array_position(${buildProductIdArray(query.relevance)}, ${products.id})`,
+          desc(products.createdAt),
+          desc(products.id),
+        ]
+      : buildCollectionOrder(sortOrder);
   const lowestPrice = sql<number>`coalesce((select min(${productVariants.priceMinor}) from ${productVariants} where ${productVariants.productId} = ${OUTER_PRODUCT_ID}), 0)`;
   const columns = {
     id: products.id,
@@ -314,12 +329,12 @@ export async function readCollectionProducts(
         .from(products)
         .innerJoin(collectionProducts, eq(collectionProducts.productId, products.id))
         .where(where)
-        .orderBy(...buildCollectionOrder(sortOrder))
+        .orderBy(...order)
     : tx
         .select(columns)
         .from(products)
         .where(where)
-        .orderBy(...buildCollectionOrder(sortOrder));
+        .orderBy(...order);
   const totalQuery = manual
     ? tx
         .select({ total: count() })

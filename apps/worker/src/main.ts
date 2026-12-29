@@ -15,6 +15,13 @@ import {
   type OutboxConsumer,
 } from '@zkzok/core/events';
 import { startStorefrontCachePublisher } from '@zkzok/core/online-store';
+import {
+  createSearchEngine,
+  ensureProductIndex,
+  readSearchConfig,
+  startProductIndexer,
+  type ProductIndexer,
+} from '@zkzok/core/search';
 import { createSmtpMailer } from '@zkzok/core/mail';
 import { createMessageConsumers } from '@zkzok/core/messages';
 import {
@@ -94,6 +101,17 @@ export async function startJobWorker(
     console.warn(
       'STOREFRONT_ORIGIN or STOREFRONT_CACHE_TOKEN is not set: store pages are not refreshed when they change.',
     );
+  // The product index follows the products (P5-11, ADR-0034): set up on start, then fed by
+  // the database's changes. Without the engine, search stays in the database.
+  const searchConfig = readSearchConfig(environment);
+  let indexer: ProductIndexer | null = null;
+  if (searchConfig) {
+    const engine = createSearchEngine(searchConfig);
+    await ensureProductIndex(engine);
+    indexer = await startProductIndexer(database, engine);
+  } else {
+    console.warn('MEILI_URL is not set: product search stays in the database.');
+  }
   // Pending domains are checked every few minutes (P3-08a, ADR-0026).
   const stopDomainChecks = startDomainChecker({ database, ...domains });
   // Orders never confirmed or paid in time are cancelled every minute (P4-06).
@@ -173,6 +191,7 @@ export async function startJobWorker(
     await worker.run();
   } finally {
     await publisher?.stop();
+    await indexer?.stop();
     await dispatcher.stop();
     await stopDomainChecks();
     await stopOrderExpiry();

@@ -5,6 +5,14 @@
  * @module catalog
  */
 export { sanitizeRichText } from './rich-text.ts';
+// What a search engine is asked, and the products it holds (P5-11, ADR-0034).
+export {
+  listProductSearchDocuments,
+  listStoreProductIds,
+  type ProductSearch,
+  type ProductSearchDocument,
+  type ProductSearchScope,
+} from './search-port.ts';
 export { listLinkTargets, type LinkTarget, type LinkTargets } from './link-targets.ts';
 export {
   escapeLikePattern,

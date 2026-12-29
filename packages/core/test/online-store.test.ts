@@ -309,6 +309,43 @@ describe('listOnlineStoreProducts', () => {
     expect(await titles('مسودة')).toEqual([]);
   });
 
+  it('orders a search by the engine’s relevance, and still hides what is not published', async () => {
+    // The engine (P5-11) ranks the gift card first and even names a draft: the database
+    // keeps its order, and drops the draft.
+    const asked: string[] = [];
+    const productSearch = {
+      findProductIds: (_storeId: string, text: string) => {
+        asked.push(text);
+        return Promise.resolve([shop.giftCard, ...shop.hidden, shop.shirt.product.id]);
+      },
+    };
+    const ranked = await listOnlineStoreProducts({ ...dependencies, productSearch }, shop.storeId, {
+      q: 'هدية',
+    });
+    expect(ranked?.items.map((item) => item.id)).toEqual([shop.giftCard, shop.shirt.product.id]);
+    expect(ranked?.total).toBe(2);
+    expect(asked).toEqual(['هدية']);
+    // An order asked is kept among the engine's products.
+    const byTitle = await listOnlineStoreProducts(
+      { ...dependencies, productSearch },
+      shop.storeId,
+      {
+        q: 'هدية',
+        sort: 'title_asc',
+      },
+    );
+    expect(byTitle?.items.map((item) => item.id).sort()).toEqual(
+      [shop.giftCard, shop.shirt.product.id].sort(),
+    );
+    // Without an answer, the database searches.
+    const fallback = await listOnlineStoreProducts(
+      { ...dependencies, productSearch: { findProductIds: () => Promise.resolve(null) } },
+      shop.storeId,
+      { q: 'قميص كتان' },
+    );
+    expect(fallback?.items.map((item) => item.id)).toEqual([shop.shirt.product.id]);
+  });
+
   it('pages, and refuses pages that are too large', async () => {
     const first = await listOnlineStoreProducts(dependencies, shop.storeId, { pageSize: 1 });
     const second = await listOnlineStoreProducts(dependencies, shop.storeId, {

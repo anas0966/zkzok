@@ -33,7 +33,7 @@ services:
       retries: 30
 
   meilisearch:
-    image: getmeili/meilisearch:v1.60
+    image: getmeili/meilisearch:v1.60.2
     environment:
       MEILI_ENV: development
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set in .env}

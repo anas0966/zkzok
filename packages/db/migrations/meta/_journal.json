@@ -659,6 +659,27 @@
       "when": 1798512658471,
       "tag": "0093_whatsapp_account_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798520992923,
+      "tag": "0094_search_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798521283589,
+      "tag": "0095_search_reindex",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798522054771,
+      "tag": "0096_search_backfill",
+      "breakpoints": true
     }
   ]
 }

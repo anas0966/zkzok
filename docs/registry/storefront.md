@@ -1265,7 +1265,7 @@ Reads a store's page: the page's data and its template. A product, collection or
 renderStorefrontPage(api: PlatformApiClient, theme: Theme, store: PlatformStore, url: URL, options: StorefrontPageOptions = {}): Promise<StorefrontPage>
 ```
 
-- **File:** `apps/storefront/src/storefront-pages.ts:359`
+- **File:** `apps/storefront/src/storefront-pages.ts:362`
 - **Param `api`:** The platform API client.
 - **Param `theme`:** The store's theme.
 - **Param `store`:** The public store.

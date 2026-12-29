@@ -75,6 +75,8 @@ const UNWATCHED_TABLES = [
   'store_sender_domains',
   'store_role_assignments',
   'storefront_changes',
+  // The search index's own outbox (P5-11).
+  'search_changes',
   'team_invitation_stores',
   'theme_drafts',
   // The store's own WhatsApp templates (P5-10).

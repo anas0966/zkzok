@@ -2,7 +2,7 @@
 
 # Module `catalog`
 
-69 functions · calls into: audit, core, db, jobs, media, permissions, stores
+73 functions · calls into: audit, core, db, jobs, media, permissions, stores
 
 ### `buildCollectionFilter`
 
@@ -12,7 +12,7 @@ Joins a collection's conditions: every one, or any one.
 buildCollectionFilter(match: CollectionMatch, conditions: readonly CollectionCondition[]): SQL
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:208`
+- **File:** `packages/core/src/modules/catalog/collections.ts:209`
 - **Param `match`:** `all` or `any`.
 - **Param `conditions`:** Validated conditions (at least one).
 - **Returns:** The SQL test on `products`.
@@ -28,7 +28,7 @@ Builds the SQL test on `products` for "is in this collection", for other modules
 buildCollectionMembershipFilter(tx: TenantTransaction, collectionId: string): Promise<SQL>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:720`
+- **File:** `packages/core/src/modules/catalog/collections.ts:735`
 - **Param `tx`:** The store's transaction.
 - **Param `collectionId`:** The collection.
 - **Returns:** The test: picked products for a manual collection, its conditions otherwise.
@@ -44,7 +44,7 @@ Turns one condition into SQL on `products`, with its value bound (never spliced 
 buildConditionFilter(condition: CollectionCondition): SQL
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:161`
+- **File:** `packages/core/src/modules/catalog/collections.ts:162`
 - **Param `condition`:** A validated condition.
 - **Returns:** The SQL test.
 - **Calls:** [`catalog.buildVariantStock`](catalog.md#buildvariantstock), [`catalog.matchSearchText`](catalog.md#matchsearchtext)
@@ -59,7 +59,7 @@ Tells as SQL on `products` whether a product is in a collection: picked (manual)
 buildMembershipCondition(membership: CollectionMembership | null): SQL | undefined
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:254`
+- **File:** `packages/core/src/modules/catalog/collections.ts:255`
 - **Param `membership`:** The collection's membership, or null for every product.
 - **Returns:** The SQL test, or undefined for every product.
 - **Calls:** [`catalog.buildCollectionFilter`](catalog.md#buildcollectionfilter)
@@ -82,6 +82,20 @@ buildProductFilterCondition(filters: ProductFilters, market: ShownPriceMarket, s
 - **Calls:** —
 - **Called by:** [`catalog.listPublishedProductFacets`](catalog.md#listpublishedproductfacets), [`catalog.listPublishedProducts`](catalog.md#listpublishedproducts)
 
+### `buildProductIdArray`
+
+Builds a SQL array of product ids, for `any()` and `array_position()`.
+
+```ts
+buildProductIdArray(ids: readonly string[]): SQL
+```
+
+- **File:** `packages/core/src/modules/catalog/search-port.ts:93`
+- **Param `ids`:** The ids (UUIDs, from the search engine).
+- **Returns:** The `uuid[]` expression.
+- **Calls:** —
+- **Called by:** [`catalog.matchProductIds`](catalog.md#matchproductids), [`catalog.readCollectionProducts`](catalog.md#readcollectionproducts)
+
 ### `buildVariantStock`
 
 Builds the available stock of some variants from the registered source (inventory's).
@@ -90,7 +104,7 @@ Builds the available stock of some variants from the registered source (inventor
 buildVariantStock(variantIds: SQL): SQL
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:148`
+- **File:** `packages/core/src/modules/catalog/collections.ts:149`
 - **Param `variantIds`:** SQL giving the variant ids (a subquery or a column).
 - **Returns:** The SQL sum.
 - **Throws:** Error when no source is registered (inventory not connected).
@@ -106,7 +120,7 @@ Creates a collection; a taken handle gets a number appended.
 createCollection(client: DatabaseClient, userId: string, storeId: string, input: CollectionInput): Promise<CollectionDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:469`
+- **File:** `packages/core/src/modules/catalog/collections.ts:484`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who creates it (needs products: edit).
 - **Param `storeId`:** The store.
@@ -140,7 +154,7 @@ Creates a product with its options and variants. The handle comes from the input
 createProduct(client: DatabaseClient, userId: string, storeId: string, input: ProductInput): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:349`
+- **File:** `packages/core/src/modules/catalog/service.ts:350`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who creates it (needs products: edit).
 - **Param `storeId`:** The store.
@@ -173,7 +187,7 @@ Deletes collections (never their products), and tells which images they released
 deleteCollections(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[]): Promise<CatalogDeletion>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:657`
+- **File:** `packages/core/src/modules/catalog/collections.ts:672`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -192,7 +206,7 @@ Deletes products (their variants, options, translations and images' places go wi
 deleteProducts(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[]): Promise<CatalogDeletion>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:664`
+- **File:** `packages/core/src/modules/catalog/service.ts:672`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who deletes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -230,7 +244,7 @@ Escapes a text for a literal match inside `ilike`.
 escapeLikePattern(text: string): string
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:134`
+- **File:** `packages/core/src/modules/catalog/service.ts:135`
 - **Param `text`:** The text.
 - **Returns:** It with `%`, `_` and `\` escaped.
 - **Calls:** —
@@ -244,7 +258,7 @@ Escapes a text for use inside a PostgreSQL regular expression.
 escapeRegex(text: string): string
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:176`
+- **File:** `packages/core/src/modules/catalog/service.ts:177`
 - **Param `text`:** The literal text.
 - **Returns:** The text with regex characters escaped.
 - **Calls:** —
@@ -258,7 +272,7 @@ Finds a free handle in the store, among the rows of one table: the wanted one, o
 findFreeHandle(tx: TenantTransaction, table: HandleTable, storeId: string, wanted: string, ownId?: string): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:105`
+- **File:** `packages/core/src/modules/catalog/service.ts:106`
 - **Param `tx`:** The store's transaction.
 - **Param `table`:** Where handles must be unique: `products`, `collections` or the online store's content pages (P3-06b).
 - **Param `storeId`:** The store.
@@ -276,7 +290,7 @@ Reads a product with its options, variants, translations and market prices.
 findProduct(client: DatabaseClient, userId: string, storeId: string, productId: string): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:436`
+- **File:** `packages/core/src/modules/catalog/service.ts:437`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -294,7 +308,7 @@ Reads a published product by its address, with its options, variants, translatio
 findPublishedProduct(tx: TenantTransaction, handle: string): Promise<ProductDetails | null>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:110`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:119`
 - **Param `tx`:** A public store transaction.
 - **Param `handle`:** The product's handle.
 - **Returns:** The details, or null when no published product has it.
@@ -310,7 +324,7 @@ Reads a collection with its image and products.
 findStoreCollection(client: DatabaseClient, userId: string, storeId: string, collectionId: string): Promise<CollectionDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:548`
+- **File:** `packages/core/src/modules/catalog/collections.ts:563`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -343,7 +357,7 @@ Reads a visible collection by its address.
 findVisibleCollection(tx: TenantTransaction, handle: string): Promise<VisibleCollection | null>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:260`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:269`
 - **Param `tx`:** A public store transaction.
 - **Param `handle`:** The collection's handle.
 - **Returns:** It and its image, or null.
@@ -403,7 +417,7 @@ Lists the product types, vendors and tags a store's products use, for the filter
 listCatalogFacets(client: DatabaseClient, userId: string, storeId: string): Promise<CatalogFacets>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:742`
+- **File:** `packages/core/src/modules/catalog/service.ts:750`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -435,7 +449,7 @@ Lists a store's collections, newest first, each with its image and product count
 listCollections(client: DatabaseClient, userId: string, storeId: string): Promise<CollectionListItem[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:569`
+- **File:** `packages/core/src/modules/catalog/collections.ts:584`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -483,7 +497,7 @@ Shows which products conditions would select, before the collection is saved.
 listMatchingProducts(client: DatabaseClient, userId: string, storeId: string, rules: CollectionRulesInput, limit: number): Promise<CollectionPreview>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:625`
+- **File:** `packages/core/src/modules/catalog/collections.ts:640`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
@@ -515,18 +529,34 @@ listOptionNameTranslations(tx: TenantTransaction, locale: StorefrontLanguage, na
 Lists a store's products, most recently changed first: by status tab, search (title or SKU) and filters (type, vendor, tag), a page at a time.
 
 ```ts
-listProducts(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}): Promise<ProductListPage>
+listProducts(client: DatabaseClient, userId: string, storeId: string, query: ProductListQuery = {}, productSearch?: ProductSearch): Promise<ProductListPage>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:532`
+- **File:** `packages/core/src/modules/catalog/service.ts:535`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs products: view).
 - **Param `storeId`:** The store.
 - **Param `query`:** Tab, search, filters and page.
+- **Param `productSearch`:** The search engine (P5-11), if any; the database matches without it, or when it cannot answer.
 - **Returns:** The page, the total and the count per tab.
 - **Throws:** CatalogError `NOT_FOUND`, `FORBIDDEN`, `VALIDATION`.
-- **Calls:** [`catalog.matchSearchText`](catalog.md#matchsearchtext), [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.readCoverImages`](catalog.md#readcoverimages), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`catalog.matchProductIds`](catalog.md#matchproductids), [`catalog.matchSearchText`](catalog.md#matchsearchtext), [`catalog.parseCatalogInput`](catalog.md#parsecataloginput), [`catalog.readCoverImages`](catalog.md#readcoverimages), [`catalog.requireCatalogAccess`](catalog.md#requirecatalogaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`catalog.registerCatalogGraphql`](catalog.md#registercataloggraphql)
+
+### `listProductSearchDocuments`
+
+Reads the search documents of a store's products; an id with no product (deleted) has none.
+
+```ts
+listProductSearchDocuments(tx: TenantTransaction, productIds: readonly string[]): Promise<ProductSearchDocument[]>
+```
+
+- **File:** `packages/core/src/modules/catalog/search-port.ts:35`
+- **Param `tx`:** The store's transaction.
+- **Param `productIds`:** The products.
+- **Returns:** Their documents.
+- **Calls:** —
+- **Called by:** [`search.syncSearchChanges`](search.md#syncsearchchanges)
 
 ### `listProductTitleTranslations`
 
@@ -536,7 +566,7 @@ Reads the titles of some products in one language, for lists.
 listProductTitleTranslations(tx: TenantTransaction, productIds: readonly string[], locale: StorefrontLanguage): Promise<Map<string, string>>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:211`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:220`
 - **Param `tx`:** A public store transaction.
 - **Param `productIds`:** The products.
 - **Param `locale`:** The language.
@@ -568,7 +598,7 @@ Lists published products' addresses a page at a time, oldest first, for the site
 listPublishedProductPaths(tx: TenantTransaction, page: { readonly offset: number; readonly limit: number }): Promise<{ readonly total: number; readonly items: PublishedPath[] }>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:291`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:300`
 - **Param `tx`:** A public store transaction (row-level security shows published products only).
 - **Param `page`:** The page.
 - **Param `page.offset`:** Products to skip.
@@ -586,11 +616,11 @@ Lists published products a page at a time: all of them, a search, or a collectio
 listPublishedProducts(tx: TenantTransaction, query: PublishedProductQuery): Promise<{ readonly total: number; readonly items: PublishedProductRow[] }>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:66`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:72`
 - **Param `tx`:** A public store transaction.
 - **Param `query`:** Search, collection, order and page.
 - **Returns:** The page's products and how many match in all.
-- **Calls:** [`catalog.buildProductFilterCondition`](catalog.md#buildproductfiltercondition), [`catalog.matchSearchText`](catalog.md#matchsearchtext), [`catalog.readCollectionProducts`](catalog.md#readcollectionproducts)
+- **Calls:** [`catalog.buildProductFilterCondition`](catalog.md#buildproductfiltercondition), [`catalog.matchProductIds`](catalog.md#matchproductids), [`catalog.matchSearchText`](catalog.md#matchsearchtext), [`catalog.readCollectionProducts`](catalog.md#readcollectionproducts)
 - **Called by:** —
 - **See:** `readCollectionProducts` — the shared read (conditions, orders, covers).
 - **See:** `buildProductFilterCondition` — the filters.
@@ -603,7 +633,7 @@ Reads the published products some variants belong to, with their details (a cart
 listPublishedVariantProducts(tx: TenantTransaction, variantIds: readonly string[]): Promise<ProductDetails[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:130`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:139`
 - **Param `tx`:** A public store transaction.
 - **Param `variantIds`:** The variants.
 - **Returns:** The products' details, once each.
@@ -619,12 +649,26 @@ Reads the variants of some published products, in their order.
 listPublishedVariants(tx: TenantTransaction, productIds: readonly string[]): Promise<PublishedVariantRow[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:159`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:168`
 - **Param `tx`:** A public store transaction.
 - **Param `productIds`:** The products.
 - **Returns:** Their variants.
 - **Calls:** —
 - **Called by:** —
+
+### `listStoreProductIds`
+
+Lists every product id of the store (a reindex of its search documents).
+
+```ts
+listStoreProductIds(tx: TenantTransaction): Promise<string[]>
+```
+
+- **File:** `packages/core/src/modules/catalog/search-port.ts:82`
+- **Param `tx`:** The store's transaction.
+- **Returns:** The ids.
+- **Calls:** —
+- **Called by:** [`search.requestStoreReindex`](search.md#requeststorereindex)
 
 ### `listStoreVariants`
 
@@ -651,7 +695,7 @@ Tells which of some images a product or a collection of the store still uses, so
 listUsedMediaIds(tx: TenantTransaction, mediaIds: readonly string[]): Promise<Set<string>>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:697`
+- **File:** `packages/core/src/modules/catalog/service.ts:705`
 - **Param `tx`:** A transaction in the store's context.
 - **Param `mediaIds`:** The images.
 - **Returns:** The ones still in use.
@@ -680,7 +724,7 @@ Reads the fixed prices of some variants in one market.
 listVariantMarketPrices(tx: TenantTransaction, variantIds: readonly string[], market: MarketCountry): Promise<(typeof variantMarketPrices.$inferSelect)[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:186`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:195`
 - **Param `tx`:** A public store transaction.
 - **Param `variantIds`:** The variants.
 - **Param `market`:** The market.
@@ -712,7 +756,7 @@ Lists the visible collections' addresses, by handle, for the sitemap (P3-09).
 listVisibleCollectionPaths(tx: TenantTransaction): Promise<PublishedPath[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:311`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:320`
 - **Param `tx`:** A public store transaction (row-level security shows visible ones only).
 - **Returns:** The addresses.
 - **Calls:** —
@@ -726,11 +770,25 @@ Lists the visible collections, by title.
 listVisibleCollections(tx: TenantTransaction): Promise<VisibleCollection[]>
 ```
 
-- **File:** `packages/core/src/modules/catalog/public-reads.ts:241`
+- **File:** `packages/core/src/modules/catalog/public-reads.ts:250`
 - **Param `tx`:** A public store transaction.
 - **Returns:** The collections and their images.
 - **Calls:** [`catalog.readCollectionImages`](catalog.md#readcollectionimages)
 - **Called by:** [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections)
+
+### `matchProductIds`
+
+Tells as SQL on `products` whether a product is among ids (none: no product).
+
+```ts
+matchProductIds(ids: readonly string[]): SQL
+```
+
+- **File:** `packages/core/src/modules/catalog/search-port.ts:106`
+- **Param `ids`:** The ids.
+- **Returns:** The condition.
+- **Calls:** [`catalog.buildProductIdArray`](catalog.md#buildproductidarray)
+- **Called by:** [`catalog.listProducts`](catalog.md#listproducts), [`catalog.listPublishedProducts`](catalog.md#listpublishedproducts), [`catalog.readCollectionProducts`](catalog.md#readcollectionproducts)
 
 ### `matchSearchText`
 
@@ -740,7 +798,7 @@ Matches a text column against what a person typed (P2-12): case ignored, `%` and
 matchSearchText(column: SQLWrapper, text: string, place: SearchTextPlace = 'anywhere'): SQL
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:160`
+- **File:** `packages/core/src/modules/catalog/service.ts:161`
 - **Param `column`:** The column (a missing value reads as empty).
 - **Param `text`:** The text to find.
 - **Param `place`:** Where it must appear (anywhere by default).
@@ -762,7 +820,7 @@ normalizeSearchText(text: string): string
 - **Param `text`:** What the person typed, or a value to compare.
 - **Returns:** The folded text (Latin text is unchanged).
 - **Calls:** —
-- **Called by:** [`catalog.matchSearchText`](catalog.md#matchsearchtext)
+- **Called by:** [`catalog.matchSearchText`](catalog.md#matchsearchtext), [`search.createProductSearch`](search.md#createproductsearch)
 - **See:** `matchSearchText` — the SQL side.
 
 ### `parseCatalogInput`
@@ -789,7 +847,7 @@ Reads collections' images that are still ready, by media id.
 readCollectionImages(tx: TenantTransaction, rows: readonly Collection[]): Promise<Map<string, MediaAsset>>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:350`
+- **File:** `packages/core/src/modules/catalog/collections.ts:365`
 - **Param `tx`:** The store's transaction.
 - **Param `rows`:** The collections.
 - **Returns:** Their images.
@@ -804,11 +862,11 @@ Reads products in order, with how many there are in all: a collection's (its pic
 readCollectionProducts(tx: TenantTransaction, query: CollectionProductQuery): Promise<CollectionPreview>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:286`
+- **File:** `packages/core/src/modules/catalog/collections.ts:292`
 - **Param `tx`:** The store's transaction (or a public store transaction).
 - **Param `query`:** Membership, order, filter and page.
 - **Returns:** The products and the total.
-- **Calls:** [`catalog.buildCollectionFilter`](catalog.md#buildcollectionfilter), [`catalog.readCoverImages`](catalog.md#readcoverimages)
+- **Calls:** [`catalog.buildCollectionFilter`](catalog.md#buildcollectionfilter), [`catalog.buildProductIdArray`](catalog.md#buildproductidarray), [`catalog.matchProductIds`](catalog.md#matchproductids), [`catalog.readCoverImages`](catalog.md#readcoverimages)
 - **Called by:** [`catalog.listMatchingProducts`](catalog.md#listmatchingproducts), [`catalog.listPublishedProducts`](catalog.md#listpublishedproducts)
 - **See:** `buildCollectionFilter` — an automated collection's conditions.
 
@@ -820,7 +878,7 @@ Reads the first image of each listed product.
 readCoverImages(tx: TenantTransaction, productIds: readonly string[]): Promise<Map<string, MediaAsset>>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:496`
+- **File:** `packages/core/src/modules/catalog/service.ts:497`
 - **Param `tx`:** The store's transaction.
 - **Param `productIds`:** The listed products.
 - **Returns:** Each product's cover image, by product id (products without one are absent).
@@ -864,7 +922,7 @@ Registers a listener for address changes; a module calls it once at start-up (de
 registerHandleChangeListener(listener: HandleChangeListener): void
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:89`
+- **File:** `packages/core/src/modules/catalog/service.ts:90`
 - **Param `listener`:** Hears each change.
 - **Returns:** Nothing.
 - **Calls:** —
@@ -894,7 +952,7 @@ Registers how stock is summed for `inventory_stock` conditions; the inventory mo
 registerProductStockSource(source: ProductStockSource): void
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:136`
+- **File:** `packages/core/src/modules/catalog/collections.ts:137`
 - **Param `source`:** Builds the available stock of the given variant ids.
 - **Returns:** Nothing.
 - **Calls:** —
@@ -1032,7 +1090,7 @@ Shows or hides collections on the online store in one go.
 setCollectionsPublished(client: DatabaseClient, userId: string, storeId: string, collectionIds: readonly string[], published: boolean): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:692`
+- **File:** `packages/core/src/modules/catalog/collections.ts:707`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -1070,7 +1128,7 @@ Moves products to a status (activate, archive, back to draft) in one go.
 setProductsStatus(client: DatabaseClient, userId: string, storeId: string, productIds: readonly string[], status: ProductStatus): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:623`
+- **File:** `packages/core/src/modules/catalog/service.ts:631`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (needs products: edit).
 - **Param `storeId`:** The store.
@@ -1089,7 +1147,7 @@ Saves a collection as sent (its picked products are replaced). The handle change
 updateCollection(client: DatabaseClient, userId: string, storeId: string, collectionId: string, input: CollectionInput): Promise<CollectionDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/collections.ts:509`
+- **File:** `packages/core/src/modules/catalog/collections.ts:524`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves it (needs products: edit).
 - **Param `storeId`:** The store.
@@ -1109,7 +1167,7 @@ Saves a product: its fields, options and variants as sent. Variants sent with th
 updateProduct(client: DatabaseClient, userId: string, storeId: string, productId: string, input: ProductInput): Promise<ProductDetails>
 ```
 
-- **File:** `packages/core/src/modules/catalog/service.ts:391`
+- **File:** `packages/core/src/modules/catalog/service.ts:392`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves it (needs products: edit).
 - **Param `storeId`:** The store.

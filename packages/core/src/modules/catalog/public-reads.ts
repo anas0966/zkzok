@@ -12,6 +12,7 @@ import type { MediaAsset } from '../media/index.ts';
 import type { MarketCountry, StorefrontLanguage } from '../stores/index.ts';
 import { requireProductDetails, type ProductDetails } from './access.ts';
 import { readCollectionImages, readCollectionProducts, type Collection } from './collections.ts';
+import { matchProductIds } from './search-port.ts';
 import {
   buildProductFilterCondition,
   type ProductFilters,
@@ -42,6 +43,11 @@ export interface PublishedProductRow {
 export interface PublishedProductQuery {
   /** Words in the title (in any language the product has). */
   readonly search?: string;
+  /**
+   * The search engine's answer for `search` (P5-11, ADR-0034): its products, most relevant
+   * first. Given, it replaces the title match; `relevance` orders by it, else `sortOrder`.
+   */
+  readonly searchIds?: { readonly ids: readonly string[]; readonly relevance: boolean };
   /** Only this collection's products. */
   readonly collection?: Collection;
   /** The order; `manual` needs a manual collection, else the newest come first. */
@@ -74,10 +80,13 @@ export async function listPublishedProducts(
       ? { ...query.collection, collectionId: query.collection.id }
       : null,
     sortOrder: query.sortOrder,
+    ...(query.searchIds?.relevance ? { relevance: query.searchIds.ids } : {}),
     filter: and(
-      query.search
-        ? sql`(${matchSearchText(products.title, query.search)} or ${matchTranslatedTitle(query.search)})`
-        : undefined,
+      query.searchIds
+        ? matchProductIds(query.searchIds.ids)
+        : query.search
+          ? sql`(${matchSearchText(products.title, query.search)} or ${matchTranslatedTitle(query.search)})`
+          : undefined,
       query.filters
         ? buildProductFilterCondition(query.filters.chosen, query.filters.market)
         : undefined,

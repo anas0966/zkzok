@@ -30,6 +30,7 @@ import {
   type CollectionSortOrder,
   type ProductDetails,
   type ProductFilters,
+  type ProductSearch,
   type PublishedProductRow,
   type VisibleCollection,
   listPublishedProductPaths,
@@ -95,6 +96,8 @@ export interface OnlineStoreDependencies {
   readonly previewKey?: Buffer;
   /** The key password access tokens are signed with (P3-06d); without it nobody gets in. */
   readonly accessKey?: Buffer;
+  /** The search engine (P5-11, ADR-0034); without it, or when it fails, the database searches. */
+  readonly productSearch?: ProductSearch;
 }
 
 export { OnlineStoreError, type OnlineStoreErrorCode } from './errors.ts';
@@ -435,6 +438,7 @@ async function readCollectionFacets(
  * @param request - Search, order and page.
  * @param collection - Only this collection's products (its order by default).
  * @param filters - The shopper's filters (P3-05b).
+ * @param searchIds - The search engine's products for `q`, most relevant first (P5-11).
  * @returns The page.
  */
 async function readProductPage(
@@ -442,11 +446,14 @@ async function readProductPage(
   request: z.output<typeof PRODUCT_LIST_REQUEST>,
   collection?: VisibleCollection,
   filters: ProductFilters = {},
+  searchIds?: readonly string[] | null,
 ): Promise<StorefrontProductPage> {
   const sortOrder: CollectionSortOrder =
     request.sort ?? collection?.collection.sortOrder ?? 'created_desc';
   const { total, items } = await listPublishedProducts(context.tx, {
     ...(request.q ? { search: request.q } : {}),
+    // No order asked: the most relevant first.
+    ...(searchIds ? { searchIds: { ids: searchIds, relevance: !request.sort } } : {}),
     ...(collection ? { collection: collection.collection } : {}),
     filters: { chosen: filters, market: describeShownPriceMarket(context) },
     sortOrder,
@@ -594,9 +601,11 @@ export async function readOnlineStore(
 }
 
 /**
- * Lists published products as cards: a search (Arabic folded, P2-12), an order, a page.
+ * Lists published products as cards: a search (the engine's, P5-11; else the database's,
+ * Arabic folded, P2-12), an order, a page. The engine is asked before the store's read
+ * opens, so no transaction waits on it.
  *
- * @param dependencies - Database and image links.
+ * @param dependencies - Database, image links and the search engine.
  * @param storeId - The store.
  * @param request - Language, market, search, order and page.
  * @returns The page, or null when the store is not public.
@@ -610,12 +619,16 @@ export async function listOnlineStoreProducts(
 ): Promise<StorefrontProductPage | null> {
   const parsed = parseOnlineStoreInput(PRODUCT_LIST_REQUEST, request);
   const shopper = readProductFilters(request);
+  const searchIds = parsed.q
+    ? await dependencies.productSearch?.findProductIds(storeId, parsed.q, 'storefront')
+    : null;
   return runShopperRead(dependencies, storeId, parsed, (context) =>
     readProductPage(
       context,
       parsed,
       undefined,
       convertShopperFilters(shopper, context.market.currency),
+      searchIds,
     ),
   );
 }

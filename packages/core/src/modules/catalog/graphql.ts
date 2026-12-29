@@ -323,6 +323,7 @@ export function registerCatalogGraphql(): void {
           signedIn.viewer.userId,
           storeId,
           query ? removeNullFields(query) : {},
+          context.productSearch,
         ).catch(rethrowAsGraphqlError);
       },
     }),

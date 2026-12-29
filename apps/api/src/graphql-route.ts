@@ -44,6 +44,8 @@ export interface GraphqlRouteDependencies {
   readonly shippingApps: GraphqlContext['shippingApps'];
   /** The messaging apps (P5-10): the stores' own WhatsApp numbers. */
   readonly messagingApps: GraphqlContext['messagingApps'];
+  /** The product search engine (P5-11); without it the database searches. */
+  readonly productSearch?: GraphqlContext['productSearch'];
   /** Origins allowed to call (the admin). */
   readonly trustedOrigins: readonly string[];
   /** The shared rate-limit counter. */
@@ -129,6 +131,7 @@ export function registerGraphqlRoute(
     paymentApps,
     shippingApps,
     messagingApps,
+    productSearch,
     trustedOrigins,
     consumeRateLimit,
     mailer,
@@ -166,6 +169,7 @@ export function registerGraphqlRoute(
         paymentApps,
         shippingApps,
         messagingApps,
+        ...(productSearch ? { productSearch } : {}),
         mailer,
         appUrl,
         media,
