@@ -5,7 +5,8 @@
  * @module inventory
  */
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
-import { and, asc, eq, inArray, isNull, max, sql, sum } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, max, sql, sum } from 'drizzle-orm';
+import { hasRoomInPlan, readStorePlanLimits } from '../../plan-limits.ts';
 import { z } from 'zod';
 import type { StoreAreaReach } from '../permissions/index.ts';
 import {
@@ -345,6 +346,21 @@ export async function listStoreLocations(
 }
 
 /**
+ * Counts the locations linked to a store: what its plan's location limit counts (P5-12).
+ *
+ * @param tx - The account's transaction.
+ * @param storeId - The store.
+ * @returns How many.
+ */
+export async function countStoreLocations(tx: TenantTransaction, storeId: string): Promise<number> {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(locationStores)
+    .where(eq(locationStores.storeId, storeId));
+  return row?.total ?? 0;
+}
+
+/**
  * Links a location to a store, last in priority. A private location serves one store only.
  *
  * @param tx - The store's transaction.
@@ -368,6 +384,11 @@ async function addStoreLink(
   if (linked.some((row) => row.storeId === storeId)) return;
   if (!location.shared && linked.length > 0) {
     throw new InventoryError('INVALID_STATE', 'locationId');
+  }
+  // The store's plan must have room for one more location (P5-12).
+  const limits = await readStorePlanLimits(tx, storeId);
+  if (!hasRoomInPlan(limits.locations, await countStoreLocations(tx, storeId))) {
+    throw new InventoryError('PLAN_LIMIT', 'locationId');
   }
   const [last] = await tx
     .select({ priority: max(locationStores.priority) })

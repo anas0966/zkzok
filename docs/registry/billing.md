@@ -2,7 +2,7 @@
 
 # Module `billing`
 
-22 functions · calls into: db, stores
+25 functions · calls into: db, permissions, stores
 
 ### `addCalendarMonths`
 
@@ -12,12 +12,12 @@ Adds whole months to a date the way a calendar does: the 31st becomes the last d
 addCalendarMonths(date: Date, months: number): Date
 ```
 
-- **File:** `packages/core/src/modules/billing/rules.ts:91`
+- **File:** `packages/core/src/modules/billing/rules.ts:92`
 - **Param `date`:** The start.
 - **Param `months`:** How many months (may be negative).
 - **Returns:** The new date.
 - **Calls:** —
-- **Called by:** [`billing.calculatePeriodEnd`](billing.md#calculateperiodend), [`billing.ensureStoreSubscription`](billing.md#ensurestoresubscription)
+- **Called by:** [`billing.calculatePeriodEnd`](billing.md#calculateperiodend), [`billing.ensureStoreSubscription`](billing.md#ensurestoresubscription), [`billing.updateStorePlan`](billing.md#updatestoreplan)
 
 ### `calculatePeriodEnd`
 
@@ -27,12 +27,12 @@ Finds the end of a billing period that starts on a date.
 calculatePeriodEnd(start: Date, period: BillingPeriod): Date
 ```
 
-- **File:** `packages/core/src/modules/billing/rules.ts:108`
+- **File:** `packages/core/src/modules/billing/rules.ts:109`
 - **Param `start`:** The period's start.
 - **Param `period`:** Monthly or yearly.
 - **Returns:** The end (the next period's start).
 - **Calls:** [`billing.addCalendarMonths`](billing.md#addcalendarmonths)
-- **Called by:** [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment)
+- **Called by:** [`billing.updateStorePlan`](billing.md#updatestoreplan)
 - **See:** `addCalendarMonths` — the calendar arithmetic.
 
 ### `calculateProration`
@@ -43,7 +43,7 @@ Works out a plan change in the middle of a period (screen 92): the unused part o
 calculateProration(change: { readonly paidCents: number; readonly newCents: number; readonly periodStart: Date; readonly periodEnd: Date; readonly now: Date; }): { readonly creditCents: number; readonly chargeCents: number; readonly remainingDays: number }
 ```
 
-- **File:** `packages/core/src/modules/billing/rules.ts:137`
+- **File:** `packages/core/src/modules/billing/rules.ts:138`
 - **Param `change`:** The prices and the period.
 - **Param `change.paidCents`:** What the current period cost.
 - **Param `change.newCents`:** What a whole period costs on the new plan.
@@ -51,22 +51,6 @@ calculateProration(change: { readonly paidCents: number; readonly newCents: numb
 - **Param `change.periodEnd`:** Its end.
 - **Param `change.now`:** When the change happens.
 - **Returns:** The credit for the unused part, the charge for the rest, and the remaining days.
-- **Calls:** —
-- **Called by:** —
-
-### `canAddWithinPlan`
-
-Tells whether a store may add one more of something a plan limits.
-
-```ts
-canAddWithinPlan(plan: BillingPlan, limit: 'staffSeats' | 'locations', used: number): boolean
-```
-
-- **File:** `packages/core/src/modules/billing/rules.ts:210`
-- **Param `plan`:** The store's plan.
-- **Param `limit`:** Staff seats or locations.
-- **Param `used`:** How many it has now.
-- **Returns:** True when one more fits.
 - **Calls:** —
 - **Called by:** —
 
@@ -88,7 +72,7 @@ createInvoice(tx: TenantTransaction, subscription: StoreSubscription, period: { 
 - **Param `now`:** The current time.
 - **Returns:** The invoice.
 - **Calls:** [`billing.formatInvoiceNumber`](billing.md#formatinvoicenumber)
-- **Called by:** [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment)
+- **Called by:** [`billing.updateStorePlan`](billing.md#updatestoreplan)
 
 ### `createSimulatedBillingGateway`
 
@@ -129,7 +113,7 @@ ensureStoreSubscription(tx: TenantTransaction, storeId: string, now: Date): Prom
 - **Param `now`:** The current time.
 - **Returns:** The subscription, or null for a store still in setup or archived.
 - **Calls:** [`billing.addCalendarMonths`](billing.md#addcalendarmonths), [`billing.readBillingPlan`](billing.md#readbillingplan), [`billing.readPlanPrice`](billing.md#readplanprice), [`stores.readStoreBillingFacts`](stores.md#readstorebillingfacts)
-- **Called by:** [`billing.runBillingPass`](billing.md#runbillingpass)
+- **Called by:** [`billing.runBillingPass`](billing.md#runbillingpass), [`billing.runInBillingScope`](billing.md#runinbillingscope)
 - **See:** `readStoreBillingFacts` — the store's plan and trial.
 
 ### `findDueDunningStep`
@@ -140,7 +124,7 @@ Finds the dunning step due for a failed charge: the last step whose day has come
 findDueDunningStep(failedAt: Date, stepsTaken: number, now: Date): { readonly step: DunningStep; readonly index: number } | null
 ```
 
-- **File:** `packages/core/src/modules/billing/rules.ts:163`
+- **File:** `packages/core/src/modules/billing/rules.ts:164`
 - **Param `failedAt`:** When the first charge of the invoice failed.
 - **Param `stepsTaken`:** How many steps of the schedule were taken already.
 - **Param `now`:** The current time.
@@ -156,7 +140,7 @@ Reads a subscription's oldest open invoice.
 findOpenInvoice(tx: TenantTransaction, storeId: string): Promise<BillingInvoice | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:406`
+- **File:** `packages/core/src/modules/billing/engine.ts:433`
 - **Param `tx`:** The account's transaction.
 - **Param `storeId`:** The store.
 - **Returns:** The invoice, or null.
@@ -171,7 +155,7 @@ Formats an invoice number: the year and a sequence of at least three digits (`IN
 formatInvoiceNumber(year: number, sequence: number): string
 ```
 
-- **File:** `packages/core/src/modules/billing/rules.ts:226`
+- **File:** `packages/core/src/modules/billing/rules.ts:210`
 - **Param `year`:** The year it was issued.
 - **Param `sequence`:** Its number in the platform's sequence.
 - **Returns:** The number.
@@ -186,7 +170,7 @@ Lists what a store uses beyond a plan's limits (screen 92 "what changes").
 listPlanExcess(plan: BillingPlan, usage: PlanUsage): { readonly limit: 'staffSeats' | 'locations'; readonly excess: number }[]
 ```
 
-- **File:** `packages/core/src/modules/billing/rules.ts:189`
+- **File:** `packages/core/src/modules/billing/rules.ts:190`
 - **Param `plan`:** The plan.
 - **Param `usage`:** What the store uses.
 - **Returns:** Each limit passed, with how many must go; empty when the store fits.
@@ -209,6 +193,25 @@ readBillingPlan(tx: TenantTransaction, planId: BillingPlanId): Promise<BillingPl
 - **Calls:** —
 - **Called by:** [`billing.ensureStoreSubscription`](billing.md#ensurestoresubscription), [`billing.readStoreBilling`](billing.md#readstorebilling), [`billing.runSubscriptionStep`](billing.md#runsubscriptionstep)
 
+### `readPlanChangePreview`
+
+Previews a plan change (screen 92): today's charge, the period's price after, and what must be removed first.
+
+```ts
+readPlanChangePreview(client: DatabaseClient, userId: string, storeId: string, input: PlanChangeInput, now: Date = new Date()): Promise<PlanChangePreview>
+```
+
+- **File:** `packages/core/src/modules/billing/changes.ts:151`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `input`:** The plan and period.
+- **Param `now`:** The current time.
+- **Returns:** The preview.
+- **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope)
+- **Called by:** —
+
 ### `readPlanPrice`
 
 Reads a plan's price for a billing period, in cents.
@@ -217,7 +220,7 @@ Reads a plan's price for a billing period, in cents.
 readPlanPrice(plan: BillingPlan, period: BillingPeriod): number
 ```
 
-- **File:** `packages/core/src/modules/billing/rules.ts:119`
+- **File:** `packages/core/src/modules/billing/rules.ts:120`
 - **Param `plan`:** The plan.
 - **Param `period`:** Monthly or yearly.
 - **Returns:** The price of one period.
@@ -239,7 +242,7 @@ readStoreBilling(client: DatabaseClient, userId: string, storeId: string, now: D
 - **Param `now`:** The current time.
 - **Returns:** The subscription, plan, card, open invoice and invoices.
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`.
-- **Calls:** [`billing.findOpenInvoice`](billing.md#findopeninvoice), [`billing.readBillingPlan`](billing.md#readbillingplan)
+- **Calls:** [`billing.findOpenInvoice`](billing.md#findopeninvoice), [`billing.readBillingPlan`](billing.md#readbillingplan), [`billing.runInBillingScope`](billing.md#runinbillingscope)
 - **Called by:** —
 
 ### `retryStorePayment`
@@ -259,7 +262,7 @@ retryStorePayment(client: DatabaseClient, gateway: BillingGateway, userId: strin
 - **Param `now`:** The current time.
 - **Returns:** What the charge did.
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `NO_PAYMENT_METHOD`, `NOT_ALLOWED` (nothing owed).
-- **Calls:** [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment)
+- **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope), [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment)
 - **Called by:** —
 
 ### `runBillingPass`
@@ -281,6 +284,26 @@ runBillingPass(client: DatabaseClient, gateway: BillingGateway, notify: BillingN
 - **Called by:** [`billing.startBillingWorker`](billing.md#startbillingworker)
 - **See:** `runSubscriptionStep` — one store's step.
 
+### `runInBillingScope`
+
+Checks the person's access to a store's billing and runs work in its account's transaction, with the store's subscription started if its setup is done.
+
+```ts
+runInBillingScope(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess, work: (tx: TenantTransaction, subscription: StoreSubscription) => Promise<T>, now: Date): Promise<T>
+```
+
+- **File:** `packages/core/src/modules/billing/service.ts:68`
+- **Param `client`:** The database client.
+- **Param `userId`:** The person.
+- **Param `storeId`:** The store.
+- **Param `required`:** View to read, edit to change.
+- **Param `work`:** What runs with the subscription.
+- **Param `now`:** The current time.
+- **Returns:** What the work returns.
+- **Throws:** BillingError `NOT_FOUND` (no store, or still in setup), `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`billing.ensureStoreSubscription`](billing.md#ensurestoresubscription), [`db.runInTenantContext`](db.md#runintenantcontext), [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`billing.readPlanChangePreview`](billing.md#readplanchangepreview), [`billing.readStoreBilling`](billing.md#readstorebilling), [`billing.retryStorePayment`](billing.md#retrystorepayment), [`billing.saveCardFromSetup`](billing.md#savecardfromsetup), [`billing.scheduleSubscriptionEnd`](billing.md#schedulesubscriptionend), [`billing.startCardSetup`](billing.md#startcardsetup), [`billing.updateStorePlan`](billing.md#updatestoreplan)
+
 ### `runInvoiceCharge`
 
 Charges an open invoice once more: a new attempt with its own idempotency key, then the invoice paid, or marked failed (the dunning schedule counts from its first failure).
@@ -297,7 +320,7 @@ runInvoiceCharge(tx: TenantTransaction, gateway: BillingGateway, invoice: Billin
 - **Param `now`:** The current time.
 - **Returns:** What the charge did, or null when the account has no card (nothing tried).
 - **Calls:** —
-- **Called by:** [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment)
+- **Called by:** [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment), [`billing.updateStorePlan`](billing.md#updatestoreplan)
 
 ### `runSubscriptionPayment`
 
@@ -307,14 +330,14 @@ Pays what a closed or past-due store owes, at once (a new card, or the owner's "
 runSubscriptionPayment(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<GatewayCharge | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:555`
+- **File:** `packages/core/src/modules/billing/engine.ts:586`
 - **Param `tx`:** The account's transaction.
 - **Param `gateway`:** The gateway.
 - **Param `storeId`:** The store.
 - **Param `now`:** The current time.
 - **Param `notify`:** Where the owner is told.
 - **Returns:** What the charge did, or null when nothing was owed or no card is saved.
-- **Calls:** [`billing.calculatePeriodEnd`](billing.md#calculateperiodend), [`billing.createInvoice`](billing.md#createinvoice), [`billing.findOpenInvoice`](billing.md#findopeninvoice), [`billing.runInvoiceCharge`](billing.md#runinvoicecharge)
+- **Calls:** [`billing.findOpenInvoice`](billing.md#findopeninvoice), [`billing.runInvoiceCharge`](billing.md#runinvoicecharge)
 - **Called by:** [`billing.retryStorePayment`](billing.md#retrystorepayment), [`billing.saveCardFromSetup`](billing.md#savecardfromsetup)
 
 ### `runSubscriptionStep`
@@ -325,7 +348,7 @@ Moves one store's subscription on, as time requires: the trial's end, a period's
 runSubscriptionStep(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:482`
+- **File:** `packages/core/src/modules/billing/engine.ts:509`
 - **Param `tx`:** The account's transaction.
 - **Param `gateway`:** The gateway.
 - **Param `storeId`:** The store.
@@ -353,9 +376,28 @@ saveCardFromSetup(client: DatabaseClient, gateway: BillingGateway, userId: strin
 - **Param `now`:** The current time.
 - **Returns:** The card, and what paying did (null when nothing was owed).
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`setupRef`: not this account's, or not finished).
-- **Calls:** [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment)
+- **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope), [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment)
 - **Called by:** —
 - **See:** `runSubscriptionPayment` — paying what is owed.
+
+### `scheduleSubscriptionEnd`
+
+Sets what happens at the period's end: the store closes (cancel), pays the pause plan and closes (pause), or carries on (resume, undoing either).
+
+```ts
+scheduleSubscriptionEnd(client: DatabaseClient, userId: string, storeId: string, choice: 'cancel' | 'pause' | 'resume', now: Date = new Date()): Promise<StoreSubscription>
+```
+
+- **File:** `packages/core/src/modules/billing/changes.ts:331`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who decides (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `choice`:** `cancel`, `pause` or `resume`.
+- **Param `now`:** The current time.
+- **Returns:** The subscription after it.
+- **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `NOT_ALLOWED` (pause only from a paid period; nothing to resume from a closed store: it pays instead).
+- **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope)
+- **Called by:** —
 
 ### `startBillingWorker`
 
@@ -395,5 +437,27 @@ startCardSetup(client: DatabaseClient, gateway: BillingGateway, userId: string, 
 - **Param `now`:** The current time.
 - **Returns:** The page's address.
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** —
+- **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope)
 - **Called by:** —
+
+### `updateStorePlan`
+
+Moves a store to another plan or billing period, now. In a paid period the difference is charged at once (or kept as credit for the next invoices when the new plan costs less); a new billing period starts now. The store must fit the new plan's limits first.
+
+```ts
+updateStorePlan(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, input: PlanChangeInput, notify: BillingNotifier, now: Date = new Date()): Promise<StoreSubscription>
+```
+
+- **File:** `packages/core/src/modules/billing/changes.ts:208`
+- **Param `client`:** The database client.
+- **Param `gateway`:** The gateway.
+- **Param `userId`:** Who changes it (needs settings: edit).
+- **Param `storeId`:** The store.
+- **Param `input`:** The plan and period.
+- **Param `notify`:** Where the owner is told of a charge.
+- **Param `now`:** The current time.
+- **Returns:** The subscription after the change.
+- **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `NOT_ALLOWED` (closed or past due: pay first), `PLAN_LIMIT` (`staffSeats` or `locations`), `NO_PAYMENT_METHOD`, `PAYMENT_FAILED`.
+- **Calls:** [`billing.addCalendarMonths`](billing.md#addcalendarmonths), [`billing.calculatePeriodEnd`](billing.md#calculateperiodend), [`billing.createInvoice`](billing.md#createinvoice), [`billing.runInBillingScope`](billing.md#runinbillingscope), [`billing.runInvoiceCharge`](billing.md#runinvoicecharge), [`stores.recordStoreLock`](stores.md#recordstorelock), [`stores.recordStorePlan`](stores.md#recordstoreplan)
+- **Called by:** —
+- **See:** `readPlanChangePreview` — the same arithmetic, shown first.

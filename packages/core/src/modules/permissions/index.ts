@@ -9,6 +9,7 @@ export {
   AccessError,
   applyContactLimit,
   assignStoreRole,
+  countStoreStaff,
   checkRoleGrantable,
   isCustomerContactHidden,
   maskCustomerContact,

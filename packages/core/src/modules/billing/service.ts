@@ -65,7 +65,7 @@ const CARD_COLUMNS = {
  * @returns What the work returns.
  * @throws BillingError `NOT_FOUND` (no store, or still in setup), `FORBIDDEN`, `ARCHIVED`.
  */
-async function runInBillingScope<T>(
+export async function runInBillingScope<T>(
   client: DatabaseClient,
   userId: string,
   storeId: string,

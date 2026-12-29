@@ -103,6 +103,8 @@ export const storeSubscriptions = pgTable(
     cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
     /** Pause: from the period's end the store pays the pause plan, closed. */
     pauseAtPeriodEnd: boolean('pause_at_period_end').notNull().default(false),
+    /** What a downgrade left unused, taken off the next invoices (screen 92). */
+    creditCents: integer('credit_cents').notNull().default(0),
     /** The card to charge; the account's default when null. */
     paymentMethodId: uuid('payment_method_id').references(() => billingPaymentMethods.id, {
       onDelete: 'set null',

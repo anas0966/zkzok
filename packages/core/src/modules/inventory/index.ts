@@ -49,6 +49,7 @@ export {
   findLocation,
   findStoreInventorySettings,
   linkStoreLocation,
+  countStoreLocations,
   listLocations,
   listStoreLocations,
   readStockLocationAddress,

@@ -265,7 +265,8 @@ const TRACKING_TOKEN = /^[\w-]{43}$/u;
  * @param cartToken - The cart's token.
  * @param choice - Language and market.
  * @returns The facts.
- * @throws OrderError `NOT_FOUND` for a store that is not public.
+ * @throws OrderError `NOT_FOUND` for a store that is not public, `STORE_CLOSED` for one closed
+ *   for its subscription (P5-12).
  */
 async function readCheckoutFacts(
   deps: OrderDependencies,
@@ -279,6 +280,8 @@ async function readCheckoutFacts(
     shown: await readPublicStore(tx),
   }));
   if (!store.account || !store.shown) throw new OrderError('NOT_FOUND');
+  // A store closed for its subscription takes no order (P5-12).
+  if (store.shown.closed) throw new OrderError('STORE_CLOSED');
   const [cart, settings, payment, zones, taxes, cardReady] = await Promise.all([
     readCart(deps, storeId, cartToken, choice),
     readShopperCheckoutSettings(deps.database, storeId),

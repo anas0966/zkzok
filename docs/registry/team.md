@@ -2,7 +2,7 @@
 
 # Module `team`
 
-16 functions · calls into: accounts, db, i18n, identity, mail, permissions, stores
+16 functions · calls into: accounts, core, db, i18n, identity, mail, permissions, stores
 
 ### `acceptInvitation`
 
@@ -12,7 +12,7 @@ Accepts an invitation as the signed-in person: joins the account and takes the o
 acceptInvitation(client: DatabaseClient, viewer: SignedInUser, token: string): Promise<AcceptedInvitation>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:756`
+- **File:** `packages/core/src/modules/team/service.ts:800`
 - **Param `client`:** The database client.
 - **Param `viewer`:** The signed-in person; their address must be the invited one.
 - **Param `token`:** The token from the link.
@@ -30,7 +30,7 @@ Describes an invitation to whoever holds its link (screen 55), without signing i
 describeInvitation(client: DatabaseClient, token: string): Promise<InvitationPreview>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:699`
+- **File:** `packages/core/src/modules/team/service.ts:743`
 - **Param `client`:** The database client.
 - **Param `token`:** The token from the link.
 - **Returns:** The account, inviter, address and the stores with their roles.
@@ -47,7 +47,7 @@ Invites someone to the account with a role in each chosen store, replacing any p
 inviteTeamMember(client: DatabaseClient, mail: TeamMailContext, inviter: SignedInUser, accountId: string, input: InviteInput): Promise<TeamInvitation>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:324`
+- **File:** `packages/core/src/modules/team/service.ts:360`
 - **Param `client`:** The database client.
 - **Param `mail`:** Mailer and admin origin.
 - **Param `inviter`:** The signed-in person inviting (settings: edit in every chosen store).
@@ -55,7 +55,7 @@ inviteTeamMember(client: DatabaseClient, mail: TeamMailContext, inviter: SignedI
 - **Param `input`:** Address, name, stores and roles, two-factor condition, expiry.
 - **Returns:** The invitation.
 - **Throws:** TeamError `VALIDATION`, `NOT_FOUND`, `ALREADY_MEMBER`, `EMAIL_FAILED`; AccessError `FORBIDDEN` or `GRANT_EXCEEDS_OWN`.
-- **Calls:** [`accounts.findAccountMember`](accounts.md#findaccountmember), [`db.runInTenantContext`](db.md#runintenantcontext), [`identity.findUserIdByEmail`](identity.md#finduseridbyemail)
+- **Calls:** [`accounts.findAccountMember`](accounts.md#findaccountmember), [`core.hasRoomInPlan`](core.md#hasroominplan), [`core.readStorePlanLimits`](core.md#readstoreplanlimits), [`db.runInTenantContext`](db.md#runintenantcontext), [`identity.findUserIdByEmail`](identity.md#finduseridbyemail), [`permissions.countStoreStaff`](permissions.md#countstorestaff)
 - **Called by:** —
 - **See:** `acceptInvitation` — the other end.
 
@@ -67,7 +67,7 @@ Tells whether the person's invitation asked for two-factor and it is still off, 
 isTwoFactorSetupRequired(client: DatabaseClient, userId: string, accountId: string): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:1047`
+- **File:** `packages/core/src/modules/team/service.ts:1091`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `accountId`:** One of their accounts.
@@ -84,7 +84,7 @@ Lists an account's invitations still waiting for an answer (expired ones include
 listPendingInvitations(client: DatabaseClient, userId: string, accountId: string): Promise<TeamInvitation[]>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:408`
+- **File:** `packages/core/src/modules/team/service.ts:452`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (settings: view).
 - **Param `accountId`:** The account.
@@ -118,7 +118,7 @@ Lists the account's team (screen 09): owners first, then members by when they jo
 listTeamMembers(client: DatabaseClient, userId: string, accountId: string): Promise<TeamMember[]>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:855`
+- **File:** `packages/core/src/modules/team/service.ts:899`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (settings: view).
 - **Param `accountId`:** The account.
@@ -135,7 +135,7 @@ Resolves an invitation link to the address it was sent to (identity's `/invitati
 readInvitedEmail(client: DatabaseClient, token: string): Promise<string | null>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:621`
+- **File:** `packages/core/src/modules/team/service.ts:665`
 - **Param `client`:** The database client.
 - **Param `token`:** The token from the link.
 - **Returns:** The address, or `null` when the link is no longer usable.
@@ -164,7 +164,7 @@ Removes a member from the account: their store roles and membership go at once, 
 removeTeamMember(client: DatabaseClient, userId: string, accountId: string, memberUserId: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:1016`
+- **File:** `packages/core/src/modules/team/service.ts:1060`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who removes them (settings: edit in every store the member holds a role in).
 - **Param `accountId`:** The account.
@@ -199,7 +199,7 @@ Sends an invitation again with a new link and a fresh expiry (the same length as
 resendInvitation(client: DatabaseClient, mail: TeamMailContext, inviter: SignedInUser, invitationId: string): Promise<TeamInvitation>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:491`
+- **File:** `packages/core/src/modules/team/service.ts:535`
 - **Param `client`:** The database client.
 - **Param `mail`:** Mailer and admin origin.
 - **Param `inviter`:** Who resends it (settings: edit, and may still grant every role in it).
@@ -217,7 +217,7 @@ Looks up the names behind store and role ids of an account, in the account's con
 resolveStoreRoles(client: DatabaseClient, accountId: string, stores: readonly StoreRole[]): Promise<ResolvedStoreRole[]>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:666`
+- **File:** `packages/core/src/modules/team/service.ts:710`
 - **Param `client`:** The database client.
 - **Param `accountId`:** The account.
 - **Param `stores`:** Store and role ids.
@@ -234,7 +234,7 @@ Cancels a pending invitation; its link stops working.
 revokeInvitation(client: DatabaseClient, userId: string, invitationId: string): Promise<TeamInvitation>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:558`
+- **File:** `packages/core/src/modules/team/service.ts:602`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who cancels it (settings: edit).
 - **Param `invitationId`:** The invitation.
@@ -251,7 +251,7 @@ Makes another member the owner (screen 09b). The previous owner becomes a member
 transferAccountOwnership(client: DatabaseClient, userId: string, accountId: string, input: TransferInput): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:1081`
+- **File:** `packages/core/src/modules/team/service.ts:1125`
 - **Param `client`:** The database client.
 - **Param `userId`:** The current owner.
 - **Param `accountId`:** The account.
@@ -269,7 +269,7 @@ Changes a member's roles in the stores the person manages (screen 09 "Edit acces
 updateTeamMember(client: DatabaseClient, userId: string, accountId: string, memberUserId: string, stores: readonly StoreRole[]): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/team/service.ts:985`
+- **File:** `packages/core/src/modules/team/service.ts:1029`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (settings: edit in the stores touched, every grant).
 - **Param `accountId`:** The account.

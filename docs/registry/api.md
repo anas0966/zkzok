@@ -377,7 +377,7 @@ Registers the checkout's routes under `/checkout/v1`: read the cart, add a line,
 registerCheckoutRoutes(app: FastifyInstance, { token, cart, orders, account, consumeRateLimit, payments }: CheckoutRoutesDependencies): void
 ```
 
-- **File:** `apps/api/src/checkout-routes.ts:335`
+- **File:** `apps/api/src/checkout-routes.ts:336`
 - **Param `app`:** The Fastify server.
 - **Param `dependencies`:** The token, the cart's and orders' services and the limiter.
 - **Returns:** Nothing; the routes are registered in their own scope.

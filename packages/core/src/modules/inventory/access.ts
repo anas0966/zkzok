@@ -23,7 +23,13 @@ import type {
 
 /** Why an inventory request was refused; GraphQL passes `code` and `field` to the admin. */
 export type InventoryErrorCode =
-  'VALIDATION' | 'NOT_FOUND' | 'FORBIDDEN' | 'ARCHIVED' | 'INSUFFICIENT_STOCK' | 'INVALID_STATE';
+  | 'VALIDATION'
+  | 'NOT_FOUND'
+  | 'FORBIDDEN'
+  | 'ARCHIVED'
+  | 'INSUFFICIENT_STOCK'
+  | 'INVALID_STATE'
+  | 'PLAN_LIMIT';
 
 /** A refused inventory request. */
 export class InventoryError extends ServiceError<InventoryErrorCode> {}

@@ -2,7 +2,7 @@
 
 # Module `inventory`
 
-47 functions · calls into: audit, catalog, core, db, permissions, stores
+48 functions · calls into: audit, catalog, core, db, permissions, stores
 
 ### `applyIncomingChange`
 
@@ -171,7 +171,7 @@ Tells whether a store is within a person's reach.
 canReachStore(reach: StoreAreaReach, storeId: string): boolean
 ```
 
-- **File:** `packages/core/src/modules/inventory/access.ts:80`
+- **File:** `packages/core/src/modules/inventory/access.ts:86`
 - **Param `reach`:** Their reach.
 - **Param `storeId`:** The store.
 - **Returns:** True for an owner, or a store their role covers.
@@ -193,6 +193,21 @@ connectInventoryToCatalog(): void
 - **See:** `registerProductStockSource` — the catalog side.
 - **See:** `buildVariantStockSum` — the sum.
 
+### `countStoreLocations`
+
+Counts the locations linked to a store: what its plan's location limit counts (P5-12).
+
+```ts
+countStoreLocations(tx: TenantTransaction, storeId: string): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/inventory/locations.ts:355`
+- **Param `tx`:** The account's transaction.
+- **Param `storeId`:** The store.
+- **Returns:** How many.
+- **Calls:** —
+- **Called by:** —
+
 ### `createLocation`
 
 Adds a shared location to the account (screen 11, "Add warehouse").
@@ -201,7 +216,7 @@ Adds a shared location to the account (screen 11, "Add warehouse").
 createLocation(client: DatabaseClient, userId: string, accountId: string, input: LocationInput): Promise<LocationSummary>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:208`
+- **File:** `packages/core/src/modules/inventory/locations.ts:209`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who adds it (needs warehouses: edit).
 - **Param `accountId`:** The account.
@@ -220,7 +235,7 @@ Adds a location of the store's own (screen 44, "Add location"), linked to it.
 createStoreLocation(client: DatabaseClient, userId: string, storeId: string, input: LocationInput): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:445`
+- **File:** `packages/core/src/modules/inventory/locations.ts:466`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who adds it (needs settings: edit in the store).
 - **Param `storeId`:** The store.
@@ -259,7 +274,7 @@ Reads one location with its linked stores (screen 87).
 findLocation(client: DatabaseClient, userId: string, accountId: string, locationId: string): Promise<LocationSummary>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:185`
+- **File:** `packages/core/src/modules/inventory/locations.ts:186`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs warehouses: view).
 - **Param `accountId`:** The account.
@@ -277,7 +292,7 @@ Reads a store's inventory settings (screen 44), with defaults before the first s
 findStoreInventorySettings(client: DatabaseClient, userId: string, storeId: string): Promise<Pick<StoreInventorySettings, 'fulfilmentRule' | 'protectOtherStores'>>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:595`
+- **File:** `packages/core/src/modules/inventory/locations.ts:616`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs settings: view in the store).
 - **Param `storeId`:** The store.
@@ -312,7 +327,7 @@ Links one of the account's shared locations to a store (screen 44, "Link shared 
 linkStoreLocation(client: DatabaseClient, userId: string, storeId: string, locationId: string): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:419`
+- **File:** `packages/core/src/modules/inventory/locations.ts:440`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who links it (needs settings: edit in the store).
 - **Param `storeId`:** The store.
@@ -352,7 +367,7 @@ Lists the account's locations with their totals (screen 11).
 listLocations(client: DatabaseClient, userId: string, accountId: string): Promise<LocationSummary[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:166`
+- **File:** `packages/core/src/modules/inventory/locations.ts:167`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs warehouses: view in at least one store).
 - **Param `accountId`:** The account.
@@ -406,7 +421,7 @@ The store's linked locations that are not archived, for its quantities.
 listStockLocationIds(tx: TenantTransaction, storeId: string, locationIds: readonly string[]): Promise<Set<string>>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:647`
+- **File:** `packages/core/src/modules/inventory/locations.ts:668`
 - **Param `tx`:** The account's or store's transaction.
 - **Param `storeId`:** The store.
 - **Param `locationIds`:** Locations to check.
@@ -422,7 +437,7 @@ Lists a store's locations in priority order (screen 44).
 listStoreLocations(client: DatabaseClient, userId: string, storeId: string): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:338`
+- **File:** `packages/core/src/modules/inventory/locations.ts:339`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (needs settings: view in the store).
 - **Param `storeId`:** The store.
@@ -530,7 +545,7 @@ Validates input, naming the field at fault.
 parseInventoryInput(schema: S, input: unknown): z.output<S>
 ```
 
-- **File:** `packages/core/src/modules/inventory/access.ts:46`
+- **File:** `packages/core/src/modules/inventory/access.ts:52`
 - **Param `schema`:** The expected shape.
 - **Param `input`:** What the client sent.
 - **Returns:** The parsed value.
@@ -546,7 +561,7 @@ Reads a store location's address, for a label bought from a carrier (P5-08). No 
 readStockLocationAddress(tx: TenantTransaction, storeId: string, locationId: string): Promise<StockLocationAddress | null>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:685`
+- **File:** `packages/core/src/modules/inventory/locations.ts:706`
 - **Param `tx`:** The store's transaction.
 - **Param `storeId`:** The store.
 - **Param `locationId`:** The location.
@@ -563,7 +578,7 @@ Reads a store's locations in priority order (screen 44).
 readStoreLocations(tx: TenantTransaction, storeId: string): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:300`
+- **File:** `packages/core/src/modules/inventory/locations.ts:301`
 - **Param `tx`:** The store's transaction.
 - **Param `storeId`:** The store.
 - **Returns:** Its linked locations.
@@ -597,7 +612,7 @@ Reads, for each of the store's locations still in use (priority order), the unit
 readVariantsOnHandByLocation(tx: TenantTransaction, storeId: string, variantIds: readonly string[]): Promise<LocationOnHand[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:728`
+- **File:** `packages/core/src/modules/inventory/locations.ts:749`
 - **Param `tx`:** The store's transaction.
 - **Param `storeId`:** The store.
 - **Param `variantIds`:** The variants.
@@ -645,7 +660,7 @@ Unlinks a location from a store. Refused while the store holds stock there, so n
 removeStoreLocation(client: DatabaseClient, userId: string, storeId: string, locationId: string): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:546`
+- **File:** `packages/core/src/modules/inventory/locations.ts:567`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who unlinks it (needs settings: edit in the store).
 - **Param `storeId`:** The store.
@@ -663,7 +678,7 @@ Reads one location the person can see, or refuses.
 requireLocationSummary(tx: TenantTransaction, reach: StoreAreaReach, locationId: string): Promise<LocationSummary>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:145`
+- **File:** `packages/core/src/modules/inventory/locations.ts:146`
 - **Param `tx`:** The account's transaction.
 - **Param `reach`:** The stores the person reaches.
 - **Param `locationId`:** The location.
@@ -680,7 +695,7 @@ Checks the person may work in one area of a store, for its inventory.
 requireStoreInventoryAccess(client: DatabaseClient, userId: string, storeId: string, area: 'settings' | 'products', required: 'view' | 'edit'): Promise<StoreAreaScope>
 ```
 
-- **File:** `packages/core/src/modules/inventory/access.ts:95`
+- **File:** `packages/core/src/modules/inventory/access.ts:101`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -699,7 +714,7 @@ Checks the person reaches shared warehouses in an account, and in which stores.
 requireWarehouseReach(client: DatabaseClient, userId: string, accountId: string, required: 'view' | 'edit'): Promise<StoreAreaReach>
 ```
 
-- **File:** `packages/core/src/modules/inventory/access.ts:62`
+- **File:** `packages/core/src/modules/inventory/access.ts:68`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `accountId`:** The account.
@@ -735,7 +750,7 @@ Saves a store's inventory settings (screen 44).
 saveStoreInventorySettings(client: DatabaseClient, userId: string, storeId: string, input: StoreInventorySettingsInput): Promise<StoreInventorySettings>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:617`
+- **File:** `packages/core/src/modules/inventory/locations.ts:638`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves them (needs settings: edit in the store).
 - **Param `storeId`:** The store.
@@ -771,7 +786,7 @@ Archives a location (it stops taking stock) or brings it back. One holding stock
 setLocationArchived(client: DatabaseClient, userId: string, accountId: string, locationId: string, archived: boolean): Promise<LocationSummary>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:268`
+- **File:** `packages/core/src/modules/inventory/locations.ts:269`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes it (needs warehouses: edit).
 - **Param `accountId`:** The account.
@@ -790,7 +805,7 @@ Orders a store's locations: the first fulfils its online orders first (screen 44
 sortStoreLocations(client: DatabaseClient, userId: string, storeId: string, locationIds: readonly string[]): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:507`
+- **File:** `packages/core/src/modules/inventory/locations.ts:528`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who orders them (needs settings: edit in the store).
 - **Param `storeId`:** The store.
@@ -808,7 +823,7 @@ Saves a location's details (screen 87, "Edit").
 updateLocation(client: DatabaseClient, userId: string, accountId: string, locationId: string, input: LocationInput): Promise<LocationSummary>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:237`
+- **File:** `packages/core/src/modules/inventory/locations.ts:238`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves it (needs warehouses: edit).
 - **Param `accountId`:** The account.
@@ -827,7 +842,7 @@ Changes a store's settings for one of its locations: online orders, pickup, enab
 updateStoreLocation(client: DatabaseClient, userId: string, storeId: string, locationId: string, input: LocationLinkInput): Promise<StoreLocation[]>
 ```
 
-- **File:** `packages/core/src/modules/inventory/locations.ts:475`
+- **File:** `packages/core/src/modules/inventory/locations.ts:496`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who changes them (needs settings: edit in the store).
 - **Param `storeId`:** The store.

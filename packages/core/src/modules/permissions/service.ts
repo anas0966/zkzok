@@ -15,9 +15,10 @@ import {
 } from '../accounts/index.ts';
 import { listUserProfiles } from '../identity/index.ts';
 import { findUserStore, findUserStoreAccount, type Store } from '../stores/index.ts';
-import { runInTenantContext, type DatabaseClient } from '@zkzok/db';
+import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
+import { hasRoomInPlan, readStorePlanLimits } from '../../plan-limits.ts';
 import { ServiceError, isUniqueViolation, parseServiceInput } from '../../errors.ts';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   ACCESS_LEVELS,
@@ -57,7 +58,13 @@ export interface EffectiveAccess {
 
 /** Why a permissions request was refused. */
 export type AccessErrorCode =
-  'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION' | 'NAME_TAKEN' | 'ROLE_IN_USE' | 'GRANT_EXCEEDS_OWN';
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'VALIDATION'
+  | 'NAME_TAKEN'
+  | 'ROLE_IN_USE'
+  | 'GRANT_EXCEEDS_OWN'
+  | 'PLAN_LIMIT';
 
 /** A refused permissions request; GraphQL passes `code` and `field` to the admin. */
 export class AccessError extends ServiceError<AccessErrorCode> {}
@@ -618,6 +625,7 @@ export interface MemberStoreRoles {
  * @param client - The database client.
  * @param change - Account, actor, member, the stores decided and the roles to hold.
  * @returns Resolves once saved.
+ * @throws AccessError `PLAN_LIMIT` (`storeId`) when a store's plan has no staff seat left.
  * @see checkRoleGrantable - the checks callers make first.
  */
 export async function replaceMemberStoreRoles(
@@ -638,7 +646,22 @@ export async function replaceMemberStoreRoles(
           ),
         );
     }
+    const held = new Set(
+      (
+        await tx
+          .select({ storeId: storeRoleAssignments.storeId })
+          .from(storeRoleAssignments)
+          .where(eq(storeRoleAssignments.userId, memberUserId))
+      ).map((row) => row.storeId),
+    );
     for (const { storeId, roleId } of assignments) {
+      // A new person in a store takes one of its plan's staff seats (P5-12).
+      if (!held.has(storeId)) {
+        const limits = await readStorePlanLimits(tx, storeId);
+        if (!hasRoomInPlan(limits.staffSeats, await countStoreStaff(tx, storeId))) {
+          throw new AccessError('PLAN_LIMIT', 'storeId');
+        }
+      }
       await tx
         .insert(storeRoleAssignments)
         .values({ accountId, storeId, userId: memberUserId, roleId })
@@ -648,6 +671,22 @@ export async function replaceMemberStoreRoles(
         });
     }
   });
+}
+
+/**
+ * Counts the people with a role in a store: its staff seats in use (the account's owner holds
+ * none; P5-12).
+ *
+ * @param tx - The account's transaction.
+ * @param storeId - The store.
+ * @returns How many hold a role there.
+ */
+export async function countStoreStaff(tx: TenantTransaction, storeId: string): Promise<number> {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(storeRoleAssignments)
+    .where(eq(storeRoleAssignments.storeId, storeId));
+  return row?.total ?? 0;
 }
 
 /**

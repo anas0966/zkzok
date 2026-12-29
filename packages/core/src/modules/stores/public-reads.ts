@@ -40,6 +40,11 @@ export interface PublicStore {
   readonly defaultCurrency: StoreCurrency;
   /** Its markets, the primary one first. */
   readonly markets: readonly PublicStoreMarket[];
+  /**
+   * Closed for its subscription (P5-12): the storefront shows "back soon" instead of its
+   * pages, and checkout takes no order.
+   */
+  readonly closed: boolean;
 }
 
 /**
@@ -62,6 +67,7 @@ export async function readPublicStore(tx: TenantTransaction): Promise<PublicStor
     defaultLanguage: store.defaultLanguage,
     defaultCurrency: store.defaultCurrency,
     markets: countries.map((country) => ({ country, currency: MARKET_COUNTRIES[country] })),
+    closed: store.lockReason !== null,
   };
 }
 

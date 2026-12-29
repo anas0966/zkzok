@@ -43,3 +43,10 @@ export {
   type BillingCard,
   type StoreBilling,
 } from './service.ts';
+export {
+  updateStorePlan,
+  readPlanChangePreview,
+  scheduleSubscriptionEnd,
+  type PlanChangeInput,
+  type PlanChangePreview,
+} from './changes.ts';

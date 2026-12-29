@@ -15,7 +15,8 @@ export type BillingErrorCode =
   | 'ARCHIVED'
   | 'NO_PAYMENT_METHOD'
   | 'PLAN_LIMIT'
-  | 'NOT_ALLOWED';
+  | 'NOT_ALLOWED'
+  | 'PAYMENT_FAILED';
 
 /** A refused billing request. */
 export class BillingError extends ServiceError<BillingErrorCode> {}
@@ -197,23 +198,6 @@ export function listPlanExcess(
   return (['staffSeats', 'locations'] as const)
     .map((limit) => ({ limit, excess: countExcess(limit) }))
     .filter((row) => row.excess > 0);
-}
-
-/**
- * Tells whether a store may add one more of something a plan limits.
- *
- * @param plan - The store's plan.
- * @param limit - Staff seats or locations.
- * @param used - How many it has now.
- * @returns True when one more fits.
- */
-export function canAddWithinPlan(
-  plan: BillingPlan,
-  limit: 'staffSeats' | 'locations',
-  used: number,
-): boolean {
-  const allowed = plan[limit];
-  return allowed === null || used < allowed;
 }
 
 /**

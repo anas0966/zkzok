@@ -24,6 +24,8 @@ export type OrderErrorCode =
   | 'TOO_SOON'
   | 'LIMIT_REACHED'
   | 'SEND_FAILED'
+  /** Closed for its subscription: checkout takes no order (P5-12). */
+  | 'STORE_CLOSED'
   /** Before verification, the store took its 50 orders this month (P5-03). */
   | 'ORDER_LIMIT_REACHED'
   /** The carrier refused the label or could not be reached; nothing shipped (P5-08). */

@@ -6,8 +6,13 @@
  * @module team
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { runInTenantContext, runInTransaction, type DatabaseClient } from '@zkzok/db';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import {
+  runInTenantContext,
+  runInTransaction,
+  type DatabaseClient,
+  type TenantTransaction,
+} from '@zkzok/db';
+import { and, asc, count, eq, gt, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { ServiceError, parseServiceInput } from '../../errors.ts';
 import {
@@ -24,6 +29,7 @@ import type { Mailer } from '../mail/index.ts';
 import {
   PERMISSION_AREAS,
   checkRoleGrantable,
+  countStoreStaff,
   filterVisibleStoreIds,
   findTemplateRoleId,
   hasAccess,
@@ -43,6 +49,7 @@ import {
   type StoreRole,
 } from '../permissions/index.ts';
 import { listAccountStoreNames } from '../stores/index.ts';
+import { hasRoomInPlan, readStorePlanLimits } from '../../plan-limits.ts';
 import { renderTeamEmail } from './emails.ts';
 import { teamInvitationStores, teamInvitations } from './schema.ts';
 
@@ -67,7 +74,8 @@ export type TeamErrorCode =
   | 'SELF'
   | 'TWO_FACTOR_REQUIRED'
   | 'CONFIRMATION_MISMATCH'
-  | 'EMAIL_FAILED';
+  | 'EMAIL_FAILED'
+  | 'PLAN_LIMIT';
 
 /** A refused team request; GraphQL passes `code` and `field` to the admin. */
 export class TeamError extends ServiceError<TeamErrorCode> {}
@@ -308,6 +316,34 @@ async function listInvitationStores(
 }
 
 /**
+ * Counts the invitations still open for a store: each will take a staff seat when accepted.
+ *
+ * @param tx - The account's transaction.
+ * @param storeId - The store.
+ * @param now - The current time (an expired invitation counts no more).
+ * @returns How many.
+ */
+async function countPendingStoreInvitations(
+  tx: TenantTransaction,
+  storeId: string,
+  now: Date,
+): Promise<number> {
+  const [row] = await tx
+    .select({ total: count() })
+    .from(teamInvitationStores)
+    .innerJoin(teamInvitations, eq(teamInvitations.id, teamInvitationStores.invitationId))
+    .where(
+      and(
+        eq(teamInvitationStores.storeId, storeId),
+        isNull(teamInvitations.acceptedAt),
+        isNull(teamInvitations.revokedAt),
+        gt(teamInvitations.expiresAt, now),
+      ),
+    );
+  return row?.total ?? 0;
+}
+
+/**
  * Invites someone to the account with a role in each chosen store, replacing any pending
  * invitation to the same address, and emails them the link.
  *
@@ -366,6 +402,14 @@ export async function inviteTeamMember(
         })
         .returning();
       if (!row) throw new Error('The invitation was not saved.');
+      // Each store's plan must have a staff seat for the person invited (P5-12).
+      for (const store of parsed.stores) {
+        const limits = await readStorePlanLimits(tx, store.storeId);
+        const used =
+          (await countStoreStaff(tx, store.storeId)) +
+          (await countPendingStoreInvitations(tx, store.storeId, now));
+        if (!hasRoomInPlan(limits.staffSeats, used)) throw new TeamError('PLAN_LIMIT', 'stores');
+      }
       await tx
         .insert(teamInvitationStores)
         .values(parsed.stores.map((store) => ({ invitationId: row.id, accountId, ...store })));

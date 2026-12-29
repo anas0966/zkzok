@@ -2,7 +2,7 @@
 
 # Module `core`
 
-29 functions · calls into: accounts, apps, cart, catalog, checkout, config, customers, db, domains, imports, inventory, jobs, media, messages, online-store, orders, payments, permissions, search, shipping, stores, team, verification
+31 functions · calls into: accounts, apps, cart, catalog, checkout, config, customers, db, domains, imports, inventory, jobs, media, messages, online-store, orders, payments, permissions, search, shipping, stores, team, verification
 
 ### `createAliasLimitRule`
 
@@ -178,6 +178,21 @@ enableTestCardPayments(payments: PaymentDependencies, owner: string, storeId: st
 - **See:** `markTestStoreVerified` — the verification.
 - **See:** `connectApp` — the connection.
 
+### `hasRoomInPlan`
+
+Tells whether a store may have one more of what a plan limits.
+
+```ts
+hasRoomInPlan(limit: number | null, used: number): boolean
+```
+
+- **File:** `packages/core/src/plan-limits.ts:45`
+- **Param `limit`:** The plan's limit (`null` is unlimited).
+- **Param `used`:** How many it has now.
+- **Returns:** True when one more fits.
+- **Calls:** —
+- **Called by:** [`permissions.replaceMemberStoreRoles`](permissions.md#replacememberstoreroles), [`team.inviteTeamMember`](team.md#inviteteammember)
+
 ### `isUniqueViolation`
 
 Tells whether a database error is a unique-key violation (PostgreSQL 23505), optionally of one constraint or index.
@@ -273,6 +288,21 @@ readFieldCipherConfig(environment: Readonly<Record<string, string | undefined>>)
 - **Throws:** ConfigError when the key is missing, not 32 bytes, or the development one in production.
 - **Calls:** [`config.loadConfig`](config.md#loadconfig), [`core.createLocalFieldCipher`](core.md#createlocalfieldcipher)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`core.createTestPaymentDependencies`](core.md#createtestpaymentdependencies), [`worker.startJobWorker`](worker.md#startjobworker)
+
+### `readStorePlanLimits`
+
+Reads a store's plan limits, and holds the store's usage lock until the transaction ends, so two additions at once are counted one after the other.
+
+```ts
+readStorePlanLimits(tx: TenantTransaction, storeId: string): Promise<StorePlanLimits>
+```
+
+- **File:** `packages/core/src/plan-limits.ts:25`
+- **Param `tx`:** The caller's transaction.
+- **Param `storeId`:** The store.
+- **Returns:** Its limits.
+- **Calls:** —
+- **Called by:** [`permissions.replaceMemberStoreRoles`](permissions.md#replacememberstoreroles), [`team.inviteTeamMember`](team.md#inviteteammember)
 
 ### `removeExpiredUpload`
 

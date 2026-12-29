@@ -353,7 +353,7 @@ Reads the public store's settings.
 readPublicStore(tx: TenantTransaction): Promise<PublicStore | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/public-reads.ts:51`
+- **File:** `packages/core/src/modules/stores/public-reads.ts:56`
 - **Param `tx`:** A public store transaction.
 - **Returns:** The settings, or null when the store is not public (archived, or still in setup).
 - **Calls:** —
@@ -367,7 +367,7 @@ Reads, in the public context, the account and currency of the store being read: 
 readPublicStoreAccount(tx: TenantTransaction): Promise<{ readonly accountId: string; readonly defaultCurrency: StoreCurrency } | null>
 ```
 
-- **File:** `packages/core/src/modules/stores/public-reads.ts:77`
+- **File:** `packages/core/src/modules/stores/public-reads.ts:83`
 - **Param `tx`:** A public store transaction.
 - **Returns:** The account and the store's currency, or `null` when the store is not public.
 - **Calls:** —
@@ -452,7 +452,7 @@ recordStoreLock(tx: TenantTransaction, storeId: string, reason: StoreLockReason 
 - **Param `reason`:** Why it closes, or null to open it.
 - **Param `now`:** The current time.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`billing.updateStorePlan`](billing.md#updatestoreplan)
 
 ### `recordStorePlan`
 
@@ -468,7 +468,7 @@ recordStorePlan(tx: TenantTransaction, storeId: string, plan: NonNullable<Store[
 - **Param `plan`:** The plan.
 - **Param `interval`:** Monthly or yearly.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`billing.updateStorePlan`](billing.md#updatestoreplan)
 
 ### `registerStoreGraphql`
 

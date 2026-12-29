@@ -334,6 +334,46 @@ async function closeStore(
 }
 
 /**
+ * Issues the invoice of a period that starts on a date: the plan's price, less any credit a
+ * downgrade left (taken off the subscription as it is used).
+ *
+ * @param tx - The account's transaction.
+ * @param subscription - The subscription.
+ * @param start - The period's start.
+ * @param now - The current time.
+ * @returns The invoice.
+ * @see createInvoice - the invoice and its lines.
+ */
+async function createPeriodInvoice(
+  tx: TenantTransaction,
+  subscription: StoreSubscription,
+  start: Date,
+  now: Date,
+): Promise<BillingInvoice> {
+  const credit = Math.min(subscription.creditCents, subscription.priceCents);
+  if (credit > 0) {
+    await tx
+      .update(storeSubscriptions)
+      .set({ creditCents: subscription.creditCents - credit })
+      .where(eq(storeSubscriptions.storeId, subscription.storeId));
+  }
+  return createInvoice(
+    tx,
+    subscription,
+    { start, end: calculatePeriodEnd(start, subscription.period) },
+    [
+      {
+        kind: 'plan',
+        details: { plan: subscription.planId, period: subscription.period },
+        amountCents: subscription.priceCents,
+      },
+      ...(credit > 0 ? [{ kind: 'credit' as const, details: {}, amountCents: -credit }] : []),
+    ],
+    now,
+  );
+}
+
+/**
  * Bills the period that starts now (or at the trial's or period's end) and charges it: paid,
  * the period starts; refused, the subscription is past due and the dunning schedule starts.
  *
@@ -352,20 +392,7 @@ async function startBilledPeriod(
   now: Date,
   notify: BillingNotifier,
 ): Promise<void> {
-  const end = calculatePeriodEnd(start, subscription.period);
-  const invoice = await createInvoice(
-    tx,
-    subscription,
-    { start, end },
-    [
-      {
-        kind: 'plan',
-        details: { plan: subscription.planId, period: subscription.period },
-        amountCents: subscription.priceCents,
-      },
-    ],
-    now,
-  );
+  const invoice = await createPeriodInvoice(tx, subscription, start, now);
   const charge = await runInvoiceCharge(tx, gateway, invoice, subscription, now);
   if (charge?.status === 'succeeded') {
     await startPaidPeriod(tx, subscription, invoice, now);
@@ -490,6 +517,10 @@ export async function runSubscriptionStep(
   if (!subscription) return 'none';
   const isEnded = (at: Date | null) => at !== null && at.getTime() <= now.getTime();
   if (subscription.status === 'trial' && isEnded(subscription.trialEndsAt)) {
+    if (subscription.cancelAtPeriodEnd) {
+      await closeStore(tx, subscription, 'cancelled', 'cancelled', now);
+      return 'cancelled';
+    }
     const card = await findChargeableCard(tx, subscription);
     if (!card) {
       await closeStore(tx, subscription, 'locked', 'trialEnded', now);
@@ -579,20 +610,7 @@ export async function runSubscriptionPayment(
     .update(storeSubscriptions)
     .set({ cancelAtPeriodEnd: false, updatedAt: now })
     .where(eq(storeSubscriptions.storeId, storeId));
-  const end = calculatePeriodEnd(now, subscription.period);
-  const invoice = await createInvoice(
-    tx,
-    reopened,
-    { start: now, end },
-    [
-      {
-        kind: 'plan',
-        details: { plan: subscription.planId, period: subscription.period },
-        amountCents: subscription.priceCents,
-      },
-    ],
-    now,
-  );
+  const invoice = await createPeriodInvoice(tx, reopened, now, now);
   const charge = await runInvoiceCharge(tx, gateway, invoice, reopened, now);
   if (charge?.status === 'succeeded') {
     await startPaidPeriod(tx, reopened, invoice, now);

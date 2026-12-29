@@ -6,13 +6,13 @@ import {
   addCalendarMonths,
   calculatePeriodEnd,
   calculateProration,
-  canAddWithinPlan,
   findDueDunningStep,
   formatInvoiceNumber,
   listPlanExcess,
   readPlanPrice,
   type BillingPlan,
 } from '../src/modules/billing/rules.ts';
+import { hasRoomInPlan } from '../src/plan-limits.ts';
 
 const PRO: BillingPlan = {
   id: 'pro',
@@ -117,9 +117,9 @@ describe('plan limits', () => {
   });
 
   it('lets one more in only while it fits', () => {
-    expect(canAddWithinPlan(BASIC, 'staffSeats', 0)).toBe(true);
-    expect(canAddWithinPlan(BASIC, 'staffSeats', 1)).toBe(false);
-    expect(canAddWithinPlan(ADVANCED, 'staffSeats', 10_000)).toBe(true);
+    expect(hasRoomInPlan(BASIC.staffSeats, 0)).toBe(true);
+    expect(hasRoomInPlan(BASIC.staffSeats, 1)).toBe(false);
+    expect(hasRoomInPlan(ADVANCED.staffSeats, 10_000)).toBe(true);
   });
 });
 
