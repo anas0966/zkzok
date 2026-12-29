@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '../src/components/button.tsx';
 import { Card, CardContent, CardFooter, CardHeader } from '../src/components/card.tsx';
-import { Dialog, DialogContent, DialogTrigger } from '../src/components/dialog.tsx';
+import {
+  CommandDialogContent,
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+} from '../src/components/dialog.tsx';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -106,6 +111,22 @@ describe('Dialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     await open();
     await userEvent.click(screen.getByRole('button', { name: 'إغلاق' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('frames the command palette: named but untitled on screen, no close button, Esc closes', async () => {
+    render(
+      <Dialog defaultOpen>
+        <CommandDialogContent title="Search the store">
+          <input aria-label="Search" />
+        </CommandDialogContent>
+      </Dialog>,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Search the store' });
+    expect(within(dialog).getByText('Search the store')).toHaveClass('sr-only');
+    expect(within(dialog).queryByRole('button')).toBeNull();
+    expect(dialog).toHaveClass('w-160', 'max-w-[calc(100vw-2rem)]');
+    await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

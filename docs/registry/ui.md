@@ -2,7 +2,7 @@
 
 # Module `ui`
 
-63 functions · calls into: —
+64 functions · calls into: —
 
 ### `Alert`
 
@@ -162,6 +162,21 @@ ChoiceLabel({ htmlFor, children }: ChoiceLabelProps): React.JSX.Element
 - **Returns:** The label.
 - **Calls:** —
 - **Called by:** —
+
+### `CommandDialogContent`
+
+The command palette's frame (Figma 82): 640px, near the top of the screen, over the same overlay, with no visible title or close button (Esc closes it); the caller lays out the search field, the results and the key hints inside.
+
+```ts
+CommandDialogContent({ title, className, children, ...props }: CommandDialogContentProps): React.JSX.Element
+```
+
+- **File:** `packages/ui/src/components/dialog.tsx:112`
+- **Param `props`:** The accessible name, the body and Radix content props.
+- **Returns:** The dialog in a portal.
+- **Calls:** [`ui.mergeClassNames`](ui.md#mergeclassnames)
+- **Called by:** —
+- **See:** `DialogContent` — the ordinary dialog.
 
 ### `Dialog`
 
@@ -391,7 +406,7 @@ mergeClassNames(...inputs: ClassValue[]): string
 - **Param `inputs`:** Class values in increasing priority.
 - **Returns:** One class string.
 - **Calls:** —
-- **Called by:** [`admin.CollectionRulesCard`](admin.md#collectionrulescard), [`admin.InventoryCard`](admin.md#inventorycard), [`admin.MediaCard`](admin.md#mediacard), [`admin.RichTextEditor`](admin.md#richtexteditor), [`admin.SegmentedChoice`](admin.md#segmentedchoice), [`admin.VariantsCard`](admin.md#variantscard), [`admin.VerificationDocumentRow`](admin.md#verificationdocumentrow), [`ui.Alert`](ui.md#alert), [`ui.Avatar`](ui.md#avatar), [`ui.Badge`](ui.md#badge), [`ui.Button`](ui.md#button), [`ui.Card`](ui.md#card), [`ui.CardContent`](ui.md#cardcontent), [`ui.CardFooter`](ui.md#cardfooter), [`ui.CardHeader`](ui.md#cardheader), [`ui.Checkbox`](ui.md#checkbox), [`ui.DialogContent`](ui.md#dialogcontent), [`ui.DropdownMenuContent`](ui.md#dropdownmenucontent), [`ui.DropdownMenuItem`](ui.md#dropdownmenuitem), [`ui.DropdownMenuSeparator`](ui.md#dropdownmenuseparator), [`ui.EmptyState`](ui.md#emptystate), [`ui.FormField`](ui.md#formfield), [`ui.Icon`](ui.md#icon), [`ui.IconButton`](ui.md#iconbutton), [`ui.Input`](ui.md#input), [`ui.Progress`](ui.md#progress), [`ui.Radio`](ui.md#radio), [`ui.RadioGroup`](ui.md#radiogroup), [`ui.SelectContent`](ui.md#selectcontent), [`ui.SelectItem`](ui.md#selectitem), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.SidebarItem`](ui.md#sidebaritem), [`ui.Skeleton`](ui.md#skeleton), [`ui.Switch`](ui.md#switch), [`ui.Table`](ui.md#table), [`ui.TableCell`](ui.md#tablecell), [`ui.TableHead`](ui.md#tablehead), [`ui.TableRow`](ui.md#tablerow), [`ui.TabsContent`](ui.md#tabscontent), [`ui.TabsList`](ui.md#tabslist), [`ui.TabsTrigger`](ui.md#tabstrigger), [`ui.Textarea`](ui.md#textarea), [`ui.Toast`](ui.md#toast), [`ui.Tooltip`](ui.md#tooltip)
+- **Called by:** [`admin.CollectionRulesCard`](admin.md#collectionrulescard), [`admin.InventoryCard`](admin.md#inventorycard), [`admin.MediaCard`](admin.md#mediacard), [`admin.RichTextEditor`](admin.md#richtexteditor), [`admin.SegmentedChoice`](admin.md#segmentedchoice), [`admin.VariantsCard`](admin.md#variantscard), [`admin.VerificationDocumentRow`](admin.md#verificationdocumentrow), [`ui.Alert`](ui.md#alert), [`ui.Avatar`](ui.md#avatar), [`ui.Badge`](ui.md#badge), [`ui.Button`](ui.md#button), [`ui.Card`](ui.md#card), [`ui.CardContent`](ui.md#cardcontent), [`ui.CardFooter`](ui.md#cardfooter), [`ui.CardHeader`](ui.md#cardheader), [`ui.Checkbox`](ui.md#checkbox), [`ui.CommandDialogContent`](ui.md#commanddialogcontent), [`ui.DialogContent`](ui.md#dialogcontent), [`ui.DropdownMenuContent`](ui.md#dropdownmenucontent), [`ui.DropdownMenuItem`](ui.md#dropdownmenuitem), [`ui.DropdownMenuSeparator`](ui.md#dropdownmenuseparator), [`ui.EmptyState`](ui.md#emptystate), [`ui.FormField`](ui.md#formfield), [`ui.Icon`](ui.md#icon), [`ui.IconButton`](ui.md#iconbutton), [`ui.Input`](ui.md#input), [`ui.Progress`](ui.md#progress), [`ui.Radio`](ui.md#radio), [`ui.RadioGroup`](ui.md#radiogroup), [`ui.SelectContent`](ui.md#selectcontent), [`ui.SelectItem`](ui.md#selectitem), [`ui.SelectTrigger`](ui.md#selecttrigger), [`ui.SidebarItem`](ui.md#sidebaritem), [`ui.Skeleton`](ui.md#skeleton), [`ui.Switch`](ui.md#switch), [`ui.Table`](ui.md#table), [`ui.TableCell`](ui.md#tablecell), [`ui.TableHead`](ui.md#tablehead), [`ui.TableRow`](ui.md#tablerow), [`ui.TabsContent`](ui.md#tabscontent), [`ui.TabsList`](ui.md#tabslist), [`ui.TabsTrigger`](ui.md#tabstrigger), [`ui.Textarea`](ui.md#textarea), [`ui.Toast`](ui.md#toast), [`ui.Tooltip`](ui.md#tooltip)
 
 ### `Progress`
 

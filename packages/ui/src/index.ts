@@ -63,8 +63,10 @@ export {
 } from './components/dropdown-menu.tsx';
 export {
   Dialog,
+  CommandDialogContent,
   DialogContent,
   DialogTrigger,
+  type CommandDialogContentProps,
   type DialogContentProps,
 } from './components/dialog.tsx';
 export { SidebarItem, type SidebarItemProps } from './components/sidebar-item.tsx';

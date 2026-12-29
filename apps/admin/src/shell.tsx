@@ -16,12 +16,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Icon,
+  IconButton,
   SidebarItem,
   Switch,
   type IconName,
   readInitials,
 } from '@zkzok/ui';
 import { fetchApiHealth } from './api.ts';
+import { useCommandShortcut } from './command-shortcut.ts';
 import { fetchSession } from './auth.ts';
 import {
   chooseCurrentAccount,
@@ -32,6 +34,7 @@ import {
 import { useAccountStores } from './hub-parts.tsx';
 import type { AdminCatalog } from './messages.ts';
 import { AccountNotices } from './pages.tsx';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { useColorThemeChoice } from './preferences.ts';
 import { SESSION_QUERY_KEY, SESSION_STALE_MS, useSignOut } from './session.ts';
 
@@ -39,6 +42,14 @@ import { SESSION_QUERY_KEY, SESSION_STALE_MS, useSignOut } from './session.ts';
  * Screens without the sidebar and top bar: the theme editor (19, P3-06a) and the business
  * verification wizard (151–155, P5-03b), and the packing slip to print (P5-08).
  */
+/** The palette (82), loaded the first time it opens: it stays out of the first load. */
+const CommandPalette = lazy(async () => ({
+  default: (await import('./command-palette.tsx')).CommandPalette,
+}));
+
+/** A store's own pages, `/s/<store>/…`: the palette (82) searches that store. */
+const STORE_PATH = /^\/s\/([^/]+)/u;
+
 const FULL_SCREEN_PATH =
   /^\/s\/[^/]+\/(?:online-store\/themes\/editor|verification\/[\w-]+|orders\/[\w-]+\/packing-slip)\/?$/u;
 
@@ -338,10 +349,12 @@ function PhoneTabBar({ pathname }: { readonly pathname: string }): React.JSX.Ele
  * The phone's top bar (Figma 213): the open store (or the account) with a menu to switch
  * store or see them all, and the API status.
  *
+ * @param props - What the bar's search opens.
+ * @param props.onSearch - Opens the palette (82), or null outside a store.
  * @returns The bar, shown below 768px.
  * @see chooseCurrentStore - saves the choice.
  */
-function PhoneTopBar(): React.JSX.Element {
+function PhoneTopBar({ onSearch }: { readonly onSearch: (() => void) | null }): React.JSX.Element {
   const { t } = useI18n<AdminCatalog>();
   const navigate = useNavigate();
   const { account, stores } = useAccountStores();
@@ -379,7 +392,17 @@ function PhoneTopBar(): React.JSX.Element {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <ApiStatusBadge />
+      <div className="flex items-center gap-2">
+        {onSearch && (
+          <IconButton
+            icon="search"
+            variant="ghost"
+            label={t('admin.palette.title')}
+            onClick={onSearch}
+          />
+        )}
+        <ApiStatusBadge />
+      </div>
     </header>
   );
 }
@@ -399,6 +422,15 @@ export function AdminShell(): React.JSX.Element {
   const [theme, setTheme] = useColorThemeChoice();
   const otherLocale = locale === 'ar' ? 'en' : 'ar';
   const { account, stores } = useAccountStores();
+  const paletteStoreId = STORE_PATH.exec(pathname)?.[1] ?? null;
+  const [searching, setSearching] = useState(false);
+  // Once opened, the palette stays mounted so it closes with its animation and opens at once.
+  const [paletteLoaded, setPaletteLoaded] = useState(false);
+  if (searching && !paletteLoaded) setPaletteLoaded(true);
+  const togglePalette = useCallback(() => {
+    if (paletteStoreId) setSearching((open) => !open);
+  }, [paletteStoreId]);
+  useCommandShortcut(togglePalette);
   const openStoreCount = stores.filter((store) => store.status !== 'archived').length;
   const canSeeBilling = hasAccess(
     account?.permissions.find((row) => row.area === 'payouts'),
@@ -451,8 +483,32 @@ export function AdminShell(): React.JSX.Element {
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <PhoneTopBar />
+        <PhoneTopBar
+          onSearch={
+            paletteStoreId
+              ? () => {
+                  setSearching(true);
+                }
+              : null
+          }
+        />
         <header className="hidden h-14 items-center justify-end gap-4 border-b border-border px-6 md:flex">
+          {paletteStoreId && (
+            <button
+              type="button"
+              aria-keyshortcuts="Meta+K Control+K"
+              className="me-auto flex h-9 w-64 items-center gap-2 rounded-md border border-input bg-background px-3 text-body-default text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => {
+                setSearching(true);
+              }}
+            >
+              <Icon name="search" size={16} />
+              <span className="flex-1 text-start">{t('admin.palette.trigger')}</span>
+              <kbd className="rounded border border-border bg-muted px-1.5 font-sans text-label-small">
+                {t('admin.palette.key.shortcut')}
+              </kbd>
+            </button>
+          )}
           <ApiStatusBadge />
           <Switch
             label={t('admin.darkTheme')}
@@ -480,6 +536,11 @@ export function AdminShell(): React.JSX.Element {
         </main>
         <PhoneTabBar pathname={pathname} />
       </div>
+      {paletteStoreId && paletteLoaded && (
+        <Suspense fallback={null}>
+          <CommandPalette storeId={paletteStoreId} open={searching} onOpenChange={setSearching} />
+        </Suspense>
+      )}
     </div>
   );
 }

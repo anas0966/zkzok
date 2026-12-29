@@ -90,3 +90,45 @@ export function DialogContent({
     </DialogPrimitive.Portal>
   );
 }
+
+/** Props of `CommandDialogContent`. */
+export interface CommandDialogContentProps extends Omit<
+  ComponentProps<typeof DialogPrimitive.Content>,
+  'title'
+> {
+  /** The dialog's accessible name, read aloud only (the search field says what it is). */
+  readonly title: string;
+}
+
+/**
+ * The command palette's frame (Figma 82): 640px, near the top of the screen, over the same
+ * overlay, with no visible title or close button (Esc closes it); the caller lays out the
+ * search field, the results and the key hints inside.
+ *
+ * @param props - The accessible name, the body and Radix content props.
+ * @returns The dialog in a portal.
+ * @see DialogContent - the ordinary dialog.
+ */
+export function CommandDialogContent({
+  title,
+  className,
+  children,
+  ...props
+}: CommandDialogContentProps): React.JSX.Element {
+  return (
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
+      <DialogPrimitive.Content
+        aria-describedby={undefined}
+        className={mergeClassNames(
+          'fixed inset-x-0 top-[12vh] z-50 mx-auto flex max-h-[76dvh] w-160 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-popover text-foreground shadow-lg outline-none',
+          className,
+        )}
+        {...props}
+      >
+        <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+        {children}
+      </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
+  );
+}

@@ -532,7 +532,7 @@
       "name": "AccountSwitcher",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 64,
+      "line": 75,
       "signature": "(): React.JSX.Element | null",
       "summary": "The account switcher (top of the sidebar): the current account and its store count; with several accounts, a menu to change it.",
       "params": [],
@@ -704,7 +704,7 @@
       "name": "AdminShell",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 396,
+      "line": 419,
       "signature": "(): React.JSX.Element",
       "summary": "The page frame: sidebar with the current page marked, a header with the API status and the language and theme switches, and the routed page. Below 768px the sidebar and header give way to a top bar and a tab bar (Figma 213, 224b).",
       "params": [],
@@ -723,6 +723,7 @@
       "calls": [
         "admin.useAccountStores",
         "admin.useColorThemeChoice",
+        "admin.useCommandShortcut",
         "i18n.useI18n",
         "permissions.hasAccess"
       ],
@@ -753,7 +754,7 @@
       "name": "ApiStatusBadge",
       "module": "admin",
       "file": "apps/admin/src/shell.tsx",
-      "line": 198,
+      "line": 209,
       "signature": "(): React.JSX.Element",
       "summary": "Shows whether the API answers: checking, connected or unavailable.",
       "params": [],
@@ -1640,6 +1641,48 @@
       ]
     },
     {
+      "id": "admin.buildPaletteItems",
+      "name": "buildPaletteItems",
+      "module": "admin",
+      "file": "apps/admin/src/command-palette.tsx",
+      "line": 146,
+      "signature": "({ storeId, text, grants, results, translate, }: { readonly storeId: string; readonly text: string; readonly grants: StoreGrants; readonly results: PaletteResults | undefined; readonly translate: (key: keyof AdminCatalog, values?: Record<string, string | number>) => string; }): PaletteItem[]",
+      "summary": "Builds the palette's rows: the actions the person may take whose label holds the text, then the products, orders and customers found.",
+      "params": [
+        {
+          "name": "input",
+          "description": "What builds them."
+        },
+        {
+          "name": "input.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "input.text",
+          "description": "The typed text."
+        },
+        {
+          "name": "input.grants",
+          "description": "The person's grants in the store."
+        },
+        {
+          "name": "input.results",
+          "description": "What the search found, if it has answered."
+        },
+        {
+          "name": "input.translate",
+          "description": "The translator of the admin's messages."
+        }
+      ],
+      "returns": "The rows, in display order.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.CommandPalette"
+      ]
+    },
+    {
       "id": "admin.buildPreferencesQueryKey",
       "name": "buildPreferencesQueryKey",
       "module": "admin",
@@ -1753,6 +1796,7 @@
         "admin.fetchProductStore"
       ],
       "calledBy": [
+        "admin.CommandPalette",
         "admin.startCollectionsPageReads",
         "admin.startProductsPageReads",
         "admin.useCatalogStoreAccess"
@@ -2646,6 +2690,49 @@
       "throws": [],
       "see": [],
       "calls": [],
+      "calledBy": []
+    },
+    {
+      "id": "admin.CommandPalette",
+      "name": "CommandPalette",
+      "module": "admin",
+      "file": "apps/admin/src/command-palette.tsx",
+      "line": 236,
+      "signature": "({ storeId, open, onOpenChange, }: { readonly storeId: string; readonly open: boolean; readonly onOpenChange: (open: boolean) => void; }): React.JSX.Element",
+      "summary": "The palette in the current store.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The store, and whether it is open."
+        },
+        {
+          "name": "props.storeId",
+          "description": "The store."
+        },
+        {
+          "name": "props.open",
+          "description": "Whether it is open."
+        },
+        {
+          "name": "props.onOpenChange",
+          "description": "Opens or closes it."
+        }
+      ],
+      "returns": "The dialog.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildPaletteItems",
+          "reason": "its rows."
+        }
+      ],
+      "calls": [
+        "admin.buildPaletteItems",
+        "admin.buildProductStoreQuery",
+        "admin.requestPaletteResults",
+        "admin.useDebouncedValue",
+        "i18n.useI18n"
+      ],
       "calledBy": []
     },
     {
@@ -9766,6 +9853,7 @@
         "admin.requestMenus",
         "admin.requestOrderLabelQuotes",
         "admin.requestOwnerRemoval",
+        "admin.requestPaletteResults",
         "admin.requestPaymentSettings",
         "admin.requestRedirects",
         "admin.requestSearchSynonyms",
@@ -9989,6 +10077,38 @@
       ],
       "calledBy": [
         "admin.VerificationOwnersStep"
+      ]
+    },
+    {
+      "id": "admin.requestPaletteResults",
+      "name": "requestPaletteResults",
+      "module": "admin",
+      "file": "apps/admin/src/command-palette-api.ts",
+      "line": 58,
+      "signature": "(storeId: string, search: string, areas: PaletteAreas): Promise<PaletteResults>",
+      "summary": "Searches the store's products, orders and customers in one request.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "search",
+          "description": "The typed text."
+        },
+        {
+          "name": "areas",
+          "description": "The areas the person may see."
+        }
+      ],
+      "returns": "Up to five of each.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": [
+        "admin.CommandPalette"
       ]
     },
     {
@@ -15149,6 +15269,28 @@
       ]
     },
     {
+      "id": "admin.useCommandShortcut",
+      "name": "useCommandShortcut",
+      "module": "admin",
+      "file": "apps/admin/src/command-shortcut.ts",
+      "line": 13,
+      "signature": "(toggle: () => void): void",
+      "summary": "Opens and closes the palette with ⌘K (Ctrl+K elsewhere), from anywhere in the admin.",
+      "params": [
+        {
+          "name": "toggle",
+          "description": "Opens it when closed, closes it when open."
+        }
+      ],
+      "returns": "",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "admin.AdminShell"
+      ]
+    },
+    {
       "id": "admin.useCurrentAccount",
       "name": "useCurrentAccount",
       "module": "admin",
@@ -15254,6 +15396,7 @@
       "calls": [],
       "calledBy": [
         "admin.CollectionProductsCard",
+        "admin.CommandPalette",
         "admin.useSearchedText"
       ]
     },
@@ -29282,6 +29425,7 @@
         "admin.CodRemittancesPanel",
         "admin.CollectionProductsCard",
         "admin.CollectionRulesCard",
+        "admin.CommandPalette",
         "admin.ConfirmDialog",
         "admin.CustomerDialog",
         "admin.DetailsCard",
@@ -52300,6 +52444,33 @@
       "calledBy": []
     },
     {
+      "id": "ui.CommandDialogContent",
+      "name": "CommandDialogContent",
+      "module": "ui",
+      "file": "packages/ui/src/components/dialog.tsx",
+      "line": 112,
+      "signature": "({ title, className, children, ...props }: CommandDialogContentProps): React.JSX.Element",
+      "summary": "The command palette's frame (Figma 82): 640px, near the top of the screen, over the same overlay, with no visible title or close button (Esc closes it); the caller lays out the search field, the results and the key hints inside.",
+      "params": [
+        {
+          "name": "props",
+          "description": "The accessible name, the body and Radix content props."
+        }
+      ],
+      "returns": "The dialog in a portal.",
+      "throws": [],
+      "see": [
+        {
+          "target": "DialogContent",
+          "reason": "the ordinary dialog."
+        }
+      ],
+      "calls": [
+        "ui.mergeClassNames"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "ui.Dialog",
       "name": "Dialog",
       "module": "ui",
@@ -52675,6 +52846,7 @@
         "ui.CardFooter",
         "ui.CardHeader",
         "ui.Checkbox",
+        "ui.CommandDialogContent",
         "ui.DialogContent",
         "ui.DropdownMenuContent",
         "ui.DropdownMenuItem",
