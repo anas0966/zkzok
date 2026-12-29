@@ -94,6 +94,7 @@ export const AUDIT_ACTIONS = [
   'onlineStore.menusDeleted',
   'onlineStore.redirectsDeleted',
   'onlineStore.redirectsImported',
+  'onlineStore.synonymsDeleted',
   'onlineStore.domainAdded',
   'onlineStore.domainRemoved',
   'onlineStore.primaryDomainChanged',

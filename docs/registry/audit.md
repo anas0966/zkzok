@@ -19,7 +19,7 @@ buildAuditNameList(names: readonly string[]): {
 - **Param `names`:** Titles or names of what the action touched.
 - **Returns:** The count and the first names.
 - **Calls:** —
-- **Called by:** [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql)
+- **Called by:** [`catalog.runCatalogDeletion`](catalog.md#runcatalogdeletion), [`online-store.registerContentPageGraphql`](online-store.md#registercontentpagegraphql), [`search.registerSearchGraphql`](search.md#registersearchgraphql)
 
 ### `listAuditEvents`
 
@@ -61,7 +61,7 @@ Reads an action's category.
 readAuditCategory(action: AuditAction): AuditCategory
 ```
 
-- **File:** `packages/core/src/modules/audit/catalog.ts:145`
+- **File:** `packages/core/src/modules/audit/catalog.ts:146`
 - **Param `action`:** The action.
 - **Returns:** Its category.
 - **Calls:** —

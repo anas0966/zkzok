@@ -36,7 +36,8 @@ export type ListMessages =
   | 'admin.domains'
   | 'onlineStore.pages'
   | 'onlineStore.menus'
-  | 'onlineStore.redirects';
+  | 'onlineStore.redirects'
+  | 'onlineStore.synonyms';
 
 /**
  * Translates one of a list's own messages.

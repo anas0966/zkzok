@@ -2,7 +2,7 @@
 
 # Module `search`
 
-9 functions · calls into: catalog, db
+19 functions · calls into: audit, catalog, core, db, stores
 
 ### `createProductSearch`
 
@@ -16,9 +16,10 @@ createProductSearch(engine: SearchEngine, log: (message: string) => void = () =>
 - **Param `engine`:** The engine.
 - **Param `log`:** Where a failed search is noted (the API's logger).
 - **Returns:** The search the catalog reads with.
-- **Calls:** [`catalog.normalizeSearchText`](catalog.md#normalizesearchtext), [`search.createStoreSearchToken`](search.md#createstoresearchtoken), [`search.readProductSearchKey`](search.md#readproductsearchkey)
+- **Calls:** [`search.createStoreSearchToken`](search.md#createstoresearchtoken), [`search.readProductSearchKey`](search.md#readproductsearchkey), [`search.splitSearchWords`](search.md#splitsearchwords)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `createStoreSearchToken` — the token.
+- **See:** `splitSearchWords` — the text as the engine is asked.
 
 ### `createSearchEngine`
 
@@ -34,6 +35,25 @@ createSearchEngine(config: SearchConfig): SearchEngine
 - **Calls:** —
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 
+### `createSearchSynonyms`
+
+Adds a group of words that find each other.
+
+```ts
+createSearchSynonyms(client: DatabaseClient, userId: string, storeId: string, words: readonly string[]): Promise<SearchSynonymGroup>
+```
+
+- **File:** `packages/core/src/modules/search/synonyms.ts:115`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who adds it (needs onlineStore: edit).
+- **Param `storeId`:** The store.
+- **Param `words`:** Two to twenty words.
+- **Returns:** The group.
+- **Throws:** SearchSynonymError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `LIMIT_REACHED`.
+- **Calls:** [`search.parseSynonymWords`](search.md#parsesynonymwords), [`search.recordStoreSearchChanges`](search.md#recordstoresearchchanges)
+- **Called by:** [`search.registerSearchGraphql`](search.md#registersearchgraphql)
+- **See:** `recordStoreSearchChanges` — the store's products indexed again.
+
 ### `createStoreSearchToken`
 
 Makes a store's search token: signed with the index's search key, its filter fixed to the store, so even a search that forgets the store sees nothing else.
@@ -42,7 +62,7 @@ Makes a store's search token: signed with the index's search key, its filter fix
 createStoreSearchToken(key: Pick<Key, 'key' | 'uid'>, index: string, storeId: string): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/search/product-search.ts:40`
+- **File:** `packages/core/src/modules/search/product-search.ts:39`
 - **Param `key`:** The index's search-only key.
 - **Param `index`:** The product index.
 - **Param `storeId`:** The store (a UUID).
@@ -50,6 +70,25 @@ createStoreSearchToken(key: Pick<Key, 'key' | 'uid'>, index: string, storeId: st
 - **Throws:** Error for a store id that is not a UUID.
 - **Calls:** —
 - **Called by:** [`search.createProductSearch`](search.md#createproductsearch)
+
+### `deleteSearchSynonyms`
+
+Deletes groups; ids not in the store are ignored.
+
+```ts
+deleteSearchSynonyms(client: DatabaseClient, userId: string, storeId: string, groupIds: readonly string[]): Promise<SearchSynonymGroup[]>
+```
+
+- **File:** `packages/core/src/modules/search/synonyms.ts:179`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who deletes them (needs onlineStore: edit).
+- **Param `storeId`:** The store.
+- **Param `groupIds`:** The groups (up to 100).
+- **Returns:** The groups deleted.
+- **Throws:** SearchSynonymError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`search.parseSynonymIds`](search.md#parsesynonymids), [`search.recordStoreSearchChanges`](search.md#recordstoresearchchanges)
+- **Called by:** [`search.registerSearchGraphql`](search.md#registersearchgraphql)
+- **See:** `recordStoreSearchChanges` — the store's products indexed again.
 
 ### `ensureProductIndex`
 
@@ -65,6 +104,69 @@ ensureProductIndex(engine: SearchEngine): Promise<void>
 - **Throws:** Error when the engine refuses.
 - **Calls:** —
 - **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
+
+### `listMatchingSynonyms`
+
+Lists the synonyms a product's texts call for: every word of each group one of whose words (or phrases) is in a text, once each.
+
+```ts
+listMatchingSynonyms(texts: readonly string[], groups: readonly (readonly string[])[]): string[]
+```
+
+- **File:** `packages/core/src/modules/search/synonym-rules.ts:131`
+- **Param `texts`:** The product's texts (titles, vendor, type, tags).
+- **Param `groups`:** The store's synonym groups.
+- **Returns:** The words to add to its search document, in group order.
+- **Calls:** [`search.splitSearchWords`](search.md#splitsearchwords)
+- **Called by:** [`search.syncSearchChanges`](search.md#syncsearchchanges)
+- **See:** `splitSearchWords` — how words are compared.
+
+### `listSearchSynonyms`
+
+Lists the store's synonym groups, last edited first (at most 500, the store's limit).
+
+```ts
+listSearchSynonyms(client: DatabaseClient, userId: string, storeId: string): Promise<SearchSynonymGroup[]>
+```
+
+- **File:** `packages/core/src/modules/search/synonyms.ts:68`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who asks (needs onlineStore: view).
+- **Param `storeId`:** The store.
+- **Returns:** The groups.
+- **Throws:** SearchSynonymError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** —
+- **Called by:** [`search.registerSearchGraphql`](search.md#registersearchgraphql)
+
+### `parseSynonymIds`
+
+Checks the ids of groups to delete: UUIDs, at most 100.
+
+```ts
+parseSynonymIds(ids: readonly string[]): string[]
+```
+
+- **File:** `packages/core/src/modules/search/synonym-rules.ts:99`
+- **Param `ids`:** The ids.
+- **Returns:** The ids.
+- **Throws:** SearchSynonymError `VALIDATION` (`ids`).
+- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput)
+- **Called by:** [`search.deleteSearchSynonyms`](search.md#deletesearchsynonyms)
+
+### `parseSynonymWords`
+
+Checks a group's words: each kept as typed (spaces tidied), a word whose folded form was already given dropped, and two to twenty left.
+
+```ts
+parseSynonymWords(words: readonly string[]): string[]
+```
+
+- **File:** `packages/core/src/modules/search/synonym-rules.ts:75`
+- **Param `words`:** The words.
+- **Returns:** The words to keep.
+- **Throws:** SearchSynonymError `VALIDATION` (`words`).
+- **Calls:** [`core.parseServiceInput`](core.md#parseserviceinput), [`search.splitSearchWords`](search.md#splitsearchwords)
+- **Called by:** [`search.createSearchSynonyms`](search.md#createsearchsynonyms), [`search.updateSearchSynonyms`](search.md#updatesearchsynonyms)
 
 ### `readProductSearchKey`
 
@@ -96,21 +198,65 @@ readSearchConfig(environment: Readonly<Record<string, string | undefined>>): Sea
 - **Calls:** —
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 
+### `recordStoreSearchChanges`
+
+Notes every product of a store for indexing, in the store's transaction (its synonyms changed): the ids are read under the store's own RLS; the database function only writes them.
+
+```ts
+recordStoreSearchChanges(tx: TenantTransaction, storeId: string): Promise<number>
+```
+
+- **File:** `packages/core/src/modules/search/indexer.ts:167`
+- **Param `tx`:** The store's transaction.
+- **Param `storeId`:** The store.
+- **Returns:** How many products were noted.
+- **Calls:** [`catalog.listStoreProductIds`](catalog.md#liststoreproductids)
+- **Called by:** [`search.createSearchSynonyms`](search.md#createsearchsynonyms), [`search.deleteSearchSynonyms`](search.md#deletesearchsynonyms), [`search.requestStoreReindex`](search.md#requeststorereindex), [`search.updateSearchSynonyms`](search.md#updatesearchsynonyms)
+- **See:** `listStoreProductIds` — the store's products.
+
+### `registerSearchGraphql`
+
+Adds the synonym queries and mutations to the schema.
+
+```ts
+registerSearchGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/search/graphql.ts:39`
+- **Calls:** [`audit.buildAuditNameList`](audit.md#buildauditnamelist), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`search.createSearchSynonyms`](search.md#createsearchsynonyms), [`search.deleteSearchSynonyms`](search.md#deletesearchsynonyms), [`search.listSearchSynonyms`](search.md#listsearchsynonyms), [`search.updateSearchSynonyms`](search.md#updatesearchsynonyms), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **See:** `createGraphqlSchema` — its caller.
+
 ### `requestStoreReindex`
 
-Notes every product of a store for indexing (a reindex, or its synonyms changed): the ids are read under the store's own RLS; the database function only writes them.
+Notes every product of a store for indexing (a reindex).
 
 ```ts
 requestStoreReindex(client: DatabaseClient, storeId: string): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/search/indexer.ts:141`
+- **File:** `packages/core/src/modules/search/indexer.ts:187`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Returns:** How many products were noted.
-- **Calls:** [`catalog.listStoreProductIds`](catalog.md#liststoreproductids), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`search.recordStoreSearchChanges`](search.md#recordstoresearchchanges)
 - **Called by:** —
-- **See:** `listStoreProductIds` — the store's products.
+- **See:** `recordStoreSearchChanges` — the work, in the store's context.
+
+### `splitSearchWords`
+
+Splits a text into folded words: Arabic spellings of one word made one (`normalizeSearchText`), lowercased, split on anything not a letter or digit, and a leading "ال" dropped from a word longer than four letters ("الشنطة" and "شنطة" are one word, "الف" stays).
+
+```ts
+splitSearchWords(text: string): string[]
+```
+
+- **File:** `packages/core/src/modules/search/synonym-rules.ts:41`
+- **Param `text`:** The text.
+- **Returns:** Its words, in order.
+- **Calls:** [`catalog.normalizeSearchText`](catalog.md#normalizesearchtext)
+- **Called by:** [`search.createProductSearch`](search.md#createproductsearch), [`search.listMatchingSynonyms`](search.md#listmatchingsynonyms), [`search.parseSynonymWords`](search.md#parsesynonymwords)
+- **See:** `normalizeSearchText` — the Arabic folding.
 
 ### `startProductIndexer`
 
@@ -120,7 +266,7 @@ Starts indexing: a pass on each trigger notification and every 30 seconds; passe
 startProductIndexer(client: DatabaseClient, engine: SearchEngine, log: (message: string) => void = console.error): Promise<ProductIndexer>
 ```
 
-- **File:** `packages/core/src/modules/search/indexer.ts:166`
+- **File:** `packages/core/src/modules/search/indexer.ts:207`
 - **Param `client`:** The database client.
 - **Param `engine`:** The engine.
 - **Param `log`:** Where failures go (the worker's logger).
@@ -131,17 +277,38 @@ startProductIndexer(client: DatabaseClient, engine: SearchEngine, log: (message:
 
 ### `syncSearchChanges`
 
-Runs one indexing pass: the changed products' documents sent, the deleted ones removed.
+Runs one indexing pass: the changed products' documents sent, the deleted ones removed, then each store touched given a new storefront version (its cached search pages built again).
 
 ```ts
 syncSearchChanges(client: DatabaseClient, engine: SearchEngine): Promise<number>
 ```
 
-- **File:** `packages/core/src/modules/search/indexer.ts:99`
+- **File:** `packages/core/src/modules/search/indexer.ts:105`
 - **Param `client`:** The database client.
 - **Param `engine`:** The engine.
 - **Returns:** How many products were indexed or removed.
 - **Throws:** Error when the engine refuses or cannot be reached (the outbox stays).
-- **Calls:** [`catalog.listProductSearchDocuments`](catalog.md#listproductsearchdocuments), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`catalog.listProductSearchDocuments`](catalog.md#listproductsearchdocuments), [`db.runInTenantContext`](db.md#runintenantcontext), [`search.listMatchingSynonyms`](search.md#listmatchingsynonyms)
 - **Called by:** [`search.startProductIndexer`](search.md#startproductindexer)
 - **See:** `listProductSearchDocuments` — each document, read through the catalog.
+- **See:** `listMatchingSynonyms` — the store's synonyms each document carries.
+
+### `updateSearchSynonyms`
+
+Saves a group's words.
+
+```ts
+updateSearchSynonyms(client: DatabaseClient, userId: string, storeId: string, groupId: string, words: readonly string[]): Promise<SearchSynonymGroup>
+```
+
+- **File:** `packages/core/src/modules/search/synonyms.ts:149`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who saves it (needs onlineStore: edit).
+- **Param `storeId`:** The store.
+- **Param `groupId`:** The group.
+- **Param `words`:** Two to twenty words.
+- **Returns:** The group.
+- **Throws:** SearchSynonymError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
+- **Calls:** [`search.parseSynonymWords`](search.md#parsesynonymwords), [`search.recordStoreSearchChanges`](search.md#recordstoresearchchanges)
+- **Called by:** [`search.registerSearchGraphql`](search.md#registersearchgraphql)
+- **See:** `recordStoreSearchChanges` — the store's products indexed again.

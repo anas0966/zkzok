@@ -1,7 +1,7 @@
 // The online store's own permission area (docs/tasks/P3-10-permissions-audit.md): it is
 // apart from settings in the services and in GraphQL, saved roles take their settings grant
-// when it arrives, and deleting a menu or redirects and importing redirects are in the
-// activity log.
+// when it arrives, and deleting a menu, redirects or search synonyms (P5-11) and importing
+// redirects are in the activity log.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -196,6 +196,20 @@ describe('the online store area', () => {
         { storeId, ids: listed.map((item) => item.id) },
       ),
     );
+    const group = readData<{ createSearchSynonyms: { id: string } }>(
+      await runAs(
+        person,
+        `mutation ($storeId: ID!) { createSearchSynonyms(storeId: $storeId, words: ["جاكيت", "jacket"]) { id } }`,
+        { storeId },
+      ),
+    ).createSearchSynonyms;
+    readData(
+      await runAs(
+        person,
+        `mutation ($storeId: ID!, $ids: [ID!]!) { deleteSearchSynonyms(storeId: $storeId, ids: $ids) }`,
+        { storeId, ids: [group.id] },
+      ),
+    );
     // Deleting nothing records nothing.
     readData(
       await runAs(
@@ -213,6 +227,12 @@ describe('the online store area', () => {
         .filter((event) => event.category === 'onlineStore')
         .map((event) => [event.action, event.category, event.storeIds, event.details]),
     ).toEqual([
+      [
+        'onlineStore.synonymsDeleted',
+        'onlineStore',
+        [storeId],
+        expect.objectContaining({ count: 1, names: ['جاكيت · jacket'] }),
+      ],
       [
         'onlineStore.redirectsDeleted',
         'onlineStore',

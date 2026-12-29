@@ -19,6 +19,7 @@ import { recordAuditEvent } from '../src/modules/audit/index.ts';
 import { requestProductImportUpload } from '../src/modules/imports/index.ts';
 import { startStoreJob } from '../src/modules/jobs/index.ts';
 import { recordRedirectVisit } from '../src/modules/online-store/redirects.ts';
+import { createSearchSynonyms } from '../src/modules/search/index.ts';
 import {
   createContentPage,
   createMenu,
@@ -223,6 +224,7 @@ const target = {
   menuId: '',
   verificationOwnerId: '',
   redirectId: '',
+  synonymGroupId: '',
   domainId: '',
   shippingZoneId: '',
   shippingPackageId: '',
@@ -443,6 +445,12 @@ beforeAll(async () => {
     to: '/',
   });
   target.redirectId = redirect.id;
+  // A synonym group (P5-11): store_search_synonyms.
+  const synonyms = await createSearchSynonyms(client, tenantA.person.userId, storeId, [
+    'جاكيت',
+    'jacket',
+  ]);
+  target.synonymGroupId = synonyms.id;
   await recordRedirectVisit(client, storeId, redirect.id);
   // A notification sent (P4-02b): notification_sends, through a channel that delivers nowhere.
   await sendNotification(
@@ -936,6 +944,13 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
     `mutation { deleteRedirects(storeId: "${a.storeId}", ids: ["${target.redirectId}"]) }`,
   importRedirects: () =>
     `mutation { importRedirects(storeId: "${a.storeId}", rows: [{ from: "/x", to: "/" }]) { created } }`,
+  searchSynonyms: () => `{ searchSynonyms(storeId: "${a.storeId}") { id } }`,
+  createSearchSynonyms: () =>
+    `mutation { createSearchSynonyms(storeId: "${a.storeId}", words: ["a", "b"]) { id } }`,
+  updateSearchSynonyms: () =>
+    `mutation { updateSearchSynonyms(storeId: "${a.storeId}", id: "${target.synonymGroupId}", words: ["a", "b"]) { id } }`,
+  deleteSearchSynonyms: () =>
+    `mutation { deleteSearchSynonyms(storeId: "${a.storeId}", ids: ["${target.synonymGroupId}"]) }`,
   saveStorePreferences: () =>
     `mutation { saveStorePreferences(storeId: "${a.storeId}", input: { passwordEnabled: false }) { passwordSet } }`,
   deleteMenu: () => `mutation { deleteMenu(storeId: "${a.storeId}", id: "${target.menuId}") }`,

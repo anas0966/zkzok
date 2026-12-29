@@ -3,7 +3,8 @@
  * themes screen, changes the announcement in the editor, sees it in the store's frame after
  * saving (the draft, ADR-0022), publishes it, and finds it in the live store; and writes a
  * content page (P3-06b, screen 94), previews it hidden, then shows it; builds the header menu
- * (P3-06c); and adds a redirect and a store password (P3-06d). The store's local host is
+ * (P3-06c); adds a redirect and a store password (P3-06d); and adds search synonyms that the
+ * store's search then finds a product by (P5-11). The store's local host is
  * registered for the Worker, as the domains task (P3-08) will do.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -314,6 +315,61 @@ test('an owner adds a redirect and protects the store with a password', async ({
   await expect(visitor).toHaveURL(`${storefrontUrl}/search`);
   await expect(visitor.locator('form.password-form')).toHaveCount(0);
   await visitor.close();
+});
+
+test('an owner adds synonyms, and the store finds a product by them', async ({
+  page,
+  browser,
+}, testInfo) => {
+  // The worker indexes in passes, then gives the store a new version, which the Worker reads
+  // within 30 seconds (VERSION_CACHE_SECONDS): a search page may wait for both.
+  test.setTimeout(150_000);
+  const { locale } = readTestMatrix(testInfo.project.name);
+  const text = TEXT[locale];
+  const { storeId, storefrontUrl } = await openStoreWithStorefront(page);
+  await requestGraphqlAsPage(
+    page,
+    'mutation ($storeId: ID!, $input: ProductInput!) { createProduct(storeId: $storeId, input: $input) { id } }',
+    {
+      storeId,
+      input: {
+        title: 'حذاء رياضي أبيض',
+        status: 'active',
+        variants: [{ priceMinor: 30_000, trackQuantity: false }],
+      },
+    },
+  );
+
+  // The store's search: Arabic spellings of one word find each other ("رياضى" with alef
+  // maqsura, "الحذاء" with the article), and the index answers once it has the product.
+  const shopper = await browser.newPage();
+  const countFound = async (words: string) => {
+    await shopper.goto(`${storefrontUrl}/search?q=${encodeURIComponent(words)}`);
+    return shopper.locator('.card').count();
+  };
+  await expect.poll(() => countFound('الحذاء رياضى'), { timeout: 60_000 }).toBe(1);
+  expect(await countFound('كوتشي')).toBe(0);
+
+  // The search screen (97b): a group of words added in its dialog (97c), word by word.
+  await page.goto(`${ADMIN_URL}/s/${storeId}/online-store/search`);
+  await expect(page.getByText(text['onlineStore.synonyms.empty.title'])).toBeVisible();
+  await expectNoAccessibilityViolations(page, testInfo);
+  await page.getByRole('button', { name: text['onlineStore.synonyms.create'] }).first().click();
+  const dialog = page.getByRole('dialog');
+  const words = dialog.getByLabel(text['onlineStore.synonyms.dialog.words'], { exact: true });
+  await words.fill('حذاء رياضي');
+  await words.press('Enter');
+  await words.fill('كوتشي');
+  await words.press('Enter');
+  await expectNoAccessibilityViolations(page, testInfo);
+  await dialog.getByRole('button', { name: text['onlineStore.synonyms.dialog.save'] }).click();
+  await expect(page.getByText(text['onlineStore.synonyms.created']).first()).toBeVisible();
+  await expect(page.getByText('كوتشي').first()).toBeVisible();
+
+  // The store's pages are built again once the index has the words: "كوتشي" finds the shoe.
+  await expect.poll(() => countFound('كوتشي'), { timeout: 60_000 }).toBe(1);
+  await expect(shopper.locator('.card__title')).toHaveText('حذاء رياضي أبيض');
+  await shopper.close();
 });
 
 test('an owner adds a pixel; the store loads it only after the shopper accepts', async ({

@@ -3,7 +3,23 @@
  * search through its tenant token, and the indexer the worker runs.
  * @module search
  */
-export { searchChanges } from './schema.ts';
+export { searchChanges, storeSearchSynonyms } from './schema.ts';
+export { registerSearchGraphql } from './graphql.ts';
+export {
+  createSearchSynonyms,
+  deleteSearchSynonyms,
+  listSearchSynonyms,
+  updateSearchSynonyms,
+  type SearchSynonymGroup,
+} from './synonyms.ts';
+export {
+  listMatchingSynonyms,
+  splitSearchWords,
+  parseSynonymWords,
+  SearchSynonymError,
+  SYNONYM_LIMITS,
+  type SearchSynonymErrorCode,
+} from './synonym-rules.ts';
 export {
   createSearchEngine,
   ensureProductIndex,
@@ -21,6 +37,7 @@ export {
 } from './product-search.ts';
 export {
   syncSearchChanges,
+  recordStoreSearchChanges,
   requestStoreReindex,
   SEARCH_CHANGE_CHANNEL,
   startProductIndexer,

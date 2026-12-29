@@ -5,6 +5,8 @@
 // storefront finds live products only; a deleted product leaves the index; and with the
 // engine down, the admin's list searches the database as before.
 import { randomUUID } from 'node:crypto';
+import { closeDatabaseClient, createDatabaseClient, readDatabaseConfig } from '@zkzok/db';
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createProduct,
@@ -16,6 +18,11 @@ import {
 import {
   createProductSearch,
   createSearchEngine,
+  createSearchSynonyms,
+  deleteSearchSynonyms,
+  listSearchSynonyms,
+  SearchSynonymError,
+  updateSearchSynonyms,
   createStoreSearchToken,
   ensureProductIndex,
   syncSearchChanges,
@@ -24,7 +31,7 @@ import {
   requestStoreReindex,
   type SearchEngine,
 } from '../src/modules/search/index.ts';
-import { client, createCatalogStore } from './store-harness.ts';
+import { addMemberWithRole, client, createCatalogStore } from './store-harness.ts';
 
 /** This run's own index, removed after. */
 const config = readSearchConfig({
@@ -35,11 +42,34 @@ if (!config) throw new Error('MEILI_URL is required for the search tests');
 const engine: SearchEngine = createSearchEngine(config);
 const search: ProductSearch = createProductSearch(engine);
 
+/** The owner, who alone reads the storefront's outbox. */
+const owner = createDatabaseClient(
+  readDatabaseConfig({
+    DATABASE_URL: process.env['TEST_DATABASE_URL'],
+    DATABASE_OWNER_URL: process.env['TEST_DATABASE_OWNER_URL'],
+  }).DATABASE_OWNER_URL,
+  { applicationName: 'search-owner' },
+);
+
+/**
+ * Counts a store's rows in the storefront's outbox (read, never cleared).
+ *
+ * @param storeId - The store.
+ * @returns How many changes wait for it.
+ */
+async function countStorefrontChanges(storeId: string): Promise<number> {
+  const [row] = await owner.db.execute<{ total: number }>(
+    sql`select count(*)::int as total from storefront_changes where store_id = ${storeId}`,
+  );
+  return row?.total ?? 0;
+}
+
 beforeAll(async () => {
   await ensureProductIndex(engine);
 });
 
 afterAll(async () => {
+  await closeDatabaseClient(owner);
   await engine.client.deleteIndex(config.productIndex).waitTask();
   const key = await readProductSearchKey(engine);
   await engine.client.deleteKey(key.uid);
@@ -91,6 +121,8 @@ describe('the product index', () => {
     const find = (text: string) => search.findProductIds(store.storeId, text, 'storefront');
     expect(await find('احمر')).toEqual([red]);
     expect(await find('قهوه')).toEqual([coffee]);
+    // "ال" in the search, none in the product.
+    expect(await find('القهوة العربية')).toEqual([coffee]);
     expect(await find('حقيبة')).toEqual([bag]);
     expect(await find('shirt')).toEqual([red]);
     expect(await find('قمِيص')).toEqual([red]);
@@ -153,5 +185,94 @@ describe('the product index', () => {
       down,
     );
     expect(byDatabase.items.map((item) => item.id)).toEqual([tea]);
+  });
+});
+
+describe('a store’s synonyms', () => {
+  it('finds a product by a word of its group, in that store only, until the group goes', async () => {
+    const store = await createCatalogStore();
+    const other = await createCatalogStore();
+    const sneakers = await addProduct(store, 'حذاء رياضي أبيض');
+    const theirs = await addProduct(other, 'حذاء رياضي أسود');
+    await indexEverything();
+    const find = (storeId: string, text: string) =>
+      search.findProductIds(storeId, text, 'storefront');
+    expect(await find(store.storeId, 'كوتشي')).toBeNull();
+
+    const group = await createSearchSynonyms(client, store.owner, store.storeId, [
+      ' حذاء   رياضي ',
+      'sneakers',
+      'كوتشي',
+      'حذاء رياضى',
+    ]);
+    // Spaces tidied, and a spelling of a word already given dropped.
+    expect(group.words).toEqual(['حذاء رياضي', 'sneakers', 'كوتشي']);
+    // The store's pages change once the index has the words, not before.
+    const waiting = await countStorefrontChanges(store.storeId);
+    await indexEverything();
+    expect(await countStorefrontChanges(store.storeId)).toBeGreaterThan(waiting);
+    expect(await find(store.storeId, 'كوتشي')).toEqual([sneakers]);
+    expect(await find(store.storeId, 'Sneakers')).toEqual([sneakers]);
+    // The other store's product has the words too, but not the group.
+    expect(await find(other.storeId, 'كوتشي')).toBeNull();
+    expect(await find(other.storeId, 'حذاء')).toEqual([theirs]);
+
+    const edited = await updateSearchSynonyms(client, store.owner, store.storeId, group.id, [
+      'حذاء رياضي',
+      'trainers',
+    ]);
+    expect(edited.words).toEqual(['حذاء رياضي', 'trainers']);
+    await indexEverything();
+    expect(await find(store.storeId, 'trainers')).toEqual([sneakers]);
+    expect(await find(store.storeId, 'كوتشي')).toBeNull();
+
+    expect(await listSearchSynonyms(client, store.owner, store.storeId)).toEqual([
+      expect.objectContaining({ id: group.id, words: ['حذاء رياضي', 'trainers'] }),
+    ]);
+    const deleted = await deleteSearchSynonyms(client, store.owner, store.storeId, [group.id]);
+    expect(deleted.map((removed) => removed.id)).toEqual([group.id]);
+    await indexEverything();
+    expect(await find(store.storeId, 'trainers')).toBeNull();
+  });
+
+  it('refuses a group of one word, another store’s group, and a member who may not edit', async () => {
+    const store = await createCatalogStore();
+    const other = await createCatalogStore();
+    const refused = (work: Promise<unknown>, code: string, field?: string) =>
+      expect(work).rejects.toMatchObject(
+        field ? { name: SearchSynonymError.name, code, field } : { code },
+      );
+    await refused(
+      createSearchSynonyms(client, store.owner, store.storeId, ['قهوة', 'قهوه']),
+      'VALIDATION',
+      'words',
+    );
+    await refused(
+      createSearchSynonyms(client, store.owner, store.storeId, ['ok', 'x'.repeat(61)]),
+      'VALIDATION',
+      'words',
+    );
+    await refused(
+      createSearchSynonyms(client, store.owner, store.storeId, ['ok', '—']),
+      'VALIDATION',
+      'words',
+    );
+    const theirs = await createSearchSynonyms(client, other.owner, other.storeId, ['شنطة', 'bag']);
+    await refused(
+      updateSearchSynonyms(client, store.owner, store.storeId, theirs.id, ['a', 'b']),
+      'NOT_FOUND',
+    );
+    await refused(
+      updateSearchSynonyms(client, store.owner, store.storeId, 'not-an-id', ['a', 'b']),
+      'NOT_FOUND',
+    );
+    expect(await deleteSearchSynonyms(client, store.owner, store.storeId, [theirs.id])).toEqual([]);
+    expect(await listSearchSynonyms(client, store.owner, store.storeId)).toEqual([]);
+    await refused(
+      createSearchSynonyms(client, randomUUID(), store.storeId, ['a', 'b']),
+      'NOT_FOUND',
+    );
+    const staff = await addMemberWithRole(store.owner, store.accountId, store.storeId, 'support');
+    await refused(createSearchSynonyms(client, staff, store.storeId, ['a', 'b']), 'FORBIDDEN');
   });
 });

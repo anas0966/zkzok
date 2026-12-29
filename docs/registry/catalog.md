@@ -668,7 +668,7 @@ listStoreProductIds(tx: TenantTransaction): Promise<string[]>
 - **Param `tx`:** The store's transaction.
 - **Returns:** The ids.
 - **Calls:** —
-- **Called by:** [`search.requestStoreReindex`](search.md#requeststorereindex)
+- **Called by:** [`search.recordStoreSearchChanges`](search.md#recordstoresearchchanges)
 
 ### `listStoreVariants`
 
@@ -820,7 +820,7 @@ normalizeSearchText(text: string): string
 - **Param `text`:** What the person typed, or a value to compare.
 - **Returns:** The folded text (Latin text is unchanged).
 - **Calls:** —
-- **Called by:** [`catalog.matchSearchText`](catalog.md#matchsearchtext), [`search.createProductSearch`](search.md#createproductsearch)
+- **Called by:** [`catalog.matchSearchText`](catalog.md#matchsearchtext), [`search.splitSearchWords`](search.md#splitsearchwords)
 - **See:** `matchSearchText` — the SQL side.
 
 ### `parseCatalogInput`

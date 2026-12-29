@@ -1515,6 +1515,7 @@
         "admin.buildMenuQueryKey",
         "admin.buildPreferencesQueryKey",
         "admin.buildRedirectQueryKey",
+        "admin.buildSynonymQueryKey",
         "admin.useOnlineStoreAccess"
       ]
     },
@@ -2039,6 +2040,33 @@
       "calledBy": []
     },
     {
+      "id": "admin.buildSynonymQueryKey",
+      "name": "buildSynonymQueryKey",
+      "module": "admin",
+      "file": "apps/admin/src/search-synonyms-api.ts",
+      "line": 51,
+      "signature": "(storeId: string): unknown[]",
+      "summary": "The query key of the store's synonyms.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The key.",
+      "throws": [],
+      "see": [
+        {
+          "target": "buildOnlineStoreQueryKey",
+          "reason": "the online store's keys."
+        }
+      ],
+      "calls": [
+        "admin.buildOnlineStoreQueryKey"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.buildUnpaidTransfersQueryKey",
       "name": "buildUnpaidTransfersQueryKey",
       "module": "admin",
@@ -2136,7 +2164,7 @@
       "name": "BulkVisibilityBar",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 349,
+      "line": 350,
       "signature": "({ screen, messages, pending, onPublish, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onPublish?: (published: boolean) => void; }): React.JSX.Element | null",
       "summary": "The bar of bulk actions on the chosen rows: show and hide (for a list whose rows have a visibility), and delete (once confirmed).",
       "params": [
@@ -2432,7 +2460,7 @@
       "name": "chooseStoreHomeId",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 384,
+      "line": 388,
       "signature": "(stores: readonly Pick<SetupStore, 'id' | 'status'>[], savedId: string | null): string | null",
       "summary": "Picks the store `/` opens: the saved current store while it is open (not archived), else the first open store.",
       "params": [
@@ -3414,7 +3442,7 @@
       "name": "createAdminRouter",
       "module": "admin",
       "file": "apps/admin/src/router.tsx",
-      "line": 736,
+      "line": 742,
       "signature": "(queryClient: QueryClient, history?: RouterHistory): AdminRouter",
       "summary": "Creates the admin router: guest screens, the signed-in shell and its sections.",
       "params": [
@@ -3780,7 +3808,7 @@
       "name": "DeleteRowsDialog",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 307,
+      "line": 308,
       "signature": "({ screen, messages, pending, onConfirm, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly pending: boolean; readonly onConfirm: (ids: readonly string[]) => void; }): React.JSX.Element",
       "summary": "The dialog that confirms deleting the rows waiting for it.",
       "params": [
@@ -3931,6 +3959,32 @@
         {
           "name": "ids",
           "description": "The redirects."
+        }
+      ],
+      "returns": "How many were deleted.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.deleteStoreSearchSynonyms",
+      "name": "deleteStoreSearchSynonyms",
+      "module": "admin",
+      "file": "apps/admin/src/search-synonyms-api.ts",
+      "line": 93,
+      "signature": "(storeId: string, ids: readonly string[]): Promise<number>",
+      "summary": "Deletes groups.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "ids",
+          "description": "The groups."
         }
       ],
       "returns": "How many were deleted.",
@@ -6302,7 +6356,7 @@
       "name": "ListStates",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 104,
+      "line": 105,
       "signature": "({ messages, failed, loaded, empty, onRetry, emptyIcon, emptyAction, children, }: ListStatesProps): React.JSX.Element",
       "summary": "Shows a list's state: the alert when it cannot load, placeholders while it loads, the empty state, or its rows.",
       "params": [
@@ -8909,6 +8963,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.readSynonymSaveError",
+      "name": "readSynonymSaveError",
+      "module": "admin",
+      "file": "apps/admin/src/search-synonyms-page.tsx",
+      "line": 69,
+      "signature": "(error: unknown): 'words' | 'limit' | null",
+      "summary": "Reads why the platform refused a group: its words, or the store's limit.",
+      "params": [
+        {
+          "name": "error",
+          "description": "What the save threw."
+        }
+      ],
+      "returns": "The message key, or null for any other failure.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.readTeamErrorKey",
       "name": "readTeamErrorKey",
       "module": "admin",
@@ -9644,6 +9718,7 @@
         "admin.deleteStoreMenu",
         "admin.deleteStoreProducts",
         "admin.deleteStoreRedirects",
+        "admin.deleteStoreSearchSynonyms",
         "admin.fetchAccountRoles",
         "admin.fetchActivityPage",
         "admin.fetchCatalogFacets",
@@ -9693,6 +9768,7 @@
         "admin.requestOwnerRemoval",
         "admin.requestPaymentSettings",
         "admin.requestRedirects",
+        "admin.requestSearchSynonyms",
         "admin.requestSenderDomainCheck",
         "admin.requestShippingPackages",
         "admin.requestShippingZones",
@@ -9731,6 +9807,7 @@
         "admin.saveProductImages",
         "admin.saveProductMarketPrices",
         "admin.saveRedirect",
+        "admin.saveSearchSynonyms",
         "admin.saveStoreDetails",
         "admin.saveStoreMarkets",
         "admin.saveStorePlan",
@@ -9983,6 +10060,28 @@
         }
       ],
       "returns": "The page and the total.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "admin.requestSearchSynonyms",
+      "name": "requestSearchSynonyms",
+      "module": "admin",
+      "file": "apps/admin/src/search-synonyms-api.ts",
+      "line": 61,
+      "signature": "(storeId: string): Promise<SearchSynonymRecord[]>",
+      "summary": "Reads the store's synonym groups, last edited first (97b).",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The groups.",
       "throws": [],
       "see": [],
       "calls": [
@@ -11133,6 +11232,38 @@
       "calledBy": []
     },
     {
+      "id": "admin.saveSearchSynonyms",
+      "name": "saveSearchSynonyms",
+      "module": "admin",
+      "file": "apps/admin/src/search-synonyms-api.ts",
+      "line": 74,
+      "signature": "(storeId: string, groupId: string | null, words: readonly string[]): Promise<SearchSynonymRecord>",
+      "summary": "Adds a group of words, or saves an existing one.",
+      "params": [
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "groupId",
+          "description": "The group, or null for a new one."
+        },
+        {
+          "name": "words",
+          "description": "Its words."
+        }
+      ],
+      "returns": "The saved group.",
+      "throws": [
+        "GraphqlRequestError `VALIDATION` (`words`) or `LIMIT_REACHED`."
+      ],
+      "see": [],
+      "calls": [
+        "admin.requestGraphql"
+      ],
+      "calledBy": []
+    },
+    {
       "id": "admin.saveStoreDetails",
       "name": "saveStoreDetails",
       "module": "admin",
@@ -11287,11 +11418,26 @@
       "calledBy": []
     },
     {
+      "id": "admin.SearchSynonymsPage",
+      "name": "SearchSynonymsPage",
+      "module": "admin",
+      "file": "apps/admin/src/search-synonyms-page.tsx",
+      "line": 80,
+      "signature": "(): React.JSX.Element",
+      "summary": "Screen 97b with the online store's messages.",
+      "params": [],
+      "returns": "The page.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "admin.SectionNav",
       "name": "SectionNav",
       "module": "admin",
       "file": "apps/admin/src/section-nav.tsx",
-      "line": 36,
+      "line": 37,
       "signature": "({ label, storeId, items, }: { readonly label: string; readonly storeId: string; readonly items: readonly SectionNavItem[]; }): React.JSX.Element",
       "summary": "The section links.",
       "params": [
@@ -11361,7 +11507,7 @@
       "name": "SelectableListTable",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 192,
+      "line": 193,
       "signature": "({ screen, messages, label, selectable, rows, readName, headers, renderCells, }: { readonly screen: SelectableListScreen; readonly messages: ListMessages; readonly label: string; readonly selectable: boolean; readonly rows: readonly Row[]; readonly readName: (row: Row) => string; readonly headers: ReactNode; readonly renderCells: (row: Row) => ReactNode; }): React.JSX.Element | null",
       "summary": "The wide screens' table: a box per row to choose it (and one for all) for those who may act on them, the list's own columns, and the actions column (not drawn on a phone).",
       "params": [
@@ -11930,7 +12076,7 @@
       "name": "StackedRows",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 153,
+      "line": 154,
       "signature": "({ screen, rows, renderBody, renderMenu, }: { readonly screen: SelectableListScreen; readonly rows: readonly Row[]; readonly renderBody: (row: Row) => ReactNode; readonly renderMenu: (row: Row) => ReactNode; }): React.JSX.Element | null",
       "summary": "The phones' list: each row stacked as a card, its menu at the end (not drawn on a wide screen).",
       "params": [
@@ -14135,8 +14281,8 @@
       "name": "TagInput",
       "module": "admin",
       "file": "apps/admin/src/product-editor/tag-input.tsx",
-      "line": 57,
-      "signature": "({ id, values, onChange, label, placeholder, suggestions = [], maxLength, maxCount, disabled = false, invalid = false, describedBy, }: TagInputProps): React.JSX.Element",
+      "line": 59,
+      "signature": "({ id, values, onChange, label, placeholder, suggestions = [], maxLength, maxCount, disabled = false, invalid = false, describedBy, removeLabel, }: TagInputProps): React.JSX.Element",
       "summary": "The tag input.",
       "params": [
         {
@@ -14256,7 +14402,7 @@
       "name": "ThemesPage",
       "module": "admin",
       "file": "apps/admin/src/online-store-pages.tsx",
-      "line": 127,
+      "line": 128,
       "signature": "(): React.JSX.Element",
       "summary": "The themes screen (Figma 93).",
       "params": [],
@@ -15316,7 +15462,7 @@
       "name": "useSelectableListScreen",
       "module": "admin",
       "file": "apps/admin/src/list-screen.tsx",
-      "line": 71,
+      "line": 72,
       "signature": "(): SelectableListScreen",
       "summary": "Holds a list screen's layout and selection: which rows are chosen, and which wait for their deletion to be confirmed.",
       "params": [],
@@ -18124,7 +18270,8 @@
       "calls": [],
       "calledBy": [
         "catalog.runCatalogDeletion",
-        "online-store.registerContentPageGraphql"
+        "online-store.registerContentPageGraphql",
+        "search.registerSearchGraphql"
       ]
     },
     {
@@ -18195,7 +18342,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 145,
+      "line": 146,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -21005,7 +21152,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "search.requestStoreReindex"
+        "search.recordStoreSearchChanges"
       ]
     },
     {
@@ -21299,7 +21446,7 @@
       "calls": [],
       "calledBy": [
         "catalog.matchSearchText",
-        "search.createProductSearch"
+        "search.splitSearchWords"
       ]
     },
     {
@@ -23089,7 +23236,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 56,
+      "line": 57,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -23120,6 +23267,7 @@
         "payments.registerPaymentAppsGraphql",
         "payments.registerPaymentsGraphql",
         "permissions.registerPermissionGraphql",
+        "search.registerSearchGraphql",
         "shipping.registerShippingGraphql",
         "stores.registerStoreGraphql",
         "team.registerTeamGraphql",
@@ -23516,6 +23664,8 @@
         "online-store.parseRedirectIds",
         "online-store.parseStorePreferencesInput",
         "online-store.parseThemeSettings",
+        "search.parseSynonymIds",
+        "search.parseSynonymWords",
         "stores.chooseStorePlan",
         "stores.createStore",
         "stores.updateStoreDetails",
@@ -23713,6 +23863,7 @@
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
         "payments.registerPaymentAppsGraphql",
+        "search.registerSearchGraphql",
         "shipping.registerShippingGraphql",
         "verification.registerVerificationGraphql"
       ]
@@ -23762,6 +23913,7 @@
         "orders.registerOrdersGraphql",
         "payments.registerPaymentAppsGraphql",
         "payments.registerPaymentsGraphql",
+        "search.registerSearchGraphql",
         "shipping.registerShippingGraphql",
         "verification.registerVerificationGraphql"
       ]
@@ -45372,12 +45524,16 @@
         {
           "target": "createStoreSearchToken",
           "reason": "the token."
+        },
+        {
+          "target": "splitSearchWords",
+          "reason": "the text as the engine is asked."
         }
       ],
       "calls": [
-        "catalog.normalizeSearchText",
         "search.createStoreSearchToken",
-        "search.readProductSearchKey"
+        "search.readProductSearchKey",
+        "search.splitSearchWords"
       ],
       "calledBy": [
         "api.startApiServer"
@@ -45407,11 +45563,55 @@
       ]
     },
     {
+      "id": "search.createSearchSynonyms",
+      "name": "createSearchSynonyms",
+      "module": "search",
+      "file": "packages/core/src/modules/search/synonyms.ts",
+      "line": 115,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, words: readonly string[]): Promise<SearchSynonymGroup>",
+      "summary": "Adds a group of words that find each other.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who adds it (needs onlineStore: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "words",
+          "description": "Two to twenty words."
+        }
+      ],
+      "returns": "The group.",
+      "throws": [
+        "SearchSynonymError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `LIMIT_REACHED`."
+      ],
+      "see": [
+        {
+          "target": "recordStoreSearchChanges",
+          "reason": "the store's products indexed again."
+        }
+      ],
+      "calls": [
+        "search.parseSynonymWords",
+        "search.recordStoreSearchChanges"
+      ],
+      "calledBy": [
+        "search.registerSearchGraphql"
+      ]
+    },
+    {
       "id": "search.createStoreSearchToken",
       "name": "createStoreSearchToken",
       "module": "search",
       "file": "packages/core/src/modules/search/product-search.ts",
-      "line": 40,
+      "line": 39,
       "signature": "(key: Pick<Key, 'key' | 'uid'>, index: string, storeId: string): Promise<string>",
       "summary": "Makes a store's search token: signed with the index's search key, its filter fixed to the store, so even a search that forgets the store sees nothing else.",
       "params": [
@@ -45439,6 +45639,50 @@
       ]
     },
     {
+      "id": "search.deleteSearchSynonyms",
+      "name": "deleteSearchSynonyms",
+      "module": "search",
+      "file": "packages/core/src/modules/search/synonyms.ts",
+      "line": 179,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, groupIds: readonly string[]): Promise<SearchSynonymGroup[]>",
+      "summary": "Deletes groups; ids not in the store are ignored.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who deletes them (needs onlineStore: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "groupIds",
+          "description": "The groups (up to 100)."
+        }
+      ],
+      "returns": "The groups deleted.",
+      "throws": [
+        "SearchSynonymError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [
+        {
+          "target": "recordStoreSearchChanges",
+          "reason": "the store's products indexed again."
+        }
+      ],
+      "calls": [
+        "search.parseSynonymIds",
+        "search.recordStoreSearchChanges"
+      ],
+      "calledBy": [
+        "search.registerSearchGraphql"
+      ]
+    },
+    {
       "id": "search.ensureProductIndex",
       "name": "ensureProductIndex",
       "module": "search",
@@ -45460,6 +45704,125 @@
       "calls": [],
       "calledBy": [
         "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "search.listMatchingSynonyms",
+      "name": "listMatchingSynonyms",
+      "module": "search",
+      "file": "packages/core/src/modules/search/synonym-rules.ts",
+      "line": 131,
+      "signature": "(texts: readonly string[], groups: readonly (readonly string[])[]): string[]",
+      "summary": "Lists the synonyms a product's texts call for: every word of each group one of whose words (or phrases) is in a text, once each.",
+      "params": [
+        {
+          "name": "texts",
+          "description": "The product's texts (titles, vendor, type, tags)."
+        },
+        {
+          "name": "groups",
+          "description": "The store's synonym groups."
+        }
+      ],
+      "returns": "The words to add to its search document, in group order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "splitSearchWords",
+          "reason": "how words are compared."
+        }
+      ],
+      "calls": [
+        "search.splitSearchWords"
+      ],
+      "calledBy": [
+        "search.syncSearchChanges"
+      ]
+    },
+    {
+      "id": "search.listSearchSynonyms",
+      "name": "listSearchSynonyms",
+      "module": "search",
+      "file": "packages/core/src/modules/search/synonyms.ts",
+      "line": 68,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<SearchSynonymGroup[]>",
+      "summary": "Lists the store's synonym groups, last edited first (at most 500, the store's limit).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who asks (needs onlineStore: view)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The groups.",
+      "throws": [
+        "SearchSynonymError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "search.registerSearchGraphql"
+      ]
+    },
+    {
+      "id": "search.parseSynonymIds",
+      "name": "parseSynonymIds",
+      "module": "search",
+      "file": "packages/core/src/modules/search/synonym-rules.ts",
+      "line": 99,
+      "signature": "(ids: readonly string[]): string[]",
+      "summary": "Checks the ids of groups to delete: UUIDs, at most 100.",
+      "params": [
+        {
+          "name": "ids",
+          "description": "The ids."
+        }
+      ],
+      "returns": "The ids.",
+      "throws": [
+        "SearchSynonymError `VALIDATION` (`ids`)."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput"
+      ],
+      "calledBy": [
+        "search.deleteSearchSynonyms"
+      ]
+    },
+    {
+      "id": "search.parseSynonymWords",
+      "name": "parseSynonymWords",
+      "module": "search",
+      "file": "packages/core/src/modules/search/synonym-rules.ts",
+      "line": 75,
+      "signature": "(words: readonly string[]): string[]",
+      "summary": "Checks a group's words: each kept as typed (spaces tidied), a word whose folded form was already given dropped, and two to twenty left.",
+      "params": [
+        {
+          "name": "words",
+          "description": "The words."
+        }
+      ],
+      "returns": "The words to keep.",
+      "throws": [
+        "SearchSynonymError `VALIDATION` (`words`)."
+      ],
+      "see": [],
+      "calls": [
+        "core.parseServiceInput",
+        "search.splitSearchWords"
+      ],
+      "calledBy": [
+        "search.createSearchSynonyms",
+        "search.updateSearchSynonyms"
       ]
     },
     {
@@ -45512,17 +45875,17 @@
       ]
     },
     {
-      "id": "search.requestStoreReindex",
-      "name": "requestStoreReindex",
+      "id": "search.recordStoreSearchChanges",
+      "name": "recordStoreSearchChanges",
       "module": "search",
       "file": "packages/core/src/modules/search/indexer.ts",
-      "line": 141,
-      "signature": "(client: DatabaseClient, storeId: string): Promise<number>",
-      "summary": "Notes every product of a store for indexing (a reindex, or its synonyms changed): the ids are read under the store's own RLS; the database function only writes them.",
+      "line": 167,
+      "signature": "(tx: TenantTransaction, storeId: string): Promise<number>",
+      "summary": "Notes every product of a store for indexing, in the store's transaction (its synonyms changed): the ids are read under the store's own RLS; the database function only writes them.",
       "params": [
         {
-          "name": "client",
-          "description": "The database client."
+          "name": "tx",
+          "description": "The store's transaction."
         },
         {
           "name": "storeId",
@@ -45538,17 +45901,115 @@
         }
       ],
       "calls": [
-        "catalog.listStoreProductIds",
-        "db.runInTenantContext"
+        "catalog.listStoreProductIds"
+      ],
+      "calledBy": [
+        "search.createSearchSynonyms",
+        "search.deleteSearchSynonyms",
+        "search.requestStoreReindex",
+        "search.updateSearchSynonyms"
+      ]
+    },
+    {
+      "id": "search.registerSearchGraphql",
+      "name": "registerSearchGraphql",
+      "module": "search",
+      "file": "packages/core/src/modules/search/graphql.ts",
+      "line": 39,
+      "signature": "(): void",
+      "summary": "Adds the synonym queries and mutations to the schema.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [
+        {
+          "target": "createGraphqlSchema",
+          "reason": "its caller."
+        }
+      ],
+      "calls": [
+        "audit.buildAuditNameList",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "search.createSearchSynonyms",
+        "search.deleteSearchSynonyms",
+        "search.listSearchSynonyms",
+        "search.updateSearchSynonyms",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
+    },
+    {
+      "id": "search.requestStoreReindex",
+      "name": "requestStoreReindex",
+      "module": "search",
+      "file": "packages/core/src/modules/search/indexer.ts",
+      "line": 187,
+      "signature": "(client: DatabaseClient, storeId: string): Promise<number>",
+      "summary": "Notes every product of a store for indexing (a reindex).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "How many products were noted.",
+      "throws": [],
+      "see": [
+        {
+          "target": "recordStoreSearchChanges",
+          "reason": "the work, in the store's context."
+        }
+      ],
+      "calls": [
+        "db.runInTenantContext",
+        "search.recordStoreSearchChanges"
       ],
       "calledBy": []
+    },
+    {
+      "id": "search.splitSearchWords",
+      "name": "splitSearchWords",
+      "module": "search",
+      "file": "packages/core/src/modules/search/synonym-rules.ts",
+      "line": 41,
+      "signature": "(text: string): string[]",
+      "summary": "Splits a text into folded words: Arabic spellings of one word made one (`normalizeSearchText`), lowercased, split on anything not a letter or digit, and a leading \"ال\" dropped from a word longer than four letters (\"الشنطة\" and \"شنطة\" are one word, \"الف\" stays).",
+      "params": [
+        {
+          "name": "text",
+          "description": "The text."
+        }
+      ],
+      "returns": "Its words, in order.",
+      "throws": [],
+      "see": [
+        {
+          "target": "normalizeSearchText",
+          "reason": "the Arabic folding."
+        }
+      ],
+      "calls": [
+        "catalog.normalizeSearchText"
+      ],
+      "calledBy": [
+        "search.createProductSearch",
+        "search.listMatchingSynonyms",
+        "search.parseSynonymWords"
+      ]
     },
     {
       "id": "search.startProductIndexer",
       "name": "startProductIndexer",
       "module": "search",
       "file": "packages/core/src/modules/search/indexer.ts",
-      "line": 166,
+      "line": 207,
       "signature": "(client: DatabaseClient, engine: SearchEngine, log: (message: string) => void = console.error): Promise<ProductIndexer>",
       "summary": "Starts indexing: a pass on each trigger notification and every 30 seconds; passes never overlap, and a failed one is logged and retried by the next.",
       "params": [
@@ -45586,9 +46047,9 @@
       "name": "syncSearchChanges",
       "module": "search",
       "file": "packages/core/src/modules/search/indexer.ts",
-      "line": 99,
+      "line": 105,
       "signature": "(client: DatabaseClient, engine: SearchEngine): Promise<number>",
-      "summary": "Runs one indexing pass: the changed products' documents sent, the deleted ones removed.",
+      "summary": "Runs one indexing pass: the changed products' documents sent, the deleted ones removed, then each store touched given a new storefront version (its cached search pages built again).",
       "params": [
         {
           "name": "client",
@@ -45607,14 +46068,67 @@
         {
           "target": "listProductSearchDocuments",
           "reason": "each document, read through the catalog."
+        },
+        {
+          "target": "listMatchingSynonyms",
+          "reason": "the store's synonyms each document carries."
         }
       ],
       "calls": [
         "catalog.listProductSearchDocuments",
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "search.listMatchingSynonyms"
       ],
       "calledBy": [
         "search.startProductIndexer"
+      ]
+    },
+    {
+      "id": "search.updateSearchSynonyms",
+      "name": "updateSearchSynonyms",
+      "module": "search",
+      "file": "packages/core/src/modules/search/synonyms.ts",
+      "line": 149,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, groupId: string, words: readonly string[]): Promise<SearchSynonymGroup>",
+      "summary": "Saves a group's words.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who saves it (needs onlineStore: edit)."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "groupId",
+          "description": "The group."
+        },
+        {
+          "name": "words",
+          "description": "Two to twenty words."
+        }
+      ],
+      "returns": "The group.",
+      "throws": [
+        "SearchSynonymError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`."
+      ],
+      "see": [
+        {
+          "target": "recordStoreSearchChanges",
+          "reason": "the store's products indexed again."
+        }
+      ],
+      "calls": [
+        "search.parseSynonymWords",
+        "search.recordStoreSearchChanges"
+      ],
+      "calledBy": [
+        "search.registerSearchGraphql"
       ]
     },
     {
@@ -50402,6 +50916,7 @@
         "online-store.registerStoreSettingsGraphql",
         "orders.registerOrderReturnsGraphql",
         "orders.registerOrdersGraphql",
+        "search.registerSearchGraphql",
         "shipping.registerShippingGraphql",
         "verification.registerVerificationGraphql"
       ]
@@ -54225,6 +54740,7 @@
       "orders",
       "payments",
       "permissions",
+      "search",
       "shipping",
       "stores",
       "team",
@@ -54366,8 +54882,11 @@
     ],
     "registry": [],
     "search": [
+      "audit",
       "catalog",
-      "db"
+      "core",
+      "db",
+      "stores"
     ],
     "shipping": [
       "apps",

@@ -1347,6 +1347,11 @@ type Mutation {
   """A custom role ("New role", "Duplicate")."""
   createRole(accountId: ID!, input: RoleInput!): Role!
 
+  """
+  Adds a group of two to twenty words; the store’s search has them in a minute.
+  """
+  createSearchSynonyms(storeId: ID!, words: [String!]!): SearchSynonymGroup!
+
   """Screen 03: creates a store (and the first account)."""
   createStore(
     """
@@ -1389,6 +1394,9 @@ type Mutation {
 
   """Deletes a custom role nobody holds."""
   deleteRole(roleId: ID!): Boolean!
+
+  """Deletes groups; returns how many. Recorded in the activity log."""
+  deleteSearchSynonyms(ids: [ID!]!, storeId: ID!): Int!
 
   """Deletes a box; answers its id."""
   deleteShippingPackage(packageId: ID!, storeId: ID!): ID!
@@ -1579,6 +1587,9 @@ type Mutation {
 
   """"Save role": applies to everyone holding it from their next request."""
   updateRole(input: RoleInput!, roleId: ID!): Role!
+
+  """Saves a group’s words."""
+  updateSearchSynonyms(id: ID!, storeId: ID!, words: [String!]!): SearchSynonymGroup!
 
   """Turns cash on delivery on or off in a zone and sets its fee."""
   updateShippingZoneCod(input: ShippingZoneCodInput!, storeId: ID!, zoneId: ID!): ShippingZone!
@@ -2345,6 +2356,9 @@ type Query {
 
   """The store’s redirects, newest first, 50 a page (screen 97)."""
   redirects(page: Int, search: String, storeId: ID!): RedirectPage!
+
+  """The store’s synonym groups, last edited first (screen 97b)."""
+  searchSynonyms(storeId: ID!): [SearchSynonymGroup!]!
   setupOptions: SetupOptions!
   store(id: ID!): Store
 
@@ -2630,6 +2644,15 @@ enum RoleTemplate {
   fulfillment
   manager
   support
+}
+
+"""Words that find each other in the store’s search (screen 97b)."""
+type SearchSynonymGroup {
+  id: ID!
+  updatedAt: DateTime!
+
+  """Two to twenty words, as typed."""
+  words: [String!]!
 }
 
 enum SellingStage {

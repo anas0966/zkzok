@@ -113,6 +113,7 @@ export function OnlineStoreHeader({
           { to: '/s/$storeId/online-store/navigation', label: t('onlineStore.nav.navigation') },
           { to: '/s/$storeId/online-store/redirects', label: t('onlineStore.nav.redirects') },
           { to: '/s/$storeId/online-store/preferences', label: t('onlineStore.nav.preferences') },
+          { to: '/s/$storeId/online-store/search', label: t('onlineStore.nav.search') },
         ]}
       />
     </>

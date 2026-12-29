@@ -256,6 +256,10 @@ const RedirectsPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./redirects-page.tsx')),
   'RedirectsPage',
 );
+const SearchSynonymsPage = lazyRouteComponent(
+  () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./search-synonyms-page.tsx')),
+  'SearchSynonymsPage',
+);
 const PreferencesPage = lazyRouteComponent(
   () => loadSectionMessagesEarly(loadOnlineStoreCatalog, import('./preferences-page.tsx')),
   'PreferencesPage',
@@ -662,6 +666,8 @@ const routeTree = rootRoute.addChildren([
       // Its redirects (97) and preferences (98), P3-06d.
       createStoreSectionRoute('online-store/redirects', RedirectsPage),
       createStoreSectionRoute('online-store/preferences', PreferencesPage),
+      // Its search synonyms (97b), P5-11.
+      createStoreSectionRoute('online-store/search', SearchSynonymsPage),
       // Locations are the store's only settings page so far (P2-07); Settings opens them.
       createRoute({
         getParentRoute: () => storeRoute,

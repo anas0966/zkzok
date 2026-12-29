@@ -1,7 +1,7 @@
 /**
- * A list of short texts typed one at a time (product tags, an option's values): Enter or a
- * comma adds the typed text, each one can be removed, Backspace on an empty field removes
- * the last. Suggestions come from a datalist.
+ * A list of short texts typed one at a time (product tags, an option's values, a search
+ * synonym group's words): Enter or a comma adds the typed text, each one can be removed,
+ * Backspace on an empty field removes the last. Suggestions come from a datalist.
  * @module admin
  */
 import { useI18n } from '@zkzok/i18n/react';
@@ -23,6 +23,8 @@ export interface TagInputProps {
   readonly disabled?: boolean;
   readonly invalid?: boolean;
   readonly describedBy?: string;
+  /** The remove button's name for a value (product messages by default). */
+  readonly removeLabel?: (value: string) => string;
 }
 
 /**
@@ -66,6 +68,7 @@ export function TagInput({
   disabled = false,
   invalid = false,
   describedBy,
+  removeLabel,
 }: TagInputProps): React.JSX.Element {
   const { t } = useI18n<ProductCatalog>();
   const listId = useId();
@@ -89,7 +92,7 @@ export function TagInput({
               variant="ghost"
               size="sm"
               className="size-4"
-              label={t('admin.productEditor.tags.remove', { value })}
+              label={removeLabel?.(value) ?? t('admin.productEditor.tags.remove', { value })}
               onClick={() => {
                 onChange(values.filter((other) => other !== value));
               }}

@@ -1,8 +1,9 @@
 /**
  * Keeping the product index current (P5-11, ADR-0034): the database's triggers note each
  * product that changed (migration 0094); a pass reads up to 500, builds their documents
- * through the catalog, sends them (or removes the deleted ones), waits for the engine to take
- * them, then clears what it sent. A failed pass clears nothing, so the next pass sends again.
+ * through the catalog with the store's synonyms, sends them (or removes the deleted ones),
+ * waits for the engine to take them, then clears what it sent and notes the stores' storefront
+ * changes (0097). A failed pass clears nothing, so the next pass sends again.
  * @module search
  */
 import {
@@ -10,10 +11,13 @@ import {
   startNotifiedPasses,
   type DatabaseClient,
   type NotifiedPasses,
+  type TenantTransaction,
 } from '@zkzok/db';
 import { sql, type SQL } from 'drizzle-orm';
 import { listProductSearchDocuments, listStoreProductIds } from '../catalog/index.ts';
 import type { SearchEngine } from './engine.ts';
+import { storeSearchSynonyms } from './schema.ts';
+import { listMatchingSynonyms } from './synonym-rules.ts';
 
 /** The channel the triggers notify on (migration 0094). */
 export const SEARCH_CHANGE_CHANNEL = 'search_changes';
@@ -88,13 +92,15 @@ async function clearSearchChanges(
 }
 
 /**
- * Runs one indexing pass: the changed products' documents sent, the deleted ones removed.
+ * Runs one indexing pass: the changed products' documents sent, the deleted ones removed, then
+ * each store touched given a new storefront version (its cached search pages built again).
  *
  * @param client - The database client.
  * @param engine - The engine.
  * @returns How many products were indexed or removed.
  * @throws Error when the engine refuses or cannot be reached (the outbox stays).
  * @see listProductSearchDocuments - each document, read through the catalog.
+ * @see listMatchingSynonyms - the store's synonyms each document carries.
  */
 export async function syncSearchChanges(
   client: DatabaseClient,
@@ -110,9 +116,26 @@ export async function syncSearchChanges(
   const removed: string[] = [];
   for (const [storeId, storeChanges] of byStore) {
     const ids = storeChanges.map((change) => change.productId);
-    const found = await runInTenantContext(client, { storeId }, (tx) =>
-      listProductSearchDocuments(tx, ids),
-    );
+    const found = await runInTenantContext(client, { storeId }, async (tx) => {
+      const [products, groups] = await Promise.all([
+        listProductSearchDocuments(tx, ids),
+        tx.select({ words: storeSearchSynonyms.words }).from(storeSearchSynonyms),
+      ]);
+      const words = groups.map((group) => group.words);
+      return products.map((product) => ({
+        ...product,
+        synonyms: listMatchingSynonyms(
+          [
+            product.title,
+            ...product.titles,
+            product.vendor ?? '',
+            product.productType ?? '',
+            ...product.tags,
+          ],
+          words,
+        ),
+      }));
+    });
     documents.push(...found);
     const kept = new Set(found.map((document) => document.id));
     removed.push(...ids.filter((id) => !kept.has(id)));
@@ -126,28 +149,46 @@ export async function syncSearchChanges(
     if (task.status === 'failed') throw new Error(`search index: ${task.error?.code ?? 'failed'}`);
   }
   await clearSearchChanges(client, changes);
+  await client.db.execute(
+    sql`select record_search_indexed(${buildSqlArray([...byStore.keys()], 'uuid')})`,
+  );
   return changes.length;
 }
 
 /**
- * Notes every product of a store for indexing (a reindex, or its synonyms changed): the ids
- * are read under the store's own RLS; the database function only writes them.
+ * Notes every product of a store for indexing, in the store's transaction (its synonyms
+ * changed): the ids are read under the store's own RLS; the database function only writes them.
+ *
+ * @param tx - The store's transaction.
+ * @param storeId - The store.
+ * @returns How many products were noted.
+ * @see listStoreProductIds - the store's products.
+ */
+export async function recordStoreSearchChanges(
+  tx: TenantTransaction,
+  storeId: string,
+): Promise<number> {
+  const ids = await listStoreProductIds(tx);
+  if (ids.length === 0) return 0;
+  const [row] = await tx.execute<{ added: number }>(
+    sql`select record_search_changes(${storeId}::uuid, ${buildSqlArray(ids, 'uuid')}) as added`,
+  );
+  return row?.added ?? 0;
+}
+
+/**
+ * Notes every product of a store for indexing (a reindex).
  *
  * @param client - The database client.
  * @param storeId - The store.
  * @returns How many products were noted.
- * @see listStoreProductIds - the store's products.
+ * @see recordStoreSearchChanges - the work, in the store's context.
  */
 export async function requestStoreReindex(
   client: DatabaseClient,
   storeId: string,
 ): Promise<number> {
-  const ids = await runInTenantContext(client, { storeId }, (tx) => listStoreProductIds(tx));
-  if (ids.length === 0) return 0;
-  const [row] = await client.db.execute<{ added: number }>(
-    sql`select record_search_changes(${storeId}::uuid, ${buildSqlArray(ids, 'uuid')}) as added`,
-  );
-  return row?.added ?? 0;
+  return runInTenantContext(client, { storeId }, (tx) => recordStoreSearchChanges(tx, storeId));
 }
 
 /** A running indexer. */

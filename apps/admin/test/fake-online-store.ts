@@ -37,6 +37,8 @@ interface FakeOnlineStore {
   preferences: Record<string, unknown>;
   /** The preference inputs saved, as sent. */
   preferenceSaves: Record<string, unknown>[];
+  /** Search synonym groups (P5-11), as the API answers them, last edited first. */
+  synonyms: { id: string; words: string[]; updatedAt: string }[];
 }
 
 /** A store's preferences before any change. */
@@ -77,6 +79,7 @@ function createFreshOnlineStore(): FakeOnlineStore {
     redirectImports: [],
     preferences: { ...DEFAULT_PREFERENCES },
     preferenceSaves: [],
+    synonyms: [],
   };
 }
 
@@ -164,6 +167,8 @@ function answerStoreSettingsGraphql(
       importRedirects: { created: rows.length - refused.length, updated: 0, refused },
     });
   }
+  const synonyms = answerSynonymGraphql(query, variables);
+  if (synonyms) return synonyms;
   if (query.includes('query StorePreferences')) {
     return reply({ storePreferences: fakeOnlineStore.preferences });
   }
@@ -185,6 +190,47 @@ function answerStoreSettingsGraphql(
           }),
     };
     return reply({ saveStorePreferences: fakeOnlineStore.preferences });
+  }
+  return null;
+}
+
+/**
+ * Answers the search synonym operations (P5-11): a group needs two different words (case
+ * aside, as the platform compares them).
+ *
+ * @param query - The operation.
+ * @param variables - Its variables.
+ * @returns The response, or `null` for another operation.
+ */
+function answerSynonymGraphql(query: string, variables: Record<string, unknown>): Response | null {
+  const reply = buildGraphqlReply;
+  if (query.includes('query SearchSynonyms')) {
+    return reply({ searchSynonyms: fakeOnlineStore.synonyms });
+  }
+  if (
+    query.includes('mutation CreateSearchSynonyms') ||
+    query.includes('mutation UpdateSearchSynonyms')
+  ) {
+    const words = variables['words'] as string[];
+    if (new Set(words.map((word) => word.toLowerCase())).size < 2)
+      return buildGraphqlRefusal('VALIDATION', 'words');
+    const existing = fakeOnlineStore.synonyms.find((group) => group.id === variables['id']);
+    const saved = {
+      id: existing?.id ?? `synonyms-${String(fakeOnlineStore.synonyms.length + 1)}`,
+      words,
+      updatedAt: '2026-12-22T10:00:00.000Z',
+    };
+    fakeOnlineStore.synonyms = [
+      saved,
+      ...fakeOnlineStore.synonyms.filter((group) => group.id !== saved.id),
+    ];
+    return reply({ [existing ? 'updateSearchSynonyms' : 'createSearchSynonyms']: saved });
+  }
+  if (query.includes('mutation DeleteSearchSynonyms')) {
+    const ids = variables['ids'] as string[];
+    const before = fakeOnlineStore.synonyms.length;
+    fakeOnlineStore.synonyms = fakeOnlineStore.synonyms.filter((group) => !ids.includes(group.id));
+    return reply({ deleteSearchSynonyms: before - fakeOnlineStore.synonyms.length });
   }
   return null;
 }

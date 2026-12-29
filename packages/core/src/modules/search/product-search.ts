@@ -1,19 +1,18 @@
 /**
  * Searching a store's products (P5-11, ADR-0034): each search carries a tenant token whose
  * filter names the store, so the engine itself refuses every other store's products. The
- * text is folded as the database folds it (P2-12). When the engine is slow or down, or finds
+ * text is folded as the database folds it (P2-12), and a word's leading "ال" is dropped: the
+ * engine splits it off every word it indexes, so "الحذاء" would otherwise need an "ال" in the
+ * product's own words. When the engine is slow or down, or finds
  * nothing (a product just added may not be indexed yet), the answer is `null` and the
  * catalog searches the database instead.
  * @module search
  */
 import { Meilisearch, type Key } from 'meilisearch';
 import { generateTenantToken } from 'meilisearch/token';
-import {
-  normalizeSearchText,
-  type ProductSearch,
-  type ProductSearchScope,
-} from '../catalog/index.ts';
+import type { ProductSearch, ProductSearchScope } from '../catalog/index.ts';
 import { readProductSearchKey, SEARCH_TIMEOUT_MS, type SearchEngine } from './engine.ts';
+import { splitSearchWords } from './synonym-rules.ts';
 
 /** The most products one search returns: more than anyone pages through. */
 export const MAX_SEARCH_RESULTS = 1000;
@@ -59,6 +58,7 @@ export async function createStoreSearchToken(
  * @param log - Where a failed search is noted (the API's logger).
  * @returns The search the catalog reads with.
  * @see createStoreSearchToken - the token.
+ * @see splitSearchWords - the text as the engine is asked.
  */
 export function createProductSearch(
   engine: SearchEngine,
@@ -77,7 +77,7 @@ export function createProductSearch(
         });
         const found = await client
           .index<{ id: string }>(engine.config.productIndex)
-          .search(normalizeSearchText(text), {
+          .search(splitSearchWords(text).join(' '), {
             limit: MAX_SEARCH_RESULTS,
             attributesToRetrieve: ['id'],
             ...(scope === 'storefront' ? { filter: STOREFRONT_FILTER } : {}),
