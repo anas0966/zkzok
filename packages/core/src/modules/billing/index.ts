@@ -16,6 +16,7 @@ export {
 export {
   createSimulatedBillingGateway,
   SIMULATED_BILLING_CARDS,
+  SIMULATED_SIGNATURE_HEADER,
   type BillingGateway,
   type GatewayCharge,
   type SavedCard,
@@ -33,6 +34,7 @@ export {
   type BillingNotice,
   type BillingNotifier,
   type StoreSubscription,
+  type WebhookChargeResult,
 } from './engine.ts';
 export { runBillingPass, startBillingWorker, type BillingWorker } from './pass.ts';
 export {
@@ -41,6 +43,7 @@ export {
   readStoreBilling,
   saveCardFromSetup,
   startCardSetup,
+  syncBillingWebhook,
   type BillingCard,
   type StoreBilling,
 } from './service.ts';

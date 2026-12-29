@@ -10,6 +10,7 @@ import { createTapConnector } from './tap.ts';
 
 export { createPayPalConnector, createPayPalProvider } from './paypal.ts';
 export { createStripeConnector, createStripeProvider, verifyStripeSignature } from './stripe.ts';
+export { createStripeBillingGateway, type StripeBillingOptions } from './stripe-billing.ts';
 export { createTapConnector, createTapProvider } from './tap.ts';
 
 /**

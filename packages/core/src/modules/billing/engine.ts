@@ -615,3 +615,57 @@ export async function runSubscriptionPayment(
   }
   return charge;
 }
+
+/** What a webhook did to a charge. */
+export type WebhookChargeResult = 'unknown' | 'unchanged' | 'paid' | 'failed' | 'pending';
+
+/**
+ * Records what the gateway says became of a charge that waited for the bank: the attempt takes
+ * its new state and, once paid, its invoice is paid and its period starts (the store opens).
+ * Under the subscription's lock, so a webhook sent twice, or with a retry, pays once.
+ *
+ * @param tx - The account's transaction.
+ * @param storeId - The charge's store.
+ * @param gatewayId - The gateway the webhook came from.
+ * @param charge - What the gateway says now.
+ * @param now - The current time.
+ * @param notify - Where the owner is told.
+ * @returns What changed: `unknown` for a charge not found, `unchanged` for one already settled
+ *   (or an invoice no longer open), else the charge's new state.
+ * @see runInvoiceCharge - the attempt.
+ */
+export async function recordWebhookCharge(
+  tx: TenantTransaction,
+  storeId: string,
+  gatewayId: string,
+  charge: GatewayCharge,
+  now: Date,
+  notify: BillingNotifier,
+): Promise<WebhookChargeResult> {
+  const subscription = await readLockedSubscription(tx, storeId);
+  const [attempt] = await tx
+    .select()
+    .from(billingCharges)
+    .where(and(eq(billingCharges.gateway, gatewayId), eq(billingCharges.gatewayRef, charge.ref)));
+  if (!subscription || !attempt) return 'unknown';
+  if (attempt.status === 'succeeded' || attempt.status === charge.status) return 'unchanged';
+  await tx
+    .update(billingCharges)
+    .set({ status: charge.status, declineCode: charge.declineCode, actionUrl: charge.actionUrl })
+    .where(eq(billingCharges.id, attempt.id));
+  if (charge.status === 'failed') return 'failed';
+  if (charge.status === 'requiresAction') return 'pending';
+  const [invoice] = await tx
+    .select()
+    .from(billingInvoices)
+    .where(eq(billingInvoices.id, attempt.invoiceId));
+  if (invoice?.status !== 'open') return 'unchanged';
+  const [paid] = await tx
+    .update(billingInvoices)
+    .set({ status: 'paid', paidAt: now })
+    .where(eq(billingInvoices.id, invoice.id))
+    .returning();
+  if (paid) await startPaidPeriod(tx, subscription, paid, now);
+  await notify({ kind: 'paid', ...readNoticeTarget(subscription), invoiceId: invoice.id });
+  return 'paid';
+}

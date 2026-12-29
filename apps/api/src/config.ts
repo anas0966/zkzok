@@ -83,6 +83,17 @@ const API_CONFIG = z.object({
    */
   PAYMENT_SIMULATOR: z.stringbool().default(false),
   /**
+   * The platform's own Stripe key for subscriptions (P5-12, ADR-0035), apart from the stores'
+   * Stripe apps. With it Stripe saves and charges the merchants' cards; without it the
+   * simulator does while PAYMENT_SIMULATOR is on.
+   */
+  STRIPE_BILLING_SECRET_KEY: z
+    .string()
+    .regex(/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/u)
+    .optional(),
+  /** The signing secret of Stripe's billing webhook endpoint (`/billing/v1/webhooks/stripe`). */
+  STRIPE_BILLING_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
+  /**
    * Let the shipping apps use the in-process carrier simulator (P5-08). Never in production:
    * it plays Aramex, SMSA and DHL until their adapters arrive (P5-09).
    */

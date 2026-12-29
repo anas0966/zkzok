@@ -46,6 +46,15 @@ const SIMULATED_SETUP = z.object({
   nonce: z.string().regex(/^[0-9a-f]{16}$/u),
 });
 
+/** The header the simulator's page signs its confirmations with. */
+export const SIMULATED_SIGNATURE_HEADER = 'x-zkzok-billing-signature';
+
+/** The bank's answer to a charge that asked for confirmation, as the simulator sends it. */
+const SIMULATED_CONFIRMATION = z.object({
+  ref: z.string().regex(/^ch_sim_[0-9a-f]{24}$/u),
+  status: z.enum(['succeeded', 'failed']),
+});
+
 /**
  * Creates the simulator: its page lives at `pageUrl` (served by the API, P5-12 part 2), and
  * its setup references are signed with a key derived from the server's secret.
@@ -67,6 +76,18 @@ export function createSimulatedBillingGateway(options: {
    * @returns The reference the return address carries.
    */
   signCardSetup(accountId: string, digits: SimulatedCardDigits): string;
+  /**
+   * Signs the bank's answer to a charge that asked for confirmation, as the simulator's
+   * page sends it to the billing webhook.
+   *
+   * @param ref - The charge.
+   * @param status - What the owner chose on the page.
+   * @returns The webhook's body and its signature header.
+   */
+  signChargeConfirmation(
+    ref: string,
+    status: 'succeeded' | 'failed',
+  ): { readonly body: string; readonly signature: string };
 } {
   const key = createHmac('sha256', options.secret).update('billing-simulator').digest();
   const signPayload = (payload: string) =>
@@ -78,6 +99,29 @@ export function createSimulatedBillingGateway(options: {
         JSON.stringify({ accountId, digits, nonce: randomBytes(8).toString('hex') }),
       ).toString('base64url');
       return `${payload}.${signPayload(payload)}`;
+    },
+    signChargeConfirmation(ref, status) {
+      const body = JSON.stringify({ ref, status });
+      return { body, signature: signPayload(body) };
+    },
+    readWebhookCharge(headers, body) {
+      const expected = Buffer.from(signPayload(body));
+      const given = Buffer.from(headers.get(SIMULATED_SIGNATURE_HEADER) ?? '');
+      if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
+        return Promise.resolve(null);
+      }
+      const parsed = SIMULATED_CONFIRMATION.safeParse(readJson(body));
+      if (!parsed.success) return Promise.resolve(null);
+      const { ref, status } = parsed.data;
+      return Promise.resolve({
+        ref,
+        charge: {
+          status,
+          ref,
+          declineCode: status === 'failed' ? 'authentication_failed' : null,
+          actionUrl: null,
+        },
+      });
     },
     startCardSetup(request) {
       const setupRef = `seti_sim_${randomBytes(12).toString('hex')}`;

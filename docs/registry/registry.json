@@ -16528,6 +16528,49 @@
       ]
     },
     {
+      "id": "api.createApiBillingSetup",
+      "name": "createApiBillingSetup",
+      "module": "api",
+      "file": "apps/api/src/billing-setup.ts",
+      "line": 24,
+      "signature": "(config: ApiConfig, database: DatabaseClient): {\n  readonly billing?: NonNullable<GraphqlContext['billing']>;\n  readonly webhook?: BillingWebhookDependencies;\n}",
+      "summary": "Builds the billing gateway the admin's GraphQL uses, and its webhook.",
+      "params": [
+        {
+          "name": "config",
+          "description": "The API's settings."
+        },
+        {
+          "name": "database",
+          "description": "The database client."
+        }
+      ],
+      "returns": "The gateway with where notices go, and the webhook; both absent without a gateway.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createStripeBillingGateway",
+          "reason": "Stripe."
+        },
+        {
+          "target": "createSimulatedBillingGateway",
+          "reason": "the simulator."
+        },
+        {
+          "target": "syncBillingWebhook",
+          "reason": "the webhook's work."
+        }
+      ],
+      "calls": [
+        "billing.createSimulatedBillingGateway",
+        "billing.syncBillingWebhook",
+        "payments.createStripeBillingGateway"
+      ],
+      "calledBy": [
+        "api.startApiServer"
+      ]
+    },
+    {
       "id": "api.createApiPaymentSetup",
       "name": "createApiPaymentSetup",
       "module": "api",
@@ -16781,7 +16824,7 @@
       "name": "readApiConfig",
       "module": "api",
       "file": "apps/api/src/config.ts",
-      "line": 121,
+      "line": 132,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): ApiConfig",
       "summary": "Reads and validates the API configuration.",
       "params": [
@@ -16935,7 +16978,7 @@
       "name": "registerAppWebhookRoutes",
       "module": "api",
       "file": "apps/api/src/app-webhook-routes.ts",
-      "line": 73,
+      "line": 103,
       "signature": "(app: FastifyInstance, deps: AppWebhookRoutesDependencies): void",
       "summary": "Registers the apps' webhook routes: 200 once handled (or seen before), 400 for a webhook that does not hold, 404 for an app the store has not connected. A failure inside answers 500, so the provider sends it again.",
       "params": [
@@ -17465,13 +17508,13 @@
         "api.checkValkeyConnection",
         "api.closeValkeyClient",
         "api.consumeRateLimit",
+        "api.createApiBillingSetup",
         "api.createApiPaymentSetup",
         "api.createApiShippingSetup",
         "api.createValkeyClient",
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
         "audit.recordUserSecurityEvent",
-        "billing.createSimulatedBillingGateway",
         "cart.addCartLine",
         "cart.applyCartReminderOptOut",
         "cart.createCartRecoveryKey",
@@ -18823,8 +18866,8 @@
       "name": "createSimulatedBillingGateway",
       "module": "billing",
       "file": "packages/core/src/modules/billing/gateway.ts",
-      "line": 58,
-      "signature": "(options: { readonly secret: string; readonly pageUrl: string; }): BillingGateway & {\n  /**\n   * Signs the card chosen on the simulator's page into a setup reference.\n   *\n   * @param accountId - The account.\n   * @param digits - The test card's last digits.\n   * @returns The reference the return address carries.\n   */\n  signCardSetup(accountId: string, digits: SimulatedCardDigits): string;\n}",
+      "line": 67,
+      "signature": "(options: { readonly secret: string; readonly pageUrl: string; }): BillingGateway & {\n  /**\n   * Signs the card chosen on the simulator's page into a setup reference.\n   *\n   * @param accountId - The account.\n   * @param digits - The test card's last digits.\n   * @returns The reference the return address carries.\n   */\n  signCardSetup(accountId: string, digits: SimulatedCardDigits): string;\n  /**\n   * Signs the bank's answer to a charge that asked for confirmation, as the simulator's\n   * page sends it to the billing webhook.\n   *\n   * @param ref - The charge.\n   * @param status - What the owner chose on the page.\n   * @returns The webhook's body and its signature header.\n   */\n  signChargeConfirmation(\n    ref: string,\n    status: 'succeeded' | 'failed',\n  ): { readonly body: string; readonly signature: string };\n}",
       "summary": "Creates the simulator: its page lives at `pageUrl` (served by the API, P5-12 part 2), and its setup references are signed with a key derived from the server's secret.",
       "params": [
         {
@@ -18845,7 +18888,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
-        "api.startApiServer",
+        "api.createApiBillingSetup",
         "worker.startJobWorker"
       ]
     },
@@ -18976,7 +19019,7 @@
       "name": "listBillingPlans",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 327,
+      "line": 329,
       "signature": "(client: DatabaseClient): Promise<BillingPlan[]>",
       "summary": "Lists the plans a store may subscribe to, as published (screens 05 and 92).",
       "params": [
@@ -19120,7 +19163,7 @@
       "name": "readStoreBilling",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 124,
+      "line": 126,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreBilling>",
       "summary": "Reads a store's billing (screen 39), starting its subscription on first read.",
       "params": [
@@ -19155,6 +19198,53 @@
       ],
       "calledBy": [
         "billing.registerBillingGraphql"
+      ]
+    },
+    {
+      "id": "billing.recordWebhookCharge",
+      "name": "recordWebhookCharge",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/engine.ts",
+      "line": 637,
+      "signature": "(tx: TenantTransaction, storeId: string, gatewayId: string, charge: GatewayCharge, now: Date, notify: BillingNotifier): Promise<WebhookChargeResult>",
+      "summary": "Records what the gateway says became of a charge that waited for the bank: the attempt takes its new state and, once paid, its invoice is paid and its period starts (the store opens). Under the subscription's lock, so a webhook sent twice, or with a retry, pays once.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The account's transaction."
+        },
+        {
+          "name": "storeId",
+          "description": "The charge's store."
+        },
+        {
+          "name": "gatewayId",
+          "description": "The gateway the webhook came from."
+        },
+        {
+          "name": "charge",
+          "description": "What the gateway says now."
+        },
+        {
+          "name": "now",
+          "description": "The current time."
+        },
+        {
+          "name": "notify",
+          "description": "Where the owner is told."
+        }
+      ],
+      "returns": "What changed: `unknown` for a charge not found, `unchanged` for one already settled (or an invoice no longer open), else the charge's new state.",
+      "throws": [],
+      "see": [
+        {
+          "target": "runInvoiceCharge",
+          "reason": "the attempt."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "billing.syncBillingWebhook"
       ]
     },
     {
@@ -19196,7 +19286,7 @@
       "name": "retryStorePayment",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 296,
+      "line": 298,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, notify: BillingNotifier, now: Date = new Date()): Promise<GatewayCharge>",
       "summary": "Pays what a closed or past-due store owes, now, with the account's card (\"Retry\").",
       "params": [
@@ -19290,7 +19380,7 @@
       "name": "runInBillingScope",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 77,
+      "line": 79,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess, work: (tx: TenantTransaction, subscription: StoreSubscription) => Promise<T>, now: Date): Promise<T>",
       "summary": "Checks the person's access to a store's billing and runs work in its account's transaction, with the store's subscription started if its setup is done.",
       "params": [
@@ -19465,7 +19555,7 @@
       "name": "saveCardFromSetup",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 242,
+      "line": 244,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, setupRef: string, notify: BillingNotifier, now: Date = new Date()): Promise<{ readonly card: BillingCard; readonly charge: GatewayCharge | null }>",
       "summary": "Saves the card a finished setup returned as the account's default, then pays what the store owes with it, if anything (a closed store opens).",
       "params": [
@@ -19605,7 +19695,7 @@
       "name": "startCardSetup",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 189,
+      "line": 191,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, request: { readonly email: string; readonly name: string; readonly returnUrl: string }, now: Date = new Date()): Promise<{ readonly url: string }>",
       "summary": "Opens the gateway's page where the owner saves the account's card.",
       "params": [
@@ -19656,6 +19746,56 @@
       ],
       "calledBy": [
         "billing.registerBillingGraphql"
+      ]
+    },
+    {
+      "id": "billing.syncBillingWebhook",
+      "name": "syncBillingWebhook",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/service.ts",
+      "line": 359,
+      "signature": "(client: DatabaseClient, gateway: BillingGateway, headers: Headers, body: string, notify: BillingNotifier, now: Date = new Date()): Promise<WebhookChargeResult | 'ignored'>",
+      "summary": "Settles a charge that waited for the bank from the gateway's webhook (P5-12 part 1b): the gateway checks the webhook and reads the charge back; the charge's account is found by its reference (the owner's function), then updated in that account's context.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "gateway",
+          "description": "The gateway the webhook came to."
+        },
+        {
+          "name": "headers",
+          "description": "The webhook's headers."
+        },
+        {
+          "name": "body",
+          "description": "Its raw body."
+        },
+        {
+          "name": "notify",
+          "description": "Where the owner is told."
+        },
+        {
+          "name": "now",
+          "description": "The current time (tests pass one)."
+        }
+      ],
+      "returns": "`ignored` for a webhook that does not hold or is about something else, else what it changed.",
+      "throws": [],
+      "see": [
+        {
+          "target": "recordWebhookCharge",
+          "reason": "the change."
+        }
+      ],
+      "calls": [
+        "billing.recordWebhookCharge",
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.createApiBillingSetup"
       ]
     },
     {
@@ -27045,6 +27185,7 @@
         "audit.recordAuditEvent",
         "billing.runBillingPass",
         "billing.runInBillingScope",
+        "billing.syncBillingWebhook",
         "cart.addCartLine",
         "cart.applyCartReminderOptOut",
         "cart.describeCart",
@@ -42644,7 +42785,7 @@
       "name": "createFirstPartyPaymentRegistry",
       "module": "payments",
       "file": "first-party-apps/payments/src/index.ts",
-      "line": 24,
+      "line": 25,
       "signature": "(): (appId: string) => PaymentAppConnector | null",
       "summary": "The payment apps' connectors by app id, as the App Store lists them (`stripe`, `paypal`, `tap`).",
       "params": [],
@@ -42857,6 +42998,37 @@
       ]
     },
     {
+      "id": "payments.createStripeBillingGateway",
+      "name": "createStripeBillingGateway",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/stripe-billing.ts",
+      "line": 152,
+      "signature": "(options: StripeBillingOptions): BillingGateway",
+      "summary": "Builds the billing gateway on the platform's Stripe account.",
+      "params": [
+        {
+          "name": "options",
+          "description": "The account's keys, and where Stripe is."
+        }
+      ],
+      "returns": "The gateway.",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyStripeSignature",
+          "reason": "the webhook's signature."
+        }
+      ],
+      "calls": [
+        "payments.requestProvider",
+        "payments.verifyStripeSignature"
+      ],
+      "calledBy": [
+        "api.createApiBillingSetup",
+        "worker.startJobWorker"
+      ]
+    },
+    {
       "id": "payments.createStripeConnector",
       "name": "createStripeConnector",
       "module": "payments",
@@ -43000,7 +43172,7 @@
       "name": "formatMajorAmount",
       "module": "payments",
       "file": "first-party-apps/payments/src/http.ts",
-      "line": 104,
+      "line": 111,
       "signature": "(amount: number, currency: string): string",
       "summary": "Writes a minor-unit amount in major units with the currency's decimals, e.g. 52000 JOD → `52.000`, 1999 USD → `19.99`.",
       "params": [
@@ -43190,7 +43362,7 @@
       "name": "readCredentialProblem",
       "module": "payments",
       "file": "first-party-apps/payments/src/http.ts",
-      "line": 89,
+      "line": 96,
       "signature": "(error: unknown): 'invalid' | 'unreachable'",
       "summary": "Tells how a key check went from the provider's answer: refused keys (401, 403) are `invalid`, no answer or a provider failure is `unreachable`.",
       "params": [
@@ -43214,7 +43386,7 @@
       "name": "readCurrencyDigits",
       "module": "payments",
       "file": "first-party-apps/payments/src/http.ts",
-      "line": 138,
+      "line": 145,
       "signature": "(currency: string): number",
       "summary": "The number of decimals of a currency's minor unit (ISO 4217), e.g. 3 for JOD.",
       "params": [
@@ -43238,7 +43410,7 @@
       "name": "readMinorAmount",
       "module": "payments",
       "file": "first-party-apps/payments/src/http.ts",
-      "line": 122,
+      "line": 129,
       "signature": "(value: string | number, currency: string): number",
       "summary": "Reads a major-unit amount (text or number) back into minor units.",
       "params": [
@@ -43350,6 +43522,26 @@
       ]
     },
     {
+      "id": "payments.readStripeErrorCode",
+      "name": "readStripeErrorCode",
+      "module": "payments",
+      "file": "first-party-apps/payments/src/stripe.ts",
+      "line": 193,
+      "signature": "(answer: unknown): string | null",
+      "summary": "Reads Stripe's error code from its error answer.",
+      "params": [
+        {
+          "name": "answer",
+          "description": "The answer's JSON."
+        }
+      ],
+      "returns": "The code, if any.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "payments.registerPaymentAppsGraphql",
       "name": "registerPaymentAppsGraphql",
       "module": "payments",
@@ -43410,7 +43602,7 @@
       "name": "requestProvider",
       "module": "payments",
       "file": "first-party-apps/payments/src/http.ts",
-      "line": 50,
+      "line": 57,
       "signature": "(fetcher: typeof fetch, request: ProviderRequest, readCode: (answer: unknown) => string | null): Promise<unknown>",
       "summary": "Sends a request to a provider and reads its JSON answer.",
       "params": [
@@ -43434,6 +43626,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "payments.createStripeBillingGateway",
         "payments.createStripeConnector",
         "payments.createStripeProvider",
         "payments.createTapConnector",
@@ -43654,6 +43847,7 @@
         "app-sdk.verifyWebhookSignature"
       ],
       "calledBy": [
+        "payments.createStripeBillingGateway",
         "payments.createStripeProvider"
       ]
     },
@@ -56386,6 +56580,7 @@
         "payments.createPaymentConsumers",
         "payments.createPaymentSimulatorKeys",
         "payments.createSimulatedPaymentRegistry",
+        "payments.createStripeBillingGateway",
         "search.createSearchEngine",
         "search.ensureProductIndex",
         "search.readSearchConfig",

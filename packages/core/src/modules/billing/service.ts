@@ -6,16 +6,18 @@
  * @module billing
  */
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { resolveStoreAreaScope, type RequiredAccess } from '../permissions/index.ts';
 import {
   ensureStoreSubscription,
   findOpenInvoice,
   readBillingPlan,
+  recordWebhookCharge,
   runSubscriptionPayment,
   type BillingInvoice,
   type BillingNotifier,
   type StoreSubscription,
+  type WebhookChargeResult,
 } from './engine.ts';
 import type { BillingGateway, GatewayCharge } from './gateway.ts';
 import { BillingError, SUBSCRIBABLE_PLAN_IDS, type BillingPlan, type PlanUsage } from './rules.ts';
@@ -337,4 +339,38 @@ export async function listBillingPlans(client: DatabaseClient): Promise<BillingP
     .from(billingPlans)
     .orderBy(asc(billingPlans.monthlyCents));
   return rows.filter((plan) => (SUBSCRIBABLE_PLAN_IDS as readonly string[]).includes(plan.id));
+}
+
+/**
+ * Settles a charge that waited for the bank from the gateway's webhook (P5-12 part 1b): the
+ * gateway checks the webhook and reads the charge back; the charge's account is found by its
+ * reference (the owner's function), then updated in that account's context.
+ *
+ * @param client - The database client.
+ * @param gateway - The gateway the webhook came to.
+ * @param headers - The webhook's headers.
+ * @param body - Its raw body.
+ * @param notify - Where the owner is told.
+ * @param now - The current time (tests pass one).
+ * @returns `ignored` for a webhook that does not hold or is about something else, else what
+ *   it changed.
+ * @see recordWebhookCharge - the change.
+ */
+export async function syncBillingWebhook(
+  client: DatabaseClient,
+  gateway: BillingGateway,
+  headers: Headers,
+  body: string,
+  notify: BillingNotifier,
+  now: Date = new Date(),
+): Promise<WebhookChargeResult | 'ignored'> {
+  const read = await gateway.readWebhookCharge(headers, body);
+  if (!read) return 'ignored';
+  const [owner] = await client.db.execute<{ account_id: string; store_id: string }>(
+    sql`select account_id, store_id from find_billing_charge(${gateway.id}, ${read.ref})`,
+  );
+  if (!owner) return 'unknown';
+  return runInTenantContext(client, { accountId: owner.account_id }, (tx) =>
+    recordWebhookCharge(tx, owner.store_id, gateway.id, read.charge, now, notify),
+  );
 }

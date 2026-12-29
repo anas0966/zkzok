@@ -102,7 +102,7 @@
   - معاينة تغيير الخطة وتنفيذه، والإلغاء والاستئناف والإيقاف في نهاية الفترة.
   - فرض حدود الموظفين والمواقع.
   - الإتمام يرفض في المتجر المقفل (`STORE_CLOSED`)، والقراءة العامة تحمل `closed`.
-- **التالي:** 1ب (محوّل Stripe).
+- **التالي:** الجزء 2 (الشاشات والبريد ولوحة المنصة).
 
 **ملاحظات البناء (1أ-3، GraphQL وسجل النشاط):**
 
@@ -141,7 +141,51 @@
 
 ### الجزء 1ب: محوّل Stripe
 
-- [ ] `first-party-apps/payments` (أو حزمة فوترة): Customer، وCheckout بـ `setup`، وPaymentIntent بـ `off_session`، والـ webhook، مقابل محاكي Stripe.
+- [x] `first-party-apps/payments` (أو حزمة فوترة): Customer، وCheckout بـ `setup`، وPaymentIntent بـ `off_session`، والـ webhook، مقابل محاكي Stripe.
+
+**تحليل 1ب (من مواصفة Stripe الرسمية `2026-09-30`، لا من الذاكرة):**
+
+- **العقد في `@zkzok/app-sdk/billing`:**
+  - أنواع البوابة تنتقل من `core` إلى الحزمة، فتطبّقها `payment-apps` دون الاعتماد على `core`.
+  - `src/billing-gateway.ts` في core يعيد تصديرها، ويحتفظ بإشعارات المالك.
+- **حفظ البطاقة:**
+  - Customer واحد للحساب (`metadata[accountId]`)، يُنشأ عند أول حفظ.
+  - Checkout بـ `mode: setup` و`currency: usd` و`customer`. التحقق فيه رمز عشوائي في `client_reference_id`، ونفس الرمز في عنوان العودة.
+  - **لماذا لا نعتمد `{CHECKOUT_SESSION_ID}`:** المواصفة لا تذكره.
+  - **مرجع الحفظ `<customer>.<token>`:** القراءة تسرد جلسات العميل المكتملة (`customer` و`status` من معاملات القائمة)، وتأخذ التي تحمل الرمز، ثم SetupIntent بحالة `succeeded` وبطاقته (العلامة، وآخر 4، والانتهاء).
+  - عميل لحساب آخر يُرفض بـ `metadata.accountId`.
+- **الخصم:**
+  - PaymentIntent بـ `off_session: true` و`confirm: true` و`Idempotency-Key` من مفتاح المحاولة، و`customer` و`payment_method`.
+  - **الحالات:**
+    - `succeeded`: نجح.
+    - `requires_action`: يحتاج تأكيد البنك، ورابط `next_action.redirect_to_url.url` إن وُجد.
+    - `processing`: ينتظر، ويُحسم بالـ webhook.
+    - غير ذلك: فشل.
+  - **رفض البنك (402):** الخطأ يحمل `payment_intent` و`decline_code`. `authentication_required` يعني يحتاج تأكيدًا، وغيره فشل بسببه.
+  - **عدم الوصول أو 5xx:** يُرمى الخطأ فتتراجع المعاملة، والمحاولة التالية بنفس المفتاح لا تخصم مرتين.
+- **الـ webhook:** `POST /billing/v1/webhooks/:gateway`.
+  - توقيع `stripe-signature` بسر نقطة الفوترة، ثم قراءة الـ PaymentIntent من Stripe نفسه (لا نثق بجسم الحدث).
+  - المحاكي يوقّع `{ref, status}` بمفتاحه.
+  - النتيجة تحدّث المحاولة. النجاح يدفع الفاتورة ويفتح المتجر مرة واحدة تحت قفل الاشتراك، والتكرار لا يغيّر شيئًا.
+  - البحث عن المحاولة عبر الحسابات بدالة المالك `find_billing_charge`.
+- **الإعداد:**
+  - `STRIPE_BILLING_SECRET_KEY` و`STRIPE_BILLING_WEBHOOK_SECRET` في الـ API والعامل.
+  - بالمفتاح يعمل Stripe، وبدونه المحاكي مع `PAYMENT_SIMULATOR`.
+    **ملاحظات البناء (1ب):**
+
+- **العقد:** `@zkzok/app-sdk/billing` فيه البوابة مع `readWebhookCharge`. المحوّل `createStripeBillingGateway` في `@zkzok/payment-apps` بنفس `requestProvider` و`verifyStripeSignature`.
+- **`ProviderRequestError`:** صار يحمل جواب المزوّد كخاصية غير قابلة للعدّ، فلا يظهر في السجلات، ليُقرأ منه `payment_intent` و`decline_code` عند رفض البطاقة.
+- **المحاكي:** `signChargeConfirmation` لصفحته في الجزء 2، و`readWebhookCharge` بتوقيعه في `x-zkzok-billing-signature`.
+- **القاعدة (0101):** `find_billing_charge` وفهرس `(gateway, gateway_ref)`.
+- **الـ API:**
+  - `billing-setup.ts` يختار Stripe بالمفتاح، وإلا المحاكي، وإلا لا شيء.
+  - المسار `POST /billing/v1/webhooks/:gateway`. الـ webhook الذي لا يصح يأخذ 200 `ignored`، والفشل الداخلي 500 فتعيده البوابة.
+- **العامل:** يختار البوابة بنفس القاعدة.
+- **الاختبارات:**
+  - المحوّل مقابل Stripe وهمي: الحفظ لحسابه فقط، والخصم بالمفتاح، والرفض، وطلب التأكيد، و`processing`، والفشل الذي يُعاد، والـ webhook المقروء من Stripe والمزوّر.
+  - الدفع بعد تأكيد البنك مرة واحدة، والرفض يُبقي الفاتورة مفتوحة، ومسار الـ API.
+- **قيد معروف:** إن أكّد المالك تحققًا قديمًا بعد أن دُفعت الفاتورة بمحاولة أخرى، تبقى الفاتورة مدفوعة (`unchanged`) ويحتاج المبلغ الزائد استردادًا يدويًا. يُعالج مع الاسترداد لاحقًا.
+- **خارج 1ب:** إكمال الدفع والعميل حاضر عند `authentication_required` بلا رابط (صفحة Checkout بـ `payment` للفاتورة المفتوحة) يأتي مع شاشة 39 في الجزء 2.
 
 ### الجزء 2: الشاشات
 

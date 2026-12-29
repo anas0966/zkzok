@@ -1,6 +1,7 @@
 /**
  * The apps' webhooks (P5-05, P5-06, P5-08): `POST /payments/v1/webhooks/:appId/:storeId` and
- * `POST /shipping/v1/webhooks/:appId/:storeId`, one address per store and app (registered at
+ * `POST /shipping/v1/webhooks/:appId/:storeId`, and the billing gateway's (P5-12)
+ * `POST /billing/v1/webhooks/:gatewayId`, one address per store and app (registered at
  * the provider when the merchant connects it), open to the providers, trusted only once the
  * store's app checked it. The raw body is kept for that check.
  * @module api
@@ -29,10 +30,39 @@ export interface AppWebhookDependencies {
   ) => Promise<string>;
 }
 
-/** The webhooks of each kind of app the API serves. */
+/** The platform's billing gateway webhook (P5-12): `POST /billing/v1/webhooks/:gatewayId`. */
+export interface BillingWebhookDependencies {
+  /** The gateway it is for (`stripe`, `simulator`); any other address is not found. */
+  readonly gatewayId: string;
+  /**
+   * Handles one webhook (`syncBillingWebhook` with the gateway).
+   *
+   * @param headers - Its headers.
+   * @param body - Its raw body.
+   * @returns What was done.
+   */
+  readonly handleWebhook: (headers: Headers, body: string) => Promise<string>;
+}
+
+/** The webhooks of each kind of app the API serves, and the billing gateway's. */
 export interface AppWebhookRoutesDependencies {
   readonly payments?: AppWebhookDependencies | undefined;
   readonly shipping?: AppWebhookDependencies | undefined;
+  readonly billing?: BillingWebhookDependencies | undefined;
+}
+
+/**
+ * Copies a request's string headers into `Headers`, as the webhook checks read them.
+ *
+ * @param raw - The request's headers.
+ * @returns The headers.
+ */
+function readWebhookHeaders(raw: Readonly<Record<string, unknown>>): Headers {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(raw)) {
+    if (typeof value === 'string') headers.set(name, value);
+  }
+  return headers;
 }
 
 /** The largest webhook body taken (providers send small JSON). */
@@ -91,10 +121,7 @@ export function registerAppWebhookRoutes(
         if (!params.success || typeof request.body !== 'string') {
           return reply.code(404).send({ error: { code: 'not_found' } });
         }
-        const headers = new Headers();
-        for (const [name, value] of Object.entries(request.headers)) {
-          if (typeof value === 'string') headers.set(name, value);
-        }
+        const headers = readWebhookHeaders(request.headers);
         try {
           const result = await handler.handleWebhook(
             params.data.appId,
@@ -111,6 +138,22 @@ export function registerAppWebhookRoutes(
           if (refusal === 404) return reply.code(404).send({ error: { code: 'not_found' } });
           throw error;
         }
+      });
+    }
+    const billing = deps.billing;
+    if (billing) {
+      // The gateway checks the signature and reads the charge back: an answer that does not
+      // hold is ignored (200), a failure inside answers 500 so the gateway sends it again.
+      scope.post('/billing/v1/webhooks/:gatewayId', async (request, reply) => {
+        const { gatewayId } = request.params as { gatewayId?: unknown };
+        if (gatewayId !== billing.gatewayId || typeof request.body !== 'string') {
+          return reply.code(404).send({ error: { code: 'not_found' } });
+        }
+        const result = await billing.handleWebhook(
+          readWebhookHeaders(request.headers),
+          request.body,
+        );
+        return reply.send({ received: true, result });
       });
     }
     done();

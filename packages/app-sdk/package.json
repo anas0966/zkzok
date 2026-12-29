@@ -5,6 +5,7 @@
   "type": "module",
   "description": "The contracts apps implement (ADR-0030, ADR-0032): the connection every app shares, a payment provider's operations, a carrier's (P5-08) and the signed webhooks.",
   "exports": {
+    "./billing": "./src/billing.ts",
     "./connections": "./src/connections.ts",
     "./payments": "./src/payments.ts",
     "./shipping": "./src/shipping.ts"

@@ -2,7 +2,7 @@
 
 # Module `payments`
 
-29 functions · calls into: app-sdk, apps, core, db, events, orders, permissions
+31 functions · calls into: app-sdk, apps, core, db, events, orders, permissions
 
 ### `createFirstPartyPaymentRegistry`
 
@@ -12,7 +12,7 @@ The payment apps' connectors by app id, as the App Store lists them (`stripe`, `
 createFirstPartyPaymentRegistry(): (appId: string) => PaymentAppConnector | null
 ```
 
-- **File:** `first-party-apps/payments/src/index.ts:24`
+- **File:** `first-party-apps/payments/src/index.ts:25`
 - **Returns:** The registry: an app's connector, or `null` for an app that is not a payment app.
 - **Calls:** [`payments.createPayPalConnector`](payments.md#createpaypalconnector), [`payments.createStripeConnector`](payments.md#createstripeconnector), [`payments.createTapConnector`](payments.md#createtapconnector)
 - **Called by:** [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`worker.startJobWorker`](worker.md#startjobworker)
@@ -115,6 +115,21 @@ createSimulatedPaymentRegistry(options: Omit<SimulatedPaymentProviderOptions, 'a
 - **Called by:** [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`core.createTestPaymentDependencies`](core.md#createtestpaymentdependencies), [`worker.startJobWorker`](worker.md#startjobworker)
 - **See:** `createSimulatedPaymentProvider` — each app's adapter.
 
+### `createStripeBillingGateway`
+
+Builds the billing gateway on the platform's Stripe account.
+
+```ts
+createStripeBillingGateway(options: StripeBillingOptions): BillingGateway
+```
+
+- **File:** `first-party-apps/payments/src/stripe-billing.ts:152`
+- **Param `options`:** The account's keys, and where Stripe is.
+- **Returns:** The gateway.
+- **Calls:** [`payments.requestProvider`](payments.md#requestprovider), [`payments.verifyStripeSignature`](payments.md#verifystripesignature)
+- **Called by:** [`api.createApiBillingSetup`](api.md#createapibillingsetup), [`worker.startJobWorker`](worker.md#startjobworker)
+- **See:** `verifyStripeSignature` — the webhook's signature.
+
 ### `createStripeConnector`
 
 The Stripe app's connector: a publishable and a secret key of one mode, checked by reading the account's Checkout Sessions; the store's endpoint is created for the events it handles.
@@ -187,7 +202,7 @@ Writes a minor-unit amount in major units with the currency's decimals, e.g. 520
 formatMajorAmount(amount: number, currency: string): string
 ```
 
-- **File:** `first-party-apps/payments/src/http.ts:104`
+- **File:** `first-party-apps/payments/src/http.ts:111`
 - **Param `amount`:** In minor units (ADR-0016).
 - **Param `currency`:** The ISO currency.
 - **Returns:** The decimal text.
@@ -274,7 +289,7 @@ Tells how a key check went from the provider's answer: refused keys (401, 403) a
 readCredentialProblem(error: unknown): 'invalid' | 'unreachable'
 ```
 
-- **File:** `first-party-apps/payments/src/http.ts:89`
+- **File:** `first-party-apps/payments/src/http.ts:96`
 - **Param `error`:** What the check threw.
 - **Returns:** The problem.
 - **Calls:** —
@@ -288,7 +303,7 @@ The number of decimals of a currency's minor unit (ISO 4217), e.g. 3 for JOD.
 readCurrencyDigits(currency: string): number
 ```
 
-- **File:** `first-party-apps/payments/src/http.ts:138`
+- **File:** `first-party-apps/payments/src/http.ts:145`
 - **Param `currency`:** The ISO currency.
 - **Returns:** Its decimals.
 - **Calls:** —
@@ -302,7 +317,7 @@ Reads a major-unit amount (text or number) back into minor units.
 readMinorAmount(value: string | number, currency: string): number
 ```
 
-- **File:** `first-party-apps/payments/src/http.ts:122`
+- **File:** `first-party-apps/payments/src/http.ts:129`
 - **Param `value`:** E.g. `52.000`, `19.99` or 19.99.
 - **Param `currency`:** The ISO currency.
 - **Returns:** The amount in minor units.
@@ -347,6 +362,20 @@ readStorePayoutsOverview(deps: PaymentDependencies, userId: string, storeId: str
 - **Called by:** [`payments.registerPaymentAppsGraphql`](payments.md#registerpaymentappsgraphql)
 - **See:** `resolveStorePaymentApp` — the provider of each app.
 
+### `readStripeErrorCode`
+
+Reads Stripe's error code from its error answer.
+
+```ts
+readStripeErrorCode(answer: unknown): string | null
+```
+
+- **File:** `first-party-apps/payments/src/stripe.ts:193`
+- **Param `answer`:** The answer's JSON.
+- **Returns:** The code, if any.
+- **Calls:** —
+- **Called by:** —
+
 ### `registerPaymentAppsGraphql`
 
 Adds the payouts page's live reads (payouts: view, P5-07). The connections themselves are the apps module's (ADR-0032).
@@ -384,14 +413,14 @@ Sends a request to a provider and reads its JSON answer.
 requestProvider(fetcher: typeof fetch, request: ProviderRequest, readCode: (answer: unknown) => string | null): Promise<unknown>
 ```
 
-- **File:** `first-party-apps/payments/src/http.ts:50`
+- **File:** `first-party-apps/payments/src/http.ts:57`
 - **Param `fetcher`:** `fetch`, replaceable in tests.
 - **Param `request`:** The call.
 - **Param `readCode`:** Reads the provider's error code from its error answer.
 - **Returns:** The answer's JSON (`null` for an empty body).
 - **Throws:** ProviderRequestError for an answer outside 2xx, or no answer (status 0).
 - **Calls:** —
-- **Called by:** [`payments.createStripeConnector`](payments.md#createstripeconnector), [`payments.createStripeProvider`](payments.md#createstripeprovider), [`payments.createTapConnector`](payments.md#createtapconnector), [`payments.createTapProvider`](payments.md#createtapprovider)
+- **Called by:** [`payments.createStripeBillingGateway`](payments.md#createstripebillinggateway), [`payments.createStripeConnector`](payments.md#createstripeconnector), [`payments.createStripeProvider`](payments.md#createstripeprovider), [`payments.createTapConnector`](payments.md#createtapconnector), [`payments.createTapProvider`](payments.md#createtapprovider)
 
 ### `requirePaymentAreaAccess`
 
@@ -483,5 +512,5 @@ verifyStripeSignature(secret: string, body: string, header: string | null, now: 
 - **Param `now`:** The moment of checking.
 - **Returns:** True when genuine and recent.
 - **Calls:** [`app-sdk.verifyWebhookSignature`](app-sdk.md#verifywebhooksignature)
-- **Called by:** [`payments.createStripeProvider`](payments.md#createstripeprovider)
+- **Called by:** [`payments.createStripeBillingGateway`](payments.md#createstripebillinggateway), [`payments.createStripeProvider`](payments.md#createstripeprovider)
 - **See:** `verifyWebhookSignature` — the check of each signature.

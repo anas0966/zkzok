@@ -2,7 +2,7 @@
 
 # Module `billing`
 
-27 functions · calls into: core, db, inventory, permissions, stores
+29 functions · calls into: core, db, inventory, permissions, stores
 
 ### `addCalendarMonths`
 
@@ -88,16 +88,28 @@ createSimulatedBillingGateway(options: { readonly secret: string; readonly pageU
    * @returns The reference the return address carries.
    */
   signCardSetup(accountId: string, digits: SimulatedCardDigits): string;
+  /**
+   * Signs the bank's answer to a charge that asked for confirmation, as the simulator's
+   * page sends it to the billing webhook.
+   *
+   * @param ref - The charge.
+   * @param status - What the owner chose on the page.
+   * @returns The webhook's body and its signature header.
+   */
+  signChargeConfirmation(
+    ref: string,
+    status: 'succeeded' | 'failed',
+  ): { readonly body: string; readonly signature: string };
 }
 ```
 
-- **File:** `packages/core/src/modules/billing/gateway.ts:58`
+- **File:** `packages/core/src/modules/billing/gateway.ts:67`
 - **Param `options`:** The server's secret and the simulator page's address.
 - **Param `options.secret`:** The server's secret (`AUTH_SECRET`).
 - **Param `options.pageUrl`:** The page where a test card is chosen.
 - **Returns:** The gateway, and how the page signs the card chosen.
 - **Calls:** —
-- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
+- **Called by:** [`api.createApiBillingSetup`](api.md#createapibillingsetup), [`worker.startJobWorker`](worker.md#startjobworker)
 
 ### `ensureStoreSubscription`
 
@@ -170,7 +182,7 @@ Lists the plans a store may subscribe to, as published (screens 05 and 92).
 listBillingPlans(client: DatabaseClient): Promise<BillingPlan[]>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:327`
+- **File:** `packages/core/src/modules/billing/service.ts:329`
 - **Param `client`:** The database client (plans are public).
 - **Returns:** The plans, cheapest first.
 - **Calls:** —
@@ -249,7 +261,7 @@ Reads a store's billing (screen 39), starting its subscription on first read.
 readStoreBilling(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreBilling>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:124`
+- **File:** `packages/core/src/modules/billing/service.ts:126`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads (needs settings: view).
 - **Param `storeId`:** The store.
@@ -258,6 +270,26 @@ readStoreBilling(client: DatabaseClient, userId: string, storeId: string, now: D
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`.
 - **Calls:** [`billing.findOpenInvoice`](billing.md#findopeninvoice), [`billing.readBillingPlan`](billing.md#readbillingplan), [`billing.runInBillingScope`](billing.md#runinbillingscope), [`inventory.countStoreLocations`](inventory.md#countstorelocations), [`permissions.countStoreStaff`](permissions.md#countstorestaff)
 - **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
+
+### `recordWebhookCharge`
+
+Records what the gateway says became of a charge that waited for the bank: the attempt takes its new state and, once paid, its invoice is paid and its period starts (the store opens). Under the subscription's lock, so a webhook sent twice, or with a retry, pays once.
+
+```ts
+recordWebhookCharge(tx: TenantTransaction, storeId: string, gatewayId: string, charge: GatewayCharge, now: Date, notify: BillingNotifier): Promise<WebhookChargeResult>
+```
+
+- **File:** `packages/core/src/modules/billing/engine.ts:637`
+- **Param `tx`:** The account's transaction.
+- **Param `storeId`:** The charge's store.
+- **Param `gatewayId`:** The gateway the webhook came from.
+- **Param `charge`:** What the gateway says now.
+- **Param `now`:** The current time.
+- **Param `notify`:** Where the owner is told.
+- **Returns:** What changed: `unknown` for a charge not found, `unchanged` for one already settled (or an invoice no longer open), else the charge's new state.
+- **Calls:** —
+- **Called by:** [`billing.syncBillingWebhook`](billing.md#syncbillingwebhook)
+- **See:** `runInvoiceCharge` — the attempt.
 
 ### `registerBillingGraphql`
 
@@ -280,7 +312,7 @@ Pays what a closed or past-due store owes, now, with the account's card ("Retry"
 retryStorePayment(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, notify: BillingNotifier, now: Date = new Date()): Promise<GatewayCharge>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:296`
+- **File:** `packages/core/src/modules/billing/service.ts:298`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway.
 - **Param `userId`:** Who pays (needs settings: edit).
@@ -319,7 +351,7 @@ Checks the person's access to a store's billing and runs work in its account's t
 runInBillingScope(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess, work: (tx: TenantTransaction, subscription: StoreSubscription) => Promise<T>, now: Date): Promise<T>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:77`
+- **File:** `packages/core/src/modules/billing/service.ts:79`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -393,7 +425,7 @@ Saves the card a finished setup returned as the account's default, then pays wha
 saveCardFromSetup(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, setupRef: string, notify: BillingNotifier, now: Date = new Date()): Promise<{ readonly card: BillingCard; readonly charge: GatewayCharge | null }>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:242`
+- **File:** `packages/core/src/modules/billing/service.ts:244`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway.
 - **Param `userId`:** Who saves it (needs settings: edit).
@@ -452,7 +484,7 @@ Opens the gateway's page where the owner saves the account's card.
 startCardSetup(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, request: { readonly email: string; readonly name: string; readonly returnUrl: string }, now: Date = new Date()): Promise<{ readonly url: string }>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:189`
+- **File:** `packages/core/src/modules/billing/service.ts:191`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway.
 - **Param `userId`:** Who saves it (needs settings: edit).
@@ -466,6 +498,26 @@ startCardSetup(client: DatabaseClient, gateway: BillingGateway, userId: string, 
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope)
 - **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
+
+### `syncBillingWebhook`
+
+Settles a charge that waited for the bank from the gateway's webhook (P5-12 part 1b): the gateway checks the webhook and reads the charge back; the charge's account is found by its reference (the owner's function), then updated in that account's context.
+
+```ts
+syncBillingWebhook(client: DatabaseClient, gateway: BillingGateway, headers: Headers, body: string, notify: BillingNotifier, now: Date = new Date()): Promise<WebhookChargeResult | 'ignored'>
+```
+
+- **File:** `packages/core/src/modules/billing/service.ts:359`
+- **Param `client`:** The database client.
+- **Param `gateway`:** The gateway the webhook came to.
+- **Param `headers`:** The webhook's headers.
+- **Param `body`:** Its raw body.
+- **Param `notify`:** Where the owner is told.
+- **Param `now`:** The current time (tests pass one).
+- **Returns:** `ignored` for a webhook that does not hold or is about something else, else what it changed.
+- **Calls:** [`billing.recordWebhookCharge`](billing.md#recordwebhookcharge), [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`api.createApiBillingSetup`](api.md#createapibillingsetup)
+- **See:** `recordWebhookCharge` — the change.
 
 ### `updateStorePlan`
 

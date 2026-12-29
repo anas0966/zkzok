@@ -190,7 +190,7 @@ const STRIPE_EVENT = z.object({
  * @param answer - The answer's JSON.
  * @returns The code, if any.
  */
-function readStripeErrorCode(answer: unknown): string | null {
+export function readStripeErrorCode(answer: unknown): string | null {
   const parsed = z
     .object({ error: z.object({ code: z.string().optional(), type: z.string().optional() }) })
     .safeParse(answer);

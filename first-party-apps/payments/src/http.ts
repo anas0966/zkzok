@@ -14,18 +14,25 @@ export class ProviderRequestError extends Error {
   readonly status: number;
   /** The provider's error code, if any. */
   readonly code: string | null;
+  /**
+   * The provider's error answer, for an adapter that reads more than its code (a declined
+   * charge's payment). Not enumerable, so logs that serialise the error leave it out.
+   */
+  declare readonly answer: unknown;
 
   /**
-   * Keeps what the provider answered: its status and code, never the request.
+   * Keeps what the provider answered: its status, code and answer, never the request.
    *
    * @param status - The HTTP status, or 0 when the provider could not be reached.
    * @param code - The provider's error code, if any.
+   * @param answer - The provider's error answer, if any.
    */
-  constructor(status: number, code: string | null) {
+  constructor(status: number, code: string | null, answer: unknown = null) {
     super(`The payment provider answered ${String(status)}${code ? ` (${code})` : ''}.`);
     this.name = 'ProviderRequestError';
     this.status = status;
     this.code = code;
+    Object.defineProperty(this, 'answer', { value: answer, enumerable: false });
   }
 }
 
@@ -75,7 +82,7 @@ export async function requestProvider(
   } catch {
     answer = null;
   }
-  if (!response.ok) throw new ProviderRequestError(response.status, readCode(answer));
+  if (!response.ok) throw new ProviderRequestError(response.status, readCode(answer), answer);
   return answer;
 }
 

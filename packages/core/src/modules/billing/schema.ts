@@ -196,6 +196,8 @@ export const billingCharges = pgTable(
   (table) => [
     uniqueIndex('billing_charges_key_idx').on(table.idempotencyKey),
     index('billing_charges_invoice_idx').on(table.invoiceId),
+    // The billing webhook finds a charge by the gateway's reference.
+    index('billing_charges_ref_idx').on(table.gateway, table.gatewayRef),
     ...createAccountScopedPolicies(table.accountId),
   ],
 ).enableRLS();

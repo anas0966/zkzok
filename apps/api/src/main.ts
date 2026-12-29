@@ -2,7 +2,6 @@
  * API entry point: `pnpm --filter @zkzok/api dev` (watch) or `start`.
  * @module api
  */
-import { createSimulatedBillingGateway } from '@zkzok/core/billing';
 import {
   addCartLine,
   applyCartReminderOptOut,
@@ -41,6 +40,7 @@ import {
   type LiveRateToQuote,
 } from '@zkzok/core/shipping';
 import { readApiConfig } from './config.ts';
+import { createApiBillingSetup } from './billing-setup.ts';
 import { createApiShippingSetup } from './shipping-setup.ts';
 import { readDomainsConfig } from '@zkzok/core/domains';
 import { readFieldCipherConfig } from '@zkzok/core/field-cipher';
@@ -168,6 +168,8 @@ export async function startApiServer(
   // Live shipping rates from the store's shipping apps (P5-08).
   const shippingSetup = createApiShippingSetup(config, database, cipher);
   const { shipping } = shippingSetup;
+  // Subscriptions (P5-12): Stripe with the platform's key, else the simulator, else none.
+  const billingSetup = createApiBillingSetup(config, database);
   const orderDependencies = {
     ...onlineStore,
     cipher,
@@ -196,6 +198,7 @@ export async function startApiServer(
         handleWebhook: (...args) => handlePaymentWebhook(paymentSetup.payments, ...args),
       },
       shipping: shippingSetup.webhook,
+      billing: billingSetup.webhook,
     },
     ...(shippingSetup.simulator ? { shippingSimulator: shippingSetup.simulator } : {}),
     ...(paymentSetup.simulator ? { paymentSimulator: paymentSetup.simulator } : {}),
@@ -226,19 +229,7 @@ export async function startApiServer(
       shippingApps: { carriers: shipping.carriers },
       messagingApps: { whatsapp },
       ...(productSearch ? { productSearch } : {}),
-      // Subscriptions' cards (P5-12): the simulator plays the gateway while PAYMENT_SIMULATOR
-      // is on, until Stripe's adapter (1b); the owner's emails arrive with part 2.
-      ...(config.PAYMENT_SIMULATOR
-        ? {
-            billing: {
-              gateway: createSimulatedBillingGateway({
-                secret: config.AUTH_SECRET,
-                pageUrl: `${config.APP_URL}/billing-simulator`,
-              }),
-              notify: () => Promise.resolve(),
-            },
-          }
-        : {}),
+      ...(billingSetup.billing ? { billing: billingSetup.billing } : {}),
       themePreviewKey,
       trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),
