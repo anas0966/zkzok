@@ -173,10 +173,22 @@ const CHUNK_GROUPS: Rolldown.CodeSplittingGroup[] = [
   { name: chooseFirstLoadChunk, tags: ['$initial'] },
 ];
 
+/**
+ * Keeps every font a file: the policy allows fonts from 'self' only, and Vite would inline a
+ * file under 4 KB as data: (fontsource 6 ships such a small Arabic subset).
+ *
+ * @param file - The asset's path.
+ * @returns `false` for a font, otherwise Vite's own choice.
+ */
+function shouldInlineAsset(file: string): false | undefined {
+  return file.endsWith('.woff2') ? false : undefined;
+}
+
 export default defineConfig({
   plugins: [createMessageCompilerPlugin(), createEarlyCatalogEntryPlugin(), react(), tailwindcss()],
   resolve: { alias: PARSER_ALIAS },
   build: {
+    assetsInlineLimit: shouldInlineAsset,
     rolldownOptions: {
       output: { codeSplitting: { groups: CHUNK_GROUPS, includeDependenciesRecursively: false } },
     },

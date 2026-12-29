@@ -22,8 +22,20 @@ const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
 };
 
+/**
+ * Keeps every font a file: the policy allows fonts from 'self' only, and Vite would inline a
+ * file under 4 KB as data: (fontsource 6 ships such a small Arabic subset).
+ *
+ * @param file - The asset's path.
+ * @returns `false` for a font, otherwise Vite's own choice.
+ */
+function shouldInlineAsset(file: string): false | undefined {
+  return file.endsWith('.woff2') ? false : undefined;
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: { assetsInlineLimit: shouldInlineAsset },
   server: { host: '127.0.0.1', port: 4340, strictPort: true, proxy: API_PROXY },
   preview: {
     host: '127.0.0.1',
