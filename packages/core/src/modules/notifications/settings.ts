@@ -5,7 +5,12 @@
  * "settings: edit"; a member's own alerts need only access to the store.
  * @module notifications
  */
-import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
+import {
+  runInTenantContext,
+  type DatabaseClient,
+  type TenantContext,
+  type TenantTransaction,
+} from '@zkzok/db';
 import { and, eq } from 'drizzle-orm';
 import {
   hasAccess,
@@ -73,12 +78,12 @@ type SettingRow = typeof storeMessageSettings.$inferSelect;
  * @throws NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
  * @see resolveStoreAreaScope - the access check.
  */
-async function requireMessageSettingsAccess(
+export async function requireMessageSettingsAccess(
   client: DatabaseClient,
   userId: string,
   storeId: string,
   required: RequiredAccess,
-) {
+): Promise<TenantContext> {
   const scope = await resolveStoreAreaScope(client, userId, storeId, 'settings', required);
   if (typeof scope === 'string') throw new NotificationSettingsError(scope);
   return scope.context;

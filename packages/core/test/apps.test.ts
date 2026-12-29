@@ -51,7 +51,7 @@ async function catchAppError(work: Promise<unknown>): Promise<string> {
 }
 
 describe('the app catalog', () => {
-  it('lists the platform’s payment and shipping apps, each well formed', () => {
+  it('lists the platform’s payment, shipping and messaging apps, each well formed', () => {
     expect(APP_CATALOG.map((app) => app.id)).toEqual([
       'stripe',
       'paypal',
@@ -59,6 +59,7 @@ describe('the app catalog', () => {
       'aramex',
       'smsa',
       'dhl',
+      'whatsapp',
     ]);
     expect(new Set(APP_CATALOG.map((app) => app.id)).size).toBe(APP_CATALOG.length);
     for (const app of APP_CATALOG) {
@@ -70,6 +71,7 @@ describe('the app catalog', () => {
       }
     }
     expect(findAppListing('dhl')?.category).toBe('shipping');
+    expect(findAppListing('whatsapp')?.category).toBe('messaging');
     expect(findAppListing('unknown')).toBeUndefined();
   });
 

@@ -645,6 +645,20 @@
       "when": 1798422869011,
       "tag": "0091_shipping_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1798511803459,
+      "tag": "0092_whatsapp_numbers",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798512658471,
+      "tag": "0093_whatsapp_account_lookup",
+      "breakpoints": true
     }
   ]
 }

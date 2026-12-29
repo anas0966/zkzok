@@ -35,6 +35,16 @@ import {
 import { TEST_CIPHER } from './payment-harness.ts';
 import { client } from './store-harness.ts';
 
+/**
+ * A time after the label was bought (now): the carrier's events come later.
+ *
+ * @param hours - Hours from now.
+ * @returns The time, as the carrier writes it.
+ */
+function inHours(hours: number): string {
+  return new Date(Date.now() + hours * 3_600_000).toISOString();
+}
+
 /** The simulator's webhook secret in these tests. */
 const WEBHOOK_SECRET = 'whsec_shipping_test';
 
@@ -248,40 +258,24 @@ describe('the carrier’s webhook', () => {
       sendCarrierEvent(
         shipping,
         shop.storeId,
-        event('evt_1', 'inTransit', '2026-12-28T08:00:00Z'),
+        event('evt_1', 'inTransit', inHours(2)),
         'whsec_forged',
       ),
     ).rejects.toThrow(ShippingError);
     expect(
-      await sendCarrierEvent(
-        shipping,
-        shop.storeId,
-        event('evt_1', 'inTransit', '2026-12-28T08:00:00Z'),
-      ),
+      await sendCarrierEvent(shipping, shop.storeId, event('evt_1', 'inTransit', inHours(2))),
     ).toBe('handled');
     expect(
-      await sendCarrierEvent(
-        shipping,
-        shop.storeId,
-        event('evt_1', 'inTransit', '2026-12-28T08:00:00Z'),
-      ),
+      await sendCarrierEvent(shipping, shop.storeId, event('evt_1', 'inTransit', inHours(2))),
     ).toBe('duplicate');
     // An update that happened before the last one changes nothing.
-    await sendCarrierEvent(
-      shipping,
-      shop.storeId,
-      event('evt_0', 'labelCreated', '2026-12-28T07:00:00Z'),
-    );
+    await sendCarrierEvent(shipping, shop.storeId, event('evt_0', 'labelCreated', inHours(1)));
     const moving = await findStoreOrder(client, shop.owner, shop.storeId, order.id);
     expect(moving.fulfillments[0]).toMatchObject({
       trackingStatus: 'inTransit',
       status: 'shipped',
     });
-    await sendCarrierEvent(
-      shipping,
-      shop.storeId,
-      event('evt_2', 'delivered', '2026-12-28T15:00:00Z'),
-    );
+    await sendCarrierEvent(shipping, shop.storeId, event('evt_2', 'delivered', inHours(9)));
     const delivered = await findStoreOrder(client, shop.owner, shop.storeId, order.id);
     expect(delivered).toMatchObject({ paymentStatus: 'paid' });
     expect(delivered.fulfillments[0]).toMatchObject({

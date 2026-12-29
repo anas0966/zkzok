@@ -17,7 +17,11 @@ import {
 import { startStorefrontCachePublisher } from '@zkzok/core/online-store';
 import { createSmtpMailer } from '@zkzok/core/mail';
 import { createMessageConsumers } from '@zkzok/core/messages';
-import { createNotificationChannels, readNotificationsConfig } from '@zkzok/core/notifications';
+import {
+  createNotificationChannels,
+  createWhatsappSetup,
+  readNotificationsConfig,
+} from '@zkzok/core/notifications';
 import { createOrderKeys, startOrderExpiryChecker } from '@zkzok/core/orders';
 import {
   createPaymentConsumers,
@@ -109,7 +113,21 @@ export async function startJobWorker(
     mailer && config.APP_URL && config.AUTH_SECRET
       ? createMessageConsumers({
           database,
-          channels: createNotificationChannels(readNotificationsConfig(environment), mailer),
+          // The stores' own WhatsApp numbers send their messages when connected (P5-10).
+          channels: createNotificationChannels(
+            readNotificationsConfig(environment),
+            mailer,
+            config.FIELD_ENCRYPTION_KEY
+              ? {
+                  database,
+                  cipher: readFieldCipherConfig(environment),
+                  whatsapp: createWhatsappSetup(
+                    readNotificationsConfig(environment),
+                    config.AUTH_SECRET,
+                  ),
+                }
+              : undefined,
+          ),
           trackingKey: createOrderKeys(config.AUTH_SECRET).trackingKey,
           recoveryKey: createCartRecoveryKey(config.AUTH_SECRET),
           urls: createImgproxyUrlBuilder(mediaConfig.imgproxy),

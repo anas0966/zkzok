@@ -46,12 +46,36 @@ export interface AppConnection {
 }
 
 /**
+ * What an app keeps once the merchant's submission is exchanged at the provider (P5-10): the
+ * credentials to seal, the one shown in full (a phone number, a public key) and the secret's
+ * last characters for the hint.
+ */
+export interface AppCredentialExchange {
+  readonly credentials: Readonly<Record<string, string>>;
+  readonly publicKey: string | null;
+  readonly secretHint: string;
+}
+
+/**
  * An app as the platform connects it to a store: what it asks the merchant for, how it checks
  * the keys and registers its webhook. Each kind of app adds what it does with the connection
  * (a payment app's provider, a shipping app's carrier).
  */
 export interface AppConnector {
   readonly credentialFields: readonly AppCredentialField[];
+  /**
+   * Turns what the merchant submitted into the credentials to keep, at the provider, for an
+   * app the merchant connects without pasting keys (WhatsApp's Embedded Signup code, P5-10).
+   * Apps whose keys are kept as typed leave it out.
+   *
+   * @param submitted - The submission, by field name.
+   * @param mode - The mode chosen.
+   * @returns The credentials to keep, or why the provider refused them.
+   */
+  exchangeCredentials?(
+    submitted: Readonly<Record<string, string>>,
+    mode: AppMode,
+  ): Promise<AppCredentialExchange | AppCredentialProblem>;
   /** The ISO currencies it works in (charges or quotes); the app is offered only for these. */
   readonly currencies: readonly string[];
   /**

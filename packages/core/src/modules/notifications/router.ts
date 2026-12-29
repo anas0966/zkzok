@@ -160,6 +160,7 @@ export async function sendNotification(
     const message: NotificationMessage = {
       ...request.message,
       to: address.to,
+      storeId: request.storeId,
       purpose: request.purpose,
     };
     try {

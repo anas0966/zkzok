@@ -18,12 +18,19 @@ export interface WhatsappTemplateMessage {
   readonly code?: string;
   /** Without a code: the body's variables in order (an order's message, P4-09). */
   readonly parameters?: readonly string[];
+  /**
+   * The last part of the link button's address (a store's own templates, P5-10): the page
+   * after the store's address.
+   */
+  readonly linkSuffix?: string;
 }
 
 /** One message to one recipient, ready for any channel. */
 export interface NotificationMessage {
   /** The recipient's address on this channel: E.164 for WhatsApp and SMS, else an email. */
   readonly to: string;
+  /** The store it is sent for: its own WhatsApp number sends it when it can (P5-10). */
+  readonly storeId?: string;
   readonly purpose: NotificationPurpose;
   readonly locale: 'ar' | 'en';
   /** The plain text: the SMS itself, the email's text part, the local inbox's body. */
@@ -84,12 +91,14 @@ const LOCAL_INBOX_DOMAINS = { whatsapp: 'whatsapp.local', sms: 'sms.local' } as 
  *
  * @param mailer - The SMTP mailer pointing at Mailpit.
  * @param name - `whatsapp` or `sms`.
+ * @param sender - A store's own number, shown in the subject (P5-10); the platform's otherwise.
  * @returns The channel.
  * @see waitForEmail - reads it in tests.
  */
 export function createLocalMessageChannel(
   mailer: Mailer,
   name: 'whatsapp' | 'sms',
+  sender?: string,
 ): NotificationChannel {
   return {
     name,
@@ -98,7 +107,8 @@ export function createLocalMessageChannel(
       try {
         await mailer.sendMail({
           to: `${message.to.replace(/^\+/u, '')}@${LOCAL_INBOX_DOMAINS[name]}`,
-          subject: `[${name}] ${message.purpose}`,
+          // A store's own number shows in the subject (P5-10): `[whatsapp +962…] purpose`.
+          subject: `[${sender ? `${name} ${sender}` : name}] ${message.purpose}`,
           text: code && !message.text.includes(code) ? `${message.text}\n${code}` : message.text,
           html: '',
         });

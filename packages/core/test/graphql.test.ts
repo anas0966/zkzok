@@ -1,4 +1,5 @@
 // The admin GraphQL schema against the real test database (docs/tasks/P1-04, ADR-0013).
+import { DISABLED_WHATSAPP_SETUP } from '../src/modules/notifications/index.ts';
 import { STOREFRONT_TEST_CONTEXT } from './store-harness.ts';
 import { randomUUID } from 'node:crypto';
 import {
@@ -59,6 +60,7 @@ function createContext(userId: string | null, allowed = true): GraphqlContext {
     jobs: fakeJobs,
     paymentApps: { apps: () => null, webhookBaseUrl: 'https://api.zkzok.test' },
     shippingApps: { carriers: () => null },
+    messagingApps: { whatsapp: DISABLED_WHATSAPP_SETUP },
     origin: { ip: '203.0.113.9' },
     consumeRateLimit: () => Promise.resolve({ allowed }),
   };

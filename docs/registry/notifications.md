@@ -2,7 +2,55 @@
 
 # Module `notifications`
 
-24 functions · calls into: config, db, permissions, stores
+45 functions · calls into: apps, config, db, permissions, stores
+
+### `applyWhatsappTemplateStatus`
+
+Applies Meta's `message_template_status_update` to the store's template, by Meta's id.
+
+```ts
+applyWhatsappTemplateStatus(tx: TenantTransaction, metaTemplateId: string, event: unknown, reason: unknown): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:401`
+- **Param `tx`:** The store's transaction.
+- **Param `metaTemplateId`:** Meta's id of the template.
+- **Param `event`:** Meta's new status.
+- **Param `reason`:** Meta's reason, if any (`NONE` is none).
+- **Returns:** Whether a template changed.
+- **Calls:** [`notifications.readWhatsappTemplateStatus`](notifications.md#readwhatsapptemplatestatus)
+- **Called by:** —
+
+### `buildSimulatedWhatsappWebhook`
+
+Builds the body Meta would send for the events asked: one `message_template_status_update` per template the store submitted, and a `messages` change with the statuses.
+
+```ts
+buildSimulatedWhatsappWebhook(database: DatabaseClient, events: SimulatedWhatsappEvents): Promise<string>
+```
+
+- **File:** `packages/core/src/modules/notifications/simulated-meta-graph.ts:168`
+- **Param `database`:** The database client.
+- **Param `events`:** The account and what happened.
+- **Returns:** The webhook's body (to sign and send to the platform's address).
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Called by:** [`api.registerWhatsappRoutes`](api.md#registerwhatsapproutes)
+
+### `buildWhatsappTemplateRequest`
+
+Builds the request that creates a template in a store's account: its body with examples, and a link button whose last part is the page (the store's address goes before it).
+
+```ts
+buildWhatsappTemplateRequest(template: WhatsappTemplateDefinition, language: WhatsappTemplateLanguage, storefrontOrigin: string): Record<string, unknown>
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:176`
+- **Param `template`:** The platform's template.
+- **Param `language`:** Its language.
+- **Param `storefrontOrigin`:** The store's address, e.g. `https://urban.example.com`.
+- **Returns:** Graph's request body.
+- **Calls:** [`notifications.readLinkSuffix`](notifications.md#readlinksuffix)
+- **Called by:** [`notifications.submitWhatsappTemplates`](notifications.md#submitwhatsapptemplates)
 
 ### `createConfirmationCode`
 
@@ -25,7 +73,7 @@ Builds the email channel over the platform's mailer (Mailpit locally, SES at lau
 createEmailChannel(mailer: Mailer): NotificationChannel
 ```
 
-- **File:** `packages/core/src/modules/notifications/channels.ts:119`
+- **File:** `packages/core/src/modules/notifications/channels.ts:129`
 - **Param `mailer`:** The SMTP mailer.
 - **Returns:** The channel.
 - **Calls:** —
@@ -36,12 +84,13 @@ createEmailChannel(mailer: Mailer): NotificationChannel
 Builds the local WhatsApp or SMS channel: each message becomes an email to Mailpit at `<number>@whatsapp.local` (or `sms.local`), its text the message's text, so development and tests read it like any other email. Never used in production.
 
 ```ts
-createLocalMessageChannel(mailer: Mailer, name: 'whatsapp' | 'sms'): NotificationChannel
+createLocalMessageChannel(mailer: Mailer, name: 'whatsapp' | 'sms', sender?: string): NotificationChannel
 ```
 
-- **File:** `packages/core/src/modules/notifications/channels.ts:90`
+- **File:** `packages/core/src/modules/notifications/channels.ts:98`
 - **Param `mailer`:** The SMTP mailer pointing at Mailpit.
 - **Param `name`:** `whatsapp` or `sms`.
+- **Param `sender`:** A store's own number, shown in the subject (P5-10); the platform's otherwise.
 - **Returns:** The channel.
 - **Calls:** —
 - **Called by:** [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels)
@@ -55,7 +104,7 @@ Builds the WhatsApp channel over the Cloud API.
 createMetaWhatsappChannel(options: MetaWhatsappOptions): NotificationChannel
 ```
 
-- **File:** `packages/core/src/modules/notifications/meta-whatsapp.ts:41`
+- **File:** `packages/core/src/modules/notifications/meta-whatsapp.ts:43`
 - **Param `options`:** Version, phone number id, token and fetch.
 - **Returns:** The channel.
 - **Throws:** NotificationSendError from `send`: permanent for the documented codes above (and a message without a template), temporary otherwise.
@@ -67,15 +116,109 @@ createMetaWhatsappChannel(options: MetaWhatsappOptions): NotificationChannel
 Builds the channels the settings choose: WhatsApp, SMS and email.
 
 ```ts
-createNotificationChannels(config: NotificationsConfig, mailer: Mailer): NotificationChannel[]
+createNotificationChannels(config: NotificationsConfig, mailer: Mailer, stores?: Pick<StoreWhatsappNumbers, 'database' | 'cipher'> & { readonly whatsapp: WhatsappSetup }): NotificationChannel[]
 ```
 
-- **File:** `packages/core/src/modules/notifications/config.ts:69`
+- **File:** `packages/core/src/modules/notifications/config.ts:81`
 - **Param `config`:** From `readNotificationsConfig`.
 - **Param `mailer`:** The platform's mailer (email, and the local inbox).
+- **Param `stores`:** With the database, cipher and WhatsApp setup, the stores' own numbers send their messages (P5-10); without, the platform's number sends everything it may.
 - **Returns:** The channels, for `sendNotification`.
-- **Calls:** [`notifications.createEmailChannel`](notifications.md#createemailchannel), [`notifications.createLocalMessageChannel`](notifications.md#createlocalmessagechannel), [`notifications.createMetaWhatsappChannel`](notifications.md#createmetawhatsappchannel)
+- **Calls:** [`notifications.createEmailChannel`](notifications.md#createemailchannel), [`notifications.createLocalMessageChannel`](notifications.md#createlocalmessagechannel), [`notifications.createMetaWhatsappChannel`](notifications.md#createmetawhatsappchannel), [`notifications.createStoreWhatsappChannel`](notifications.md#createstorewhatsappchannel)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
+
+### `createSimulatedMetaGraph`
+
+Creates the simulated Graph API.
+
+```ts
+createSimulatedMetaGraph(): SimulatedMetaGraph
+```
+
+- **File:** `packages/core/src/modules/notifications/simulated-meta-graph.ts:83`
+- **Returns:** Its fetch, and what it holds.
+- **Calls:** —
+- **Called by:** [`notifications.createWhatsappSetup`](notifications.md#createwhatsappsetup)
+
+### `createSimulatedMetaSecrets`
+
+Derives the simulated Meta app's secrets from the platform's secret, so the API and a test agree on them without another setting.
+
+```ts
+createSimulatedMetaSecrets(authSecret: string): {
+  readonly appSecret: string;
+  readonly verifyToken: string;
+}
+```
+
+- **File:** `packages/core/src/modules/notifications/simulated-meta-graph.ts:44`
+- **Param `authSecret`:** The platform's `AUTH_SECRET`.
+- **Returns:** The app's secret (signs webhooks) and the webhook's verify token.
+- **Calls:** —
+- **Called by:** [`notifications.createWhatsappSetup`](notifications.md#createwhatsappsetup)
+
+### `createStoreWhatsappChannel`
+
+Wraps the platform's WhatsApp channel so each store's messages go from its own number when they can, with the template's link button pointing at the message's page.
+
+```ts
+createStoreWhatsappChannel(platform: NotificationChannel, numbers: StoreWhatsappNumbers): NotificationChannel
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-numbers.ts:81`
+- **Param `platform`:** The platform's number (Cloud API or the local inbox).
+- **Param `numbers`:** How the stores' numbers are found and reached.
+- **Returns:** The WhatsApp channel for the router.
+- **Throws:** NotificationSendError from `send`: `whatsapp_platform_marketing` (permanent) for marketing on the platform's number, so the router moves to the next channel.
+- **Calls:** [`notifications.readLinkSuffix`](notifications.md#readlinksuffix)
+- **Called by:** [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels)
+
+### `createWhatsappConnector`
+
+Builds the WhatsApp Business app's connector.
+
+```ts
+createWhatsappConnector(options: WhatsappConnectorOptions): AppConnector
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-connector.ts:107`
+- **Param `options`:** The Meta app's id and secret, Graph's version, origin and fetch.
+- **Returns:** The connector: the merchant submits Embedded Signup's code, account and number.
+- **Calls:** [`notifications.readWhatsappNumberCredentials`](notifications.md#readwhatsappnumbercredentials), [`notifications.requestMetaGraph`](notifications.md#requestmetagraph)
+- **Called by:** [`notifications.createWhatsappSetup`](notifications.md#createwhatsappsetup)
+- **See:** `connectApp` — saves what `exchangeCredentials` keeps.
+
+### `createWhatsappSetup`
+
+Builds the stores' WhatsApp setup: Meta's app when its id, secret and signup configuration are set; the simulated Graph while WhatsApp is local; nothing otherwise.
+
+```ts
+createWhatsappSetup(config: NotificationsConfig, authSecret: string): WhatsappSetup
+```
+
+- **File:** `packages/core/src/modules/notifications/config.ts:136`
+- **Param `config`:** From `readNotificationsConfig`.
+- **Param `authSecret`:** The platform's secret, from which the simulator's secrets come.
+- **Returns:** The setup.
+- **Calls:** [`notifications.createSimulatedMetaGraph`](notifications.md#createsimulatedmetagraph), [`notifications.createSimulatedMetaSecrets`](notifications.md#createsimulatedmetasecrets), [`notifications.createWhatsappConnector`](notifications.md#createwhatsappconnector)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
+- **See:** `createWhatsappConnector` — the connector.
+
+### `handleWhatsappWebhook`
+
+Handles one webhook from Meta, its signature already checked: message statuses and template reviews. Anything else (an account Meta knows and no store connected, a field the platform does not use) is left alone, so Meta does not retry it.
+
+```ts
+handleWhatsappWebhook(database: DatabaseClient, body: string): Promise<WhatsappWebhookResult>
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-webhook.ts:170`
+- **Param `database`:** The database client.
+- **Param `body`:** The raw body.
+- **Returns:** What changed.
+- **Calls:** —
+- **Called by:** [`api.registerWhatsappRoutes`](api.md#registerwhatsapproutes)
+- **See:** `verifyMetaWebhookSignature` — before this.
 
 ### `hashConfirmationCode`
 
@@ -124,6 +267,22 @@ isConfirmationCodeMatch(key: Buffer, subject: string, code: string, hash: string
 - **Calls:** [`notifications.hashConfirmationCode`](notifications.md#hashconfirmationcode)
 - **Called by:** [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode)
 
+### `isWhatsappTemplateApproved`
+
+Whether a template is approved in the store's account, in its language.
+
+```ts
+isWhatsappTemplateApproved(tx: TenantTransaction, name: string, language: string): Promise<boolean>
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:380`
+- **Param `tx`:** The store's transaction.
+- **Param `name`:** The template's name.
+- **Param `language`:** Its language.
+- **Returns:** True when it may be sent from the store's number.
+- **Calls:** —
+- **Called by:** —
+
 ### `listAlertOptOuts`
 
 Lists the members who stopped one of the store's alerts.
@@ -132,7 +291,7 @@ Lists the members who stopped one of the store's alerts.
 listAlertOptOuts(tx: TenantTransaction, alert: StaffAlert): Promise<Set<string>>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:301`
+- **File:** `packages/core/src/modules/notifications/settings.ts:306`
 - **Param `tx`:** The store's transaction.
 - **Param `alert`:** The alert.
 - **Returns:** Their ids.
@@ -147,7 +306,7 @@ Lists the store's alerts for the member asking: on unless they stopped it, and w
 listMemberAlertPreferences(client: DatabaseClient, userId: string, storeId: string): Promise<MemberAlertPreference[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:212`
+- **File:** `packages/core/src/modules/notifications/settings.ts:217`
 - **Param `client`:** The database client.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -164,7 +323,7 @@ Lists a store's latest sends (at most 100), newest first.
 listNotificationSends(client: DatabaseClient, storeId: string): Promise<NotificationSendEntry[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/router.ts:212`
+- **File:** `packages/core/src/modules/notifications/router.ts:213`
 - **Param `client`:** The database client.
 - **Param `storeId`:** The store.
 - **Returns:** Its log.
@@ -179,13 +338,30 @@ Lists the store's customer messages with their settings (screen 47).
 listStoreMessageSettings(client: DatabaseClient, userId: string, storeId: string): Promise<StoreMessageSetting[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:134`
+- **File:** `packages/core/src/modules/notifications/settings.ts:139`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who asks (settings: view).
 - **Param `storeId`:** The store.
 - **Returns:** The messages, in the screen's order.
 - **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.requireMessageSettingsAccess`](notifications.md#requiremessagesettingsaccess)
+- **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
+
+### `listWhatsappTemplates`
+
+Lists the store's WhatsApp templates with their status (settings: view).
+
+```ts
+listWhatsappTemplates(database: DatabaseClient, userId: string, storeId: string): Promise<WhatsappTemplateView[]>
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:341`
+- **Param `database`:** The database client.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Returns:** The templates; none before the store connects its number.
+- **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`.
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.requireMessageSettingsAccess`](notifications.md#requiremessagesettingsaccess)
 - **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
 
 ### `maskEmailAddress`
@@ -248,6 +424,20 @@ parseMessageTexts(message: CustomerMessage, locale: SupportedLocale, texts: Mess
 - **Calls:** —
 - **Called by:** [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting)
 
+### `readLinkSuffix`
+
+Reads the part of a page's address a link button adds after the store's address.
+
+```ts
+readLinkSuffix(page: string): string
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:215`
+- **Param `page`:** The page, e.g. `https://urban.example.com/orders/1042?t=…`.
+- **Returns:** Its path and query without the leading slash, e.g. `orders/1042?t=…`.
+- **Calls:** —
+- **Called by:** [`notifications.buildWhatsappTemplateRequest`](notifications.md#buildwhatsapptemplaterequest), [`notifications.createStoreWhatsappChannel`](notifications.md#createstorewhatsappchannel)
+
 ### `readMessageText`
 
 Reads a text of a message in a language: the merchant's when written, else the platform's.
@@ -264,6 +454,21 @@ readMessageText(key: keyof MessageCatalog, locale: SupportedLocale, written?: st
 - **Calls:** —
 - **Called by:** [`messages.buildCartReminderText`](messages.md#buildcartremindertext), [`messages.buildOrderMessageText`](messages.md#buildordermessagetext), [`messages.renderCartReminderEmail`](messages.md#rendercartreminderemail), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail)
 
+### `readMetaWebhookChallenge`
+
+Answers Meta's setup check of the webhook address.
+
+```ts
+readMetaWebhookChallenge(verifyToken: string, query: Readonly<Record<string, unknown>>): string | null
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-webhook.ts:63`
+- **Param `verifyToken`:** The token set on the Meta app (`WHATSAPP_VERIFY_TOKEN`).
+- **Param `query`:** The request's `hub.mode`, `hub.verify_token` and `hub.challenge`.
+- **Returns:** The challenge to send back, or `null` when the check is not Meta's.
+- **Calls:** —
+- **Called by:** [`api.registerWhatsappRoutes`](api.md#registerwhatsapproutes)
+
 ### `readNotificationsConfig`
 
 Reads the notifications' settings; Meta needs its version, phone number id and token.
@@ -272,7 +477,7 @@ Reads the notifications' settings; Meta needs its version, phone number id and t
 readNotificationsConfig(environment: Readonly<Record<string, string | undefined>>): NotificationsConfig
 ```
 
-- **File:** `packages/core/src/modules/notifications/config.ts:40`
+- **File:** `packages/core/src/modules/notifications/config.ts:50`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** The settings.
 - **Throws:** ConfigError when they are invalid or Meta's are incomplete.
@@ -287,12 +492,40 @@ Reads a customer message's settings in the store's transaction (the worker's sen
 readStoreMessageSetting(tx: TenantTransaction, message: CustomerMessage): Promise<StoreMessageSetting>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:114`
+- **File:** `packages/core/src/modules/notifications/settings.ts:119`
 - **Param `tx`:** The store's transaction.
 - **Param `message`:** The message.
 - **Returns:** The settings, the defaults where none were saved.
 - **Calls:** —
 - **Called by:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent), [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent)
+
+### `readWhatsappNumberCredentials`
+
+Reads a connected number's credentials, as they were sealed.
+
+```ts
+readWhatsappNumberCredentials(credentials: Readonly<Record<string, string>>): WhatsappNumberCredentials | null
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-connector.ts:47`
+- **Param `credentials`:** The opened credentials.
+- **Returns:** The number's credentials, or `null` when one is missing.
+- **Calls:** —
+- **Called by:** [`notifications.createWhatsappConnector`](notifications.md#createwhatsappconnector), [`notifications.submitWhatsappTemplates`](notifications.md#submitwhatsapptemplates)
+
+### `readWhatsappTemplateStatus`
+
+Turns Meta's status (on creation or in `message_template_status_update`) into the platform's.
+
+```ts
+readWhatsappTemplateStatus(status: unknown): WhatsappTemplateStatus
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:147`
+- **Param `status`:** Meta's, e.g. `APPROVED`, `REJECTED`, `PAUSED`.
+- **Returns:** The platform's status; an unknown one reads as pending.
+- **Calls:** —
+- **Called by:** [`notifications.applyWhatsappTemplateStatus`](notifications.md#applywhatsapptemplatestatus), [`notifications.submitWhatsappTemplates`](notifications.md#submitwhatsapptemplates)
 
 ### `renderMessageText`
 
@@ -309,6 +542,41 @@ renderMessageText(text: string, values: Readonly<Record<string, string>>): strin
 - **Calls:** —
 - **Called by:** [`messages.buildCartReminderText`](messages.md#buildcartremindertext), [`messages.buildOrderMessageText`](messages.md#buildordermessagetext), [`messages.renderCartReminderEmail`](messages.md#rendercartreminderemail), [`messages.renderOrderMessageEmail`](messages.md#renderordermessageemail), [`messages.renderStaffAlertEmail`](messages.md#renderstaffalertemail)
 
+### `requestMetaGraph`
+
+Sends one request to Graph and reads its JSON answer.
+
+```ts
+requestMetaGraph(options: MetaGraphOptions, request: MetaGraphRequest): Promise<Record<string, unknown>>
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-graph.ts:69`
+- **Param `options`:** Version, origin and fetch.
+- **Param `request`:** Method, path, token, query and body.
+- **Returns:** The answer's JSON.
+- **Throws:** MetaGraphError when Graph answers with an error or cannot be reached.
+- **Calls:** —
+- **Called by:** [`notifications.createWhatsappConnector`](notifications.md#createwhatsappconnector), [`notifications.submitWhatsappTemplates`](notifications.md#submitwhatsapptemplates)
+
+### `requireMessageSettingsAccess`
+
+Checks the person's access to the store's settings.
+
+```ts
+requireMessageSettingsAccess(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<TenantContext>
+```
+
+- **File:** `packages/core/src/modules/notifications/settings.ts:81`
+- **Param `client`:** The database client.
+- **Param `userId`:** The person.
+- **Param `storeId`:** The store.
+- **Param `required`:** View to read, edit to change.
+- **Returns:** The store's tenant context.
+- **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
+- **Calls:** [`permissions.resolveStoreAreaScope`](permissions.md#resolvestoreareascope)
+- **Called by:** [`notifications.listStoreMessageSettings`](notifications.md#liststoremessagesettings), [`notifications.listWhatsappTemplates`](notifications.md#listwhatsapptemplates), [`notifications.retryWhatsappTemplates`](notifications.md#retrywhatsapptemplates), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting)
+- **See:** `resolveStoreAreaScope` — the access check.
+
 ### `reserveMessageDelivery`
 
 Takes the sending of a message for an event to a recipient, before it is sent: `false` when it was taken already (the event handled again), so nothing is sent twice.
@@ -317,7 +585,7 @@ Takes the sending of a message for an event to a recipient, before it is sent: `
 reserveMessageDelivery(tx: TenantTransaction, delivery: { readonly storeId: string; readonly eventId: number; readonly message: string; readonly recipientHash: string; }): Promise<boolean>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:324`
+- **File:** `packages/core/src/modules/notifications/settings.ts:329`
 - **Param `tx`:** The store's transaction.
 - **Param `delivery`:** The store, the event, the message and the recipient's hash.
 - **Param `delivery.storeId`:** The store.
@@ -328,6 +596,26 @@ reserveMessageDelivery(tx: TenantTransaction, delivery: { readonly storeId: stri
 - **Calls:** —
 - **Called by:** —
 
+### `retryWhatsappTemplates`
+
+Submits again the templates Meta rejected or never took (settings: edit).
+
+```ts
+retryWhatsappTemplates(deps: WhatsappTemplateDependencies, userId: string, storeId: string, storefrontOrigin: string): Promise<WhatsappTemplateView[]>
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:362`
+- **Param `deps`:** Database, cipher and Graph.
+- **Param `userId`:** The member.
+- **Param `storeId`:** The store.
+- **Param `storefrontOrigin`:** The store's address, for the link buttons.
+- **Returns:** The templates.
+- **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`.
+- **Throws:** MetaGraphError when Graph cannot be reached.
+- **Calls:** [`notifications.requireMessageSettingsAccess`](notifications.md#requiremessagesettingsaccess), [`notifications.submitWhatsappTemplates`](notifications.md#submitwhatsapptemplates)
+- **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
+- **See:** `submitWhatsappTemplates` — the submission.
+
 ### `saveMemberAlertPreference`
 
 Turns one of the store's alerts on or off for the member asking.
@@ -336,7 +624,7 @@ Turns one of the store's alerts on or off for the member asking.
 saveMemberAlertPreference(client: DatabaseClient, userId: string, storeId: string, alert: string, enabled: boolean): Promise<MemberAlertPreference[]>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:250`
+- **File:** `packages/core/src/modules/notifications/settings.ts:255`
 - **Param `client`:** The database client.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -355,7 +643,7 @@ Saves a customer message's channels and texts (screen 47). Texts left empty keep
 saveStoreMessageSetting(client: DatabaseClient, userId: string, storeId: string, message: string, input: StoreMessageSettingInput): Promise<StoreMessageSetting>
 ```
 
-- **File:** `packages/core/src/modules/notifications/settings.ts:165`
+- **File:** `packages/core/src/modules/notifications/settings.ts:170`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who saves (settings: edit).
 - **Param `storeId`:** The store.
@@ -363,7 +651,7 @@ saveStoreMessageSetting(client: DatabaseClient, userId: string, storeId: string,
 - **Param `input`:** The channels, and the texts per language.
 - **Returns:** The message's settings.
 - **Throws:** NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`; `VALIDATION` naming the message or the text's part (`ar.subject`).
-- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.parseMessageTexts`](notifications.md#parsemessagetexts)
+- **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.parseMessageTexts`](notifications.md#parsemessagetexts), [`notifications.requireMessageSettingsAccess`](notifications.md#requiremessagesettingsaccess)
 - **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
 - **See:** `parseMessageTexts` — the texts' checks.
 
@@ -383,3 +671,52 @@ sendNotification(deps: NotificationRouterDeps, request: NotificationRequest): Pr
 - **Throws:** NotificationSendError when no channel delivered (`permanent` when none could).
 - **Calls:** [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.hashNotificationRecipient`](notifications.md#hashnotificationrecipient)
 - **Called by:** [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode)
+
+### `signMetaWebhookBody`
+
+Signs a body as Meta does: `sha256=<hex HMAC-SHA256 of the body with the app's secret>`.
+
+```ts
+signMetaWebhookBody(appSecret: string, body: string): string
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-webhook.ts:33`
+- **Param `appSecret`:** The Meta app's secret.
+- **Param `body`:** The raw body.
+- **Returns:** The header's value.
+- **Calls:** —
+- **Called by:** [`api.registerWhatsappRoutes`](api.md#registerwhatsapproutes), [`notifications.verifyMetaWebhookSignature`](notifications.md#verifymetawebhooksignature)
+
+### `submitWhatsappTemplates`
+
+Submits the platform's templates to a connected store's WhatsApp account: each name and language not yet pending or approved there. A template Meta refuses to take is kept as `failed`, to submit again.
+
+```ts
+submitWhatsappTemplates(deps: WhatsappTemplateDependencies, storeId: string, storefrontOrigin: string): Promise<WhatsappTemplateView[]>
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-templates.ts:236`
+- **Param `deps`:** Database, cipher and Graph.
+- **Param `storeId`:** The store (its number connected).
+- **Param `storefrontOrigin`:** The store's address, for the link buttons.
+- **Returns:** The store's templates.
+- **Throws:** MetaGraphError when Graph cannot be reached at all (nothing is marked).
+- **Calls:** [`apps.readStoreAppConnection`](apps.md#readstoreappconnection), [`db.runInTenantContext`](db.md#runintenantcontext), [`notifications.buildWhatsappTemplateRequest`](notifications.md#buildwhatsapptemplaterequest), [`notifications.readWhatsappNumberCredentials`](notifications.md#readwhatsappnumbercredentials), [`notifications.readWhatsappTemplateStatus`](notifications.md#readwhatsapptemplatestatus), [`notifications.requestMetaGraph`](notifications.md#requestmetagraph)
+- **Called by:** [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql), [`notifications.retryWhatsappTemplates`](notifications.md#retrywhatsapptemplates)
+- **See:** `readWhatsappTemplateStatus` — Meta's answer.
+
+### `verifyMetaWebhookSignature`
+
+Checks Meta's signature over the raw body, in constant time.
+
+```ts
+verifyMetaWebhookSignature(appSecret: string, signature: string | null, body: string): boolean
+```
+
+- **File:** `packages/core/src/modules/notifications/whatsapp-webhook.ts:45`
+- **Param `appSecret`:** The Meta app's secret.
+- **Param `signature`:** The `X-Hub-Signature-256` header, if any.
+- **Param `body`:** The raw body, as received.
+- **Returns:** True when Meta signed this body.
+- **Calls:** [`notifications.signMetaWebhookBody`](notifications.md#signmetawebhookbody)
+- **Called by:** [`api.registerWhatsappRoutes`](api.md#registerwhatsapproutes)

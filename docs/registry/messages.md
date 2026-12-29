@@ -2,7 +2,7 @@
 
 # Module `messages`
 
-12 functions · calls into: cart, core, db, mail, notifications, orders, permissions, stores, team
+12 functions · calls into: apps, cart, core, db, mail, notifications, orders, permissions, stores, team
 
 ### `buildCartReminderText`
 
@@ -55,7 +55,7 @@ Builds the worker's message consumers.
 createMessageConsumers(deps: MessageDependencies): OutboxConsumer[]
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:549`
+- **File:** `packages/core/src/modules/messages/consumers.ts:541`
 - **Param `deps`:** The dependencies.
 - **Returns:** `order-messages`, `staff-alerts` and `cart-reminders`.
 - **Calls:** [`messages.handleCartReminderEvent`](messages.md#handlecartreminderevent), [`messages.handleOrderMessageEvent`](messages.md#handleordermessageevent), [`messages.handleStaffAlertEvent`](messages.md#handlestaffalertevent)
@@ -72,7 +72,7 @@ Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email
 handleCartReminderEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:480`
+- **File:** `packages/core/src/modules/messages/consumers.ts:472`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -89,7 +89,7 @@ Handles an order event for its shopper: the message it means, on the channels th
 handleOrderMessageEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:247`
+- **File:** `packages/core/src/modules/messages/consumers.ts:239`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -105,7 +105,7 @@ Handles an event for the store's people: a new order or low stock, by email to e
 handleStaffAlertEvent(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/messages/consumers.ts:400`
+- **File:** `packages/core/src/modules/messages/consumers.ts:392`
 - **Param `deps`:** The dependencies.
 - **Param `delivery`:** The event.
 - **Returns:** Resolves once handled.
@@ -121,9 +121,9 @@ Adds the store messages' queries and mutations to the schema.
 registerMessagesGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/messages/graphql.ts:118`
+- **File:** `packages/core/src/modules/messages/graphql.ts:175`
 - **Returns:** Nothing.
-- **Calls:** [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`notifications.listStoreMessageSettings`](notifications.md#liststoremessagesettings), [`notifications.saveMemberAlertPreference`](notifications.md#savememberalertpreference), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`apps.connectApp`](apps.md#connectapp), [`apps.readAppConnectionDependencies`](apps.md#readappconnectiondependencies), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`messages.renderStoreMessagePreview`](messages.md#renderstoremessagepreview), [`notifications.listMemberAlertPreferences`](notifications.md#listmemberalertpreferences), [`notifications.listStoreMessageSettings`](notifications.md#liststoremessagesettings), [`notifications.listWhatsappTemplates`](notifications.md#listwhatsapptemplates), [`notifications.retryWhatsappTemplates`](notifications.md#retrywhatsapptemplates), [`notifications.saveMemberAlertPreference`](notifications.md#savememberalertpreference), [`notifications.saveStoreMessageSetting`](notifications.md#savestoremessagesetting), [`notifications.submitWhatsappTemplates`](notifications.md#submitwhatsapptemplates), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 
 ### `renderCartReminderEmail`

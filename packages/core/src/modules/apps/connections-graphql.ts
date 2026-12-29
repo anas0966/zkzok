@@ -45,7 +45,7 @@ const AppEventType = builder
     }),
   });
 
-const AppConnectionType = builder.objectRef<AppConnectionView>('AppConnection').implement({
+export const AppConnectionType = builder.objectRef<AppConnectionView>('AppConnection').implement({
   description: 'A store’s connection to an app (25b); its keys never come back.',
   fields: (t) => ({
     appId: t.exposeID('appId'),
@@ -102,17 +102,20 @@ const AppCredentialInput = builder.inputType('AppCredentialInput', {
 });
 
 /**
- * The connections' dependencies of one request: every connectable app's connector (payment
- * and shipping apps).
+ * The connections' dependencies of one request: every connectable app's connector (payment,
+ * shipping and messaging apps).
  *
  * @param context - The request context.
  * @returns The database, connectors, cipher and webhook origin.
  */
-function readAppConnectionDependencies(context: GraphqlContext): AppConnectionDependencies {
+export function readAppConnectionDependencies(context: GraphqlContext): AppConnectionDependencies {
   return {
     database: context.database,
     cipher: context.cipher,
-    connectors: (appId) => context.paymentApps.apps(appId) ?? context.shippingApps.carriers(appId),
+    connectors: (appId) =>
+      context.paymentApps.apps(appId) ??
+      context.shippingApps.carriers(appId) ??
+      (appId === 'whatsapp' ? context.messagingApps.whatsapp.connector : null),
     webhookBaseUrl: context.paymentApps.webhookBaseUrl,
   };
 }

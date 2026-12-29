@@ -63,6 +63,7 @@ type AppAccess {
 }
 
 enum AppCategory {
+  messaging
   payments
   shipping
 }
@@ -88,6 +89,7 @@ type AppConnection {
 }
 
 enum AppConnectionCategory {
+  messaging
   payments
   shipping
 }
@@ -1310,6 +1312,11 @@ type Mutation {
 
   """Checks the merchant’s keys with the provider, then connects the app."""
   connectApp(appId: ID!, credentials: [AppCredentialInput!]!, mode: AppMode!, storeId: ID!): AppConnection!
+
+  """
+  Connects the store’s own WhatsApp number with what Embedded Signup returned, then submits the platform’s templates to Meta.
+  """
+  connectWhatsappNumber(code: String!, phoneNumberId: ID!, storeId: ID!, wabaId: ID!): AppConnection!
   createCollection(input: CollectionInput!, storeId: ID!): Collection!
 
   """Creates a page; a taken address gets a number appended."""
@@ -1452,6 +1459,9 @@ type Mutation {
 
   """Screen 07: brings an archived store back (owners only)."""
   restoreStore(storeId: ID!): Store!
+
+  """Submits again the templates Meta rejected or never took."""
+  retryWhatsappTemplates(storeId: ID!): [WhatsappTemplate!]!
   revokeInvitation(invitationId: ID!): Boolean!
 
   """Adds or changes one of a customer’s addresses."""
@@ -2445,6 +2455,14 @@ type Query {
   """
   unpaidOrderTotals(paymentMethod: PaymentMethod!, storeId: ID!): [UnpaidOrderTotal!]!
   viewer: Viewer!
+
+  """
+  Embedded Signup’s settings; null until the platform’s Meta app is set up.
+  """
+  whatsappSignup(storeId: ID!): WhatsappSignup
+
+  """The templates in the store’s own WhatsApp account, with Meta’s review."""
+  whatsappTemplates(storeId: ID!): [WhatsappTemplate!]!
 }
 
 """
@@ -3482,4 +3500,32 @@ type Viewer {
   id: ID!
   locale: String!
   name: String!
+}
+
+"""What the admin needs to open Meta’s Embedded Signup (public values)."""
+type WhatsappSignup {
+  appId: String!
+  configId: String!
+  simulated: Boolean!
+}
+
+"""
+A platform template in the store’s own WhatsApp account, with Meta’s review.
+"""
+type WhatsappTemplate {
+  category: String!
+  language: MessageLocale!
+  name: String!
+  reason: String
+  status: WhatsappTemplateStatus!
+  updatedAt: DateTime!
+}
+
+enum WhatsappTemplateStatus {
+  approved
+  disabled
+  failed
+  paused
+  pending
+  rejected
 }

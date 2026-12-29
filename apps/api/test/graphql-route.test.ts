@@ -1,5 +1,6 @@
 // The /graphql route with the real database (pnpm dev:up); the session reader is a stand-in
 // keyed by a test header, since sign-in itself is covered by the identity tests.
+import { DISABLED_WHATSAPP_SETUP } from '@zkzok/core/notifications';
 import { createLocalFieldCipher } from '@zkzok/core/field-cipher';
 import { randomUUID } from 'node:crypto';
 import { closeDatabaseClient, createDatabaseClient } from '@zkzok/db';
@@ -39,6 +40,7 @@ const app = buildServer({
     cipher: createLocalFieldCipher(Buffer.alloc(32, 5)),
     paymentApps: { apps: () => null, webhookBaseUrl: 'https://api.zkzok.test' },
     shippingApps: { carriers: () => null },
+    messagingApps: { whatsapp: DISABLED_WHATSAPP_SETUP },
     themePreviewKey: createThemePreviewKey(config.AUTH_SECRET),
     trustedOrigins: [config.APP_URL],
     consumeRateLimit: () => Promise.resolve({ allowed: true, retryAfter: null }),

@@ -23,6 +23,7 @@ import { readMailboxAddress } from '../mail/index.ts';
 import type { MediaUrlBuilder } from '../media/index.ts';
 import {
   NotificationLimitError,
+  PLATFORM_WHATSAPP_TEMPLATES,
   STAFF_ALERT_AREAS,
   hashNotificationRecipient,
   listAlertOptOuts,
@@ -85,15 +86,6 @@ const ORDER_EVENT_MESSAGES: Readonly<Record<string, CustomerMessage>> = {
  * email or phone at a checkout, so many carts must not mean many reminders.
  */
 const CART_REMINDER_LIMIT = { count: 1, minutes: 24 * 60 } as const;
-
-/** Each message's approved WhatsApp template (store name, order number, order link). */
-const WHATSAPP_TEMPLATES: Readonly<Record<CustomerMessage, string>> = {
-  orderConfirmation: 'order_confirmed',
-  shippingUpdate: 'order_shipped',
-  orderCancelled: 'order_cancelled',
-  orderRefunded: 'order_refunded',
-  abandonedCheckout: 'cart_reminder',
-};
 
 /**
  * Reads an event's value as text: a text or a number as written, anything else as nothing.
@@ -292,7 +284,7 @@ export async function handleOrderMessageEvent(
         locale: order.locale,
         text: buildOrderMessageText(message, facts),
         whatsappTemplate: {
-          name: WHATSAPP_TEMPLATES[message],
+          name: PLATFORM_WHATSAPP_TEMPLATES[message].name,
           language: order.locale,
           parameters: [
             values['store_name'] ?? '',
@@ -525,7 +517,7 @@ export async function handleCartReminderEvent(
         locale: reminder.locale,
         text: buildCartReminderText(facts),
         whatsappTemplate: {
-          name: WHATSAPP_TEMPLATES.abandonedCheckout,
+          name: PLATFORM_WHATSAPP_TEMPLATES.abandonedCheckout.name,
           language: reminder.locale,
           parameters: [store.name, facts.cartUrl],
         },

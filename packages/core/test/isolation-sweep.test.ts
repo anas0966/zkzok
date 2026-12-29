@@ -63,9 +63,11 @@ import {
   storeCartRecovery,
 } from '../src/modules/cart/index.ts';
 import {
+  DISABLED_WHATSAPP_SETUP,
   memberAlertPreferences,
   messageDeliveries,
   storeMessageSettings,
+  whatsappTemplates,
 } from '../src/modules/notifications/index.ts';
 import {
   customerAddresses,
@@ -487,6 +489,17 @@ beforeAll(async () => {
     weightGrams: 50,
   });
   target.shippingPackageId = box.id;
+  // A template in the store's own WhatsApp account (P5-10): whatsapp_templates (written
+  // directly: submitting needs a connected number at Meta).
+  await runInTenantContext(client, { storeId }, (tx) =>
+    tx.insert(whatsappTemplates).values({
+      storeId,
+      name: 'order_confirmed',
+      language: 'en',
+      category: 'utility',
+      status: 'pending',
+    }),
+  );
   // A shopper's cart with a line (P4-04a): carts, cart_lines (written directly: this store is
   // not public, so the cart's service would refuse it).
   await runInTenantContext(client, { storeId }, async (tx) => {
@@ -776,6 +789,7 @@ function createContext(userId: string): GraphqlContext {
     consumeRateLimit: () => Promise.resolve({ allowed: true }),
     paymentApps: { apps: () => null, webhookBaseUrl: 'https://api.zkzok.test' },
     shippingApps: { carriers: () => null },
+    messagingApps: { whatsapp: DISABLED_WHATSAPP_SETUP },
   };
 }
 
@@ -1033,6 +1047,12 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   checkAppConnection: () =>
     `mutation { checkAppConnection(storeId: "${a.storeId}", appId: "stripe") { appId } }`,
   disconnectApp: () => `mutation { disconnectApp(storeId: "${a.storeId}", appId: "stripe") }`,
+  connectWhatsappNumber: () =>
+    `mutation { connectWhatsappNumber(storeId: "${a.storeId}", code: "sim_ok", wabaId: "41", phoneNumberId: "42") { appId } }`,
+  retryWhatsappTemplates: () =>
+    `mutation { retryWhatsappTemplates(storeId: "${a.storeId}") { name } }`,
+  whatsappTemplates: () => `{ whatsappTemplates(storeId: "${a.storeId}") { name } }`,
+  whatsappSignup: () => `{ whatsappSignup(storeId: "${a.storeId}") { appId } }`,
   approveAppAccess: () =>
     `mutation { approveAppAccess(storeId: "${a.storeId}", appId: "dhl") { appId } }`,
   saveVerificationBusiness: () =>

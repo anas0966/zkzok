@@ -77,6 +77,8 @@ const UNWATCHED_TABLES = [
   'storefront_changes',
   'team_invitation_stores',
   'theme_drafts',
+  // The store's own WhatsApp templates (P5-10).
+  'whatsapp_templates',
 ];
 
 /**

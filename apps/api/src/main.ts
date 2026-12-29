@@ -43,7 +43,11 @@ import { readApiConfig } from './config.ts';
 import { createApiShippingSetup } from './shipping-setup.ts';
 import { readDomainsConfig } from '@zkzok/core/domains';
 import { readFieldCipherConfig } from '@zkzok/core/field-cipher';
-import { createNotificationChannels, readNotificationsConfig } from '@zkzok/core/notifications';
+import {
+  createNotificationChannels,
+  createWhatsappSetup,
+  readNotificationsConfig,
+} from '@zkzok/core/notifications';
 import {
   calculateCheckoutQuote,
   confirmOrderWithCode,
@@ -147,13 +151,20 @@ export async function startApiServer(
   // Card payments through the payment apps (P5-05): the simulator plays them while
   // PAYMENT_SIMULATOR is on.
   const paymentSetup = createApiPaymentSetup(config, database, cipher, valkey);
+  // The stores' own WhatsApp numbers (P5-10): Meta's app, or the simulated Graph locally.
+  const notificationsConfig = readNotificationsConfig(environment);
+  const whatsapp = createWhatsappSetup(notificationsConfig, config.AUTH_SECRET);
   // Live shipping rates from the store's shipping apps (P5-08).
   const shippingSetup = createApiShippingSetup(config, database, cipher);
   const { shipping } = shippingSetup;
   const orderDependencies = {
     ...onlineStore,
     cipher,
-    channels: createNotificationChannels(readNotificationsConfig(environment), mailer),
+    channels: createNotificationChannels(notificationsConfig, mailer, {
+      database,
+      cipher,
+      whatsapp,
+    }),
     ...createOrderKeys(config.AUTH_SECRET),
     isCardPaymentReady: (storeId: string) => isStoreTakingCards(paymentSetup.payments, storeId),
     calculateLiveRates: (
@@ -177,6 +188,12 @@ export async function startApiServer(
     },
     ...(shippingSetup.simulator ? { shippingSimulator: shippingSetup.simulator } : {}),
     ...(paymentSetup.simulator ? { paymentSimulator: paymentSetup.simulator } : {}),
+    whatsapp: {
+      database,
+      appSecret: whatsapp.appSecret,
+      verifyToken: whatsapp.verifyToken,
+      simulator: notificationsConfig.WHATSAPP_PROVIDER === 'local',
+    },
     identity: {
       auth,
       appUrl: config.APP_URL,
@@ -194,6 +211,7 @@ export async function startApiServer(
         webhookBaseUrl: paymentSetup.payments.webhookBaseUrl,
       },
       shippingApps: { carriers: shipping.carriers },
+      messagingApps: { whatsapp },
       themePreviewKey,
       trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),

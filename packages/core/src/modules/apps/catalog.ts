@@ -7,7 +7,7 @@
 import { hasAccess, type AccessLevel, type PermissionArea } from '../permissions/index.ts';
 
 /** The App Store's categories with apps (screen 24's chips). */
-export const APP_CATEGORIES = ['payments', 'shipping'] as const;
+export const APP_CATEGORIES = ['payments', 'shipping', 'messaging'] as const;
 export type AppCategory = (typeof APP_CATEGORIES)[number];
 
 /** A store's connection to an app: working, or refused at its last check (ADR-0032). */
@@ -54,6 +54,12 @@ const SHIPPING_ACCESS: readonly AppAccess[] = [
   { area: 'warehouses', level: 'view' },
 ];
 
+/** A messaging app sends the store's order messages to its customers (P5-10). */
+const MESSAGING_ACCESS: readonly AppAccess[] = [
+  { area: 'orders', level: 'view' },
+  { area: 'customers', level: 'view' },
+];
+
 /** The apps, in the App Store's order. */
 export const APP_CATALOG: readonly AppListing[] = [
   { id: 'stripe', name: 'Stripe', category: 'payments', access: PAYMENT_ACCESS, plans: FREE_PLAN },
@@ -62,6 +68,13 @@ export const APP_CATALOG: readonly AppListing[] = [
   { id: 'aramex', name: 'Aramex', category: 'shipping', access: SHIPPING_ACCESS, plans: FREE_PLAN },
   { id: 'smsa', name: 'SMSA', category: 'shipping', access: SHIPPING_ACCESS, plans: FREE_PLAN },
   { id: 'dhl', name: 'DHL', category: 'shipping', access: SHIPPING_ACCESS, plans: FREE_PLAN },
+  {
+    id: 'whatsapp',
+    name: 'WhatsApp Business',
+    category: 'messaging',
+    access: MESSAGING_ACCESS,
+    plans: FREE_PLAN,
+  },
 ];
 
 /**

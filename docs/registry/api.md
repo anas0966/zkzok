@@ -2,7 +2,7 @@
 
 # Module `api`
 
-35 functions · calls into: app-sdk, audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, shipping, team, verification
+36 functions · calls into: app-sdk, audit, cart, config, core, customers, db, domains, i18n, identity, inventory, jobs, mail, media, notifications, online-store, orders, payments, permissions, platform, shipping, team, verification
 
 ### `addFormBodyParser`
 
@@ -23,13 +23,13 @@ addFormBodyParser(scope: FastifyInstance): void
 Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.
 
 ```ts
-buildServer({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance
+buildServer({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, whatsapp, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance
 ```
 
-- **File:** `apps/api/src/server.ts:99`
+- **File:** `apps/api/src/server.ts:102`
 - **Param `dependencies`:** Configuration and readiness probes.
 - **Returns:** The Fastify instance (plugins load on `ready`, `listen` or `inject`).
-- **Calls:** [`api.registerAppWebhookRoutes`](api.md#registerappwebhookroutes), [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes), [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute), [`api.registerShippingSimulatorRoutes`](api.md#registershippingsimulatorroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
+- **Calls:** [`api.registerAppWebhookRoutes`](api.md#registerappwebhookroutes), [`api.registerAuthRoutes`](api.md#registerauthroutes), [`api.registerCheckoutRoutes`](api.md#registercheckoutroutes), [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerHealthRoutes`](api.md#registerhealthroutes), [`api.registerIdentityCheckRoutes`](api.md#registeridentitycheckroutes), [`api.registerPaymentSimulatorRoutes`](api.md#registerpaymentsimulatorroutes), [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute), [`api.registerShippingSimulatorRoutes`](api.md#registershippingsimulatorroutes), [`api.registerStorefrontRoutes`](api.md#registerstorefrontroutes), [`api.registerWhatsappRoutes`](api.md#registerwhatsapproutes), [`i18n.parseAcceptLanguage`](i18n.md#parseacceptlanguage), [`i18n.resolveLocale`](i18n.md#resolvelocale)
 - **Called by:** [`api.startApiServer`](api.md#startapiserver)
 - **See:** `registerHealthRoutes` — the health endpoints.
 - **See:** `resolveLocale` — the request language.
@@ -310,7 +310,7 @@ Refuses requests a browser could forge from another site: a body that is not JSO
 refuseForgedRequest(request: FastifyRequest, reply: FastifyReply, trustedOrigins: ReadonlySet<string>): Promise<FastifyReply | undefined>
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:91`
+- **File:** `apps/api/src/graphql-route.ts:93`
 - **Param `request`:** The Fastify request.
 - **Param `reply`:** The Fastify reply.
 - **Param `trustedOrigins`:** The admin's origins.
@@ -391,10 +391,10 @@ registerCheckoutRoutes(app: FastifyInstance, { token, cart, orders, account, con
 Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.
 
 ```ts
-registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, shippingApps, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void
+registerGraphqlRoute(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, shippingApps, messagingApps, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:117`
+- **File:** `apps/api/src/graphql-route.ts:119`
 - **Param `app`:** The Fastify instance.
 - **Param `dependencies`:** Session reader, database, domain, origins, rate-limit counter, mailer, media, and the job starter.
 - **Returns:** Nothing; the route is added to `app`.
@@ -502,6 +502,22 @@ registerStorefrontRoutes(app: FastifyInstance, { token, reads, consumeRateLimit 
 - **See:** `isStorefrontTokenValid` — the token check.
 - **See:** `connectInventoryToCatalog` — stock for the availability filter.
 
+### `registerWhatsappRoutes`
+
+Registers the WhatsApp webhook (and, locally, the simulator's events).
+
+```ts
+registerWhatsappRoutes(app: FastifyInstance, deps: WhatsappRoutesDependencies): void
+```
+
+- **File:** `apps/api/src/whatsapp-routes.ts:75`
+- **Param `app`:** The server.
+- **Param `deps`:** Database, the Meta app's secret and verify token, and whether to simulate.
+- **Returns:** Nothing.
+- **Calls:** [`notifications.buildSimulatedWhatsappWebhook`](notifications.md#buildsimulatedwhatsappwebhook), [`notifications.handleWhatsappWebhook`](notifications.md#handlewhatsappwebhook), [`notifications.readMetaWebhookChallenge`](notifications.md#readmetawebhookchallenge), [`notifications.signMetaWebhookBody`](notifications.md#signmetawebhookbody), [`notifications.verifyMetaWebhookSignature`](notifications.md#verifymetawebhooksignature)
+- **Called by:** [`api.buildServer`](api.md#buildserver)
+- **See:** `handleWhatsappWebhook` — what an event changes.
+
 ### `registerYogaRoute`
 
 Serves a Yoga server on `POST path`, behind the forged-request guard.
@@ -510,7 +526,7 @@ Serves a Yoga server on `POST path`, behind the forged-request guard.
 registerYogaRoute(app: FastifyInstance, path: string, origins: ReadonlySet<string>, yoga: FastifyYoga): void
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:197`
+- **File:** `apps/api/src/graphql-route.ts:201`
 - **Param `app`:** The Fastify instance.
 - **Param `path`:** Where it answers.
 - **Param `origins`:** The origins allowed to call.
@@ -561,11 +577,11 @@ Starts the API: reads the configuration, opens the database and Valkey clients, 
 startApiServer(environment: Readonly<Record<string, string | undefined>>): Promise<void>
 ```
 
-- **File:** `apps/api/src/main.ts:91`
+- **File:** `apps/api/src/main.ts:95`
 - **Param `environment`:** Usually `process.env`.
 - **Returns:** Resolves once listening.
 - **Throws:** ConfigError when the configuration is invalid.
-- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`api.createApiShippingSetup`](api.md#createapishippingsetup), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`cart.addCartLine`](cart.md#addcartline), [`cart.applyCartReminderOptOut`](cart.md#applycartreminderoptout), [`cart.createCartRecoveryKey`](cart.md#createcartrecoverykey), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`cart.readCart`](cart.md#readcart), [`cart.restoreCartFromReminder`](cart.md#restorecartfromreminder), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`customers.deleteOwnCustomerAddress`](customers.md#deleteowncustomeraddress), [`customers.readCustomerSession`](customers.md#readcustomersession), [`customers.readOwnCustomer`](customers.md#readowncustomer), [`customers.revokeCustomerSession`](customers.md#revokecustomersession), [`customers.saveOwnCustomerAddress`](customers.md#saveowncustomeraddress), [`customers.saveOwnCustomerDetails`](customers.md#saveowncustomerdetails), [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`orders.calculateCheckoutQuote`](orders.md#calculatecheckoutquote), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.findOrderIdByTrackingToken`](orders.md#findorderidbytrackingtoken), [`orders.listCustomerOrders`](orders.md#listcustomerorders), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery), [`orders.readCustomerOrder`](orders.md#readcustomerorder), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`orders.requestCustomerOrderReturn`](orders.md#requestcustomerorderreturn), [`orders.sendOrderConfirmationCode`](orders.md#sendorderconfirmationcode), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`payments.isStoreTakingCards`](payments.md#isstoretakingcards), [`payments.startOrderPayment`](payments.md#startorderpayment), [`payments.syncOrderPayment`](payments.md#syncorderpayment), [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`team.readInvitedEmail`](team.md#readinvitedemail), [`verification.createSimulatedIdentityVerifier`](verification.md#createsimulatedidentityverifier)
+- **Calls:** [`api.buildServer`](api.md#buildserver), [`api.checkValkeyConnection`](api.md#checkvalkeyconnection), [`api.closeValkeyClient`](api.md#closevalkeyclient), [`api.consumeRateLimit`](api.md#consumeratelimit), [`api.createApiPaymentSetup`](api.md#createapipaymentsetup), [`api.createApiShippingSetup`](api.md#createapishippingsetup), [`api.createValkeyClient`](api.md#createvalkeyclient), [`api.createValkeyRateLimitStorage`](api.md#createvalkeyratelimitstorage), [`api.readApiConfig`](api.md#readapiconfig), [`audit.recordUserSecurityEvent`](audit.md#recordusersecurityevent), [`cart.addCartLine`](cart.md#addcartline), [`cart.applyCartReminderOptOut`](cart.md#applycartreminderoptout), [`cart.createCartRecoveryKey`](cart.md#createcartrecoverykey), [`cart.listCartShippingRates`](cart.md#listcartshippingrates), [`cart.readCart`](cart.md#readcart), [`cart.restoreCartFromReminder`](cart.md#restorecartfromreminder), [`cart.saveCartCheckoutContact`](cart.md#savecartcheckoutcontact), [`cart.saveCartNote`](cart.md#savecartnote), [`cart.updateCartLineQuantity`](cart.md#updatecartlinequantity), [`core.readFieldCipherConfig`](core.md#readfieldcipherconfig), [`customers.confirmCustomerSignIn`](customers.md#confirmcustomersignin), [`customers.deleteOwnCustomerAddress`](customers.md#deleteowncustomeraddress), [`customers.readCustomerSession`](customers.md#readcustomersession), [`customers.readOwnCustomer`](customers.md#readowncustomer), [`customers.revokeCustomerSession`](customers.md#revokecustomersession), [`customers.saveOwnCustomerAddress`](customers.md#saveowncustomeraddress), [`customers.saveOwnCustomerDetails`](customers.md#saveowncustomerdetails), [`customers.sendCustomerSignInCode`](customers.md#sendcustomersignincode), [`db.checkDatabaseConnection`](db.md#checkdatabaseconnection), [`db.closeDatabaseClient`](db.md#closedatabaseclient), [`db.createDatabaseClient`](db.md#createdatabaseclient), [`domains.readDomainsConfig`](domains.md#readdomainsconfig), [`identity.createIdentityAuth`](identity.md#createidentityauth), [`jobs.createTemporalJobStarter`](jobs.md#createtemporaljobstarter), [`jobs.readTemporalConfig`](jobs.md#readtemporalconfig), [`mail.createSmtpMailer`](mail.md#createsmtpmailer), [`media.createImgproxyUrlBuilder`](media.md#createimgproxyurlbuilder), [`media.createS3MediaStorage`](media.md#creates3mediastorage), [`media.readMediaConfig`](media.md#readmediaconfig), [`notifications.createNotificationChannels`](notifications.md#createnotificationchannels), [`notifications.createWhatsappSetup`](notifications.md#createwhatsappsetup), [`notifications.readNotificationsConfig`](notifications.md#readnotificationsconfig), [`online-store.createStoreAccessKey`](online-store.md#createstoreaccesskey), [`online-store.createThemePreviewKey`](online-store.md#createthemepreviewkey), [`online-store.findOnlineStoreCollection`](online-store.md#findonlinestorecollection), [`online-store.findOnlineStoreContentPage`](online-store.md#findonlinestorecontentpage), [`online-store.findOnlineStoreProduct`](online-store.md#findonlinestoreproduct), [`online-store.listOnlineStoreCollections`](online-store.md#listonlinestorecollections), [`online-store.listOnlineStoreProducts`](online-store.md#listonlinestoreproducts), [`online-store.listSitemapEntries`](online-store.md#listsitemapentries), [`online-store.readOnlineStore`](online-store.md#readonlinestore), [`online-store.requestStoreAccess`](online-store.md#requeststoreaccess), [`online-store.resolveStoreRedirect`](online-store.md#resolvestoreredirect), [`orders.calculateCheckoutQuote`](orders.md#calculatecheckoutquote), [`orders.confirmOrderWithCode`](orders.md#confirmorderwithcode), [`orders.createOrder`](orders.md#createorder), [`orders.createOrderKeys`](orders.md#createorderkeys), [`orders.findOrderIdByTrackingToken`](orders.md#findorderidbytrackingtoken), [`orders.listCustomerOrders`](orders.md#listcustomerorders), [`orders.moveOrderToCashOnDelivery`](orders.md#moveordertocashondelivery), [`orders.readCustomerOrder`](orders.md#readcustomerorder), [`orders.readOrderByTrackingToken`](orders.md#readorderbytrackingtoken), [`orders.requestCustomerOrderReturn`](orders.md#requestcustomerorderreturn), [`orders.sendOrderConfirmationCode`](orders.md#sendorderconfirmationcode), [`payments.handlePaymentWebhook`](payments.md#handlepaymentwebhook), [`payments.isStoreTakingCards`](payments.md#isstoretakingcards), [`payments.startOrderPayment`](payments.md#startorderpayment), [`payments.syncOrderPayment`](payments.md#syncorderpayment), [`shipping.calculateLiveShippingRates`](shipping.md#calculateliveshippingrates), [`team.readInvitedEmail`](team.md#readinvitedemail), [`verification.createSimulatedIdentityVerifier`](verification.md#createsimulatedidentityverifier)
 - **Called by:** —
 - **See:** `buildServer` — the server.
 
@@ -577,7 +593,7 @@ A Yoga plugin applying the query limits: the parser's token cap, then depth, ali
 useQueryLimits(): Plugin
 ```
 
-- **File:** `apps/api/src/graphql-route.ts:68`
+- **File:** `apps/api/src/graphql-route.ts:70`
 - **Returns:** The plugin.
 - **Calls:** [`core.createQueryLimitRules`](core.md#createquerylimitrules)
 - **Called by:** [`api.registerGraphqlRoute`](api.md#registergraphqlroute), [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute)

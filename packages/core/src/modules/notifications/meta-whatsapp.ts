@@ -17,6 +17,8 @@ export interface MetaWhatsappOptions {
   readonly accessToken: string;
   /** The fetch to use (the runtime's; tests pass a fake). */
   readonly fetcher?: typeof fetch;
+  /** Graph's origin; `https://graph.facebook.com` unless the simulator stands in (P5-10). */
+  readonly graphUrl?: string;
 }
 
 /** Error codes no retry can fix (documented in Cloud API's error codes). */
@@ -39,7 +41,8 @@ interface GraphErrorBody {
  * message without a template), temporary otherwise.
  */
 export function createMetaWhatsappChannel(options: MetaWhatsappOptions): NotificationChannel {
-  const url = `https://graph.facebook.com/${encodeURIComponent(options.apiVersion)}/${encodeURIComponent(options.phoneNumberId)}/messages`;
+  const graph = (options.graphUrl ?? 'https://graph.facebook.com').replace(/\/$/u, '');
+  const url = `${graph}/${encodeURIComponent(options.apiVersion)}/${encodeURIComponent(options.phoneNumberId)}/messages`;
   return {
     name: 'whatsapp',
     async send(message) {
@@ -54,6 +57,17 @@ export function createMetaWhatsappChannel(options: MetaWhatsappOptions): Notific
                 type: 'body',
                 parameters: (template.parameters ?? []).map((text) => ({ type: 'text', text })),
               },
+              // A store's own templates carry a link button to the message's page (P5-10).
+              ...(template.linkSuffix === undefined
+                ? []
+                : [
+                    {
+                      type: 'button',
+                      sub_type: 'url',
+                      index: '0',
+                      parameters: [{ type: 'text', text: template.linkSuffix }],
+                    },
+                  ]),
             ]
           : [
               { type: 'body', parameters: [{ type: 'text', text: template.code }] },

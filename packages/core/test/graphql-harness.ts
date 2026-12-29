@@ -3,6 +3,10 @@
 import { graphql, type ExecutionResult } from 'graphql';
 import { expect } from 'vitest';
 import { createGraphqlSchema, type GraphqlContext } from '../src/graphql/index.ts';
+import {
+  createWhatsappSetup,
+  readNotificationsConfig,
+} from '../src/modules/notifications/index.ts';
 import { createSimulatedPaymentRegistry } from '../src/modules/payments/index.ts';
 import { createAccessEvaluator } from '../src/modules/permissions/index.ts';
 import { createSimulatedShippingRegistry } from '../src/modules/shipping/index.ts';
@@ -19,6 +23,12 @@ const SIMULATED_PAYMENT_APPS = createSimulatedPaymentRegistry({
   apiKey: 'unused',
   webhookSecret: 'unused',
 });
+
+/** The stores' WhatsApp numbers as the simulated Graph plays them (P5-10). */
+export const TEST_WHATSAPP_SETUP = createWhatsappSetup(
+  readNotificationsConfig({ WHATSAPP_PROVIDER: 'local' }),
+  'a-test-secret-of-at-least-32-characters!!',
+);
 
 /**
  * Runs an operation as a person.
@@ -52,6 +62,7 @@ export function runAs(
         webhookSecret: 'whsec_shipping_test',
       }),
     },
+    messagingApps: { whatsapp: TEST_WHATSAPP_SETUP },
   };
   return graphql({ schema, source, contextValue: context, variableValues });
 }

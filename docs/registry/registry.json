@@ -15746,8 +15746,8 @@
       "name": "buildServer",
       "module": "api",
       "file": "apps/api/src/server.ts",
-      "line": 99,
-      "signature": "({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance",
+      "line": 102,
+      "signature": "({ config, probes, identity, graphql, platformGraphql, appWebhooks, shippingSimulator, paymentSimulator, whatsapp, storefront, checkout, identityChecks, logStream, }: ServerDependencies): FastifyInstance",
       "summary": "Creates the API server, ready to `listen` or to test with `inject`. Errors answer `{ error: { code } }`; unexpected ones also carry the request id, and their details only reach the log.",
       "params": [
         {
@@ -15814,6 +15814,7 @@
         "api.registerPlatformGraphqlRoute",
         "api.registerShippingSimulatorRoutes",
         "api.registerStorefrontRoutes",
+        "api.registerWhatsappRoutes",
         "i18n.parseAcceptLanguage",
         "i18n.resolveLocale"
       ],
@@ -16313,7 +16314,7 @@
       "name": "refuseForgedRequest",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 91,
+      "line": 93,
       "signature": "(request: FastifyRequest, reply: FastifyReply, trustedOrigins: ReadonlySet<string>): Promise<FastifyReply | undefined>",
       "summary": "Refuses requests a browser could forge from another site: a body that is not JSON (an HTML form) or an `Origin` that is not trusted.",
       "params": [
@@ -16493,8 +16494,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 117,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, shippingApps, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
+      "line": 119,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, shippingApps, messagingApps, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -16748,11 +16749,48 @@
       ]
     },
     {
+      "id": "api.registerWhatsappRoutes",
+      "name": "registerWhatsappRoutes",
+      "module": "api",
+      "file": "apps/api/src/whatsapp-routes.ts",
+      "line": 75,
+      "signature": "(app: FastifyInstance, deps: WhatsappRoutesDependencies): void",
+      "summary": "Registers the WhatsApp webhook (and, locally, the simulator's events).",
+      "params": [
+        {
+          "name": "app",
+          "description": "The server."
+        },
+        {
+          "name": "deps",
+          "description": "Database, the Meta app's secret and verify token, and whether to simulate."
+        }
+      ],
+      "returns": "Nothing.",
+      "throws": [],
+      "see": [
+        {
+          "target": "handleWhatsappWebhook",
+          "reason": "what an event changes."
+        }
+      ],
+      "calls": [
+        "notifications.buildSimulatedWhatsappWebhook",
+        "notifications.handleWhatsappWebhook",
+        "notifications.readMetaWebhookChallenge",
+        "notifications.signMetaWebhookBody",
+        "notifications.verifyMetaWebhookSignature"
+      ],
+      "calledBy": [
+        "api.buildServer"
+      ]
+    },
+    {
       "id": "api.registerYogaRoute",
       "name": "registerYogaRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 197,
+      "line": 201,
       "signature": "(app: FastifyInstance, path: string, origins: ReadonlySet<string>, yoga: FastifyYoga): void",
       "summary": "Serves a Yoga server on `POST path`, behind the forged-request guard.",
       "params": [
@@ -16850,7 +16888,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 91,
+      "line": 95,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -16910,6 +16948,7 @@
         "media.createS3MediaStorage",
         "media.readMediaConfig",
         "notifications.createNotificationChannels",
+        "notifications.createWhatsappSetup",
         "notifications.readNotificationsConfig",
         "online-store.createStoreAccessKey",
         "online-store.createThemePreviewKey",
@@ -16948,7 +16987,7 @@
       "name": "useQueryLimits",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 68,
+      "line": 70,
       "signature": "(): Plugin",
       "summary": "A Yoga plugin applying the query limits: the parser's token cap, then depth, alias and cost rules during validation.",
       "params": [],
@@ -16973,7 +17012,7 @@
       "name": "signWebhookBody",
       "module": "app-sdk",
       "file": "packages/app-sdk/src/connections.ts",
-      "line": 122,
+      "line": 146,
       "signature": "(secret: string, body: string, now: Date = new Date()): string",
       "summary": "Signs a webhook body the way providers commonly do: `t=<seconds>,v1=<HMAC-SHA256 of \"<seconds>.<body>\">`.",
       "params": [
@@ -17009,7 +17048,7 @@
       "name": "verifyWebhookSignature",
       "module": "app-sdk",
       "file": "packages/app-sdk/src/connections.ts",
-      "line": 138,
+      "line": 162,
       "signature": "(secret: string, body: string, header: string | null, now: Date = new Date()): boolean",
       "summary": "Checks a webhook signature in constant time, and that it was signed within the tolerance.",
       "params": [
@@ -17135,7 +17174,7 @@
       "name": "buildAppWebhookUrl",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections.ts",
-      "line": 121,
+      "line": 123,
       "signature": "(webhookBaseUrl: string, storeId: string, appId: string): string",
       "summary": "The store's webhook address for an app at the platform: under its kind's routes (`/payments/v1/webhooks/…`, `/shipping/v1/webhooks/…`).",
       "params": [
@@ -17166,7 +17205,7 @@
       "name": "checkAppConnection",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections.ts",
-      "line": 428,
+      "line": 442,
       "signature": "(deps: AppConnectionDependencies, userId: string, storeId: string, appId: string): Promise<AppConnectionView>",
       "summary": "Checks a saved connection's keys with the provider again (\"Check connection\"): a refused key marks the connection as an error, and the app stops being offered until it is fixed.",
       "params": [
@@ -17205,7 +17244,7 @@
       "name": "connectApp",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections.ts",
-      "line": 353,
+      "line": 355,
       "signature": "(deps: AppConnectionDependencies, userId: string, storeId: string, appId: string, input: AppConnectInput): Promise<AppConnectionView>",
       "summary": "Connects an app with the merchant's keys: checks them with the provider (and their mode), registers the store's webhook, then saves them sealed. Connecting again replaces the keys and the webhook; a secret left empty keeps the saved one. Nothing is saved when the provider refuses them.",
       "params": [
@@ -17247,7 +17286,8 @@
       ],
       "calledBy": [
         "apps.registerAppConnectionsGraphql",
-        "core.enableTestCardPayments"
+        "core.enableTestCardPayments",
+        "messages.registerMessagesGraphql"
       ]
     },
     {
@@ -17255,7 +17295,7 @@
       "name": "createAppEventColumns",
       "module": "apps",
       "file": "packages/core/src/modules/apps/schema.ts",
-      "line": 99,
+      "line": 103,
       "signature": "(): { id: import(\"drizzle-orm/column-builder\").HasDefault<import(\"drizzle-orm/column-builder\").IsPrimaryKey<import(\"drizzle-orm/column-builder\").NotNull<import(\"drizzle-orm/pg-core/columns/uuid\").PgUUIDBuilderInitial<\"id\">>>>; storeId: import(\"drizzle-orm/column-builder\").NotNull<import(\"drizzle-orm/pg-core/columns/uuid\").PgUUIDBuilderInitial<\"store_id\">>; appId: import(\"drizzle-orm/column-builder\").NotNull<import(\"drizzle-orm/pg-core/columns/text\").PgTextBuilderInitial<\"app_id\", [string, ...string[]]>>; eventId: import(\"drizzle-orm/column-builder\").NotNull<import(\"drizzle-orm/pg-core/columns/text\").PgTextBuilderInitial<\"event_id\", [string, ...string[]]>>; type: import(\"drizzle-orm/column-builder\").NotNull<import(\"drizzle-orm/pg-core/columns/text\").PgTextBuilderInitial<\"type\", [string, ...string[]]>>; receivedAt: import(\"drizzle-orm/column-builder\").HasDefault<import(\"drizzle-orm/column-builder\").NotNull<import(\"drizzle-orm/pg-core/columns/timestamp\").PgTimestampBuilderInitial<\"received_at\">>>; }",
       "summary": "The columns of an app's event handled once (payments' and shipping's webhooks, P5-05, P5-08): the store, the app, the provider's event id and type, and when it came. Built fresh for each kind's events table.",
       "params": [],
@@ -17270,7 +17310,7 @@
       "name": "disconnectApp",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections.ts",
-      "line": 473,
+      "line": 487,
       "signature": "(deps: Omit<AppConnectionDependencies, 'webhookBaseUrl'>, userId: string, storeId: string, appId: string): Promise<string>",
       "summary": "Disconnects an app: its webhook endpoint is removed at the provider (when it can be) and the keys are deleted here. What the app did for the store stays on its orders.",
       "params": [
@@ -17309,7 +17349,7 @@
       "name": "findAppListing",
       "module": "apps",
       "file": "packages/core/src/modules/apps/catalog.ts",
-      "line": 73,
+      "line": 86,
       "signature": "(appId: string): AppListing | undefined",
       "summary": "Finds an app in the catalog.",
       "params": [
@@ -17341,7 +17381,7 @@
       "name": "listAppConnections",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections.ts",
-      "line": 295,
+      "line": 297,
       "signature": "(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: string, storeId: string, category: AppCategory): Promise<AppConnectionView[]>",
       "summary": "Lists a store's app connections of one kind, for settings · payments (40) and shipping (42).",
       "params": [
@@ -17413,7 +17453,7 @@
       "name": "listMissingAppAccess",
       "module": "apps",
       "file": "packages/core/src/modules/apps/catalog.ts",
-      "line": 86,
+      "line": 99,
       "signature": "(asked: readonly AppAccess[], granted: readonly AppAccess[]): AppAccess[]",
       "summary": "Lists what an app asks for that the store has not approved: an area it has no grant on, or a change where only reading was approved (screen 108's \"Updated permissions\").",
       "params": [
@@ -17446,7 +17486,7 @@
       "name": "listStoreAppConnectionRecords",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections.ts",
-      "line": 173,
+      "line": 175,
       "signature": "(tx: TenantTransaction, category: AppCategory): Promise<AppConnectionRecord[]>",
       "summary": "Lists a store's connections to apps of one kind, in the order they were connected.",
       "params": [
@@ -17516,7 +17556,7 @@
       "name": "readAppConnection",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections.ts",
-      "line": 272,
+      "line": 274,
       "signature": "(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: string, storeId: string, appId: string): Promise<AppConnectionView | null>",
       "summary": "Reads a store's connection to an app, without its keys.",
       "params": [
@@ -17551,11 +17591,34 @@
       ]
     },
     {
+      "id": "apps.readAppConnectionDependencies",
+      "name": "readAppConnectionDependencies",
+      "module": "apps",
+      "file": "packages/core/src/modules/apps/connections-graphql.ts",
+      "line": 111,
+      "signature": "(context: GraphqlContext): AppConnectionDependencies",
+      "summary": "The connections' dependencies of one request: every connectable app's connector (payment, shipping and messaging apps).",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request context."
+        }
+      ],
+      "returns": "The database, connectors, cipher and webhook origin.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "apps.registerAppConnectionsGraphql",
+        "messages.registerMessagesGraphql"
+      ]
+    },
+    {
       "id": "apps.readStoreAppConnection",
       "name": "readStoreAppConnection",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections.ts",
-      "line": 192,
+      "line": 194,
       "signature": "(deps: Pick<AppConnectionDependencies, 'cipher' | 'webhookBaseUrl'>, tx: TenantTransaction, storeId: string, appId: string): Promise<AppConnection | null>",
       "summary": "Opens a store's working connection to an app, for its kind to build the provider: the keys opened for that store and app only.",
       "params": [
@@ -17589,6 +17652,7 @@
         "apps.findAppListing"
       ],
       "calledBy": [
+        "notifications.submitWhatsappTemplates",
         "payments.resolveStorePaymentApp",
         "shipping.resolveStoreCarrier"
       ]
@@ -17598,7 +17662,7 @@
       "name": "recordAppConnectionEvent",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections.ts",
-      "line": 221,
+      "line": 223,
       "signature": "(tx: TenantTransaction, appId: string, type: string): Promise<void>",
       "summary": "Keeps the last event an app sent a store, for its connection's page (25b). Called by the app kind's webhook handler once the event is handled.",
       "params": [
@@ -17629,7 +17693,7 @@
       "name": "registerAppConnectionsGraphql",
       "module": "apps",
       "file": "packages/core/src/modules/apps/connections-graphql.ts",
-      "line": 127,
+      "line": 130,
       "signature": "(): void",
       "summary": "Adds the store's app connections: what an app asks for and the connections of a kind (settings: view), and connecting, checking and disconnecting (settings: edit).",
       "params": [],
@@ -17648,6 +17712,7 @@
         "apps.findAppListing",
         "apps.listAppConnections",
         "apps.readAppConnection",
+        "apps.readAppConnectionDependencies",
         "core.requireStoreArea",
         "core.requireViewer",
         "stores.runStoreAudited"
@@ -22982,7 +23047,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 360,
+      "line": 363,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -23092,7 +23157,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 255,
+      "line": 258,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -23163,7 +23228,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 335,
+      "line": 338,
       "signature": "(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults). Given some keys, only their nulls go: the other fields keep `null`, which there means \"clear it\" (P4-03b's bank details).",
       "params": [
@@ -23239,7 +23304,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 382,
+      "line": 385,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -23284,7 +23349,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 240,
+      "line": 243,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -23333,7 +23398,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 218,
+      "line": 221,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -25307,12 +25372,15 @@
         "messages.handleCartReminderEvent",
         "messages.handleOrderMessageEvent",
         "messages.handleStaffAlertEvent",
+        "notifications.buildSimulatedWhatsappWebhook",
         "notifications.listMemberAlertPreferences",
         "notifications.listNotificationSends",
         "notifications.listStoreMessageSettings",
+        "notifications.listWhatsappTemplates",
         "notifications.saveMemberAlertPreference",
         "notifications.saveStoreMessageSetting",
         "notifications.sendNotification",
+        "notifications.submitWhatsappTemplates",
         "online-store.createContentPage",
         "online-store.createMenu",
         "online-store.createRedirect",
@@ -33061,7 +33129,7 @@
       "name": "createMessageConsumers",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 549,
+      "line": 541,
       "signature": "(deps: MessageDependencies): OutboxConsumer[]",
       "summary": "Builds the worker's message consumers.",
       "params": [
@@ -33100,7 +33168,7 @@
       "name": "handleCartReminderEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 480,
+      "line": 472,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles `checkout.abandoned`: the store's cart reminder to the shopper, by email and WhatsApp as the store left them on, unless they ordered meanwhile, the cart is gone, or they stopped the reminders. The first channel it reaches is kept for screen 63.",
       "params": [
@@ -33141,7 +33209,7 @@
       "name": "handleOrderMessageEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 247,
+      "line": 239,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an order event for its shopper: the message it means, on the channels the store left on, to the order's email and phone. A cash-on-delivery order waiting for its code is confirmed later (`order.confirmed`), so its placing sends nothing yet.",
       "params": [
@@ -33177,7 +33245,7 @@
       "name": "handleStaffAlertEvent",
       "module": "messages",
       "file": "packages/core/src/modules/messages/consumers.ts",
-      "line": 400,
+      "line": 392,
       "signature": "(deps: MessageDependencies, delivery: OutboxDelivery): Promise<void>",
       "summary": "Handles an event for the store's people: a new order or low stock, by email to each member whose role reaches the area and who did not stop the alert, in the store's language.",
       "params": [
@@ -33210,7 +33278,7 @@
       "name": "registerMessagesGraphql",
       "module": "messages",
       "file": "packages/core/src/modules/messages/graphql.ts",
-      "line": 118,
+      "line": 175,
       "signature": "(): void",
       "summary": "Adds the store messages' queries and mutations to the schema.",
       "params": [],
@@ -33218,13 +33286,18 @@
       "throws": [],
       "see": [],
       "calls": [
+        "apps.connectApp",
+        "apps.readAppConnectionDependencies",
         "core.requireStoreArea",
         "core.requireViewer",
         "messages.renderStoreMessagePreview",
         "notifications.listMemberAlertPreferences",
         "notifications.listStoreMessageSettings",
+        "notifications.listWhatsappTemplates",
+        "notifications.retryWhatsappTemplates",
         "notifications.saveMemberAlertPreference",
         "notifications.saveStoreMessageSetting",
+        "notifications.submitWhatsappTemplates",
         "stores.runStoreAudited"
       ],
       "calledBy": [
@@ -33394,6 +33467,100 @@
       ]
     },
     {
+      "id": "notifications.applyWhatsappTemplateStatus",
+      "name": "applyWhatsappTemplateStatus",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
+      "line": 401,
+      "signature": "(tx: TenantTransaction, metaTemplateId: string, event: unknown, reason: unknown): Promise<boolean>",
+      "summary": "Applies Meta's `message_template_status_update` to the store's template, by Meta's id.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "metaTemplateId",
+          "description": "Meta's id of the template."
+        },
+        {
+          "name": "event",
+          "description": "Meta's new status."
+        },
+        {
+          "name": "reason",
+          "description": "Meta's reason, if any (`NONE` is none)."
+        }
+      ],
+      "returns": "Whether a template changed.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "notifications.readWhatsappTemplateStatus"
+      ],
+      "calledBy": []
+    },
+    {
+      "id": "notifications.buildSimulatedWhatsappWebhook",
+      "name": "buildSimulatedWhatsappWebhook",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/simulated-meta-graph.ts",
+      "line": 168,
+      "signature": "(database: DatabaseClient, events: SimulatedWhatsappEvents): Promise<string>",
+      "summary": "Builds the body Meta would send for the events asked: one `message_template_status_update` per template the store submitted, and a `messages` change with the statuses.",
+      "params": [
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "events",
+          "description": "The account and what happened."
+        }
+      ],
+      "returns": "The webhook's body (to sign and send to the platform's address).",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext"
+      ],
+      "calledBy": [
+        "api.registerWhatsappRoutes"
+      ]
+    },
+    {
+      "id": "notifications.buildWhatsappTemplateRequest",
+      "name": "buildWhatsappTemplateRequest",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
+      "line": 176,
+      "signature": "(template: WhatsappTemplateDefinition, language: WhatsappTemplateLanguage, storefrontOrigin: string): Record<string, unknown>",
+      "summary": "Builds the request that creates a template in a store's account: its body with examples, and a link button whose last part is the page (the store's address goes before it).",
+      "params": [
+        {
+          "name": "template",
+          "description": "The platform's template."
+        },
+        {
+          "name": "language",
+          "description": "Its language."
+        },
+        {
+          "name": "storefrontOrigin",
+          "description": "The store's address, e.g. `https://urban.example.com`."
+        }
+      ],
+      "returns": "Graph's request body.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "notifications.readLinkSuffix"
+      ],
+      "calledBy": [
+        "notifications.submitWhatsappTemplates"
+      ]
+    },
+    {
       "id": "notifications.createConfirmationCode",
       "name": "createConfirmationCode",
       "module": "notifications",
@@ -33415,7 +33582,7 @@
       "name": "createEmailChannel",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/channels.ts",
-      "line": 119,
+      "line": 129,
       "signature": "(mailer: Mailer): NotificationChannel",
       "summary": "Builds the email channel over the platform's mailer (Mailpit locally, SES at launch).",
       "params": [
@@ -33437,8 +33604,8 @@
       "name": "createLocalMessageChannel",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/channels.ts",
-      "line": 90,
-      "signature": "(mailer: Mailer, name: 'whatsapp' | 'sms'): NotificationChannel",
+      "line": 98,
+      "signature": "(mailer: Mailer, name: 'whatsapp' | 'sms', sender?: string): NotificationChannel",
       "summary": "Builds the local WhatsApp or SMS channel: each message becomes an email to Mailpit at `<number>@whatsapp.local` (or `sms.local`), its text the message's text, so development and tests read it like any other email. Never used in production.",
       "params": [
         {
@@ -33448,6 +33615,10 @@
         {
           "name": "name",
           "description": "`whatsapp` or `sms`."
+        },
+        {
+          "name": "sender",
+          "description": "A store's own number, shown in the subject (P5-10); the platform's otherwise."
         }
       ],
       "returns": "The channel.",
@@ -33468,7 +33639,7 @@
       "name": "createMetaWhatsappChannel",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/meta-whatsapp.ts",
-      "line": 41,
+      "line": 43,
       "signature": "(options: MetaWhatsappOptions): NotificationChannel",
       "summary": "Builds the WhatsApp channel over the Cloud API.",
       "params": [
@@ -33492,8 +33663,8 @@
       "name": "createNotificationChannels",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/config.ts",
-      "line": 69,
-      "signature": "(config: NotificationsConfig, mailer: Mailer): NotificationChannel[]",
+      "line": 81,
+      "signature": "(config: NotificationsConfig, mailer: Mailer, stores?: Pick<StoreWhatsappNumbers, 'database' | 'cipher'> & { readonly whatsapp: WhatsappSetup }): NotificationChannel[]",
       "summary": "Builds the channels the settings choose: WhatsApp, SMS and email.",
       "params": [
         {
@@ -33503,6 +33674,10 @@
         {
           "name": "mailer",
           "description": "The platform's mailer (email, and the local inbox)."
+        },
+        {
+          "name": "stores",
+          "description": "With the database, cipher and WhatsApp setup, the stores' own numbers send their messages (P5-10); without, the platform's number sends everything it may."
         }
       ],
       "returns": "The channels, for `sendNotification`.",
@@ -33511,11 +33686,178 @@
       "calls": [
         "notifications.createEmailChannel",
         "notifications.createLocalMessageChannel",
-        "notifications.createMetaWhatsappChannel"
+        "notifications.createMetaWhatsappChannel",
+        "notifications.createStoreWhatsappChannel"
       ],
       "calledBy": [
         "api.startApiServer",
         "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "notifications.createSimulatedMetaGraph",
+      "name": "createSimulatedMetaGraph",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/simulated-meta-graph.ts",
+      "line": 83,
+      "signature": "(): SimulatedMetaGraph",
+      "summary": "Creates the simulated Graph API.",
+      "params": [],
+      "returns": "Its fetch, and what it holds.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.createWhatsappSetup"
+      ]
+    },
+    {
+      "id": "notifications.createSimulatedMetaSecrets",
+      "name": "createSimulatedMetaSecrets",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/simulated-meta-graph.ts",
+      "line": 44,
+      "signature": "(authSecret: string): {\n  readonly appSecret: string;\n  readonly verifyToken: string;\n}",
+      "summary": "Derives the simulated Meta app's secrets from the platform's secret, so the API and a test agree on them without another setting.",
+      "params": [
+        {
+          "name": "authSecret",
+          "description": "The platform's `AUTH_SECRET`."
+        }
+      ],
+      "returns": "The app's secret (signs webhooks) and the webhook's verify token.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.createWhatsappSetup"
+      ]
+    },
+    {
+      "id": "notifications.createStoreWhatsappChannel",
+      "name": "createStoreWhatsappChannel",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-numbers.ts",
+      "line": 81,
+      "signature": "(platform: NotificationChannel, numbers: StoreWhatsappNumbers): NotificationChannel",
+      "summary": "Wraps the platform's WhatsApp channel so each store's messages go from its own number when they can, with the template's link button pointing at the message's page.",
+      "params": [
+        {
+          "name": "platform",
+          "description": "The platform's number (Cloud API or the local inbox)."
+        },
+        {
+          "name": "numbers",
+          "description": "How the stores' numbers are found and reached."
+        }
+      ],
+      "returns": "The WhatsApp channel for the router.",
+      "throws": [
+        "NotificationSendError from `send`: `whatsapp_platform_marketing` (permanent) for marketing on the platform's number, so the router moves to the next channel."
+      ],
+      "see": [],
+      "calls": [
+        "notifications.readLinkSuffix"
+      ],
+      "calledBy": [
+        "notifications.createNotificationChannels"
+      ]
+    },
+    {
+      "id": "notifications.createWhatsappConnector",
+      "name": "createWhatsappConnector",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-connector.ts",
+      "line": 107,
+      "signature": "(options: WhatsappConnectorOptions): AppConnector",
+      "summary": "Builds the WhatsApp Business app's connector.",
+      "params": [
+        {
+          "name": "options",
+          "description": "The Meta app's id and secret, Graph's version, origin and fetch."
+        }
+      ],
+      "returns": "The connector: the merchant submits Embedded Signup's code, account and number.",
+      "throws": [],
+      "see": [
+        {
+          "target": "connectApp",
+          "reason": "saves what `exchangeCredentials` keeps."
+        }
+      ],
+      "calls": [
+        "notifications.readWhatsappNumberCredentials",
+        "notifications.requestMetaGraph"
+      ],
+      "calledBy": [
+        "notifications.createWhatsappSetup"
+      ]
+    },
+    {
+      "id": "notifications.createWhatsappSetup",
+      "name": "createWhatsappSetup",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/config.ts",
+      "line": 136,
+      "signature": "(config: NotificationsConfig, authSecret: string): WhatsappSetup",
+      "summary": "Builds the stores' WhatsApp setup: Meta's app when its id, secret and signup configuration are set; the simulated Graph while WhatsApp is local; nothing otherwise.",
+      "params": [
+        {
+          "name": "config",
+          "description": "From `readNotificationsConfig`."
+        },
+        {
+          "name": "authSecret",
+          "description": "The platform's secret, from which the simulator's secrets come."
+        }
+      ],
+      "returns": "The setup.",
+      "throws": [],
+      "see": [
+        {
+          "target": "createWhatsappConnector",
+          "reason": "the connector."
+        }
+      ],
+      "calls": [
+        "notifications.createSimulatedMetaGraph",
+        "notifications.createSimulatedMetaSecrets",
+        "notifications.createWhatsappConnector"
+      ],
+      "calledBy": [
+        "api.startApiServer",
+        "worker.startJobWorker"
+      ]
+    },
+    {
+      "id": "notifications.handleWhatsappWebhook",
+      "name": "handleWhatsappWebhook",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-webhook.ts",
+      "line": 170,
+      "signature": "(database: DatabaseClient, body: string): Promise<WhatsappWebhookResult>",
+      "summary": "Handles one webhook from Meta, its signature already checked: message statuses and template reviews. Anything else (an account Meta knows and no store connected, a field the platform does not use) is left alone, so Meta does not retry it.",
+      "params": [
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "body",
+          "description": "The raw body."
+        }
+      ],
+      "returns": "What changed.",
+      "throws": [],
+      "see": [
+        {
+          "target": "verifyMetaWebhookSignature",
+          "reason": "before this."
+        }
+      ],
+      "calls": [],
+      "calledBy": [
+        "api.registerWhatsappRoutes"
       ]
     },
     {
@@ -33611,11 +33953,39 @@
       ]
     },
     {
+      "id": "notifications.isWhatsappTemplateApproved",
+      "name": "isWhatsappTemplateApproved",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
+      "line": 380,
+      "signature": "(tx: TenantTransaction, name: string, language: string): Promise<boolean>",
+      "summary": "Whether a template is approved in the store's account, in its language.",
+      "params": [
+        {
+          "name": "tx",
+          "description": "The store's transaction."
+        },
+        {
+          "name": "name",
+          "description": "The template's name."
+        },
+        {
+          "name": "language",
+          "description": "Its language."
+        }
+      ],
+      "returns": "True when it may be sent from the store's number.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": []
+    },
+    {
       "id": "notifications.listAlertOptOuts",
       "name": "listAlertOptOuts",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 301,
+      "line": 306,
       "signature": "(tx: TenantTransaction, alert: StaffAlert): Promise<Set<string>>",
       "summary": "Lists the members who stopped one of the store's alerts.",
       "params": [
@@ -33641,7 +34011,7 @@
       "name": "listMemberAlertPreferences",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 212,
+      "line": 217,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<MemberAlertPreference[]>",
       "summary": "Lists the store's alerts for the member asking: on unless they stopped it, and whether their role reaches it.",
       "params": [
@@ -33677,7 +34047,7 @@
       "name": "listNotificationSends",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/router.ts",
-      "line": 212,
+      "line": 213,
       "signature": "(client: DatabaseClient, storeId: string): Promise<NotificationSendEntry[]>",
       "summary": "Lists a store's latest sends (at most 100), newest first.",
       "params": [
@@ -33703,7 +34073,7 @@
       "name": "listStoreMessageSettings",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 134,
+      "line": 139,
       "signature": "(client: DatabaseClient, userId: string, storeId: string): Promise<StoreMessageSetting[]>",
       "summary": "Lists the store's customer messages with their settings (screen 47).",
       "params": [
@@ -33726,7 +34096,43 @@
       ],
       "see": [],
       "calls": [
-        "db.runInTenantContext"
+        "db.runInTenantContext",
+        "notifications.requireMessageSettingsAccess"
+      ],
+      "calledBy": [
+        "messages.registerMessagesGraphql"
+      ]
+    },
+    {
+      "id": "notifications.listWhatsappTemplates",
+      "name": "listWhatsappTemplates",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
+      "line": 341,
+      "signature": "(database: DatabaseClient, userId: string, storeId: string): Promise<WhatsappTemplateView[]>",
+      "summary": "Lists the store's WhatsApp templates with their status (settings: view).",
+      "params": [
+        {
+          "name": "database",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        }
+      ],
+      "returns": "The templates; none before the store connects its number.",
+      "throws": [
+        "NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "db.runInTenantContext",
+        "notifications.requireMessageSettingsAccess"
       ],
       "calledBy": [
         "messages.registerMessagesGraphql"
@@ -33843,6 +34249,29 @@
       ]
     },
     {
+      "id": "notifications.readLinkSuffix",
+      "name": "readLinkSuffix",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
+      "line": 215,
+      "signature": "(page: string): string",
+      "summary": "Reads the part of a page's address a link button adds after the store's address.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The page, e.g. `https://urban.example.com/orders/1042?t=…`."
+        }
+      ],
+      "returns": "Its path and query without the leading slash, e.g. `orders/1042?t=…`.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.buildWhatsappTemplateRequest",
+        "notifications.createStoreWhatsappChannel"
+      ]
+    },
+    {
       "id": "notifications.readMessageText",
       "name": "readMessageText",
       "module": "notifications",
@@ -33877,11 +34306,37 @@
       ]
     },
     {
+      "id": "notifications.readMetaWebhookChallenge",
+      "name": "readMetaWebhookChallenge",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-webhook.ts",
+      "line": 63,
+      "signature": "(verifyToken: string, query: Readonly<Record<string, unknown>>): string | null",
+      "summary": "Answers Meta's setup check of the webhook address.",
+      "params": [
+        {
+          "name": "verifyToken",
+          "description": "The token set on the Meta app (`WHATSAPP_VERIFY_TOKEN`)."
+        },
+        {
+          "name": "query",
+          "description": "The request's `hub.mode`, `hub.verify_token` and `hub.challenge`."
+        }
+      ],
+      "returns": "The challenge to send back, or `null` when the check is not Meta's.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerWhatsappRoutes"
+      ]
+    },
+    {
       "id": "notifications.readNotificationsConfig",
       "name": "readNotificationsConfig",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/config.ts",
-      "line": 40,
+      "line": 50,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): NotificationsConfig",
       "summary": "Reads the notifications' settings; Meta needs its version, phone number id and token.",
       "params": [
@@ -33908,7 +34363,7 @@
       "name": "readStoreMessageSetting",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 114,
+      "line": 119,
       "signature": "(tx: TenantTransaction, message: CustomerMessage): Promise<StoreMessageSetting>",
       "summary": "Reads a customer message's settings in the store's transaction (the worker's sending).",
       "params": [
@@ -33928,6 +34383,52 @@
       "calledBy": [
         "messages.handleCartReminderEvent",
         "messages.handleOrderMessageEvent"
+      ]
+    },
+    {
+      "id": "notifications.readWhatsappNumberCredentials",
+      "name": "readWhatsappNumberCredentials",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-connector.ts",
+      "line": 47,
+      "signature": "(credentials: Readonly<Record<string, string>>): WhatsappNumberCredentials | null",
+      "summary": "Reads a connected number's credentials, as they were sealed.",
+      "params": [
+        {
+          "name": "credentials",
+          "description": "The opened credentials."
+        }
+      ],
+      "returns": "The number's credentials, or `null` when one is missing.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.createWhatsappConnector",
+        "notifications.submitWhatsappTemplates"
+      ]
+    },
+    {
+      "id": "notifications.readWhatsappTemplateStatus",
+      "name": "readWhatsappTemplateStatus",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
+      "line": 147,
+      "signature": "(status: unknown): WhatsappTemplateStatus",
+      "summary": "Turns Meta's status (on creation or in `message_template_status_update`) into the platform's.",
+      "params": [
+        {
+          "name": "status",
+          "description": "Meta's, e.g. `APPROVED`, `REJECTED`, `PAUSED`."
+        }
+      ],
+      "returns": "The platform's status; an unknown one reads as pending.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.applyWhatsappTemplateStatus",
+        "notifications.submitWhatsappTemplates"
       ]
     },
     {
@@ -33961,11 +34462,86 @@
       ]
     },
     {
+      "id": "notifications.requestMetaGraph",
+      "name": "requestMetaGraph",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-graph.ts",
+      "line": 69,
+      "signature": "(options: MetaGraphOptions, request: MetaGraphRequest): Promise<Record<string, unknown>>",
+      "summary": "Sends one request to Graph and reads its JSON answer.",
+      "params": [
+        {
+          "name": "options",
+          "description": "Version, origin and fetch."
+        },
+        {
+          "name": "request",
+          "description": "Method, path, token, query and body."
+        }
+      ],
+      "returns": "The answer's JSON.",
+      "throws": [
+        "MetaGraphError when Graph answers with an error or cannot be reached."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "notifications.createWhatsappConnector",
+        "notifications.submitWhatsappTemplates"
+      ]
+    },
+    {
+      "id": "notifications.requireMessageSettingsAccess",
+      "name": "requireMessageSettingsAccess",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/settings.ts",
+      "line": 81,
+      "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess): Promise<TenantContext>",
+      "summary": "Checks the person's access to the store's settings.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "The person."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "required",
+          "description": "View to read, edit to change."
+        }
+      ],
+      "returns": "The store's tenant context.",
+      "throws": [
+        "NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`."
+      ],
+      "see": [
+        {
+          "target": "resolveStoreAreaScope",
+          "reason": "the access check."
+        }
+      ],
+      "calls": [
+        "permissions.resolveStoreAreaScope"
+      ],
+      "calledBy": [
+        "notifications.listStoreMessageSettings",
+        "notifications.listWhatsappTemplates",
+        "notifications.retryWhatsappTemplates",
+        "notifications.saveStoreMessageSetting"
+      ]
+    },
+    {
       "id": "notifications.reserveMessageDelivery",
       "name": "reserveMessageDelivery",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 324,
+      "line": 329,
       "signature": "(tx: TenantTransaction, delivery: { readonly storeId: string; readonly eventId: number; readonly message: string; readonly recipientHash: string; }): Promise<boolean>",
       "summary": "Takes the sending of a message for an event to a recipient, before it is sent: `false` when it was taken already (the event handled again), so nothing is sent twice.",
       "params": [
@@ -34001,11 +34577,56 @@
       "calledBy": []
     },
     {
+      "id": "notifications.retryWhatsappTemplates",
+      "name": "retryWhatsappTemplates",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
+      "line": 362,
+      "signature": "(deps: WhatsappTemplateDependencies, userId: string, storeId: string, storefrontOrigin: string): Promise<WhatsappTemplateView[]>",
+      "summary": "Submits again the templates Meta rejected or never took (settings: edit).",
+      "params": [
+        {
+          "name": "deps",
+          "description": "Database, cipher and Graph."
+        },
+        {
+          "name": "userId",
+          "description": "The member."
+        },
+        {
+          "name": "storeId",
+          "description": "The store."
+        },
+        {
+          "name": "storefrontOrigin",
+          "description": "The store's address, for the link buttons."
+        }
+      ],
+      "returns": "The templates.",
+      "throws": [
+        "NotificationSettingsError `NOT_FOUND`, `FORBIDDEN`.",
+        "MetaGraphError when Graph cannot be reached."
+      ],
+      "see": [
+        {
+          "target": "submitWhatsappTemplates",
+          "reason": "the submission."
+        }
+      ],
+      "calls": [
+        "notifications.requireMessageSettingsAccess",
+        "notifications.submitWhatsappTemplates"
+      ],
+      "calledBy": [
+        "messages.registerMessagesGraphql"
+      ]
+    },
+    {
       "id": "notifications.saveMemberAlertPreference",
       "name": "saveMemberAlertPreference",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 250,
+      "line": 255,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, alert: string, enabled: boolean): Promise<MemberAlertPreference[]>",
       "summary": "Turns one of the store's alerts on or off for the member asking.",
       "params": [
@@ -34048,7 +34669,7 @@
       "name": "saveStoreMessageSetting",
       "module": "notifications",
       "file": "packages/core/src/modules/notifications/settings.ts",
-      "line": 165,
+      "line": 170,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, message: string, input: StoreMessageSettingInput): Promise<StoreMessageSetting>",
       "summary": "Saves a customer message's channels and texts (screen 47). Texts left empty keep the platform's; `texts` absent keeps the merchant's earlier ones.",
       "params": [
@@ -34085,7 +34706,8 @@
       ],
       "calls": [
         "db.runInTenantContext",
-        "notifications.parseMessageTexts"
+        "notifications.parseMessageTexts",
+        "notifications.requireMessageSettingsAccess"
       ],
       "calledBy": [
         "messages.registerMessagesGraphql"
@@ -34121,6 +34743,110 @@
       ],
       "calledBy": [
         "customers.sendCustomerSignInCode"
+      ]
+    },
+    {
+      "id": "notifications.signMetaWebhookBody",
+      "name": "signMetaWebhookBody",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-webhook.ts",
+      "line": 33,
+      "signature": "(appSecret: string, body: string): string",
+      "summary": "Signs a body as Meta does: `sha256=<hex HMAC-SHA256 of the body with the app's secret>`.",
+      "params": [
+        {
+          "name": "appSecret",
+          "description": "The Meta app's secret."
+        },
+        {
+          "name": "body",
+          "description": "The raw body."
+        }
+      ],
+      "returns": "The header's value.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "api.registerWhatsappRoutes",
+        "notifications.verifyMetaWebhookSignature"
+      ]
+    },
+    {
+      "id": "notifications.submitWhatsappTemplates",
+      "name": "submitWhatsappTemplates",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-templates.ts",
+      "line": 236,
+      "signature": "(deps: WhatsappTemplateDependencies, storeId: string, storefrontOrigin: string): Promise<WhatsappTemplateView[]>",
+      "summary": "Submits the platform's templates to a connected store's WhatsApp account: each name and language not yet pending or approved there. A template Meta refuses to take is kept as `failed`, to submit again.",
+      "params": [
+        {
+          "name": "deps",
+          "description": "Database, cipher and Graph."
+        },
+        {
+          "name": "storeId",
+          "description": "The store (its number connected)."
+        },
+        {
+          "name": "storefrontOrigin",
+          "description": "The store's address, for the link buttons."
+        }
+      ],
+      "returns": "The store's templates.",
+      "throws": [
+        "MetaGraphError when Graph cannot be reached at all (nothing is marked)."
+      ],
+      "see": [
+        {
+          "target": "readWhatsappTemplateStatus",
+          "reason": "Meta's answer."
+        }
+      ],
+      "calls": [
+        "apps.readStoreAppConnection",
+        "db.runInTenantContext",
+        "notifications.buildWhatsappTemplateRequest",
+        "notifications.readWhatsappNumberCredentials",
+        "notifications.readWhatsappTemplateStatus",
+        "notifications.requestMetaGraph"
+      ],
+      "calledBy": [
+        "messages.registerMessagesGraphql",
+        "notifications.retryWhatsappTemplates"
+      ]
+    },
+    {
+      "id": "notifications.verifyMetaWebhookSignature",
+      "name": "verifyMetaWebhookSignature",
+      "module": "notifications",
+      "file": "packages/core/src/modules/notifications/whatsapp-webhook.ts",
+      "line": 45,
+      "signature": "(appSecret: string, signature: string | null, body: string): boolean",
+      "summary": "Checks Meta's signature over the raw body, in constant time.",
+      "params": [
+        {
+          "name": "appSecret",
+          "description": "The Meta app's secret."
+        },
+        {
+          "name": "signature",
+          "description": "The `X-Hub-Signature-256` header, if any."
+        },
+        {
+          "name": "body",
+          "description": "The raw body, as received."
+        }
+      ],
+      "returns": "True when Meta signed this body.",
+      "throws": [],
+      "see": [],
+      "calls": [
+        "notifications.signMetaWebhookBody"
+      ],
+      "calledBy": [
+        "api.registerWhatsappRoutes"
       ]
     },
     {
@@ -41967,6 +42693,7 @@
         "inventory.requireStoreInventoryAccess",
         "jobs.scheduleMediaExpiry",
         "messages.renderStoreMessagePreview",
+        "notifications.requireMessageSettingsAccess",
         "online-store.resolveOnlineStoreScope",
         "orders.readCodRemittanceOverview",
         "orders.resolveOrderAreaScope",
@@ -52578,7 +53305,7 @@
       "name": "startJobWorker",
       "module": "worker",
       "file": "apps/worker/src/main.ts",
-      "line": 49,
+      "line": 53,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the worker: reads the configuration, opens the database, connects to Temporal, starts the storefront cache publisher (P3-07), the domain checks (P3-08a), the event dispatcher (P4-02a) with the store's messages and alerts (P4-09), the cancellation of orders whose time ran out (P4-06) and the cart reminders (P4-10), and runs until a stop signal.",
       "params": [
@@ -52636,6 +53363,7 @@
         "media.readMediaConfig",
         "messages.createMessageConsumers",
         "notifications.createNotificationChannels",
+        "notifications.createWhatsappSetup",
         "notifications.readNotificationsConfig",
         "online-store.startStorefrontCachePublisher",
         "orders.createOrderKeys",
@@ -52812,6 +53540,7 @@
       "db"
     ],
     "messages": [
+      "apps",
       "cart",
       "core",
       "db",
@@ -52823,6 +53552,7 @@
       "team"
     ],
     "notifications": [
+      "apps",
       "config",
       "db",
       "permissions",

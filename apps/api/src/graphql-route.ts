@@ -42,6 +42,8 @@ export interface GraphqlRouteDependencies {
   readonly paymentApps: GraphqlContext['paymentApps'];
   /** The shipping apps' connectors (P5-08). */
   readonly shippingApps: GraphqlContext['shippingApps'];
+  /** The messaging apps (P5-10): the stores' own WhatsApp numbers. */
+  readonly messagingApps: GraphqlContext['messagingApps'];
   /** Origins allowed to call (the admin). */
   readonly trustedOrigins: readonly string[];
   /** The shared rate-limit counter. */
@@ -126,6 +128,7 @@ export function registerGraphqlRoute(
     cipher,
     paymentApps,
     shippingApps,
+    messagingApps,
     trustedOrigins,
     consumeRateLimit,
     mailer,
@@ -162,6 +165,7 @@ export function registerGraphqlRoute(
         cipher,
         paymentApps,
         shippingApps,
+        messagingApps,
         mailer,
         appUrl,
         media,

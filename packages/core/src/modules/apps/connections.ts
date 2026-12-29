@@ -67,7 +67,8 @@ export interface AppConnectInput {
 export type AppConnectionRecord = typeof appConnections.$inferSelect;
 
 /** A credential: a single line, at most 500 characters. */
-const CREDENTIAL = z.string().trim().max(500).regex(/^\S*$/u);
+// Up to 2,000 characters: Meta's Embedded Signup code runs to several hundred (P5-10).
+const CREDENTIAL = z.string().trim().max(2000).regex(/^\S*$/u);
 
 /** Sealed credentials, once opened. */
 const OPENED_CREDENTIALS = z.record(z.string(), z.string());
@@ -83,6 +84,7 @@ const PROBLEM_ERRORS = {
 const SEAL_KINDS: Readonly<Record<AppCategory, string>> = {
   payments: 'payment-app',
   shipping: 'shipping-app',
+  messaging: 'messaging-app',
 };
 
 /**
@@ -373,14 +375,20 @@ export async function connectApp(
     input,
     saved ? { mode: saved.mode, credentials: previous } : null,
   );
-  const problem = await connector.checkCredentials(credentials, input.mode);
+  // An app connected without pasted keys exchanges the submission first (P5-10).
+  const exchanged = connector.exchangeCredentials
+    ? await connector.exchangeCredentials(credentials, input.mode)
+    : null;
+  if (typeof exchanged === 'string') throw new AppError(PROBLEM_ERRORS[exchanged]);
+  const kept = exchanged?.credentials ?? credentials;
+  const problem = await connector.checkCredentials(kept, input.mode);
   if (problem) throw new AppError(PROBLEM_ERRORS[problem]);
   const webhookUrl = buildAppWebhookUrl(deps.webhookBaseUrl, storeId, appId);
   if (saved?.webhookId) {
     // The old endpoint goes; a failure here leaves it pointing at the same address.
     await connector.removeWebhook(previous, saved.mode, saved.webhookId).catch(() => undefined);
   }
-  const webhook = await connector.registerWebhook(credentials, input.mode, webhookUrl).catch(() => {
+  const webhook = await connector.registerWebhook(kept, input.mode, webhookUrl).catch(() => {
     throw new AppError('PROVIDER_UNREACHABLE');
   });
   const sealContext = buildConnectionContext(storeId, appId);
@@ -388,9 +396,15 @@ export async function connectApp(
   const publicField = connector.credentialFields.find((field) => !field.secret);
   const values = {
     mode: input.mode,
-    credentials: await deps.cipher.encrypt(JSON.stringify(credentials), sealContext),
-    secretHint: (secretField ? (credentials[secretField.name] ?? '') : '').slice(-4),
-    publicKey: publicField ? (credentials[publicField.name] ?? null) : null,
+    credentials: await deps.cipher.encrypt(JSON.stringify(kept), sealContext),
+    secretHint:
+      exchanged?.secretHint ?? (secretField ? (credentials[secretField.name] ?? '') : '').slice(-4),
+    publicKey:
+      exchanged === null
+        ? publicField
+          ? (credentials[publicField.name] ?? null)
+          : null
+        : exchanged.publicKey,
     webhookId: webhook.id,
     webhookSecret: webhook.secret ? await deps.cipher.encrypt(webhook.secret, sealContext) : null,
     status: 'connected' as const,

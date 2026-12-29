@@ -20,6 +20,7 @@ import {
   registerShippingSimulatorRoutes,
   type ShippingSimulatorDependencies,
 } from './shipping-simulator.ts';
+import { registerWhatsappRoutes, type WhatsappRoutesDependencies } from './whatsapp-routes.ts';
 import {
   registerAppWebhookRoutes,
   type AppWebhookRoutesDependencies,
@@ -65,6 +66,8 @@ export interface ServerDependencies {
   readonly shippingSimulator?: ShippingSimulatorDependencies;
   /** The payment simulator (P5-05); only with `PAYMENT_SIMULATOR`. */
   readonly paymentSimulator?: PaymentSimulatorDependencies;
+  /** Meta's WhatsApp webhook, and locally the simulator's events (P5-10). */
+  readonly whatsapp?: WhatsappRoutesDependencies;
   /** The platform admin's GraphQL API (P5-04); only with `PLATFORM_URL`. */
   readonly platformGraphql?: PlatformGraphqlRouteDependencies;
   /** The storefront Worker's internal routes (P3-03); omitted without a token. */
@@ -105,6 +108,7 @@ export function buildServer({
   appWebhooks,
   shippingSimulator,
   paymentSimulator,
+  whatsapp,
   storefront,
   checkout,
   identityChecks,
@@ -158,6 +162,7 @@ export function buildServer({
   if (paymentSimulator && config.PAYMENT_SIMULATOR) {
     registerPaymentSimulatorRoutes(app, paymentSimulator);
   }
+  if (whatsapp) registerWhatsappRoutes(app, whatsapp);
   if (storefront) registerStorefrontRoutes(app, storefront);
   if (checkout) registerCheckoutRoutes(app, checkout);
   if (identityChecks && config.IDENTITY_SIMULATOR) registerIdentityCheckRoutes(app, identityChecks);

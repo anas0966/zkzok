@@ -1,7 +1,10 @@
 /**
  * The store's messages in the admin's GraphQL schema (P4-09; screen 47): the customer
  * messages' settings and their preview with "settings: view", saving one with "settings:
- * edit" (recorded in the activity log by name), and a member's own store alerts.
+ * edit" (recorded in the activity log by name), and a member's own store alerts. The store's
+ * own WhatsApp number (P5-10): Embedded Signup's public settings and the templates' review
+ * with "settings: view"; connecting the number and submitting templates again with "settings:
+ * edit".
  * @module messages
  */
 import {
@@ -10,9 +13,17 @@ import {
   requireViewer,
   rethrowAsGraphqlError,
 } from '../../graphql/builder.ts';
+import { AppConnectionType, connectApp, readAppConnectionDependencies } from '../apps/index.ts';
+import { readStoreMessageOrigin } from '../domains/index.ts';
 import {
   CUSTOMER_MESSAGES,
   STAFF_ALERTS,
+  WHATSAPP_TEMPLATE_STATUSES,
+  listWhatsappTemplates,
+  retryWhatsappTemplates,
+  submitWhatsappTemplates,
+  type WhatsappSetup,
+  type WhatsappTemplateView,
   listMemberAlertPreferences,
   listStoreMessageSettings,
   saveMemberAlertPreference,
@@ -69,6 +80,52 @@ const MessagePreviewType = builder.objectRef<RenderedMessageEmail>('MessagePrevi
     html: t.exposeString('html'),
   }),
 });
+
+const WhatsappTemplateStatusEnum = builder.enumType('WhatsappTemplateStatus', {
+  values: WHATSAPP_TEMPLATE_STATUSES,
+});
+
+const WhatsappTemplateType = builder.objectRef<WhatsappTemplateView>('WhatsappTemplate').implement({
+  description: 'A platform template in the store’s own WhatsApp account, with Meta’s review.',
+  fields: (t) => ({
+    name: t.exposeString('name'),
+    language: t.field({ type: MessageLocaleEnum, resolve: (template) => template.language }),
+    category: t.exposeString('category'),
+    status: t.field({ type: WhatsappTemplateStatusEnum, resolve: (template) => template.status }),
+    reason: t.exposeString('reason', { nullable: true }),
+    updatedAt: t.expose('updatedAt', { type: 'DateTime' }),
+  }),
+});
+
+const WhatsappSignupType = builder
+  .objectRef<NonNullable<WhatsappSetup['signup']>>('WhatsappSignup')
+  .implement({
+    description: 'What the admin needs to open Meta’s Embedded Signup (public values).',
+    fields: (t) => ({
+      appId: t.exposeString('appId'),
+      configId: t.exposeString('configId'),
+      simulated: t.exposeBoolean('simulated'),
+    }),
+  });
+
+/**
+ * Reads the address the store's messages lead to, for the templates' link buttons.
+ *
+ * @param context - The request context.
+ * @param storeId - The store.
+ * @returns The store's address, or `null` while shoppers cannot reach it (in setup).
+ */
+async function readTemplateOrigin(
+  context: Parameters<typeof readAppConnectionDependencies>[0],
+  storeId: string,
+): Promise<string | null> {
+  const origin = await readStoreMessageOrigin(
+    context.database,
+    storeId,
+    context.buildStorefrontUrl,
+  );
+  return origin?.storeUrl ?? null;
+}
 
 const MessageTextsInput = builder.inputType('MessageTextsInput', {
   fields: (t) => ({
@@ -150,6 +207,26 @@ export function registerMessagesGraphql(): void {
           readTextsInput(texts),
         ).catch(rethrowAsGraphqlError),
     }),
+    whatsappSignup: t.field({
+      type: WhatsappSignupType,
+      nullable: true,
+      description: 'Embedded Signup’s settings; null until the platform’s Meta app is set up.',
+      authScopes: readScope,
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, _args, context) => context.messagingApps.whatsapp.signup,
+    }),
+    whatsappTemplates: t.field({
+      type: [WhatsappTemplateType],
+      description: 'The templates in the store’s own WhatsApp account, with Meta’s review.',
+      authScopes: readScope,
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: (_root, { storeId }, context) =>
+        listWhatsappTemplates(
+          context.database,
+          requireViewer(context).viewer.userId,
+          storeId,
+        ).catch(rethrowAsGraphqlError),
+    }),
     storeAlertPreferences: t.field({
       type: [MemberAlertPreferenceType],
       description: 'The store’s alerts for the member asking.',
@@ -187,6 +264,72 @@ export function registerMessagesGraphql(): void {
             }),
           (setting) => ({ action: 'store.messageChanged', details: { message: setting.message } }),
         ),
+    }),
+    connectWhatsappNumber: t.field({
+      type: AppConnectionType,
+      description:
+        'Connects the store’s own WhatsApp number with what Embedded Signup returned, then submits the platform’s templates to Meta.',
+      authScopes: requireStoreArea('settings', 'edit'),
+      args: {
+        storeId: t.arg.id({ required: true }),
+        code: t.arg.string({ required: true }),
+        wabaId: t.arg.id({ required: true }),
+        phoneNumberId: t.arg.id({ required: true }),
+      },
+      resolve: (_root, { storeId, code, wabaId, phoneNumberId }, context) =>
+        runStoreAudited(
+          context,
+          storeId,
+          async (database, userId) => {
+            const connection = await connectApp(
+              { ...readAppConnectionDependencies(context), database },
+              userId,
+              storeId,
+              'whatsapp',
+              { mode: 'live', credentials: { code, wabaId, phoneNumberId } },
+            );
+            // The templates go to Meta once the number is saved; one Meta refuses is kept to
+            // submit again, and Graph out of reach leaves them all to "Submit again".
+            const origin = await readTemplateOrigin(context, storeId);
+            if (origin) {
+              await submitWhatsappTemplates(
+                { database, cipher: context.cipher, graph: context.messagingApps.whatsapp.graph },
+                storeId,
+                origin,
+              ).catch(() => []);
+            }
+            return connection;
+          },
+          () => ({
+            action: 'store.appConnected',
+            details: { app: 'WhatsApp Business', mode: 'live' },
+          }),
+        ),
+    }),
+    retryWhatsappTemplates: t.field({
+      type: [WhatsappTemplateType],
+      description: 'Submits again the templates Meta rejected or never took.',
+      authScopes: requireStoreArea('settings', 'edit'),
+      args: { storeId: t.arg.id({ required: true }) },
+      resolve: async (_root, { storeId }, context) => {
+        const userId = requireViewer(context).viewer.userId;
+        const origin = await readTemplateOrigin(context, storeId);
+        // A store shoppers cannot reach yet has no address for the link buttons: nothing goes.
+        return (
+          origin
+            ? retryWhatsappTemplates(
+                {
+                  database: context.database,
+                  cipher: context.cipher,
+                  graph: context.messagingApps.whatsapp.graph,
+                },
+                userId,
+                storeId,
+                origin,
+              )
+            : listWhatsappTemplates(context.database, userId, storeId)
+        ).catch(rethrowAsGraphqlError);
+      },
     }),
     saveStoreAlertPreference: t.field({
       type: [MemberAlertPreferenceType],

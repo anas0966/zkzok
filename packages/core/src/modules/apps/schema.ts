@@ -82,6 +82,10 @@ export const appConnections = pgTable(
   },
   (table) => [
     unique('app_connections_app_unique').on(table.storeId, table.appId),
+    // A WhatsApp account (its id kept as the webhook's) belongs to one store (P5-10).
+    uniqueIndex('app_connections_whatsapp_account_unique')
+      .on(table.webhookId)
+      .where(sql`${table.appId} = 'whatsapp'`),
     check('app_connections_mode_check', sql`${table.mode} in ('test', 'live')`),
     check('app_connections_status_check', sql`${table.status} in ('connected', 'error')`),
     ...createStoreScopedPolicies(table.storeId),

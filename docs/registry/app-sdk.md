@@ -12,7 +12,7 @@ Signs a webhook body the way providers commonly do: `t=<seconds>,v1=<HMAC-SHA256
 signWebhookBody(secret: string, body: string, now: Date = new Date()): string
 ```
 
-- **File:** `packages/app-sdk/src/connections.ts:122`
+- **File:** `packages/app-sdk/src/connections.ts:146`
 - **Param `secret`:** The shared webhook secret.
 - **Param `body`:** The raw body.
 - **Param `now`:** The moment of signing.
@@ -29,7 +29,7 @@ Checks a webhook signature in constant time, and that it was signed within the t
 verifyWebhookSignature(secret: string, body: string, header: string | null, now: Date = new Date()): boolean
 ```
 
-- **File:** `packages/app-sdk/src/connections.ts:138`
+- **File:** `packages/app-sdk/src/connections.ts:162`
 - **Param `secret`:** The shared webhook secret.
 - **Param `body`:** The raw body, as received.
 - **Param `header`:** The signature header's value.

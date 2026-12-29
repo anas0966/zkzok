@@ -51,7 +51,7 @@ import { SegmentedChoice } from './segmented-choice.tsx';
 import { readRouteParam, readStoreIdParam } from './store-route.ts';
 
 /** The App Store's category filter: every app, or one category. */
-const CATEGORY_FILTERS = ['all', 'payments', 'shipping'] as const;
+const CATEGORY_FILTERS = ['all', 'payments', 'shipping', 'messaging'] as const;
 type CategoryFilter = (typeof CATEGORY_FILTERS)[number];
 
 /** What every apps screen reads: the store (its name and the member's access) and the apps. */

@@ -2,7 +2,7 @@
 
 # Module `apps`
 
-20 functions · calls into: core, db, permissions, stores, verification
+21 functions · calls into: core, db, permissions, stores, verification
 
 ### `addStoreApp`
 
@@ -49,7 +49,7 @@ The store's webhook address for an app at the platform: under its kind's routes 
 buildAppWebhookUrl(webhookBaseUrl: string, storeId: string, appId: string): string
 ```
 
-- **File:** `packages/core/src/modules/apps/connections.ts:121`
+- **File:** `packages/core/src/modules/apps/connections.ts:123`
 - **Param `webhookBaseUrl`:** The API's public address.
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
@@ -65,7 +65,7 @@ Checks a saved connection's keys with the provider again ("Check connection"): a
 checkAppConnection(deps: AppConnectionDependencies, userId: string, storeId: string, appId: string): Promise<AppConnectionView>
 ```
 
-- **File:** `packages/core/src/modules/apps/connections.ts:428`
+- **File:** `packages/core/src/modules/apps/connections.ts:442`
 - **Param `deps`:** The database, connectors, cipher and API address.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -83,7 +83,7 @@ Connects an app with the merchant's keys: checks them with the provider (and the
 connectApp(deps: AppConnectionDependencies, userId: string, storeId: string, appId: string, input: AppConnectInput): Promise<AppConnectionView>
 ```
 
-- **File:** `packages/core/src/modules/apps/connections.ts:353`
+- **File:** `packages/core/src/modules/apps/connections.ts:355`
 - **Param `deps`:** The database, connectors, cipher and API address.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -92,7 +92,7 @@ connectApp(deps: AppConnectionDependencies, userId: string, storeId: string, app
 - **Returns:** The connection, without keys.
 - **Throws:** AppError `NOT_FOUND`, `FORBIDDEN` (settings: edit), `UNAVAILABLE`, `VALIDATION` (a missing key, on its field), `CREDENTIALS_INVALID`, `MODE_MISMATCH`, `PROVIDER_UNREACHABLE`.
 - **Calls:** [`apps.buildAppWebhookUrl`](apps.md#buildappwebhookurl), [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
-- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`core.enableTestCardPayments`](core.md#enabletestcardpayments)
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`core.enableTestCardPayments`](core.md#enabletestcardpayments), [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
 - **See:** `readStoreAppConnection` — the connection opened for the app's provider.
 
 ### `createAppEventColumns`
@@ -103,7 +103,7 @@ The columns of an app's event handled once (payments' and shipping's webhooks, P
 createAppEventColumns(): { id: import("drizzle-orm/column-builder").HasDefault<import("drizzle-orm/column-builder").IsPrimaryKey<import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/uuid").PgUUIDBuilderInitial<"id">>>>; storeId: import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/uuid").PgUUIDBuilderInitial<"store_id">>; appId: import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/text").PgTextBuilderInitial<"app_id", [string, ...string[]]>>; eventId: import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/text").PgTextBuilderInitial<"event_id", [string, ...string[]]>>; type: import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/text").PgTextBuilderInitial<"type", [string, ...string[]]>>; receivedAt: import("drizzle-orm/column-builder").HasDefault<import("drizzle-orm/column-builder").NotNull<import("drizzle-orm/pg-core/columns/timestamp").PgTimestampBuilderInitial<"received_at">>>; }
 ```
 
-- **File:** `packages/core/src/modules/apps/schema.ts:99`
+- **File:** `packages/core/src/modules/apps/schema.ts:103`
 - **Returns:** The columns.
 - **Calls:** —
 - **Called by:** —
@@ -116,7 +116,7 @@ Disconnects an app: its webhook endpoint is removed at the provider (when it can
 disconnectApp(deps: Omit<AppConnectionDependencies, 'webhookBaseUrl'>, userId: string, storeId: string, appId: string): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/apps/connections.ts:473`
+- **File:** `packages/core/src/modules/apps/connections.ts:487`
 - **Param `deps`:** The database, connectors and cipher.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -134,7 +134,7 @@ Finds an app in the catalog.
 findAppListing(appId: string): AppListing | undefined
 ```
 
-- **File:** `packages/core/src/modules/apps/catalog.ts:73`
+- **File:** `packages/core/src/modules/apps/catalog.ts:86`
 - **Param `appId`:** The app's id.
 - **Returns:** The listing, or `undefined` for an unknown id.
 - **Calls:** —
@@ -148,7 +148,7 @@ Lists a store's app connections of one kind, for settings · payments (40) and s
 listAppConnections(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: string, storeId: string, category: AppCategory): Promise<AppConnectionView[]>
 ```
 
-- **File:** `packages/core/src/modules/apps/connections.ts:295`
+- **File:** `packages/core/src/modules/apps/connections.ts:297`
 - **Param `deps`:** The database, connectors and API address.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -182,7 +182,7 @@ Lists what an app asks for that the store has not approved: an area it has no gr
 listMissingAppAccess(asked: readonly AppAccess[], granted: readonly AppAccess[]): AppAccess[]
 ```
 
-- **File:** `packages/core/src/modules/apps/catalog.ts:86`
+- **File:** `packages/core/src/modules/apps/catalog.ts:99`
 - **Param `asked`:** What the app asks for now.
 - **Param `granted`:** What the owner approved.
 - **Returns:** The requests not covered, in the app's order.
@@ -198,7 +198,7 @@ Lists a store's connections to apps of one kind, in the order they were connecte
 listStoreAppConnectionRecords(tx: TenantTransaction, category: AppCategory): Promise<AppConnectionRecord[]>
 ```
 
-- **File:** `packages/core/src/modules/apps/connections.ts:173`
+- **File:** `packages/core/src/modules/apps/connections.ts:175`
 - **Param `tx`:** The store's transaction.
 - **Param `category`:** Payments or shipping.
 - **Returns:** The connections, sealed.
@@ -231,7 +231,7 @@ Reads a store's connection to an app, without its keys.
 readAppConnection(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: string, storeId: string, appId: string): Promise<AppConnectionView | null>
 ```
 
-- **File:** `packages/core/src/modules/apps/connections.ts:272`
+- **File:** `packages/core/src/modules/apps/connections.ts:274`
 - **Param `deps`:** The database, connectors and API address.
 - **Param `userId`:** The member.
 - **Param `storeId`:** The store.
@@ -241,6 +241,20 @@ readAppConnection(deps: Omit<AppConnectionDependencies, 'cipher'>, userId: strin
 - **Calls:** [`apps.requireAppsAccess`](apps.md#requireappsaccess), [`db.runInTenantContext`](db.md#runintenantcontext)
 - **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql)
 
+### `readAppConnectionDependencies`
+
+The connections' dependencies of one request: every connectable app's connector (payment, shipping and messaging apps).
+
+```ts
+readAppConnectionDependencies(context: GraphqlContext): AppConnectionDependencies
+```
+
+- **File:** `packages/core/src/modules/apps/connections-graphql.ts:111`
+- **Param `context`:** The request context.
+- **Returns:** The database, connectors, cipher and webhook origin.
+- **Calls:** —
+- **Called by:** [`apps.registerAppConnectionsGraphql`](apps.md#registerappconnectionsgraphql), [`messages.registerMessagesGraphql`](messages.md#registermessagesgraphql)
+
 ### `readStoreAppConnection`
 
 Opens a store's working connection to an app, for its kind to build the provider: the keys opened for that store and app only.
@@ -249,14 +263,14 @@ Opens a store's working connection to an app, for its kind to build the provider
 readStoreAppConnection(deps: Pick<AppConnectionDependencies, 'cipher' | 'webhookBaseUrl'>, tx: TenantTransaction, storeId: string, appId: string): Promise<AppConnection | null>
 ```
 
-- **File:** `packages/core/src/modules/apps/connections.ts:192`
+- **File:** `packages/core/src/modules/apps/connections.ts:194`
 - **Param `deps`:** The cipher and API address.
 - **Param `tx`:** The store's transaction.
 - **Param `storeId`:** The store.
 - **Param `appId`:** The app.
 - **Returns:** The connection, or `null` when the app is not connected or its keys were refused.
 - **Calls:** [`apps.buildAppWebhookUrl`](apps.md#buildappwebhookurl), [`apps.findAppListing`](apps.md#findapplisting)
-- **Called by:** [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier)
+- **Called by:** [`notifications.submitWhatsappTemplates`](notifications.md#submitwhatsapptemplates), [`payments.resolveStorePaymentApp`](payments.md#resolvestorepaymentapp), [`shipping.resolveStoreCarrier`](shipping.md#resolvestorecarrier)
 - **See:** `connectApp` — the connection.
 
 ### `recordAppConnectionEvent`
@@ -267,7 +281,7 @@ Keeps the last event an app sent a store, for its connection's page (25b). Calle
 recordAppConnectionEvent(tx: TenantTransaction, appId: string, type: string): Promise<void>
 ```
 
-- **File:** `packages/core/src/modules/apps/connections.ts:221`
+- **File:** `packages/core/src/modules/apps/connections.ts:223`
 - **Param `tx`:** The store's transaction.
 - **Param `appId`:** The app.
 - **Param `type`:** The provider's event type.
@@ -283,9 +297,9 @@ Adds the store's app connections: what an app asks for and the connections of a 
 registerAppConnectionsGraphql(): void
 ```
 
-- **File:** `packages/core/src/modules/apps/connections-graphql.ts:127`
+- **File:** `packages/core/src/modules/apps/connections-graphql.ts:130`
 - **Returns:** Nothing.
-- **Calls:** [`apps.checkAppConnection`](apps.md#checkappconnection), [`apps.connectApp`](apps.md#connectapp), [`apps.disconnectApp`](apps.md#disconnectapp), [`apps.findAppListing`](apps.md#findapplisting), [`apps.listAppConnections`](apps.md#listappconnections), [`apps.readAppConnection`](apps.md#readappconnection), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Calls:** [`apps.checkAppConnection`](apps.md#checkappconnection), [`apps.connectApp`](apps.md#connectapp), [`apps.disconnectApp`](apps.md#disconnectapp), [`apps.findAppListing`](apps.md#findapplisting), [`apps.listAppConnections`](apps.md#listappconnections), [`apps.readAppConnection`](apps.md#readappconnection), [`apps.readAppConnectionDependencies`](apps.md#readappconnectiondependencies), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
 - **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
 - **See:** `connectApp` — connecting.
 

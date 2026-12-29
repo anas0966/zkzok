@@ -24,14 +24,71 @@ export {
 } from './router.ts';
 export {
   createNotificationChannels,
+  createWhatsappSetup,
+  DISABLED_WHATSAPP_SETUP,
   readNotificationsConfig,
   type NotificationsConfig,
 } from './config.ts';
+// The stores' own WhatsApp numbers (P5-10, ADR-0033).
+export {
+  buildSimulatedWhatsappWebhook,
+  createSimulatedMetaGraph,
+  createSimulatedMetaSecrets,
+  SIMULATED_WHATSAPP_NUMBER,
+  type SimulatedMetaGraph,
+  type SimulatedMetaGraphState,
+  type SimulatedWhatsappEvents,
+} from './simulated-meta-graph.ts';
+export {
+  createWhatsappConnector,
+  readWhatsappNumberCredentials,
+  type WhatsappConnectorOptions,
+  type WhatsappNumberCredentials,
+  type WhatsappSetup,
+} from './whatsapp-connector.ts';
+export {
+  MetaGraphError,
+  requestMetaGraph,
+  type MetaGraphOptions,
+  type MetaGraphRequest,
+} from './whatsapp-graph.ts';
+export {
+  createStoreWhatsappChannel,
+  PLATFORM_NUMBER_REFUSED_PURPOSES,
+  type StoreWhatsappNumbers,
+} from './whatsapp-numbers.ts';
+export {
+  applyWhatsappTemplateStatus,
+  buildWhatsappTemplateRequest,
+  isWhatsappTemplateApproved,
+  listWhatsappTemplates,
+  PLATFORM_WHATSAPP_TEMPLATES,
+  readLinkSuffix,
+  readWhatsappTemplateStatus,
+  retryWhatsappTemplates,
+  submitWhatsappTemplates,
+  WHATSAPP_TEMPLATE_LANGUAGES,
+  WHATSAPP_TEMPLATE_STATUSES,
+  type WhatsappTemplateDefinition,
+  type WhatsappTemplateDependencies,
+  type WhatsappTemplateLanguage,
+  type WhatsappTemplateStatus,
+  type WhatsappTemplateView,
+} from './whatsapp-templates.ts';
+export {
+  handleWhatsappWebhook,
+  META_SIGNATURE_HEADER,
+  readMetaWebhookChallenge,
+  signMetaWebhookBody,
+  verifyMetaWebhookSignature,
+  type WhatsappWebhookResult,
+} from './whatsapp-webhook.ts';
 export {
   memberAlertPreferences,
   messageDeliveries,
   notificationSends,
   storeMessageSettings,
+  whatsappTemplates,
 } from './schema.ts';
 export { NotificationSettingsError, type NotificationSettingsErrorCode } from './errors.ts';
 export {
