@@ -85,6 +85,10 @@ const QUERY_SCOPES: Record<string, string> = {
   redirects: 'store:onlineStore:view',
   storePreferences: 'store:onlineStore:view',
   searchSynonyms: 'store:onlineStore:view',
+  // the published plans (P5-12)
+  billingPlans: 'signedIn',
+  storeBilling: 'store:settings:view',
+  planChangePreview: 'store:settings:edit',
   storeDomains: 'store:settings:view',
   storePaymentSettings: 'store:settings:view',
   storeShippingZones: 'store:settings:view',
@@ -187,6 +191,12 @@ const MUTATION_SCOPES: Record<string, string> = {
   deleteRedirects: 'store:onlineStore:edit',
   importRedirects: 'store:onlineStore:edit',
   createSearchSynonyms: 'store:onlineStore:edit',
+  // a store's subscription (P5-12)
+  startBillingCardSetup: 'store:settings:edit',
+  saveBillingCard: 'store:settings:edit',
+  retryStorePayment: 'store:settings:edit',
+  updateStorePlan: 'store:settings:edit',
+  scheduleSubscriptionEnd: 'store:settings:edit',
   updateSearchSynonyms: 'store:onlineStore:edit',
   deleteSearchSynonyms: 'store:onlineStore:edit',
   saveStorePreferences: 'store:onlineStore:edit',

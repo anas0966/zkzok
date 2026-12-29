@@ -261,9 +261,73 @@ input BankTransferSettingsInput {
   iban: String
 }
 
+"""
+The account’s card for subscriptions: its brand, last digits and expiry only.
+"""
+type BillingCard {
+  brand: String!
+  expMonth: Int!
+  expYear: Int!
+  id: ID!
+  last4: String!
+}
+
+"""
+What a charge did: `succeeded`, `failed` or `requiresAction` (bank check).
+"""
+type BillingCharge {
+  actionUrl: String
+  declineCode: String
+  status: String!
+}
+
+"""Why the bank refused the open invoice, and where it asks to confirm."""
+type BillingDecline {
+  actionUrl: String
+  declineCode: String
+}
+
 enum BillingInterval {
   monthly
   yearly
+}
+
+"""An invoice of the store’s subscription (screen 39)."""
+type BillingInvoice {
+  createdAt: DateTime!
+  currency: String!
+  id: ID!
+  number: String!
+  paidAt: DateTime
+  periodEnd: DateTime!
+  periodStart: DateTime!
+
+  """`open`, `paid` or `void`."""
+  status: String!
+  totalCents: Int!
+}
+
+enum BillingPeriod {
+  monthly
+  yearly
+}
+
+"""A plan’s prices (USD cents) and limits; a limit of null is unlimited."""
+type BillingPlan {
+  id: BillingPlanId!
+  locations: Int
+  monthlyCents: Int!
+  staffSeats: Int
+  trialDays: Int!
+  yearlyCents: Int!
+}
+
+"""A plan; `pause` is only what a paused store pays."""
+enum BillingPlanId {
+  advanced
+  basic
+  pause
+  pro
 }
 
 enum BusinessType {
@@ -1468,9 +1532,19 @@ type Mutation {
   """Screen 07: brings an archived store back (owners only)."""
   restoreStore(storeId: ID!): Store!
 
+  """
+  Pays what a closed or past-due store owes, now, with the account’s card.
+  """
+  retryStorePayment(storeId: ID!): BillingCharge!
+
   """Submits again the templates Meta rejected or never took."""
   retryWhatsappTemplates(storeId: ID!): [WhatsappTemplate!]!
   revokeInvitation(invitationId: ID!): Boolean!
+
+  """
+  Saves the card a finished setup returned, then pays what the store owes.
+  """
+  saveBillingCard(setupRef: String!, storeId: ID!): SavedBillingCard!
 
   """Adds or changes one of a customer’s addresses."""
   saveCustomerAddress(addressId: ID, customerId: ID!, input: CustomerAddressWriteInput!, storeId: ID!): StoreCustomer!
@@ -1530,6 +1604,9 @@ type Mutation {
   """
   scanProductImport(id: ID!, storeId: ID!): ProductImport!
 
+  """Cancels or pauses the store at the period’s end, or carries it on."""
+  scheduleSubscriptionEnd(choice: SubscriptionEnd!, storeId: ID!): StoreSubscription!
+
   """Sends a started checkout’s reminder now, once."""
   sendCartReminder(checkoutId: ID!, storeId: ID!): StoreCartCheckout!
   sendTransfer(accountId: ID!, id: ID!): InventoryTransfer!
@@ -1553,6 +1630,11 @@ type Mutation {
 
   """Activates, archives or drafts products; returns how many changed."""
   setProductsStatus(ids: [ID!]!, status: ProductStatus!, storeId: ID!): Int!
+
+  """
+  Opens the gateway’s page to save the account’s card; returns its address.
+  """
+  startBillingCardSetup(storeId: ID!): String!
 
   """
   Starts an owner’s identity check; answers the link for their phone (152).
@@ -1598,6 +1680,11 @@ type Mutation {
 
   """Screen 04: languages, currencies and markets."""
   updateStoreMarkets(input: StoreMarketsInput!, storeId: ID!): Store!
+
+  """
+  Moves the store to a plan and billing period now, charging the difference.
+  """
+  updateStorePlan(period: BillingPeriod!, planId: SubscribablePlan!, storeId: ID!): StoreSubscription!
   updateTeamMember(accountId: ID!, stores: [StoreRoleInput!]!, userId: ID!): Boolean!
 
   """"Verify now": checks the domain’s records and certificate."""
@@ -1992,10 +2079,31 @@ enum Plan {
   pro
 }
 
+"""What a plan change costs today and asks of the store (screen 92)."""
+type PlanChangePreview {
+  chargeCents: Int!
+  creditCents: Int!
+  dueTodayCents: Int!
+  excess: [PlanExcess!]!
+  period: BillingPeriod!
+  plan: BillingPlan!
+  thenCents: Int!
+}
+
+type PlanExcess {
+  excess: Int!
+  limit: String!
+}
+
 type PlanOption {
   id: Plan!
   monthlyPriceUsd: Float!
   popular: Boolean!
+}
+
+type PlanUsage {
+  locations: Int!
+  staffSeats: Int!
 }
 
 """A product with its options, variants and images (screen 18)."""
@@ -2293,6 +2401,9 @@ type Query {
   """A store’s latest background jobs, newest first."""
   backgroundJobs(limit: Int, storeId: ID!): [BackgroundJob!]!
 
+  """The plans a store may subscribe to, as published."""
+  billingPlans: [BillingPlan!]!
+
   """
   Types, vendors and tags in use: the list filters and the editor’s suggestions.
   """
@@ -2344,6 +2455,11 @@ type Query {
   """Prices a shipment’s label with each connected carrier (screen 57)."""
   orderLabelQuotes(locationId: ID!, orderId: ID!, packageId: ID, storeId: ID!, weightGrams: Int!): OrderLabelQuotes!
 
+  """
+  What moving to a plan costs today, and what must be removed first (92).
+  """
+  planChangePreview(period: BillingPeriod!, planId: SubscribablePlan!, storeId: ID!): PlanChangePreview!
+
   """Screen 18: one product, everything the editor shows."""
   product(id: ID!, storeId: ID!): Product!
   productImport(id: ID!, storeId: ID!): ProductImport!
@@ -2367,6 +2483,9 @@ type Query {
 
   """The App Store’s apps with their installation in the store (24, 108)."""
   storeApps(storeId: ID!): [StoreApp!]!
+
+  """The store’s plan, subscription, card, usage and invoices (screen 39)."""
+  storeBilling(storeId: ID!): StoreBilling!
 
   """
   The shipping apps connected to the store, with their services (42, 121).
@@ -2646,6 +2765,11 @@ enum RoleTemplate {
   support
 }
 
+type SavedBillingCard {
+  card: BillingCard!
+  charge: BillingCharge
+}
+
 """Words that find each other in the store’s search (screen 97b)."""
 type SearchSynonymGroup {
   id: ID!
@@ -2916,6 +3040,17 @@ type Store {
 type StoreApp {
   installation: AppInstallation
   listing: AppListing!
+}
+
+"""A store’s plan and billing (screen 39)."""
+type StoreBilling {
+  card: BillingCard
+  invoices: [BillingInvoice!]!
+  lastDecline: BillingDecline
+  openInvoice: BillingInvoice
+  plan: BillingPlan!
+  subscription: StoreSubscription!
+  usage: PlanUsage!
 }
 
 """A shipping app connected to the store, with its services (42, 121)."""
@@ -3192,6 +3327,20 @@ type StoreStockPage {
   total: Int!
 }
 
+type StoreSubscription {
+  cancelAtPeriodEnd: Boolean!
+
+  """Left by a downgrade, for the next invoices."""
+  creditCents: Int!
+  pauseAtPeriodEnd: Boolean!
+  period: BillingPeriod!
+  periodEnd: DateTime
+  planId: BillingPlanId!
+  priceCents: Int!
+  status: SubscriptionStatus!
+  trialEndsAt: DateTime
+}
+
 """
 A tracker of the store: it runs in the store only after the shopper agrees.
 """
@@ -3253,6 +3402,31 @@ enum SubdomainProblem {
   taken
   tooLong
   tooShort
+}
+
+"""A plan a store may subscribe to."""
+enum SubscribablePlan {
+  advanced
+  basic
+  pro
+}
+
+"""
+What happens at the period’s end: close, pause ($9/month), or carry on.
+"""
+enum SubscriptionEnd {
+  cancel
+  pause
+  resume
+}
+
+enum SubscriptionStatus {
+  active
+  cancelled
+  locked
+  pastDue
+  paused
+  trial
 }
 
 """A tax the store collects in a country (screen 43)."""

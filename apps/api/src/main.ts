@@ -2,6 +2,7 @@
  * API entry point: `pnpm --filter @zkzok/api dev` (watch) or `start`.
  * @module api
  */
+import { createSimulatedBillingGateway } from '@zkzok/core/billing';
 import {
   addCartLine,
   applyCartReminderOptOut,
@@ -225,6 +226,19 @@ export async function startApiServer(
       shippingApps: { carriers: shipping.carriers },
       messagingApps: { whatsapp },
       ...(productSearch ? { productSearch } : {}),
+      // Subscriptions' cards (P5-12): the simulator plays the gateway while PAYMENT_SIMULATOR
+      // is on, until Stripe's adapter (1b); the owner's emails arrive with part 2.
+      ...(config.PAYMENT_SIMULATOR
+        ? {
+            billing: {
+              gateway: createSimulatedBillingGateway({
+                secret: config.AUTH_SECRET,
+                pageUrl: `${config.APP_URL}/billing-simulator`,
+              }),
+              notify: () => Promise.resolve(),
+            },
+          }
+        : {}),
       themePreviewKey,
       trustedOrigins: [config.APP_URL, ...config.CORS_ORIGINS],
       consumeRateLimit: (key, rule) => consumeRateLimit(valkey, key, rule),

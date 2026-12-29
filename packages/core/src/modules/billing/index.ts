@@ -36,6 +36,7 @@ export {
 } from './engine.ts';
 export { runBillingPass, startBillingWorker, type BillingWorker } from './pass.ts';
 export {
+  listBillingPlans,
   retryStorePayment,
   readStoreBilling,
   saveCardFromSetup,
@@ -50,3 +51,4 @@ export {
   type PlanChangeInput,
   type PlanChangePreview,
 } from './changes.ts';
+export { registerBillingGraphql } from './graphql.ts';

@@ -161,6 +161,8 @@
   "platform.audit.action.verification.rejected": "Rejected a verification",
   "platform.audit.action.staff.added": "Added platform staff",
   "platform.audit.action.staff.suspended": "Suspended platform staff",
+  "platform.audit.action.billing.planDraftSaved": "Saved a plan’s draft",
+  "platform.audit.action.billing.planPublished": "Published a plan",
   "platform.nav.switchLanguage": "العربية",
   "platform.common.close": "Close",
   "platform.plan.basic": "Basic",

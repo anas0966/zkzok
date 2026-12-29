@@ -558,7 +558,7 @@
       "name": "ActivityPage",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 577,
+      "line": 584,
       "signature": "(): React.JSX.Element",
       "summary": "Screen 86 with the activity log's messages.",
       "params": [],
@@ -9263,7 +9263,7 @@
       "name": "RecentActivityCard",
       "module": "admin",
       "file": "apps/admin/src/activity-page.tsx",
-      "line": 590,
+      "line": 597,
       "signature": "(): React.JSX.Element",
       "summary": "The recent activity card of the stores page (07), with the log's messages.",
       "params": [],
@@ -16866,7 +16866,7 @@
       "name": "refuseForgedRequest",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 95,
+      "line": 97,
       "signature": "(request: FastifyRequest, reply: FastifyReply, trustedOrigins: ReadonlySet<string>): Promise<FastifyReply | undefined>",
       "summary": "Refuses requests a browser could forge from another site: a body that is not JSON (an HTML form) or an `Origin` that is not trusted.",
       "params": [
@@ -17046,8 +17046,8 @@
       "name": "registerGraphqlRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 121,
-      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, shippingApps, messagingApps, productSearch, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
+      "line": 123,
+      "signature": "(app: FastifyInstance, { readSession, database, storefrontDomain, buildStorefrontUrl, themePreviewKey, domains, cipher, paymentApps, shippingApps, messagingApps, productSearch, billing, trustedOrigins, consumeRateLimit, mailer, appUrl, media, jobs, identity, }: GraphqlRouteDependencies): void",
       "summary": "Registers `POST /graphql`. GET is not served: the admin only POSTs, and GET would let another site trigger queries with the person's cookie.",
       "params": [
         {
@@ -17343,7 +17343,7 @@
       "name": "registerYogaRoute",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 205,
+      "line": 209,
       "signature": "(app: FastifyInstance, path: string, origins: ReadonlySet<string>, yoga: FastifyYoga): void",
       "summary": "Serves a Yoga server on `POST path`, behind the forged-request guard.",
       "params": [
@@ -17441,7 +17441,7 @@
       "name": "startApiServer",
       "module": "api",
       "file": "apps/api/src/main.ts",
-      "line": 96,
+      "line": 97,
       "signature": "(environment: Readonly<Record<string, string | undefined>>): Promise<void>",
       "summary": "Starts the API: reads the configuration, opens the database and Valkey clients, listens, and on SIGTERM/SIGINT stops accepting requests, finishes running ones and closes clients.",
       "params": [
@@ -17471,6 +17471,7 @@
         "api.createValkeyRateLimitStorage",
         "api.readApiConfig",
         "audit.recordUserSecurityEvent",
+        "billing.createSimulatedBillingGateway",
         "cart.addCartLine",
         "cart.applyCartReminderOptOut",
         "cart.createCartRecoveryKey",
@@ -17543,7 +17544,7 @@
       "name": "useQueryLimits",
       "module": "api",
       "file": "apps/api/src/graphql-route.ts",
-      "line": 72,
+      "line": 74,
       "signature": "(): Plugin",
       "summary": "A Yoga plugin applying the query limits: the parser's token cap, then depth, alias and cost rules during validation.",
       "params": [],
@@ -18485,7 +18486,7 @@
       "name": "readAuditCategory",
       "module": "audit",
       "file": "packages/core/src/modules/audit/catalog.ts",
-      "line": 146,
+      "line": 149,
       "signature": "(action: AuditAction): AuditCategory",
       "summary": "Reads an action's category.",
       "params": [
@@ -18774,7 +18775,7 @@
       "name": "createInvoice",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 175,
+      "line": 166,
       "signature": "(tx: TenantTransaction, subscription: StoreSubscription, period: { readonly start: Date; readonly end: Date }, lines: readonly { readonly kind: 'plan' | 'app' | 'proration' | 'credit'; readonly details: Record<string, string>; readonly amountCents: number; }[], now: Date): Promise<BillingInvoice>",
       "summary": "Issues an invoice for a store's period: its plan line, and any other lines given.",
       "params": [
@@ -18822,7 +18823,7 @@
       "name": "createSimulatedBillingGateway",
       "module": "billing",
       "file": "packages/core/src/modules/billing/gateway.ts",
-      "line": 117,
+      "line": 58,
       "signature": "(options: { readonly secret: string; readonly pageUrl: string; }): BillingGateway & {\n  /**\n   * Signs the card chosen on the simulator's page into a setup reference.\n   *\n   * @param accountId - The account.\n   * @param digits - The test card's last digits.\n   * @returns The reference the return address carries.\n   */\n  signCardSetup(accountId: string, digits: SimulatedCardDigits): string;\n}",
       "summary": "Creates the simulator: its page lives at `pageUrl` (served by the API, P5-12 part 2), and its setup references are signed with a key derived from the server's secret.",
       "params": [
@@ -18844,6 +18845,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "api.startApiServer",
         "worker.startJobWorker"
       ]
     },
@@ -18852,7 +18854,7 @@
       "name": "ensureStoreSubscription",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 92,
+      "line": 83,
       "signature": "(tx: TenantTransaction, storeId: string, now: Date): Promise<StoreSubscription | null>",
       "summary": "Starts a store's subscription when its setup is done: its trial, on the plan chosen in screen 05, at the plan's price kept for 12 months. A store that has one keeps it.",
       "params": [
@@ -18921,7 +18923,7 @@
       "name": "findOpenInvoice",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 433,
+      "line": 424,
       "signature": "(tx: TenantTransaction, storeId: string): Promise<BillingInvoice | null>",
       "summary": "Reads a subscription's oldest open invoice.",
       "params": [
@@ -18970,6 +18972,28 @@
       ]
     },
     {
+      "id": "billing.listBillingPlans",
+      "name": "listBillingPlans",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/service.ts",
+      "line": 327,
+      "signature": "(client: DatabaseClient): Promise<BillingPlan[]>",
+      "summary": "Lists the plans a store may subscribe to, as published (screens 05 and 92).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client (plans are public)."
+        }
+      ],
+      "returns": "The plans, cheapest first.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "billing.registerBillingGraphql"
+      ]
+    },
+    {
       "id": "billing.listPlanExcess",
       "name": "listPlanExcess",
       "module": "billing",
@@ -18998,7 +19022,7 @@
       "name": "readBillingPlan",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 63,
+      "line": 54,
       "signature": "(tx: TenantTransaction, planId: BillingPlanId): Promise<BillingPlan>",
       "summary": "Reads a plan as it is published.",
       "params": [
@@ -19061,7 +19085,9 @@
       "calls": [
         "billing.runInBillingScope"
       ],
-      "calledBy": []
+      "calledBy": [
+        "billing.registerBillingGraphql"
+      ]
     },
     {
       "id": "billing.readPlanPrice",
@@ -19094,7 +19120,7 @@
       "name": "readStoreBilling",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 115,
+      "line": 124,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreBilling>",
       "summary": "Reads a store's billing (screen 39), starting its subscription on first read.",
       "params": [
@@ -19123,16 +19149,54 @@
       "calls": [
         "billing.findOpenInvoice",
         "billing.readBillingPlan",
-        "billing.runInBillingScope"
+        "billing.runInBillingScope",
+        "inventory.countStoreLocations",
+        "permissions.countStoreStaff"
       ],
-      "calledBy": []
+      "calledBy": [
+        "billing.registerBillingGraphql"
+      ]
+    },
+    {
+      "id": "billing.registerBillingGraphql",
+      "name": "registerBillingGraphql",
+      "module": "billing",
+      "file": "packages/core/src/modules/billing/graphql.ts",
+      "line": 244,
+      "signature": "(): void",
+      "summary": "Adds the billing queries and mutations to the schema.",
+      "params": [],
+      "returns": "",
+      "throws": [],
+      "see": [
+        {
+          "target": "createGraphqlSchema",
+          "reason": "its caller."
+        }
+      ],
+      "calls": [
+        "billing.listBillingPlans",
+        "billing.readPlanChangePreview",
+        "billing.readStoreBilling",
+        "billing.retryStorePayment",
+        "billing.saveCardFromSetup",
+        "billing.scheduleSubscriptionEnd",
+        "billing.startCardSetup",
+        "billing.updateStorePlan",
+        "core.requireStoreArea",
+        "core.requireViewer",
+        "stores.runStoreAudited"
+      ],
+      "calledBy": [
+        "core.createGraphqlSchema"
+      ]
     },
     {
       "id": "billing.retryStorePayment",
       "name": "retryStorePayment",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 266,
+      "line": 296,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, notify: BillingNotifier, now: Date = new Date()): Promise<GatewayCharge>",
       "summary": "Pays what a closed or past-due store owes, now, with the account's card (\"Retry\").",
       "params": [
@@ -19170,7 +19234,9 @@
         "billing.runInBillingScope",
         "billing.runSubscriptionPayment"
       ],
-      "calledBy": []
+      "calledBy": [
+        "billing.registerBillingGraphql"
+      ]
     },
     {
       "id": "billing.runBillingPass",
@@ -19224,7 +19290,7 @@
       "name": "runInBillingScope",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 68,
+      "line": 77,
       "signature": "(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess, work: (tx: TenantTransaction, subscription: StoreSubscription) => Promise<T>, now: Date): Promise<T>",
       "summary": "Checks the person's access to a store's billing and runs work in its account's transaction, with the store's subscription started if its setup is done.",
       "params": [
@@ -19278,7 +19344,7 @@
       "name": "runInvoiceCharge",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 231,
+      "line": 222,
       "signature": "(tx: TenantTransaction, gateway: BillingGateway, invoice: BillingInvoice, subscription: StoreSubscription, now: Date): Promise<GatewayCharge | null>",
       "summary": "Charges an open invoice once more: a new attempt with its own idempotency key, then the invoice paid, or marked failed (the dunning schedule counts from its first failure).",
       "params": [
@@ -19317,7 +19383,7 @@
       "name": "runSubscriptionPayment",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 586,
+      "line": 577,
       "signature": "(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<GatewayCharge | null>",
       "summary": "Pays what a closed or past-due store owes, at once (a new card, or the owner's \"Retry\"): the open invoice charged; a store closed by its trial or a cancellation billed for a period starting now. Paid, the store opens.",
       "params": [
@@ -19359,7 +19425,7 @@
       "name": "runSubscriptionStep",
       "module": "billing",
       "file": "packages/core/src/modules/billing/engine.ts",
-      "line": 509,
+      "line": 500,
       "signature": "(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<string>",
       "summary": "Moves one store's subscription on, as time requires: the trial's end, a period's end (its renewal, cancellation or pause), or the next dunning step. Nothing happens when nothing is due.",
       "params": [
@@ -19399,7 +19465,7 @@
       "name": "saveCardFromSetup",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 212,
+      "line": 242,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, setupRef: string, notify: BillingNotifier, now: Date = new Date()): Promise<{ readonly card: BillingCard; readonly charge: GatewayCharge | null }>",
       "summary": "Saves the card a finished setup returned as the account's default, then pays what the store owes with it, if anything (a closed store opens).",
       "params": [
@@ -19446,7 +19512,9 @@
         "billing.runInBillingScope",
         "billing.runSubscriptionPayment"
       ],
-      "calledBy": []
+      "calledBy": [
+        "billing.registerBillingGraphql"
+      ]
     },
     {
       "id": "billing.scheduleSubscriptionEnd",
@@ -19486,7 +19554,9 @@
       "calls": [
         "billing.runInBillingScope"
       ],
-      "calledBy": []
+      "calledBy": [
+        "billing.registerBillingGraphql"
+      ]
     },
     {
       "id": "billing.startBillingWorker",
@@ -19535,7 +19605,7 @@
       "name": "startCardSetup",
       "module": "billing",
       "file": "packages/core/src/modules/billing/service.ts",
-      "line": 159,
+      "line": 189,
       "signature": "(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, request: { readonly email: string; readonly name: string; readonly returnUrl: string }, now: Date = new Date()): Promise<{ readonly url: string }>",
       "summary": "Opens the gateway's page where the owner saves the account's card.",
       "params": [
@@ -19584,7 +19654,9 @@
       "calls": [
         "billing.runInBillingScope"
       ],
-      "calledBy": []
+      "calledBy": [
+        "billing.registerBillingGraphql"
+      ]
     },
     {
       "id": "billing.updateStorePlan",
@@ -19643,7 +19715,9 @@
         "stores.recordStoreLock",
         "stores.recordStorePlan"
       ],
-      "calledBy": []
+      "calledBy": [
+        "billing.registerBillingGraphql"
+      ]
     },
     {
       "id": "bundle-budget.listInitialScripts",
@@ -24356,7 +24430,7 @@
       "name": "createGraphqlSchema",
       "module": "core",
       "file": "packages/core/src/graphql/schema.ts",
-      "line": 57,
+      "line": 58,
       "signature": "(): GraphQLSchema",
       "summary": "Builds the schema once (the builder is shared), with every module's types.",
       "params": [],
@@ -24372,6 +24446,7 @@
         "accounts.registerAccountGraphql",
         "apps.registerAppConnectionsGraphql",
         "apps.registerAppsGraphql",
+        "billing.registerBillingGraphql",
         "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
         "checkout.registerCheckoutGraphql",
@@ -24715,7 +24790,7 @@
       "name": "listUploadFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 366,
+      "line": 372,
       "signature": "(form: { readonly fields: Readonly<Record<string, string>>; }): { name: string; value: string }[]",
       "summary": "Lists a signed upload form's fields for GraphQL.",
       "params": [
@@ -24827,7 +24902,7 @@
       "name": "readAuditOrigin",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 261,
+      "line": 267,
       "signature": "(context: SignedInGraphqlContext): {\n  readonly userId: string;\n  readonly name: string;\n  readonly ip: string | null;\n}",
       "summary": "Reads who made a request and from where, for the audit log (`runAudited`).",
       "params": [
@@ -24925,7 +25000,7 @@
       "name": "removeNullFields",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 341,
+      "line": 347,
       "signature": "(input: T, keys?: readonly Key[]): { [K in keyof T]: K extends Key ? Exclude<T[K], null> : T[K] }",
       "summary": "Removes GraphQL's `null`s from an input object (absent and null mean \"not set\" to the services, whose validation fills defaults). Given some keys, only their nulls go: the other fields keep `null`, which there means \"clear it\" (P4-03b's bank details).",
       "params": [
@@ -25001,7 +25076,7 @@
       "name": "requireStoreArea",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 388,
+      "line": 394,
       "signature": "(area: StoreFieldArea, access: 'view' | 'edit'): (\n  root: unknown,\n  args: { storeId: string | number },\n) => { storeAccess: { id: string; area: StoreFieldArea; access: 'view' | 'edit' } }",
       "summary": "The scope a field needs in a store: an area at a level, for `authScopes`. The services check again, so a field's scope is the first gate, not the only one.",
       "params": [
@@ -25021,6 +25096,7 @@
       "calledBy": [
         "apps.registerAppConnectionsGraphql",
         "apps.registerAppsGraphql",
+        "billing.registerBillingGraphql",
         "cart.registerCartGraphql",
         "checkout.registerCheckoutGraphql",
         "checkout.registerTaxGraphql",
@@ -25047,7 +25123,7 @@
       "name": "requireViewer",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 246,
+      "line": 252,
       "signature": "(context: GraphqlContext): SignedInGraphqlContext",
       "summary": "Narrows a context to a signed-in one inside a field guarded by `signedIn`.",
       "params": [
@@ -25066,6 +25142,7 @@
         "apps.registerAppConnectionsGraphql",
         "apps.registerAppsGraphql",
         "audit.runAccountAudited",
+        "billing.registerBillingGraphql",
         "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
         "catalog.registerCollectionGraphql",
@@ -25097,7 +25174,7 @@
       "name": "rethrowAsGraphqlError",
       "module": "core",
       "file": "packages/core/src/graphql/builder.ts",
-      "line": 224,
+      "line": 230,
       "signature": "(error: unknown): never",
       "summary": "Turns a refused service request into a GraphQL error the admin can read (`code`, and `field` for validation); anything else stays internal (masked by the API).",
       "params": [
@@ -25112,7 +25189,9 @@
       ],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "platform.runPlatformCall"
+      ]
     },
     {
       "id": "core.runProductImport",
@@ -32156,7 +32235,9 @@
       "throws": [],
       "see": [],
       "calls": [],
-      "calledBy": []
+      "calledBy": [
+        "billing.readStoreBilling"
+      ]
     },
     {
       "id": "inventory.createLocation",
@@ -43765,6 +43846,7 @@
       "see": [],
       "calls": [],
       "calledBy": [
+        "billing.readStoreBilling",
         "permissions.replaceMemberStoreRoles",
         "team.inviteTeamMember"
       ]
@@ -44607,7 +44689,7 @@
       "name": "AuditPage",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/audit-page.tsx",
-      "line": 66,
+      "line": 68,
       "signature": "(): React.JSX.Element",
       "summary": "The audit log's screen.",
       "params": [],
@@ -44666,7 +44748,7 @@
       "name": "convertAuditActionToEnum",
       "module": "platform-admin",
       "file": "apps/platform-admin/src/audit-page.tsx",
-      "line": 57,
+      "line": 59,
       "signature": "(action: string): string",
       "summary": "Turns a recorded action into the filter's GraphQL enum value (`.` becomes `_`).",
       "params": [
@@ -45227,7 +45309,7 @@
       "name": "createPlatformGraphqlSchema",
       "module": "platform",
       "file": "packages/core/src/modules/platform/graphql.ts",
-      "line": 449,
+      "line": 400,
       "signature": "(): GraphQLSchema",
       "summary": "Returns the platform schema, built once.",
       "params": [],
@@ -45287,7 +45369,7 @@
       "name": "isPlatformAccessAllowed",
       "module": "platform",
       "file": "packages/core/src/modules/platform/catalog.ts",
-      "line": 50,
+      "line": 58,
       "signature": "(role: PlatformRole, access: PlatformAccess): boolean",
       "summary": "Tells whether a role may do something in the platform admin.",
       "params": [
@@ -45341,16 +45423,54 @@
         }
       ],
       "calls": [
+        "platform.readPageOffset",
         "platform.requirePlatformStaff"
       ],
       "calledBy": []
+    },
+    {
+      "id": "platform.listPlatformBillingPlans",
+      "name": "listPlatformBillingPlans",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/billing.ts",
+      "line": 100,
+      "signature": "(client: DatabaseClient, userId: string): Promise<PlatformBillingPlan[]>",
+      "summary": "Lists the plans with their drafts and subscribers (130), for any staff member.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads."
+        }
+      ],
+      "returns": "The plans, cheapest first.",
+      "throws": [
+        "PlatformError `FORBIDDEN`."
+      ],
+      "see": [
+        {
+          "target": "savePlatformPlanDraft",
+          "reason": "editing one."
+        }
+      ],
+      "calls": [
+        "platform.requirePlatformStaff"
+      ],
+      "calledBy": [
+        "platform.publishPlatformPlan",
+        "platform.registerPlatformBillingGraphql",
+        "platform.savePlatformPlanDraft"
+      ]
     },
     {
       "id": "platform.listPlatformDocumentErrors",
       "name": "listPlatformDocumentErrors",
       "module": "platform",
       "file": "packages/core/src/modules/platform/graphql.ts",
-      "line": 462,
+      "line": 413,
       "signature": "(source: string): string[]",
       "summary": "Checks a document against the platform schema: what the platform admin sends must be valid (its documents are plain strings, checked by its tests).",
       "params": [
@@ -45371,6 +45491,41 @@
         "platform.createPlatformGraphqlSchema"
       ],
       "calledBy": []
+    },
+    {
+      "id": "platform.listPlatformDunning",
+      "name": "listPlatformDunning",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/billing.ts",
+      "line": 201,
+      "signature": "(client: DatabaseClient, userId: string, page: number): Promise<PlatformPage<PlatformDunningRow>>",
+      "summary": "Lists the stores whose payment failed (131), oldest failure first, for any staff member.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads."
+        },
+        {
+          "name": "page",
+          "description": "The page, from 1."
+        }
+      ],
+      "returns": "The page.",
+      "throws": [
+        "PlatformError `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "platform.readPageOffset",
+        "platform.requirePlatformStaff"
+      ],
+      "calledBy": [
+        "platform.registerPlatformBillingGraphql"
+      ]
     },
     {
       "id": "platform.listPlatformMerchants",
@@ -45405,6 +45560,7 @@
         }
       ],
       "calls": [
+        "platform.readPageOffset",
         "platform.requirePlatformStaff"
       ],
       "calledBy": []
@@ -45496,6 +45652,101 @@
       "calledBy": []
     },
     {
+      "id": "platform.publishPlatformPlan",
+      "name": "publishPlatformPlan",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/billing.ts",
+      "line": 172,
+      "signature": "(client: DatabaseClient, userId: string, planId: string): Promise<PlatformBillingPlan[]>",
+      "summary": "Publishes a plan's draft (130): new subscriptions and renewals past their 12-month price lock pay it; current subscribers keep their price until then.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who publishes (ops or finance)."
+        },
+        {
+          "name": "planId",
+          "description": "The plan."
+        }
+      ],
+      "returns": "The plans after the change.",
+      "throws": [
+        "PlatformError `FORBIDDEN`, or `INVALID_STATE` without a draft."
+      ],
+      "see": [
+        {
+          "target": "savePlatformPlanDraft",
+          "reason": "the draft."
+        }
+      ],
+      "calls": [
+        "platform.listPlatformBillingPlans",
+        "platform.recordPlatformAudit",
+        "platform.requirePlatformStaff"
+      ],
+      "calledBy": [
+        "platform.registerPlatformBillingGraphql"
+      ]
+    },
+    {
+      "id": "platform.readPageOffset",
+      "name": "readPageOffset",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/service.ts",
+      "line": 136,
+      "signature": "(page: number): number",
+      "summary": "Turns a page number into the rows to skip.",
+      "params": [
+        {
+          "name": "page",
+          "description": "The page, from 1."
+        }
+      ],
+      "returns": "The offset.",
+      "throws": [],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform.listPlatformAuditEvents",
+        "platform.listPlatformDunning",
+        "platform.listPlatformMerchants"
+      ]
+    },
+    {
+      "id": "platform.readPlatformBillingSummary",
+      "name": "readPlatformBillingSummary",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/billing.ts",
+      "line": 248,
+      "signature": "(client: DatabaseClient, userId: string): Promise<PlatformBillingSummary>",
+      "summary": "Reads the subscriptions' totals (131): how many in each status, and the monthly revenue of the paying ones (a yearly price counts as a twelfth).",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who reads."
+        }
+      ],
+      "returns": "The totals.",
+      "throws": [
+        "PlatformError `FORBIDDEN`."
+      ],
+      "see": [],
+      "calls": [
+        "platform.requirePlatformStaff"
+      ],
+      "calledBy": [
+        "platform.registerPlatformBillingGraphql"
+      ]
+    },
+    {
       "id": "platform.readPlatformStoreReview",
       "name": "readPlatformStoreReview",
       "module": "platform",
@@ -45563,8 +45814,42 @@
       "calls": [],
       "calledBy": [
         "platform.addPlatformStaff",
-        "platform.revokePlatformStaff"
+        "platform.publishPlatformPlan",
+        "platform.revokePlatformStaff",
+        "platform.savePlatformPlanDraft"
       ]
+    },
+    {
+      "id": "platform.registerPlatformBillingGraphql",
+      "name": "registerPlatformBillingGraphql",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/billing-graphql.ts",
+      "line": 31,
+      "signature": "(builder: PlatformBuilder): void",
+      "summary": "Adds the billing types, queries and mutations to the platform schema.",
+      "params": [
+        {
+          "name": "builder",
+          "description": "The platform's builder, after its root types."
+        }
+      ],
+      "returns": "",
+      "throws": [],
+      "see": [
+        {
+          "target": "createPlatformGraphqlSchema",
+          "reason": "its caller."
+        }
+      ],
+      "calls": [
+        "platform.listPlatformBillingPlans",
+        "platform.listPlatformDunning",
+        "platform.publishPlatformPlan",
+        "platform.readPlatformBillingSummary",
+        "platform.runPlatformCall",
+        "platform.savePlatformPlanDraft"
+      ],
+      "calledBy": []
     },
     {
       "id": "platform.rejectPlatformVerification",
@@ -45645,8 +45930,37 @@
       "calledBy": [
         "platform.findPlatformMerchant",
         "platform.listPlatformAuditEvents",
+        "platform.listPlatformBillingPlans",
+        "platform.listPlatformDunning",
         "platform.listPlatformMerchants",
-        "platform.readPlatformStoreReview"
+        "platform.publishPlatformPlan",
+        "platform.readPlatformBillingSummary",
+        "platform.readPlatformStoreReview",
+        "platform.savePlatformPlanDraft"
+      ]
+    },
+    {
+      "id": "platform.requirePlatformViewer",
+      "name": "requirePlatformViewer",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/graphql-shared.ts",
+      "line": 34,
+      "signature": "(context: PlatformGraphqlContext): SignedInPlatformContext",
+      "summary": "Narrows a context to a signed-in one behind the `staff` scope.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request context."
+        }
+      ],
+      "returns": "The same context, with a viewer.",
+      "throws": [
+        "GraphQLError `UNAUTHENTICATED`."
+      ],
+      "see": [],
+      "calls": [],
+      "calledBy": [
+        "platform.runPlatformCall"
       ]
     },
     {
@@ -45686,6 +46000,37 @@
       ]
     },
     {
+      "id": "platform.runPlatformCall",
+      "name": "runPlatformCall",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/graphql-shared.ts",
+      "line": 51,
+      "signature": "(context: PlatformGraphqlContext, call: (userId: string, context: SignedInPlatformContext) => Promise<T>): Promise<T>",
+      "summary": "Runs a service call for the signed-in staff member, its refusals as GraphQL errors.",
+      "params": [
+        {
+          "name": "context",
+          "description": "The request context."
+        },
+        {
+          "name": "call",
+          "description": "The service call, given the viewer's id."
+        }
+      ],
+      "returns": "What the call returns.",
+      "throws": [
+        "GraphQLError for a refusal (`FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`…)."
+      ],
+      "see": [],
+      "calls": [
+        "core.rethrowAsGraphqlError",
+        "platform.requirePlatformViewer"
+      ],
+      "calledBy": [
+        "platform.registerPlatformBillingGraphql"
+      ]
+    },
+    {
       "id": "platform.runPlatformStaffCommand",
       "name": "runPlatformStaffCommand",
       "module": "platform",
@@ -45721,6 +46066,51 @@
         "platform.revokePlatformStaff"
       ],
       "calledBy": []
+    },
+    {
+      "id": "platform.savePlatformPlanDraft",
+      "name": "savePlatformPlanDraft",
+      "module": "platform",
+      "file": "packages/core/src/modules/platform/billing.ts",
+      "line": 130,
+      "signature": "(client: DatabaseClient, userId: string, planId: string, terms: PlatformPlanTerms): Promise<PlatformBillingPlan[]>",
+      "summary": "Saves a plan's draft (130): what stores pay changes only once it is published.",
+      "params": [
+        {
+          "name": "client",
+          "description": "The database client."
+        },
+        {
+          "name": "userId",
+          "description": "Who edits (ops or finance)."
+        },
+        {
+          "name": "planId",
+          "description": "The plan."
+        },
+        {
+          "name": "terms",
+          "description": "Its new prices, trial and limits."
+        }
+      ],
+      "returns": "The plans after the change.",
+      "throws": [
+        "PlatformError `FORBIDDEN`, `VALIDATION` (the field) or `NOT_FOUND`."
+      ],
+      "see": [
+        {
+          "target": "publishPlatformPlan",
+          "reason": "publishing it."
+        }
+      ],
+      "calls": [
+        "platform.listPlatformBillingPlans",
+        "platform.recordPlatformAudit",
+        "platform.requirePlatformStaff"
+      ],
+      "calledBy": [
+        "platform.registerPlatformBillingGraphql"
+      ]
     },
     {
       "id": "platform.startPlatformReview",
@@ -52228,6 +52618,7 @@
       "calledBy": [
         "apps.registerAppConnectionsGraphql",
         "apps.registerAppsGraphql",
+        "billing.registerBillingGraphql",
         "cart.registerCartGraphql",
         "catalog.registerCatalogGraphql",
         "catalog.registerProductLocalizationGraphql",
@@ -56019,6 +56410,7 @@
     "api": [
       "app-sdk",
       "audit",
+      "billing",
       "cart",
       "config",
       "core",
@@ -56057,7 +56449,9 @@
       "identity"
     ],
     "billing": [
+      "core",
       "db",
+      "inventory",
       "permissions",
       "stores"
     ],
@@ -56091,6 +56485,7 @@
     "core": [
       "accounts",
       "apps",
+      "billing",
       "cart",
       "catalog",
       "checkout",
@@ -56238,6 +56633,7 @@
       "stores"
     ],
     "platform": [
+      "core",
       "db",
       "identity",
       "orders",

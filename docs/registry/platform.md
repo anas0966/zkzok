@@ -2,7 +2,7 @@
 
 # Module `platform`
 
-17 functions · calls into: db, identity, orders, verification
+26 functions · calls into: core, db, identity, orders, verification
 
 ### `addPlatformStaff`
 
@@ -48,7 +48,7 @@ Returns the platform schema, built once.
 createPlatformGraphqlSchema(): GraphQLSchema
 ```
 
-- **File:** `packages/core/src/modules/platform/graphql.ts:449`
+- **File:** `packages/core/src/modules/platform/graphql.ts:400`
 - **Returns:** The executable schema.
 - **Calls:** —
 - **Called by:** [`api.registerPlatformGraphqlRoute`](api.md#registerplatformgraphqlroute), [`platform.listPlatformDocumentErrors`](platform.md#listplatformdocumenterrors)
@@ -80,7 +80,7 @@ Tells whether a role may do something in the platform admin.
 isPlatformAccessAllowed(role: PlatformRole, access: PlatformAccess): boolean
 ```
 
-- **File:** `packages/core/src/modules/platform/catalog.ts:50`
+- **File:** `packages/core/src/modules/platform/catalog.ts:58`
 - **Param `role`:** The staff member's role.
 - **Param `access`:** What they want to do.
 - **Returns:** True when allowed.
@@ -101,9 +101,26 @@ listPlatformAuditEvents(client: DatabaseClient, userId: string, filter: { readon
 - **Param `filter`:** A search (target, staff, reason), an action, and the page.
 - **Returns:** The page.
 - **Throws:** PlatformError `FORBIDDEN`.
-- **Calls:** [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
+- **Calls:** [`platform.readPageOffset`](platform.md#readpageoffset), [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
 - **Called by:** —
 - **See:** `recordPlatformAudit` — writing it.
+
+### `listPlatformBillingPlans`
+
+Lists the plans with their drafts and subscribers (130), for any staff member.
+
+```ts
+listPlatformBillingPlans(client: DatabaseClient, userId: string): Promise<PlatformBillingPlan[]>
+```
+
+- **File:** `packages/core/src/modules/platform/billing.ts:100`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who reads.
+- **Returns:** The plans, cheapest first.
+- **Throws:** PlatformError `FORBIDDEN`.
+- **Calls:** [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
+- **Called by:** [`platform.publishPlatformPlan`](platform.md#publishplatformplan), [`platform.registerPlatformBillingGraphql`](platform.md#registerplatformbillinggraphql), [`platform.savePlatformPlanDraft`](platform.md#saveplatformplandraft)
+- **See:** `savePlatformPlanDraft` — editing one.
 
 ### `listPlatformDocumentErrors`
 
@@ -113,12 +130,29 @@ Checks a document against the platform schema: what the platform admin sends mus
 listPlatformDocumentErrors(source: string): string[]
 ```
 
-- **File:** `packages/core/src/modules/platform/graphql.ts:462`
+- **File:** `packages/core/src/modules/platform/graphql.ts:413`
 - **Param `source`:** The document.
 - **Returns:** The problems, none when valid.
 - **Calls:** [`platform.createPlatformGraphqlSchema`](platform.md#createplatformgraphqlschema)
 - **Called by:** —
 - **See:** `createPlatformGraphqlSchema` — the schema.
+
+### `listPlatformDunning`
+
+Lists the stores whose payment failed (131), oldest failure first, for any staff member.
+
+```ts
+listPlatformDunning(client: DatabaseClient, userId: string, page: number): Promise<PlatformPage<PlatformDunningRow>>
+```
+
+- **File:** `packages/core/src/modules/platform/billing.ts:201`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who reads.
+- **Param `page`:** The page, from 1.
+- **Returns:** The page.
+- **Throws:** PlatformError `FORBIDDEN`.
+- **Calls:** [`platform.readPageOffset`](platform.md#readpageoffset), [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
+- **Called by:** [`platform.registerPlatformBillingGraphql`](platform.md#registerplatformbillinggraphql)
 
 ### `listPlatformMerchants`
 
@@ -134,7 +168,7 @@ listPlatformMerchants(client: DatabaseClient, userId: string, filter: { readonly
 - **Param `filter`:** A search (name or owner email), the tab, and the page.
 - **Returns:** The page.
 - **Throws:** PlatformError `FORBIDDEN`.
-- **Calls:** [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
+- **Calls:** [`platform.readPageOffset`](platform.md#readpageoffset), [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
 - **Called by:** —
 - **See:** `findPlatformMerchant` — one merchant.
 
@@ -177,6 +211,54 @@ openPlatformDocument(deps: Pick<PlatformReviewDependencies, 'database' | 'storag
 - **Called by:** —
 - **See:** `createVerificationDocumentLink` — signing the link.
 
+### `publishPlatformPlan`
+
+Publishes a plan's draft (130): new subscriptions and renewals past their 12-month price lock pay it; current subscribers keep their price until then.
+
+```ts
+publishPlatformPlan(client: DatabaseClient, userId: string, planId: string): Promise<PlatformBillingPlan[]>
+```
+
+- **File:** `packages/core/src/modules/platform/billing.ts:172`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who publishes (ops or finance).
+- **Param `planId`:** The plan.
+- **Returns:** The plans after the change.
+- **Throws:** PlatformError `FORBIDDEN`, or `INVALID_STATE` without a draft.
+- **Calls:** [`platform.listPlatformBillingPlans`](platform.md#listplatformbillingplans), [`platform.recordPlatformAudit`](platform.md#recordplatformaudit), [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
+- **Called by:** [`platform.registerPlatformBillingGraphql`](platform.md#registerplatformbillinggraphql)
+- **See:** `savePlatformPlanDraft` — the draft.
+
+### `readPageOffset`
+
+Turns a page number into the rows to skip.
+
+```ts
+readPageOffset(page: number): number
+```
+
+- **File:** `packages/core/src/modules/platform/service.ts:136`
+- **Param `page`:** The page, from 1.
+- **Returns:** The offset.
+- **Calls:** —
+- **Called by:** [`platform.listPlatformAuditEvents`](platform.md#listplatformauditevents), [`platform.listPlatformDunning`](platform.md#listplatformdunning), [`platform.listPlatformMerchants`](platform.md#listplatformmerchants)
+
+### `readPlatformBillingSummary`
+
+Reads the subscriptions' totals (131): how many in each status, and the monthly revenue of the paying ones (a yearly price counts as a twelfth).
+
+```ts
+readPlatformBillingSummary(client: DatabaseClient, userId: string): Promise<PlatformBillingSummary>
+```
+
+- **File:** `packages/core/src/modules/platform/billing.ts:248`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who reads.
+- **Returns:** The totals.
+- **Throws:** PlatformError `FORBIDDEN`.
+- **Calls:** [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
+- **Called by:** [`platform.registerPlatformBillingGraphql`](platform.md#registerplatformbillinggraphql)
+
 ### `readPlatformStoreReview`
 
 Reads a store's verification for review (127b): the business, the owners, the documents, the bank account masked, and the month's orders against the limit.
@@ -208,8 +290,22 @@ recordPlatformAudit(client: DatabaseClient, entry: PlatformAuditEntry): Promise<
 - **Param `entry`:** The action.
 - **Returns:** Resolves once written.
 - **Calls:** —
-- **Called by:** [`platform.addPlatformStaff`](platform.md#addplatformstaff), [`platform.revokePlatformStaff`](platform.md#revokeplatformstaff)
+- **Called by:** [`platform.addPlatformStaff`](platform.md#addplatformstaff), [`platform.publishPlatformPlan`](platform.md#publishplatformplan), [`platform.revokePlatformStaff`](platform.md#revokeplatformstaff), [`platform.savePlatformPlanDraft`](platform.md#saveplatformplandraft)
 - **See:** `listPlatformAuditEvents` — reading the log (138).
+
+### `registerPlatformBillingGraphql`
+
+Adds the billing types, queries and mutations to the platform schema.
+
+```ts
+registerPlatformBillingGraphql(builder: PlatformBuilder): void
+```
+
+- **File:** `packages/core/src/modules/platform/billing-graphql.ts:31`
+- **Param `builder`:** The platform's builder, after its root types.
+- **Calls:** [`platform.listPlatformBillingPlans`](platform.md#listplatformbillingplans), [`platform.listPlatformDunning`](platform.md#listplatformdunning), [`platform.publishPlatformPlan`](platform.md#publishplatformplan), [`platform.readPlatformBillingSummary`](platform.md#readplatformbillingsummary), [`platform.runPlatformCall`](platform.md#runplatformcall), [`platform.savePlatformPlanDraft`](platform.md#saveplatformplandraft)
+- **Called by:** —
+- **See:** `createPlatformGraphqlSchema` — its caller.
 
 ### `rejectPlatformVerification`
 
@@ -245,8 +341,23 @@ requirePlatformStaff(client: DatabaseClient, userId: string, access: PlatformAcc
 - **Returns:** The staff member.
 - **Throws:** PlatformError `FORBIDDEN`.
 - **Calls:** [`platform.isPlatformAccessAllowed`](platform.md#isplatformaccessallowed)
-- **Called by:** [`platform.findPlatformMerchant`](platform.md#findplatformmerchant), [`platform.listPlatformAuditEvents`](platform.md#listplatformauditevents), [`platform.listPlatformMerchants`](platform.md#listplatformmerchants), [`platform.readPlatformStoreReview`](platform.md#readplatformstorereview)
+- **Called by:** [`platform.findPlatformMerchant`](platform.md#findplatformmerchant), [`platform.listPlatformAuditEvents`](platform.md#listplatformauditevents), [`platform.listPlatformBillingPlans`](platform.md#listplatformbillingplans), [`platform.listPlatformDunning`](platform.md#listplatformdunning), [`platform.listPlatformMerchants`](platform.md#listplatformmerchants), [`platform.publishPlatformPlan`](platform.md#publishplatformplan), [`platform.readPlatformBillingSummary`](platform.md#readplatformbillingsummary), [`platform.readPlatformStoreReview`](platform.md#readplatformstorereview), [`platform.savePlatformPlanDraft`](platform.md#saveplatformplandraft)
 - **See:** `isPlatformAccessAllowed` — the roles' rights.
+
+### `requirePlatformViewer`
+
+Narrows a context to a signed-in one behind the `staff` scope.
+
+```ts
+requirePlatformViewer(context: PlatformGraphqlContext): SignedInPlatformContext
+```
+
+- **File:** `packages/core/src/modules/platform/graphql-shared.ts:34`
+- **Param `context`:** The request context.
+- **Returns:** The same context, with a viewer.
+- **Throws:** GraphQLError `UNAUTHENTICATED`.
+- **Calls:** —
+- **Called by:** [`platform.runPlatformCall`](platform.md#runplatformcall)
 
 ### `revokePlatformStaff`
 
@@ -265,6 +376,22 @@ revokePlatformStaff(ownerClient: DatabaseClient, email: string): Promise<void>
 - **Called by:** [`platform.runPlatformStaffCommand`](platform.md#runplatformstaffcommand)
 - **See:** `addPlatformStaff` — adding them.
 
+### `runPlatformCall`
+
+Runs a service call for the signed-in staff member, its refusals as GraphQL errors.
+
+```ts
+runPlatformCall(context: PlatformGraphqlContext, call: (userId: string, context: SignedInPlatformContext) => Promise<T>): Promise<T>
+```
+
+- **File:** `packages/core/src/modules/platform/graphql-shared.ts:51`
+- **Param `context`:** The request context.
+- **Param `call`:** The service call, given the viewer's id.
+- **Returns:** What the call returns.
+- **Throws:** GraphQLError for a refusal (`FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`…).
+- **Calls:** [`core.rethrowAsGraphqlError`](core.md#rethrowasgraphqlerror), [`platform.requirePlatformViewer`](platform.md#requireplatformviewer)
+- **Called by:** [`platform.registerPlatformBillingGraphql`](platform.md#registerplatformbillinggraphql)
+
 ### `runPlatformStaffCommand`
 
 Runs the command.
@@ -281,6 +408,25 @@ runPlatformStaffCommand(args: readonly string[]): Promise<string>
 - **Called by:** —
 - **See:** `addPlatformStaff` — adding.
 - **See:** `revokePlatformStaff` — suspending.
+
+### `savePlatformPlanDraft`
+
+Saves a plan's draft (130): what stores pay changes only once it is published.
+
+```ts
+savePlatformPlanDraft(client: DatabaseClient, userId: string, planId: string, terms: PlatformPlanTerms): Promise<PlatformBillingPlan[]>
+```
+
+- **File:** `packages/core/src/modules/platform/billing.ts:130`
+- **Param `client`:** The database client.
+- **Param `userId`:** Who edits (ops or finance).
+- **Param `planId`:** The plan.
+- **Param `terms`:** Its new prices, trial and limits.
+- **Returns:** The plans after the change.
+- **Throws:** PlatformError `FORBIDDEN`, `VALIDATION` (the field) or `NOT_FOUND`.
+- **Calls:** [`platform.listPlatformBillingPlans`](platform.md#listplatformbillingplans), [`platform.recordPlatformAudit`](platform.md#recordplatformaudit), [`platform.requirePlatformStaff`](platform.md#requireplatformstaff)
+- **Called by:** [`platform.registerPlatformBillingGraphql`](platform.md#registerplatformbillinggraphql)
+- **See:** `publishPlatformPlan` — publishing it.
 
 ### `startPlatformReview`
 

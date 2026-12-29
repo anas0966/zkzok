@@ -12,7 +12,7 @@ The audit log's screen.
 AuditPage(): React.JSX.Element
 ```
 
-- **File:** `apps/platform-admin/src/audit-page.tsx:66`
+- **File:** `apps/platform-admin/src/audit-page.tsx:68`
 - **Returns:** The screen.
 - **Calls:** [`i18n.useI18n`](i18n.md#usei18n), [`platform-admin.convertAuditActionToEnum`](platform-admin.md#convertauditactiontoenum), [`platform-admin.requestPlatformGraphql`](platform-admin.md#requestplatformgraphql), [`ui.readInitials`](ui.md#readinitials)
 - **Called by:** —
@@ -52,7 +52,7 @@ Turns a recorded action into the filter's GraphQL enum value (`.` becomes `_`).
 convertAuditActionToEnum(action: string): string
 ```
 
-- **File:** `apps/platform-admin/src/audit-page.tsx:57`
+- **File:** `apps/platform-admin/src/audit-page.tsx:59`
 - **Param `action`:** The action, e.g. `verification.approved`.
 - **Returns:** The enum value, e.g. `verification_approved`.
 - **Calls:** —

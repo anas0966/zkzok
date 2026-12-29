@@ -42,7 +42,7 @@ export interface PlatformStaffMember {
 export interface PlatformAuditEntry {
   readonly staffUserId: string | null;
   readonly action: PlatformAction;
-  readonly targetType: 'store' | 'account' | 'staff';
+  readonly targetType: 'store' | 'account' | 'staff' | 'plan';
   readonly targetId: string;
   readonly targetLabel: string;
   readonly reason?: string | null | undefined;
@@ -133,7 +133,7 @@ export type PlatformDocumentDecision =
  * @param page - The page, from 1.
  * @returns The offset.
  */
-function readPageOffset(page: number): number {
+export function readPageOffset(page: number): number {
   return (Math.max(1, Math.floor(page)) - 1) * PLATFORM_PAGE_SIZE;
 }
 

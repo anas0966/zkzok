@@ -1006,6 +1006,18 @@ const OUTSIDER_CALLS: Record<string, () => string> = {
   importRedirects: () =>
     `mutation { importRedirects(storeId: "${a.storeId}", rows: [{ from: "/x", to: "/" }]) { created } }`,
   searchSynonyms: () => `{ searchSynonyms(storeId: "${a.storeId}") { id } }`,
+  // A store's billing (P5-12): its subscription, a plan change's preview, and its changes.
+  storeBilling: () => `{ storeBilling(storeId: "${a.storeId}") { subscription { status } } }`,
+  planChangePreview: () =>
+    `{ planChangePreview(storeId: "${a.storeId}", planId: basic, period: monthly) { dueTodayCents } }`,
+  startBillingCardSetup: () => `mutation { startBillingCardSetup(storeId: "${a.storeId}") }`,
+  saveBillingCard: () =>
+    `mutation { saveBillingCard(storeId: "${a.storeId}", setupRef: "x") { card { last4 } } }`,
+  retryStorePayment: () => `mutation { retryStorePayment(storeId: "${a.storeId}") { status } }`,
+  updateStorePlan: () =>
+    `mutation { updateStorePlan(storeId: "${a.storeId}", planId: basic, period: monthly) { status } }`,
+  scheduleSubscriptionEnd: () =>
+    `mutation { scheduleSubscriptionEnd(storeId: "${a.storeId}", choice: cancel) { status } }`,
   createSearchSynonyms: () =>
     `mutation { createSearchSynonyms(storeId: "${a.storeId}", words: ["a", "b"]) { id } }`,
   updateSearchSynonyms: () =>

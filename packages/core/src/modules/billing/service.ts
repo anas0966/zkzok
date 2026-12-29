@@ -6,7 +6,7 @@
  * @module billing
  */
 import { runInTenantContext, type DatabaseClient, type TenantTransaction } from '@zkzok/db';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { resolveStoreAreaScope, type RequiredAccess } from '../permissions/index.ts';
 import {
   ensureStoreSubscription,
@@ -18,8 +18,10 @@ import {
   type StoreSubscription,
 } from './engine.ts';
 import type { BillingGateway, GatewayCharge } from './gateway.ts';
-import { BillingError, type BillingPlan } from './rules.ts';
-import { billingInvoices, billingPaymentMethods } from './schema.ts';
+import { BillingError, SUBSCRIBABLE_PLAN_IDS, type BillingPlan, type PlanUsage } from './rules.ts';
+import { billingCharges, billingInvoices, billingPaymentMethods, billingPlans } from './schema.ts';
+import { countStoreLocations } from '../inventory/index.ts';
+import { countStoreStaff } from '../permissions/index.ts';
 
 /** A saved card as the screens show it. */
 export interface BillingCard {
@@ -40,6 +42,13 @@ export interface StoreBilling {
   readonly openInvoice: BillingInvoice | null;
   /** The store's invoices, newest first (the last 24). */
   readonly invoices: readonly BillingInvoice[];
+  /** What the store uses of its plan's limits (screen 39's "6 of 15"). */
+  readonly usage: PlanUsage;
+  /** The open invoice's last refusal: why, and where the bank asks to confirm (3D Secure). */
+  readonly lastDecline: {
+    readonly declineCode: string | null;
+    readonly actionUrl: string | null;
+  } | null;
 }
 
 /** The columns of a card the screens read. */
@@ -124,7 +133,7 @@ export async function readStoreBilling(
     storeId,
     'view',
     async (tx, subscription) => {
-      const [plan, card, openInvoice, invoices] = await Promise.all([
+      const [plan, card, openInvoice, invoices, staffSeats, locations] = await Promise.all([
         readBillingPlan(tx, subscription.planId),
         readDefaultCard(tx, subscription.accountId),
         findOpenInvoice(tx, storeId),
@@ -134,8 +143,29 @@ export async function readStoreBilling(
           .where(eq(billingInvoices.storeId, storeId))
           .orderBy(desc(billingInvoices.createdAt))
           .limit(24),
+        countStoreStaff(tx, storeId),
+        countStoreLocations(tx, storeId),
       ]);
-      return { subscription, plan, card, openInvoice, invoices };
+      const [lastCharge] = openInvoice
+        ? await tx
+            .select({
+              declineCode: billingCharges.declineCode,
+              actionUrl: billingCharges.actionUrl,
+            })
+            .from(billingCharges)
+            .where(eq(billingCharges.invoiceId, openInvoice.id))
+            .orderBy(desc(billingCharges.attempt))
+            .limit(1)
+        : [];
+      return {
+        subscription,
+        plan,
+        card,
+        openInvoice,
+        invoices,
+        usage: { staffSeats, locations },
+        lastDecline: lastCharge ?? null,
+      };
     },
     now,
   );
@@ -286,4 +316,25 @@ export async function retryStorePayment(
     },
     now,
   );
+}
+
+/**
+ * Lists the plans a store may subscribe to, as published (screens 05 and 92).
+ *
+ * @param client - The database client (plans are public).
+ * @returns The plans, cheapest first.
+ */
+export async function listBillingPlans(client: DatabaseClient): Promise<BillingPlan[]> {
+  const rows = await client.db
+    .select({
+      id: billingPlans.id,
+      monthlyCents: billingPlans.monthlyCents,
+      yearlyCents: billingPlans.yearlyCents,
+      trialDays: billingPlans.trialDays,
+      staffSeats: billingPlans.staffSeats,
+      locations: billingPlans.locations,
+    })
+    .from(billingPlans)
+    .orderBy(asc(billingPlans.monthlyCents));
+  return rows.filter((plan) => (SUBSCRIBABLE_PLAN_IDS as readonly string[]).includes(plan.id));
 }

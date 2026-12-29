@@ -6,14 +6,19 @@
  */
 import SchemaBuilder from '@pothos/core';
 import ScopeAuthPlugin from '@pothos/plugin-scope-auth';
-import type { DatabaseClient } from '@zkzok/db';
 import { GraphQLError, parse, validate, type GraphQLSchema } from 'graphql';
-import type { FieldCipher } from '../../field-cipher.ts';
-import { UNAUTHENTICATED_ERROR_CODE, rethrowAsGraphqlError } from '../../graphql/builder.ts';
-import type { SignedInUser } from '../identity/index.ts';
-import type { MediaStorage } from '../media/index.ts';
+import { UNAUTHENTICATED_ERROR_CODE } from '../../graphql/builder.ts';
 import { DOCUMENT_KINDS } from '../verification/index.ts';
+import { registerPlatformBillingGraphql } from './billing-graphql.ts';
 import { MERCHANT_TABS, PLATFORM_ACTIONS, PLATFORM_PAGE_SIZE } from './catalog.ts';
+import {
+  runPlatformCall,
+  type PlatformBuilder,
+  type PlatformSchemaTypes,
+  type SignedInPlatformContext,
+} from './graphql-shared.ts';
+
+export type { PlatformGraphqlContext } from './graphql-shared.ts';
 import {
   approvePlatformVerification,
   markPlatformDocument,
@@ -32,56 +37,6 @@ import {
   type PlatformStoreReview,
 } from './service.ts';
 
-/** What every platform resolver can reach for one request. */
-export interface PlatformGraphqlContext {
-  /** Who is signed in with a passkey, or `null` (any other session counts as none). */
-  readonly viewer: SignedInUser | null;
-  /** Database client (app role). */
-  readonly database: DatabaseClient;
-  /** Opens sealed fields; the review shows the IBAN masked only. */
-  readonly cipher: FieldCipher;
-  /** Where the verification documents are kept. */
-  readonly storage: MediaStorage;
-}
-
-type SignedInPlatformContext = PlatformGraphqlContext & { readonly viewer: SignedInUser };
-
-/**
- * Narrows a context to a signed-in one behind the `staff` scope.
- *
- * @param context - The request context.
- * @returns The same context, with a viewer.
- * @throws GraphQLError `UNAUTHENTICATED`.
- */
-function requirePlatformViewer(context: PlatformGraphqlContext): SignedInPlatformContext {
-  if (!context.viewer) {
-    throw new GraphQLError('Sign in with a passkey to continue.', {
-      extensions: { code: UNAUTHENTICATED_ERROR_CODE },
-    });
-  }
-  return context as SignedInPlatformContext;
-}
-
-/**
- * Runs a service call for the signed-in staff member, its refusals as GraphQL errors.
- *
- * @param context - The request context.
- * @param call - The service call, given the viewer's id.
- * @returns What the call returns.
- * @throws GraphQLError for a refusal (`FORBIDDEN`, `NOT_FOUND`, `INVALID_STATE`…).
- */
-async function runPlatformCall<T>(
-  context: PlatformGraphqlContext,
-  call: (userId: string, context: SignedInPlatformContext) => Promise<T>,
-): Promise<T> {
-  const signedIn = requirePlatformViewer(context);
-  try {
-    return await call(signedIn.viewer.userId, signedIn);
-  } catch (error) {
-    return rethrowAsGraphqlError(error);
-  }
-}
-
 /**
  * Builds the platform schema: a new builder each call, so the schema stays apart from the
  * merchants' shared builder.
@@ -90,12 +45,7 @@ async function runPlatformCall<T>(
  * @see createGraphqlSchema - the merchants' schema.
  */
 function buildPlatformSchema(): GraphQLSchema {
-  const builder = new SchemaBuilder<{
-    Context: PlatformGraphqlContext;
-    AuthScopes: { staff: boolean };
-    DefaultFieldNullability: false;
-    Scalars: { DateTime: { Input: Date; Output: Date } };
-  }>({
+  const builder: PlatformBuilder = new SchemaBuilder<PlatformSchemaTypes>({
     plugins: [ScopeAuthPlugin],
     defaultFieldNullability: false,
     scopeAuth: {
@@ -435,6 +385,7 @@ function buildPlatformSchema(): GraphQLSchema {
       }),
     }),
   });
+  registerPlatformBillingGraphql(builder);
   return builder.toSchema();
 }
 

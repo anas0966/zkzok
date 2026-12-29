@@ -10,11 +10,17 @@ export const PLATFORM_ROLES = ['ops', 'risk', 'finance'] as const;
 /** A platform staff role. */
 export type PlatformRole = (typeof PLATFORM_ROLES)[number];
 
-/** What a staff member does: read the platform admin, or decide on verifications. */
-export type PlatformAccess = 'read' | 'review';
+/**
+ * What a staff member does: read the platform admin, decide on verifications, or change the
+ * plans' prices and limits (P5-12).
+ */
+export type PlatformAccess = 'read' | 'review' | 'pricing';
 
-/** The roles that decide on business verifications; finance only reads. */
+/** The roles that decide on business verifications; finance only reads them. */
 export const REVIEWING_ROLES: readonly PlatformRole[] = ['ops', 'risk'];
+
+/** The roles that change the plans (130); risk only reads them. */
+export const PRICING_ROLES: readonly PlatformRole[] = ['ops', 'finance'];
 
 /** The actions of the platform's audit log. */
 export const PLATFORM_ACTIONS = [
@@ -26,6 +32,8 @@ export const PLATFORM_ACTIONS = [
   'verification.rejected',
   'staff.added',
   'staff.suspended',
+  'billing.planDraftSaved',
+  'billing.planPublished',
 ] as const;
 
 /** An action of the platform's audit log. */
@@ -48,5 +56,6 @@ export const PLATFORM_PAGE_SIZE = 25;
  * @returns True when allowed.
  */
 export function isPlatformAccessAllowed(role: PlatformRole, access: PlatformAccess): boolean {
-  return access === 'read' || REVIEWING_ROLES.includes(role);
+  if (access === 'read') return true;
+  return (access === 'review' ? REVIEWING_ROLES : PRICING_ROLES).includes(role);
 }

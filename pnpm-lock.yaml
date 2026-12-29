@@ -572,8 +572,8 @@ importers:
         specifier: 0.64.2
         version: 0.64.2
       nodemailer:
-        specifier: 11.3.0
-        version: 11.3.0
+        specifier: 11.4.0
+        version: 11.4.0
       read-excel-file:
         specifier: 9.3.32
         version: 9.3.32
@@ -5297,8 +5297,8 @@ packages:
     resolution: {integrity: sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg==}
     engines: {node: '>=18'}
 
-  nodemailer@11.3.0:
-    resolution: {integrity: sha512-00pNn/8K3BI7rff7NzXkxNfzZ5c9mjqgsgQ0nzRzTE9IvrZgTwxWwrB8SRTdKnsH+vtmcQIRo2e9f+xlx088jA==}
+  nodemailer@11.4.0:
+    resolution: {integrity: sha512-QBKGdTjfrPZQaqVYiq8fORsH4/kDb3gSoYtARkD0RPTP51OXm1eZdWW1lBapbTpHWq5vQrrL7vj60O3fYZzUSw==}
     engines: {node: '>=20.0.0'}
 
   object-deep-merge@2.0.1:
@@ -10563,7 +10563,7 @@ snapshots:
 
   node-releases@2.0.67: {}
 
-  nodemailer@11.3.0: {}
+  nodemailer@11.4.0: {}
 
   object-deep-merge@2.0.1: {}
 

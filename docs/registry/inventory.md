@@ -206,7 +206,7 @@ countStoreLocations(tx: TenantTransaction, storeId: string): Promise<number>
 - **Param `storeId`:** The store.
 - **Returns:** How many.
 - **Calls:** —
-- **Called by:** —
+- **Called by:** [`billing.readStoreBilling`](billing.md#readstorebilling)
 
 ### `createLocation`
 

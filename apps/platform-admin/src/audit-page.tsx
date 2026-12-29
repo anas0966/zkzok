@@ -43,6 +43,8 @@ export const PLATFORM_AUDIT_ACTIONS = [
   'verification.rejected',
   'staff.added',
   'staff.suspended',
+  'billing.planDraftSaved',
+  'billing.planPublished',
 ] as const;
 
 /** The filter's value for every action. */

@@ -161,6 +161,8 @@
   "platform.audit.action.verification.rejected": "رفض توثيقًا",
   "platform.audit.action.staff.added": "أضاف موظفًا للمنصة",
   "platform.audit.action.staff.suspended": "أوقف موظفًا في المنصة",
+  "platform.audit.action.billing.planDraftSaved": "حفظ مسودة خطة",
+  "platform.audit.action.billing.planPublished": "نشر خطة",
   "platform.nav.switchLanguage": "English",
   "platform.common.close": "إغلاق",
   "platform.plan.basic": "الأساسية",

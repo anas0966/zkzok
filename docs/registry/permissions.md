@@ -90,7 +90,7 @@ countStoreStaff(tx: TenantTransaction, storeId: string): Promise<number>
 - **Param `storeId`:** The store.
 - **Returns:** How many hold a role there.
 - **Calls:** —
-- **Called by:** [`permissions.replaceMemberStoreRoles`](permissions.md#replacememberstoreroles), [`team.inviteTeamMember`](team.md#inviteteammember)
+- **Called by:** [`billing.readStoreBilling`](billing.md#readstorebilling), [`permissions.replaceMemberStoreRoles`](permissions.md#replacememberstoreroles), [`team.inviteTeamMember`](team.md#inviteteammember)
 
 ### `createAccessEvaluator`
 

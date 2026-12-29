@@ -46,6 +46,8 @@ export interface GraphqlRouteDependencies {
   readonly messagingApps: GraphqlContext['messagingApps'];
   /** The product search engine (P5-11); without it the database searches. */
   readonly productSearch?: GraphqlContext['productSearch'];
+  /** Subscriptions' gateway and notices (P5-12); without it, cards are not saved or charged. */
+  readonly billing?: GraphqlContext['billing'];
   /** Origins allowed to call (the admin). */
   readonly trustedOrigins: readonly string[];
   /** The shared rate-limit counter. */
@@ -132,6 +134,7 @@ export function registerGraphqlRoute(
     shippingApps,
     messagingApps,
     productSearch,
+    billing,
     trustedOrigins,
     consumeRateLimit,
     mailer,
@@ -170,6 +173,7 @@ export function registerGraphqlRoute(
         shippingApps,
         messagingApps,
         ...(productSearch ? { productSearch } : {}),
+        ...(billing ? { billing } : {}),
         mailer,
         appUrl,
         media,

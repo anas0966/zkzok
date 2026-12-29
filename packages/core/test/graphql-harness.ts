@@ -36,12 +36,14 @@ export const TEST_WHATSAPP_SETUP = createWhatsappSetup(
  * @param userId - The person.
  * @param source - The operation.
  * @param variableValues - Its variables.
+ * @param change - What the request's context changes (e.g. a billing gateway).
  * @returns The result.
  */
 export function runAs(
   userId: string,
   source: string,
   variableValues: Record<string, unknown> = {},
+  change: Partial<GraphqlContext> = {},
 ): Promise<ExecutionResult> {
   const context: GraphqlContext = {
     viewer: { userId, name: 'Rania Odeh', email: `${userId}@catalog.test`, locale: 'en' },
@@ -63,6 +65,7 @@ export function runAs(
       }),
     },
     messagingApps: { whatsapp: TEST_WHATSAPP_SETUP },
+    ...change,
   };
   return graphql({ schema, source, contextValue: context, variableValues });
 }

@@ -3,6 +3,7 @@
  * `signedIn` scope, and the shared scalars. Modules add their types to this builder.
  * @module graphql
  */
+import type { BillingGateway, BillingNotifier } from '../billing-gateway.ts';
 import type { FieldCipher } from '../field-cipher.ts';
 import type { DomainServices } from '../modules/domains/checks.ts';
 import type { PaymentAppRegistry } from '../modules/payments/catalog.ts';
@@ -124,6 +125,11 @@ export interface GraphqlContext {
   readonly media: { readonly storage: MediaStorage; readonly urls: MediaUrlBuilder };
   /** The product search engine (P5-11, ADR-0034); without it the database searches. */
   readonly productSearch?: ProductSearch;
+  /**
+   * Subscriptions' gateway and where their notices go (P5-12, ADR-0035); without it, cards
+   * cannot be saved or charged from the admin.
+   */
+  readonly billing?: { readonly gateway: BillingGateway; readonly notify: BillingNotifier };
   /** Starts and cancels background workflows (Temporal, P2-09). */
   readonly jobs: JobStarter;
   /** Checks business owners' identity (P5-03): the provider, or its local simulator. */

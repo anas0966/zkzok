@@ -10,7 +10,9 @@
 import type { TenantTransaction } from '@zkzok/db';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import { readStoreBillingFacts, recordStoreLock, type StoreLockReason } from '../stores/index.ts';
-import type { BillingGateway, GatewayCharge } from './gateway.ts';
+import type { BillingGateway, BillingNotifier, GatewayCharge } from '../../billing-gateway.ts';
+
+export type { BillingNotice, BillingNotifier } from '../../billing-gateway.ts';
 import {
   addCalendarMonths,
   calculatePeriodEnd,
@@ -37,17 +39,6 @@ export type StoreSubscription = typeof storeSubscriptions.$inferSelect;
 
 /** An invoice as the engine reads it. */
 export type BillingInvoice = typeof billingInvoices.$inferSelect;
-
-/** What the engine tells the owner about (email and WhatsApp, P5-12 part 2). */
-export interface BillingNotice {
-  readonly kind: 'paid' | 'failed' | 'retryFailed' | 'locked' | 'trialEnded';
-  readonly accountId: string;
-  readonly storeId: string;
-  readonly invoiceId: string | null;
-}
-
-/** Where the engine sends what it tells the owner. */
-export type BillingNotifier = (notice: BillingNotice) => Promise<void>;
 
 /** The plan the pause asks for (screen 92: "Pause for $9/mo"). */
 const PAUSE_PLAN: BillingPlanId = 'pause';

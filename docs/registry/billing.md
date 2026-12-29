@@ -2,7 +2,7 @@
 
 # Module `billing`
 
-25 functions · calls into: db, permissions, stores
+27 functions · calls into: core, db, inventory, permissions, stores
 
 ### `addCalendarMonths`
 
@@ -62,7 +62,7 @@ Issues an invoice for a store's period: its plan line, and any other lines given
 createInvoice(tx: TenantTransaction, subscription: StoreSubscription, period: { readonly start: Date; readonly end: Date }, lines: readonly { readonly kind: 'plan' | 'app' | 'proration' | 'credit'; readonly details: Record<string, string>; readonly amountCents: number; }[], now: Date): Promise<BillingInvoice>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:175`
+- **File:** `packages/core/src/modules/billing/engine.ts:166`
 - **Param `tx`:** The account's transaction.
 - **Param `subscription`:** The subscription.
 - **Param `period`:** The period billed.
@@ -91,13 +91,13 @@ createSimulatedBillingGateway(options: { readonly secret: string; readonly pageU
 }
 ```
 
-- **File:** `packages/core/src/modules/billing/gateway.ts:117`
+- **File:** `packages/core/src/modules/billing/gateway.ts:58`
 - **Param `options`:** The server's secret and the simulator page's address.
 - **Param `options.secret`:** The server's secret (`AUTH_SECRET`).
 - **Param `options.pageUrl`:** The page where a test card is chosen.
 - **Returns:** The gateway, and how the page signs the card chosen.
 - **Calls:** —
-- **Called by:** [`worker.startJobWorker`](worker.md#startjobworker)
+- **Called by:** [`api.startApiServer`](api.md#startapiserver), [`worker.startJobWorker`](worker.md#startjobworker)
 
 ### `ensureStoreSubscription`
 
@@ -107,7 +107,7 @@ Starts a store's subscription when its setup is done: its trial, on the plan cho
 ensureStoreSubscription(tx: TenantTransaction, storeId: string, now: Date): Promise<StoreSubscription | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:92`
+- **File:** `packages/core/src/modules/billing/engine.ts:83`
 - **Param `tx`:** The account's transaction.
 - **Param `storeId`:** The store.
 - **Param `now`:** The current time.
@@ -140,7 +140,7 @@ Reads a subscription's oldest open invoice.
 findOpenInvoice(tx: TenantTransaction, storeId: string): Promise<BillingInvoice | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:433`
+- **File:** `packages/core/src/modules/billing/engine.ts:424`
 - **Param `tx`:** The account's transaction.
 - **Param `storeId`:** The store.
 - **Returns:** The invoice, or null.
@@ -161,6 +161,20 @@ formatInvoiceNumber(year: number, sequence: number): string
 - **Returns:** The number.
 - **Calls:** —
 - **Called by:** [`billing.createInvoice`](billing.md#createinvoice)
+
+### `listBillingPlans`
+
+Lists the plans a store may subscribe to, as published (screens 05 and 92).
+
+```ts
+listBillingPlans(client: DatabaseClient): Promise<BillingPlan[]>
+```
+
+- **File:** `packages/core/src/modules/billing/service.ts:327`
+- **Param `client`:** The database client (plans are public).
+- **Returns:** The plans, cheapest first.
+- **Calls:** —
+- **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
 
 ### `listPlanExcess`
 
@@ -185,7 +199,7 @@ Reads a plan as it is published.
 readBillingPlan(tx: TenantTransaction, planId: BillingPlanId): Promise<BillingPlan>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:63`
+- **File:** `packages/core/src/modules/billing/engine.ts:54`
 - **Param `tx`:** Any transaction (plans are public).
 - **Param `planId`:** The plan.
 - **Returns:** The plan.
@@ -210,7 +224,7 @@ readPlanChangePreview(client: DatabaseClient, userId: string, storeId: string, i
 - **Returns:** The preview.
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`.
 - **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope)
-- **Called by:** —
+- **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
 
 ### `readPlanPrice`
 
@@ -235,15 +249,28 @@ Reads a store's billing (screen 39), starting its subscription on first read.
 readStoreBilling(client: DatabaseClient, userId: string, storeId: string, now: Date = new Date()): Promise<StoreBilling>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:115`
+- **File:** `packages/core/src/modules/billing/service.ts:124`
 - **Param `client`:** The database client.
 - **Param `userId`:** Who reads (needs settings: view).
 - **Param `storeId`:** The store.
 - **Param `now`:** The current time.
 - **Returns:** The subscription, plan, card, open invoice and invoices.
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`.
-- **Calls:** [`billing.findOpenInvoice`](billing.md#findopeninvoice), [`billing.readBillingPlan`](billing.md#readbillingplan), [`billing.runInBillingScope`](billing.md#runinbillingscope)
-- **Called by:** —
+- **Calls:** [`billing.findOpenInvoice`](billing.md#findopeninvoice), [`billing.readBillingPlan`](billing.md#readbillingplan), [`billing.runInBillingScope`](billing.md#runinbillingscope), [`inventory.countStoreLocations`](inventory.md#countstorelocations), [`permissions.countStoreStaff`](permissions.md#countstorestaff)
+- **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
+
+### `registerBillingGraphql`
+
+Adds the billing queries and mutations to the schema.
+
+```ts
+registerBillingGraphql(): void
+```
+
+- **File:** `packages/core/src/modules/billing/graphql.ts:244`
+- **Calls:** [`billing.listBillingPlans`](billing.md#listbillingplans), [`billing.readPlanChangePreview`](billing.md#readplanchangepreview), [`billing.readStoreBilling`](billing.md#readstorebilling), [`billing.retryStorePayment`](billing.md#retrystorepayment), [`billing.saveCardFromSetup`](billing.md#savecardfromsetup), [`billing.scheduleSubscriptionEnd`](billing.md#schedulesubscriptionend), [`billing.startCardSetup`](billing.md#startcardsetup), [`billing.updateStorePlan`](billing.md#updatestoreplan), [`core.requireStoreArea`](core.md#requirestorearea), [`core.requireViewer`](core.md#requireviewer), [`stores.runStoreAudited`](stores.md#runstoreaudited)
+- **Called by:** [`core.createGraphqlSchema`](core.md#creategraphqlschema)
+- **See:** `createGraphqlSchema` — its caller.
 
 ### `retryStorePayment`
 
@@ -253,7 +280,7 @@ Pays what a closed or past-due store owes, now, with the account's card ("Retry"
 retryStorePayment(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, notify: BillingNotifier, now: Date = new Date()): Promise<GatewayCharge>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:266`
+- **File:** `packages/core/src/modules/billing/service.ts:296`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway.
 - **Param `userId`:** Who pays (needs settings: edit).
@@ -263,7 +290,7 @@ retryStorePayment(client: DatabaseClient, gateway: BillingGateway, userId: strin
 - **Returns:** What the charge did.
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `NO_PAYMENT_METHOD`, `NOT_ALLOWED` (nothing owed).
 - **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope), [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment)
-- **Called by:** —
+- **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
 
 ### `runBillingPass`
 
@@ -292,7 +319,7 @@ Checks the person's access to a store's billing and runs work in its account's t
 runInBillingScope(client: DatabaseClient, userId: string, storeId: string, required: RequiredAccess, work: (tx: TenantTransaction, subscription: StoreSubscription) => Promise<T>, now: Date): Promise<T>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:68`
+- **File:** `packages/core/src/modules/billing/service.ts:77`
 - **Param `client`:** The database client.
 - **Param `userId`:** The person.
 - **Param `storeId`:** The store.
@@ -312,7 +339,7 @@ Charges an open invoice once more: a new attempt with its own idempotency key, t
 runInvoiceCharge(tx: TenantTransaction, gateway: BillingGateway, invoice: BillingInvoice, subscription: StoreSubscription, now: Date): Promise<GatewayCharge | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:231`
+- **File:** `packages/core/src/modules/billing/engine.ts:222`
 - **Param `tx`:** The account's transaction.
 - **Param `gateway`:** The gateway.
 - **Param `invoice`:** The invoice.
@@ -330,7 +357,7 @@ Pays what a closed or past-due store owes, at once (a new card, or the owner's "
 runSubscriptionPayment(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<GatewayCharge | null>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:586`
+- **File:** `packages/core/src/modules/billing/engine.ts:577`
 - **Param `tx`:** The account's transaction.
 - **Param `gateway`:** The gateway.
 - **Param `storeId`:** The store.
@@ -348,7 +375,7 @@ Moves one store's subscription on, as time requires: the trial's end, a period's
 runSubscriptionStep(tx: TenantTransaction, gateway: BillingGateway, storeId: string, now: Date, notify: BillingNotifier): Promise<string>
 ```
 
-- **File:** `packages/core/src/modules/billing/engine.ts:509`
+- **File:** `packages/core/src/modules/billing/engine.ts:500`
 - **Param `tx`:** The account's transaction.
 - **Param `gateway`:** The gateway.
 - **Param `storeId`:** The store.
@@ -366,7 +393,7 @@ Saves the card a finished setup returned as the account's default, then pays wha
 saveCardFromSetup(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, setupRef: string, notify: BillingNotifier, now: Date = new Date()): Promise<{ readonly card: BillingCard; readonly charge: GatewayCharge | null }>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:212`
+- **File:** `packages/core/src/modules/billing/service.ts:242`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway.
 - **Param `userId`:** Who saves it (needs settings: edit).
@@ -377,7 +404,7 @@ saveCardFromSetup(client: DatabaseClient, gateway: BillingGateway, userId: strin
 - **Returns:** The card, and what paying did (null when nothing was owed).
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION` (`setupRef`: not this account's, or not finished).
 - **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope), [`billing.runSubscriptionPayment`](billing.md#runsubscriptionpayment)
-- **Called by:** —
+- **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
 - **See:** `runSubscriptionPayment` — paying what is owed.
 
 ### `scheduleSubscriptionEnd`
@@ -397,7 +424,7 @@ scheduleSubscriptionEnd(client: DatabaseClient, userId: string, storeId: string,
 - **Returns:** The subscription after it.
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `NOT_ALLOWED` (pause only from a paid period; nothing to resume from a closed store: it pays instead).
 - **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope)
-- **Called by:** —
+- **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
 
 ### `startBillingWorker`
 
@@ -425,7 +452,7 @@ Opens the gateway's page where the owner saves the account's card.
 startCardSetup(client: DatabaseClient, gateway: BillingGateway, userId: string, storeId: string, request: { readonly email: string; readonly name: string; readonly returnUrl: string }, now: Date = new Date()): Promise<{ readonly url: string }>
 ```
 
-- **File:** `packages/core/src/modules/billing/service.ts:159`
+- **File:** `packages/core/src/modules/billing/service.ts:189`
 - **Param `client`:** The database client.
 - **Param `gateway`:** The gateway.
 - **Param `userId`:** Who saves it (needs settings: edit).
@@ -438,7 +465,7 @@ startCardSetup(client: DatabaseClient, gateway: BillingGateway, userId: string, 
 - **Returns:** The page's address.
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`.
 - **Calls:** [`billing.runInBillingScope`](billing.md#runinbillingscope)
-- **Called by:** —
+- **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
 
 ### `updateStorePlan`
 
@@ -459,5 +486,5 @@ updateStorePlan(client: DatabaseClient, gateway: BillingGateway, userId: string,
 - **Returns:** The subscription after the change.
 - **Throws:** BillingError `NOT_FOUND`, `FORBIDDEN`, `ARCHIVED`, `VALIDATION`, `NOT_ALLOWED` (closed or past due: pay first), `PLAN_LIMIT` (`staffSeats` or `locations`), `NO_PAYMENT_METHOD`, `PAYMENT_FAILED`.
 - **Calls:** [`billing.addCalendarMonths`](billing.md#addcalendarmonths), [`billing.calculatePeriodEnd`](billing.md#calculateperiodend), [`billing.createInvoice`](billing.md#createinvoice), [`billing.runInBillingScope`](billing.md#runinbillingscope), [`billing.runInvoiceCharge`](billing.md#runinvoicecharge), [`stores.recordStoreLock`](stores.md#recordstorelock), [`stores.recordStorePlan`](stores.md#recordstoreplan)
-- **Called by:** —
+- **Called by:** [`billing.registerBillingGraphql`](billing.md#registerbillinggraphql)
 - **See:** `readPlanChangePreview` — the same arithmetic, shown first.
